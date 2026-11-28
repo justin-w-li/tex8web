@@ -3,6 +3,9 @@
 % parenthesis, a relation, a binary operator, and another letter, and
 % before a superscript, but not before a subscript. A script starts right
 % at the width or the italic correction, also after a letter without one.
+% A letter alone in a radicand or under an accent keeps the width of its
+% italic correction: clean_box drops the kern after hpack has counted it
+% (tex.web 721).
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -29,4 +32,8 @@ $V(x)$
 $f_i(x)$
 
 $x^2$
+
+$\sqrt{V}x$
+
+$\hat{V}x$
 \end{document}
