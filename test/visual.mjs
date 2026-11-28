@@ -789,6 +789,9 @@ const mathPitch = want => `(() => {
 const mathPitches = {
   'test-math-italic-correction': [[0, '𝑓', 0.597], [1, '𝑋', 0.907], [2, '𝑦', 0.749], [3, '𝑌', 1.081], [4, '𝑓', 0.597],
     [5, '𝑋', 0.828], [6, '𝑋', 0.907], [7, '𝛽', 0.619], [8, '𝑉', 0.806], [9, '𝑓', 0.490], [10, '𝑥', 0.572]],
+  // (cmmi10's widths, italic corrections, and kerns, and lmr's f)
+  'test-math-font-kerns': [[0, 'f', 0.306], [1, '𝑃', 0.670], [1, ',', 0.444], [2, '𝑊', 0.917], [3, '𝑌', 0.636],
+    [4, '𝑑', 0.354], [5, '𝑃', 0.726], [6, '/', 0.444]],
 };
 
 // dcolumn's D columns: in each column of a table, the numbers line up on

@@ -1,16 +1,17 @@
 // Unit test for the tables in js/tex8web.js that give mathjax-modern the
 // PDF's \mathbb, \mathcal, \widehat, \widetilde, delimiters, large
 // operators, bars, braces, accents over the letters of its dynamic files,
-// and the italic corrections of math italic letters, run by npm test:
+// the italic corrections of math italic letters, and cmmi's kerns, run by
+// npm test:
 //   node --test test/unit/modern-font.test.mjs
 // Each table is made again from MathJax's fonts in node_modules: New
 // Computer Modern's double-struck capitals, the TeX font's calligraphic
 // and bold calligraphic capitals, the glyphs of its sizes of wide accents,
 // delimiters, and large operators, and its pieces of bars and braces, the
 // delimiters of both fonts, and the skews of the letters New Computer
-// Modern has only in its dynamic files, and cmmi10's italic corrections,
-// from its TFM file. When MathJax's fonts change, the test fails and
-// prints the table to paste into tex8web.js.
+// Modern has only in its dynamic files, and cmmi10's italic corrections
+// and kerns, from its TFM file. When MathJax's fonts change, the test
+// fails and prints the table to paste into tex8web.js.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -229,4 +230,29 @@ test("the math italic letters have cmmi's italic corrections", () => {
     .filter(([position, code]) => (normal[code][3]?.ic ?? 0) !== ics[position])
     .map(([position, code]) => `0x${code.toString(16).toUpperCase()}: ${number(ics[position])}`);
   check(call('    const italicCorrections = {', entries, ',').replace(/,\n$/, ',\n    };\n'));
+});
+
+test("the math italic letters and the slash have cmmi's kerns", () => {
+  const tfm = execFileSync('kpsewhich', ['cmmi10.tfm'], { encoding: 'utf8' }).trim();
+  // cmmi's characters, by position, as the MathML writes them: the letters,
+  // the lowercase Greek, and the punctuation (TeX's Greek capitals are
+  // cmr's, and the other positions have no kerns but with the skew
+  // character)
+  const greek = 'αβγδϵζηθικλμνξπρστυϕχψωεϑϖϱςφ';
+  const text = p => /[A-Za-z]/.test(String.fromCharCode(p)) ? String.fromCharCode(p)
+    : p >= 0o13 && p < 0o13 + greek.length ? greek[p - 0o13] : { 0o72: '.', 0o73: ',', 0o75: '/' }[p];
+  const position = (c, octal) => c ? c.codePointAt(0) : parseInt(octal, 8);
+  const entries = [];
+  for (const [, char, octal, body] of execFileSync('tftopl', [tfm], { encoding: 'utf8' })
+    .matchAll(/\(CHARACTER (?:C (\S)|O (\d+))\n((?:   .*\n)*?)   \)/g)) {
+    const first = text(position(char, octal)), kerned = {};
+    for (const [, c, o, k] of body.matchAll(/\(KRN (?:C (\S)|O (\d+)) R (\S+)\)/g)) {
+      const next = text(position(c, o));
+      // (TeX takes the first of two kerns for a pair)
+      if (first && next && !(next in kerned)) kerned[next] = Math.round(1000 * k) / 1000;
+    }
+    const list = Object.entries(kerned).map(([next, k]) => `'${next}': ${number(k)}`);
+    if (list.length) entries.push(`'${first}': {${list.join(', ')}}`);
+  }
+  check(call('    kerns = {', entries, '};'));
 });

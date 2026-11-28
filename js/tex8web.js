@@ -277,6 +277,10 @@ function tex8web(config, tex) {
   const bars = ['|', '‖', '∥'];
   const wideAccents = ['^', '~'];
   let TEXCLASS;
+  // cmmi's kerns, set with mathjax-modern (matchModernFont): for a math
+  // italic letter or the slash, as the MathML writes it, the characters
+  // after it that are kerned, and the kerns in em
+  let kerns = {};
 
   // \mathclap or \clap around a whole display, or around the one cell of a
   // numbered row (mathtools.js: an mpadded of no width, moved left by half
@@ -298,6 +302,31 @@ function tex8web(config, tex) {
     }
   }
 
+  // the character of a token TeX kerns: a letter in the math italic font, as
+  // a single-letter mi without a variant, or a comma, a period, or a slash
+  function kernChar(node) {
+    if (!node.isKind('mi') && !node.isKind('mo') || node.attributes.getExplicit('mathvariant')) return '';
+    const text = node.getText();
+    return [...text].length === 1 ? text : '';
+  }
+
+  // TeX kerns a character with the next one in the same font, even when
+  // the next one has scripts, but not when the first one has, as a kern
+  // after it (texbook, rule 14 of appendix G); the italic correction is
+  // added as well
+  function kern(mrow, factory) {
+    const children = mrow.childNodes;
+    for (let i = children.length - 2; i >= 0; i--) {
+      let next = children[i + 1];
+      if (next.isKind('msub') || next.isKind('msup') || next.isKind('msubsup')) next = next.childNodes[0];
+      const k = kerns[kernChar(children[i])]?.[next && kernChar(next)];
+      if (!k) continue;
+      const space = factory.create('node', 'mspace', [], {width: k + 'em', linebreak: 'nobreak'});
+      children.splice(i + 1, 0, space);
+      space.parent = mrow;
+    }
+  }
+
   function adjust({math, data}) {
     if (math.display) unclap(data.root);
     const factory = data.nodeFactory;
@@ -315,6 +344,8 @@ function tex8web(config, tex) {
         // number and its unit, as TeX never breaks a formula at glue
         // (\allowbreak is a space without a width)
         node.attributes.set('linebreak', 'nobreak');
+      } else if (node.isKind('mrow')) {
+        kern(node, factory);
       } else if (node.isKind('mo')) {
         // inline math breaks after a relation or binary operator, as in TeX
         if (node.texClass === TEXCLASS.REL || node.texClass === TEXCLASS.BIN) {
@@ -794,6 +825,32 @@ function tex8web(config, tex) {
     MathJax._.output.chtml.Wrappers.scriptbase.ChtmlScriptbase.prototype.getAdjustedIc = function () {
       return this.baseIc;
     };
+    // Words, as in \text or an operator name: TeX adds no italic
+    // correction inside a word. MathJax marks each letter but the last with
+    // a noic attribute, but styles it only for letters with an optical
+    // correction, which mathjax-modern's have not, so the f of "for" was
+    // 0.051em wider than in the PDF (internal: the font's addCharStyles).
+    const addCharStyles = Font.prototype.addCharStyles;
+    Font.prototype.addCharStyles = function (styles, letter, n, data) {
+      addCharStyles.call(this, styles, letter, n, data);
+      const {ic, oc, f = letter, ff = f ? `${this.cssFontPrefix}-${f}` : ''} = data[3];
+      if (ic && !oc) styles[`mjx-c${this.charSelector(n)}${ff ? '.' + ff : ''}[noic]`] = {'padding-right': this.em(data[2])};
+    };
+    // Kerns, which MathJax's CHTML output does not apply: cmmi's, from its
+    // TFM file, set as a space after a character by adjust(). P before a
+    // comma is 0.111em closer in TeX, as is d before f by 0.167em.
+    kerns = {'δ': {',': -.056, '.': -.056}, 'ν': {',': -.056, '.': -.056}, 'σ': {',': -.056, '.': -.056},
+      'τ': {',': -.056, '.': -.056}, '/': {'A': -.056, 'M': -.056, 'N': -.056, 'Y': .056, 'Z': -.056},
+      'C': {'/': -.028, ',': -.056, '.': -.056}, 'F': {'/': -.056, ',': -.111, '.': -.111},
+      'H': {'/': -.056, ',': -.056, '.': -.056}, 'J': {'/': -.056, ',': -.111, '.': -.111},
+      'K': {'/': -.056, ',': -.056, '.': -.056}, 'M': {'/': -.056, ',': -.056, '.': -.056},
+      'N': {'/': -.083, ',': -.056, '.': -.056}, 'P': {'/': -.056, ',': -.111, '.': -.111},
+      'S': {'/': -.056, ',': -.056, '.': -.056}, 'T': {'/': -.028, ',': -.056, '.': -.056},
+      'U': {',': -.111, '.': -.111, '/': -.056}, 'V': {',': -.167, '.': -.167, '/': -.111},
+      'W': {',': -.167, '.': -.167, '/': -.111}, 'X': {'/': -.083, ',': -.056, '.': -.056},
+      'Y': {',': -.167, '.': -.167, '/': -.111}, 'Z': {'/': -.056, ',': -.056, '.': -.056},
+      'd': {'Y': .056, 'Z': -.056, 'j': -.111, 'f': -.167}, 'f': {',': -.056, '.': -.056},
+      'j': {',': -.056, '.': -.056}, 'r': {',': -.056, '.': -.056}};
     const dynamicSetup = Font.dynamicSetup;
     Font.dynamicSetup = function (extension, file, variants, ...rest) {
       for (const [variant, chars] of Object.entries(extension ? {} : variants)) {
