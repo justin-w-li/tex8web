@@ -8,8 +8,8 @@
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
-//   mathrm: lmr when the document's upright letters in math are Latin
-//     Modern's, else cmr, whose kerns differ
+//   mathrm, textrm: lmr when the document's upright letters in math, or
+//     in its text, kern as Latin Modern's, else cmr
 // In a page, this file configures MathJax from the page's tex8web-config
 // (at the end); prerender.mjs calls tex8web() itself.
 //
@@ -396,7 +396,7 @@ function tex8web(config, tex) {
     for (let i = children.length - 2; i >= 0; i--) {
       let next = children[i + 1];
       if (next.isKind('msub') || next.isKind('msup') || next.isKind('msubsup')) next = next.childNodes[0];
-      const k = kerns[kernChar(children[i])]?.[next && kernChar(next)];
+      const k = kerns[kernChar(children[i])]?.[kernChar(next)];
       if (!k) continue;
       const space = factory.create('node', 'mspace', [], {width: k + 'em', linebreak: 'nobreak'});
       children.splice(i + 1, 0, space);
@@ -913,10 +913,11 @@ function tex8web(config, tex) {
       'd': {'Y': .056, 'Z': -.056, 'j': -.111, 'f': -.167}, 'f': {',': -.056, '.': -.056},
       'j': {',': -.056, '.': -.056}, 'r': {',': -.056, '.': -.056}};
     // Words, as an operator name, \mathrm, or \text: TeX kerns their
-    // letters, with lmr's kerns in a document in Latin Modern and cmr's
-    // otherwise, from their TFM files. They are set as a margin after a
-    // letter and taken from its word's width (internal: the text node's
-    // computeBBox and toCHTML). V and a in Var are 0.083em closer in TeX.
+    // letters, with lmr's kerns or cmr's, from their TFM files, by the font
+    // of math's upright letters or of the text. They are set as a margin
+    // after a letter and taken from its word's width (internal: the text
+    // node's computeBBox and toCHTML). V and a in Var are 0.083em closer in
+    // TeX.
     const cmrKerns = {
       A: {t: -.028, C: -.028, O: -.028, G: -.028, U: -.028, Q: -.028, T: -.083, Y: -.083, V: -.111, W: -.111},
       D: {X: -.028, W: -.028, A: -.028, V: -.028, Y: -.028},
@@ -965,17 +966,19 @@ function tex8web(config, tex) {
       t: {w: -.028, y: -.028}, u: {w: -.028}, v: {a: -.056, c: -.028, e: -.028, o: -.028},
       w: {a: -.028, c: -.028, e: -.028, o: -.028}, y: {a: -.028, e: -.028, o: -.028},
     };
-    const wordKerns = tex.mathrm === 'lmr' ? lmrKerns : cmrKerns;
+    const wordKerns = {mi: tex.mathrm === 'lmr' ? lmrKerns : cmrKerns,
+      mtext: tex.textrm === 'lmr' ? lmrKerns : cmrKerns};
     const {ChtmlTextNode} = MathJax._.output.chtml.Wrappers.TextNode;
     // the kern after each character of a text node but the last, none in a
     // text with a character the font lacks, which shares an mjx-utext with
     // the characters next to it
     const kernsOf = wrapper => {
       const token = wrapper.parent;
-      if (token.variant !== 'normal' || !token.node.isKind('mi') && !token.node.isKind('mtext')) return [];
+      const kerns = wordKerns[token.node.kind];
+      if (token.variant !== 'normal' || !kerns) return [];
       const chars = [...wrapper.node.getText()];
       if (chars.some(c => wrapper.getVariantChar('normal', c.codePointAt(0))[3].unknown)) return [];
-      return chars.slice(1).map((c, i) => wordKerns[chars[i]]?.[c] ?? 0);
+      return chars.slice(1).map((c, i) => kerns[chars[i]]?.[c] ?? 0);
     };
     const computeBBox = ChtmlTextNode.prototype.computeBBox;
     ChtmlTextNode.prototype.computeBBox = function (bbox, recompute) {

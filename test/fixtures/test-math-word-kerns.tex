@@ -1,11 +1,15 @@
 % The letters of words in math, kerned as TeX kerns them in a document in
-% Computer Modern, from cmr10: V and a, but not A and v, which lmr kerns
-% (test-math-font-kerns).
+% Computer Modern with T1 text: in an operator name and \mathrm, from
+% cmr10, V and a, but not A and v, which lmr kerns (test-math-font-kerns);
+% in \text, from cm-super's ecrm, which kerns A and v as lmr does.
 \documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
 \usepackage{amsmath}
 \begin{document}
 \raggedright
 $\operatorname{Var}$
 
 $\mathrm{Av}$
+
+$\text{Av}$
 \end{document}

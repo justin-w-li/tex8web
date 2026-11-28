@@ -17,12 +17,15 @@
 % \WebPDF{path}: an icon linking to the PDF, which page.lua copies next to
 % the page (path from the document's directory)
 % \WebUp{url}: an icon linking to the page above this one on its site
-% mathrm in tex8web-config: lmr when the upright letters of math are Latin
-% Modern's, else cmr, for their kerns (tex8web.js)
+% mathrm and textrm in tex8web-config, for the kerns of words (tex8web.js):
+% lmr when the upright letters of math, or of the text, kern as Latin
+% Modern's, else cmr. In T1, cm-super's ecrm kerns as lmr does.
 \setbox\z@\hbox{\everymath{}$\xdef\web@exscale{\web@ratio{\fontdimen6\textfont3}}%
     \xdef\web@mathrm{\fontname\textfont\z@}$}
 \ExplSyntaxOn
 \str_if_in:NnTF \web@mathrm {lmr} {\gdef\web@mathrm{lmr}} {\gdef\web@mathrm{cmr}}
+\str_if_eq:VnTF \encodingdefault {T1} {\gdef\web@textrm{lmr}}
+    {\str_if_eq:VnTF \rmdefault {lmr} {\gdef\web@textrm{lmr}} {\gdef\web@textrm{cmr}}}
 \tl_new:N \g__web_pdf_tl
 \NewDocumentCommand\WebPDF{m}{\tl_gset:Nn \g__web_pdf_tl {#1}}
 \tl_new:N \g__web_up_tl
@@ -67,7 +70,7 @@
     {"mathjax":~\web@mathjax,~"tex":~{"exscale":~\web@exscale,
     ~"baselineskip":~\web@ratio\baselineskip,~"jot":~\web@ratio\jot,
     ~"arraycolsep":~\web@ratio\arraycolsep,~"pt":~\web@ratio{1pt},
-    ~"mathrm":~"\web@mathrm"}}</script>\Hnewline}}
+    ~"mathrm":~"\web@mathrm",~"textrm":~"\web@textrm"}}</script>\Hnewline}}
 \Configure{@HEAD}{\__web_build_element:}
 \ExplSyntaxOff
 

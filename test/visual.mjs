@@ -4,9 +4,9 @@
 // an \intertext, unclipped math characters, footnotes in the text's
 // color, the space after characters and the distance between them in
 // some inline formulas, and the sizes of some delimiters, radicals, and
-// large operators. The
-// prerendered page is also checked for a hidden theme button,
-// headings spaced as in LaTeX, also right after another heading, tables
+// large operators. The prerendered page is also checked for a hidden
+// theme button, headings spaced as in LaTeX, also right after another
+// heading, tables
 // in the text spaced as paragraphs, the rest of each \hfill at the right,
 // algorithm2e's numbers and captions, list labels on their text's
 // baseline, ties as wide as a space and with no line break after them,
@@ -794,8 +794,8 @@ const mathPitches = {
   'test-math-font-kerns': [[0, 'f', 0.306], [1, '𝑃', 0.670], [1, ',', 0.444], [2, '𝑊', 0.917], [3, '𝑌', 0.636],
     [4, '𝑑', 0.354], [5, '𝑃', 0.726], [6, '/', 0.444], [7, 'V', 0.667], [8, 'A', 0.639],
     [9, 'V', 0.667]],
-  // (cmr10's)
-  'test-math-word-kerns': [[0, 'V', 0.667], [1, 'A', 0.750]],
+  // (cmr10's, and ecrm's in \text)
+  'test-math-word-kerns': [[0, 'V', 0.667], [1, 'A', 0.750], [2, 'A', 0.639]],
   // (lmex10's at 10pt in an 11pt document)
   'test-math-exscale': [[1, '∫', 0.431]],
 };

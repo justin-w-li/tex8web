@@ -237,8 +237,8 @@ test("the math italic letters and the slash have cmmi's kerns", () => {
   const tfm = execFileSync('kpsewhich', ['cmmi10.tfm'], { encoding: 'utf8' }).trim();
   // cmmi's characters, by position, as the MathML writes them: the letters,
   // the lowercase Greek, and the punctuation (TeX's Greek capitals are
-  // cmr's, and the other positions have no kerns but with the skew
-  // character)
+  // cmr's, and the other positions are kerned only with the skew
+  // character, which places accents)
   const greek = 'αβγδϵζηθικλμνξπρστυϕχψωεϑϖϱςφ';
   const text = p => /[A-Za-z]/.test(String.fromCharCode(p)) ? String.fromCharCode(p)
     : p >= 0o13 && p < 0o13 + greek.length ? greek[p - 0o13] : { 0o72: '.', 0o73: ',', 0o75: '/' }[p];
