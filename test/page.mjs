@@ -1187,11 +1187,14 @@ async function placing(chrome, file) {
     if (opened !== 1) problems.push(`the link to the last subsection followed: ${opened} sections opened`);
     const address = await page.evaluate('location.hash');
     if (address !== link) problems.push(`the link to the last subsection followed: the address's hash ${address}, not ${link}`);
-    // read up and down, a heading at the window's top
+    // read up and down, a heading 1px above the page script's line, a
+    // quarter down the window: at the window's top, the next heading
+    // crosses the line too when the subsection is no taller than the line
     const read = (i, row) => page.evaluate(`(() => {
       const a = ${rows(i)}.at(${row}).querySelector('a');
       dispatchEvent(new WheelEvent('wheel'));
-      scrollTo({ top: scrollY + document.getElementById(decodeURIComponent(a.hash.slice(1))).getBoundingClientRect().top, behavior: 'instant' });
+      const top = document.getElementById(decodeURIComponent(a.hash.slice(1))).getBoundingClientRect().top;
+      scrollTo({ top: scrollY + top - (innerHeight / 4 - 1), behavior: 'instant' });
     })()`);
     await read(last - 1, -1);
     out = await placed(last - 1);
