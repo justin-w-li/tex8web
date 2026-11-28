@@ -784,10 +784,11 @@ const mathPitch = want => `(() => {
   }
   return wrong;
 })()`;
-// (cmmi10's widths and italic corrections)
+// (cmmi10's widths and italic corrections: a subscript starts at the
+// width, and a superscript at the italic correction)
 const mathPitches = {
   'test-math-italic-correction': [[0, '𝑓', 0.597], [1, '𝑋', 0.907], [2, '𝑦', 0.749], [3, '𝑌', 1.081], [4, '𝑓', 0.597],
-    [7, '𝛽', 0.619], [8, '𝑉', 0.806]],
+    [5, '𝑋', 0.828], [6, '𝑋', 0.907], [7, '𝛽', 0.619], [8, '𝑉', 0.806], [9, '𝑓', 0.490], [10, '𝑥', 0.572]],
 };
 
 // dcolumn's D columns: in each column of a table, the numbers line up on

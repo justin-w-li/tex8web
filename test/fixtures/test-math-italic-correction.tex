@@ -1,7 +1,8 @@
 % The italic correction after a math italic letter, as TeX adds it from
 % the font's metrics (cmmi10 and lmmi10 have the same): before a
 % parenthesis, a relation, a binary operator, and another letter, and
-% before a superscript, but not before a subscript.
+% before a superscript, but not before a subscript. A script starts right
+% at the width or the italic correction, also after a letter without one.
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -26,4 +27,6 @@ $\beta)$
 $V(x)$
 
 $f_i(x)$
+
+$x^2$
 \end{document}

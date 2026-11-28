@@ -781,6 +781,19 @@ function tex8web(config, tex) {
       skews.normal[n] = [...char.slice(0, 3), {...char[3], ic}];
     }
     Font.addExtension({name: 'tex8web-skews', chars: skews});
+    // Scripts: TeX starts a subscript at the base's width and a superscript
+    // at its italic correction. MathJax sets both 0.033em further, by the
+    // scripts' left padding and the font's extra_ic, and a superscript
+    // after a letter 0.05em and 5 percent of the italic correction further,
+    // which make up for the short italic corrections of its fonts
+    // (internal: the scripts' styles, and the script base's getBaseWidth
+    // and getAdjustedIc).
+    const {ChtmlMsubsup} = MathJax._.output.chtml.Wrappers.msubsup;
+    ChtmlMsubsup.styles['mjx-script']['padding-left'] = '0em';
+    Font.defaultParams = {...Font.defaultParams, extra_ic: 0};
+    MathJax._.output.chtml.Wrappers.scriptbase.ChtmlScriptbase.prototype.getAdjustedIc = function () {
+      return this.baseIc;
+    };
     const dynamicSetup = Font.dynamicSetup;
     Font.dynamicSetup = function (extension, file, variants, ...rest) {
       for (const [variant, chars] of Object.entries(extension ? {} : variants)) {
