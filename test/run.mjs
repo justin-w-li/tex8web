@@ -322,12 +322,12 @@ const typeset = {
     /<mjx-stretchy-h class='mjx-c23DE'[^>]*><mjx-beg class='TEX-S4'>/, /<mjx-stretchy-h class='mjx-c23DF'[^>]*><mjx-beg class='TEX-S4'>/],
   'test-mhchem': [/<\/a>The <mjx-container/, /forms acid: <span class='tex8web-nowrap'><mjx-container/],
   'test': [
-    /<mjx-mo style='font-size: 91.3%;'><mjx-c class='mjx-c28 TEX-SO'>\(/,
-    /<mjx-mo style='font-size: 91.3%;'><mjx-c class='mjx-c5B TEX-LO'>\[/,
-    /<mjx-mo style='font-size: 91.3%;'><mjx-c class='mjx-c7B TEX-S3'>\{/,
-    /<mjx-mo style='font-size: 91.3%;'><mjx-c class='mjx-c27E8 TEX-S4'>⟨/,
+    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c28 TEX-SO'>\(/,
+    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c5B TEX-LO'>\[/,
+    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c7B TEX-S3'>\{/,
+    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c27E8 TEX-S4'>⟨/,
     /<mo [^>]*maxsize='1.234em' minsize='1.234em'[^>]*>\|<\/mo>/,
-    /<mstyle mathsize='91.3%'><mtext>∑<\/mtext><\/mstyle>/,
+    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.024em;'><mjx-c class='mjx-c2211 TEX-LO'>/,
     /<mtable [^>]*data-tex8web-env='align'[^>]*rowspacing='0.274em'/,
     /<mspace depth='0.373em' height='0.869em' width='0em'>/,
     /<mo linebreakstyle='after'>=<\/mo>/,
@@ -384,11 +384,11 @@ const typeset = {
     /<mpadded width='0'><mstyle><mi>p<\/mi>/,
     /<mpadded width='0'><mstyle><mfrac>[^]*?<\/mfrac><mo[^>]*>\+<\/mo><mo[^>]*>⟨<\/mo><mi>u<\/mi>/,
     /<mpadded width='0'><mstyle><mi>m<\/mi>/,
-    /<mpadded width='0'><mstyle displaystyle='true'><munderover><mstyle mathsize='100.0%'><mtext>∑<\/mtext><\/mstyle><mrow data-mjx-texclass='ORD'><mi>j<\/mi>/,
+    /<mpadded width='0'><mstyle displaystyle='true'><munderover><mo>∑<\/mo><mrow data-mjx-texclass='ORD'><mi>j<\/mi>/,
     // on a middle row, in an array's cell (text style), too wide for a
     // phone, and with a relation at its end
     /<mpadded width='0'><mstyle><mi>a<\/mi><mo[^>]*>\+<\/mo><mi>b<\/mi><mo[^>]*>\+<\/mo><mi>c<\/mi><mo[^>]*>\+<\/mo><mi>e<\/mi><\/mstyle><\/mpadded>/,
-    /<mpadded width='0'><mstyle displaystyle='true'><munderover><mstyle mathsize='100.0%'><mtext>∑<\/mtext><\/mstyle><mrow data-mjx-texclass='ORD'><mi>i<\/mi>/,
+    /<mpadded width='0'><mstyle displaystyle='true'><munderover><mo>∑<\/mo><mrow data-mjx-texclass='ORD'><mi>i<\/mi>/,
     /<mpadded width='0'><mstyle><msub><mi>a<\/mi><mn>1<\/mn><\/msub>(?:(?!<\/mpadded>)[^])*<mn>13<\/mn><\/mrow><\/msub><\/mstyle><\/mpadded>/,
     /<mpadded width='0'><mstyle><mi>w<\/mi>(?:(?!<\/mpadded>)[^])*<mi>z<\/mi><mo[^>]*>=<\/mo><\/mstyle><\/mpadded>/,
     // with long following rows, in a display wider than a phone
@@ -4084,7 +4084,7 @@ const fontsListed = html => (html.match(/<script [^>]*data-fonts=["']([^"']*)["'
 // italic, \texttt, and \verb) and the MathJax fonts that the math uses.
 const preloads = {
   'test': ['lmroman10-regular', 'lmroman10-bold', 'lmroman10-italic', 'lmroman10-bolditalic',
-    'lmmono10-regular', 'lmsans10-regular', ...['zero', 'n', 'i', 'mi', 'v', 'lo', 'so', 's', 'ss', 'brk',
+    'lmmono10-regular', 'lmsans10-regular', ...['zero', 'n', 'i', 'mi', 'v', 'lo', 's', 'ss', 'brk',
       'ds', 'em', 'f', 'm', 'mm', 'rb'].map(font => `mathjax/mjx-mm-${font}`),
     // (\mathbb's and \mathcal's letters, the sizes of the wide accents,
     // delimiters, and large operators, and the bars' and braces' pieces, as

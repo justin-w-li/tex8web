@@ -2,9 +2,9 @@
 // (CONTRIBUTING.md, "MathJax sizes"). tex8web(config, tex) returns MathJax's
 // configuration with the adjustments hooked in. tex holds lengths from the
 // document, in ems of its body font (tex8web-page.tex):
-//   exscale: the math extension font's size (TeX draws \big delimiters and
-//     large operators from it at its design size, 10pt, also in an 11pt
-//     document)
+//   exscale: the math extension font's size, at which TeX draws large
+//     operators and big delimiters (10pt, also in an 11pt document whose
+//     cmex or lmex is fixed)
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
@@ -31,6 +31,81 @@ function tex8web(config, tex) {
         const token = macros.lookup(name + suffix);
         if (token) token._args[1] = size * factor;
       }
+    }
+  }
+
+  // The glyphs TeX takes from the math extension font, drawn and chosen at
+  // its size, exscale (CONTRIBUTING.md, "MathJax sizes"). Such an mo is
+  // drawn at exscale, its size is chosen again at exscale, and it stays
+  // centered on the axis of the text (internal: an mo's rscale, its
+  // getScale, getStretchedVariant, and getCenterOffset, a script base's
+  // isCharBase, and msqrt's computeBBox and toCHTML, which read the surd's
+  // box without its rscale).
+  function scaleExtensionGlyphs() {
+    const exscale = tex.exscale;
+    if (exscale === 1) return;
+    const {mo, msqrt, scriptbase} = MathJax._.output.chtml.Wrappers;
+    const Mo = mo.ChtmlMo.prototype;
+    const {getScale, getStretchedVariant, getCenterOffset} = Mo;
+    Mo.exscaled = false;
+    // (the scale without exscale is kept, since MathJax compares it with 1)
+    const scale = (wrapper, on) => {
+      if (wrapper.exscaled === on) return;
+      if (on) wrapper.unexscaled = wrapper.bbox.rscale;
+      wrapper.bbox.rscale = on ? wrapper.unexscaled * exscale : wrapper.unexscaled;
+      wrapper.exscaled = on;
+    };
+    Mo.getScale = function () {
+      getScale.call(this);
+      if (this.node.attributes.get('largeop')) scale(this, true);
+    };
+    const horizontal = [...wideAccents, '⏞', '⏟'];
+    // the height and depth asked of an mo at exscale, in its ems: of a
+    // symmetric one, with the same distances from the axis
+    const asked = (mo, WH) => {
+      const axis = mo.font.params.axis_height;
+      return WH.length === 2 && mo.node.attributes.get('symmetric')
+        ? [(WH[0] - axis) / exscale + axis, (WH[1] + axis) / exscale - axis] : WH.map(size => size / exscale);
+    };
+    Mo.getStretchedVariant = function (WH, exact) {
+      // (a parent divides WH by the mo's scale)
+      if (this.exscaled) WH = WH.map(size => size * exscale);
+      scale(this, false);
+      getStretchedVariant.call(this, WH, exact);
+      if (this.size === null || this.size === 0) return;
+      if (this.stretch.dir !== 'v' && !horizontal.includes(this.getText())) return;
+      scale(this, true);
+      getStretchedVariant.call(this, asked(this, WH), exact);
+    };
+    Mo.getCenterOffset = function (bbox) {
+      const offset = getCenterOffset.call(this, bbox);
+      return this.exscaled ? offset + this.font.params.axis_height * (1 / exscale - 1) : offset;
+    };
+    // MathJax starts a subscript at the base's width only after a
+    // character, and a base is one only at a scale of 1. Otherwise the
+    // subscript of \int starts after its italic correction.
+    const Scriptbase = scriptbase.ChtmlScriptbase.prototype;
+    const {isCharBase} = Scriptbase;
+    Scriptbase.isCharBase = function () {
+      const core = this.baseCore;
+      if (!core.exscaled) return isCharBase.call(this);
+      scale(core, false);
+      const result = isCharBase.call(this);
+      scale(core, true);
+      return result;
+    };
+    const Msqrt = msqrt.ChtmlMsqrt.prototype;
+    for (const name of ['computeBBox', 'toCHTML']) {
+      const method = Msqrt[name];
+      Msqrt[name] = function (...args) {
+        const surd = this.surd;
+        if (!surd.exscaled) return method.apply(this, args);
+        const bbox = surd.getBBox(), {h, d, w} = bbox;
+        surd.getBBox = () => Object.assign(bbox.copy(), {h: h * exscale, d: d * exscale, w: w * exscale, rscale: 1});
+        const result = method.apply(this, args);
+        delete surd.getBBox;
+        return result;
+      };
     }
   }
 
@@ -332,8 +407,6 @@ function tex8web(config, tex) {
   function adjust({math, data}) {
     if (math.display) unclap(data.root);
     const factory = data.nodeFactory;
-    const scale = (100 * tex.exscale).toFixed(1) + '%';
-    const operators = [];
     data.root.walkTree(node => {
       darken(node);
       if (node.isKind('mtable')) {
@@ -370,29 +443,15 @@ function tex8web(config, tex) {
           const narrowest = MathJax.startup.output.font.getDelimiter(node.getText().codePointAt(0)).sizes[1];
           node.attributes.set('minsize', (narrowest + 0.001).toFixed(3) + 'em');
           node.attributes.set('maxsize', '1.445em');
-        } else if (minsize) {
-          node.attributes.set('mathsize', scale);
+        } else if (minsize && bars.includes(node.getText())) {
           // TeX builds a big bar from pieces, a little (0.04em) taller
           // than the glyphs of the other delimiters
-          if (bars.includes(node.getText())) {
-            const size = (ems(minsize) + 0.04 / tex.exscale).toFixed(3) + 'em';
-            node.attributes.set('minsize', size);
-            node.attributes.set('maxsize', size);
-          }
-        } else if (node.attributes.get('largeop')) {
-          operators.push(node);
+          const size = (ems(minsize) + 0.04 / tex.exscale).toFixed(3) + 'em';
+          node.attributes.set('minsize', size);
+          node.attributes.set('maxsize', size);
         }
       }
     });
-    // large operators: scaled by an mstyle around them, because MathJax
-    // misplaces the limits of \int (tucked into its slant) when the <mo>
-    // itself is scaled
-    for (const mo of operators) {
-      const parent = mo.parent;
-      const style = factory.create('node', 'mstyle', [], {mathsize: scale});
-      parent.replaceChild(style, mo);
-      style.childNodes[0].appendChild(mo);
-    }
   }
 
   // the parts of an alignment split at \intertext (tex8web-math.tex), each a
@@ -1191,6 +1250,7 @@ function tex8web(config, tex) {
     addHidewidth();
     addAmsPackages();
     sizeBigDelimiters();
+    scaleExtensionGlyphs();
     fixRowHeights();
     clearNumbers();
     matchModernFont();

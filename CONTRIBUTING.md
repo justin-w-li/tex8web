@@ -143,7 +143,7 @@ The other passes are for:
 These sizes differ between TeX and MathJax's TeX input, and are set as in TeX in `js/tex8web.js`:
 
 - `\big` and its relatives
-- the 10pt delimiters and large operators of an 11pt or 12pt document
+- the glyphs of the math extension font in an 11pt or 12pt document, which stay 10pt, as described below
 - the rows of arrays and alignments
 - the space between the columns of arrays and matrices, and at the edges of an array, from `\arraycolsep` at the start of the document
 - line breaks in inline math, after relations and never at a space
@@ -151,6 +151,8 @@ These sizes differ between TeX and MathJax's TeX input, and are set as in TeX in
 - amsmath's thin space after `\cdots` and `\dots` before a closing delimiter or at the end of an inline formula, and after `\cdots` before a comma, a semicolon, or a period, which MathJax's TeX input leaves out
 - a period or colon in an operator name, which amsopn sets as punctuation, also in the operators of `\DeclareMathOperator`, which `preamble.lua` starts with `\webmcodes` for this
 - mleftright's `\left` and `\right`, after a document calls `\mleftright`: an empty opening atom and a closing atom, where MathJax makes an inner atom, which has more space around it
+
+In an 11pt or 12pt document, the math extension font, cmex or lmex, stays 10pt unless a package such as fixcmex scales it. Every glyph TeX takes from this font is drawn at 10pt: the sizes of a delimiter, a radical, or a wide accent above its first, the pieces of a delimiter and of `\overbrace` and `\underbrace`, and large operators. A size is chosen by the sizes of these 10pt glyphs. `tex8web-page.tex` reads the font's size from `\fontdimen6\textfont3`, as `exscale` in tex8web-config, in ems of the body. When `exscale` is not 1, `scaleExtensionGlyphs()` in `js/tex8web.js` sets each such mo's scale in MathJax's layout to `exscale`. The mo's size is chosen again at this scale, and the mo stays centered on the axis of the text. Horizontal arrows keep the size of the text, since TeX takes them from other fonts. The check is `test-math-exscale` in `npm run test:visual`.
 
 A `\mathclap` or `\clap` around a whole display has its content's width in `js/tex8web.js`, so that a display wider than the column can be scrolled to its left end.
 

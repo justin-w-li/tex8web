@@ -2,8 +2,9 @@
 // typeset by MathJax in the browser, compared screen by screen with
 // JavaScript off. Both pages are checked for alignments that line up across
 // an \intertext, unclipped math characters, footnotes in the text's
-// color, and the space after characters and the distance between them in
-// some inline formulas. The
+// color, the space after characters and the distance between them in
+// some inline formulas, and the sizes of some delimiters, radicals, and
+// large operators. The
 // prerendered page is also checked for a hidden theme button,
 // headings spaced as in LaTeX, also right after another heading, tables
 // in the text spaced as paragraphs, the rest of each \hfill at the right,
@@ -795,6 +796,34 @@ const mathPitches = {
     [9, 'V', 0.667]],
   // (cmr10's)
   'test-math-word-kerns': [[0, 'V', 0.667], [1, 'A', 0.750]],
+  // (lmex10's at 10pt in an 11pt document)
+  'test-math-exscale': [[1, '∫', 0.431]],
+};
+// The glyphs of delimiters, radicals, and large operators, as tall and as
+// wide as in the PDF, in ems of the formula: each [formula, selector,
+// height, width], for the selector's first match in the formula, in inline
+// and display formulas, with null for a size not checked. Failures:
+// [what, got, want]
+const mathSize = want => `(() => {
+  const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
+  for (const [i, selector, height, width] of ${JSON.stringify(want)}) {
+    const math = formulas[i], el = math && [...math.querySelectorAll(selector)].find(el => !el.closest('mjx-assistive-mml'));
+    if (!el) { wrong.push([\`formula \${i + 1}\`, 'no ' + selector, selector]); continue; }
+    const box = el.getBoundingClientRect(), em = parseFloat(getComputedStyle(math).fontSize);
+    for (const [what, got, value] of [['height', box.height / em, height], ['width', box.width / em, width]]) {
+      if (value !== null && Math.abs(got - value) > 0.01) wrong.push([\`formula \${i + 1}: \${selector}'s \${what}\`, got.toFixed(3), value]);
+    }
+  }
+  return wrong;
+})()`;
+const mathSizes = {
+  // (lmex10 at 10pt in an 11pt document: TeX's boxes, but for the built
+  // parenthesis's height, the radical's width, and the bar's height,
+  // measured on the page, where TeX's are 6.027, 0.913, and 1.644. TeX
+  // builds a delimiter from whole pieces, and Latin Modern Math's √ is
+  // wider than lmex10's)
+  'test-math-exscale': [[0, 'mjx-c.mjx-c28', 1.096, 0.419], [1, 'mjx-stretchy-v.mjx-c28', 6.208, 0.799],
+    [2, 'mjx-c.mjx-c221A', 2.192, 0.931], [3, 'mjx-stretchy-v.mjx-c2016', 1.674, 0.507], [3, 'mjx-c.mjx-c2211', null, 1.319]],
 };
 
 // dcolumn's D columns: in each column of a table, the numbers line up on
@@ -2106,6 +2135,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in mathSizes) {
+          for (const [what, got, want] of await page.evaluate(mathSize(mathSizes[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (file !== typeset) {
           // the theme button needs tex8web-page.js, which is not running
           if (await page.evaluate(`document.querySelector('.tex8web-theme').checkVisibility()`)) {
@@ -2425,6 +2459,7 @@ stray.push(...strayKeys(laps).map(name => `no document ${name} for its \\lefteqn
 stray.push(...strayKeys(modernFonts).map(name => `no document ${name} for its math font`));
 stray.push(...strayKeys(mathGaps).map(name => `no document ${name} for its spaces in math`));
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
+stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its sizes in math`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));
 stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its pictures in dark mode`));
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));

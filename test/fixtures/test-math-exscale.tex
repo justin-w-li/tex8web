@@ -1,0 +1,21 @@
+% The glyphs TeX takes from the math extension font, in an 11pt document
+% whose extension font is fixed at 10pt (omxlmex.fd), as without fixcmex:
+% delimiter sizes above the first, the pieces of a tall delimiter, a
+% radical size above the first, a display sum, and an integral, whose
+% subscript starts at its width, each drawn and chosen at 10pt.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\begin{document}
+\raggedright
+$\left( \frac{a}{b} \right)$
+
+\[ \left( \begin{matrix} a\\b\\c\\d\\e \end{matrix} \right) \]
+
+\[ \sqrt{\frac{a}{b}} \]
+
+\[ \Bigl\| \sum_{\tau=0}^{t-1} x_\tau \Bigr\| \]
+
+$\int_0 f$
+\end{document}
