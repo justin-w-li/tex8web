@@ -761,6 +761,25 @@ function tex8web(config, tex) {
         (skews[variant] ||= {})[n] = skewed(char, skew);
       }
     }
+    // Italic corrections: mathjax-modern's are shorter than cmmi's, which
+    // lmmi shares, as 0.062em for the italic f, where TeX has 0.108em.
+    // TeX adds a math italic letter's italic correction after it, and
+    // starts a subscript before it; MathJax does the same with the font's.
+    // cmmi's are set on the letters whose italic correction differs.
+    const italicCorrections = {0x1D435: .05, 0x1D436: .072, 0x1D437: .028, 0x1D438: .058, 0x1D439: .139,
+      0x1D43B: .081, 0x1D43C: .078, 0x1D43D: .096, 0x1D43E: .072, 0x1D440: .109, 0x1D441: .109, 0x1D442: .028,
+      0x1D443: .139, 0x1D445: .008, 0x1D446: .058, 0x1D447: .139, 0x1D448: .109, 0x1D449: .222, 0x1D44A: .139,
+      0x1D44B: .078, 0x1D44C: .222, 0x1D44D: .072, 0x1D453: .108, 0x1D454: .036, 0x1D457: .057, 0x1D458: .031,
+      0x1D459: .02, 0x1D45E: .036, 0x1D45F: .028, 0x1D463: .036, 0x1D464: .027, 0x1D466: .036, 0x1D467: .044,
+      0x1D6E4: .139, 0x1D6E9: .028, 0x1D6EF: .076, 0x1D6F1: .081, 0x1D6F4: .058, 0x1D6F6: .139, 0x1D6F9: .11,
+      0x1D6FA: .05, 0x1D6FC: .004, 0x1D6FD: .053, 0x1D6FE: .056, 0x1D6FF: .038, 0x1D701: .074, 0x1D702: .036,
+      0x1D703: .028, 0x1D708: .064, 0x1D709: .046, 0x1D70B: .036, 0x1D70D: .08, 0x1D70E: .036, 0x1D70F: .113,
+      0x1D710: .036, 0x1D713: .036, 0x1D714: .036, 0x1D715: .056, 0x1D71B: .028,
+    };
+    for (const [n, ic] of Object.entries(italicCorrections)) {
+      const char = skews.normal[n] ?? Font.defaultChars.normal[n];
+      skews.normal[n] = [...char.slice(0, 3), {...char[3], ic}];
+    }
     Font.addExtension({name: 'tex8web-skews', chars: skews});
     const dynamicSetup = Font.dynamicSetup;
     Font.dynamicSetup = function (extension, file, variants, ...rest) {

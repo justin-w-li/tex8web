@@ -2,7 +2,8 @@
 // typeset by MathJax in the browser, compared screen by screen with
 // JavaScript off. Both pages are checked for alignments that line up across
 // an \intertext, unclipped math characters, footnotes in the text's
-// color, and the space after characters in some inline formulas. The
+// color, and the space after characters and the distance between them in
+// some inline formulas. The
 // prerendered page is also checked for a hidden theme button,
 // headings spaced as in LaTeX, also right after another heading, tables
 // in the text spaced as paragraphs, the rest of each \hfill at the right,
@@ -766,6 +767,27 @@ const mathGaps = {
     [5, ':', 0.278]],
   'test-mleftright': [[0, ')', 0], [1, ']', 0], [2, ')', 0], [3, '𝑥', 0], [3, ')', 0], [4, 'g', 0], [5, '=', 0.278],
     [5, '2', 0.272], [6, '+', 0.222], [7, ')', 0], [8, '𝑎', 0], [9, '𝑛', 0], [9, '𝑥', 0]],
+};
+// The distance from a character in inline formulas to the next, in ems of
+// the formula, as TeX sets it: each [formula, character, distance], for the
+// formula's first such character, measured between the glyphs' origins,
+// inside any padding of their boxes. Failures: [what, got, want]
+const mathPitch = want => `(() => {
+  const wrong = [], formulas = [...document.querySelectorAll('mjx-container:not([display])')];
+  const origin = c => c.getBoundingClientRect().left + parseFloat(getComputedStyle(c).paddingLeft);
+  for (const [i, char, pitch] of ${JSON.stringify(want)}) {
+    const math = formulas[i], found = math ? [...math.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-assistive-mml')) : [];
+    const k = found.findIndex(c => c.textContent === char);
+    if (k < 0 || !found[k + 1]) { wrong.push([\`formula \${i + 1}\`, 'no ' + char + ' and a character after it', char]); continue; }
+    const got = (origin(found[k + 1]) - origin(found[k])) / parseFloat(getComputedStyle(math).fontSize);
+    if (Math.abs(got - pitch) > 0.01) wrong.push([\`formula \${i + 1}: the distance from \${char}\`, got.toFixed(3), pitch]);
+  }
+  return wrong;
+})()`;
+// (cmmi10's widths and italic corrections)
+const mathPitches = {
+  'test-math-italic-correction': [[0, '𝑓', 0.597], [1, '𝑋', 0.907], [2, '𝑦', 0.749], [3, '𝑌', 1.081], [4, '𝑓', 0.597],
+    [7, '𝛽', 0.619], [8, '𝑉', 0.806]],
 };
 
 // dcolumn's D columns: in each column of a table, the numbers line up on
@@ -2072,6 +2094,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in mathPitches) {
+          for (const [what, got, want] of await page.evaluate(mathPitch(mathPitches[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (file !== typeset) {
           // the theme button needs tex8web-page.js, which is not running
           if (await page.evaluate(`document.querySelector('.tex8web-theme').checkVisibility()`)) {
@@ -2390,6 +2417,7 @@ const stray = strayKeys(tocFonts).map(name => `no document ${name} for its conte
 stray.push(...strayKeys(laps).map(name => `no document ${name} for its \\lefteqn boxes`));
 stray.push(...strayKeys(modernFonts).map(name => `no document ${name} for its math font`));
 stray.push(...strayKeys(mathGaps).map(name => `no document ${name} for its spaces in math`));
+stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));
 stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its pictures in dark mode`));
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));

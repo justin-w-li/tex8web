@@ -1,16 +1,18 @@
 // Unit test for the tables in js/tex8web.js that give mathjax-modern the
 // PDF's \mathbb, \mathcal, \widehat, \widetilde, delimiters, large
-// operators, bars, braces, and accents over the letters of its dynamic
-// files, run by npm test:
+// operators, bars, braces, accents over the letters of its dynamic files,
+// and the italic corrections of math italic letters, run by npm test:
 //   node --test test/unit/modern-font.test.mjs
 // Each table is made again from MathJax's fonts in node_modules: New
 // Computer Modern's double-struck capitals, the TeX font's calligraphic
 // and bold calligraphic capitals, the glyphs of its sizes of wide accents,
 // delimiters, and large operators, and its pieces of bars and braces, the
 // delimiters of both fonts, and the skews of the letters New Computer
-// Modern has only in its dynamic files. When MathJax's fonts change, the
-// test fails and prints the table to paste into tex8web.js.
+// Modern has only in its dynamic files, and cmmi10's italic corrections,
+// from its TFM file. When MathJax's fonts change, the test fails and
+// prints the table to paste into tex8web.js.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -76,7 +78,7 @@ function call(start, items, end) {
       lines.push(line.trimEnd());
       line = '      ';
     }
-    line += (line.endsWith('(') || line.endsWith('[') || line === '      ' ? '' : ' ') + text;
+    line += (/[([{]$/.test(line) || line === '      ' ? '' : ' ') + text;
   });
   return [...lines, line].join('\n') + '\n';
 }
@@ -203,4 +205,28 @@ test("the letters New Computer Modern has only in its dynamic files have its ske
     lines.push(`        ${line},`, '      },');
   }
   check(`    const dynamicSkews = {\n${lines.join('\n')}\n    };\n`);
+});
+
+test("the math italic letters have cmmi's italic corrections", () => {
+  const tfm = execFileSync('kpsewhich', ['cmmi10.tfm'], { encoding: 'utf8' }).trim();
+  const ics = {};
+  for (const [, char, octal, body] of execFileSync('tftopl', [tfm], { encoding: 'utf8' })
+    .matchAll(/\(CHARACTER (?:C (\S)|O (\d+))\n((?:   .*\n)*?)   \)/g)) {
+    ics[char ? char.codePointAt(0) : parseInt(octal, 8)] = Math.round(1000 * (/CHARIC R (\S+)\)/.exec(body)?.[1] ?? 0)) / 1000;
+  }
+  // cmmi's letters, by position, as Unicode's math italic letters
+  const letters = {};
+  capitals.forEach((letter, i) => { letters[letter.charCodeAt(0)] = 0x1D434 + i; });
+  [...'abcdefghijklmnopqrstuvwxyz'].forEach((letter, i) => { letters[letter.charCodeAt(0)] = letter === 'h' ? 0x210E : 0x1D44E + i; });
+  [...'ΓΔΘΛΞΠΣΥΦΨΩ'].forEach((letter, i) => { letters[i] = 0x1D6E2 + letter.codePointAt(0) - 0x391; });
+  const variants = { 'ϵ': 0x1D716, 'ϑ': 0x1D717, 'ϕ': 0x1D719, 'ϱ': 0x1D71A, 'ϖ': 0x1D71B };
+  [...'αβγδϵζηθικλμνξπρστυϕχψωεϑϖϱςφ'].forEach((letter, i) => {
+    letters[0o13 + i] = variants[letter] ?? 0x1D6FC + letter.codePointAt(0) - 0x3B1;
+  });
+  letters[0o100] = 0x1D715;  // ∂
+  const normal = literal(read('@mathjax/mathjax-modern-font/cjs/chtml/normal.js'), 'exports.normal =');
+  const entries = Object.entries(letters).sort(([, a], [, b]) => a - b)
+    .filter(([position, code]) => (normal[code][3]?.ic ?? 0) !== ics[position])
+    .map(([position, code]) => `0x${code.toString(16).toUpperCase()}: ${number(ics[position])}`);
+  check(call('    const italicCorrections = {', entries, ',').replace(/,\n$/, ',\n    };\n'));
 });

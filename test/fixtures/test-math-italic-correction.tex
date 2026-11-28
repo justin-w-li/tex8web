@@ -1,0 +1,29 @@
+% The italic correction after a math italic letter, as TeX adds it from
+% the font's metrics (cmmi10 and lmmi10 have the same): before a
+% parenthesis, a relation, a binary operator, and another letter, and
+% before a superscript, but not before a subscript.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\begin{document}
+\raggedright
+$f(x)$
+
+$X)$
+
+$y-1$
+
+$Y\in A$
+
+$fx$
+
+$X_i$
+
+$X^2$
+
+$\beta)$
+
+$V(x)$
+
+$f_i(x)$
+\end{document}
