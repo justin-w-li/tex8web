@@ -703,10 +703,11 @@ const modernFonts = {
     // \mathsf A, \mathtt E, \mathfrak A, \mathbb A, and a bold sans-serif
     // Σ, \widehat{ab}, \widetilde{xyz}, and \bar y, measured on the
     // page: TeX's rule differs)
-    accents: [0.286, 0.328, 0.286, 0.55, 0.334, 0.263, 0.443, 0.347, 0.396, 0.479, 0.764, 0.304],
+    accents: [0.286, 0.328, 0.286, 0.55, 0.334, 0.263, 0.443, 0.347, 0.396, 0.479, 0.803, 0.330],
     // (the four inline formulas of dots, and \overrightarrow{AB} and
-    // \overleftarrow{AB}, each by its index)
-    widths: [[16, 4.267], [17, 4.569], [18, 3.322], [19, 4.569], [26, 1.509], [27, 1.509]],
+    // \overleftarrow{AB}, each by its index: TeX's, with B's italic
+    // correction)
+    widths: [[16, 4.267], [17, 4.569], [18, 3.322], [19, 4.569], [26, 1.559], [27, 1.559]],
     // (below a text √: the most gap to a fraction bar, where TeX's is
     // 0.034 and the page's 0.06 to 0.084 by where the line falls on the
     // pixels, and the drop of its subscript, measured on the page, where
