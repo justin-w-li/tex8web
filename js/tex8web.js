@@ -8,6 +8,8 @@
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
+//   mathrm: lmr when the document's upright letters in math are Latin
+//     Modern's, else cmr, whose kerns differ
 // In a page, this file configures MathJax from the page's tex8web-config
 // (at the end); prerender.mjs calls tex8web() itself.
 //
@@ -851,6 +853,85 @@ function tex8web(config, tex) {
       'Y': {',': -.167, '.': -.167, '/': -.111}, 'Z': {'/': -.056, ',': -.056, '.': -.056},
       'd': {'Y': .056, 'Z': -.056, 'j': -.111, 'f': -.167}, 'f': {',': -.056, '.': -.056},
       'j': {',': -.056, '.': -.056}, 'r': {',': -.056, '.': -.056}};
+    // Words, as an operator name, \mathrm, or \text: TeX kerns their
+    // letters, with lmr's kerns in a document in Latin Modern and cmr's
+    // otherwise, from their TFM files. They are set as a margin after a
+    // letter and taken from its word's width (internal: the text node's
+    // computeBBox and toCHTML). V and a in Var are 0.083em closer in TeX.
+    const cmrKerns = {
+      A: {t: -.028, C: -.028, O: -.028, G: -.028, U: -.028, Q: -.028, T: -.083, Y: -.083, V: -.111, W: -.111},
+      D: {X: -.028, W: -.028, A: -.028, V: -.028, Y: -.028},
+      F: {o: -.083, e: -.083, u: -.083, r: -.083, a: -.083, A: -.111, O: -.028, C: -.028, G: -.028, Q: -.028},
+      I: {I: .028}, K: {O: -.028, C: -.028, G: -.028, Q: -.028}, L: {T: -.083, Y: -.083, V: -.111, W: -.111},
+      O: {X: -.028, W: -.028, A: -.028, V: -.028, Y: -.028}, P: {A: -.083, o: -.028, e: -.028, a: -.028},
+      R: {t: -.028, C: -.028, O: -.028, G: -.028, U: -.028, Q: -.028, T: -.083, Y: -.083, V: -.111, W: -.111},
+      T: {y: -.028, e: -.083, o: -.083, r: -.083, a: -.083, A: -.083, u: -.083},
+      V: {o: -.083, e: -.083, u: -.083, r: -.083, a: -.083, A: -.111, O: -.028, C: -.028, G: -.028, Q: -.028},
+      W: {o: -.083, e: -.083, u: -.083, r: -.083, a: -.083, A: -.111, O: -.028, C: -.028, G: -.028, Q: -.028},
+      X: {O: -.028, C: -.028, G: -.028, Q: -.028},
+      Y: {e: -.083, o: -.083, r: -.083, a: -.083, A: -.083, u: -.083},
+      a: {v: -.028, j: .056, y: -.028, w: -.028},
+      b: {e: .028, o: .028, x: -.028, d: .028, c: .028, q: .028, v: -.028, j: .056, y: -.028, w: -.028},
+      c: {h: -.028, k: -.028}, g: {j: .028}, h: {t: -.028, u: -.028, b: -.028, y: -.028, v: -.028, w: -.028},
+      k: {a: -.056, e: -.028, o: -.028, c: -.028},
+      m: {t: -.028, u: -.028, b: -.028, y: -.028, v: -.028, w: -.028},
+      n: {t: -.028, u: -.028, b: -.028, y: -.028, v: -.028, w: -.028},
+      o: {e: .028, o: .028, x: -.028, d: .028, c: .028, q: .028, v: -.028, j: .056, y: -.028, w: -.028},
+      p: {e: .028, o: .028, x: -.028, d: .028, c: .028, q: .028, v: -.028, j: .056, y: -.028, w: -.028},
+      t: {y: -.028, w: -.028}, u: {w: -.028}, v: {a: -.056, e: -.028, o: -.028, c: -.028},
+      w: {e: -.028, a: -.028, o: -.028, c: -.028}, y: {o: -.028, e: -.028, a: -.028},
+    };
+    const lmrKerns = {
+      A: {C: -.028, G: -.028, O: -.028, Q: -.028, T: -.083, U: -.028, V: -.111, W: -.111, Y: -.083, c: -.028, d: -.028, e: -.028, o: -.028, q: -.028, t: -.028, u: -.028, v: -.111, w: -.083, y: -.083},
+      D: {A: -.028, V: -.028, W: -.028, X: -.028, Y: -.028},
+      F: {A: -.111, C: -.028, G: -.028, O: -.028, Q: -.028, a: -.083, c: -.083, d: -.083, e: -.083, g: -.083, m: -.083, n: -.083, o: -.083, p: -.083, r: -.083, s: -.083, u: -.083, v: -.083, w: -.083, y: -.083, z: -.083},
+      I: {I: .028}, K: {C: -.028, G: -.028, Q: -.028, o: -.028, v: -.083, w: -.028},
+      L: {T: -.083, V: -.111, W: -.111, Y: -.083}, O: {A: -.028, V: -.028, W: -.028, X: -.028, Y: -.028},
+      P: {A: -.083, a: -.028, e: -.028, o: -.028},
+      R: {C: -.028, G: -.028, O: -.028, Q: -.028, T: -.083, U: -.028, V: -.111, W: -.111, Y: -.083, t: -.028, u: -.028, v: -.028, w: -.028, y: -.028},
+      T: {A: -.083, a: -.083, c: -.083, d: -.083, e: -.083, g: -.083, n: -.083, o: -.083, p: -.083, r: -.083, s: -.083, u: -.083, v: -.083, w: -.083, x: -.083, y: -.028, z: -.083},
+      V: {A: -.111, C: -.028, G: -.028, O: -.028, Q: -.028, a: -.083, c: -.083, d: -.083, e: -.083, g: -.083, m: -.083, n: -.083, o: -.083, p: -.083, r: -.083, s: -.083, u: -.083, v: -.083, w: -.083, y: -.083, z: -.083},
+      W: {A: -.111, C: -.028, G: -.028, O: -.028, Q: -.028, a: -.083, c: -.083, d: -.083, e: -.083, g: -.083, m: -.083, n: -.083, o: -.083, p: -.083, r: -.083, s: -.083, u: -.083, v: -.083, w: -.083, y: -.083, z: -.083},
+      X: {C: -.028, G: -.028, O: -.028, Q: -.028},
+      Y: {A: -.083, a: -.083, c: -.083, d: -.083, e: -.083, g: -.083, n: -.083, o: -.083, p: -.083, r: -.083, s: -.083, u: -.083, v: -.083, w: -.083, x: -.083, z: -.083},
+      a: {j: .028, v: -.028, w: -.028, y: -.028},
+      b: {c: .028, d: .028, e: .028, j: .028, o: .028, q: .028, v: -.028, w: -.028, x: -.028, y: -.028},
+      c: {h: -.028, k: -.028}, e: {V: -.083}, g: {j: .028},
+      h: {V: -.083, W: -.083, b: -.028, t: -.028, u: -.028, v: -.028, w: -.028, y: -.028},
+      k: {V: -.083, W: -.083, c: -.028, e: -.028, o: -.028},
+      m: {V: -.083, W: -.083, b: -.028, t: -.028, u: -.028, v: -.028, w: -.028, y: -.028},
+      n: {V: -.083, W: -.083, b: -.028, t: -.028, u: -.028, v: -.028, w: -.028, y: -.028},
+      o: {c: .028, d: .028, e: .028, j: .028, o: .028, q: .028, v: -.028, w: -.028, x: -.028, y: -.028},
+      p: {c: .028, d: .028, e: .028, j: .028, o: .028, q: .028, v: -.028, w: -.028, x: -.028, y: -.028},
+      t: {w: -.028, y: -.028}, u: {w: -.028}, v: {a: -.056, c: -.028, e: -.028, o: -.028},
+      w: {a: -.028, c: -.028, e: -.028, o: -.028}, y: {a: -.028, e: -.028, o: -.028},
+    };
+    const wordKerns = tex.mathrm === 'lmr' ? lmrKerns : cmrKerns;
+    const {ChtmlTextNode} = MathJax._.output.chtml.Wrappers.TextNode;
+    // the kern after each character of a text node but the last, none in a
+    // text with a character the font lacks, which shares an mjx-utext with
+    // the characters next to it
+    const kernsOf = wrapper => {
+      const token = wrapper.parent;
+      if (token.variant !== 'normal' || !token.node.isKind('mi') && !token.node.isKind('mtext')) return [];
+      const chars = [...wrapper.node.getText()];
+      if (chars.some(c => wrapper.getVariantChar('normal', c.codePointAt(0))[3].unknown)) return [];
+      return chars.slice(1).map((c, i) => wordKerns[chars[i]]?.[c] ?? 0);
+    };
+    const computeBBox = ChtmlTextNode.prototype.computeBBox;
+    ChtmlTextNode.prototype.computeBBox = function (bbox, recompute) {
+      computeBBox.call(this, bbox, recompute);
+      for (const k of kernsOf(this)) bbox.w += k;
+    };
+    const toCHTML = ChtmlTextNode.prototype.toCHTML;
+    ChtmlTextNode.prototype.toCHTML = function (parents) {
+      const before = this.adaptor.childNodes(parents[0]).length;
+      toCHTML.call(this, parents);
+      const chars = this.adaptor.childNodes(parents[0]).slice(before);
+      kernsOf(this).forEach((k, i) => {
+        if (k) this.adaptor.setStyle(chars[i], 'margin-right', this.em(k));
+      });
+    };
     const dynamicSetup = Font.dynamicSetup;
     Font.dynamicSetup = function (extension, file, variants, ...rest) {
       for (const [variant, chars] of Object.entries(extension ? {} : variants)) {

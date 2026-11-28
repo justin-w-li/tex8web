@@ -1,7 +1,8 @@
 % Kerns of the math fonts, as TeX sets them between two characters of
 % cmmi: a comma, a period, or a slash after a letter, a letter after a
 % slash, and the f after a d. No italic correction inside a word of
-% \text.
+% \text. Letters of a word kerned as in lmr, such as A and v, which cmr
+% does not kern (test-math-word-kerns).
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -21,4 +22,10 @@ $df$
 $P/Q$
 
 $1/A$
+
+$\operatorname{Var}$
+
+$\mathrm{Av}$
+
+$\text{Var}$
 \end{document}

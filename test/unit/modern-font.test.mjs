@@ -1,17 +1,18 @@
 // Unit test for the tables in js/tex8web.js that give mathjax-modern the
 // PDF's \mathbb, \mathcal, \widehat, \widetilde, delimiters, large
 // operators, bars, braces, accents over the letters of its dynamic files,
-// the italic corrections of math italic letters, and cmmi's kerns, run by
-// npm test:
+// the italic corrections of math italic letters, and the kerns of cmmi,
+// cmr, and lmr, run by npm test:
 //   node --test test/unit/modern-font.test.mjs
 // Each table is made again from MathJax's fonts in node_modules: New
 // Computer Modern's double-struck capitals, the TeX font's calligraphic
 // and bold calligraphic capitals, the glyphs of its sizes of wide accents,
 // delimiters, and large operators, and its pieces of bars and braces, the
 // delimiters of both fonts, and the skews of the letters New Computer
-// Modern has only in its dynamic files, and cmmi10's italic corrections
-// and kerns, from its TFM file. When MathJax's fonts change, the test
-// fails and prints the table to paste into tex8web.js.
+// Modern has only in its dynamic files, cmmi10's italic corrections and
+// kerns, and the kerns of cmr10 and lmr10, from their TFM files. When
+// MathJax's fonts change, the test fails and prints the table to paste
+// into tex8web.js.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -255,4 +256,26 @@ test("the math italic letters and the slash have cmmi's kerns", () => {
     if (list.length) entries.push(`'${first}': {${list.join(', ')}}`);
   }
   check(call('    kerns = {', entries, '};'));
+});
+
+test("the letters of words have cmr's or lmr's kerns", () => {
+  for (const [font, name] of [['cmr10', 'cmrKerns'], ['rm-lmr10', 'lmrKerns']]) {
+    const tfm = execFileSync('kpsewhich', [`${font}.tfm`], { encoding: 'utf8' }).trim();
+    const letter = (c, octal) => {
+      const s = c ?? String.fromCharCode(parseInt(octal, 8));
+      return /^[A-Za-z]$/.test(s) ? s : '';
+    };
+    const entries = [];
+    for (const [, char, octal, body] of execFileSync('tftopl', [tfm], { encoding: 'utf8' })
+      .matchAll(/\(CHARACTER (?:C (\S)|O (\d+))\n((?:   .*\n)*?)   \)/g)) {
+      const first = letter(char, octal), kerned = {};
+      for (const [, c, o, k] of body.matchAll(/\(KRN (?:C (\S)|O (\d+)) R (\S+)\)/g)) {
+        const next = letter(c, o);
+        if (first && next && !(next in kerned)) kerned[next] = Math.round(1000 * k) / 1000;
+      }
+      const list = Object.entries(kerned).map(([next, k]) => `${next}: ${number(k)}`);
+      if (list.length) entries.push(`${first}: {${list.join(', ')}}`);
+    }
+    check(call(`    const ${name} = {\n     `, entries, ',').replace(/,\n$/, ',\n    };\n'));
+  }
 });
