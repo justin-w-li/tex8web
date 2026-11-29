@@ -85,7 +85,14 @@ function tex8web(config, tex) {
       getStretchedSurd.call(this);
     };
     ChtmlMsqrt.styles['mjx-sqrt'] = {...ChtmlMsqrt.styles['mjx-sqrt'], 'padding-top': Msqrt.em(rule)};
-    ChtmlMsqrt.styles['mjx-sqrt > mjx-box'] = {...ChtmlMsqrt.styles['mjx-sqrt > mjx-box'], 'border-top': `${Msqrt.em(rule)} solid`};
+    // The bar is drawn as a background over a transparent border, which
+    // keeps its place in the layout: a border is drawn rounded down to
+    // whole device pixels, where the √'s stroke is drawn at its true
+    // thickness. In forced colors the background is dropped and the
+    // border is drawn in the text color.
+    ChtmlMsqrt.styles['mjx-sqrt > mjx-box'] = {...ChtmlMsqrt.styles['mjx-sqrt > mjx-box'],
+      'border-top': `${Msqrt.em(rule)} solid transparent`,
+      background: `linear-gradient(currentColor, currentColor) top / 100% ${Msqrt.em(rule)} no-repeat border-box`};
   }
 
   // The glyphs TeX takes from the math extension font, drawn and chosen at
