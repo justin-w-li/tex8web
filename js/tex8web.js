@@ -88,11 +88,13 @@ function tex8web(config, tex) {
     // The bar is drawn as a background over a transparent border, which
     // keeps its place in the layout: a border is drawn rounded down to
     // whole device pixels, where the √'s stroke is drawn at its true
-    // thickness. In forced colors the background is dropped and the
-    // border is drawn in the text color.
+    // thickness. The background is at least a device pixel thick
+    // (tex8web.css). In forced colors the background is dropped and the
+    // border is drawn in the system's text color.
+    const bar = `max(${Msqrt.em(rule)}, var(--tex8web-device-pixel, 1px))`;
     ChtmlMsqrt.styles['mjx-sqrt > mjx-box'] = {...ChtmlMsqrt.styles['mjx-sqrt > mjx-box'],
       'border-top': `${Msqrt.em(rule)} solid transparent`,
-      background: `linear-gradient(currentColor, currentColor) top / 100% ${Msqrt.em(rule)} no-repeat border-box`};
+      background: `linear-gradient(currentColor, currentColor) top / 100% ${bar} no-repeat border-box`};
   }
 
   // The glyphs TeX takes from the math extension font, drawn and chosen at

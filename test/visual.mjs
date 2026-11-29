@@ -889,34 +889,38 @@ const mathInks = {
 // The bar of a radical as thick as the PDF's rule, in ems of the formula:
 // each [formula, thickness], for the formula's first radical. The bar's
 // ink is summed down the screen's column at the middle of the radicand,
-// over the pixel above the bar's top, the pixel that holds the top, and
-// the pixel below, as shares of the step from the background, read one
-// pixel higher, to the text color. Failures: [what, got, want]
+// from the pixel above the bar's top to the pixel that holds 0.07em below
+// the top, which is above the radicand, as shares of the step from the
+// background, read one pixel higher, to the text color. Colors are read
+// from the red channel, as the text is black. Failures: [what, got, want]
 const radicalTop = i => `(() => {
   const math = document.querySelectorAll('mjx-container')[${i}];
   const box = math?.querySelector('mjx-sqrt > mjx-box');
   if (!box) return null;
   const r = box.getBoundingClientRect(), [fg] = getComputedStyle(box).color.match(/\\d+/g).map(Number);
-  return { x: Math.round(r.left + r.width / 2), y: Math.floor(r.top + scrollY), fg, em: parseFloat(getComputedStyle(math).fontSize) };
+  return { x: Math.round(r.left + r.width / 2), top: r.top + scrollY, fg, em: parseFloat(getComputedStyle(math).fontSize) };
 })()`;
 async function radicalBar(page, want) {
   const wrong = [];
   for (const [i, thickness] of want) {
     const at = await page.evaluate(radicalTop(i));
     if (!at) { wrong.push([`formula ${i + 1}`, 'no radical', thickness]); continue; }
-    const { width, channels, rows } = decode(Buffer.from(await page.screenshot(at.y - 2, 4), 'base64'));
+    const from = Math.floor(at.top) - 2, to = Math.ceil(at.top + 0.07 * at.em);
+    const { width, channels, rows } = decode(Buffer.from(await page.screenshot(from, to - from), 'base64'));
     const red = y => rows[(y * width + at.x) * channels], bg = red(0);
     let ink = 0;
-    for (let y = 1; y < 4; y++) ink += (bg - red(y)) / (bg - at.fg);
+    for (let y = 1; y < to - from; y++) ink += (bg - red(y)) / (bg - at.fg);
     const got = ink / at.em;
     if (Math.abs(got - thickness) > 0.01) wrong.push([`formula ${i + 1}: the radical's bar`, got.toFixed(3), thickness]);
   }
   return wrong;
 }
 const radicalBars = {
-  // (TeX's rule, from lmex10 at 10.95pt, where a border is drawn as a
-  // whole pixel, 0.0625em at the checks' 16px)
-  'test-math-radical': [[0, 0.04], [1, 0.04]],
+  // (TeX's rule, 0.04em, from lmex10 at the size of the text: at 16px at
+  // least one pixel, 0.0625em, and at 30pt 1.75px, where a border is
+  // drawn as one whole pixel. Chrome draws a background between one and
+  // 1.5 pixels thick as one pixel)
+  'test-math-radical': [[0, 0.0625], [3, 0.04]],
 };
 
 // dcolumn's D columns: in each column of a table, the numbers line up on
@@ -2238,11 +2242,6 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
-        if (doc.name in radicalBars) {
-          for (const [what, got, want] of await radicalBar(page, radicalBars[doc.name])) {
-            problems.push(`${name}: ${what}: ${got}, not ${want}`);
-          }
-        }
         if (file !== typeset) {
           // the theme button needs tex8web-page.js, which is not running
           if (await page.evaluate(`document.querySelector('.tex8web-theme').checkVisibility()`)) {
@@ -2345,6 +2344,12 @@ async function compare(chrome, doc, ok) {
                 problems.push(`${html}: .${level} ${key} is ${got}, not ${value}`);
               }
             }
+          }
+        }
+        // (a screenshot, after the checks that read the page)
+        if (doc.name in radicalBars) {
+          for (const [what, got, want] of await radicalBar(page, radicalBars[doc.name])) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
         return page.screens();

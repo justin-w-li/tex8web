@@ -1,6 +1,7 @@
 % Radicals in text and display style, in an 11pt document whose extension
 % font is at 11pt (fixcmex): TeX's rule is 0.04em thick, and its
-% clearance comes from that and from the symbol font's x-height.
+% clearance comes from that and from the symbol font's x-height. The last
+% radical, at 30pt, has a rule 1.75px thick at 16px.
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -13,4 +14,6 @@ $\sqrt{[}$
 \[ \sqrt{[} \]
 
 $\sqrt{\mathrm{MSE}_{(i)}}$
+
+{\fontsize{30}{36}\selectfont $\sqrt{x}$\par}
 \end{document}
