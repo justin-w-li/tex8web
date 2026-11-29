@@ -1194,6 +1194,12 @@ function tex8web(config, tex) {
       0x2A04: [.95, .449, 1.111], 0x2A06: [.95, .45, 1.111],
       0x2A0C: [1.36, .862, 2.168, {c: '\u222C\u222C', ic: .388}],
     };
+    // cmex boxes its display operators but the integrals 0.1em above and
+    // below their ink, where the TeX font's boxes are the ink's. TeX
+    // places the limits from the box.
+    for (const c of [0x220F, 0x2210, 0x2211, 0x22C0, 0x22C1, 0x22C2, 0x22C3, 0x2A00, 0x2A01, 0x2A02, 0x2A04, 0x2A06]) {
+      cmexLO[c] = [1.05, .55, cmexLO[c][2]];
+    }
     const cmexS3 = {
       0x28: [1.45, .949, .736], 0x29: [1.45, .949, .736],
       0x2F: [1.45, .949, 1.044], 0x5B: [1.45, .949, .528],

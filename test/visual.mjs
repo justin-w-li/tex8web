@@ -839,6 +839,11 @@ const mathSizes = {
   'test-math-radical': [[0, 'mjx-sqrt', 1.24, null], [0, 'mjx-sqrt > mjx-box', 1.167, null],
     [1, 'mjx-sqrt > mjx-box', 1.216, null], [1, 'mjx-surd', 1.2, null],
     [2, 'mjx-surd', 1.2, null]],
+  // (cmex's display ∑ and ⨁, 1.6em tall, from which the limits are
+  // placed, and a radical over the ∑ built of pieces, measured on the
+  // page, where TeX's is 3.6em: cmex's pieces are 0.6em, MathJax's 0.64em)
+  'test-math-display-op': [[0, 'mjx-c.mjx-c2211', 1.6, 1.444], [1, 'mjx-surd mjx-stretchy-v', 3.72, null],
+    [2, 'mjx-c.mjx-c2A01', 1.6, 1.511]],
   // (the [ of lmr8 and lmr6 at 8pt and 6pt in an 11pt document: height
   // plus depth 1em in both TFM files, as in lmr10 and MathJax's font, times
   // 8/10.95 and 6/10.95)

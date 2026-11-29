@@ -1,0 +1,17 @@
+% Display large operators with limits, alone and under a radical, in an
+% 11pt document whose extension font is at 11pt (fixcmex): cmex boxes a
+% display operator 1.6em tall, 0.1em above and below its ink, and places
+% the limits from that box. TeX builds the radical from pieces.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{fixcmex}
+\begin{document}
+\raggedright
+\[ \sum_{i=1}^n x_i^2 \]
+
+\[ \sqrt{\sum_{i=1}^n x_i^2} \]
+
+\[ \bigoplus_{k=1}^m V_k \]
+\end{document}
