@@ -1,0 +1,15 @@
+% A fraction's bar, as wide as the wider of its numerator and
+% denominator, with the null delimiter space on each side (tex.web 747
+% and 748), and in a \genfrac with delimiters, which has no null
+% delimiter space. A \binom, with no bar, has no space inside its
+% delimiters either.
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\begin{document}
+\raggedright
+\[ \frac{V}{2} \]
+\[ \genfrac{[}{]}{0.4pt}{}{V}{2} \]
+\[ \binom{V}{2} \]
+\end{document}

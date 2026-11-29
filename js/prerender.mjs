@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, renameSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { runInThisContext } from 'node:vm';
 import subsetFont from 'subset-font';
 import { readRules, tokens, wrappers } from './prerender-rules.mjs';
@@ -30,7 +31,7 @@ const config = globalThis.tex8web(data.mathjax, data.tex);
 const mathml = Boolean(process.env.TEX8WEB_MATHML);
 config.loader.load = config.loader.load.filter(name => name !== 'ui/lazy')
   .concat('adaptors/liteDOM', mathml ? ['a11y/assistive-mml'] : []);
-config.loader.paths = { mathjax: 'mathjax' };
+config.loader.paths = { mathjax: 'mathjax', 'tex8web-fonts': fileURLToPath(new URL('../fonts', import.meta.url)) };
 config.loader.require = require;
 // the components add options for the menu, which is not loaded, and MathJax
 // would warn about them
@@ -311,7 +312,7 @@ speeches.forEach(({ outputData: { speech } }, i) => {
 // (CONTRIBUTING.md, "Preloaded fonts"). A font fetched when first laid out
 // makes the whole page lay out again: on a phone, a quarter of a second for
 // a long page, each time. A font is used if its name is a class in the math
-// (MJX-TEX-C, TEX-C). ZERO comes with every font, and BRK draws where a
+// (MJX-LM-C, LM-C). ZERO comes with every font, and BRK draws where a
 // line breaks (an mjx-break, or a line of a breakable display).
 const classes = new Set();
 const collect = node => {

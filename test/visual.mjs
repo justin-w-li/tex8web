@@ -3,8 +3,9 @@
 // JavaScript off. Both pages are checked for alignments that line up across
 // an \intertext, unclipped math characters, footnotes in the text's
 // color, the space after characters and the distance between them in
-// some inline formulas, and the sizes of some delimiters, radicals, and
-// large operators. The prerendered page is also checked for a hidden
+// some inline formulas, the sizes of some delimiters, radicals, large
+// operators, and fraction bars, and the weight of some glyphs. The
+// prerendered page is also checked for a hidden
 // theme button, headings spaced as in LaTeX, also right after another
 // heading, tables
 // in the text spaced as paragraphs, the rest of each \hfill at the right,
@@ -602,7 +603,7 @@ const laps = { 'test-lefteqn': 18 };
 // as in the PDF; the ( of the two inline formulas before the last four, as
 // high as in the PDF; the delimiters of the inline formula before those,
 // each built from pieces, with their heights in ems; each glyph of a
-// delimiter or large operator from the TeX font's sizes, with its height
+// delimiter or large operator from cmex's sizes, with its height
 // and width in ems; and the bars of the last four inline formulas, those
 // taller than a glyph built from pieces, with their heights and widths in
 // ems.
@@ -676,10 +677,10 @@ const modernFont = want => `(() => {
     const got = c && c.getBoundingClientRect().height / em(c);
     if (!c || off(got, want.parens[i])) wrong.push([\`( \${i + 1}\`, got?.toFixed(3), want.parens[i]]);
   });
-  const sized = [...document.querySelectorAll('mjx-c.TEX-SO, mjx-c.TEX-LO, mjx-c.TEX-S3, mjx-c.TEX-S4')]
+  const sized = [...document.querySelectorAll('mjx-c.LM-SO, mjx-c.LM-LO, mjx-c.LM-S3, mjx-c.LM-S4')]
     .filter(c => !c.closest('mjx-stretchy-h, mjx-stretchy-v') && !/[ˆ˜]/.test(c.textContent))
     .map(c => [c.textContent, c.getBoundingClientRect().height / em(c), c.getBoundingClientRect().width / em(c)]);
-  if (sized.length !== want.cmex.length) wrong.push(["the TeX font's sizes", sized.length, want.cmex.length]);
+  if (sized.length !== want.cmex.length) wrong.push(["cmex's sizes", sized.length, want.cmex.length]);
   sized.forEach(([text, tall, wide], i) => {
     const [height, width] = want.cmex[i] ?? [];
     if (off(tall, height)) wrong.push([\`\${text} \${i + 1}'s height\`, tall.toFixed(3), height]);
@@ -698,7 +699,7 @@ const modernFonts = {
   'test-mathfont': {
     // (of the first three inline formulas: \mathbb{R}, \mathcal{A}, and
     // its bold)
-    fonts: ['NCM-DS', 'TEX-C', 'TEX-CB'],
+    fonts: ['NCM-DS', 'LM-C', 'LM-CB'],
     // (as MathJax places \hat a, \hat x, \vec a, \hat A, \hat over
     // \mathsf A, \mathtt E, \mathfrak A, \mathbb A, and a bold sans-serif
     // Σ, \widehat{ab}, \widetilde{xyz}, and \bar y, measured on the
@@ -726,7 +727,7 @@ const modernFonts = {
     // (of \big\uparrow, \Big\Downarrow, and \Big\lgroup, measured on
     // the page, where TeX's are 1.2, 1.8, and 1.8)
     built: [1.189, 1.789, 1.789],
-    // (each glyph of a delimiter or large operator from the TeX font's
+    // (each glyph of a delimiter or large operator from cmex's
     // sizes, in the page's order: \Bigg[, \Bigl( and \Bigr), \Bigg], the
     // display ∫, the cases' {, and ( and ) around an inline fraction and a
     // two-row pmatrix; cmex's heights and widths, the ∫'s with its italic
@@ -826,6 +827,41 @@ const mathSizes = {
   // wider than lmex10's)
   'test-math-exscale': [[0, 'mjx-c.mjx-c28', 1.096, 0.419], [1, 'mjx-stretchy-v.mjx-c28', 6.208, 0.799],
     [2, 'mjx-c.mjx-c221A', 2.192, 0.931], [3, 'mjx-stretchy-v.mjx-c2016', 1.674, 0.507], [3, 'mjx-c.mjx-c2211', null, 1.319]],
+  // (a fraction's bar and the fraction: TeX's numerator, V with its italic
+  // correction, and the null delimiter space of 1.2pt on each side)
+  'test-math-frac-bar': [[0, 'mjx-line', null, 0.805], [0, 'mjx-frac', null, 1.045], [1, 'mjx-line', null, 0.805],
+    [1, 'mjx-frac', null, 0.805], [2, 'mjx-frac', null, 0.805]],
+};
+// The weight of glyphs, as their ink's area in square ems of their font
+// size: each [formula, selector, area], for the selector's first match.
+// The glyph is drawn alone on a canvas at 1000px, a size at which its
+// edges add less than 1 percent. Failures: [what, got, want]
+const mathInk = want => `(() => {
+  const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
+  const size = 1000, canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
+  for (const [i, selector, area] of ${JSON.stringify(want)}) {
+    const el = formulas[i] && [...formulas[i].querySelectorAll(selector)].find(el => !el.closest('mjx-assistive-mml'));
+    if (!el) { wrong.push([\`formula \${i + 1}\`, 'no ' + selector, selector]); continue; }
+    ctx.font = \`\${size}px \${getComputedStyle(el).fontFamily}\`;
+    const box = ctx.measureText(el.textContent);
+    canvas.width = Math.ceil(box.actualBoundingBoxLeft + box.actualBoundingBoxRight) + 2;
+    canvas.height = Math.ceil(box.actualBoundingBoxAscent + box.actualBoundingBoxDescent) + 2;
+    ctx.font = \`\${size}px \${getComputedStyle(el).fontFamily}\`;
+    ctx.fillText(el.textContent, box.actualBoundingBoxLeft + 1, box.actualBoundingBoxAscent + 1);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let ink = 0;
+    for (let k = 3; k < pixels.length; k += 4) ink += pixels[k];
+    const got = ink / 255 / size ** 2;
+    if (Math.abs(got / area - 1) > 0.02) wrong.push([\`formula \${i + 1}: \${selector}'s ink\`, got.toFixed(4), area]);
+  }
+  return wrong;
+})()`;
+const mathInks = {
+  // (the areas of the PDF's glyphs, from the outlines of lmsy10, lmbsy10,
+  // and lmex10)
+  'test-math-glyph-weight': [[0, 'mjx-c', 0.1217], [1, 'mjx-c', 0.1238], [2, 'mjx-c', 0.2042], [3, 'mjx-c.mjx-c2C6', 0.0241],
+    [4, 'mjx-c.mjx-c2DC', 0.0453], [5, 'mjx-c.mjx-c2211', 0.1834], [6, 'mjx-c.mjx-c28', 0.1728], [7, 'mjx-c.mjx-c5B', 0.2150],
+    [8, 'mjx-c.mjx-c2211', 0.3696]],
 };
 
 // dcolumn's D columns: in each column of a table, the numbers line up on
@@ -2142,6 +2178,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in mathInks) {
+          for (const [what, got, want] of await page.evaluate(mathInk(mathInks[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (file !== typeset) {
           // the theme button needs tex8web-page.js, which is not running
           if (await page.evaluate(`document.querySelector('.tex8web-theme').checkVisibility()`)) {
@@ -2462,6 +2503,7 @@ stray.push(...strayKeys(modernFonts).map(name => `no document ${name} for its ma
 stray.push(...strayKeys(mathGaps).map(name => `no document ${name} for its spaces in math`));
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its sizes in math`));
+stray.push(...strayKeys(mathInks).map(name => `no document ${name} for its glyphs' ink`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));
 stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its pictures in dark mode`));
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));

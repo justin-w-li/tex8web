@@ -310,24 +310,24 @@ const typeset = {
     /id='mjx-eqn_eq_g'[^>]*><mjx-mtext><mjx-c class='mjx-c28'>\(<\/mjx-c><\/mjx-mtext><mjx-mtext><mjx-c class='mjx-c33'>3</,
   ],
   // (Latin Modern Math with \mathbb in New Computer Modern's letters,
-  // \mathcal and its bold and wide accents in the TeX font's, and \ldots
+  // \mathcal and its bold and wide accents in lmsy's and lmex's, and \ldots
   // and \cdots as three dots and two spaces, delimiters and large
   // operators in cmex's sizes and glyphs, and braces from cmex's pieces:
   // js/tex8web.js, matchModernFont)
-  'test-mathfont': [/<mjx-c class='mjx-c211D NCM-DS'>/, /<mjx-c class='mjx-c41 TEX-C'>/, /<mjx-c class='mjx-c41 TEX-CB'>/,
+  'test-mathfont': [/<mjx-c class='mjx-c211D NCM-DS'>/, /<mjx-c class='mjx-c41 LM-C'>/, /<mjx-c class='mjx-c41 LM-CB'>/,
     /<mjx-c class='mjx-c2026'>\. \. \.<\/mjx-c>/, /<mjx-c class='mjx-c22EF'>⋅ ⋅ ⋅<\/mjx-c>/,
-    /<mjx-c class='mjx-c2C6 TEX-SO'>/, /<mjx-c class='mjx-c2DC TEX-S3'>/,
-    /<mjx-c class='mjx-c28 TEX-SO'>/, /<mjx-c class='mjx-c28 TEX-S3'>/, /<mjx-c class='mjx-c5B TEX-S4'>/,
-    /<mjx-c class='mjx-c222B TEX-LO'>/,
-    /<mjx-stretchy-h class='mjx-c23DE'[^>]*><mjx-beg class='TEX-S4'>/, /<mjx-stretchy-h class='mjx-c23DF'[^>]*><mjx-beg class='TEX-S4'>/],
+    /<mjx-c class='mjx-c2C6 LM-SO'>/, /<mjx-c class='mjx-c2DC LM-S3'>/,
+    /<mjx-c class='mjx-c28 LM-SO'>/, /<mjx-c class='mjx-c28 LM-S3'>/, /<mjx-c class='mjx-c5B LM-S4'>/,
+    /<mjx-c class='mjx-c222B LM-LO'>/,
+    /<mjx-stretchy-h class='mjx-c23DE'[^>]*><mjx-beg class='LM-S4'>/, /<mjx-stretchy-h class='mjx-c23DF'[^>]*><mjx-beg class='LM-S4'>/],
   'test-mhchem': [/<\/a>The <mjx-container/, /forms acid: <span class='tex8web-nowrap'><mjx-container/],
   'test': [
-    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c28 TEX-SO'>\(/,
-    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c5B TEX-LO'>\[/,
-    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c7B TEX-S3'>\{/,
-    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c27E8 TEX-S4'>⟨/,
+    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c28 LM-SO'>\(/,
+    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c5B LM-LO'>\[/,
+    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c7B LM-S3'>\{/,
+    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c27E8 LM-S4'>⟨/,
     /<mo [^>]*maxsize='1.234em' minsize='1.234em'[^>]*>\|<\/mo>/,
-    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.024em;'><mjx-c class='mjx-c2211 TEX-LO'>/,
+    /<mjx-mo style='font-size: 91.3%; vertical-align: 0.024em;'><mjx-c class='mjx-c2211 LM-LO'>/,
     /<mtable [^>]*data-tex8web-env='align'[^>]*rowspacing='0.274em'/,
     /<mspace depth='0.373em' height='0.869em' width='0em'>/,
     /<mo linebreakstyle='after'>=<\/mo>/,
@@ -4089,8 +4089,8 @@ const preloads = {
     // (\mathbb's and \mathcal's letters, the sizes of the wide accents,
     // delimiters, and large operators, and the bars' and braces' pieces, as
     // in the PDF: js/tex8web.js)
-    'mathjax/mjx-ncm-ds', 'mathjax/mjx-tex-c', 'mathjax/mjx-tex-so', 'mathjax/mjx-tex-lo', 'mathjax/mjx-tex-s3',
-    'mathjax/mjx-tex-s4'],
+    'mathjax/mjx-ncm-ds', 'mathjax/mjx-lm-c', 'mathjax/mjx-lm-so', 'mathjax/mjx-lm-lo', 'mathjax/mjx-lm-s3',
+    'mathjax/mjx-lm-s4'],
   // (the table of contents' sans-serif, bold and italic entries)
   'test-tocloft': ['lmroman10-regular', 'lmroman10-bold', 'lmroman10-italic', 'lmmono10-regular',
     'lmsans10-regular'],
@@ -4114,7 +4114,7 @@ const preloads = {
     'mathjax/mjx-mm-zero', 'mathjax/mjx-mm-n'],
   // (none of Latin Modern Math's calligraphic letters: js/tex8web.js)
   'test-mathfont': ['lmroman10-regular', ...['mm-zero', 'mm-n', 'mm-b', 'mm-brk', 'mm-em', 'mm-f', 'mm-lt', 'mm-m', 'mm-rb', 'mm-ss',
-    'ncm-ds', 'tex-c', 'tex-cb', 'tex-so', 'tex-lo', 'tex-s3', 'tex-s4'].map(font => `mathjax/mjx-${font}`)],
+    'ncm-ds', 'lm-c', 'lm-cb', 'lm-so', 'lm-lo', 'lm-s3', 'lm-s4'].map(font => `mathjax/mjx-${font}`)],
   // (MathJax's Pagella and Schola, and the fonts of bbm, dsfont and
   // bboldx in Pagella)
   'test-pagella': ['texgyrepagella-regular', ...['gp-zero', 'gp-brk', 'gp-n', 'gp-so', 'gp-s3', 'gp-s5', 'mb-bn', 'mb-bb', 'md-dr']

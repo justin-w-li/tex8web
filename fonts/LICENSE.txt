@@ -46,6 +46,13 @@ Pianowski (on behalf of TeX users groups). Released under the Apache
 License 2.0 and the GUST Font License, both below. The complete fonts:
 https://github.com/mathjax/MathJax-fonts
 
+tex8web's Latin Modern math glyphs (mjx-lm-*, also as mathjax/mjx-lm-*),
+for math in a document set in Computer Modern, made by tex8web from the
+glyphs of Latin Modern's lmsy10, lmbsy10 and lmex10, version 1.200, from
+TeX Live's lm package. Copyright 2003, 2009 B. Jackowski and J. M.
+Nowacki (on behalf of TeX users groups). Released under the GUST Font
+License, below. The complete fonts: https://ctan.org/pkg/lm
+
 MathJax's New Computer Modern (mathjax/mjx-ncm-*), version 4.1.3, for
 double-struck letters in a document set in Computer Modern, from the
 npm package @mathjax/mathjax-newcm-font. Copyright MathJax, Inc.;
@@ -57,7 +64,9 @@ Changes: tex8web converted Latin Modern from OpenType to WOFF2 with
 fontTools, and, on a page whose math it typesets, cut each font down to
 the characters of the page's document with HarfBuzz (subset-font). It
 converts TeX Gyre's and XCharter's fonts to WOFF2 and cuts them down the
-same way.
+same way. It moved the glyphs of lmsy10, lmbsy10 and lmex10 to the code
+points and positions of MathJax's TeX font, and converted them to WOFF2
+with fontTools.
 
 ============================================================================
 

@@ -27,6 +27,11 @@ local sans_fonts = {
   "lmsans10-boldoblique.woff2",
 }
 
+-- Latin Modern's math glyphs at the code points of MathJax's TeX font
+local math_fonts = {
+  "mjx-lm-c.woff2", "mjx-lm-cb.woff2", "mjx-lm-so.woff2", "mjx-lm-lo.woff2", "mjx-lm-s3.woff2", "mjx-lm-s4.woff2",
+}
+
 local shapes = {"regular", "bold", "italic", "bolditalic"}
 
 local function gyre(name, families, classes)
@@ -547,8 +552,12 @@ function M.size(img, path, size, context)
 end
 
 -- copies the fonts of context.roles (set in M.copy) whole from TeX Live,
--- for a page whose fonts prerender.mjs did not cut down
+-- and tex8web's math fonts (tex8web.js), for a page whose fonts
+-- prerender.mjs did not cut down
 function M.originals(context)
+  for _, name in ipairs(math_fonts) do
+    M.add(context.root .. "/fonts/" .. name, context.dir .. "/fonts/" .. name)
+  end
   for _, font in ipairs(fonts_of(context.roles)) do
     for _, shape in ipairs(shapes) do
       local file = font.files[shape] .. ".otf"

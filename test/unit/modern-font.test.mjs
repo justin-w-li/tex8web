@@ -117,13 +117,15 @@ test("the sizes of the wide accents, delimiters, and large operators are the TeX
   for (const code of operators) assert.ok(modernLarge[code], `mathjax-modern has no large ${hex(code)}`);
   for (const [name, file, codes] of [['cmexSO', 'smallop', [0x2C6, 0x2DC, ...glyphs, ...operators]],
     ['cmexLO', 'largeop', [0x2C6, 0x2DC, ...glyphs, ...operators]], ['cmexS3', 'size3', [0x2C6, 0x2DC, ...glyphs]],
-    ['cmexS4', 'size4', [0x2C6, 0x2DC, ...glyphs]]]) {
+    ['cmexS4', 'size4', glyphs]]) {
     check(table(name, [...new Set(codes)].sort((x, y) => x - y), texChars(file)));
   }
-  // the wide accents' sizes; the narrowest, mathjax-modern's own ˆ and ˜
+  // the wide accents' sizes; the narrowest, mathjax-modern's own ˆ and ˜,
+  // and none of the widest, 1.889em, which cmex has not
   const sizes = code => tex[code].sizes.map(number).join(', ');
   assert.equal(sizes(0x7E), sizes(0x5E));
-  check(`    const sizes = [${sizes(0x5E)}];\n`);
+  assert.equal(tex[0x5E].sizes.at(-1), 1.889);
+  check(`    const sizes = [${tex[0x5E].sizes.slice(0, -1).map(number).join(', ')}];\n`);
   const normal = literal(read('@mathjax/mathjax-modern-font/cjs/chtml/normal.js'), 'exports.normal =');
   assert.deepEqual([normal[0x2C6][2], normal[0x2DC][2]], [0.5, 0.5]);
   assert.equal(tex[0x5E].sizes[0], 0.5);

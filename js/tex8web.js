@@ -109,6 +109,37 @@ function tex8web(config, tex) {
     }
   }
 
+  // A fraction's bar as wide as the wider of its numerator and denominator,
+  // and the null delimiter space on each side, as TeX makes them (tex.web
+  // 747 and 748). MathJax pads a fraction by 0.1em more on each side, 0.1em
+  // with delimiters, where TeX has none, and gives the bar a margin of
+  // -0.1em that reaches into the padding: in its styles, in a style on a
+  // bar of another thickness, as in \genfrac, and in the fraction's width
+  // in its layout (internal: the fraction wrapper's styles, makeFraction,
+  // and getFractionBBox).
+  function fitFractionBars() {
+    const {ChtmlMfrac} = MathJax._.output.chtml.Wrappers.mfrac;
+    const styles = ChtmlMfrac.styles;
+    styles['mjx-frac'].padding = '0 .12em';
+    styles['mjx-frac[delims]'].padding = '0';
+    styles['mjx-line'].margin = '.06em 0';
+    styles['mjx-line[type="d"]'].margin = '.18em 0';
+    const {getFractionBBox, makeFraction} = ChtmlMfrac.prototype;
+    ChtmlMfrac.prototype.getFractionBBox = function (bbox, display, thickness) {
+      getFractionBBox.call(this, bbox, display, thickness);
+      bbox.w -= .2;
+    };
+    ChtmlMfrac.prototype.makeFraction = function (display, thickness) {
+      makeFraction.call(this, display, thickness);
+      const adaptor = this.adaptor;
+      // (mjx-frac > mjx-dbox > mjx-dtable > mjx-line)
+      const line = adaptor.firstChild(adaptor.firstChild(adaptor.lastChild(adaptor.lastChild(this.dom[0]))));
+      if (!adaptor.getStyle(line, 'margin')) return;
+      adaptor.setStyle(line, 'margin-left', '0');
+      adaptor.setStyle(line, 'margin-right', '0');
+    };
+  }
+
   // each table row as high as MathJax means it to be. MathJax adds the rule
   // below a row to the row's height, and the last row has none (internal:
   // the table wrapper's rLines, one short). The last row's height is then
@@ -1026,8 +1057,8 @@ function tex8web(config, tex) {
     Font.addExtension({name: 'tex8web-newcm', fonts: ['MJX-NCM-DS'], fontURL: fontURL('newcm'),
       chars: AddFontIds({DS: {'double-struck': doubleStruck}}, 'NCM')});
 
-    // \mathcal: the TeX font's calligraphic capitals, which are cmsy's,
-    // where mathjax-modern's are of another design. mathjax-modern's
+    // \mathcal: cmsy's calligraphic capitals, where mathjax-modern's are of
+    // another design, with the TeX font's data. mathjax-modern's
     // dynamic file of calligraphic letters, loaded when one is first used,
     // would set its letters over these.
     const calligraphic = {
@@ -1062,14 +1093,15 @@ function tex8web(config, tex) {
     };
     // The sizes of \widehat, \widetilde, the delimiters, and the large
     // operators: mathjax-modern's are another design, wider or taller than
-    // cmex's, as its \Bigg[ and its display integral. The TeX font's
-    // glyphs are used, which are cmex's, from its size variants of the
-    // same names as mathjax-modern's. \widehat and \widetilde have seven
+    // cmex's, as its \Bigg[ and its display integral. cmex's glyphs are
+    // used, with the TeX font's data, from its size variants of the same
+    // names as mathjax-modern's. \widehat and \widetilde have seven
     // sizes, where cmex has three, which make a wide accent wider than in
-    // the PDF, as 0.919em over ab, where TeX has 0.556em; the TeX font's
-    // wide sizes are used, and the unsized accent is mathjax-modern's ˆ or
-    // ˜, as wide as the TeX font's (internal: a delimiter's c and sizes,
-    // its glyphs in the size variants).
+    // the PDF, as 0.919em over ab, where TeX has 0.556em. cmex's three are
+    // used, the widest also over anything wider, as in TeX, and the unsized
+    // accent is mathjax-modern's ˆ or ˜, as wide as the TeX font's
+    // (internal: a delimiter's c and sizes, its glyphs in the size
+    // variants).
     const cmexSO = {
       0x28: [.85, .349, .458], 0x29: [.85, .349, .458],
       0x2F: [.85, .349, .578], 0x5B: [.85, .349, .417],
@@ -1123,12 +1155,11 @@ function tex8web(config, tex) {
       0x2F: [1.75, 1.249, 1.278], 0x5B: [1.75, 1.249, .583],
       0x5C: [1.75, 1.249, 1.278], 0x5D: [1.75, 1.249, .583],
       0x7B: [1.75, 1.249, .806], 0x7D: [1.75, 1.249, .806],
-      0x2C6: [.845, -.561, 1.889, {ic: .013}], 0x2DC: [.823, -.583, 1.889],
       0x2308: [1.75, 1.249, .639], 0x2309: [1.75, 1.249, .639],
       0x230A: [1.75, 1.249, .639], 0x230B: [1.75, 1.249, .639],
       0x27E8: [1.75, 1.248, .806], 0x27E9: [1.75, 1.248, .806],
     };
-    const sizes = [.5, .556, 1, 1.444, 1.889];
+    const sizes = [.5, .556, 1, 1.444];
     const wide = (c, codes) => Object.fromEntries(codes.map(n => [n, {...Font.defaultDelimiters[n], c, sizes}]));
     // (the pieces of the bars and braces below, cmex's)
     const barPieces = {0x2223: [.627, .015, .333], 0x2225: [.627, .015, .556]};
@@ -1139,10 +1170,14 @@ function tex8web(config, tex) {
       0xE156: [.12, .213, .9, {c: '\uE151\uE150'}],
     };
     delete Font.dynamicFiles.calligraphic;
-    Font.addExtension({name: 'tex8web-tex', fontURL: fontURL('tex'),
-      fonts: ['MJX-TEX-C', 'MJX-TEX-CB', 'MJX-TEX-SO', 'MJX-TEX-LO', 'MJX-TEX-S3', 'MJX-TEX-S4'],
+    // The glyphs of these tables are drawn from Latin Modern's Type 1 fonts
+    // (lmsy10, lmbsy10, and lmex10), moved to the TeX font's code points
+    // and positions, in fonts/mjx-lm-*.woff2 (CONTRIBUTING.md, "Math
+    // fonts"), as the TeX font's own glyphs are heavier than the PDF's.
+    Font.addExtension({name: 'tex8web-lm', fontURL: MathJax.config.loader.paths['tex8web-fonts'],
+      fonts: ['MJX-LM-C', 'MJX-LM-CB', 'MJX-LM-SO', 'MJX-LM-LO', 'MJX-LM-S3', 'MJX-LM-S4'],
       chars: AddFontIds({C: {'-tex-calligraphic': calligraphic}, CB: {'-tex-bold-calligraphic': boldCalligraphic},
-        SO: {'-smallop': cmexSO, '-size3': barPieces}, LO: {'-largeop': cmexLO}, S3: {'-size3': cmexS3}, S4: {'-size4': cmexS4, '-size3': bracePieces}}, 'TEX'),
+        SO: {'-smallop': cmexSO, '-size3': barPieces}, LO: {'-largeop': cmexLO}, S3: {'-size3': cmexS3}, S4: {'-size4': cmexS4, '-size3': bracePieces}}, 'LM'),
       delimiters: {...wide(0x2C6, [0x5E, 0x2C6, 0x302]), ...wide(0x2DC, [0x7E, 0x2DC, 0x303])}});
 
     // Delimiters: cmex has five sizes of ( [ { ⟨ ⌊ ⌈ and /, about 1, 1.2,
@@ -1178,7 +1213,7 @@ function tex8web(config, tex) {
       0x21A0, 0x21A4, 0x21A6, 0x21BC, 0x21BD, 0x21BE, 0x21BF, 0x21C0, 0x21C1, 0x21C2, 0x21C3, 0x21D0, 0x21D1,
       0x21D2, 0x21D3, 0x21D4, 0x21D5, 0x21DA, 0x21DB, 0x2223, 0x2225, 0x2312, 0x2322, 0x2323, 0x23DC, 0x23DD,
       0x2758, 0x27EE, 0x27EF, 0x27F5, 0x27F6, 0x27F7, 0x27F8, 0x27F9, 0x27FA, 0x27FB, 0x27FC]);
-    // The bars are built from cmex's pieces, from the TeX font above.
+    // The bars are built from cmex's pieces, from the fonts above.
     // mathjax-modern's pieces of ‖ are 0.057em from its sides, where
     // cmex's are 0.145em, and its pieces of | 0.113em. The piece is the
     // size variant's glyph (internal: a delimiter's stretch variants, and
@@ -1188,7 +1223,7 @@ function tex8web(config, tex) {
       delimiters[n].HDW = [h, d, barPieces[delimiters[n].stretch[1]][2]];
     }
     // \overbrace and \underbrace: mathjax-modern's braces are thinner
-    // than cmex's. They are built from cmex's pieces, from the TeX font
+    // than cmex's. They are built from cmex's pieces, from the fonts
     // above, with the TeX font's data for the delimiter, and with
     // mathjax-modern's stretch variant that holds the pieces.
     delimiters[0x23DE] = {dir: Font.defaultDelimiters[0x23DE].dir, stretch: [0xE150, 0xE154, 0xE151, 0xE155],
@@ -1255,6 +1290,7 @@ function tex8web(config, tex) {
     sizeBigDelimiters();
     scaleExtensionGlyphs();
     fixRowHeights();
+    fitFractionBars();
     clearNumbers();
     matchModernFont();
     if (ready) ready(); else MathJax.startup.defaultReady();
@@ -1275,6 +1311,8 @@ if (typeof document !== 'undefined') {
   // only if they are not set.
   const version = document.currentScript.dataset.mathjax;
   const paths = data.mathjax.loader.paths = data.mathjax.loader.paths || {};
+  // tex8web's math fonts, which assets.lua copies next to the page
+  paths['tex8web-fonts'] = 'fonts';
   for (const name of ['bbm', 'bboldx', 'dsfont', 'mhchem']) {
     paths[`mathjax-${name}-extension`] = `https://cdn.jsdelivr.net/npm/@mathjax/mathjax-${name}-font-extension@${version}`;
   }
