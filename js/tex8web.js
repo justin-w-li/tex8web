@@ -5,6 +5,7 @@
 //   exscale: the math extension font's size, at which TeX draws large
 //     operators and big delimiters (10pt, also in an 11pt document whose
 //     cmex or lmex is fixed)
+//   script, scriptscript: the sizes of scripts and of scripts in scripts
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
@@ -31,6 +32,32 @@ function tex8web(config, tex) {
         const token = macros.lookup(name + suffix);
         if (token) token._args[1] = size * factor;
       }
+    }
+  }
+
+  // Scripts at the document's sizes, script and scriptscript, where MathJax
+  // scales them by powers of scriptsizemultiplier, 1/sqrt(2). Internal: a
+  // wrapper's getScale, and the CHTML output's FONTSIZE and [size] styles,
+  // which name the scales of scripts. A scale without a name is set as an
+  // inline font size, which prerender.mjs does not flatten.
+  function sizeScripts() {
+    const {ChtmlWrapper, FONTSIZE} = MathJax._.output.chtml.Wrapper;
+    const Wrapper = ChtmlWrapper.prototype;
+    const getScale = Wrapper.getScale;
+    const sizes = [1, tex.script, tex.scriptscript];
+    Wrapper.getScale = function () {
+      getScale.call(this);
+      const level = Math.min(this.node.attributes.get('scriptlevel'), 2);
+      if (level === 0) return;
+      this.bbox.scale *= sizes[level] / Math.SQRT1_2 ** level;
+      this.bbox.rscale = this.bbox.scale / (this.parent ? this.parent.bbox.scale : 1);
+    };
+    const names = {'ss-s': tex.scriptscript / tex.script, s: tex.script, ss: tex.scriptscript};
+    for (const [percent, name] of Object.entries(FONTSIZE)) if (name === 's' || name === 'ss') delete FONTSIZE[percent];
+    for (const [name, scale] of Object.entries(names)) {
+      const percent = Wrapper.percent(scale);
+      FONTSIZE[percent] = name;
+      ChtmlWrapper.styles[`mjx-container [size="${name}"]`] = {'font-size': percent};
     }
   }
 
@@ -1288,6 +1315,7 @@ function tex8web(config, tex) {
     addHidewidth();
     addAmsPackages();
     sizeBigDelimiters();
+    sizeScripts();
     scaleExtensionGlyphs();
     fixRowHeights();
     fitFractionBars();

@@ -6,7 +6,8 @@
 export const tokens = ['mjx-mi', 'mjx-mo', 'mjx-mn'];
 export const wrappers = ['mjx-TeXAtom', 'mjx-msub', 'mjx-msup', 'mjx-msubsup', 'mjx-mrow'];
 
-const sizeNames = ['s', 'ss', 'Tn', 'sm', 'lg', 'Lg', 'LG', 'hg', 'HG'];
+// (ss-s: a scriptscript in a script, named by tex8web.js)
+const sizeNames = ['s', 'ss', 'ss-s', 'Tn', 'sm', 'lg', 'Lg', 'LG', 'hg', 'HG'];
 
 // the declarations of the rule for exactly this selector, or undefined
 function rule(css, selector) {

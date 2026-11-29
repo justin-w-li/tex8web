@@ -831,6 +831,12 @@ const mathSizes = {
   // correction, and the null delimiter space of 1.2pt on each side)
   'test-math-frac-bar': [[0, 'mjx-line', null, 0.805], [0, 'mjx-frac', null, 1.045], [1, 'mjx-line', null, 0.805],
     [1, 'mjx-frac', null, 0.805], [2, 'mjx-frac', null, 0.805]],
+  // (the [ of lmr8 and lmr6 at 8pt and 6pt in an 11pt document: height
+  // plus depth 1em in both TFM files, as in lmr10 and MathJax's font, times
+  // 8/10.95 and 6/10.95)
+  'test-math-script-size': [[0, 'mjx-c.mjx-c5B', 0.731, null], [1, 'mjx-c.mjx-c5B', 0.731, null],
+    [2, 'mjx-c.mjx-c5B', 0.548, null], [3, 'mjx-c.mjx-c5B', 0.548, null], [4, 'mjx-c.mjx-c5B', 0.548, null],
+    [5, 'mjx-c.mjx-c5B', 0.731, null], [6, 'mjx-c.mjx-c5B', 0.548, null]],
 };
 // The weight of glyphs, as their ink's area in square ems of their font
 // size: each [formula, selector, area], for the selector's first match.

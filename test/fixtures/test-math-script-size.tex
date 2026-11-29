@@ -1,0 +1,24 @@
+% Scripts at the document's math sizes: in an 11pt document, 8pt in a
+% script and 6pt in a scriptscript (size11.clo), where MathJax would set
+% them at 70.7 and 50 percent. A superscript, a subscript, a scriptscript
+% inside a script, a scriptscript set directly, and scripts of one
+% character, which prerender.mjs flattens.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\begin{document}
+\raggedright
+$x^{[a]}$
+
+$x_{[a]}$
+
+$x_{a_{[b]}}$
+
+$x^{a^{[b]}}$
+
+$\scriptscriptstyle [a]$
+
+$x_[$
+
+$x_{a_[}$
+\end{document}

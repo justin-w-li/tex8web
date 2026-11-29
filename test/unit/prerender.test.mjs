@@ -12,7 +12,7 @@ import { readRules, tokens, wrappers } from '../../js/prerender-rules.mjs';
 
 const used = [...tokens, ...wrappers, 'mjx-math', 'mjx-script'];
 const tag = name => `${name} {\n  display: inline-block;\n  text-align: left;\n}\n`;
-const sizes = { s: 70.7, ss: 50, Tn: 60, sm: 85, lg: 120, Lg: 144, LG: 173, hg: 207, HG: 249 };
+const sizes = { s: 70.7, ss: 50, 'ss-s': 75, Tn: 60, sm: 85, lg: 120, Lg: 144, LG: 173, hg: 207, HG: 249 };
 const css = [...tokens, ...wrappers].map(tag).join('\n')
   + 'mjx-math {\n  display: inline-block;\n  text-align: left;\n  line-height: 0;\n}\n'
   + 'mjx-script {\n  display: inline-block;\n  padding-right: .05em;\n  padding-left: .033em;\n}\n'

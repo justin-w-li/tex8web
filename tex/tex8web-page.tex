@@ -20,7 +20,10 @@
 % mathrm and textrm in tex8web-config, for the kerns of words (tex8web.js):
 % lmr when the upright letters of math, or of the text, kern as Latin
 % Modern's, else cmr. In T1, cm-super's ecrm kerns as lmr does.
+% script and scriptscript: the sizes of scripts, which math sets up as
+% \sf@size and \ssf@size (\check@mathfonts)
 \setbox\z@\hbox{\everymath{}$\xdef\web@exscale{\web@ratio{\fontdimen6\textfont3}}%
+    \xdef\web@script{\web@ratio{\sf@size pt}}\xdef\web@scriptscript{\web@ratio{\ssf@size pt}}%
     \xdef\web@mathrm{\fontname\textfont\z@}$}
 \ExplSyntaxOn
 \str_if_in:NnTF \web@mathrm {lmr} {\gdef\web@mathrm{lmr}} {\gdef\web@mathrm{cmr}}
@@ -68,6 +71,7 @@
 \Configure{@HEAD}{\HCode{<link~rel="stylesheet"~type="text/css"~href="\jobname.css"~/>\Hnewline}}
 \Configure{@HEAD}{\HCode{<script~type="application/json"~id="tex8web-config"~data-tex8web-browser="">
     {"mathjax":~\web@mathjax,~"tex":~{"exscale":~\web@exscale,
+    ~"script":~\web@script,~"scriptscript":~\web@scriptscript,
     ~"baselineskip":~\web@ratio\baselineskip,~"jot":~\web@ratio\jot,
     ~"arraycolsep":~\web@ratio\arraycolsep,~"pt":~\web@ratio{1pt},
     ~"mathrm":~"\web@mathrm",~"textrm":~"\web@textrm"}}</script>\Hnewline}}
