@@ -6,6 +6,7 @@
 //     operators and big delimiters (10pt, also in an 11pt document whose
 //     cmex or lmex is fixed)
 //   script, scriptscript: the sizes of scripts and of scripts in scripts
+//   rulethickness, xheight: the rule of a radical and its clearances
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
@@ -59,6 +60,32 @@ function tex8web(config, tex) {
       FONTSIZE[percent] = name;
       ChtmlWrapper.styles[`mjx-container [size="${name}"]`] = {'font-size': percent};
     }
+  }
+
+  // Radicals with TeX's rule and clearances (TeXbook, appendix G, rule 11):
+  // the rule, the kern above it, and the clearance in text style from the
+  // extension font's default rule thickness, and the clearance in display
+  // style from the symbol font's x-height, in place of the MathJax font's
+  // (0.06em in Latin Modern Math, with a rule 1.25 times as thick).
+  // Internal: the font params that msqrt's getStretchedSurd, getPQ,
+  // computeBBox, and toCHTML read, and msqrt's styles. With these params,
+  // toCHTML sets the rule's width on each radical, and the style sets it
+  // only for a rule of 0.06em.
+  function fitRadicals() {
+    const {ChtmlMsqrt} = MathJax._.output.chtml.Wrappers.msqrt;
+    const Msqrt = ChtmlMsqrt.prototype;
+    const {getStretchedSurd} = Msqrt;
+    const rule = tex.rulethickness;
+    let font = null;
+    // (called by the constructor, before the other three)
+    Msqrt.getStretchedSurd = function () {
+      font ??= Object.assign(Object.create(this.font), {params: {...this.font.params,
+        rule_thickness: rule, surd_height: rule, x_height: tex.xheight, rule_factor: 1}});
+      this.font = font;
+      getStretchedSurd.call(this);
+    };
+    ChtmlMsqrt.styles['mjx-sqrt'] = {...ChtmlMsqrt.styles['mjx-sqrt'], 'padding-top': Msqrt.em(rule)};
+    ChtmlMsqrt.styles['mjx-sqrt > mjx-box'] = {...ChtmlMsqrt.styles['mjx-sqrt > mjx-box'], 'border-top': `${Msqrt.em(rule)} solid`};
   }
 
   // The glyphs TeX takes from the math extension font, drawn and chosen at
@@ -1316,6 +1343,7 @@ function tex8web(config, tex) {
     addAmsPackages();
     sizeBigDelimiters();
     sizeScripts();
+    fitRadicals();
     scaleExtensionGlyphs();
     fixRowHeights();
     fitFractionBars();

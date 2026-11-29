@@ -147,6 +147,7 @@ These sizes differ between TeX and MathJax's TeX input, and are set as in TeX in
 - the glyphs of the math extension font in an 11pt or 12pt document, which stay 10pt, as described below
 - the rows of arrays and alignments
 - a fraction's bar, as wide as the wider of the numerator and denominator, and the null delimiter space on each side, where MathJax's bar reaches 0.1em past each end and the fraction is 0.2em wider
+- a radical's rule, the space above it, and the clearance below it, where MathJax's Latin Modern Math font has a rule 0.075em thick and a clearance about 0.045em larger, so that a radical can come out a size larger
 - the space between the columns of arrays and matrices, and at the edges of an array, from `\arraycolsep` at the start of the document
 - line breaks in inline math, after relations and never at a space
 - the columns of an alignment split at `\intertext`
@@ -157,6 +158,8 @@ These sizes differ between TeX and MathJax's TeX input, and are set as in TeX in
 In an 11pt or 12pt document, the math extension font, cmex or lmex, stays 10pt unless a package such as fixcmex scales it. Every glyph TeX takes from this font is drawn at 10pt: the sizes of a delimiter, a radical, or a wide accent above its first, the pieces of a delimiter and of `\overbrace` and `\underbrace`, and large operators. A size is chosen by the sizes of these 10pt glyphs. `tex8web-page.tex` reads the font's size from `\fontdimen6\textfont3`, as `exscale` in tex8web-config, in ems of the body. When `exscale` is not 1, `scaleExtensionGlyphs()` in `js/tex8web.js` sets each such mo's scale in MathJax's layout to `exscale`. The mo's size is chosen again at this scale, and the mo stays centered on the axis of the text. Horizontal arrows keep the size of the text, since TeX takes them from other fonts. The check is `test-math-exscale` in `npm run test:visual`.
 
 `tex8web-page.tex` reads the script sizes from `\sf@size` and `\ssf@size` in math, as `script` and `scriptscript` in tex8web-config, in ems of the body. `sizeScripts()` in `js/tex8web.js` scales scripts by these sizes. The scales of a script, a scriptscript, and a scriptscript in a script are named as MathJax names its sizes, in `size` attributes styled by MathJax's CSS, which `prerender.mjs` reads. The check is `test-math-script-size` in `npm run test:visual`, which measures a bracket's height, 1em in the TFM files of lmr6, lmr8, and lmr10.
+
+`tex8web-page.tex` reads the extension font's default rule thickness from `\fontdimen8\textfont3`, and the symbol font's x-height from `\fontdimen5\textfont2`, as `rulethickness` and `xheight` in tex8web-config. `fitRadicals()` in `js/tex8web.js` gives a radical these parameters, which TeX uses for its rule, the kern above the rule, and the clearance below it (the TeXbook, appendix G, rule 11). The check is `test-math-radical` in `npm run test:visual`.
 
 A `\mathclap` or `\clap` around a whole display has its content's width in `js/tex8web.js`, so that a display wider than the column can be scrolled to its left end.
 

@@ -831,6 +831,14 @@ const mathSizes = {
   // correction, and the null delimiter space of 1.2pt on each side)
   'test-math-frac-bar': [[0, 'mjx-line', null, 0.805], [0, 'mjx-frac', null, 1.045], [1, 'mjx-line', null, 0.805],
     [1, 'mjx-frac', null, 0.805], [2, 'mjx-frac', null, 0.805]],
+  // (TeX's boxes: the radical with the kern above its bar, 1.24em, and
+  // its first size, 1.2em, which MathJax's clearances made a size larger.
+  // The bar and the space below it, over the 1em of the bracket, are TeX's
+  // 1.145 and 1.194 plus 0.0225: the bar is drawn at least 1px thick,
+  // 0.0625em at the checks' 16px)
+  'test-math-radical': [[0, 'mjx-sqrt', 1.24, null], [0, 'mjx-sqrt > mjx-box', 1.167, null],
+    [1, 'mjx-sqrt > mjx-box', 1.216, null], [1, 'mjx-surd', 1.2, null],
+    [2, 'mjx-surd', 1.2, null]],
   // (the [ of lmr8 and lmr6 at 8pt and 6pt in an 11pt document: height
   // plus depth 1em in both TFM files, as in lmr10 and MathJax's font, times
   // 8/10.95 and 6/10.95)
