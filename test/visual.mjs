@@ -851,11 +851,10 @@ const mathSizes = {
   // (cmex's display ∑ and ⨁, 1.6em tall; the ∑ with its limits,
   // measured on the page, where TeX's box is 2.964em: MathJax's box has
   // the 0.1em kern below the limits, which is not drawn, and the limits'
-  // boxes are 0.017em taller; and a radical over the ∑ built of pieces,
-  // measured on the page, where TeX's is 3.6em: cmex's pieces are 0.6em,
-  // MathJax's 0.64em)
+  // boxes are 0.017em taller; and TeX's radical over the ∑, built from
+  // cmex's pieces)
   'test-math-display-op': [[0, 'mjx-c.mjx-c2211', 1.6, 1.444], [0, 'mjx-munderover', 2.881, null],
-    [1, 'mjx-surd mjx-stretchy-v', 3.72, null], [2, 'mjx-c.mjx-c2A01', 1.6, 1.511]],
+    [1, 'mjx-surd mjx-stretchy-v', 3.6, null], [2, 'mjx-c.mjx-c2A01', 1.6, 1.511]],
   // (the [ of lmr8 and lmr6 at 8pt and 6pt in an 11pt document: height
   // plus depth 1em in both TFM files, as in lmr10 and MathJax's font, times
   // 8/10.95 and 6/10.95)
@@ -948,6 +947,46 @@ const ruleBars = {
   // an \above's rule of 1pt, 1.6px)
   'test-math-frac-bar': [[0, 'mjx-line', 0.0625], [6, 'mjx-line', 0.25], [7, 'mjx-line', 0.04], [8, 'mjx-line', 0.04],
     [10, 'mjx-line', 0.1]],
+};
+// A delimiter built from pieces, drawn as tall as the PDF's with no gap
+// between its pieces: each [formula, selector, height], for the selector's
+// first match in the formula. The rows with ink in the element's columns
+// span the height within a pixel, and the column with the most ink (the
+// stem), with one column on each side, has in each row at least half its
+// median ink. Ink is read as in ruleBar. Failures: [what, got, want]
+async function builtDelimiter(page, want) {
+  const wrong = [];
+  for (const [i, selector, height] of want) {
+    const at = await page.evaluate(`(() => {
+      const math = document.querySelectorAll('mjx-container')[${i}];
+      const el = math && [...math.querySelectorAll(${JSON.stringify(selector)})].find(el => !el.closest('mjx-assistive-mml'));
+      if (!el) return null;
+      const r = el.getBoundingClientRect(), [fg] = getComputedStyle(el).color.match(/\\d+/g).map(Number);
+      return { left: Math.floor(r.left), right: Math.ceil(r.right), top: r.top + scrollY, bottom: r.bottom + scrollY, fg,
+        em: parseFloat(getComputedStyle(math).fontSize) };
+    })()`);
+    if (!at) { wrong.push([`formula ${i + 1}`, 'no ' + selector, height]); continue; }
+    const from = Math.floor(at.top) - 2, to = Math.ceil(at.bottom) + 2;
+    const { width, channels, rows } = decode(Buffer.from(await page.screenshot(from, to - from), 'base64'));
+    const bg = rows[at.left * channels];
+    const ink = (x, y) => (bg - rows[(y * width + x) * channels]) / (bg - at.fg);
+    const xs = Array.from({ length: at.right - at.left }, (_, k) => at.left + k);
+    const inked = Array.from({ length: to - from }, (_, y) => y).filter(y => xs.some(x => ink(x, y) > 0.1));
+    const got = (inked.at(-1) - inked[0] + 1) / at.em;
+    if (Math.abs(got - height) * at.em > 1) wrong.push([`formula ${i + 1}: ${selector}'s ink`, got.toFixed(3), height]);
+    const total = x => inked.reduce((sum, y) => sum + ink(x, y), 0);
+    const stem = xs.reduce((a, b) => (total(b) > total(a) ? b : a));
+    const across = inked.map(y => ink(stem - 1, y) + ink(stem, y) + ink(stem + 1, y));
+    const median = [...across].sort((a, b) => a - b)[across.length >> 1];
+    const gap = across.findIndex(v => v < median / 2);
+    if (gap !== -1) wrong.push([`formula ${i + 1}: ${selector}'s stem, ${gap}px below its top`, across[gap].toFixed(2), median.toFixed(2)]);
+  }
+  return wrong;
+}
+const builtDelimiters = {
+  // (TeX's radical over a display sum, 3.6em: cmex's pieces, a 1.8em
+  // bottom, a 0.6em top, and two 0.6em pieces between)
+  'test-math-display-op': [[1, 'mjx-surd mjx-stretchy-v', 3.6]],
 };
 
 // dcolumn's D columns: in each column of a table, the numbers line up on
@@ -2379,6 +2418,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in builtDelimiters) {
+          for (const [what, got, want] of await builtDelimiter(page, builtDelimiters[doc.name])) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         return page.screens();
       }));
     }
@@ -2597,6 +2641,7 @@ stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pi
 stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its sizes in math`));
 stray.push(...strayKeys(mathInks).map(name => `no document ${name} for its glyphs' ink`));
 stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars of radicals and fractions`));
+stray.push(...strayKeys(builtDelimiters).map(name => `no document ${name} for its built delimiters`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));
 stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its pictures in dark mode`));
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));

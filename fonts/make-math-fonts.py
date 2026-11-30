@@ -70,9 +70,11 @@ fonts = {
     'lo': (lmex, {**sized('Big'), **operators('display'), 0x2C6: 'hatwider', 0x2DC: 'tildewider',
                   0x222C: integrals('integraldisplay', 528, 2), 0x222D: integrals('integraldisplay', 518, 3)}),
     's3': (lmex, {**sized('bigg'), 0x2C6: 'hatwidest', 0x2DC: 'tildewidest'}),
-    # (the tips of a horizontal brace, and its rule, \downbracefill's)
+    # (the tips of a horizontal brace, and its rule, \downbracefill's, and
+    # the pieces of a built radical)
     's4': (lmex, {**sized('Bigg'), 0xE150: 'bracehtipdownleft', 0xE151: 'bracehtipdownright',
-                  0xE152: 'bracehtipupleft', 0xE153: 'bracehtipupright', 0xE154: 'rule'}),
+                  0xE152: 'bracehtipupleft', 0xE153: 'bracehtipupright', 0xE154: 'rule',
+                  0x23B7: 'radicalbt', 0xE000: 'radicalvertex', 0xE001: 'radicaltp'}),
 }
 
 for name, (glyphs, chars) in fonts.items():

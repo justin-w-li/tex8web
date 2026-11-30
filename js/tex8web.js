@@ -1265,6 +1265,15 @@ function tex8web(config, tex) {
       0xE154: [.12, 0, .4, {ic: .01}], 0xE155: [.333, 0, .9, {c: '\uE153\uE152'}],
       0xE156: [.12, .213, .9, {c: '\uE151\uE150'}],
     };
+    // (the top, extension, and bottom of a built radical: cmex's boxes,
+    // 0.6, 0.6, and 1.8em tall, where the glyphs are drawn. MathJax starts
+    // the copies of an extension 0.1em above the top's bottom. It places
+    // each copy its height and depth less 0.07em below the last. So the
+    // extension's box is given 0.1em higher and 0.03em less deep, and the
+    // copies fall on TeX's joins, 0.6em apart. Internal: the line height
+    // and the spacer's margin of addDelimiterVPart)
+    const radicalPieces = {0xE001: [.605, -.005, 1.056, {ic: .02}], 0xE000: [.705, -.035, 1.056],
+      0x23B7: [.915, .885, 1.056]};
     delete Font.dynamicFiles.calligraphic;
     // The glyphs of these tables are drawn from Latin Modern's Type 1 fonts
     // (lmsy10, lmbsy10, and lmex10), moved to the TeX font's code points
@@ -1273,7 +1282,7 @@ function tex8web(config, tex) {
     Font.addExtension({name: 'tex8web-lm', fontURL: MathJax.config.loader.paths['tex8web-fonts'],
       fonts: ['MJX-LM-C', 'MJX-LM-CB', 'MJX-LM-SO', 'MJX-LM-LO', 'MJX-LM-S3', 'MJX-LM-S4'],
       chars: AddFontIds({C: {'-tex-calligraphic': calligraphic}, CB: {'-tex-bold-calligraphic': boldCalligraphic},
-        SO: {'-smallop': cmexSO, '-size3': barPieces}, LO: {'-largeop': cmexLO}, S3: {'-size3': cmexS3}, S4: {'-size4': cmexS4, '-size3': bracePieces}}, 'LM'),
+        SO: {'-smallop': cmexSO, '-size3': barPieces}, LO: {'-largeop': cmexLO}, S3: {'-size3': cmexS3}, S4: {'-size4': cmexS4, '-size3': {...bracePieces, ...radicalPieces}}}, 'LM'),
       delimiters: {...wide(0x2C6, [0x5E, 0x2C6, 0x302]), ...wide(0x2DC, [0x7E, 0x2DC, 0x303])}});
 
     // Delimiters: cmex has five sizes of ( [ { ⟨ ⌊ ⌈ and /, about 1, 1.2,
@@ -1328,6 +1337,13 @@ function tex8web(config, tex) {
       stretchv: [2, 2, 2, 2], HDW: [.333, .213, 1.844], hd: [.12, 0]};
     delimiters[0xFE37] = delimiters[0x23DE];
     delimiters[0xFE38] = delimiters[0x23DF];
+    // A radical taller than its sizes is built from cmex's pieces, from the
+    // fonts above, in mathjax-modern's stretch variant that holds them.
+    // mathjax-modern's pieces are 0.64em, where cmex's are 0.6em: they make
+    // a radical over a display sum 3.72em, where TeX's is 3.6em (internal:
+    // fullExt, the extension's step and the smallest built size).
+    delimiters[0x221A] = {...Font.defaultDelimiters[0x221A], stretch: [0xE001, 0xE000, 0x23B7], stretchv: [2, 2, 2],
+      fullExt: [.6, 2.4]};
     // mathjax-modern's ‖ is 0.398em wide with its bars 0.176em apart; it
     // is drawn as its ∥, which is cmsy's ‖, 0.5em wide with them 0.235em
     // apart, as in the PDF (internal: a character's c). Text copied from a
