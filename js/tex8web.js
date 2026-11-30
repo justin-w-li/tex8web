@@ -480,6 +480,11 @@ function tex8web(config, tex) {
   // italic letter or the slash, as the MathML writes it, the characters
   // after it that are kerned, and the kerns in em
   let kerns = {};
+  // the kerns of the fonts of a script and of a script of a script, each
+  // by the kern at 10pt, in thousandths of an em (scriptFonts)
+  const scriptKerns = [];
+  // a kern of the 10pt fonts, in em, at the size of a script level
+  const kernAt = (k, level) => (scriptKerns[level]?.[Math.round(k * 1000)] ?? k * 1000) / 1000;
 
   // \mathclap or \clap around a whole display, or around the one cell of a
   // numbered row (mathtools.js: an mpadded of no width, moved left by half
@@ -520,7 +525,11 @@ function tex8web(config, tex) {
       if (next.isKind('msub') || next.isKind('msup') || next.isKind('msubsup')) next = next.childNodes[0];
       const k = kerns[kernChar(children[i])]?.[kernChar(next)];
       if (!k) continue;
-      const space = factory.create('node', 'mspace', [], {width: k + 'em', linebreak: 'nobreak'});
+      const level = children[i].attributes.get('scriptlevel');
+      const space = factory.create('node', 'mspace', [], {width: kernAt(k, Math.min(level, 2)) + 'em', linebreak: 'nobreak'});
+      // (in ems of the script's size: the space is made after the script
+      // levels are inherited)
+      space.attributes.setInherited('scriptlevel', level);
       children.splice(i + 1, 0, space);
       space.parent = mrow;
     }
@@ -1100,7 +1109,8 @@ function tex8web(config, tex) {
       if (!/^normal(-s[12])?$/.test(token.variant) || !kerns) return [];
       const chars = [...wrapper.node.getText()];
       if (chars.some(c => wrapper.getVariantChar('normal', c.codePointAt(0))[3].unknown)) return [];
-      return chars.slice(1).map((c, i) => kerns[chars[i]]?.[c] ?? 0);
+      const level = token.variant.match(/-s(\d)$/)?.[1];
+      return chars.slice(1).map((c, i) => kernAt(kerns[chars[i]]?.[c] ?? 0, level));
     };
     const computeBBox = ChtmlTextNode.prototype.computeBBox;
     ChtmlTextNode.prototype.computeBBox = function (bbox, recompute) {
@@ -1302,7 +1312,8 @@ function tex8web(config, tex) {
     // variant's).
     // The data, in thousandths of an em, is the width, height, depth,
     // italic correction, and skew of each code point, without the zeros
-    // at the end.
+    // at the end, and the size's kern for each kern of the 10pt fonts,
+    // which is the same in lmr, cmr, and lmmi.
     const scriptFonts = {
       codes: {
         mi: `2C 2E 2F 3C 3E 210E 2113 2118 21BC 21BD 21C0 21C1 22C6 2322 2323 25B9 25C3 266D 266E 266F 1D434 1D435
@@ -1361,6 +1372,8 @@ function tex8web(config, tex) {
           875,694 875,694 1083,694 1083,694 736,548,48 458,311,-189 667,750,250 667,750,250 667,750,250 667,750,250
           1222,716 1222,500,216 1361,716,216 1083,727,130 1083,716,33 1083,727,163 1083,727,130 597,750,250
           597,750,250 1036,683 1083,719,220 1083,719,220`,
+        kerns: `-319:-449 -278:-403 -167:-208 -139:-174 -111:-139 -83:-104 -56:-69 -42:-52 -28:-35 -21:-26 -7:-9
+          28:35 56:69 83:104 111:139 139:174 167:208`,
       },
       6: {
         mi: `380,121,194 380,121 639,750,250 963,589,89 963,589,89 726,693,10,0,-32 519,704,12,0,130
@@ -1402,6 +1415,8 @@ function tex8web(config, tex) {
           833,603 963,639,139 963,639,139 963,639,139 963,639,139 963,639,139 769,694 769,694 963,694 963,694
           639,528,28 380,310,-190 574,750,250 574,750,250 574,750,250 574,750,250 1093,715 1093,500,215 1222,715,215
           963,725,130 963,715,31 963,725,161 963,725,130 509,750,250 509,750,250 924,683 963,702,204 963,702,204`,
+        kerns: `-319:-397 -278:-352 -167:-194 -139:-162 -111:-130 -83:-97 -56:-65 -42:-49 -28:-32 -21:-24 -7:-8
+          28:32 56:65 78:81 83:97 111:130 139:162 167:194`,
       },
       7: {
         mi: `339,115,193 339,115 585,750,250 893,577,76 893,577,76 669,694,10,0,-31 478,704,12,0,123
@@ -1443,6 +1458,8 @@ function tex8web(config, tex) {
           770,601 893,619,118 893,619,118 893,619,118 893,619,118 893,619,118 708,694 708,694 893,694 893,694
           585,514,13 339,308,-193 524,750,249 524,750,249 524,750,249 524,750,249 1016,714 1016,500,214 1139,714,214
           893,724,130 893,714,30 893,724,160 893,724,130 462,750,249 462,750,249 859,683 893,685,187 893,685,187`,
+        kerns: `-319:-368 -278:-323 -167:-185 -139:-154 -111:-123 -83:-92 -56:-62 -42:-46 -28:-31 -21:-23 -7:-8
+          28:31 56:62 78:80 83:92 111:123 139:154 167:185`,
       },
       8: {
         mi: `295,111,193 295,111 531,750,250 826,564,64 826,564,64 612,694,10,0,-30 434,704,12,0,118
@@ -1484,6 +1501,8 @@ function tex8web(config, tex) {
           708,600 826,604,104 826,604,104 826,604,104 826,604,104 826,604,104 649,694 649,694 826,694 826,694
           531,503,3 295,306,-195 472,750,250 472,750,250 472,750,250 472,750,250 944,715 944,500,215 1063,715,215
           826,725,130 826,715,31 826,725,161 826,725,130 413,750,250 413,750,250 796,683 826,669,170 826,669,170`,
+        kerns: `-319:-339 -278:-295 -167:-177 -139:-148 -111:-118 -83:-89 -56:-59 -42:-44 -28:-30 -21:-22 -7:-7
+          28:30 56:59 78:79 83:89 111:118 139:148 167:177`,
       },
     };
     const scriptChars = (size, family) => {
@@ -1498,12 +1517,14 @@ function tex8web(config, tex) {
       if (!size) return;
       const [normal, italic] = [`normal-s${i + 1}`, `italic-s${i + 1}`];
       const [mi, r, sy] = ['mi', 'r', 'sy'].map(family => scriptChars(size, family));
+      scriptKerns[i + 1] = Object.fromEntries(scriptFonts[size].kerns.split(/\s+/).map(pair => pair.split(':').map(Number)));
       scripts.fonts.push(...['MI', 'R', 'SY'].map(id => `MJX-LM-${id}${size}`));
       scripts.variants.push([normal, 'normal'], [italic, 'italic']);
       scripts.cssFonts[normal] = Font.defaultCssFonts.normal;
       scripts.cssFonts[italic] = Font.defaultCssFonts.italic;
-      // (ASCII letters are left out of italic-s1, as the italic variant
-      // maps them to the math italic letters)
+      // (lmr's characters are left out of italic-s1, as the italic
+      // variant maps the ASCII letters among them to the math italic
+      // letters; its others are drawn as in the italic variant)
       Object.assign(scripts.chars, AddFontIds({[`MI${size}`]: {[normal]: mi, [italic]: mi}, [`R${size}`]: {[normal]: r},
         [`SY${size}`]: {[normal]: sy, [italic]: sy}}, 'LM'));
     });

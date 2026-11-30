@@ -1,8 +1,8 @@
 // Unit test for the tables in js/tex8web.js that give mathjax-modern the
 // PDF's \mathbb, \mathcal, \widehat, \widetilde, delimiters, large
 // operators, bars, braces, accents over the letters of its dynamic files,
-// the italic corrections of math italic letters, and the kerns of cmmi,
-// cmr, and lmr, run by npm test:
+// the italic corrections of math italic letters, the kerns of cmmi, cmr,
+// and lmr, and the data of the script fonts, run by npm test:
 //   node --test test/unit/modern-font.test.mjs
 // Each table is made again from MathJax's fonts in node_modules: New
 // Computer Modern's double-struck capitals, the TeX font's calligraphic
@@ -12,7 +12,9 @@
 // Modern has only in its dynamic files, cmmi10's italic corrections and
 // kerns, and the kerns of cmr10 and lmr10, from their TFM files. When
 // MathJax's fonts change, the test fails and prints the table to paste
-// into tex8web.js.
+// into tex8web.js. The script fonts' widths, italic corrections, skews,
+// and kerns are checked against the TFM files of 5 to 8pt, and
+// fonts/make-math-fonts.py writes them again.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -211,14 +213,8 @@ test("the letters New Computer Modern has only in its dynamic files have its ske
   check(`    const dynamicSkews = {\n${lines.join('\n')}\n    };\n`);
 });
 
-test("the math italic letters have cmmi's italic corrections", () => {
-  const tfm = execFileSync('kpsewhich', ['cmmi10.tfm'], { encoding: 'utf8' }).trim();
-  const ics = {};
-  for (const [, char, octal, body] of execFileSync('tftopl', [tfm], { encoding: 'utf8' })
-    .matchAll(/\(CHARACTER (?:C (\S)|O (\d+))\n((?:   .*\n)*?)   \)/g)) {
-    ics[char ? char.codePointAt(0) : parseInt(octal, 8)] = Math.round(1000 * (/CHARIC R (\S+)\)/.exec(body)?.[1] ?? 0)) / 1000;
-  }
-  // cmmi's letters, by position, as Unicode's math italic letters
+// cmmi's letters and ∂, by position, as Unicode's math italic letters
+function cmmiLetters() {
   const letters = {};
   capitals.forEach((letter, i) => { letters[letter.charCodeAt(0)] = 0x1D434 + i; });
   [...'abcdefghijklmnopqrstuvwxyz'].forEach((letter, i) => { letters[letter.charCodeAt(0)] = letter === 'h' ? 0x210E : 0x1D44E + i; });
@@ -228,6 +224,17 @@ test("the math italic letters have cmmi's italic corrections", () => {
     letters[0o13 + i] = variants[letter] ?? 0x1D6FC + letter.codePointAt(0) - 0x3B1;
   });
   letters[0o100] = 0x1D715;  // ∂
+  return letters;
+}
+
+test("the math italic letters have cmmi's italic corrections", () => {
+  const tfm = execFileSync('kpsewhich', ['cmmi10.tfm'], { encoding: 'utf8' }).trim();
+  const ics = {};
+  for (const [, char, octal, body] of execFileSync('tftopl', [tfm], { encoding: 'utf8' })
+    .matchAll(/\(CHARACTER (?:C (\S)|O (\d+))\n((?:   .*\n)*?)   \)/g)) {
+    ics[char ? char.codePointAt(0) : parseInt(octal, 8)] = Math.round(1000 * (/CHARIC R (\S+)\)/.exec(body)?.[1] ?? 0)) / 1000;
+  }
+  const letters = cmmiLetters();
   const normal = literal(read('@mathjax/mathjax-modern-font/cjs/chtml/normal.js'), 'exports.normal =');
   const entries = Object.entries(letters).sort(([, a], [, b]) => a - b)
     .filter(([position, code]) => (normal[code][3]?.ic ?? 0) !== ics[position])
@@ -279,5 +286,74 @@ test("the letters of words have cmr's or lmr's kerns", () => {
       if (list.length) entries.push(`${first}: {${list.join(', ')}}`);
     }
     check(call(`    const ${name} = {\n     `, entries, ',').replace(/,\n$/, ',\n    };\n'));
+  }
+});
+
+// each position's width, italic correction, and kerns in a TFM file, in em
+// (TeX takes the first of two kerns for a pair)
+function tfm(font) {
+  const pl = execFileSync('tftopl', [execFileSync('kpsewhich', [`${font}.tfm`], { encoding: 'utf8' }).trim()], { encoding: 'utf8' });
+  const position = (c, octal) => c ? c.codePointAt(0) : parseInt(octal, 8);
+  const chars = {};
+  for (const [, char, octal, body] of pl.matchAll(/\(CHARACTER (?:C (\S)|O (\d+))\n((?:   .*\n)*?)   \)/g)) {
+    const kerns = {};
+    for (const [, c, o, k] of body.matchAll(/\(KRN (?:C (\S)|O (\d+)) R (\S+)\)/g)) kerns[position(c, o)] ??= Number(k);
+    chars[position(char, octal)] = { w: Number(/CHARWD R (\S+)\)/.exec(body)[1]), ic: Number(/CHARIC R (\S+)\)/.exec(body)?.[1] ?? 0), kerns };
+  }
+  return chars;
+}
+
+test("scripts have the widths, italic corrections, skews, and kerns of TeX's fonts of their sizes", () => {
+  const scriptFonts = literal(source, 'const scriptFonts =');
+  // each family's code points, by their position in its TFM files, from
+  // runs of hexadecimal code points ('-' for a position left out)
+  const runs = (map, first, codes) => codes.split(' ').forEach((code, i) => { if (code !== '-') map[parseInt(code, 16)] = first + i; });
+  const mi = Object.fromEntries(Object.entries(cmmiLetters()).map(([position, code]) => [code, Number(position)]));
+  runs(mi, 40, '21BC 21BD 21C0 21C1 - - 25B9 25C3');
+  runs(mi, 58, '2E 2C 3C 2F 3E 22C6');
+  runs(mi, 91, '266D 266E 266F 2323 2322 2113');
+  runs(mi, 123, '1D6A4 1D6A5 2118');
+  const r = {};
+  runs(r, 0, '393 394 398 39B 39E 3A0 3A3 3A5 3A6 3A8 3A9');
+  for (const c of '!()+:;=?[]0123456789' + capitals.join('') + 'abcdefghijklmnopqrstuvwxyz') r[c.charCodeAt(0)] = c.charCodeAt(0);
+  const sy = {};
+  runs(sy, 0, '2212 22C5 D7 2217 F7 22C4 B1 2213 2295 2296 2297 2298 2299 25EF 2218 2219 224D 2261 2286 2287 2264 2265 '
+    + '2AAF 2AB0 223C 2248 2282 2283 226A 226B 227A 227B 2190 2192 2191 2193 2194 2197 2198 2243 21D0 21D2 21D1 21D3 21D4 '
+    + '2196 2199 221D - 221E 2208 220B 25B3 25BD - - 2200 2203 AC 2205 211C 2111 22A4 22A5 2135');
+  runs(sy, 91, '222A 2229 228E 2227 2228 22A2 22A3 230A 230B 2308 2309 7B 7D 27E8 27E9 7C - 2195 21D5 5C 2240 - 2A3F '
+    + '2207 - 2294 2293 2291 2292 A7 2020 2021 B6 2663 2662 2661 2660');
+  sy[0x2223] = sy[0x7C];
+  sy[0x2216] = sy[0x5C];
+  const families = { mi: ['lmmi', mi, 0o177], r: ['rm-lmr', r, null], sy: ['lmsy', sy, 0o60] };
+  // (tftopl prints the shortest decimal of a value, as 0.8185 for
+  // 0.81849956, so a table's thousandth is within half of one of it)
+  const round = x => Math.round(x * 1000), near = (got, x) => Math.abs(got - x * 1000) <= 0.501;
+  for (let size = 5; size <= 8; size++) {
+    for (const [family, [font, positions, skewchar]] of Object.entries(families)) {
+      const chars = tfm(`${font}${size}`), codes = scriptFonts.codes[family].split(/\s+/);
+      const data = scriptFonts[size][family].split(/\s+/);
+      assert.deepEqual(codes.map(code => positions[parseInt(code, 16)] === undefined ? `no position for ${code}` : code), codes);
+      const wrong = codes.filter((code, i) => {
+        const [w, , , ic = 0, sk = 0] = data[i].split(',').map(Number);
+        const tex = chars[positions[parseInt(code, 16)]];
+        return !near(w, tex.w) || !near(ic, tex.ic) || !near(sk, (tex.kerns[skewchar] ?? 0) - 0.75 * tex.ic);
+      });
+      assert.deepEqual(wrong, [], `${font}${size}: code points whose width, italic correction, or skew is not TeX's`);
+    }
+    // (each kern of the 10pt fonts at this size, the same in lmr, cmr, and
+    // lmmi)
+    const kerns = {};
+    for (const font of ['rm-lmr', 'cmr', 'lmmi']) {
+      const [base, scaled] = [tfm(`${font}10`), tfm(`${font}${size}`)];
+      for (const [left, { kerns: row }] of Object.entries(base)) {
+        for (const [right, k] of Object.entries(row)) {
+          const ks = scaled[left]?.kerns[right];
+          if (ks === undefined) continue;
+          assert.equal(kerns[round(k)] ??= round(ks), round(ks), `${font}${size}'s kern for ${round(k)}`);
+        }
+      }
+    }
+    const want = Object.entries(kerns).sort(([a], [b]) => a - b).map(([k, ks]) => `${k}:${ks}`).join(' ');
+    assert.equal(scriptFonts[size].kerns.split(/\s+/).join(' '), want, `the kerns at ${size}pt`);
   }
 });

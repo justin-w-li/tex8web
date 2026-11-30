@@ -3,10 +3,13 @@
 % scriptscript (size11.clo), whose glyphs are wider in ems than those of
 % the 10pt fonts. An italic letter, a letter with an italic correction, a
 % digit, and a symbol at each level, then a bold and a calligraphic
-% script, which keep the fonts of the text size.
+% script, which keep the fonts of the text size. Then a Greek letter and
+% \partial, which are lmmi8's, V before a comma, with lmmi8's kern, and
+% \text, which is ec-lmr8 with its kern.
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage{amsmath}
 \begin{document}
 \raggedright
 $x_{a0}$
@@ -28,4 +31,12 @@ $x_{y_{-a}}$
 $x_{\mathbf{a}}$
 
 $x_{\mathcal{A}}$
+
+$x_{\alpha a}$
+
+$x_{\partial a}$
+
+$x_{V,a}$
+
+$x_{\text{Va}}$
 \end{document}

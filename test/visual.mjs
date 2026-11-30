@@ -803,12 +803,19 @@ const mathPitches = {
   // (lmex10's at 10pt in an 11pt document)
   'test-math-exscale': [[1, '∫', 0.431]],
   // (the widths of lmmi8, lmr8, and lmsy8 at 8pt, and of lmmi6, lmr6, and
-  // lmsy6 at 6pt, in an 11pt document, V's with its italic correction)
+  // lmsy6 at 6pt, in an 11pt document, V's and ∂'s with the italic
+  // correction; lmmi8's V before a comma, and ec-lmr8's V before a, with
+  // their kerns)
   'test-math-script-font': [[0, '𝑎', 0.412], [1, '𝑉', 0.625], [2, '0', 0.388], [3, '−', 0.604],
-    [4, '𝑎', 0.370], [5, '𝑉', 0.542], [6, '0', 0.335], [7, '−', 0.528]],
+    [4, '𝑎', 0.370], [5, '𝑉', 0.542], [6, '0', 0.335], [7, '−', 0.528], [10, '𝛼', 0.499], [11, '𝜕', 0.452],
+    [12, '𝑉', 0.495], [13, 'V', 0.517]],
   // (of lmmi7, lmr7, and lmsy7 at 7pt, and of lmmi5, lmr5, and lmsy5 at
   // 5pt, in a 10pt document)
   'test-math-script-font-10pt': [[0, '𝑎', 0.434], [1, '𝑉', 0.644], [2, '0', 0.399], [3, '−', 0.625],
+    [4, '𝑎', 0.387], [5, '𝑉', 0.553], [6, '0', 0.340], [7, '−', 0.542]],
+  // (of lmmi7, rm-lmr7, and lmsy7, and of lmmi5, rm-lmr5, and lmsy5, in a
+  // 10pt document in Latin Modern, which are those of Computer Modern)
+  'test-math-script-font-lm10': [[0, '𝑎', 0.434], [1, '𝑉', 0.644], [2, '0', 0.399], [3, '−', 0.625],
     [4, '𝑎', 0.387], [5, '𝑉', 0.553], [6, '0', 0.340], [7, '−', 0.542]],
 };
 // The glyphs of delimiters, radicals, and large operators, as tall and as
@@ -878,6 +885,8 @@ const mathSizes = {
     [8, 'mjx-c.mjx-c1D41A:not([class*="LM-"])', null, null], [9, 'mjx-c.mjx-c41.LM-C', null, null]],
   'test-math-script-font-10pt': [[0, 'mjx-c.LM-MI7', null, 0.434], [2, 'mjx-c.LM-R7', null, 0.399],
     [3, 'mjx-c.LM-SY7', null, 0.625], [4, 'mjx-c.LM-MI5', null, 0.387]],
+  'test-math-script-font-lm10': [[0, 'mjx-c.LM-MI7', null, 0.434], [2, 'mjx-c.LM-R7', null, 0.399],
+    [3, 'mjx-c.LM-SY7', null, 0.625], [4, 'mjx-c.LM-MI5', null, 0.387]],
 };
 // The weight of glyphs, as their ink's area in square ems of their font
 // size: each [formula, selector, area], for the selector's first match.
@@ -913,22 +922,22 @@ const mathInks = {
 // The bar of a radical or a fraction as thick as the PDF's rule, in ems
 // of the formula: each [formula, selector, thickness], for the selector's
 // first match in the formula, whose top border is the bar. The bar's ink
-// is summed down a screen column of the element, from
-// the pixel above the bar's top to the pixel that holds 0.07em below the
-// top, or 0.03em below a thicker bar, which is above the radicand or the
-// denominator, as shares of the step from the background, read one pixel
-// higher, to the text color. Colors are read from the red channel, as the
-// text is black. The column is the one nearest the element's middle whose
-// pixel one row higher is as light as the lightest of that row, so that
-// no descender of the numerator is read as the background or summed as
-// the bar. The ink is within 0.15px of the thickness, so that a
-// bar 1.6px thick drawn as 2px fails. Failures: [what, got, want]
+// is summed down a screen column of the element, from the pixel above the
+// bar's top to the pixel that holds 0.07em below the top, or 0.03em below
+// a thicker bar, which is above the radicand or the denominator, as shares
+// of the step from the page's background to the text color. Colors are
+// read from the red channel, as the text is black. The column is the one
+// nearest the element's middle whose pixel two rows above the bar's top is
+// the background, so that no descender of the numerator is summed as the
+// bar. The ink is within 0.15px of the thickness, so that a bar 1.6px
+// thick drawn as 2px fails. Failures: [what, got, want]
 const ruleTop = (i, selector) => `(() => {
   const math = document.querySelectorAll('mjx-container')[${i}];
   const el = math && [...math.querySelectorAll(${JSON.stringify(selector)})].find(el => !el.closest('mjx-assistive-mml'));
   if (!el) return null;
   const r = el.getBoundingClientRect(), [fg] = getComputedStyle(el).color.match(/\\d+/g).map(Number);
-  return { left: Math.ceil(r.left) + 1, right: Math.floor(r.right) - 2, top: r.top + scrollY, fg,
+  const [bg] = getComputedStyle(document.body).backgroundColor.match(/\\d+/g).map(Number);
+  return { left: Math.ceil(r.left) + 1, right: Math.floor(r.right) - 2, top: r.top + scrollY, fg, bg,
     em: parseFloat(getComputedStyle(math).fontSize) };
 })()`;
 async function ruleBar(page, want) {
@@ -946,11 +955,13 @@ async function ruleBar(page, want) {
       const { width, channels, rows } = decode(Buffer.from(await page.screenshot(from, to - from), 'base64'));
       const red = (y, x) => rows[(y * width + x) * channels], middle = (at.left + at.right) / 2;
       const xs = Array.from({ length: at.right - at.left + 1 }, (_, k) => at.left + k);
-      const light = Math.max(...xs.map(x => red(0, x)));
-      const x = xs.filter(x => red(0, x) === light).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0];
-      const bg = light;
+      const x = xs.filter(x => red(0, x) === at.bg).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0];
+      if (x === undefined) {
+        wrong.push([`formula ${i + 1}: the bar of ${selector}, ${offset}px lower`, 'no column with the background above', thickness]);
+        break;
+      }
       let ink = 0;
-      for (let y = 1; y < to - from; y++) ink += (bg - red(y, x)) / (bg - at.fg);
+      for (let y = 1; y < to - from; y++) ink += (at.bg - red(y, x)) / (at.bg - at.fg);
       const got = ink / at.em;
       if (Math.abs(got - thickness) * at.em > 0.15) {
         wrong.push([`formula ${i + 1}: the bar of ${selector}, ${offset}px lower`, got.toFixed(3), thickness]);

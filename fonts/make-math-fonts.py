@@ -31,6 +31,10 @@ def type1(name):
     return font.getGlyphSet(), font.font['FontInfo']['version']
 
 
+def tfm(name):
+    return TFM(subprocess.check_output(['kpsewhich', name + '.tfm'], text=True).strip())
+
+
 def bounds(glyphs, name):
     pen = BoundsPen(glyphs)
     glyphs[name].draw(pen)
@@ -223,10 +227,10 @@ families = {'mi': ('lmmi', 'lmmi', italic, 0o177), 'r': ('rm-lmr', 'lmr', roman,
             'sy': ('lmsy', 'lmsy', symbols, 0o60)}
 modern = TTFont(MODERN)
 data = {}
-for family, (tfm, pfb, table, skewchar) in families.items():
+for family, (tfm_name, pfb, table, skewchar) in families.items():
     data[family] = {}
     for size in range(5, 9):
-        metric = TFM(subprocess.check_output(['kpsewhich', f'{tfm}{size}.tfm'], text=True).strip())
+        metric = tfm(f'{tfm_name}{size}')
         glyphs, version = type1(f'{pfb}{size}')
         order, cmap, strings, metrics = ['.notdef'], {}, {}, {'.notdef': (0, 0)}
         strings['.notdef'] = T2CharStringPen(0, None).getCharString()
@@ -265,7 +269,8 @@ for family, (tfm, pfb, table, skewchar) in families.items():
 
 
 def wrap(prefix, words, indent):
-    # (lines of at most 118 characters, with the two at the end)
+    # (lines of at most 116 characters, to which the caller adds a
+    # backtick and a comma)
     lines = [prefix + words[0]]
     for word in words[1:]:
         if len(lines[-1]) + len(word) + 1 > 116:
@@ -274,6 +279,20 @@ def wrap(prefix, words, indent):
             lines[-1] += ' ' + word
     return '\n'.join(lines)
 
+
+# Each size's kern for each kern of the 10pt fonts, in thousandths of an
+# em, which is the same in lmr, cmr, and lmmi (a pair at 10pt that cmr5
+# does not kern is of punctuation, which tex8web.js does not kern)
+kerns = {}
+for size in range(5, 9):
+    kerns[size] = {}
+    for name in ('rm-lmr', 'cmr', 'lmmi'):
+        base, scaled = tfm(f'{name}10').kerning, tfm(f'{name}{size}').kerning
+        for left, row in base.items():
+            for right, k in row.items():
+                if right in scaled.get(left, {}):
+                    k, ks = round(k * 1000), round(scaled[left][right] * 1000)
+                    assert kerns[size].setdefault(k, ks) == ks, (name, size, k)
 
 indent = ' ' * 8
 block = ['    const scriptFonts = {', '      codes: {']
@@ -284,6 +303,7 @@ for size in range(5, 9):
     block.append(f'      {size}: {{')
     for family in families:
         block.append(wrap(f'        {family}: `', data[family][size], indent + '  ') + '`,')
+    block.append(wrap('        kerns: `', [f'{k}:{ks}' for k, ks in sorted(kerns[size].items())], indent + '  ') + '`,')
     block.append('      },')
 block.append('    };')
 with open('js/tex8web.js') as file:
