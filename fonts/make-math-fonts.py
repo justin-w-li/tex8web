@@ -230,7 +230,7 @@ for family, (tfm, pfb, table, skewchar) in families.items():
         glyphs, version = type1(f'{pfb}{size}')
         order, cmap, strings, metrics = ['.notdef'], {}, {}, {'.notdef': (0, 0)}
         strings['.notdef'] = T2CharStringPen(0, None).getCharString()
-        entries = []
+        entries, names = [], {}
         for code, (slot, name) in sorted(table.items()):
             char = metric.chars[slot]
             # (thousandths of an em, as MathJax's data: the width, height,
@@ -246,14 +246,18 @@ for family, (tfm, pfb, table, skewchar) in families.items():
             while values[-1] == 0:
                 values.pop()
             entries.append(','.join(map(str, values)))
-            cmap[code] = name
-            if name in strings:
+            # (named by code point: in a font with no BlueValues, Chrome on
+            # macOS draws every glyph at some sizes from the outlines of the
+            # glyphs named o and X, which a subset of a page can leave out)
+            glyph = names.setdefault(name, f'u{code:04X}')
+            cmap[code] = glyph
+            if glyph in strings:
                 continue
-            order.append(name)
+            order.append(glyph)
             pen = T2CharStringPen(round(char['width'] * 1000), None)
             glyphs[name].draw(pen)
-            strings[name] = pen.getCharString()
-            metrics[name] = (round(char['width'] * 1000), round(box[0]))
+            strings[glyph] = pen.getCharString()
+            metrics[glyph] = (round(char['width'] * 1000), round(box[0]))
         data[family][size] = entries
         save(f'{family}{size}', modern, f"The glyphs of Latin Modern's {pfb}{size}, version "
              f"{version}, at the code points of MathJax's mathjax-modern font, version 4.1.3, "
