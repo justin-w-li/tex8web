@@ -2,7 +2,13 @@
 % denominator, with the null delimiter space on each side (tex.web 747
 % and 748), and in a \genfrac with delimiters, which has no null
 % delimiter space. A \binom, with no bar, has no space inside its
-% delimiters either.
+% delimiters either. The bar is the extension font's default rule
+% thickness, 0.04em, unless a \genfrac or \above gives a thickness of
+% its own. The bar's thickness sets how close the numerator and
+% denominator come to it, and the default rule thickness sets how close a
+% \binom's parts come to each other (TeXbook, appendix G, rule 15). The
+% fractions at 30pt and 25pt have bars 1.92px and 1.6px thick at 16px,
+% and the \above has a bar 1.6px thick.
 \documentclass{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -12,4 +18,15 @@
 \[ \frac{V}{2} \]
 \[ \genfrac{[}{]}{0.4pt}{}{V}{2} \]
 \[ \binom{V}{2} \]
+$\frac{(y)}{(b)}$
+
+\[ \frac{(y)}{(b)} \]
+
+$\binom{(y)}{(b)}$ $\genfrac{}{}{2.5pt}{}{(y)}{(b)}$
+
+{\fontsize{30}{36}\selectfont $\frac{y}{b}$\par}
+
+{\fontsize{25}{30}\selectfont $\displaystyle\frac{y}{b}$\par}
+
+$\genfrac{}{}{0.6pt}{}{(y)}{(b)}$ ${(y)\above1pt(b)}$
 \end{document}

@@ -516,9 +516,9 @@ table.boxedverbatim { table-layout: fixed; text-align: left; }
    scrolling takes several times as long. (mjx-container outweighs
    MathJax's selector, whose stylesheet comes later) */
 mjx-container :is(mjx-mo, mjx-mi, mjx-mn, mjx-ms, mjx-mtext) > mjx-c { clip-path: none; }
-/* one device pixel, the least thickness of a radical's bar (tex8web.js),
-   so that a browser that snaps a background to device pixels never snaps
-   the bar to none */
+/* one device pixel, the least thickness of the bar of a radical or a
+   fraction (tex8web.js), so that a browser that snaps a background to
+   device pixels never snaps the bar to none */
 :root { --tex8web-device-pixel: 1px; }
 @media (min-resolution: 2dppx) { :root { --tex8web-device-pixel: .5px; } }
 @media (min-resolution: 3dppx) { :root { --tex8web-device-pixel: calc(1px / 3); } }

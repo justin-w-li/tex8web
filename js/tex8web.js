@@ -6,7 +6,8 @@
 //     operators and big delimiters (10pt, also in an 11pt document whose
 //     cmex or lmex is fixed)
 //   script, scriptscript: the sizes of scripts and of scripts in scripts
-//   rulethickness, xheight: the rule of a radical and its clearances
+//   rulethickness, xheight: the rules of radicals and fractions, and
+//     their clearances
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
@@ -62,6 +63,16 @@ function tex8web(config, tex) {
     }
   }
 
+  // The styles of a rule of TeX's thickness, a CSS length, as the bar of a
+  // radical or a fraction: a background over a transparent border, which
+  // keeps the rule's place in the layout. A border is drawn rounded down to
+  // whole device pixels, where glyphs are drawn at their true sizes. The
+  // background is at least a device pixel thick (tex8web.css). In forced
+  // colors the background is dropped and the border is drawn in the
+  // system's text color.
+  const ruleStyles = thickness => ({'border-top': `${thickness} solid transparent`,
+    background: `linear-gradient(currentColor, currentColor) top / 100% max(${thickness}, var(--tex8web-device-pixel, 1px)) no-repeat border-box`});
+
   // Radicals with TeX's rule and clearances (TeXbook, appendix G, rule 11):
   // the rule, the kern above it, and the clearance in text style from the
   // extension font's default rule thickness, and the clearance in display
@@ -85,16 +96,7 @@ function tex8web(config, tex) {
       getStretchedSurd.call(this);
     };
     ChtmlMsqrt.styles['mjx-sqrt'] = {...ChtmlMsqrt.styles['mjx-sqrt'], 'padding-top': Msqrt.em(rule)};
-    // The bar is drawn as a background over a transparent border, which
-    // keeps its place in the layout: a border is drawn rounded down to
-    // whole device pixels, where the √'s stroke is drawn at its true
-    // thickness. The background is at least a device pixel thick
-    // (tex8web.css). In forced colors the background is dropped and the
-    // border is drawn in the system's text color.
-    const bar = `max(${Msqrt.em(rule)}, var(--tex8web-device-pixel, 1px))`;
-    ChtmlMsqrt.styles['mjx-sqrt > mjx-box'] = {...ChtmlMsqrt.styles['mjx-sqrt > mjx-box'],
-      'border-top': `${Msqrt.em(rule)} solid transparent`,
-      background: `linear-gradient(currentColor, currentColor) top / 100% ${bar} no-repeat border-box`};
+    ChtmlMsqrt.styles['mjx-sqrt > mjx-box'] = {...ChtmlMsqrt.styles['mjx-sqrt > mjx-box'], ...ruleStyles(Msqrt.em(rule))};
   }
 
   // The glyphs TeX takes from the math extension font, drawn and chosen at
@@ -176,30 +178,54 @@ function tex8web(config, tex) {
   // and the null delimiter space on each side, as TeX makes them (tex.web
   // 747 and 748). MathJax pads a fraction by 0.1em more on each side, 0.1em
   // with delimiters, where TeX has none, and gives the bar a margin of
-  // -0.1em that reaches into the padding: in its styles, in a style on a
-  // bar of another thickness, as in \genfrac, and in the fraction's width
-  // in its layout (internal: the fraction wrapper's styles, makeFraction,
-  // and getFractionBBox).
+  // -0.1em that reaches into the padding. The bar is the extension font's
+  // default rule thickness, unless the fraction gives one, as \genfrac and
+  // \above do, and its thickness places the numerator and denominator. The
+  // default rule thickness also places the parts of a \binom (TeXbook,
+  // appendix G, rule 15). MathJax's default is 0.06em, drawn 1.25 times as
+  // thick. Each bar is styled on its element, as MathJax styles a bar of a
+  // thickness other than 0.06em (internal: the fraction wrapper's styles,
+  // getFractionBBox, getTUV, getUVQ, which reads the font's
+  // rule_thickness, and makeFraction).
   function fitFractionBars() {
     const {ChtmlMfrac} = MathJax._.output.chtml.Wrappers.mfrac;
+    const Mfrac = ChtmlMfrac.prototype;
     const styles = ChtmlMfrac.styles;
     styles['mjx-frac'].padding = '0 .12em';
     styles['mjx-frac[delims]'].padding = '0';
-    styles['mjx-line'].margin = '.06em 0';
-    styles['mjx-line[type="d"]'].margin = '.18em 0';
-    const {getFractionBBox, makeFraction} = ChtmlMfrac.prototype;
-    ChtmlMfrac.prototype.getFractionBBox = function (bbox, display, thickness) {
-      getFractionBBox.call(this, bbox, display, thickness);
+    const rule = tex.rulethickness;
+    // (MathJax's thickness, from the linethickness attribute: 0.06em for
+    // the default, medium)
+    const thickness = (frac, t) => frac.node.attributes.hasExplicit('linethickness') ? t : rule;
+    const {getFractionBBox, getTUV, getUVQ, makeFraction} = Mfrac;
+    let font = null;
+    Mfrac.getFractionBBox = function (bbox, display, t) {
+      getFractionBBox.call(this, bbox, display, t);
       bbox.w -= .2;
     };
-    ChtmlMfrac.prototype.makeFraction = function (display, thickness) {
-      makeFraction.call(this, display, thickness);
+    Mfrac.getTUV = function (display, t) {
+      return getTUV.call(this, display, thickness(this, t));
+    };
+    Mfrac.getUVQ = function (display) {
+      font ??= Object.assign(Object.create(this.font), {params: {...this.font.params, rule_thickness: rule}});
+      this.font = font;
+      return getUVQ.call(this, display);
+    };
+    Mfrac.makeFraction = function (display, t) {
+      t = thickness(this, t);
+      makeFraction.call(this, display, t);
       const adaptor = this.adaptor;
       // (mjx-frac > mjx-dbox > mjx-dtable > mjx-line)
       const line = adaptor.firstChild(adaptor.firstChild(adaptor.lastChild(adaptor.lastChild(this.dom[0]))));
-      if (!adaptor.getStyle(line, 'margin')) return;
-      adaptor.setStyle(line, 'margin-left', '0');
-      adaptor.setStyle(line, 'margin-right', '0');
+      // The space below the bar is in the bar's box, where MathJax has a
+      // margin: a box's background is clipped to the box rounded to whole
+      // pixels, which would cut a bar 1.6px thick to 1px or 2px. The
+      // box's height includes its border (MathJax's box-sizing), so the
+      // border's width, rounded to whole pixels, does not move the
+      // denominator.
+      const space = display ? 3 * t : t;
+      const style = {...ruleStyles(this.em(t)), height: this.em(t + space), margin: `${this.em(space)} 0 0`};
+      for (const [name, value] of Object.entries(style)) adaptor.setStyle(line, name, value);
     };
   }
 

@@ -829,9 +829,17 @@ const mathSizes = {
   'test-math-exscale': [[0, 'mjx-c.mjx-c28', 1.096, 0.419], [1, 'mjx-stretchy-v.mjx-c28', 6.208, 0.799],
     [2, 'mjx-c.mjx-c221A', 2.192, 0.931], [3, 'mjx-stretchy-v.mjx-c2016', 1.674, 0.507], [3, 'mjx-c.mjx-c2211', null, 1.319]],
   // (a fraction's bar and the fraction: TeX's numerator, V with its italic
-  // correction, and the null delimiter space of 1.2pt on each side)
+  // correction, and the null delimiter space of 1.2pt on each side. Then
+  // the heights of fractions whose parts are placed by the bar's
+  // thickness, of 0.04em, of a \genfrac's 2.5pt, and of a \binom's
+  // fraction, placed by the default rule thickness, then of a \genfrac's
+  // 0.6pt and an \above's 1pt, measured on the page, where TeX's are
+  // 1.530, 2.363, 1.520, 2.150, 1.580, and 1.700: mathjax-modern's
+  // parentheses are 0.004em shorter than lmr10's)
   'test-math-frac-bar': [[0, 'mjx-line', null, 0.805], [0, 'mjx-frac', null, 1.045], [1, 'mjx-line', null, 0.805],
-    [1, 'mjx-frac', null, 0.805], [2, 'mjx-frac', null, 0.805]],
+    [1, 'mjx-frac', null, 0.805], [2, 'mjx-frac', null, 0.805], [3, 'mjx-frac', 1.521, null], [4, 'mjx-frac', 2.354, null],
+    [5, 'mjx-frac', 1.512, null], [6, 'mjx-frac', 2.143, null], [9, 'mjx-frac', 1.571, null],
+    [10, 'mjx-frac', 1.691, null]],
   // (TeX's boxes: the radical with the kern above its bar, 1.24em, and
   // its first size, 1.2em, which MathJax's clearances made a size larger.
   // The bar and the space below it, over the 1em of the bracket, are TeX's
@@ -886,41 +894,60 @@ const mathInks = {
     [4, 'mjx-c.mjx-c2DC', 0.0453], [5, 'mjx-c.mjx-c2211', 0.1834], [6, 'mjx-c.mjx-c28', 0.1728], [7, 'mjx-c.mjx-c5B', 0.2150],
     [8, 'mjx-c.mjx-c2211', 0.3696]],
 };
-// The bar of a radical as thick as the PDF's rule, in ems of the formula:
-// each [formula, thickness], for the formula's first radical. The bar's
-// ink is summed down the screen's column at the middle of the radicand,
-// from the pixel above the bar's top to the pixel that holds 0.07em below
-// the top, which is above the radicand, as shares of the step from the
-// background, read one pixel higher, to the text color. Colors are read
-// from the red channel, as the text is black. Failures: [what, got, want]
-const radicalTop = i => `(() => {
+// The bar of a radical or a fraction as thick as the PDF's rule, in ems
+// of the formula: each [formula, selector, thickness], for the selector's
+// first match in the formula, whose top border is the bar. The bar's ink
+// is summed down the screen's column at the middle of the element, from
+// the pixel above the bar's top to the pixel that holds 0.07em below the
+// top, or 0.03em below a thicker bar, which is above the radicand or the
+// denominator, as shares of the step from the background, read one pixel
+// higher, to the text color. Colors are read from the red channel, as the
+// text is black. The ink is within 0.15px of the thickness, so that a
+// bar 1.6px thick drawn as 2px fails. Failures: [what, got, want]
+const ruleTop = (i, selector) => `(() => {
   const math = document.querySelectorAll('mjx-container')[${i}];
-  const box = math?.querySelector('mjx-sqrt > mjx-box');
-  if (!box) return null;
-  const r = box.getBoundingClientRect(), [fg] = getComputedStyle(box).color.match(/\\d+/g).map(Number);
+  const el = math && [...math.querySelectorAll(${JSON.stringify(selector)})].find(el => !el.closest('mjx-assistive-mml'));
+  if (!el) return null;
+  const r = el.getBoundingClientRect(), [fg] = getComputedStyle(el).color.match(/\\d+/g).map(Number);
   return { x: Math.round(r.left + r.width / 2), top: r.top + scrollY, fg, em: parseFloat(getComputedStyle(math).fontSize) };
 })()`;
-async function radicalBar(page, want) {
+async function ruleBar(page, want) {
   const wrong = [];
-  for (const [i, thickness] of want) {
-    const at = await page.evaluate(radicalTop(i));
-    if (!at) { wrong.push([`formula ${i + 1}`, 'no radical', thickness]); continue; }
-    const from = Math.floor(at.top) - 2, to = Math.ceil(at.top + 0.07 * at.em);
-    const { width, channels, rows } = decode(Buffer.from(await page.screenshot(from, to - from), 'base64'));
-    const red = y => rows[(y * width + at.x) * channels], bg = red(0);
-    let ink = 0;
-    for (let y = 1; y < to - from; y++) ink += (bg - red(y)) / (bg - at.fg);
-    const got = ink / at.em;
-    if (Math.abs(got - thickness) > 0.01) wrong.push([`formula ${i + 1}: the radical's bar`, got.toFixed(3), thickness]);
+  for (const [i, selector, thickness] of want) {
+    // (with the page moved down by quarters of a pixel, as a bar whose box
+    // is rounded to whole pixels is drawn too thin only at some offsets)
+    for (const offset of [0, 0.25, 0.5, 0.75]) {
+      await page.evaluate(`document.body.style.marginTop = ''; document.body.style.marginTop =
+        \`calc(\${getComputedStyle(document.body).marginTop} + ${offset}px)\``);
+      const at = await page.evaluate(ruleTop(i, selector));
+      if (!at) { wrong.push([`formula ${i + 1}`, 'no ' + selector, thickness]); break; }
+      const reach = thickness > 0.07 ? thickness + 0.03 : 0.07;
+      const from = Math.floor(at.top) - 2, to = Math.ceil(at.top + reach * at.em);
+      const { width, channels, rows } = decode(Buffer.from(await page.screenshot(from, to - from), 'base64'));
+      const red = y => rows[(y * width + at.x) * channels], bg = red(0);
+      let ink = 0;
+      for (let y = 1; y < to - from; y++) ink += (bg - red(y)) / (bg - at.fg);
+      const got = ink / at.em;
+      if (Math.abs(got - thickness) * at.em > 0.15) {
+        wrong.push([`formula ${i + 1}: the bar of ${selector}, ${offset}px lower`, got.toFixed(3), thickness]);
+        break;
+      }
+    }
   }
+  await page.evaluate(`document.body.style.marginTop = ''`);
   return wrong;
 }
-const radicalBars = {
+const ruleBars = {
   // (TeX's rule, 0.04em, from lmex10 at the size of the text: at 16px at
   // least one pixel, 0.0625em, and at 30pt 1.75px, where a border is
   // drawn as one whole pixel. Chrome draws a background between one and
   // 1.5 pixels thick as one pixel)
-  'test-math-radical': [[0, 0.0625], [3, 0.04]],
+  'test-math-radical': [[0, 'mjx-sqrt > mjx-box', 0.0625], [3, 'mjx-sqrt > mjx-box', 0.04]],
+  // (TeX's rule, 0.04em, at 16px at least one pixel, at 30pt 1.92px, and
+  // at 25pt in display style 1.6px; a \genfrac's rule of 2.5pt, 4px; and
+  // an \above's rule of 1pt, 1.6px)
+  'test-math-frac-bar': [[0, 'mjx-line', 0.0625], [6, 'mjx-line', 0.25], [7, 'mjx-line', 0.04], [8, 'mjx-line', 0.04],
+    [10, 'mjx-line', 0.1]],
 };
 
 // dcolumn's D columns: in each column of a table, the numbers line up on
@@ -2347,8 +2374,8 @@ async function compare(chrome, doc, ok) {
           }
         }
         // (a screenshot, after the checks that read the page)
-        if (doc.name in radicalBars) {
-          for (const [what, got, want] of await radicalBar(page, radicalBars[doc.name])) {
+        if (doc.name in ruleBars) {
+          for (const [what, got, want] of await ruleBar(page, ruleBars[doc.name])) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
@@ -2569,7 +2596,7 @@ stray.push(...strayKeys(mathGaps).map(name => `no document ${name} for its space
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its sizes in math`));
 stray.push(...strayKeys(mathInks).map(name => `no document ${name} for its glyphs' ink`));
-stray.push(...strayKeys(radicalBars).map(name => `no document ${name} for its radicals' bars`));
+stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars of radicals and fractions`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));
 stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its pictures in dark mode`));
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));
