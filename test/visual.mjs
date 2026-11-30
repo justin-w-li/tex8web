@@ -1133,6 +1133,39 @@ const graphicOutside = svg => `(() => {
     return box.left < root.left - 0.5 || box.top < root.top - 0.5 || box.right > root.right + 0.5 || box.bottom > root.bottom + 0.5;
   });
 })()`;
+// In dark mode, a picture keeps each color's hue, as \textcolor text
+// does: for each colored word, the word's color in light mode drawn under
+// the pictures' filter, and the word's color in dark mode, differ in hue
+// (of oklch) by less than 30 degrees. How many words
+// (test-dark-picture-hue.tex)
+const darkHues = { 'test-dark-picture-hue': 7 };
+const darkHue = `(() => {
+  const img = [...document.images].find(img => /\\d+x\\.svg$/.test(img.getAttribute('src')));
+  const filter = getComputedStyle(img).filter;
+  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const drawn = (color, filter) => {
+    ctx.clearRect(0, 0, 1, 1);
+    ctx.filter = filter;
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, 1, 1);
+    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(c => c / 255);
+  };
+  const hue = rgb => {
+    const [r, g, b] = rgb.map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return Math.atan2(0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
+      1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s) * 180 / Math.PI;
+  };
+  const words = [...document.querySelectorAll('span[style*="light-dark(#"]')];
+  return { checked: words.length, wrong: words.flatMap(word => {
+    const light = word.getAttribute('style').match(/light-dark\\((#[0-9A-Fa-f]{6})/)[1];
+    const off = Math.abs(hue(drawn(light, filter)) - hue(drawn(getComputedStyle(word).color, 'none')));
+    const degrees = Math.min(off, 360 - off);
+    return degrees < 30 ? [] : [\`"\${word.textContent.replace(/\\s+/g, ' ')}": \${Math.round(degrees)} degrees\`];
+  }) };
+})()`;
 const darkSeen = `[...document.images].filter(img => /\\d+x\\.svg$/.test(img.getAttribute('src'))).map(img => {
   const style = getComputedStyle(img);
   return [img.classList.contains('tex8web-graphic'), style.filter, style.backgroundColor];
@@ -2498,7 +2531,7 @@ async function compare(chrome, doc, ok) {
       const seen = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme: 'dark' },
         page => page.evaluate(darkSeen));
       const shown = seen.filter(([graphic, filter, background]) => graphic && filter === 'none' && background === 'rgb(255, 255, 255)');
-      const inverted = seen.filter(([graphic, filter]) => !graphic && filter === 'invert(1)');
+      const inverted = seen.filter(([graphic, filter]) => !graphic && filter.startsWith('invert(1)'));
       const [graphics, others] = darkPictures[doc.name];
       if (shown.length !== graphics || inverted.length !== others) {
         problems.push(`${html}: in dark mode, ${shown.length} pictures with a graphic shown on white and ${inverted.length} others inverted, not ${graphics} and ${others}`);
@@ -2507,6 +2540,12 @@ async function compare(chrome, doc, ok) {
         page => page.evaluate(darkSeen));
       const plain = light.filter(([graphic, filter, background]) => graphic && filter === 'none' && background === 'rgba(0, 0, 0, 0)');
       if (plain.length !== graphics) problems.push(`${html}: in light mode, ${plain.length} pictures with a graphic shown without a background, not ${graphics}`);
+    }
+    if (doc.name in darkHues) {
+      const { checked, wrong } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme: 'dark' },
+        page => page.evaluate(darkHue));
+      if (checked !== darkHues[doc.name]) problems.push(`${html}: in dark mode, ${checked} colored words beside a picture, not ${darkHues[doc.name]}`);
+      for (const what of wrong) problems.push(`${html}: in dark mode, a picture's color and the word ${what} apart in hue`);
     }
     if (doc.name in graphicsInside) {
       const srcs = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false },
@@ -2683,6 +2722,7 @@ stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars 
 stray.push(...strayKeys(builtDelimiters).map(name => `no document ${name} for its built delimiters`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));
 stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its pictures in dark mode`));
+stray.push(...strayKeys(darkHues).map(name => `no document ${name} for its picture colors in dark mode`));
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));
 stray.push(...strayKeys(wideBlocks).map(name => `no document ${name} for its wide blocks`));
 stray.push(...strayKeys(descLabels).map(name => `no document ${name} for its description labels`));

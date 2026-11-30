@@ -1,0 +1,22 @@
+% A TikZ picture with filled circles and thick lines in seven colors, and
+% a sentence below it whose color words are set with \textcolor in the same
+% colors, for comparing a dark-mode picture with the text beside it.
+\documentclass{article}
+\usepackage{tikz}
+\usepackage{xcolor}
+\begin{document}
+\begin{center}
+\begin{tikzpicture}
+\foreach \c [count=\i from 0] in {red, green, blue, yellow, orange, cyan, magenta} {
+  \draw[\c, line width=2.5pt] (0, -0.45*\i) -- (3, -0.45*\i);
+  \fill[\c] (3.4, -0.45*\i) circle (0.17);
+  \node[anchor=west] at (3.8, -0.45*\i) {\c};
+}
+\end{tikzpicture}
+\end{center}
+
+The \textcolor{red}{red point}, the \textcolor{green}{green point}, the
+\textcolor{blue}{blue point}, the \textcolor{yellow}{yellow point}, the
+\textcolor{orange}{orange point}, the \textcolor{cyan}{cyan point}, and the
+\textcolor{magenta}{magenta point} lie on the lines of the same colors.
+\end{document}
