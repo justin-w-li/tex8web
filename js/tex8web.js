@@ -1524,7 +1524,8 @@ function tex8web(config, tex) {
       scripts.cssFonts[italic] = Font.defaultCssFonts.italic;
       // (lmr's characters are left out of italic-s1, as the italic
       // variant maps the ASCII letters among them to the math italic
-      // letters; its others are drawn as in the italic variant)
+      // letters; lmr's other characters in italic-s1 are drawn as in the
+      // italic variant)
       Object.assign(scripts.chars, AddFontIds({[`MI${size}`]: {[normal]: mi, [italic]: mi}, [`R${size}`]: {[normal]: r},
         [`SY${size}`]: {[normal]: sy, [italic]: sy}}, 'LM'));
     });

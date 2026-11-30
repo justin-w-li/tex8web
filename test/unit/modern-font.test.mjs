@@ -328,6 +328,7 @@ test("scripts have the widths, italic corrections, skews, and kerns of TeX's fon
   // (tftopl prints the shortest decimal of a value, as 0.8185 for
   // 0.81849956, so a table's thousandth is within half of one of it)
   const round = x => Math.round(x * 1000), near = (got, x) => Math.abs(got - x * 1000) <= 0.501;
+  const kerned = ['rm-lmr', 'cmr', 'lmmi'], tens = Object.fromEntries(kerned.map(font => [font, tfm(`${font}10`)]));
   for (let size = 5; size <= 8; size++) {
     for (const [family, [font, positions, skewchar]] of Object.entries(families)) {
       const chars = tfm(`${font}${size}`), codes = scriptFonts.codes[family].split(/\s+/);
@@ -343,8 +344,8 @@ test("scripts have the widths, italic corrections, skews, and kerns of TeX's fon
     // (each kern of the 10pt fonts at this size, the same in lmr, cmr, and
     // lmmi)
     const kerns = {};
-    for (const font of ['rm-lmr', 'cmr', 'lmmi']) {
-      const [base, scaled] = [tfm(`${font}10`), tfm(`${font}${size}`)];
+    for (const font of kerned) {
+      const [base, scaled] = [tens[font], tfm(`${font}${size}`)];
       for (const [left, { kerns: row }] of Object.entries(base)) {
         for (const [right, k] of Object.entries(row)) {
           const ks = scaled[left]?.kerns[right];

@@ -810,9 +810,10 @@ const mathPitches = {
     [4, '𝑎', 0.370], [5, '𝑉', 0.542], [6, '0', 0.335], [7, '−', 0.528], [10, '𝛼', 0.499], [11, '𝜕', 0.452],
     [12, '𝑉', 0.495], [13, 'V', 0.517]],
   // (of lmmi7, lmr7, and lmsy7 at 7pt, and of lmmi5, lmr5, and lmsy5 at
-  // 5pt, in a 10pt document)
+  // 5pt, in a 10pt document; lmmi5's V before a comma, with its kern,
+  // -0.208em where lmmi10's is -0.167em)
   'test-math-script-font-10pt': [[0, '𝑎', 0.434], [1, '𝑉', 0.644], [2, '0', 0.399], [3, '−', 0.625],
-    [4, '𝑎', 0.387], [5, '𝑉', 0.553], [6, '0', 0.340], [7, '−', 0.542]],
+    [4, '𝑎', 0.387], [5, '𝑉', 0.553], [6, '0', 0.340], [7, '−', 0.542], [10, '𝑉', 0.449]],
   // (of lmmi7, rm-lmr7, and lmsy7, and of lmmi5, rm-lmr5, and lmsy5, in a
   // 10pt document in Latin Modern, which are those of Computer Modern)
   'test-math-script-font-lm10': [[0, '𝑎', 0.434], [1, '𝑉', 0.644], [2, '0', 0.399], [3, '−', 0.625],
@@ -989,7 +990,9 @@ const ruleBars = {
 // first match in the formula. The rows with ink in the element's columns
 // span the height within a pixel, and the column with the most ink (the
 // stem), with one column on each side, has in each row at least half its
-// median ink. Ink is read as in ruleBar. Failures: [what, got, want]
+// median ink. Ink is a pixel's distance from the color of the shot's first
+// pixel, the background, as a share of the text color's. Failures: [what,
+// got, want]
 async function builtDelimiter(page, want) {
   const wrong = [];
   for (const [i, selector, height] of want) {
