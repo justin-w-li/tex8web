@@ -802,6 +802,14 @@ const mathPitches = {
   'test-math-word-kerns': [[0, 'V', 0.667], [1, 'A', 0.750], [2, 'A', 0.639]],
   // (lmex10's at 10pt in an 11pt document)
   'test-math-exscale': [[1, '∫', 0.431]],
+  // (the widths of lmmi8, lmr8, and lmsy8 at 8pt, and of lmmi6, lmr6, and
+  // lmsy6 at 6pt, in an 11pt document, V's with its italic correction)
+  'test-math-script-font': [[0, '𝑎', 0.412], [1, '𝑉', 0.625], [2, '0', 0.388], [3, '−', 0.604],
+    [4, '𝑎', 0.370], [5, '𝑉', 0.542], [6, '0', 0.335], [7, '−', 0.528]],
+  // (of lmmi7, lmr7, and lmsy7 at 7pt, and of lmmi5, lmr5, and lmsy5 at
+  // 5pt, in a 10pt document)
+  'test-math-script-font-10pt': [[0, '𝑎', 0.434], [1, '𝑉', 0.644], [2, '0', 0.399], [3, '−', 0.625],
+    [4, '𝑎', 0.387], [5, '𝑉', 0.553], [6, '0', 0.340], [7, '−', 0.542]],
 };
 // The glyphs of delimiters, radicals, and large operators, as tall and as
 // wide as in the PDF, in ems of the formula: each [formula, selector,
@@ -861,6 +869,15 @@ const mathSizes = {
   'test-math-script-size': [[0, 'mjx-c.mjx-c5B', 0.731, null], [1, 'mjx-c.mjx-c5B', 0.731, null],
     [2, 'mjx-c.mjx-c5B', 0.548, null], [3, 'mjx-c.mjx-c5B', 0.548, null], [4, 'mjx-c.mjx-c5B', 0.548, null],
     [5, 'mjx-c.mjx-c5B', 0.731, null], [6, 'mjx-c.mjx-c5B', 0.548, null]],
+  // (a script's glyphs in the fonts of its size, and a bold and a
+  // calligraphic script in the fonts of the text size: lmmi8's a, lmr8's
+  // 0, and lmsy8's minus at 8pt, and lmmi6's a at 6pt, in an 11pt
+  // document)
+  'test-math-script-font': [[0, 'mjx-c.LM-MI8', null, 0.412], [2, 'mjx-c.LM-R8', null, 0.388],
+    [3, 'mjx-c.LM-SY8', null, 0.604], [4, 'mjx-c.LM-MI6', null, 0.370],
+    [8, 'mjx-c.mjx-c1D41A:not([class*="LM-"])', null, null], [9, 'mjx-c.mjx-c41.LM-C', null, null]],
+  'test-math-script-font-10pt': [[0, 'mjx-c.LM-MI7', null, 0.434], [2, 'mjx-c.LM-R7', null, 0.399],
+    [3, 'mjx-c.LM-SY7', null, 0.625], [4, 'mjx-c.LM-MI5', null, 0.387]],
 };
 // The weight of glyphs, as their ink's area in square ems of their font
 // size: each [formula, selector, area], for the selector's first match.
