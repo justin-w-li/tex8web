@@ -913,19 +913,23 @@ const mathInks = {
 // The bar of a radical or a fraction as thick as the PDF's rule, in ems
 // of the formula: each [formula, selector, thickness], for the selector's
 // first match in the formula, whose top border is the bar. The bar's ink
-// is summed down the screen's column at the middle of the element, from
+// is summed down a screen column of the element, from
 // the pixel above the bar's top to the pixel that holds 0.07em below the
 // top, or 0.03em below a thicker bar, which is above the radicand or the
 // denominator, as shares of the step from the background, read one pixel
 // higher, to the text color. Colors are read from the red channel, as the
-// text is black. The ink is within 0.15px of the thickness, so that a
+// text is black. The column is the one nearest the element's middle whose
+// pixel one row higher is as light as the lightest of that row, so that
+// no descender of the numerator is read as the background or summed as
+// the bar. The ink is within 0.15px of the thickness, so that a
 // bar 1.6px thick drawn as 2px fails. Failures: [what, got, want]
 const ruleTop = (i, selector) => `(() => {
   const math = document.querySelectorAll('mjx-container')[${i}];
   const el = math && [...math.querySelectorAll(${JSON.stringify(selector)})].find(el => !el.closest('mjx-assistive-mml'));
   if (!el) return null;
   const r = el.getBoundingClientRect(), [fg] = getComputedStyle(el).color.match(/\\d+/g).map(Number);
-  return { x: Math.round(r.left + r.width / 2), top: r.top + scrollY, fg, em: parseFloat(getComputedStyle(math).fontSize) };
+  return { left: Math.ceil(r.left) + 1, right: Math.floor(r.right) - 2, top: r.top + scrollY, fg,
+    em: parseFloat(getComputedStyle(math).fontSize) };
 })()`;
 async function ruleBar(page, want) {
   const wrong = [];
@@ -940,9 +944,13 @@ async function ruleBar(page, want) {
       const reach = thickness > 0.07 ? thickness + 0.03 : 0.07;
       const from = Math.floor(at.top) - 2, to = Math.ceil(at.top + reach * at.em);
       const { width, channels, rows } = decode(Buffer.from(await page.screenshot(from, to - from), 'base64'));
-      const red = y => rows[(y * width + at.x) * channels], bg = red(0);
+      const red = (y, x) => rows[(y * width + x) * channels], middle = (at.left + at.right) / 2;
+      const xs = Array.from({ length: at.right - at.left + 1 }, (_, k) => at.left + k);
+      const light = Math.max(...xs.map(x => red(0, x)));
+      const x = xs.filter(x => red(0, x) === light).sort((a, b) => Math.abs(a - middle) - Math.abs(b - middle))[0];
+      const bg = light;
       let ink = 0;
-      for (let y = 1; y < to - from; y++) ink += (bg - red(y)) / (bg - at.fg);
+      for (let y = 1; y < to - from; y++) ink += (bg - red(y, x)) / (bg - at.fg);
       const got = ink / at.em;
       if (Math.abs(got - thickness) * at.em > 0.15) {
         wrong.push([`formula ${i + 1}: the bar of ${selector}, ${offset}px lower`, got.toFixed(3), thickness]);
