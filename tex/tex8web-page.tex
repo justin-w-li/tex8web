@@ -22,14 +22,30 @@
 % Modern's, else cmr. In T1, cm-super's ecrm kerns as lmr does.
 % script and scriptscript: the sizes of scripts, which math sets up as
 % \sf@size and \ssf@size (\check@mathfonts)
+% scriptfont and scriptscriptfont: the design size of the fonts of scripts
+% and of scripts in scripts, when their letters, digits, and symbols are
+% Latin Modern's or Computer Modern's at 5 to 8pt, else 0
 % rulethickness and xheight: the extension font's default rule thickness
 % and the symbol font's x-height, which set a radical's rule and clearances
 \setbox\z@\hbox{\everymath{}$\xdef\web@exscale{\web@ratio{\fontdimen6\textfont3}}%
     \xdef\web@script{\web@ratio{\sf@size pt}}\xdef\web@scriptscript{\web@ratio{\ssf@size pt}}%
     \xdef\web@rulethickness{\web@ratio{\fontdimen8\textfont3}}\xdef\web@xheight{\web@ratio{\fontdimen5\textfont2}}%
-    \xdef\web@mathrm{\fontname\textfont\z@}$}
+    \xdef\web@mathrm{\fontname\textfont\z@}%
+    \xdef\web@scriptfont{\fontname\scriptfont\z@\space\fontname\scriptfont\@ne\space\fontname\scriptfont\tw@}%
+    \xdef\web@scriptscriptfont{\fontname\scriptscriptfont\z@\space\fontname\scriptscriptfont\@ne
+        \space\fontname\scriptscriptfont\tw@}$}
 \ExplSyntaxOn
 \str_if_in:NnTF \web@mathrm {lmr} {\gdef\web@mathrm{lmr}} {\gdef\web@mathrm{cmr}}
+\cs_new_protected:Npn \__web_design_size:N #1 {
+    \tl_set_eq:NN \l_tmpa_tl #1
+    \gdef #1 {0}
+    \int_step_inline:nnn {5} {8} {
+        \str_if_eq:eeT {\l_tmpa_tl} {rm-lmr##1~lmmi##1~lmsy##1} {\gdef #1 {##1}}
+        \str_if_eq:eeT {\l_tmpa_tl} {cmr##1~cmmi##1~cmsy##1} {\gdef #1 {##1}}
+    }
+}
+\__web_design_size:N \web@scriptfont
+\__web_design_size:N \web@scriptscriptfont
 \str_if_eq:VnTF \encodingdefault {T1} {\gdef\web@textrm{lmr}}
     {\str_if_eq:VnTF \rmdefault {lmr} {\gdef\web@textrm{lmr}} {\gdef\web@textrm{cmr}}}
 \tl_new:N \g__web_pdf_tl
@@ -75,6 +91,7 @@
 \Configure{@HEAD}{\HCode{<script~type="application/json"~id="tex8web-config"~data-tex8web-browser="">
     {"mathjax":~\web@mathjax,~"tex":~{"exscale":~\web@exscale,
     ~"script":~\web@script,~"scriptscript":~\web@scriptscript,
+    ~"scriptfont":~\web@scriptfont,~"scriptscriptfont":~\web@scriptscriptfont,
     ~"rulethickness":~\web@rulethickness,~"xheight":~\web@xheight,
     ~"baselineskip":~\web@ratio\baselineskip,~"jot":~\web@ratio\jot,
     ~"arraycolsep":~\web@ratio\arraycolsep,~"pt":~\web@ratio{1pt},

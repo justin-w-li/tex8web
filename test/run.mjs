@@ -4087,10 +4087,11 @@ const preloads = {
     'lmmono10-regular', 'lmsans10-regular', ...['zero', 'n', 'i', 'mi', 'v', 'lo', 's', 'ss', 'brk',
       'ds', 'em', 'f', 'm', 'mm', 'rb'].map(font => `mathjax/mjx-mm-${font}`),
     // (\mathbb's and \mathcal's letters, the sizes of the wide accents,
-    // delimiters, and large operators, and the bars' and braces' pieces, as
-    // in the PDF: js/tex8web.js)
+    // delimiters, and large operators, the bars' and braces' pieces, and
+    // the fonts of scripts, as in the PDF: js/tex8web.js)
     'mathjax/mjx-ncm-ds', 'mathjax/mjx-lm-c', 'mathjax/mjx-lm-so', 'mathjax/mjx-lm-lo', 'mathjax/mjx-lm-s3',
-    'mathjax/mjx-lm-s4'],
+    'mathjax/mjx-lm-s4', 'mathjax/mjx-lm-mi8', 'mathjax/mjx-lm-r8', 'mathjax/mjx-lm-sy8', 'mathjax/mjx-lm-mi6',
+    'mathjax/mjx-lm-r6'],
   // (the table of contents' sans-serif, bold and italic entries)
   'test-tocloft': ['lmroman10-regular', 'lmroman10-bold', 'lmroman10-italic', 'lmmono10-regular',
     'lmsans10-regular'],
@@ -4109,12 +4110,14 @@ const preloads = {
   'test-newtx': ['texgyretermes-regular', 'texgyretermes-bold', 'texgyretermes-italic', 'texgyreheros-regular',
     'mathjax/mjx-gt-zero', 'mathjax/mjx-gt-n'],
   // (XCharter's, and TeX Gyre's Termes for a passage in Times; MathJax's
-  // Latin Modern Math, as the math is in Computer Modern)
+  // Latin Modern Math, and the 7pt font of a script's digit, as the math
+  // is in Computer Modern)
   'test-charter': ['XCharter-Roman', 'XCharter-Bold', 'XCharter-Italic', 'texgyretermes-regular',
-    'mathjax/mjx-mm-zero', 'mathjax/mjx-mm-n'],
+    'mathjax/mjx-mm-zero', 'mathjax/mjx-mm-n', 'mathjax/mjx-lm-r7'],
   // (none of Latin Modern Math's calligraphic letters: js/tex8web.js)
   'test-mathfont': ['lmroman10-regular', ...['mm-zero', 'mm-n', 'mm-b', 'mm-brk', 'mm-em', 'mm-f', 'mm-lt', 'mm-m', 'mm-rb', 'mm-ss',
-    'ncm-ds', 'lm-c', 'lm-cb', 'lm-so', 'lm-lo', 'lm-s3', 'lm-s4'].map(font => `mathjax/mjx-${font}`)],
+    'ncm-ds', 'lm-c', 'lm-cb', 'lm-so', 'lm-lo', 'lm-s3', 'lm-s4', 'lm-mi7', 'lm-r7', 'lm-sy7', 'lm-mi5']
+    .map(font => `mathjax/mjx-${font}`)],
   // (MathJax's Pagella and Schola, and the fonts of bbm, dsfont and
   // bboldx in Pagella)
   'test-pagella': ['texgyrepagella-regular', ...['gp-zero', 'gp-brk', 'gp-n', 'gp-so', 'gp-s3', 'gp-s5', 'mb-bn', 'mb-bb', 'md-dr']

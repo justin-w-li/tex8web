@@ -48,8 +48,9 @@ https://github.com/mathjax/MathJax-fonts
 
 tex8web's Latin Modern math glyphs (mjx-lm-*, also as mathjax/mjx-lm-*),
 for math in a document set in Computer Modern, made by tex8web from the
-glyphs of Latin Modern's lmsy10, lmbsy10 and lmex10, version 1.200, from
-TeX Live's lm package. Copyright 2003, 2009 B. Jackowski and J. M.
+glyphs of Latin Modern's lmsy10, lmbsy10 and lmex10, version 1.200, and
+of lmmi, lmr, and lmsy at 5 to 8pt, versions 2.003 and 2.004, from TeX
+Live's lm package. Copyright 2003, 2009 B. Jackowski and J. M.
 Nowacki (on behalf of TeX users groups). Released under the GUST Font
 License, below. The complete fonts: https://ctan.org/pkg/lm
 

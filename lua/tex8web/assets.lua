@@ -27,10 +27,14 @@ local sans_fonts = {
   "lmsans10-boldoblique.woff2",
 }
 
--- Latin Modern's math glyphs at the code points of MathJax's TeX font
+-- Latin Modern's math glyphs at the code points of MathJax's TeX font, and
+-- those of its fonts of scripts at the code points of mathjax-modern
 local math_fonts = {
   "mjx-lm-c.woff2", "mjx-lm-cb.woff2", "mjx-lm-so.woff2", "mjx-lm-lo.woff2", "mjx-lm-s3.woff2", "mjx-lm-s4.woff2",
 }
+for _, family in ipairs({"mi", "r", "sy"}) do
+  for size = 5, 8 do table.insert(math_fonts, "mjx-lm-" .. family .. size .. ".woff2") end
+end
 
 local shapes = {"regular", "bold", "italic", "bolditalic"}
 
