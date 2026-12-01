@@ -43,6 +43,10 @@ function tex8web(config, tex) {
     }
   }
 
+  // The sizes of the script levels, and a wrapper's level, 0 to 2
+  const levelSizes = [1, tex.script, tex.scriptscript];
+  const scriptLevel = wrapper => Math.min(wrapper.node.attributes.get('scriptlevel'), 2);
+
   // Scripts at the document's sizes, script and scriptscript, where MathJax
   // scales them by powers of scriptsizemultiplier, 1/sqrt(2). Internal: a
   // wrapper's getScale, and the CHTML output's FONTSIZE and [size] styles,
@@ -52,12 +56,11 @@ function tex8web(config, tex) {
     const {ChtmlWrapper, FONTSIZE} = MathJax._.output.chtml.Wrapper;
     const Wrapper = ChtmlWrapper.prototype;
     const getScale = Wrapper.getScale;
-    const sizes = [1, tex.script, tex.scriptscript];
     Wrapper.getScale = function () {
       getScale.call(this);
-      const level = Math.min(this.node.attributes.get('scriptlevel'), 2);
+      const level = scriptLevel(this);
       if (level === 0) return;
-      this.bbox.scale *= sizes[level] / Math.SQRT1_2 ** level;
+      this.bbox.scale *= levelSizes[level] / Math.SQRT1_2 ** level;
       this.bbox.rscale = this.bbox.scale / (this.parent ? this.parent.bbox.scale : 1);
     };
     const names = {'ss-s': tex.scriptscript / tex.script, s: tex.script, ss: tex.scriptscript};
@@ -79,12 +82,10 @@ function tex8web(config, tex) {
   const ruleStyles = thickness => ({'border-top': `${thickness} solid transparent`,
     background: `linear-gradient(currentColor, currentColor) top / 100% max(${thickness}, var(--tex8web-device-pixel, 1px)) no-repeat border-box`});
 
-  // The sizes of the script levels (sizeScripts), and the extension font's
-  // default rule thickness at each level, in ems of the level's size
-  const levelSizes = [1, tex.script, tex.scriptscript];
+  // The extension font's default rule thickness at each script level, in
+  // ems of the level's size
   const rules = [tex.rulethickness, tex.scriptrulethickness, tex.scriptscriptrulethickness]
     .map((rule, level) => rule / levelSizes[level]);
-  const scriptLevel = wrapper => Math.min(wrapper.node.attributes.get('scriptlevel'), 2);
 
   // Radicals with TeX's rule and clearances (TeXbook, appendix G, rule 11):
   // the rule, the kern above it, and the clearance in text style from the
@@ -219,10 +220,16 @@ function tex8web(config, tex) {
     styles['mjx-frac'].padding = '0 .12em';
     styles['mjx-frac[delims]'].padding = '0';
     // (MathJax's thickness, from the linethickness attribute: 0.06em for
-    // the default, medium. TeX's input writes a thickness given in TeX,
-    // which is the same at every level, in ems of the fraction's size)
-    const thickness = (frac, t) => frac.node.attributes.hasExplicit('linethickness')
-      ? t / levelSizes[scriptLevel(frac)] : rules[scriptLevel(frac)];
+    // the default, medium. TeX's input writes a thickness given in TeX as
+    // it is given. MathJax reads one in pt, pc, em, or ex in ems of the
+    // fraction's size, where TeX's is the same at every level, and one in
+    // px, in, cm, or mm at the same size on the page at every level)
+    const relative = /^\s*[-+]?(?:\.\d+|\d+(?:\.\d*)?)?(?:pt|pc|em|ex)/;
+    const thickness = (frac, t) => {
+      const given = frac.node.attributes.hasExplicit('linethickness') && frac.node.attributes.get('linethickness');
+      if (given === false) return rules[scriptLevel(frac)];
+      return relative.test(given) ? t / levelSizes[scriptLevel(frac)] : t;
+    };
     const {getFractionBBox, getTUV, getUVQ, makeFraction} = Mfrac;
     const fonts = [];
     Mfrac.getFractionBBox = function (bbox, display, t) {
@@ -1584,7 +1591,7 @@ function tex8web(config, tex) {
       const getVariant = ChtmlWrapper.prototype.getVariant;
       ChtmlWrapper.prototype.getVariant = function () {
         getVariant.call(this);
-        const variant = `${this.variant}-s${Math.min(this.node.attributes.get('scriptlevel'), 2)}`;
+        const variant = `${this.variant}-s${scriptLevel(this)}`;
         if (this.font.variant[variant]) this.variant = variant;
       };
     }

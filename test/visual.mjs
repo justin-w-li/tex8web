@@ -1130,6 +1130,28 @@ const ruleBars = {
   'test-math-script-rule-12pt': [[0, 'mjx-line', 0.03], [1, 'mjx-line', 0.0243], [2, 'mjx-sqrt > mjx-box', 0.03],
     [3, 'mjx-line', 0.04]],
 };
+// Fractions' bars as thick as each other in different formulas, as a bar
+// given in mm or px in a script and the same bar in the text, whose
+// thickness on the page MathJax sets apart from TeX's: each [formula,
+// formula], whose first mjx-line boxes, twice their bar's thickness in
+// text style, are as high within 1%. Failures: [what, got, want]
+const sameBar = pairs => `(() => {
+  const formulas = [...document.querySelectorAll('mjx-container')];
+  const height = i => {
+    const el = formulas[i] && [...formulas[i].querySelectorAll('mjx-line')].find(el => !el.closest('mjx-assistive-mml'));
+    return el && el.getBoundingClientRect().height;
+  };
+  return ${JSON.stringify(pairs)}.flatMap(([a, b]) => {
+    const want = height(a), got = height(b);
+    if (!want || !got) return [[\`formulas \${a + 1} and \${b + 1}\`, 'no mjx-line', 'one in each']];
+    return Math.abs(got / want - 1) > 0.01
+      ? [[\`formula \${b + 1}'s mjx-line, as formula \${a + 1}'s\`, got.toFixed(2) + 'px', want.toFixed(2) + 'px']] : [];
+  });
+})()`;
+const sameBars = {
+  // (a \genfrac's 1mm and an \above's 2px, in a script and in the text)
+  'test-math-script-rule': [[21, 22], [24, 23]],
+};
 // A delimiter built from pieces, drawn as tall as the PDF's with no gap
 // between its pieces: each [formula, selector, height], for the selector's
 // first match in the formula. The rows with ink in the element's columns
@@ -2532,6 +2554,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in sameBars) {
+          for (const [what, got, want] of await page.evaluate(sameBar(sameBars[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (doc.name in mathInks) {
           for (const [what, got, want] of await page.evaluate(mathInk(mathInks[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -2878,6 +2905,7 @@ stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its size
 stray.push(...strayKeys(mathScripts).map(name => `no document ${name} for its scripts in math`));
 stray.push(...strayKeys(mathInks).map(name => `no document ${name} for its glyphs' ink`));
 stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars of radicals and fractions`));
+stray.push(...strayKeys(sameBars).map(name => `no document ${name} for its bars as thick as each other`));
 stray.push(...strayKeys(builtDelimiters).map(name => `no document ${name} for its built delimiters`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));
 stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its pictures in dark mode`));

@@ -9,8 +9,11 @@
 % \cfrac, whose parts are in display style, a \binom, which has no bar,
 % and \genfrac's and an \above with a thickness of their own, also in a
 % script, keep their rules. A \binom's parts are placed by the rule of
-% its level. The last two formulas hold a fraction and a radical in the
-% limits of large operators.
+% its level. The next two formulas hold a fraction and a radical in the
+% limits of large operators. The last four have a \genfrac's thickness
+% in mm and an \above's in px, in the text and in a script, where the bar
+% is as thick as in the text. They are at 10pt, as a prerendered page
+% reads mm and px in ems of a formula at 10pt.
 \documentclass{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -62,4 +65,13 @@ $x^{(x)\above 1.25pt (a)}$
 \[ \sum_{k=0}^{\frac{(n)}{(2)}} \]
 
 \[ \int_0^{\sqrt{x}} \]
+
+\normalsize
+$\genfrac{}{}{1mm}{}{(x)}{(a)}$
+
+$e^{\genfrac{}{}{1mm}{}{(x)}{(a)}}$
+
+$x^{(x)\above 2px (a)}$
+
+$(x)\above 2px (a)$
 \end{document}
