@@ -20,6 +20,10 @@
 % mathrm and textrm in tex8web-config, for the kerns of words (tex8web.js):
 % lmr when the upright letters of math, or of the text, kern as Latin
 % Modern's, else cmr. In T1, cm-super's ecrm kerns as lmr does.
+% amsint: which of \iint, \iiint, and \iiiint are amsmath's, as the
+% digits 2, 3, and 4, for their limits (tex8web.js). amsmath builds them
+% of single integrals, and esint draws each as one glyph. When tex4ht
+% wraps a command (amsmath.4ht), its meaning is in \o:iint: and the like
 % script and scriptscript: the sizes of scripts, which math sets up as
 % \sf@size and \ssf@size (\check@mathfonts)
 % scriptfont and scriptscriptfont: the design size of the fonts of scripts
@@ -36,6 +40,12 @@
         \space\fontname\scriptscriptfont\tw@}$}
 \ExplSyntaxOn
 \str_if_in:NnTF \web@mathrm {lmr} {\gdef\web@mathrm{lmr}} {\gdef\web@mathrm{cmr}}
+\cs_new_protected:Npn \__web_amsint:nn #1 #2 {
+    \str_set:Ne \l_tmpa_str { \cs_if_exist:cTF {o:#2:} {\cs_meaning:c {o:#2:}} {\cs_meaning:c {#2}} }
+    \str_if_in:NnT \l_tmpa_str {MultiIntegral} {\tl_gput_right:Nn \web@amsint {#1}}
+}
+\gdef\web@amsint{}
+\clist_map_inline:nn { {2}{iint}, {3}{iiint}, {4}{iiiint} } { \__web_amsint:nn #1 }
 \cs_new_protected:Npn \__web_design_size:N #1 {
     \tl_set_eq:NN \l_tmpa_tl #1
     \gdef #1 {0}
@@ -95,7 +105,7 @@
     ~"rulethickness":~\web@rulethickness,~"xheight":~\web@xheight,
     ~"baselineskip":~\web@ratio\baselineskip,~"jot":~\web@ratio\jot,
     ~"arraycolsep":~\web@ratio\arraycolsep,~"pt":~\web@ratio{1pt},
-    ~"mathrm":~"\web@mathrm",~"textrm":~"\web@textrm"}}</script>\Hnewline}}
+    ~"mathrm":~"\web@mathrm",~"textrm":~"\web@textrm",~"amsint":~"\web@amsint"}}</script>\Hnewline}}
 \Configure{@HEAD}{\__web_build_element:}
 \ExplSyntaxOff
 

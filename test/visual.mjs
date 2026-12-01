@@ -918,6 +918,13 @@ const mathScripts = {
     [45, '𝑎', 'start', 0.194, '0'], [46, '𝑎', 'start', 0.194, '0'], [47, '𝑎', 'start', 0.444, '0'],
     [48, '𝑎', 'start', 0.444, '0']],
   'test-math-int-ic-10pt': intScripts,
+  // (esint's \iint, \iiint, and \iiiint, single glyphs with italic
+  // corrections of 0.194em, or 0.444em in display style: their limits are
+  // centered half of it right and left of the center of the page's glyph
+  // and its italic correction, as TeX centers them on esint's)
+  'test-math-int-ic-esint': [[0, '𝑎', 'center', 0.604], [0, '𝐷', 'center', 0.41],
+    [1, '𝑎', 'center', 0.777], [1, '𝑉', 'center', 0.583], [2, '𝑎', 'center', 0.951], [2, '𝑉', 'center', 0.757],
+    [3, '𝑎', 'center', 0.986], [3, '𝐷', 'center', 0.542], [4, '𝑎', 'center', 1.24], [4, '𝑉', 'center', 0.796]],
   'test-math-int-ic-cm': intScripts,
   // (lmex10 at 10pt in an 11pt document: the integrals' widths and italic
   // corrections times 10/10.95, but not the thin space or amsmath's kerns)

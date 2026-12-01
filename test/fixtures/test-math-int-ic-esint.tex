@@ -1,0 +1,21 @@
+% The limits of esint's multiple integrals, in a 10pt document. esint
+% draws \iint, \iiint, and \iiiint as single glyphs, which have italic
+% corrections, as its esint10 gives the text ones 0.194em and the display
+% ones 0.444em. So TeX centers their limits half the italic correction
+% right and left of the operator's center, where amsmath's, built of
+% single integrals, have no italic correction and no shift.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{esint}
+\begin{document}
+\raggedright
+$\iint\limits_D^a$
+
+$\iiint\limits_V^a$
+
+$\iiiint\limits_V^a$
+
+\[ \iint\limits_D^a \]
+
+\[ \iiint\limits_V^a \]
+\end{document}

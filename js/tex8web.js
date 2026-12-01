@@ -15,6 +15,8 @@
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
 //   mathrm, textrm: lmr when the document's upright letters in math, or
 //     in its text, kern as Latin Modern's, else cmr
+//   amsint: which of \iint, \iiint, and \iiiint are amsmath's, as the
+//     digits 2, 3, and 4
 // In a page, this file configures MathJax from the page's tex8web-config
 // (at the end); prerender.mjs calls tex8web() itself.
 //
@@ -1024,13 +1026,17 @@ function tex8web(config, tex) {
     // getDelta). amsmath builds \iint, \iiint, and \iiiint with \limits as
     // one operator of several ∫s, which has no italic correction, so TeX
     // centers their limits with no shift; the page draws each as one
-    // glyph. Accents and bases other than an operator keep MathJax's.
+    // glyph. Other packages', as esint's, are one glyph with an italic
+    // correction, so their limits are shifted. Accents and bases other
+    // than an operator keep MathJax's.
+    const multipleIntegrals = {'∬': '2', '∭': '3', '⨌': '4'};
     const getDelta = Scriptbase.getDelta;
     Scriptbase.getDelta = function (script, noskew) {
       if (!this.baseCore.node.isKind('mo') || this.node.attributes.get('accent')) {
         return getDelta.call(this, script, noskew);
       }
-      if (['∬', '∭', '⨌'].includes(this.baseCore.node.getText())) return 0;
+      const integrals = multipleIntegrals[this.baseCore.node.getText()];
+      if (integrals && (tex.amsint ?? '').includes(integrals)) return 0;
       return this.baseCore.getOuterBBox().ic / 2 * this.baseScale;
     };
     // Words, as in \text or an operator name: TeX adds no italic
