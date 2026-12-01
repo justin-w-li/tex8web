@@ -1,0 +1,22 @@
+% Bars of fractions and rules of radicals in a script and in a script of
+% a script, in a 10pt document in Computer Modern with amsmath, which
+% loads cmex at the size of each level: cmex7 at 7pt, whose default rule
+% thickness is 0.34pt, in a script, and cmex7 at 5pt, 0.243pt, in a
+% script of a script. As fractions of the 10pt formula, 0.034em and
+% 0.0243em. The formulas are at 50pt, where these are 2.72px and 1.94px
+% at 16px.
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\raggedright
+\fontsize{50}{60}\selectfont
+$e^{\frac{(x)}{(a)}}$
+
+$e^{x^{\frac{(x)}{(a)}}}$
+
+$e^{\sqrt{x}}$
+
+$e^{x^{\sqrt{x}}}$
+
+$\frac{(x)}{(a)}$
+\end{document}

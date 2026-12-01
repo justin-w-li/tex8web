@@ -1,0 +1,20 @@
+% Bars of fractions and rules of radicals in a script and in a script of
+% a script, in an 11pt document in Latin Modern: lmex10 at 10pt at every
+% level, a rule of 0.4pt, 0.0365em of the 10.95pt formula, in the text,
+% in a script at 8pt, and in a script of a script at 6pt. The formulas
+% are at 30pt, where 0.0365em is 1.6px at 16px.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\begin{document}
+\raggedright
+\fontsize{30}{36}\selectfont
+$e^{\frac{(x)}{(a)}}$
+
+$e^{x^{\frac{(x)}{(a)}}}$
+
+$e^{\sqrt{x}}$
+
+$\frac{(x)}{(a)}$
+\end{document}

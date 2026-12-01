@@ -1099,6 +1099,23 @@ const ruleBars = {
   // an \above's rule of 1pt, 1.6px)
   'test-math-frac-bar': [[0, 'mjx-line', 0.0625], [6, 'mjx-line', 0.25], [7, 'mjx-line', 0.04], [8, 'mjx-line', 0.04],
     [10, 'mjx-line', 0.1]],
+  // (the default rule thickness of the extension font of each level, in
+  // ems of the formula: lmex10's 0.4pt at every level, 0.04em of 10pt and
+  // 0.0365em of 10.95pt; and amsmath's cmex7 at 7pt and at 5pt, 0.034em
+  // and 0.0243em of 10pt, and cmex8 at 8pt and cmex7 at 6pt, 0.03em and
+  // 0.0243em of 12pt. Then the rules at the text level, of a \cfrac's
+  // parts, and of \genfrac's 0.6pt and 2.5pt, which do not change)
+  'test-math-script-rule': [[0, 'mjx-line', 0.04], [1, 'mjx-line', 0.04], [2, 'mjx-line', 0.04], [3, 'mjx-line', 0.04],
+    [5, 'mjx-line', 0.04], [6, 'mjx-line', 0.04], [7, 'mjx-sqrt > mjx-box', 0.04], [8, 'mjx-sqrt > mjx-box', 0.04],
+    [9, 'mjx-sqrt > mjx-box', 0.04], [13, 'mjx-line', 0.04],
+    [4, 'mjx-line', 0.04], [9, 'mjx-line', 0.04], [10, 'mjx-line', 0.04], [10, 'mjx-den mjx-line', 0.04],
+    [11, 'mjx-line', 0.04], [12, 'mjx-sqrt > mjx-box', 0.04], [15, 'mjx-line', 0.06], [16, 'mjx-line', 0.25]],
+  'test-math-script-rule-cm': [[0, 'mjx-line', 0.034], [1, 'mjx-line', 0.0243], [2, 'mjx-sqrt > mjx-box', 0.034],
+    [3, 'mjx-sqrt > mjx-box', 0.0243]],
+  'test-math-script-rule-11pt': [[0, 'mjx-line', 0.0365], [1, 'mjx-line', 0.0365], [2, 'mjx-sqrt > mjx-box', 0.0365],
+    [3, 'mjx-line', 0.0365]],
+  'test-math-script-rule-12pt': [[0, 'mjx-line', 0.03], [1, 'mjx-line', 0.0243], [2, 'mjx-sqrt > mjx-box', 0.03],
+    [3, 'mjx-line', 0.04]],
 };
 // A delimiter built from pieces, drawn as tall as the PDF's with no gap
 // between its pieces: each [formula, selector, height], for the selector's

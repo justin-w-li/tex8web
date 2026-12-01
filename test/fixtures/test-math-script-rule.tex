@@ -1,0 +1,54 @@
+% Bars of fractions and rules of radicals in a script and in a script of
+% a script. TeX draws each at the default rule thickness of the
+% extension font of its level, \fontdimen8 of \scriptfont3 or
+% \scriptscriptfont3. With Latin Modern, lmex10 is loaded at 10pt at
+% every level, so the rule is 0.4pt in a script as in the text: 0.04em
+% of a 10pt formula. The formulas are at 30pt, where 0.04em is 1.92px at
+% 16px, and a rule drawn at the script's size, 0.04em of 0.7 of the
+% formula, is 1.34px. Fractions and radicals at the text level, a
+% \cfrac, whose parts are in display style, a \binom, which has no bar,
+% and \genfrac's with a thickness of their own keep their rules.
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\raggedright
+\fontsize{30}{36}\selectfont
+$x_{\frac{(x)}{(a)}}$
+
+$e^{\frac{(x)}{(a)}}$
+
+$e^{x^{\frac{(x)}{(a)}}}$
+
+$\frac{\frac{(x)}{(a)}}{2}$
+
+\[ \frac{\frac{(x)}{(a)}}{2} \]
+
+\[ \tfrac{\frac{(x)}{(a)}}{2} \]
+
+$x^{(x)\over(a)}$
+
+$e^{\sqrt{x}}$
+
+$e^{x^{\sqrt{x}}}$
+
+$\frac{1}{\sqrt{x}}$
+
+\[ \cfrac{1}{2+\cfrac{(x)}{(a)}} \]
+
+$\frac{(x)}{(a)}$
+
+$\sqrt{x}$
+
+\begin{theorem}
+If $e^{\frac{(x)}{(a)}}$ holds, then so does this.
+\end{theorem}
+
+$e^{\binom{(x)}{(a)}}$
+
+$\genfrac{}{}{0.6pt}{}{(x)}{(a)}$
+
+$\genfrac{}{}{2.5pt}{}{(x)}{(a)}$
+\end{document}
