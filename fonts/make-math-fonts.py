@@ -185,6 +185,8 @@ italic = {
     **chars(97, lower, [0x210E if c == 0x1D455 else c for c in range(0x1D44E, 0x1D468)]),
     **chars(123, 'dotlessi dotlessj weierstrass'.split(), [0x1D6A4, 0x1D6A5, 0x2118]),
 }
+# (\imath and \jmath, which MathJax draws as ı and ȷ)
+italic[0x131], italic[0x237] = italic[0x1D6A4], italic[0x1D6A5]
 roman = {
     **chars(0, greek, [0x393, 0x394, 0x398, 0x39B, 0x39E, 0x3A0, 0x3A3, 0x3A5, 0x3A6, 0x3A8, 0x3A9]),
     **{ord(c): (ord(c), name) for c, name in zip('!()+:;=?[]', 'exclam parenleft parenright plus colon semicolon '
@@ -192,8 +194,11 @@ roman = {
     **chars(0x30, 'zero one two three four five six seven eight nine'.split(), range(0x30, 0x3A)),
     **chars(0x41, upper, range(0x41, 0x5B)),
     **chars(0x61, lower, range(0x61, 0x7B)),
+    # (the accents, at the code points of MathJax's accents)
+    **chars(0x12, 'grave acute caron breve macron ring'.split(), [0x60, 0xB4, 0x2C7, 0x2D8, 0xAF, 0x2DA]),
+    0x2C6: (0x5E, 'circumflex'), 0x2D9: (0x5F, 'dotaccent'), 0x2DC: (0x7E, 'tilde'), 0xA8: (0x7F, 'dieresis'),
 }
-# (the prime, the negation slash, the pieces of \mapsto, the calligraphic
+# (the negation slash, the pieces of \mapsto, the calligraphic
 # capitals, ‖, and the radical are left out: tex8web.js draws them from
 # other fonts)
 symbols = {
@@ -221,6 +226,9 @@ symbols = {
 }
 # (\mid and \setminus, drawn as | and \ in TeX)
 symbols[0x2223], symbols[0x2216] = symbols[0x7C], symbols[0x5C]
+# (MathJax's ′, ″, and ‴, which TeX draws as one, two, and three primes,
+# each its width after the last)
+symbols[0x2032], symbols[0x2033], symbols[0x2034] = (0o60, 'prime'), (0o60, 'prime', 2), (0o60, 'prime', 3)
 # each family: its TFM and Type 1 fonts, characters, and skew character,
 # with which a character's kern is the skew of an accent over it
 families = {'mi': ('lmmi', 'lmmi', italic, 0o177), 'r': ('rm-lmr', 'lmr', roman, None),
@@ -235,8 +243,8 @@ for family, (tfm_name, pfb, table, skewchar) in families.items():
         order, cmap, strings, metrics = ['.notdef'], {}, {}, {'.notdef': (0, 0)}
         strings['.notdef'] = T2CharStringPen(0, None).getCharString()
         entries, names = [], {}
-        for code, (slot, name) in sorted(table.items()):
-            char = metric.chars[slot]
+        for code, (slot, name, *repeat) in sorted(table.items()):
+            char, n = metric.chars[slot], repeat[0] if repeat else 1
             # (thousandths of an em, as MathJax's data: the width, height,
             # depth, italic correction, and skew, without the zeros at the
             # end. The height and depth are the outline's, as in MathJax's
@@ -245,7 +253,8 @@ for family, (tfm_name, pfb, table, skewchar) in families.items():
             box = bounds(glyphs, name)
             ic = char.get('italic', 0)
             skew = metric.kerning.get(slot, {}).get(skewchar, 0)
-            values = [round(char['width'] * 1000), round(box[3]), -round(box[1]), round(ic * 1000),
+            width = round(char['width'] * 1000)
+            values = [n * width, round(box[3]), -round(box[1]), round(ic * 1000),
                       round((skew - 0.75 * ic) * 1000)]
             while values[-1] == 0:
                 values.pop()
@@ -253,15 +262,16 @@ for family, (tfm_name, pfb, table, skewchar) in families.items():
             # (named by code point: in a font with no BlueValues, Chrome on
             # macOS draws every glyph at some sizes from the outlines of the
             # glyphs named o and X, which a subset of a page can leave out)
-            glyph = names.setdefault(name, f'u{code:04X}')
+            glyph = names.setdefault((name, n), f'u{code:04X}')
             cmap[code] = glyph
             if glyph in strings:
                 continue
             order.append(glyph)
-            pen = T2CharStringPen(round(char['width'] * 1000), None)
-            glyphs[name].draw(pen)
+            pen = T2CharStringPen(n * width, None)
+            for i in range(n):
+                glyphs[name].draw(TransformPen(pen, (1, 0, 0, 1, i * width, 0)))
             strings[glyph] = pen.getCharString()
-            metrics[glyph] = (round(char['width'] * 1000), round(box[0]))
+            metrics[glyph] = (n * width, round(box[0]))
         data[family][size] = entries
         save(f'{family}{size}', modern, f"The glyphs of Latin Modern's {pfb}{size}, version "
              f"{version}, at the code points of MathJax's mathjax-modern font, version 4.1.3, "
