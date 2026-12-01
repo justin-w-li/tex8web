@@ -854,7 +854,7 @@ const mathPitches = {
     [6, '𝑖', 0.364], [7, '′', 0.292], [8, '′', 0.2], [9, '′', 0.2], [10, '′', 0.275], [11, '′', 0.256],
     [12, '′', 0.256], [13, '′', 0.246], [14, '′', 0.246], [16, '′', 0.211], [17, '⁗', 0.888], [18, '⁗', 0.893]],
   // (of cmsy7 at 7pt and cmsy5 at 5pt in a 10pt document, and of cmsy10.
-  // f''(x) passes without the script fonts: it guards U+2033)
+  // f''(x) checks the script fonts' U+2033, two of cmsy7's primes)
   'test-math-script-prime-10pt': [[0, '′', 0.281], [1, '″', 0.511], [2, '′', 0.231], [3, '′', 0.22], [4, '′', 0.275],
     [5, '′', 0.281]],
   // (of cmsy8 at 8pt and cmsy6 at 6pt in a 12pt document, with
