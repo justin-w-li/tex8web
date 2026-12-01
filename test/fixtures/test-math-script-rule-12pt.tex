@@ -3,18 +3,21 @@
 % at 12pt in the text, a rule of 0.48pt, cmex8 at 8pt in a script,
 % 0.36pt, and cmex7 at 6pt in a script of a script, 0.291pt. As
 % fractions of the 12pt formula, 0.04em, 0.03em, and 0.0243em. The
-% formulas are at 80pt, where these are 4.27px, 3.2px, and 2.59px at
+% formulas are at 72pt, where the first two are 3.84px and 2.88px at
 % 16px, and a rule drawn at the script's size, 0.04em of 8/12 of the
-% formula, is 2.84px.
+% formula, is 2.56px. The script of a script is at 89pt, where 0.0243em
+% is 2.88px, and 0.04em of 6/12 is 2.37px.
 \documentclass[12pt]{article}
 \usepackage{amsmath}
 \begin{document}
 \raggedright
-\fontsize{80}{96}\selectfont
+\fontsize{72}{86}\selectfont
 $e^{\frac{(x)}{(a)}}$
 
+\fontsize{89}{107}\selectfont
 $e^{x^{\frac{(x)}{(a)}}}$
 
+\fontsize{72}{86}\selectfont
 $e^{\sqrt{x}}$
 
 $\frac{(x)}{(a)}$

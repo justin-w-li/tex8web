@@ -5,8 +5,8 @@
 % script of a script. As fractions of the 10pt formula, 0.034em and
 % 0.0243em. The formulas are at 50pt, where these are 2.72px and 1.94px
 % at 16px. A fraction in display style in a script is at the text's
-% size, with the text's rule, 0.04em, and a fraction in script style
-% outside a script has the script's.
+% size, with the text's rule, 0.04em, 2.88px at 45pt, and a fraction in
+% script style outside a script has the script's.
 \documentclass{article}
 \usepackage{amsmath}
 \begin{document}
@@ -22,10 +22,12 @@ $e^{x^{\sqrt{x}}}$
 
 $\frac{(x)}{(a)}$
 
+\fontsize{45}{54}\selectfont
 $e^{\dfrac{(x)}{(a)}}$
 
 $x_{\displaystyle\frac{(x)}{(a)}}$
 
+\fontsize{50}{60}\selectfont
 $\scriptstyle\frac{(x)}{(a)}$
 
 $\genfrac{}{}{}{2}{(x)}{(a)}$

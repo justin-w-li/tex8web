@@ -986,6 +986,14 @@ const mathSizes = {
   // cmex's pieces)
   'test-math-display-op': [[0, 'mjx-c.mjx-c2211', 1.6, 1.444], [0, 'mjx-munderover', 2.881, null],
     [1, 'mjx-surd mjx-stretchy-v', 3.6, null], [2, 'mjx-c.mjx-c2A01', 1.6, 1.511]],
+  // (a fraction and a radical whose parts are placed by the rule of their
+  // level: in a script with lmex10, TeX's 1.12em; in a script of a script,
+  // measured on the page, where TeX's is 0.528em, as Latin Modern Math's
+  // surd is taller than lmex10's; a \binom in a script, measured on the
+  // page, where TeX's is 1.12em; and in a script with amsmath's cmex7,
+  // TeX's 1.102em)
+  'test-math-script-rule': [[1, 'mjx-frac', 1.12, null], [8, 'mjx-sqrt', 0.539, null], [14, 'mjx-frac', 1.201, null]],
+  'test-math-script-rule-cm': [[0, 'mjx-frac', 1.102, null]],
   // (the [ of lmr8 and lmr6 at 8pt and 6pt in an 11pt document: height
   // plus depth 1em in both TFM files, as in lmr10 and MathJax's font, times
   // 8/10.95 and 6/10.95)
@@ -1106,13 +1114,13 @@ const ruleBars = {
   // 0.0243em of 12pt; cmex10's 0.4pt at every level without amsmath.
   // Then the rules at the text level, of a \cfrac's parts, of fractions
   // in display style in a script, and of \genfrac's 0.6pt and 2.5pt and
-  // an \above's 1pt, also in a script, which do not change)
+  // an \above's 1.25pt, also in a script, which do not change)
   'test-math-script-rule': [[0, 'mjx-line', 0.04], [1, 'mjx-line', 0.04], [2, 'mjx-line', 0.04], [3, 'mjx-line', 0.04],
     [5, 'mjx-line', 0.04], [6, 'mjx-line', 0.04], [7, 'mjx-sqrt > mjx-box', 0.04], [8, 'mjx-sqrt > mjx-box', 0.04],
     [9, 'mjx-sqrt > mjx-box', 0.04], [13, 'mjx-line', 0.04],
     [4, 'mjx-line', 0.04], [9, 'mjx-line', 0.04], [10, 'mjx-line', 0.04], [10, 'mjx-den mjx-line', 0.04],
     [11, 'mjx-line', 0.04], [12, 'mjx-sqrt > mjx-box', 0.04], [15, 'mjx-line', 0.06], [16, 'mjx-line', 0.25],
-    [17, 'mjx-line', 0.06], [18, 'mjx-line', 0.1], [19, 'mjx-line', 0.04], [20, 'mjx-sqrt > mjx-box', 0.04]],
+    [17, 'mjx-line', 0.06], [18, 'mjx-line', 0.125], [19, 'mjx-line', 0.04], [20, 'mjx-sqrt > mjx-box', 0.04]],
   'test-math-script-rule-cm': [[0, 'mjx-line', 0.034], [1, 'mjx-line', 0.0243], [2, 'mjx-sqrt > mjx-box', 0.034],
     [3, 'mjx-sqrt > mjx-box', 0.0243], [5, 'mjx-line', 0.04], [6, 'mjx-line', 0.04], [7, 'mjx-line', 0.034],
     [8, 'mjx-line', 0.034]],
