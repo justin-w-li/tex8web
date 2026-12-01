@@ -892,15 +892,22 @@ const intScripts = [[0, '𝑎', 'start', 0.667], [1, '1', 'start', 0.667], [1, '
   [8, '0', 'start', 0.556], [9, '𝑥', 'start', 1.167], [10, '1', 'center', 0.722], [10, '0', 'center', 0.278],
   [13, '𝑛', 'center', 0.722], [14, '𝑎', 'start', 0.194, '0'], [15, '𝑎', 'start', 0.444, '0']];
 const mathScripts = {
+  // (\iint and \iiint with \limits, formulas 12, 13, 31, and 32, have
+  // their limits centered on the page's glyph and its italic correction,
+  // with no shift. In the PDF, both limits of each are centered 0.389em
+  // and 0.639em from the first ∫'s origin, or 0.583em and 0.917em in
+  // display style, over amsmath's wider operator)
   'test-math-int-ic': [[0, '𝑎', 'start', 0.667], [1, '1', 'start', 0.667], [1, '0', 'start', 0.472],
     [2, '0', 'start', 0.472], [3, '𝑥', 'start', 0.833], [4, '𝑎', 'center', 0.431], [5, '1', 'center', 0.431],
     [5, '0', 'center', 0.236], [6, '𝑎', 'start', 0.667], [7, '𝑎', 'start', 0.667], [8, '1', 'start', 0.667],
-    [8, '0', 'start', 0.472], [10, '𝑎', 'start', 0.194, '𝑉'], [14, '𝑎', 'start', 0.667, '∫'],
+    [8, '0', 'start', 0.472], [10, '𝑎', 'start', 0.194, '𝑉'], [11, '𝑎', 'center', 0.507],
+    [12, '𝑎', 'center', 0.68], [12, '𝑉', 'center', 0.68], [14, '𝑎', 'start', 0.667, '∫'],
     [16, '𝑎', 'start', 1.0], [17, '𝑛', 'start', 1.056], [18, '𝑛', 'start', 0.833],
     [19, '𝑎', 'start', 1.0], [20, '1', 'start', 1.0], [20, '0', 'start', 0.556], [21, '0', 'start', 0.556],
     [22, '𝑥', 'start', 1.167], [23, '𝑎', 'center', 0.722], [24, '1', 'center', 0.722], [24, '0', 'center', 0.278],
     [25, '𝑎', 'start', 1.0], [26, '𝑎', 'start', 1.0], [27, '1', 'start', 1.0], [27, '0', 'start', 0.556],
-    [29, '𝑎', 'start', 0.444, '𝑉'], [33, '𝑎', 'start', 1.0, '∫'],
+    [29, '𝑎', 'start', 0.444, '𝑉'], [30, '𝑎', 'center', 0.764], [31, '𝑎', 'center', 1.018],
+    [31, '𝑉', 'center', 1.018], [33, '𝑎', 'start', 1.0, '∫'],
     [35, '𝑛', 'center', 0.722], [36, '𝑛', 'start', 1.444], [37, '𝑛', 'center', 0.556],
     // (an integrand after the scripts, and a subscript under \limits
     // alone. In an exponent, the PDF's integral is from cmex8 at 8pt,

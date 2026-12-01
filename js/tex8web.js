@@ -1021,12 +1021,16 @@ function tex8web(config, tex) {
     // Limits: TeX centers them half an operator's italic correction right
     // and left of the operator's center, where MathJax shifts them by 0.75
     // of it (internal: the font's skewIcFactor, in the script base's
-    // getDelta). Accents and bases other than an operator keep MathJax's.
+    // getDelta). amsmath builds \iint, \iiint, and \iiiint with \limits as
+    // one operator of several ∫s, which has no italic correction, so TeX
+    // centers their limits with no shift; the page draws each as one
+    // glyph. Accents and bases other than an operator keep MathJax's.
     const getDelta = Scriptbase.getDelta;
     Scriptbase.getDelta = function (script, noskew) {
       if (!this.baseCore.node.isKind('mo') || this.node.attributes.get('accent')) {
         return getDelta.call(this, script, noskew);
       }
+      if (['∬', '∭', '⨌'].includes(this.baseCore.node.getText())) return 0;
       return this.baseCore.getOuterBBox().ic / 2 * this.baseScale;
     };
     // Words, as in \text or an operator name: TeX adds no italic
