@@ -10,6 +10,8 @@
 //     when these are Latin Modern's or Computer Modern's, else 0
 //   rulethickness, xheight: the rules of radicals and fractions, and
 //     their clearances
+//   scriptrulethickness, scriptscriptrulethickness: the rules in scripts
+//     and in scripts in scripts
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
@@ -77,6 +79,13 @@ function tex8web(config, tex) {
   const ruleStyles = thickness => ({'border-top': `${thickness} solid transparent`,
     background: `linear-gradient(currentColor, currentColor) top / 100% max(${thickness}, var(--tex8web-device-pixel, 1px)) no-repeat border-box`});
 
+  // The sizes of the script levels (sizeScripts), and the extension font's
+  // default rule thickness at each level, in ems of the level's size
+  const levelSizes = [1, tex.script, tex.scriptscript];
+  const rules = [tex.rulethickness, tex.scriptrulethickness, tex.scriptscriptrulethickness]
+    .map((rule, level) => rule / levelSizes[level]);
+  const scriptLevel = wrapper => Math.min(wrapper.node.attributes.get('scriptlevel'), 2);
+
   // Radicals with TeX's rule and clearances (TeXbook, appendix G, rule 11):
   // the rule, the kern above it, and the clearance in text style from the
   // extension font's default rule thickness, and the clearance in display
@@ -85,22 +94,34 @@ function tex8web(config, tex) {
   // Internal: the font params that msqrt's getStretchedSurd, getPQ,
   // computeBBox, and toCHTML read, and msqrt's styles. With these params,
   // toCHTML sets the rule's width on each radical, and the style sets it
-  // only for a rule of 0.06em.
+  // only for a rule of 0.06em. The styles are those of the text's rule,
+  // and a radical in a script is styled on its elements.
   function fitRadicals() {
     const {ChtmlMsqrt} = MathJax._.output.chtml.Wrappers.msqrt;
     const Msqrt = ChtmlMsqrt.prototype;
-    const {getStretchedSurd} = Msqrt;
-    const rule = tex.rulethickness;
-    let font = null;
+    const {getStretchedSurd, toCHTML} = Msqrt;
+    const fonts = [];
     // (called by the constructor, before the other three)
     Msqrt.getStretchedSurd = function () {
-      font ??= Object.assign(Object.create(this.font), {params: {...this.font.params,
+      const level = scriptLevel(this), rule = rules[level];
+      fonts[level] ??= Object.assign(Object.create(this.font), {params: {...this.font.params,
         rule_thickness: rule, surd_height: rule, x_height: tex.xheight, rule_factor: 1}});
-      this.font = font;
+      this.font = fonts[level];
       getStretchedSurd.call(this);
     };
-    ChtmlMsqrt.styles['mjx-sqrt'] = {...ChtmlMsqrt.styles['mjx-sqrt'], 'padding-top': Msqrt.em(rule)};
-    ChtmlMsqrt.styles['mjx-sqrt > mjx-box'] = {...ChtmlMsqrt.styles['mjx-sqrt > mjx-box'], ...ruleStyles(Msqrt.em(rule))};
+    Msqrt.toCHTML = function (parents) {
+      toCHTML.call(this, parents);
+      const rule = rules[scriptLevel(this)];
+      if (rule === rules[0]) return;
+      const adaptor = this.adaptor;
+      // (mjx-msqrt > mjx-sqrt > mjx-box, after an mroot's mjx-root)
+      const sqrt = adaptor.lastChild(this.dom[0]), box = adaptor.lastChild(sqrt);
+      adaptor.setStyle(sqrt, 'padding-top', this.em(rule));
+      for (const [name, value] of Object.entries(ruleStyles(this.em(rule)))) adaptor.setStyle(box, name, value);
+    };
+    ChtmlMsqrt.styles['mjx-sqrt'] = {...ChtmlMsqrt.styles['mjx-sqrt'], 'padding-top': Msqrt.em(rules[0])};
+    ChtmlMsqrt.styles['mjx-sqrt > mjx-box'] = {...ChtmlMsqrt.styles['mjx-sqrt > mjx-box'],
+      ...ruleStyles(Msqrt.em(rules[0]))};
   }
 
   // The glyphs TeX takes from the math extension font, drawn and chosen at
@@ -197,12 +218,13 @@ function tex8web(config, tex) {
     const styles = ChtmlMfrac.styles;
     styles['mjx-frac'].padding = '0 .12em';
     styles['mjx-frac[delims]'].padding = '0';
-    const rule = tex.rulethickness;
     // (MathJax's thickness, from the linethickness attribute: 0.06em for
-    // the default, medium)
-    const thickness = (frac, t) => frac.node.attributes.hasExplicit('linethickness') ? t : rule;
+    // the default, medium. TeX's input writes a thickness given in TeX,
+    // which is the same at every level, in ems of the fraction's size)
+    const thickness = (frac, t) => frac.node.attributes.hasExplicit('linethickness')
+      ? t / levelSizes[scriptLevel(frac)] : rules[scriptLevel(frac)];
     const {getFractionBBox, getTUV, getUVQ, makeFraction} = Mfrac;
-    let font = null;
+    const fonts = [];
     Mfrac.getFractionBBox = function (bbox, display, t) {
       getFractionBBox.call(this, bbox, display, t);
       bbox.w -= .2;
@@ -211,8 +233,9 @@ function tex8web(config, tex) {
       return getTUV.call(this, display, thickness(this, t));
     };
     Mfrac.getUVQ = function (display) {
-      font ??= Object.assign(Object.create(this.font), {params: {...this.font.params, rule_thickness: rule}});
-      this.font = font;
+      const level = scriptLevel(this);
+      fonts[level] ??= Object.assign(Object.create(this.font), {params: {...this.font.params, rule_thickness: rules[level]}});
+      this.font = fonts[level];
       return getUVQ.call(this, display);
     };
     Mfrac.makeFraction = function (display, t) {

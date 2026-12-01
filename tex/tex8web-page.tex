@@ -31,9 +31,15 @@
 % Latin Modern's or Computer Modern's at 5 to 8pt, else 0
 % rulethickness and xheight: the extension font's default rule thickness
 % and the symbol font's x-height, which set a radical's rule and clearances
+% scriptrulethickness and scriptscriptrulethickness: the default rule
+% thickness of the extension fonts of scripts and of scripts in scripts,
+% which amsmath loads at the sizes of scripts, and the base fd files at
+% 10pt (omxcmex.fd)
 \setbox\z@\hbox{\everymath{}$\xdef\web@exscale{\web@ratio{\fontdimen6\textfont3}}%
     \xdef\web@script{\web@ratio{\sf@size pt}}\xdef\web@scriptscript{\web@ratio{\ssf@size pt}}%
     \xdef\web@rulethickness{\web@ratio{\fontdimen8\textfont3}}\xdef\web@xheight{\web@ratio{\fontdimen5\textfont2}}%
+    \xdef\web@scriptrulethickness{\web@ratio{\fontdimen8\scriptfont3}}%
+    \xdef\web@scriptscriptrulethickness{\web@ratio{\fontdimen8\scriptscriptfont3}}%
     \xdef\web@mathrm{\fontname\textfont\z@}%
     \xdef\web@scriptfont{\fontname\scriptfont\z@\space\fontname\scriptfont\@ne\space\fontname\scriptfont\tw@}%
     \xdef\web@scriptscriptfont{\fontname\scriptscriptfont\z@\space\fontname\scriptscriptfont\@ne
@@ -103,6 +109,8 @@
     ~"script":~\web@script,~"scriptscript":~\web@scriptscript,
     ~"scriptfont":~\web@scriptfont,~"scriptscriptfont":~\web@scriptscriptfont,
     ~"rulethickness":~\web@rulethickness,~"xheight":~\web@xheight,
+    ~"scriptrulethickness":~\web@scriptrulethickness,
+    ~"scriptscriptrulethickness":~\web@scriptscriptrulethickness,
     ~"baselineskip":~\web@ratio\baselineskip,~"jot":~\web@ratio\jot,
     ~"arraycolsep":~\web@ratio\arraycolsep,~"pt":~\web@ratio{1pt},
     ~"mathrm":~"\web@mathrm",~"textrm":~"\web@textrm",~"amsint":~"\web@amsint"}}</script>\Hnewline}}
