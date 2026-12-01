@@ -2726,11 +2726,13 @@ const urls = {
 
 // \, and \thinspace in text as a narrow no-break space, where TeX does not
 // break: also in italic, inside the italic's span, in a quantity siunitx
-// sets as text, and kept with the math after it, also in italic. In a
-// picture, the kern, so a node is as wide as in the PDF.
+// sets as text, kept with the math after it, also in italic, and followed
+// by a space typed after it. In a picture, the kern, so a node is as wide
+// as in the PDF.
 const thin = {
   'test-units': [/like 1\.5\u202Fm\. Thin\s+spaces in text: i\.\u202Fe\., <span class='cmti-10'>e\.\u202Fg\.<\/span>, 10\u202F000, 10\u202F000, and p\.<span class='tex8web-nowrap'>\u202F<mjx-container /,
-    /also\s+in\s+italic:\s+<span class='cmti-10'>p\.<\/span><span class='tex8web-nowrap'><span class='cmti-10'>\u202F<\/span><mjx-container /],
+    /also\s+in\s+italic:\s+<span class='cmti-10'>p\.<\/span><span class='tex8web-nowrap'><span class='cmti-10'>\u202F<\/span><mjx-container /,
+    /A space after one is kept: a\u202F b\./],
   'test-article': [/<img alt='' src='test-article1x\.svg' style='width:calc\(var\(--tex8web-textwidth\) \* 0\.0966\)' \/>/],
 };
 

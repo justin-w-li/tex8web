@@ -582,12 +582,13 @@
 % nothing in a font with a wider space, such as italic. The character
 % stands for an x in the current font, as unicode.4ht's \:nbsp writes ~,
 % so it stays in the font's span and is drawn in that font, where \HCode
-% would end the span. A kern takes the line back to the width of the
-% thin space, for what TeX measures. A picture keeps the kern.
+% would end the span. No kern takes the x back to the thin space's width:
+% tex4ht.c measures the gap to the next character from the x's end, so a
+% space after \, would be lost. A picture keeps the kern.
 \catcode58 11
 \NewCommandCopy\web@thinspace\,
 \DeclareRobustCommand\,{\ifhmode\ifx\EndPicture\:UnDef
-    \ht:special{t4ht@+\string&{35}x202F{59}}\a:HChar\kern\dimexpr.16667em-\fontcharwd\font`x\relax
+    \ht:special{t4ht@+\string&{35}x202F{59}}\a:HChar
     \else\web@thinspace\fi\else\web@thinspace\fi}
 \catcode58 12
 
