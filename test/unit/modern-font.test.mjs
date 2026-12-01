@@ -117,10 +117,19 @@ test("the sizes of the wide accents, delimiters, and large operators are the TeX
   const operators = Object.keys(texChars('largeop')).map(Number).filter(code => !delimiterCodes.has(code) && code !== 0x2044);
   const modernLarge = literal(read('@mathjax/mathjax-modern-font/cjs/chtml/largeop.js'), 'exports.largeop =');
   for (const code of operators) assert.ok(modernLarge[code], `mathjax-modern has no large ${hex(code)}`);
+  // (but the integrals' italic corrections, which are cmex10's: of its
+  // text or display ∫ for ∫, ∬, ∭, and ⨌, and of its ∮ for ∮)
+  const cmex = tfm('cmex10'), integrals = { smallop: [0o122, 0o110], largeop: [0o132, 0o111] };
   for (const [name, file, codes] of [['cmexSO', 'smallop', [0x2C6, 0x2DC, ...glyphs, ...operators]],
     ['cmexLO', 'largeop', [0x2C6, 0x2DC, ...glyphs, ...operators]], ['cmexS3', 'size3', [0x2C6, 0x2DC, ...glyphs]],
     ['cmexS4', 'size4', glyphs]]) {
-    check(table(name, [...new Set(codes)].sort((x, y) => x - y), texChars(file)));
+    const chars = texChars(file);
+    if (integrals[file]) {
+      const [int, oint] = integrals[file].map(position => Math.round(1000 * cmex[position].ic) / 1000);
+      for (const code of [0x222B, 0x222C, 0x222D, 0x2A0C]) chars[code][3] = { ...chars[code][3], ic: int };
+      chars[0x222E][3] = { ...chars[0x222E][3], ic: oint };
+    }
+    check(table(name, [...new Set(codes)].sort((x, y) => x - y), chars));
   }
   // the wide accents' sizes; the narrowest, mathjax-modern's own ˆ and ˜,
   // and none of the widest, 1.889em, which cmex has not
