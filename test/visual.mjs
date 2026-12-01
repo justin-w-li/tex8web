@@ -851,9 +851,9 @@ const mathPitches = {
 // the formula: each [formula, character, place, distance], for the
 // character's first glyph in the formula, inline or displayed, from the
 // origin of the operator's first glyph, or of the last glyph of a fifth
-// character if given. With 'start', the distance runs to
-// the character's origin, as for scripts without \limits. With 'center',
-// it runs to the center of the character's advance, as for limits.
+// character if given. With 'start', the distance runs to the character's
+// origin, as for scripts without \limits. With 'center', it runs to the
+// center of the character's advance, as for limits.
 // Failures: [what, got, want]
 const mathScript = want => `(() => {
   const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
