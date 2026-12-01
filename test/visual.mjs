@@ -846,6 +846,68 @@ const mathPitches = {
   'test-math-script-font-lm10': [[0, '𝑎', 0.434], [1, '𝑉', 0.644], [2, '0', 0.399], [3, '−', 0.625],
     [4, '𝑎', 0.387], [5, '𝑉', 0.553], [6, '0', 0.340], [7, '−', 0.542]],
 };
+// The scripts of large operators, and what follows them, placed as TeX
+// places them by the operator's width and italic correction, in ems of
+// the formula: each [formula, character, place, distance], for the
+// character's first glyph in the formula, inline or displayed, from the
+// origin of the operator's first glyph. With 'start', the distance runs to
+// the character's origin, as for scripts without \limits. With 'center',
+// it runs to the center of the character's advance, as for limits.
+// Failures: [what, got, want]
+const mathScript = want => `(() => {
+  const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
+  for (const [i, char, place, distance] of ${JSON.stringify(want)}) {
+    const math = formulas[i], found = math ? [...math.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-assistive-mml')) : [];
+    const op = found.find(c => /^[∫∬∭⨌∮∑⋃]+$/.test(c.textContent)), glyph = found.find(c => c.textContent === char);
+    if (!op || !glyph) { wrong.push([\`formula \${i + 1}\`, 'no operator or no ' + char, char]); continue; }
+    // (an mjx-c is drawn after its left padding, and its right padding is
+    // the advance)
+    const origin = c => c.getBoundingClientRect().left + parseFloat(getComputedStyle(c).paddingLeft);
+    const at = place === 'start' ? origin(glyph) : (origin(glyph) + glyph.getBoundingClientRect().right) / 2;
+    const got = (at - origin(op)) / parseFloat(getComputedStyle(math).fontSize);
+    if (Math.abs(got - distance) > 0.01) wrong.push([\`formula \${i + 1}: \${char}'s \${place}\`, got.toFixed(3), distance]);
+  }
+  return wrong;
+})()`;
+// (measured in the PDF with \pdfsavepos. cmex10 and lmex10 give the text ∫
+// and ∮ a width of 0.472 and an italic correction of 0.194, and the
+// display ones 0.556 and 0.444. Without limits, a superscript starts at
+// the width plus the italic correction, a subscript at the width, and a
+// thin space follows the italic correction. With limits, the scripts'
+// centers are half the italic correction right and left of the
+// integral's. amsmath builds \iint and the others from single ∫s, 0.5em
+// apart, or 0.667em in display style, the last with the scripts. With
+// limits, it puts them in one operator, which has no italic correction,
+// after a kern of -7mu, or -9mu in display style, and before one as
+// large. ∑ and ⋃ have no italic correction)
+const intScripts = [[0, '𝑎', 'start', 0.667], [1, '1', 'start', 0.667], [1, '0', 'start', 0.472],
+  [2, '𝑥', 'start', 0.833], [3, '1', 'center', 0.431], [3, '0', 'center', 0.236], [4, '𝑎', 'start', 1.167],
+  [5, '𝑎', 'center', 0.389], [6, '𝑛', 'start', 1.056], [7, '𝑎', 'start', 1.0], [8, '1', 'start', 1.0],
+  [8, '0', 'start', 0.556], [9, '𝑥', 'start', 1.167], [10, '1', 'center', 0.722], [10, '0', 'center', 0.278],
+  [11, '𝑎', 'start', 1.667], [12, '𝑎', 'center', 0.583], [13, '𝑛', 'center', 0.722]];
+const mathScripts = {
+  'test-math-int-ic': [[0, '𝑎', 'start', 0.667], [1, '1', 'start', 0.667], [1, '0', 'start', 0.472],
+    [2, '0', 'start', 0.472], [3, '𝑥', 'start', 0.833], [4, '𝑎', 'center', 0.431], [5, '1', 'center', 0.431],
+    [5, '0', 'center', 0.236], [6, '𝑎', 'start', 0.667], [7, '𝑎', 'start', 0.667], [8, '1', 'start', 0.667],
+    [8, '0', 'start', 0.472], [9, '𝑎', 'start', 1.167], [10, '𝑎', 'start', 1.667], [10, '𝑉', 'start', 1.472],
+    [11, '𝑎', 'center', 0.389], [12, '𝑎', 'center', 0.639], [13, '𝑎', 'start', 2.167], [14, '𝑎', 'start', 2.667],
+    [15, '𝑥', 'start', 1.333], [16, '𝑎', 'start', 1.0], [17, '𝑛', 'start', 1.056], [18, '𝑛', 'start', 0.833],
+    [19, '𝑎', 'start', 1.0], [20, '1', 'start', 1.0], [20, '0', 'start', 0.556], [21, '0', 'start', 0.556],
+    [22, '𝑥', 'start', 1.167], [23, '𝑎', 'center', 0.722], [24, '1', 'center', 0.722], [24, '0', 'center', 0.278],
+    [25, '𝑎', 'start', 1.0], [26, '𝑎', 'start', 1.0], [27, '1', 'start', 1.0], [27, '0', 'start', 0.556],
+    [28, '𝑎', 'start', 1.667], [29, '𝑎', 'start', 2.333], [29, '𝑉', 'start', 1.889], [30, '𝑎', 'center', 0.583],
+    [31, '𝑎', 'center', 0.917], [32, '𝑎', 'start', 3.0], [33, '𝑎', 'start', 3.5], [34, '𝑥', 'start', 1.833],
+    [35, '𝑛', 'center', 0.722], [36, '𝑛', 'start', 1.444], [37, '𝑛', 'center', 0.556]],
+  'test-math-int-ic-10pt': intScripts,
+  'test-math-int-ic-cm': intScripts,
+  // (lmex10 at 10pt in an 11pt document: the integrals' widths and italic
+  // corrections times 10/10.95, but not the thin space or amsmath's kerns)
+  'test-math-int-ic-exscale': [[0, '𝑎', 'start', 0.609], [1, '1', 'start', 0.609], [1, '0', 'start', 0.431],
+    [2, '𝑥', 'start', 0.775], [3, '1', 'center', 0.393], [3, '0', 'center', 0.216], [4, '𝑎', 'start', 1.051],
+    [5, '𝑎', 'center', 0.331], [6, '𝑛', 'start', 0.964], [7, '𝑎', 'start', 0.913], [8, '1', 'start', 0.913],
+    [8, '0', 'start', 0.507], [9, '𝑥', 'start', 1.08], [10, '1', 'center', 0.66], [10, '0', 'center', 0.254],
+    [11, '𝑎', 'start', 1.493], [12, '𝑎', 'center', 0.497], [13, '𝑛', 'center', 0.66]],
+};
 // The glyphs of delimiters, radicals, and large operators, as tall and as
 // wide as in the PDF, in ems of the formula: each [formula, selector,
 // height, width], for the selector's first match in the formula, in inline
@@ -2404,6 +2466,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in mathScripts) {
+          for (const [what, got, want] of await page.evaluate(mathScript(mathScripts[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (doc.name in mathSizes) {
           for (const [what, got, want] of await page.evaluate(mathSize(mathSizes[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -2752,6 +2819,7 @@ stray.push(...strayKeys(mathGaps).map(name => `no document ${name} for its space
 stray.push(...strayKeys(thinSpaceWidths).map(name => `no document ${name} for its thin spaces`));
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its sizes in math`));
+stray.push(...strayKeys(mathScripts).map(name => `no document ${name} for its scripts in math`));
 stray.push(...strayKeys(mathInks).map(name => `no document ${name} for its glyphs' ink`));
 stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars of radicals and fractions`));
 stray.push(...strayKeys(builtDelimiters).map(name => `no document ${name} for its built delimiters`));
