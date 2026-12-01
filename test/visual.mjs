@@ -775,9 +775,12 @@ const mathGaps = {
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within
-// 0.002em: each [text before it, width], measured over the character.
+// 0.003em: each [text before it, width], measured over the character with
+// the root's font size at 400px, as a browser may round an advance to a
+// whole pixel (Safari does at 16px), and then restored.
 const thinSpaces = `(() => {
   const found = [], walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+  document.documentElement.style.fontSize = '400px';
   for (let node; (node = walker.nextNode());) {
     for (const { index } of node.data.matchAll(/\\u202F/g)) {
       const range = document.createRange();
@@ -787,6 +790,7 @@ const thinSpaces = `(() => {
         range.getBoundingClientRect().width / parseFloat(getComputedStyle(node.parentElement).fontSize)]);
     }
   }
+  document.documentElement.style.removeProperty('font-size');
   return found;
 })()`;
 // (the TFM files' quad over six: Latin Modern's roman, bold, italic, bold
@@ -2392,7 +2396,7 @@ async function compare(chrome, doc, ok) {
           const want = thinSpaceWidths[doc.name], spaces = await page.evaluate(thinSpaces);
           if (spaces.length !== want.length) problems.push(`${name}: ${spaces.length} thin spaces in the text, not ${want.length}`);
           spaces.forEach(([text, got], i) => {
-            if (Math.abs(got - want[i]) > 0.002) problems.push(`${name}: the thin space after "${text}": ${got.toFixed(4)}em, not ${want[i]}`);
+            if (Math.abs(got - want[i]) > 0.003) problems.push(`${name}: the thin space after "${text}": ${got.toFixed(4)}em, not ${want[i]}`);
           });
         }
         if (doc.name in mathPitches) {
