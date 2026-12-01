@@ -322,9 +322,14 @@ test("scripts have the widths, italic corrections, skews, and kerns of TeX's fon
   runs(mi, 58, '2E 2C 3C 2F 3E 22C6');
   runs(mi, 91, '266D 266E 266F 2323 2322 2113');
   runs(mi, 123, '1D6A4 1D6A5 2118');
+  mi[0x131] = mi[0x1D6A4];
+  mi[0x237] = mi[0x1D6A5];
   const r = {};
   runs(r, 0, '393 394 398 39B 39E 3A0 3A3 3A5 3A6 3A8 3A9');
   for (const c of '!()+:;=?[]0123456789' + capitals.join('') + 'abcdefghijklmnopqrstuvwxyz') r[c.charCodeAt(0)] = c.charCodeAt(0);
+  // (the accents, at the code points of MathJax's accents)
+  runs(r, 0x12, '60 B4 2C7 2D8 AF 2DA');
+  Object.assign(r, { 0x2C6: 0x5E, 0x2D9: 0x5F, 0x2DC: 0x7E, 0xA8: 0x7F });
   const sy = {};
   runs(sy, 0, '2212 22C5 D7 2217 F7 22C4 B1 2213 2295 2296 2297 2298 2299 25EF 2218 2219 224D 2261 2286 2287 2264 2265 '
     + '2AAF 2AB0 223C 2248 2282 2283 226A 226B 227A 227B 2190 2192 2191 2193 2194 2197 2198 2243 21D0 21D2 21D1 21D3 21D4 '
@@ -333,6 +338,9 @@ test("scripts have the widths, italic corrections, skews, and kerns of TeX's fon
     + '2207 - 2294 2293 2291 2292 A7 2020 2021 B6 2663 2662 2661 2660');
   sy[0x2223] = sy[0x7C];
   sy[0x2216] = sy[0x5C];
+  // (′, ″, and ‴: one, two, and three primes)
+  sy[0x2032] = sy[0x2033] = sy[0x2034] = 0o60;
+  const repeats = { 0x2033: 2, 0x2034: 3 };
   const families = { mi: ['lmmi', mi, 0o177], r: ['rm-lmr', r, null], sy: ['lmsy', sy, 0o60] };
   // (tftopl prints the shortest decimal of a value, as 0.8185 for
   // 0.81849956, so a table's thousandth is within half of one of it)
@@ -346,7 +354,7 @@ test("scripts have the widths, italic corrections, skews, and kerns of TeX's fon
       const wrong = codes.filter((code, i) => {
         const [w, , , ic = 0, sk = 0] = data[i].split(',').map(Number);
         const tex = chars[positions[parseInt(code, 16)]];
-        return !near(w, tex.w) || !near(ic, tex.ic) || !near(sk, (tex.kerns[skewchar] ?? 0) - 0.75 * tex.ic);
+        return !near(w, (repeats[parseInt(code, 16)] ?? 1) * tex.w) || !near(ic, tex.ic) || !near(sk, (tex.kerns[skewchar] ?? 0) - 0.75 * tex.ic);
       });
       assert.deepEqual(wrong, [], `${font}${size}: code points whose width, italic correction, or skew is not TeX's`);
     }

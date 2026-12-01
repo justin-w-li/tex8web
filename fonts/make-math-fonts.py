@@ -253,8 +253,8 @@ for family, (tfm_name, pfb, table, skewchar) in families.items():
             box = bounds(glyphs, name)
             ic = char.get('italic', 0)
             skew = metric.kerning.get(slot, {}).get(skewchar, 0)
-            width = round(char['width'] * 1000)
-            values = [n * width, round(box[3]), -round(box[1]), round(ic * 1000),
+            width = round(n * char['width'] * 1000)
+            values = [width, round(box[3]), -round(box[1]), round(ic * 1000),
                       round((skew - 0.75 * ic) * 1000)]
             while values[-1] == 0:
                 values.pop()
@@ -267,11 +267,11 @@ for family, (tfm_name, pfb, table, skewchar) in families.items():
             if glyph in strings:
                 continue
             order.append(glyph)
-            pen = T2CharStringPen(n * width, None)
+            pen = T2CharStringPen(width, None)
             for i in range(n):
-                glyphs[name].draw(TransformPen(pen, (1, 0, 0, 1, i * width, 0)))
+                glyphs[name].draw(TransformPen(pen, (1, 0, 0, 1, round(i * char['width'] * 1000), 0)))
             strings[glyph] = pen.getCharString()
-            metrics[glyph] = (n * width, round(box[0]))
+            metrics[glyph] = (width, round(box[0]))
         data[family][size] = entries
         save(f'{family}{size}', modern, f"The glyphs of Latin Modern's {pfb}{size}, version "
              f"{version}, at the code points of MathJax's mathjax-modern font, version 4.1.3, "
