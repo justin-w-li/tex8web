@@ -1014,8 +1014,20 @@ function tex8web(config, tex) {
     const {ChtmlMsubsup} = MathJax._.output.chtml.Wrappers.msubsup;
     ChtmlMsubsup.styles['mjx-script']['padding-left'] = '0em';
     Font.defaultParams = {...Font.defaultParams, extra_ic: 0};
-    MathJax._.output.chtml.Wrappers.scriptbase.ChtmlScriptbase.prototype.getAdjustedIc = function () {
+    const Scriptbase = MathJax._.output.chtml.Wrappers.scriptbase.ChtmlScriptbase.prototype;
+    Scriptbase.getAdjustedIc = function () {
       return this.baseIc;
+    };
+    // Limits: TeX centers them half an operator's italic correction right
+    // and left of the operator's center, where MathJax shifts them by 0.75
+    // of it (internal: the font's skewIcFactor, in the script base's
+    // getDelta). Accents and bases other than an operator keep MathJax's.
+    const getDelta = Scriptbase.getDelta;
+    Scriptbase.getDelta = function (script, noskew) {
+      if (!this.baseCore.node.isKind('mo') || this.node.attributes.get('accent')) {
+        return getDelta.call(this, script, noskew);
+      }
+      return this.baseCore.getOuterBBox().ic / 2 * this.baseScale;
     };
     // Words, as in \text or an operator name: TeX adds no italic
     // correction inside a word. MathJax marks each letter but the last with
