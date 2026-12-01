@@ -3,7 +3,10 @@
 % at the text level from lmsy10. One, two, and three primes, \prime typed
 % as a superscript, a prime with a superscript and with a subscript, a
 % prime in a subscript, in a scriptscript, a prime alone, and a prime in
-% display style, in a theorem's italic text, and in a heading.
+% display style, in a theorem's italic text, and in a heading. Then the
+% primes of a fraction's numerator and of a superscript, which are in a
+% scriptscript, a formula that ends at a prime, two \prime in one
+% superscript, and a prime in display math.
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -37,4 +40,13 @@ $\displaystyle f'(x)$
 \begin{theorem}
 The slope is $f'(x)$.
 \end{theorem}
+
+$\frac{f'(x)}{g'(x)}$
+
+$e^{f'(x)}$
+
+$f'$ is the slope
+
+$f^{\prime\prime}(x)$
+\[ f'(x) \]
 \end{document}

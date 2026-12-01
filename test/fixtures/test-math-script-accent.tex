@@ -3,7 +3,8 @@
 % wider in ems than those of rm-lmr10 scaled down. Each accent in a
 % subscript and a superscript at both levels, first over a base narrower
 % than the accent (\imath and \jmath), then over a wider one. Then each
-% accent at the text level, rm-lmr10's, which must not change.
+% accent at the text level, rm-lmr10's, which must not change. Last, a
+% letter after a script that ends with an accent over a narrow base.
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -126,4 +127,8 @@ $\hat\imath$
 $\hat\jmath$
 
 $\dot\imath$
+
+$x_{\hat\imath}a$
+
+$x_{y_{\hat\jmath}}a$
 \end{document}

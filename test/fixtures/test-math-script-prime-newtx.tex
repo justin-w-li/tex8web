@@ -1,0 +1,10 @@
+% Checks cases the fix of primes in scripts must not break: a prime in a
+% document whose math is in newtx's Times, which the page sets in
+% MathJax's Termes, not in Latin Modern's script fonts.
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\begin{document}
+$f'(x)$ and $x_{f'}a$
+\end{document}
