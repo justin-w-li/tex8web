@@ -1,0 +1,19 @@
+% \, between letters in each face of Latin Modern the stylesheet declares,
+% each in a paragraph of its own: TeX's kern of a sixth of the font's quad,
+% which differs by face.
+\documentclass{article}
+\begin{document}
+Roman a\,b.
+
+\textbf{Bold a\,b.}
+
+\textit{Italic a\,b.}
+
+\textbf{\textit{Bold italic a\,b.}}
+
+\textsf{Sans a\,b.}
+
+\textsf{\textbf{Bold sans a\,b.}}
+
+\texttt{Typewriter a\,b.}
+\end{document}

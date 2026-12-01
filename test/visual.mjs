@@ -3,8 +3,9 @@
 // JavaScript off. Both pages are checked for alignments that line up across
 // an \intertext, unclipped math characters, footnotes in the text's
 // color, the space after characters and the distance between them in
-// some inline formulas, the sizes of some delimiters, radicals, large
-// operators, and fraction bars, and the weight of some glyphs. The
+// some inline formulas, the width of thin spaces in text, the sizes of
+// some delimiters, radicals, large operators, and fraction bars, and the
+// weight of some glyphs. The
 // prerendered page is also checked for a hidden
 // theme button, headings spaced as in LaTeX, also right after another
 // heading, tables
@@ -771,6 +772,28 @@ const mathGaps = {
     [5, ':', 0.278]],
   'test-mleftright': [[0, ')', 0], [1, ']', 0], [2, ')', 0], [3, '𝑥', 0], [3, ')', 0], [4, 'g', 0], [5, '=', 0.278],
     [5, '2', 0.272], [6, '+', 0.222], [7, ')', 0], [8, '𝑎', 0], [9, '𝑛', 0], [9, '𝑥', 0]],
+};
+// Each U+202F in the text (\, in text) as wide as TeX's thin space, a
+// sixth of its font's quad, in ems of its element's font size, within
+// 0.002em: each [text before it, width], measured over the character.
+const thinSpaces = `(() => {
+  const found = [], walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+  for (let node; (node = walker.nextNode());) {
+    for (const { index } of node.data.matchAll(/\\u202F/g)) {
+      const range = document.createRange();
+      range.setStart(node, index);
+      range.setEnd(node, index + 1);
+      found.push([node.data.slice(0, index).trim().slice(-20),
+        range.getBoundingClientRect().width / parseFloat(getComputedStyle(node.parentElement).fontSize)]);
+    }
+  }
+  return found;
+})()`;
+// (the TFM files' quad over six: Latin Modern's roman, bold, italic, bold
+// italic, sans-serif, bold sans-serif, and typewriter, and TeX Gyre Termes)
+const thinSpaceWidths = {
+  'test-thinspace': [0.1667, 0.1917, 0.1704, 0.1970, 0.1667, 0.1833, 0.175],
+  'test-thinspace-times': [0.1667],
 };
 // The distance from a character in inline formulas to the next, in ems of
 // the formula, as TeX sets it: each [formula, character, distance], for the
@@ -2365,6 +2388,13 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in thinSpaceWidths) {
+          const want = thinSpaceWidths[doc.name], spaces = await page.evaluate(thinSpaces);
+          if (spaces.length !== want.length) problems.push(`${name}: ${spaces.length} thin spaces in the text, not ${want.length}`);
+          spaces.forEach(([text, got], i) => {
+            if (Math.abs(got - want[i]) > 0.002) problems.push(`${name}: the thin space after "${text}": ${got.toFixed(4)}em, not ${want[i]}`);
+          });
+        }
         if (doc.name in mathPitches) {
           for (const [what, got, want] of await page.evaluate(mathPitch(mathPitches[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -2715,6 +2745,7 @@ const stray = strayKeys(tocFonts).map(name => `no document ${name} for its conte
 stray.push(...strayKeys(laps).map(name => `no document ${name} for its \\lefteqn boxes`));
 stray.push(...strayKeys(modernFonts).map(name => `no document ${name} for its math font`));
 stray.push(...strayKeys(mathGaps).map(name => `no document ${name} for its spaces in math`));
+stray.push(...strayKeys(thinSpaceWidths).map(name => `no document ${name} for its thin spaces`));
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its sizes in math`));
 stray.push(...strayKeys(mathInks).map(name => `no document ${name} for its glyphs' ink`));

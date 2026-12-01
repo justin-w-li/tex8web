@@ -579,12 +579,16 @@
 % \, and \thinspace (\let to \, in latex.ltx) in text as U+202F, the
 % narrow no-break space. TeX does not break a line at the kern \, leaves.
 % tex4ht.c writes the kern as a plain space, where a browser breaks, or as
-% nothing in a font with a wider space, such as italic. A picture keeps the
-% kern.
+% nothing in a font with a wider space, such as italic. The character
+% stands for an x in the current font, as unicode.4ht's \:nbsp writes ~,
+% so it stays in the font's span and is drawn in that font, where \HCode
+% would end the span. A kern takes the line back to the width of the
+% thin space, for what TeX measures. A picture keeps the kern.
 \catcode58 11
 \NewCommandCopy\web@thinspace\,
 \DeclareRobustCommand\,{\ifhmode\ifx\EndPicture\:UnDef
-    \HCode{&\#x202F;}\else\web@thinspace\fi\else\web@thinspace\fi}
+    \ht:special{t4ht@+\string&{35}x202F{59}}\a:HChar\kern\dimexpr.16667em-\fontcharwd\font`x\relax
+    \else\web@thinspace\fi\else\web@thinspace\fi}
 \catcode58 12
 
 % --- \hfill -----------------------------------------------------------------

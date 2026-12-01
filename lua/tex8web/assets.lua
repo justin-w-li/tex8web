@@ -143,6 +143,11 @@ local function selector(starts)
   return table.concat(each, ", ")
 end
 
+-- a font of U+2009 and U+202F, blank and a sixth of an em wide: TeX's thin
+-- space in a font whose quad is an em, as in TeX Gyre and XCharter
+-- (fonts/make-thin-spaces.py, css/tex8web.css)
+local thin_space = "data:font/woff2;base64,d09GMgABAAAAAAE4AAoAAAAAAqAAAADvAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoYOAE2AiQDCgsIAAQgBYEQByAbBwIgLgbsRvkykiuzcxGMV5aDwbckGs/zXb/7ZqbvXxejMA0kw44vU5pg2Iq1OlcyeqmQ+9nI58IAcPMsQs7KF7j6/Mef1snxAfDiAdUiC8giK+Isk0AgtzGHwyt2mtGpKWodkpFG3IOHFOhmSk0HUFBxxIIjcQXGmihN4o943vdvAoAKxggaRoAGAi1ZkAQIwifZbMNTvgTAz3v3eEIEVQEBqAN/IgCAAnUAQdUEFAAANHcI4gIEFBMXLG0mbkyZF2vPV/PHX1PqCYrtcjoW/Z9UI9wav9inUVK33mClLrtCpaEc1tanGp3HrHBiBAAA"
+
 -- the stylesheet rules for those fonts: each font's faces (as WOFF2 cut
 -- down by prerender.mjs, or else whole, M.originals), the roles' custom
 -- properties (css/tex8web.css), the text's role, and tex4ht's classes for
@@ -156,9 +161,12 @@ local function font_css(roles)
   local function faces(font)
     for _, shape in ipairs(shapes) do
       local file = font.files[shape]
-      css[#css + 1] = ('@font-face { font-family: "%s";%s%s src: url("fonts/%s.woff2") format("woff2"),'
-        .. ' url("fonts/%s.otf") format("opentype"); }'):format(font.name, shape:find("bold") and
-          " font-weight: bold;" or "", shape:find("italic") and " font-style: italic;" or "", file, file)
+      local descriptors = (shape:find("bold") and " font-weight: bold;" or "")
+        .. (shape:find("italic") and " font-style: italic;" or "")
+      css[#css + 1] = ('@font-face { font-family: "%s";%s src: url("fonts/%s.woff2") format("woff2"),'
+        .. ' url("fonts/%s.otf") format("opentype"); }'):format(font.name, descriptors, file, file)
+      css[#css + 1] = ('@font-face { font-family: "%s";%s unicode-range: U+2009, U+202F; src: url("%s")'
+        .. ' format("woff2"); }'):format(font.name, descriptors, thin_space)
     end
   end
   for _, role in ipairs({"roman", "sans", "mono"}) do
