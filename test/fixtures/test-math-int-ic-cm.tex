@@ -1,8 +1,8 @@
 % The scripts of integrals, as in test-math-int-ic, in an 11pt document in
-% Computer Modern whose extension font is at 11pt (fixcmex).
+% Computer Modern without fixcmex, whose extension font amsmath sets at
+% 11pt (cmex10 at 10.95pt).
 \documentclass[11pt]{article}
 \usepackage{amsmath}
-\usepackage{fixcmex}
 \begin{document}
 \raggedright
 $\int^a$
@@ -32,4 +32,8 @@ $\sum^n$
 \[ \iint\limits^a \]
 
 \[ \sum^n \]
+
+$\iint_0^a$
+
+\[ \iint_0^a \]
 \end{document}

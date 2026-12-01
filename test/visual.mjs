@@ -850,15 +850,17 @@ const mathPitches = {
 // places them by the operator's width and italic correction, in ems of
 // the formula: each [formula, character, place, distance], for the
 // character's first glyph in the formula, inline or displayed, from the
-// origin of the operator's first glyph. With 'start', the distance runs to
+// origin of the operator's first glyph, or of the last glyph of a fifth
+// character if given. With 'start', the distance runs to
 // the character's origin, as for scripts without \limits. With 'center',
 // it runs to the center of the character's advance, as for limits.
 // Failures: [what, got, want]
 const mathScript = want => `(() => {
   const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
-  for (const [i, char, place, distance] of ${JSON.stringify(want)}) {
+  for (const [i, char, place, distance, from] of ${JSON.stringify(want)}) {
     const math = formulas[i], found = math ? [...math.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-assistive-mml')) : [];
-    const op = found.find(c => /^[∫∬∭⨌∮∑⋃]+$/.test(c.textContent)), glyph = found.find(c => c.textContent === char);
+    const op = from ? found.findLast(c => c.textContent === from) : found.find(c => /^[∫∬∭⨌∮∑⋃]+$/.test(c.textContent));
+    const glyph = found.find(c => c.textContent === char);
     if (!op || !glyph) { wrong.push([\`formula \${i + 1}\`, 'no operator or no ' + char, char]); continue; }
     // (an mjx-c is drawn after its left padding, and its right padding is
     // the advance)
@@ -879,34 +881,44 @@ const mathScript = want => `(() => {
 // apart, or 0.667em in display style, the last with the scripts. With
 // limits, it puts them in one operator, which has no italic correction,
 // after a kern of -7mu, or -9mu in display style, and before one as
-// large. ∑ and ⋃ have no italic correction)
+// large. ∑ and ⋃ have no italic correction. The page draws \iint,
+// \iiint, and \iiiint as single glyphs as wide as their own designs,
+// and their limits over one, so only the italic correction of the last
+// integral is measured on them, as the distance from the subscript to
+// the superscript)
 const intScripts = [[0, '𝑎', 'start', 0.667], [1, '1', 'start', 0.667], [1, '0', 'start', 0.472],
-  [2, '𝑥', 'start', 0.833], [3, '1', 'center', 0.431], [3, '0', 'center', 0.236], [4, '𝑎', 'start', 1.167],
-  [5, '𝑎', 'center', 0.389], [6, '𝑛', 'start', 1.056], [7, '𝑎', 'start', 1.0], [8, '1', 'start', 1.0],
+  [2, '𝑥', 'start', 0.833], [3, '1', 'center', 0.431], [3, '0', 'center', 0.236],
+  [6, '𝑛', 'start', 1.056], [7, '𝑎', 'start', 1.0], [8, '1', 'start', 1.0],
   [8, '0', 'start', 0.556], [9, '𝑥', 'start', 1.167], [10, '1', 'center', 0.722], [10, '0', 'center', 0.278],
-  [11, '𝑎', 'start', 1.667], [12, '𝑎', 'center', 0.583], [13, '𝑛', 'center', 0.722]];
+  [13, '𝑛', 'center', 0.722], [14, '𝑎', 'start', 0.194, '0'], [15, '𝑎', 'start', 0.444, '0']];
 const mathScripts = {
   'test-math-int-ic': [[0, '𝑎', 'start', 0.667], [1, '1', 'start', 0.667], [1, '0', 'start', 0.472],
     [2, '0', 'start', 0.472], [3, '𝑥', 'start', 0.833], [4, '𝑎', 'center', 0.431], [5, '1', 'center', 0.431],
     [5, '0', 'center', 0.236], [6, '𝑎', 'start', 0.667], [7, '𝑎', 'start', 0.667], [8, '1', 'start', 0.667],
-    [8, '0', 'start', 0.472], [9, '𝑎', 'start', 1.167], [10, '𝑎', 'start', 1.667], [10, '𝑉', 'start', 1.472],
-    [11, '𝑎', 'center', 0.389], [12, '𝑎', 'center', 0.639], [13, '𝑎', 'start', 2.167], [14, '𝑎', 'start', 2.667],
-    [15, '𝑥', 'start', 1.333], [16, '𝑎', 'start', 1.0], [17, '𝑛', 'start', 1.056], [18, '𝑛', 'start', 0.833],
+    [8, '0', 'start', 0.472], [10, '𝑎', 'start', 0.194, '𝑉'], [14, '𝑎', 'start', 0.667, '∫'],
+    [16, '𝑎', 'start', 1.0], [17, '𝑛', 'start', 1.056], [18, '𝑛', 'start', 0.833],
     [19, '𝑎', 'start', 1.0], [20, '1', 'start', 1.0], [20, '0', 'start', 0.556], [21, '0', 'start', 0.556],
     [22, '𝑥', 'start', 1.167], [23, '𝑎', 'center', 0.722], [24, '1', 'center', 0.722], [24, '0', 'center', 0.278],
     [25, '𝑎', 'start', 1.0], [26, '𝑎', 'start', 1.0], [27, '1', 'start', 1.0], [27, '0', 'start', 0.556],
-    [28, '𝑎', 'start', 1.667], [29, '𝑎', 'start', 2.333], [29, '𝑉', 'start', 1.889], [30, '𝑎', 'center', 0.583],
-    [31, '𝑎', 'center', 0.917], [32, '𝑎', 'start', 3.0], [33, '𝑎', 'start', 3.5], [34, '𝑥', 'start', 1.833],
-    [35, '𝑛', 'center', 0.722], [36, '𝑛', 'start', 1.444], [37, '𝑛', 'center', 0.556]],
+    [29, '𝑎', 'start', 0.444, '𝑉'], [33, '𝑎', 'start', 1.0, '∫'],
+    [35, '𝑛', 'center', 0.722], [36, '𝑛', 'start', 1.444], [37, '𝑛', 'center', 0.556],
+    // (an integrand after the scripts, and a subscript under \limits
+    // alone. In an exponent, the PDF's integral is from cmex8 at 8pt,
+    // whose italic correction is 0.151em of the text, where cmex10's
+    // scaled to 8pt gives the page's 0.142)
+    [38, '𝑥', 'start', 1.267], [39, '𝑥', 'start', 2.065], [40, '𝑥', 'start', 1.6], [41, '𝑥', 'start', 2.148],
+    [42, '𝐷', 'center', 0.236], [43, '𝐶', 'center', 0.278], [44, '𝑡', 'start', 0.142, '0'],
+    [45, '𝑎', 'start', 0.194, '0'], [46, '𝑎', 'start', 0.194, '0'], [47, '𝑎', 'start', 0.444, '0'],
+    [48, '𝑎', 'start', 0.444, '0']],
   'test-math-int-ic-10pt': intScripts,
   'test-math-int-ic-cm': intScripts,
   // (lmex10 at 10pt in an 11pt document: the integrals' widths and italic
   // corrections times 10/10.95, but not the thin space or amsmath's kerns)
   'test-math-int-ic-exscale': [[0, '𝑎', 'start', 0.609], [1, '1', 'start', 0.609], [1, '0', 'start', 0.431],
-    [2, '𝑥', 'start', 0.775], [3, '1', 'center', 0.393], [3, '0', 'center', 0.216], [4, '𝑎', 'start', 1.051],
-    [5, '𝑎', 'center', 0.331], [6, '𝑛', 'start', 0.964], [7, '𝑎', 'start', 0.913], [8, '1', 'start', 0.913],
+    [2, '𝑥', 'start', 0.775], [3, '1', 'center', 0.393], [3, '0', 'center', 0.216],
+    [6, '𝑛', 'start', 0.964], [7, '𝑎', 'start', 0.913], [8, '1', 'start', 0.913],
     [8, '0', 'start', 0.507], [9, '𝑥', 'start', 1.08], [10, '1', 'center', 0.66], [10, '0', 'center', 0.254],
-    [11, '𝑎', 'start', 1.493], [12, '𝑎', 'center', 0.497], [13, '𝑛', 'center', 0.66]],
+    [13, '𝑛', 'center', 0.66], [14, '𝑎', 'start', 0.177, '0'], [15, '𝑎', 'start', 0.405, '0']],
 };
 // The glyphs of delimiters, radicals, and large operators, as tall and as
 // wide as in the PDF, in ems of the formula: each [formula, selector,

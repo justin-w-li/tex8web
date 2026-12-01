@@ -1,0 +1,15 @@
+% Checks cases the fix of cmex's italic corrections must not break: the
+% scripts of integrals in newtxmath, drawn in MathJax's Termes, whose
+% screens must not change. Termes's integrals are not newtxmath's: the
+% superscript of the display integral starts 1.18em from its origin in the
+% PDF, and 0.82em on the page.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{newtxmath}
+\begin{document}
+\raggedright
+$\int^a$
+
+\[ \int^a \]
+\end{document}
