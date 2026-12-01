@@ -226,9 +226,10 @@ symbols = {
 }
 # (\mid and \setminus, drawn as | and \ in TeX)
 symbols[0x2223], symbols[0x2216] = symbols[0x7C], symbols[0x5C]
-# (MathJax's ′, ″, and ‴, which TeX draws as one, two, and three primes,
-# each its width after the last)
+# (MathJax's ′, ″, ‴, and ⁗, which TeX draws as one, two, three, and four
+# primes, each its width after the last)
 symbols[0x2032], symbols[0x2033], symbols[0x2034] = (0o60, 'prime'), (0o60, 'prime', 2), (0o60, 'prime', 3)
+symbols[0x2057] = (0o60, 'prime', 4)
 # each family: its TFM and Type 1 fonts, characters, and skew character,
 # with which a character's kern is the skew of an accent over it
 families = {'mi': ('lmmi', 'lmmi', italic, 0o177), 'r': ('rm-lmr', 'lmr', roman, None),

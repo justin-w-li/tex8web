@@ -852,7 +852,7 @@ const mathPitches = {
   // TeX sets the heading's scripts at 10pt)
   'test-math-script-prime': [[1, '′', 0.256], [2, '″', 0.467], [3, '‴', 0.677], [4, '′', 0.256], [5, '′', 0.211],
     [6, '𝑖', 0.364], [7, '′', 0.292], [8, '′', 0.2], [9, '′', 0.2], [10, '′', 0.275], [11, '′', 0.256],
-    [12, '′', 0.256], [13, '′', 0.246], [14, '′', 0.246], [16, '′', 0.211]],
+    [12, '′', 0.256], [13, '′', 0.246], [14, '′', 0.246], [16, '′', 0.211], [17, '⁗', 0.888], [18, '⁗', 0.893]],
   // (of cmsy7 at 7pt and cmsy5 at 5pt in a 10pt document, and of cmsy10.
   // f''(x) passes without the script fonts: it guards U+2033)
   'test-math-script-prime-10pt': [[0, '′', 0.281], [1, '″', 0.511], [2, '′', 0.231], [3, '′', 0.22], [4, '′', 0.275],
@@ -860,6 +860,10 @@ const mathPitches = {
   // (of cmsy8 at 8pt and cmsy6 at 6pt in a 12pt document, with
   // \scriptspace, and of cmsy10 at 12pt)
   'test-math-script-prime-12pt': [[0, '′', 0.234], [1, '′', 0.192], [2, '′', 0.183], [3, '′', 0.275]],
+  // (of lmsy10 at 14.4pt. The scripts' primes are measured by their
+  // widths below: after a script, MathJax's \scriptspace is 0.05em,
+  // where TeX's is 0.5pt, 0.035em at 14.4pt)
+  'test-math-script-prime-14pt': [[6, '′', 0.275]],
   // (guards: primes in Times and Palatino, as MathJax's Termes and Pagella
   // set them)
   'test-math-script-prime-newtx': [[0, '′', 0.343], [1, '′', 0.307]],
@@ -1034,18 +1038,25 @@ const mathSizes = {
   'test-math-script-font-lm10': [[0, 'mjx-c.LM-MI7', null, 0.434], [2, 'mjx-c.LM-R7', null, 0.399],
     [3, 'mjx-c.LM-SY7', null, 0.625], [4, 'mjx-c.LM-MI5', null, 0.387]],
   // (the primes in lmsy8 and lmsy6 in an 11pt document, one, two, and
-  // three, lmsy10's at the text level, and a formula that ends at a
-  // prime: lmmi10's f, its italic correction, the prime, and
-  // \scriptspace; then cmsy7 and cmsy5 in a 10pt document, and cmsy8 and
-  // cmsy6 in a 12pt one)
+  // three, lmsy10's at the text level, a formula that ends at a prime:
+  // lmmi10's f, its italic correction, the prime, and \scriptspace, and
+  // four primes in lmsy8 and lmsy6; then cmsy7 and cmsy5 in a 10pt
+  // document, cmsy8 and cmsy6 in a 12pt one, and, in a 14.4pt one,
+  // lmsy10 at 10pt, one to four primes, lmsy7 at 7pt, one and two, and
+  // lmsy10)
   'test-math-script-prime': [[1, 'mjx-c.LM-SY8', null, 0.211], [2, 'mjx-c.LM-SY8', null, 0.421],
     [3, 'mjx-c.LM-SY8', null, 0.632], [7, 'mjx-c.LM-SY6', null, 0.2],
     [10, 'mjx-c.mjx-c2032:not([class*="LM-"])', null, 0.275], [13, 'mjx-c.LM-SY6', null, 0.2],
-    [15, 'mjx-math', null, 0.853], [17, 'mjx-c.LM-SY8', null, 0.211]],
+    [15, 'mjx-math', null, 0.853], [17, 'mjx-c.LM-SY8', null, 0.211], [18, 'mjx-c.LM-SY8', null, 0.842],
+    [19, 'mjx-c.LM-SY6', null, 0.802]],
   'test-math-script-prime-10pt': [[0, 'mjx-c.LM-SY7', null, 0.231], [1, 'mjx-c.LM-SY7', null, 0.461],
     [3, 'mjx-c.LM-SY5', null, 0.22], [4, 'mjx-c.mjx-c2032:not([class*="LM-"])', null, 0.275]],
   'test-math-script-prime-12pt': [[0, 'mjx-c.LM-SY8', null, 0.192], [2, 'mjx-c.LM-SY6', null, 0.183],
     [3, 'mjx-c.mjx-c2032:not([class*="LM-"])', null, 0.275]],
+  'test-math-script-prime-14pt': [[0, 'mjx-c.mjx-c2032:not([class*="LM-"])', null, 0.191],
+    [1, 'mjx-c.mjx-c2033:not([class*="LM-"])', null, 0.382], [2, 'mjx-c.mjx-c2034:not([class*="LM-"])', null, 0.573],
+    [3, 'mjx-c.mjx-c2057:not([class*="LM-"])', null, 0.764], [4, 'mjx-c.LM-SY7', null, 0.16],
+    [5, 'mjx-c.LM-SY7', null, 0.32], [6, 'mjx-c.mjx-c2032:not([class*="LM-"])', null, 0.275]],
   // (the accents' widths in rm-lmr8 at 8pt and rm-lmr6 at 6pt in an 11pt
   // document, and in rm-lmr10 at the text level)
   'test-math-script-accent': [[0, 'mjx-over mjx-c.LM-R8', null, 0.388], [1, 'mjx-over mjx-c.LM-R6', null, 0.335],

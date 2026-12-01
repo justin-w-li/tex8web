@@ -1,0 +1,23 @@
+% Primes in a 14pt document, which KOMA-Script sets at 14.4pt: TeX sets
+% its scripts at 10pt, from lmsy10, for which there is no script font,
+% so a prime in a script is the text level's prime scaled, and its
+% scriptscripts at 7pt, from lmsy7. One, two, three, and four primes in
+% a script, one and two in a scriptscript, and a prime alone.
+\documentclass[fontsize=14pt]{scrartcl}
+\usepackage{lmodern}
+\begin{document}
+\raggedright
+$f'(x)$
+
+$f''(x)$
+
+$f'''(x)$
+
+$f''''(x)$
+
+$x_{f'}a$
+
+$x_{f''}a$
+
+$\prime x$
+\end{document}

@@ -338,9 +338,9 @@ test("scripts have the widths, italic corrections, skews, and kerns of TeX's fon
     + '2207 - 2294 2293 2291 2292 A7 2020 2021 B6 2663 2662 2661 2660');
   sy[0x2223] = sy[0x7C];
   sy[0x2216] = sy[0x5C];
-  // (′, ″, and ‴: one, two, and three primes)
-  sy[0x2032] = sy[0x2033] = sy[0x2034] = 0o60;
-  const repeats = { 0x2033: 2, 0x2034: 3 };
+  // (′, ″, ‴, and ⁗: one, two, three, and four primes)
+  sy[0x2032] = sy[0x2033] = sy[0x2034] = sy[0x2057] = 0o60;
+  const repeats = { 0x2033: 2, 0x2034: 3, 0x2057: 4 };
   const families = { mi: ['lmmi', mi, 0o177], r: ['rm-lmr', r, null], sy: ['lmsy', sy, 0o60] };
   // (tftopl prints the shortest decimal of a value, as 0.8185 for
   // 0.81849956, so a table's thousandth is within half of one of it)
