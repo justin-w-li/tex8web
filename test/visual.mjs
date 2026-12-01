@@ -845,6 +845,20 @@ const mathPitches = {
   // 10pt document in Latin Modern, which are those of Computer Modern)
   'test-math-script-font-lm10': [[0, '𝑎', 0.434], [1, '𝑉', 0.644], [2, '0', 0.399], [3, '−', 0.625],
     [4, '𝑎', 0.387], [5, '𝑉', 0.553], [6, '0', 0.340], [7, '−', 0.542]],
+  // (the prime's width in lmsy8 at 8pt and in lmsy6 at 6pt in an 11pt
+  // document, once for each prime, then \scriptspace, 0.5pt, after each
+  // script; f's italic correction before a prime with a subscript; and
+  // lmsy10's prime at the text level. The heading's prime is not checked:
+  // TeX sets the heading's scripts at 10pt)
+  'test-math-script-prime': [[1, '′', 0.256], [2, '″', 0.467], [3, '‴', 0.677], [4, '′', 0.256], [5, '′', 0.211],
+    [6, '𝑖', 0.364], [7, '′', 0.292], [8, '′', 0.2], [9, '′', 0.2], [10, '′', 0.275], [11, '′', 0.256],
+    [12, '′', 0.256]],
+  // (of cmsy7 at 7pt and cmsy5 at 5pt in a 10pt document, and of cmsy10)
+  'test-math-script-prime-10pt': [[0, '′', 0.281], [1, '″', 0.511], [2, '′', 0.231], [3, '′', 0.22], [4, '′', 0.275],
+    [5, '′', 0.281]],
+  // (of cmsy8 at 8pt and cmsy6 at 6pt in a 12pt document, with
+  // \scriptspace, and of cmsy10 at 12pt)
+  'test-math-script-prime-12pt': [[0, '′', 0.234], [1, '′', 0.192], [2, '′', 0.183], [3, '′', 0.275]],
 };
 // The scripts of large operators, and what follows them, placed as TeX
 // places them by the operator's width and italic correction, in ems of
@@ -1011,6 +1025,49 @@ const mathSizes = {
     [3, 'mjx-c.LM-SY7', null, 0.625], [4, 'mjx-c.LM-MI5', null, 0.387]],
   'test-math-script-font-lm10': [[0, 'mjx-c.LM-MI7', null, 0.434], [2, 'mjx-c.LM-R7', null, 0.399],
     [3, 'mjx-c.LM-SY7', null, 0.625], [4, 'mjx-c.LM-MI5', null, 0.387]],
+  // (the accents' widths in rm-lmr8 at 8pt and rm-lmr6 at 6pt in an 11pt
+  // document, and in rm-lmr10 at the text level)
+  'test-math-script-accent': [[0, 'mjx-over mjx-c', null, 0.388], [1, 'mjx-over mjx-c', null, 0.335],
+    [2, 'mjx-over mjx-c', null, 0.388], [3, 'mjx-over mjx-c', null, 0.335], [4, 'mjx-over mjx-c', null, 0.216],
+    [5, 'mjx-over mjx-c', null, 0.193], [6, 'mjx-over mjx-c', null, 0.388], [7, 'mjx-over mjx-c', null, 0.388],
+    [8, 'mjx-over mjx-c', null, 0.335], [9, 'mjx-over mjx-c', null, 0.335], [10, 'mjx-over mjx-c', null, 0.388],
+    [11, 'mjx-over mjx-c', null, 0.388], [12, 'mjx-over mjx-c', null, 0.335], [13, 'mjx-over mjx-c', null, 0.335],
+    [14, 'mjx-over mjx-c', null, 0.388], [15, 'mjx-over mjx-c', null, 0.388], [16, 'mjx-over mjx-c', null, 0.335],
+    [17, 'mjx-over mjx-c', null, 0.335], [18, 'mjx-over mjx-c', null, 0.216], [19, 'mjx-over mjx-c', null, 0.216],
+    [20, 'mjx-over mjx-c', null, 0.193], [21, 'mjx-over mjx-c', null, 0.193], [22, 'mjx-over mjx-c', null, 0.388],
+    [23, 'mjx-over mjx-c', null, 0.388], [24, 'mjx-over mjx-c', null, 0.335], [25, 'mjx-over mjx-c', null, 0.335],
+    [26, 'mjx-over mjx-c', null, 0.388], [27, 'mjx-over mjx-c', null, 0.388], [28, 'mjx-over mjx-c', null, 0.335],
+    [29, 'mjx-over mjx-c', null, 0.335], [30, 'mjx-over mjx-c', null, 0.388], [31, 'mjx-over mjx-c', null, 0.388],
+    [32, 'mjx-over mjx-c', null, 0.335], [33, 'mjx-over mjx-c', null, 0.335], [34, 'mjx-over mjx-c', null, 0.388],
+    [35, 'mjx-over mjx-c', null, 0.388], [36, 'mjx-over mjx-c', null, 0.335], [37, 'mjx-over mjx-c', null, 0.335],
+    [38, 'mjx-over mjx-c', null, 0.388], [39, 'mjx-over mjx-c', null, 0.388], [40, 'mjx-over mjx-c', null, 0.335],
+    [41, 'mjx-over mjx-c', null, 0.335], [42, 'mjx-over mjx-c', null, 0.581], [43, 'mjx-over mjx-c', null, 0.581],
+    [44, 'mjx-over mjx-c', null, 0.491], [45, 'mjx-over mjx-c', null, 0.491], [46, 'mjx-over mjx-c', null, 0.5],
+    [47, 'mjx-over mjx-c', null, 0.5], [48, 'mjx-over mjx-c', null, 0.5], [49, 'mjx-over mjx-c', null, 0.278],
+    [50, 'mjx-over mjx-c', null, 0.5], [51, 'mjx-over mjx-c', null, 0.5], [52, 'mjx-over mjx-c', null, 0.5],
+    [53, 'mjx-over mjx-c', null, 0.5], [54, 'mjx-over mjx-c', null, 0.5], [55, 'mjx-over mjx-c', null, 0.75],
+    [56, 'mjx-over mjx-c', null, 0.5], [57, 'mjx-over mjx-c', null, 0.5]],
+  // (in cmr7 at 7pt and cmr5 at 5pt in a 10pt document, and in cmr10)
+  'test-math-script-accent-10pt': [[0, 'mjx-over mjx-c', null, 0.399], [1, 'mjx-over mjx-c', null, 0.34],
+    [2, 'mjx-over mjx-c', null, 0.399], [3, 'mjx-over mjx-c', null, 0.34], [4, 'mjx-over mjx-c', null, 0.226],
+    [5, 'mjx-over mjx-c', null, 0.201], [6, 'mjx-over mjx-c', null, 0.399], [7, 'mjx-over mjx-c', null, 0.399],
+    [8, 'mjx-over mjx-c', null, 0.34], [9, 'mjx-over mjx-c', null, 0.34], [10, 'mjx-over mjx-c', null, 0.399],
+    [11, 'mjx-over mjx-c', null, 0.399], [12, 'mjx-over mjx-c', null, 0.34], [13, 'mjx-over mjx-c', null, 0.34],
+    [14, 'mjx-over mjx-c', null, 0.399], [15, 'mjx-over mjx-c', null, 0.399], [16, 'mjx-over mjx-c', null, 0.34],
+    [17, 'mjx-over mjx-c', null, 0.34], [18, 'mjx-over mjx-c', null, 0.226], [19, 'mjx-over mjx-c', null, 0.226],
+    [20, 'mjx-over mjx-c', null, 0.201], [21, 'mjx-over mjx-c', null, 0.201], [22, 'mjx-over mjx-c', null, 0.399],
+    [23, 'mjx-over mjx-c', null, 0.399], [24, 'mjx-over mjx-c', null, 0.34], [25, 'mjx-over mjx-c', null, 0.34],
+    [26, 'mjx-over mjx-c', null, 0.399], [27, 'mjx-over mjx-c', null, 0.399], [28, 'mjx-over mjx-c', null, 0.34],
+    [29, 'mjx-over mjx-c', null, 0.34], [30, 'mjx-over mjx-c', null, 0.399], [31, 'mjx-over mjx-c', null, 0.399],
+    [32, 'mjx-over mjx-c', null, 0.34], [33, 'mjx-over mjx-c', null, 0.34], [34, 'mjx-over mjx-c', null, 0.399],
+    [35, 'mjx-over mjx-c', null, 0.399], [36, 'mjx-over mjx-c', null, 0.34], [37, 'mjx-over mjx-c', null, 0.34],
+    [38, 'mjx-over mjx-c', null, 0.399], [39, 'mjx-over mjx-c', null, 0.399], [40, 'mjx-over mjx-c', null, 0.34],
+    [41, 'mjx-over mjx-c', null, 0.34], [42, 'mjx-over mjx-c', null, 0.59], [43, 'mjx-over mjx-c', null, 0.59],
+    [44, 'mjx-over mjx-c', null, 0.49], [45, 'mjx-over mjx-c', null, 0.49], [46, 'mjx-over mjx-c', null, 0.5],
+    [47, 'mjx-over mjx-c', null, 0.5], [48, 'mjx-over mjx-c', null, 0.5], [49, 'mjx-over mjx-c', null, 0.278],
+    [50, 'mjx-over mjx-c', null, 0.5], [51, 'mjx-over mjx-c', null, 0.5], [52, 'mjx-over mjx-c', null, 0.5],
+    [53, 'mjx-over mjx-c', null, 0.5], [54, 'mjx-over mjx-c', null, 0.5], [55, 'mjx-over mjx-c', null, 0.75],
+    [56, 'mjx-over mjx-c', null, 0.5], [57, 'mjx-over mjx-c', null, 0.5]],
 };
 // The weight of glyphs, as their ink's area in square ems of their font
 // size: each [formula, selector, area], for the selector's first match.

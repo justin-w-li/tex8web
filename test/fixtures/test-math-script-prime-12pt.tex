@@ -1,0 +1,16 @@
+% Primes in a 12pt document in Computer Modern: TeX draws a prime in a
+% script from cmsy8, and in a scriptscript from cmsy6, with their TFM
+% widths, and a prime at the text level from cmsy10 at 12pt. One prime,
+% a prime with a superscript, a prime in a scriptscript, and a prime
+% alone.
+\documentclass[12pt]{article}
+\begin{document}
+\raggedright
+$f'(x)$
+
+$f'^2$
+
+$x_{f'^2}$
+
+$\prime x$
+\end{document}

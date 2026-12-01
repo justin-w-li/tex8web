@@ -1,0 +1,129 @@
+% Accents in scripts, drawn from TeX's script fonts: in an 11pt document,
+% rm-lmr8's accents in a script and rm-lmr6's in a scriptscript, which are
+% wider in ems than those of rm-lmr10 scaled down. Each accent in a
+% subscript and a superscript at both levels, first over a base narrower
+% than the accent (\imath and \jmath), then over a wider one. Then each
+% accent at the text level, rm-lmr10's, which must not change.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\begin{document}
+\raggedright
+$x_{\hat\imath}$
+
+$x_{y_{\hat\imath}}$
+
+$x_{\hat\jmath}$
+
+$x_{y_{\hat\jmath}}$
+
+$x_{\dot\imath}$
+
+$x_{y_{\dot\imath}}$
+
+$x_{\hat a}$
+
+$x^{\hat a}$
+
+$x_{y_{\hat a}}$
+
+$x^{y^{\hat a}}$
+
+$x_{\bar b}$
+
+$x^{\bar b}$
+
+$x_{y_{\bar b}}$
+
+$x^{y^{\bar b}}$
+
+$x_{\tilde N}$
+
+$x^{\tilde N}$
+
+$x_{y_{\tilde N}}$
+
+$x^{y^{\tilde N}}$
+
+$x_{\dot a}$
+
+$x^{\dot a}$
+
+$x_{y_{\dot a}}$
+
+$x^{y^{\dot a}}$
+
+$x_{\acute a}$
+
+$x^{\acute a}$
+
+$x_{y_{\acute a}}$
+
+$x^{y^{\acute a}}$
+
+$x_{\grave a}$
+
+$x^{\grave a}$
+
+$x_{y_{\grave a}}$
+
+$x^{y^{\grave a}}$
+
+$x_{\breve a}$
+
+$x^{\breve a}$
+
+$x_{y_{\breve a}}$
+
+$x^{y^{\breve a}}$
+
+$x_{\check a}$
+
+$x^{\check a}$
+
+$x_{y_{\check a}}$
+
+$x^{y^{\check a}}$
+
+$x_{\ddot a}$
+
+$x^{\ddot a}$
+
+$x_{y_{\ddot a}}$
+
+$x^{y^{\ddot a}}$
+
+$x_{\mathring a}$
+
+$x^{\mathring a}$
+
+$x_{y_{\mathring a}}$
+
+$x^{y^{\mathring a}}$
+
+$\hat a$
+
+$\bar b$
+
+$\tilde N$
+
+$\dot a$
+
+$\acute a$
+
+$\grave a$
+
+$\breve a$
+
+$\check a$
+
+$\ddot a$
+
+$\mathring a$
+
+$\hat\imath$
+
+$\hat\jmath$
+
+$\dot\imath$
+\end{document}

@@ -1,0 +1,40 @@
+% Primes: in an 11pt document, TeX draws a prime in a script from lmsy8,
+% and in a scriptscript from lmsy6, with their TFM widths, and a prime
+% at the text level from lmsy10. One, two, and three primes, \prime typed
+% as a superscript, a prime with a superscript and with a subscript, a
+% prime in a subscript, in a scriptscript, a prime alone, and a prime in
+% display style, in a theorem's italic text, and in a heading.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amsthm}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\raggedright
+\section{The slope $f'(x)$}
+$f'(x)$
+
+$f''(x)$
+
+$f'''(x)$
+
+$f^\prime(x)$
+
+$f'^2$
+
+$f'_i(x)$
+
+$x_{f'}a$
+
+$x_{f'^2}$
+
+$x_{y_{f'^2}}$
+
+$\prime x$
+
+$\displaystyle f'(x)$
+
+\begin{theorem}
+The slope is $f'(x)$.
+\end{theorem}
+\end{document}
