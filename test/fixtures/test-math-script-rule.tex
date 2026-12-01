@@ -7,7 +7,10 @@
 % 16px, and a rule drawn at the script's size, 0.04em of 0.7 of the
 % formula, is 1.34px. Fractions and radicals at the text level, a
 % \cfrac, whose parts are in display style, a \binom, which has no bar,
-% and \genfrac's with a thickness of their own keep their rules.
+% and \genfrac's and an \above with a thickness of their own, also in a
+% script, keep their rules. A \binom's parts are placed by the rule of
+% its level. The last two formulas hold a fraction and a radical in the
+% limits of large operators.
 \documentclass{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -51,4 +54,12 @@ $e^{\binom{(x)}{(a)}}$
 $\genfrac{}{}{0.6pt}{}{(x)}{(a)}$
 
 $\genfrac{}{}{2.5pt}{}{(x)}{(a)}$
+
+$e^{\genfrac{}{}{0.6pt}{}{(x)}{(a)}}$
+
+$x^{(x)\above 1pt (a)}$
+
+\[ \sum_{k=0}^{\frac{n}{2}} \]
+
+\[ \int_0^{\sqrt{x}} \]
 \end{document}

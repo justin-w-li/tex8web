@@ -4,7 +4,9 @@
 % thickness is 0.34pt, in a script, and cmex7 at 5pt, 0.243pt, in a
 % script of a script. As fractions of the 10pt formula, 0.034em and
 % 0.0243em. The formulas are at 50pt, where these are 2.72px and 1.94px
-% at 16px.
+% at 16px. A fraction in display style in a script is at the text's
+% size, with the text's rule, 0.04em, and a fraction in script style
+% outside a script has the script's.
 \documentclass{article}
 \usepackage{amsmath}
 \begin{document}
@@ -19,4 +21,12 @@ $e^{\sqrt{x}}$
 $e^{x^{\sqrt{x}}}$
 
 $\frac{(x)}{(a)}$
+
+$e^{\dfrac{(x)}{(a)}}$
+
+$x_{\displaystyle\frac{(x)}{(a)}}$
+
+$\scriptstyle\frac{(x)}{(a)}$
+
+$\genfrac{}{}{}{2}{(x)}{(a)}$
 \end{document}
