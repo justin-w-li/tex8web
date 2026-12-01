@@ -7,8 +7,11 @@
 # thin space, \kern.16667em: a sixth of a face's quad (\fontdimen6), from
 # its TFM file. Latin Modern has no glyph for either character, so each
 # browser draws them at the width of a fallback. The fonts hold no
-# glyphs of another font. TeX Gyre's and XCharter's quads are an em in
-# every shape.
+# glyphs of another font. The page draws text of every size in the 10pt
+# faces, so the widths are those of the 10pt TFM files; at other sizes
+# TeX's differ, as lmr8's 0.177em. TeX Gyre and XCharter get a sixth of an
+# em, their quad in every shape, except in TeX Gyre Cursor's own TFM
+# files (tgcursor), where it is 1.2em.
 import base64
 import io
 import subprocess
@@ -22,10 +25,10 @@ def quad(name):
     return TFM(subprocess.check_output(['kpsewhich', name + '.tfm'], text=True).strip()).fontdimens['QUAD']
 
 
-def font(quad):
+def font(size):
     # (6000 units to the em, so that the advance, the quad in thousandths,
     # is a sixth of it)
-    advance = round(quad * 1000)
+    advance = round(size * 1000)
     builder = FontBuilder(6000, isTTF=True)
     builder.setupGlyphOrder(['.notdef', 'uni2009', 'uni202F'])
     builder.setupCharacterMap({0x2009: 'uni2009', 0x202F: 'uni202F'})
@@ -71,7 +74,9 @@ fonts = {}
 rules = []
 for family, descriptors, tfm in faces:
     q = quad(tfm)
-    uri = fonts.setdefault(round(q * 1000), font(q))
+    if round(q * 1000) not in fonts:
+        fonts[round(q * 1000)] = font(q)
+    uri = fonts[round(q * 1000)]
     rules.append(f'@font-face {{ font-family: "{family}";{descriptors} unicode-range: U+2009, U+202F;\n'
                  f'    src: url("{uri}") format("woff2"); }}\n')
 with open('css/tex8web.css') as file:

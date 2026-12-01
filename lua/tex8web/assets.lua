@@ -144,7 +144,8 @@ local function selector(starts)
 end
 
 -- a font of U+2009 and U+202F, blank and a sixth of an em wide: TeX's thin
--- space in a font whose quad is an em, as in TeX Gyre and XCharter
+-- space in a font whose quad is an em, as in TeX Gyre and XCharter (TeX
+-- Gyre Cursor's own TFM files have a quad of 1.2em)
 -- (fonts/make-thin-spaces.py, css/tex8web.css)
 local thin_space = "data:font/woff2;base64,d09GMgABAAAAAAE4AAoAAAAAAqAAAADvAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoYOAE2AiQDCgsIAAQgBYEQByAbBwIgLgbsRvkykiuzcxGMV5aDwbckGs/zXb/7ZqbvXxejMA0kw44vU5pg2Iq1OlcyeqmQ+9nI58IAcPMsQs7KF7j6/Mef1snxAfDiAdUiC8giK+Isk0AgtzGHwyt2mtGpKWodkpFG3IOHFOhmSk0HUFBxxIIjcQXGmihN4o943vdvAoAKxggaRoAGAi1ZkAQIwifZbMNTvgTAz3v3eEIEVQEBqAN/IgCAAnUAQdUEFAAANHcI4gIEFBMXLG0mbkyZF2vPV/PHX1PqCYrtcjoW/Z9UI9wav9inUVK33mClLrtCpaEc1tanGp3HrHBiBAAA"
 

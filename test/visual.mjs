@@ -5,8 +5,7 @@
 // color, the space after characters and the distance between them in
 // some inline formulas, the width of thin spaces in text, the sizes of
 // some delimiters, radicals, large operators, and fraction bars, and the
-// weight of some glyphs. The
-// prerendered page is also checked for a hidden
+// weight of some glyphs. The prerendered page is also checked for a hidden
 // theme button, headings spaced as in LaTeX, also right after another
 // heading, tables
 // in the text spaced as paragraphs, the rest of each \hfill at the right,
@@ -794,9 +793,10 @@ const thinSpaces = `(() => {
   return found;
 })()`;
 // (the TFM files' quad over six: Latin Modern's roman, bold, italic, bold
-// italic, sans-serif, bold sans-serif, and typewriter, and TeX Gyre Termes)
+// italic, sans-serif, bold, italic, and bold italic, and typewriter, and TeX
+// Gyre Termes)
 const thinSpaceWidths = {
-  'test-thinspace': [0.1667, 0.1917, 0.1704, 0.1970, 0.1667, 0.1833, 0.175],
+  'test-thinspace': [0.1667, 0.1917, 0.1704, 0.1970, 0.1667, 0.1833, 0.1667, 0.1833, 0.175],
   'test-thinspace-times': [0.1667],
 };
 // The distance from a character in inline formulas to the next, in ems of
