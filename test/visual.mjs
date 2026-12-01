@@ -733,7 +733,7 @@ const modernFonts = {
     // display ∫, the cases' {, and ( and ) around an inline fraction and a
     // two-row pmatrix; cmex's heights and widths, the ∫'s with its italic
     // correction, which TeX's box has without a subscript)
-    cmex: [[2.999, .583], [1.799, .597], [1.799, .597], [2.999, .583], [2.222, .944], [2.999, .806],
+    cmex: [[2.999, .583], [1.799, .597], [1.799, .597], [2.999, .583], [2.222, 1.0], [2.999, .806],
       [1.199, .458], [1.199, .458], [2.399, .736], [2.399, .736]],
   },
 };
