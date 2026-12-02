@@ -343,10 +343,13 @@
             \else
                 \let\NoFonts\relax \let\EndNoFonts\relax
                 \web@Css{:root { --tex8web-title-size: 1em; }}%
+                % (the heading's math sizes are \LARGE's, which this title
+                % does not take: each formula gives its own)
+                \web@allmathdatatrue
             \fi
             \web@ttl
         \fi}
-    \expandafter\def\csname b:ttl\endcsname{\web@ttlend}
+    \expandafter\def\csname b:ttl\endcsname{\web@ttlend\web@allmathdatafalse}
 \fi
 
 % tex4ht writes a \Tag's text to the .xref and reads it back through

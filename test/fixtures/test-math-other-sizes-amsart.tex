@@ -1,0 +1,11 @@
+% Math in a title that the class sets at the body size, in a font other
+% than \LARGE: amsart's bold title at \normalsize, whose fonts tex4ht
+% keeps. The title's scripts and rules take the body's sizes, as in the
+% PDF: cmmi7 for the scripts, and cmex10's 0.4pt for the rules. Then the
+% same formulas in the body text, which must not change.
+\documentclass{amsart}
+\title{Bounds for $\frac{a}{b}$, $x_{abc}$, and $\sqrt{x}$}
+\begin{document}
+\maketitle
+Body $\frac{a}{b}$, $x_{abc}$, and $\sqrt{x}$.
+\end{document}

@@ -1238,6 +1238,9 @@ const mathSizes = {
     [9, 'mjx-c.LM-MI7', null, 0.434], [10, 'mjx-script > mjx-texatom', null, 0.974], [11, 'mjx-c.LM-MI7', null, 0.434],
     [12, 'mjx-c.LM-MI8', null, 0.412], [13, 'mjx-c.LM-SY6', null, 0.244], [14, 'mjx-c.LM-R6', null, 0.406],
     [15, 'mjx-c.LM-R6', null, 0.406], [16, 'mjx-c.LM-R6', null, 0.667]],
+  // (amsart's title at the body's 10pt in bold: cmmi7 at 7pt, as in the
+  // body)
+  'test-math-other-sizes-amsart': [[1, 'mjx-c.LM-MI7', null, 0.434], [4, 'mjx-c.LM-MI7', null, 0.434]],
 };
 // The weight of glyphs, as their ink's area in square ems of their font
 // size: each [formula, selector, area], for the selector's first match.
@@ -1403,6 +1406,10 @@ const largeRuleBars = {
   // at 9pt, 0.0444em)
   'test-math-other-sizes-places': [100, [[2, 'mjx-line', 0.04], [3, 'mjx-sqrt > mjx-box', 0.04],
     [6, 'mjx-line', 0.0333], [8, 'mjx-sqrt > mjx-box', 0.0444], [9, 'mjx-line', 0.04]]],
+  // (cmex10's 0.4pt in amsart's title at the body's 10pt, 0.04em, as in
+  // the body)
+  'test-math-other-sizes-amsart': [90, [[0, 'mjx-line', 0.04], [2, 'mjx-sqrt > mjx-box', 0.04],
+    [3, 'mjx-line', 0.04], [5, 'mjx-sqrt > mjx-box', 0.04]]],
 };
 // Fractions' bars as thick as each other in different formulas, as a bar
 // given in mm or px in a script and the same bar in the text, whose
