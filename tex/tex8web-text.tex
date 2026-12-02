@@ -1977,7 +1977,7 @@
         \setbox\@tempboxa\hbox{#4}%
         \HCode{<div class="subfigure tex8web-subfloat\web@subfloatpar\space tex8web-minipage-t">}%
         \sf@ifpositiontop
-            {\web@subfloatcaption{#1}{#2}{#3}{0pt}{\sf@capskip}\IgnorePar\box\@tempboxa}%
+            {\web@subfloatcaption{#1}{#2}{#3}{0pt}{\dimexpr\sf@capskip+\sf@captopadj\relax}\IgnorePar\box\@tempboxa}%
             {\IgnorePar\box\@tempboxa\web@subfloatcaption{#1}{#2}{#3}{\sf@capskip}{0pt}}%
         \ifvmode\IgnorePar\fi\EndP
         \HCode{</div>}%
@@ -1986,8 +1986,8 @@
     % (none for a subfloat without an optional argument, as in subfig)
     \def\web@subfloatcaption#1#2#3#4#5{%
         \ifx\@empty#3\relax\else
-            \HCode{<div class="caption" style="--tex8web-caption-before: \web@bodyem{#4}; --tex8web-caption-after: \web@bodyem{#5}">}%
-            \sf@subcaption{#1}{#2}{#3}\ifvmode\IgnorePar\fi\EndP\HCode{</div>}%
+            \HCode{<div class="caption" style="--tex8web-caption-before: \web@bodyem{#4}; --tex8web-caption-after: \web@bodyem{#5}"><div>}%
+            \sf@subcaption{#1}{#2}{#3}\ifvmode\IgnorePar\fi\EndP\HCode{</div></div>}%
         \fi}%
 }{}
 

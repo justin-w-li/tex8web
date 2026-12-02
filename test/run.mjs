@@ -4356,6 +4356,9 @@ const caption = (before, after, text) => new RegExp(`class='caption' style='--te
 const captions = {
   'test-blockspace': [caption('0\\.83333em', '0em', 'A picture, with'), caption('0\\.83333em', '0em', 'A table, with')],
   'test': [caption('0em', '0\\.91324em', 'A table with math'), caption('0\\.54794em', '0em', 'One\\.')],
+  // (subfig: \sf@capskip of 4pt, and a topadjust of 6pt below a caption above)
+  'test-subfig': [caption('0\\.4em', '0em', '\\(a\\) Narrow left'), caption('0em', '0\\.4em', '\\(a\\) Top left'),
+    caption('0em', '1em', '\\(a\\) Adjusted top')],
 };
 
 // Glossaries, which makeglossaries sorts: each entry with its description,

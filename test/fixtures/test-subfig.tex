@@ -1,8 +1,11 @@
 % subfig's \subfloat, with hyperref: each subfloat has its caption centered
 % below it, as in the PDF, and subfloats on one line in the PDF are side
 % by side on a wide screen. On a phone, a row that does not fit wraps,
-% with each picture at its PDF size. Labels, references, and the list of
-% figures stay as in the PDF.
+% with each picture at its PDF size, and one alone on its line grows to
+% the column. A caption that wraps is a paragraph, as in the PDF. Labels
+% and references stay as in the PDF, except a subtable's reference (2a
+% here, 1a in the PDF). The list of figures has no subfloat entries,
+% which the PDF lists.
 \documentclass{article}
 \usepackage{graphicx}
 \usepackage{subfig}
@@ -109,6 +112,24 @@ Rows split by a spaced break, a blank line, and nothing.
   \subfloat[Split three]{\includegraphics[alt={split three}, width=0.25\textwidth]{test-picture.png}}%
   \subfloat[Split four]{\includegraphics[alt={split four}, width=0.25\textwidth]{test-picture.png}\label{fig:split-four}}
   \caption{Row breaks}
+\end{figure}
+
+Subfloats with their captions above, moved up by a topadjust.
+\begin{figure}[h]
+  \centering
+  \captionsetup[subfloat]{position=top,topadjust=6pt}
+  \subfloat[Adjusted top]{\includegraphics[alt={adjusted left}, width=0.25\textwidth]{test-picture.png}}\quad
+  \subfloat[Adjusted right]{\includegraphics[alt={adjusted right}, width=0.25\textwidth]{test-picture.png}}
+  \caption{Adjusted captions}
+\end{figure}
+
+Ragged captions that wrap.
+\begin{figure}[h]
+  \centering
+  \captionsetup[subfloat]{justification=raggedright}
+  \subfloat[A ragged caption that runs over several lines]{\includegraphics[alt={ragged left}, width=0.3\textwidth]{test-picture.png}}\,
+  \subfloat[Another ragged caption, as long as the first]{\includegraphics[alt={ragged right}, width=0.3\textwidth]{test-picture.png}}
+  \caption{Ragged captions}
 \end{figure}
 
 Refs: \ref{fig:narrow-left}; \ref{fig:narrow-right}; \ref{fig:wide-left}; \ref{fig:row-three}; \ref{fig:boxed}; \ref{fig:table}; \ref{tab:upper}; \ref{fig:top-left}; \ref{fig:caption-label}; \ref{fig:split-four}.

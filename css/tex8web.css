@@ -474,11 +474,16 @@ figure .tex8web-minipages { justify-content: space-evenly; }
 .tex8web-minipages > .tex8web-minipage-t { align-self: baseline; }
 .tex8web-minipages > .tex8web-minipage-b { align-self: last baseline; }
 /* subfig's subfloat (tex8web-text.tex): as wide as its content, at its
-   PDF size, and wrapped whole on a phone. Its caption is centered and
-   wraps to the content's width, as subfig sets it */
-.tex8web-minipages > .tex8web-subfloat { width: fit-content; flex-grow: 0; max-width: 100%;
+   PDF size, and wrapped whole on a phone, where one alone on its line
+   grows to the column as a minipage does (the max-width of 0 on a wide
+   screen yields to the min-width). Its caption, in a box of its own, is
+   as wide as the subfloat: centered while it fits on one line, and
+   otherwise a paragraph, as caption.sty's singlelinecheck sets it */
+.tex8web-minipages > .tex8web-subfloat { width: fit-content; min-width: fit-content; flex-grow: 1;
+    max-width: min(100%, max(0px, (var(--tex8web-textwidth) + 2.5rem - 100vw) * 1000));
     text-align: center; }
 .tex8web-subfloat > .caption { width: 0; min-width: 100%; text-align: center; }
+.tex8web-subfloat > .caption > div { display: inline-block; text-align: start; }
 /* (the anchor of its number, which text.lua puts first, at its top, and
    not on the line of its picture) */
 .tex8web-subfloat > a[id]:empty { display: block; }

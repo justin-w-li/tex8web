@@ -1700,10 +1700,15 @@ const abstractIndents = {
 // for subfig's position=top, 'either' where another cause decides the
 // side), and its picture's width in the PDF, as a CSS length. Each
 // caption is beside its content on that side, within the content's
-// width, and centered on it. The subfloats are in rows, left to right,
+// width, and centered on it while it fits on one line; a caption on more
+// lines starts each at one left, as a paragraph. On a phone (a column
+// narrower than the text), subfloats grow to fill their row, as
+// minipages do: a caption then lies within the column, and the text of a
+// subfloat alone on its row is as wide as the column. The subfloats are in rows, left to right,
 // with each row below the one before it: subfloatRows has, at each width,
 // how many subfloats each row holds. Each picture is as wide as in the
-// PDF, or the column, and inside the column. Each reference in the
+// PDF, or the column, and inside the column; so is the text of a
+// subfloat given a width without a picture. Each reference in the
 // paragraph that starts with "Refs:" lands at its subfloat (the
 // subfloat's index in subfloatRefs): at or above its top, below the row
 // above it or the text before its figure, and not on the figure itself.
@@ -1728,8 +1733,20 @@ const subfloatLayout = `((subfloats, counts, refs) => {
     probe.remove();
     return width;
   };
+  const phone = measure('var(--tex8web-textwidth)') > right - left + 0.5;
+  const alone = counts.flatMap(n => Array(n).fill(n === 1));
+  // (the line boxes of a text, each from its first rect's left)
+  const lines = rects => {
+    const all = [];
+    for (const rect of [...rects].sort((a, b) => a.top - b.top)) {
+      const mid = (rect.top + rect.bottom) / 2, line = all.find(l => mid > l.top && mid < l.bottom);
+      if (line) line.left = Math.min(line.left, rect.left);
+      else all.push({ top: rect.top, bottom: rect.bottom, left: rect.left });
+    }
+    return all;
+  };
   const wrong = [], seen = [], figureOf = [];
-  for (const [key, caption, side, length] of subfloats) {
+  for (const [n, [key, caption, side, length]] of subfloats.entries()) {
     const img = document.querySelector(\`main figure img[alt="\${key}"]\`);
     const found = img ?? deepest(key);
     figureOf.push(found?.closest('figure'));
@@ -1739,20 +1756,34 @@ const subfloatLayout = `((subfloats, counts, refs) => {
       if (content.left < left - 0.5 || content.right > right + 0.5) wrong.push([key, \`at \${content.left.toFixed(1)} to \${content.right.toFixed(1)}px, outside the column at \${left.toFixed(1)} to \${right.toFixed(1)}px\`]);
       const want = Math.min(measure(length), right - left);
       if (Math.abs(content.width - want) > 1) wrong.push([key, \`\${content.width.toFixed(1)}px wide, not \${want.toFixed(1)}px\`]);
+    } else if (length) {
+      const want = phone && alone[n] ? right - left : measure(length);
+      if (Math.abs(content.width - want) > 1) wrong.push([key, \`its text \${content.width.toFixed(1)}px wide, not \${want.toFixed(1)}px\`]);
     }
     let box = content;
     if (caption) {
       const el = deepest(caption, [found.closest('figure')]);
       if (!el) { wrong.push([key, \`no caption "\${caption}"\`]); seen.push(content); continue; }
-      const text = union(rangeRects(el));
+      const rects = rangeRects(el), text = union(rects), captionLines = lines(rects);
       if (side !== 'either' && (side === 'above' ? text.bottom > content.top + 0.5 : text.top < content.bottom - 0.5)) {
         wrong.push([key, \`its caption at \${text.top.toFixed(1)} to \${text.bottom.toFixed(1)}px, not \${side === 'above' ? 'above' : 'below'} its content at \${content.top.toFixed(1)} to \${content.bottom.toFixed(1)}px\`]);
       }
-      if (text.left < content.left - 1 || text.right > content.right + 1) {
-        wrong.push([key, \`its caption at \${text.left.toFixed(1)} to \${text.right.toFixed(1)}px, wider than its content at \${content.left.toFixed(1)} to \${content.right.toFixed(1)}px\`]);
+      const [from, to] = phone ? [left, right] : [content.left, content.right];
+      if (text.left < from - 1 || text.right > to + 1) {
+        wrong.push([key, \`its caption at \${text.left.toFixed(1)} to \${text.right.toFixed(1)}px, wider than \${from === left ? 'the column' : 'its content'} at \${from.toFixed(1)} to \${to.toFixed(1)}px\`]);
       }
-      const off = (text.left + text.right - content.left - content.right) / 2;
-      if (Math.abs(off) > 1) wrong.push([key, \`its caption \${off.toFixed(1)}px from its content's center\`]);
+      if (captionLines.length > 1) {
+        const start = captionLines[0].left;
+        if (captionLines.some(line => Math.abs(line.left - start) > 1)) {
+          wrong.push([key, \`its caption's lines start at \${captionLines.map(line => line.left.toFixed(1)).join(', ')}px, not at one left\`]);
+        }
+        if (start > content.left + 1 || text.right > content.left + content.right - start + 1) {
+          wrong.push([key, \`its caption at \${start.toFixed(1)} to \${text.right.toFixed(1)}px, not in a box centered on its content at \${content.left.toFixed(1)} to \${content.right.toFixed(1)}px\`]);
+        }
+      } else {
+        const off = (text.left + text.right - content.left - content.right) / 2;
+        if (Math.abs(off) > 1) wrong.push([key, \`its caption \${off.toFixed(1)}px from its content's center\`]);
+      }
       box = union([content, text]);
     } else {
       const figure = found.closest('figure'), walker = document.createTreeWalker(figure, NodeFilter.SHOW_TEXT);
@@ -1813,20 +1844,23 @@ const subfloatCases = {
     // (the PDF has these captions above: a table's \caption first sets
     // subfig's position, which tex4ht's \caption does not)
     ['Upper', '(a) Upper part', 'either'], ['Lower', '(b) Lower part', 'either'],
-    ['Some words in a minipage.', '(a) Text in a minipage', 'below'], ['beside minipage', '(b) Beside a minipage', 'below', tw(0.3)],
+    ['Some words in a minipage.', '(a) Text in a minipage', 'below', tw(0.4)], ['beside minipage', '(b) Beside a minipage', 'below', tw(0.3)],
     ['pdf left', '(a) Plot', 'below', tw(0.3)], ['pdf right', '(b) Other plot', 'below', tw(0.3)],
     // (3 cm high at 4:3, and 4 cm, of the text's 345pt)
     ['by height', '(a) By height', 'below', tw(113.81 / 345)], ['by length', '(b) By length', 'below', tw(113.81 / 345)],
     ['caption label', '(a) Label left', 'below', tw(0.3)], ['short entry', '(b) A long caption for the subfloat', 'below', tw(0.3)],
     ['split one', '(a) Split one', 'below', tw(0.25)], ['split two', '(b) Split two', 'below', tw(0.25)],
-    ['split three', '(c) Split three', 'below', tw(0.25)], ['split four', '(d) Split four', 'below', tw(0.25)]],
+    ['split three', '(c) Split three', 'below', tw(0.25)], ['split four', '(d) Split four', 'below', tw(0.25)],
+    ['adjusted left', '(a) Adjusted top', 'above', tw(0.25)], ['adjusted right', '(b) Adjusted right', 'above', tw(0.25)],
+    ['ragged left', '(a) A ragged caption that runs over several lines', 'below', tw(0.3)],
+    ['ragged right', '(b) Another ragged caption, as long as the first', 'below', tw(0.3)]],
   'test-subfig-plain': [['plain left', '(a) Plain left', 'below', tw(0.3)], ['plain right', '(b) Plain right', 'below', tw(0.3)],
     ['plain wide left', '(a) Plain wide left', 'below', tw(0.45)], ['plain wide right', '(b) Plain wide right', 'below', tw(0.45)]],
 };
 // (each at 1400px and 390px with JavaScript off and on, and in print at
 // 740px with the rows of 1400px)
 const subfloatRows = {
-  'test-subfig': { 1400: [2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2], 390: [2, 1, 1, 2, 1, 2, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2] },
+  'test-subfig': { 1400: [2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2], 390: [2, 1, 1, 2, 1, 2, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2] },
   'test-subfig-plain': { 1400: [2, 2], 390: [2, 1, 1] },
 };
 const subfloatRefs = { 'test-subfig': [0, 1, 2, 6, 7, 8, 13, 11, 21, 26], 'test-subfig-plain': [0, 1, 3] };
