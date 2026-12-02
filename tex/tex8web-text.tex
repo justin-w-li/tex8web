@@ -783,6 +783,41 @@
 \Configure{halignTB}{\HCode{<table }}
     {\HCode{ style="--tex8web-tabcolsep: \web@bodyem\tabcolsep">}}
 
+% each l, c, and r cell on one line, as in the PDF, so that a table wider
+% than the column scrolls. html4.4ht writes white-space:normal on every
+% cell. A p, m, or b cell (an X cell too) has its share of the text width,
+% which the stylesheet makes its width: html4.4ht writes no width
+% (\a:HColWidth is empty).
+\def\web@cellwidth{ --tex8web-share: \web@over{\dimexpr\HColWidth\relax}\web@textwidth;}
+\Configure{halignTD} {}{}
+   {<}{\HCode{ style="white-space:nowrap; text-align:left;"}}
+   {-}{\HCode{ style="white-space:nowrap; text-align:center;"}}
+   {>}{\HCode{ style="white-space:nowrap; text-align:right;"}}
+   {^}{\HCode{ style="vertical-align:top; white-space:normal;"}}
+   {=}{\HCode{ style="vertical-align:baseline; white-space:normal;"}}
+   {|}{\HCode{ style="vertical-align:middle; white-space:normal;"}}
+   {_}{\HCode{ style="vertical-align:bottom; white-space:normal;"}}
+   {p}{\HCode{ style="white-space:normal; text-align:left;\web@cellwidth"}}
+   {m}{\HCode{ style="white-space:normal; text-align:left; vertical-align:middle;\web@cellwidth"}}
+   {b}{\HCode{ style="white-space:normal; text-align:left; vertical-align:bottom;\web@cellwidth"}}
+   {}
+
+% a \parbox in a table's cell as a box of its share of the text width, in
+% which the text wraps. latex.4ht writes its text into the cell's line,
+% which is one line in an l, c, or r cell. A minipage's end calls
+% \@iiiparbox too (latex.ltx), and has its own box.
+\newif\ifweb@parbox
+\AddToHook{cmd/parbox/before}{\web@parboxtrue}
+\web@needs{@iiiparbox}
+\let\web@iiiparbox\@iiiparbox
+\long\def\@iiiparbox#1#2[#3]#4#5{%
+    \ifweb@parbox \web@parboxfalse \ifweb@cell
+        \leavevmode\setlength\@tempdima{#4}%
+        \HCode{<span class="tex8web-parbox" style="--tex8web-share: \web@over\@tempdima\web@textwidth">}%
+        \web@iiiparbox{#1}{#2}[#3]{#4}{#5}\HCode{</span>}%
+    \else \web@iiiparbox{#1}{#2}[#3]{#4}{#5}\fi
+    \else \web@iiiparbox{#1}{#2}[#3]{#4}{#5}\fi}
+
 % a paragraph cell's lines centered or flush right, as in the PDF, when
 % \centering or \raggedleft, or ragged2e's \Centering or \RaggedLeft, is
 % in force at the cell's end, as it is from

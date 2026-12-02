@@ -791,6 +791,15 @@ div.fbox:has(div.tabular) { display: block; width: fit-content; }
 td.td11 { padding-inline: var(--tex8web-tabcolsep); }
 td.td10 { padding-left: var(--tex8web-tabcolsep); }
 td.td01 { padding-right: var(--tex8web-tabcolsep); }
+/* a \parbox or a minipage in a cell of one line (tex8web-text.tex) wraps
+   at its width, as a share of the column */
+td :is(p, div) { white-space: normal; }
+/* a p, m, or b cell (tex8web-text.tex): its share of the column, also
+   in a table wider than the column, which would shrink it */
+td[style*="--tex8web-share"] { width: calc(var(--tex8web-column) * var(--tex8web-share));
+    min-width: calc(var(--tex8web-column) * var(--tex8web-share)); }
+.tex8web-parbox { display: inline-block; vertical-align: top; white-space: normal;
+    width: calc(var(--tex8web-column) * var(--tex8web-share)); }
 /* a dcolumn cell (tex8web-text.tex): the number's part before the
    separator ends where the part from the separator starts. A part without
    a width from TeX keeps its natural width. */
