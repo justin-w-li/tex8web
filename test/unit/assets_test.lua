@@ -168,12 +168,14 @@ return {
     check(logged[1]:find("--tex8web-textwidth is 700px, not", 1, true), logged[1])
   end,
 
-  ["assets.wide_screens: a phone's screen narrower than the text and its padding"] = function()
+  ["assets.wide_screens: a phone's screen narrower than the text, its padding, and a scrollbar"] = function()
     local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 1.5rem; --tex8web-textwidth: 32.5em; }\n"
-      .. "@media screen and (--tex8web-phone) { x }"
-    equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 35.00em)")))
+      .. "html body { --tex8web-gutter: 1.25rem; }\n@media screen and (--tex8web-phone) { x }"
+    equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 36.25em)")))
     css = css .. "\n:root { --tex8web-pdf-scale: 1.2; }"
-    equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 41.50em)")))
+    equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 42.75em)")))
+    css = css .. "\nhtml body { --tex8web-gutter: 2rem; }"
+    equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 44.25em)")))
     css = css:gsub("32%.5em", "700px")
     equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 0.00em)")))
   end,

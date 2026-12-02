@@ -8,8 +8,10 @@
 % heading given as multicols' optional argument; multicols*; and a
 % \columnbreak, which leaves no blank column on a phone; answer choices
 % in a list, whose columns are narrower than the text's share; four
-% columns, with eight items so that the browser fills all four; a box, a tabular, and an align*; and a long heading and a
-% picture of a fixed width. With hyperref.
+% columns, with eight items so that the browser fills all four; a box, a tabular, and an align*; a long heading and a
+% picture of a fixed width; and three columns made by \columnbreak, which
+% on a screen with a scrollbar beside the text leave no column past the
+% edge. With hyperref.
 \documentclass{article}
 \usepackage{amsmath,amsthm,graphicx,multicol,quantikz,tcolorbox}
 \usepackage{hyperref}
@@ -136,5 +138,15 @@ picture of a fixed width shows it:
 \includegraphics[width=3cm]{example-image}
 
 Text after the picture, long enough to fill the columns of the PDF.
+\end{multicols}
+
+\begin{multicols}{3}
+The first column.
+\columnbreak
+
+The second column.
+\columnbreak
+
+The third column.
 \end{multicols}
 \end{document}

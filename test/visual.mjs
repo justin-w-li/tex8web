@@ -27,7 +27,7 @@
 // directory and fails a check that found no subject in any shard.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build, largestFirst, pool, root, select, strayKeys, testDir, workers } from './lib/build.mjs';
 import { launch } from './lib/chrome.mjs';
 import { decode } from './lib/png.mjs';
@@ -2451,9 +2451,33 @@ const multicolSet = want => `(() => {
   return { counts, wrong };
 })()`;
 const multicolColumns = {
-  'test-multicols': { 1400: [3, 2, 2, 2, 2, 2, 4, 2, 3], 700: [3, 2, 2, 2, 2, 2, 4, 2, 3], 390: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  'test-multicols': { 1400: [3, 2, 2, 2, 2, 2, 4, 2, 3, 3], 700: [3, 2, 2, 2, 2, 2, 4, 2, 3, 3], 390: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
   'test-multicols-columnsep': { 1400: [3, 2, 3], 700: [3, 2, 3], 390: [1, 1, 1] },
 };
+// The narrowest screen on which multicols blocks are not one column (the
+// rule for a phone, assets.lua), in ems, read from the page's stylesheet,
+// which a file:// page cannot read itself. On it, a classic scrollbar
+// (17px, as on Windows) takes width from the text, which
+// multicolScrollbar adds as the root's padding: headless Chrome hides its
+// scrollbars. The blocks keep the PDF's columns there (multicolColumns at
+// 1400) with nothing past the edge.
+const multicolPhone = hrefs => {
+  for (const href of hrefs) {
+    const css = readFileSync(fileURLToPath(href), 'utf8');
+    const em = css.match(/@media screen and \(width < ([\d.]+)em\)\s*\{\s*div\.tex8web-multicols/);
+    if (em) return Number(em[1]);
+  }
+  return null;
+};
+const multicolEm = `(() => {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'font-size: medium; width: 1em';
+  document.body.append(probe);
+  const width = probe.getBoundingClientRect().width;
+  probe.remove();
+  return { em: width, hrefs: [...document.styleSheets].map(s => s.href).filter(h => h?.startsWith('file:')) };
+})()`;
+const multicolScrollbar = "document.documentElement.style.paddingInlineEnd = '17px'";
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from
 // \titlespacing moves it up only from the page's top margin. The heading's
@@ -4061,6 +4085,20 @@ async function compare(chrome, doc, ok) {
         page => page.evaluate(multicolSet(want)));
       if (set.counts.join() !== want.join()) problems.push(`${html}: at ${width}px, multicols blocks in ${set.counts.join(', ')} columns, not ${want.join(', ')}`);
       for (const [n, name, what] of set.wrong) problems.push(`${html}: at ${width}px, multicols block ${n} ("${name}"): ${what}`);
+    }
+    if (doc.name in multicolColumns) {
+      const want = multicolColumns[doc.name][1400];
+      const { em, hrefs } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: 1400 },
+        page => page.evaluate(multicolEm));
+      const phone = multicolPhone(hrefs);
+      if (!phone) problems.push(`${html}: no rule for multicols blocks on a phone`);
+      else {
+        const width = Math.ceil(phone * em);
+        const set = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width },
+          page => page.evaluate(`${multicolScrollbar}; ${multicolSet(want)}`));
+        if (set.counts.join() !== want.join()) problems.push(`${html}: at ${width}px with a scrollbar, multicols blocks in ${set.counts.join(', ')} columns, not ${want.join(', ')}`);
+        for (const [n, name, what] of set.wrong) problems.push(`${html}: at ${width}px with a scrollbar, multicols block ${n} ("${name}"): ${what}`);
+      }
     }
     if (doc.name in chapterHeads) {
       for (const [width, media] of [[1400], [1000], [390], [740, 'print']]) {
