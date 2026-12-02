@@ -313,7 +313,7 @@ These differences cannot be turned off.
 - Display math, tables, verbatim blocks, and listings wider than the column scroll sideways. With JavaScript on, these blocks fade out at an edge where more of the block is hidden.
 - A listing with `breaklines` wraps its long lines at the column's width, and each wrapped part starts at the listing's left edge.
 - Long inline literals can wrap between any characters on narrow screens and in margin notes.
-- An mhchem `\ce` formula in a line breaks after its + signs, arrows, and dots. Inline math wider than a phone's column, or such a part of a formula that breaks, as a long molecule, scrolls sideways in its own strip when wider than the column, and fades out at a cut edge with JavaScript on.
+- An mhchem `\ce` formula in a line breaks after its + signs, arrows, and dots, also inside other math. Inline math that has no place to break and is wider than a phone's column scrolls sideways within its line. A part of a formula that breaks, as a long molecule, scrolls the same way when it is wider than the column. With JavaScript on, a cut edge fades out, and the arrow keys scroll the parts of a focused formula.
 - The table of contents has no page numbers or dot leaders.
 - An index is in one column. In place of page numbers, each entry has numbers that count the `\index` commands in order, and each number links to its `\index`.
 

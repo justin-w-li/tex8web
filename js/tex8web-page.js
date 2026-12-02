@@ -359,6 +359,18 @@
     new ResizeObserver(place).observe(document.body);
   }
 
+  // An inline formula whose parts scroll (mjx-wide-part, tex8web.js) is a
+  // stop for the keyboard. Its parts are in its hidden output, which the
+  // arrow keys do not reach, so they scroll the parts here.
+  document.addEventListener('keydown', event => {
+    const step = {ArrowLeft: -40, ArrowRight: 40}[event.key];
+    const parts = step && event.target.matches?.('mjx-container[tabindex]')
+      ? event.target.querySelectorAll('mjx-wide-part') : [];
+    if (!parts.length) return;
+    event.preventDefault();
+    for (const part of parts) part.scrollBy({left: step});
+  });
+
   // What scrolls sideways fades out at each edge with more hidden past it
   // (css/tex8web.css). Each such element is marked with how much is hidden
   // on each side. The marks are updated when the layout changes, and by a

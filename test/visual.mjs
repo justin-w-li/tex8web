@@ -2008,6 +2008,16 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {} },
       }
       // and, with JavaScript, fades out at the edge where it is cut
       if (${javascript} && !boxes.some(el => el.classList.contains('tex8web-scrolls'))) problems.push('no fade at its hidden edge');
+      // and parts of it that scroll, in its hidden output, scroll with the
+      // arrow keys on the formula
+      const parts = [...math.querySelectorAll('mjx-wide-part')].filter(part => part.scrollWidth > part.clientWidth);
+      if (${javascript} && parts.length) {
+        if (math.tabIndex !== 0) problems.push('parts that scroll, in a formula that is not a stop for the keyboard');
+        math.focus();
+        math.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+        if (!parts.some(part => part.scrollLeft > 0)) problems.push('parts not scrolled by the arrow keys');
+        for (const part of parts) part.scrollLeft = 0;
+      }
     } else if (!(start in breaking) && !(start in other) && lines.length === 1) {
       // a short formula: on the text's baseline, as found by a box of no
       // height after it and one at the start of its math
@@ -2036,6 +2046,20 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {} },
     }
     return problems.map(what => [\`\${speech.slice(0, 60)}\${start in seen ? ' (' + seen[start] + ')' : ''}\`, what]);
   });
+  // a superscript kept on a formula's line, as in $n$\\textsuperscript{th},
+  // raised above the text's baseline, also beside math that scrolls
+  for (const sup of document.querySelectorAll('.tex8web-nowrap sup')) {
+    if (!sup.getClientRects().length) continue;
+    const probe = () => Object.assign(document.createElement('span'),
+      { style: 'display: inline-block; width: 0; height: 0; margin: 0; padding: 0; border: 0' });
+    const inside = probe(), outside = probe();
+    sup.append(inside);
+    sup.closest('.tex8web-nowrap').after(outside);
+    const raise = outside.getBoundingClientRect().bottom - inside.getBoundingClientRect().bottom;
+    inside.remove();
+    outside.remove();
+    if (raise < 1) wrong.push([\`superscript "\${sup.textContent}"\`, \`raised \${raise.toFixed(2)}px\`]);
+  }
   for (const start of starts) {
     const count = breaking[start]?.length ?? scrolling[start] ?? short[start] ?? other[start];
     if (seen[start] !== count) wrong.push([start, \`\${seen[start]} such formulas shown, not \${count}\`]);
@@ -2047,24 +2071,26 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {} },
 const reaction = '2 times C sub 8', control = '2 C sub 8 H sub 18', equilibrium = 'Fe of super 3',
   oxidized = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH \uE429 sign with heat`, dehydrated = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH \uE429 with heat below`,
   salt = 'open bracket Co', molecule = `CH sub 3 ${'CH sub 2 '.repeat(8)}`, water = 'H of sub 2 O', after = 'K equals CH',
-  soap = 'NaOH plus', alcohol = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH`, integral = 'the integral from', colored = 'x equals';
+  soap = 'NaOH plus', ester = 'CH sub 3 CH sub 2 CH sub 2 COOCH', inOther = 'Delta H of open paren 2 times', alcohol = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH`, integral = 'the integral from', colored = 'x equals';
 // the reaction in a line, in parentheses, in math mode, and in a table
 // cell; the molecule in a line, in parentheses, in math mode, in a
 // heading, and in the table of contents, which a phone hides; the salt
 // in a footnote and in a line; water in a heading, the table of contents,
 // a line, and a \nameref, and on a phone with JavaScript also in the
 // controls, which name the section in view; the molecule after other
-// math, and then with a period kept on its line; the soap's reaction in
+// math, and then with a period kept on its line, and before a raised note; the soap's reaction in
 // parentheses; the alcohol in a nested list, a quote in a list, and a
-// footnote, beside the text on a wide screen; and other math that MathJax breaks inside \displaystyle
+// footnote, beside the text on a wide screen; the ester in the title,
+// which scrolls at the title's size on a phone; the reaction in other
+// math; and other math that MathJax breaks inside \displaystyle
 // and \color, which no part of scrolls
 const chemLines = { 'test-mhchem-wide': {
-  1400: { breaking: { [reaction]: [2, 1, 1, 1], [control]: [2], [equilibrium]: [1], [oxidized]: [1], [dehydrated]: [1], [salt]: [1, 1] },
-    scrolling: { [molecule]: 5, [after]: 2, [soap]: 1 }, short: { [water]: [4, 4] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
-  390: { breaking: { [reaction]: [1, 1, 1, 1], [control]: [1], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [salt]: [2, 2] },
-    scrolling: { [molecule]: 4, [after]: 2, [soap]: 1 }, short: { [water]: [4, 3] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
-  320: { breaking: { [reaction]: [2, 2, 2, 2], [control]: [2], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [salt]: [2, 2] },
-    scrolling: { [molecule]: 4, [after]: 2, [soap]: 1 }, short: { [water]: [4, 3] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
+  1400: { breaking: { [reaction]: [2, 1, 1, 1], [control]: [2], [equilibrium]: [1], [oxidized]: [1], [dehydrated]: [1], [inOther]: [1], [salt]: [1, 1] },
+    scrolling: { [molecule]: 6, [after]: 2, [soap]: 1 }, short: { [water]: [4, 4] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1, [ester]: 1 } },
+  390: { breaking: { [reaction]: [1, 1, 1, 1], [control]: [1], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [inOther]: [2], [salt]: [2, 2] },
+    scrolling: { [molecule]: 5, [after]: 2, [soap]: 1, [ester]: 1 }, short: { [water]: [4, 3] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
+  320: { breaking: { [reaction]: [2, 2, 2, 2], [control]: [2], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [inOther]: [2], [salt]: [2, 2] },
+    scrolling: { [molecule]: 5, [after]: 2, [soap]: 1, [ester]: 1 }, short: { [water]: [4, 3] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
 } };
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from

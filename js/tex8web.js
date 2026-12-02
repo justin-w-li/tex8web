@@ -20,11 +20,13 @@
 //   amsint: which of \iint, \iiint, \iiiint, and \idotsint are
 //     amsmath's, as the digits 2, 3, 4, and 0
 // In a page, this file configures MathJax from the page's tex8web-config
-// (at the end); prerender.mjs calls tex8web() itself.
+// (at the end); prerender.mjs calls tex8web() itself, with sizes: the
+// page's --tex8web-<name>-size values by name, which a page reads from its
+// styles.
 //
 // Code marked "internal" uses MathJax's internals, so MathJax's version is
 // pinned in package.json.
-function tex8web(config, tex) {
+function tex8web(config, tex, sizes) {
   const startup = config.startup = config.startup || {};
   const loader = config.loader = config.loader || {};
 
@@ -578,17 +580,31 @@ function tex8web(config, tex) {
 
   // mhchem wraps a \ce in braces, so MathJax keeps it whole. In LaTeX, \ce
   // sets text with spaces around + signs and arrows, where a line may
-  // break. The outer braces of an inline \ce are dropped, so it breaks
-  // after its + signs, arrows, and dots. An arrow with a label holds no
-  // operator of its own to break after, so a space without a width, as
-  // \allowbreak gives, follows it. A bond, as the = of CH=CH2, is an
-  // operator in braces, where TeX does not break, but MathJax breaks
+  // break. Each \ce's atom is marked (internal: mhchem's ce macro splices
+  // its TeX, in braces, into the parser's string). In inline math, the
+  // marked atoms of the top row lose their braces, so a \ce breaks after
+  // its + signs, arrows, and dots, alone or in other math. An arrow with a
+  // label holds no operator of its own to break after, so a space without
+  // a width, as \allowbreak gives, follows it. A bond, as the = of CH=CH2,
+  // is an operator in braces, where TeX does not break, but MathJax breaks
   // around an operator that braces hold alone.
+  function markCe() {
+    const map = MathJax._.input.tex.MapHandler.MapHandler.getMap('mhchem');
+    const ce = map && map.lookup('ce');
+    if (!ce) return;
+    const machine = ce._func;
+    ce._func = function (parser, name, ...args) {
+      machine.call(this, parser, name, ...args);
+      const atom = parser.create('node', 'TeXAtom', [parser.ParseArg(name)]);
+      atom.setProperty('tex8web-ce', true);
+      parser.Push(atom);
+    };
+  }
   function unwrapCe(math, root, factory) {
-    if (math.display || !/^\s*\\ce\s*\{/.test(math.math)) return;
-    const top = root.childNodes[0], atom = top.childNodes[0];
-    if (top.childNodes.length !== 1 || !atom.isKind('TeXAtom') || atom.texClass !== TEXCLASS.ORD) return;
-    top.childNodes = atom.childNodes[0].childNodes.flatMap(node => {
+    const top = root.childNodes[0];
+    const marked = node => node.isKind('TeXAtom') && node.getProperty('tex8web-ce');
+    if (math.display || !top.childNodes.some(marked)) return;
+    top.childNodes = top.childNodes.flatMap(atom => !marked(atom) ? [atom] : atom.childNodes[0].childNodes.flatMap(node => {
       node.parent = top;
       if (!node.isKind('TeXAtom')) return [node];
       if (node.texClass === TEXCLASS.REL && !node.isEmbellished) {
@@ -599,14 +615,18 @@ function tex8web(config, tex) {
       const op = node.texClass === TEXCLASS.ORD && node.isEmbellished && node.coreMO();
       if (op && /^[-=\u2212\u2261]$/.test(op.getText())) op.attributes.set('linebreak', 'nobreak');
       return [node];
-    });
+    }));
   }
   // Inline math wider than the room it has in the narrowest column
   // scrolls in its own box (tex8web.css). A 320px screen's column is
   // 280px, 17.5em at the page's 16px font, and wideMath keeps 2.5em of it
   // free. Lists, quotes, and verse take their indent from that room. A
   // margin note is 14rem wide beside the text, less its 0.75em padding,
-  // and wideMarginal keeps the same 2.5em of it free.
+  // and wideMarginal keeps the same 2.5em of it free. The table of
+  // contents is at most 14rem wide, and wideToc also leaves 2.5rem for an
+  // entry's number and chevron. The room is then divided by the size of
+  // the math's font: a heading's, a level of the table of contents', and
+  // that of the text around it (--tex8web-math-size).
   // A formula with no place to break is marked tex8web-wide. In one that
   // breaks, as a \ce after its + signs and arrows, each part between two
   // breaks of its row that is that wide goes in an mjx-wide-part. A part
@@ -617,36 +637,65 @@ function tex8web(config, tex) {
   // widths are the wrappers' (made as measure makes them), one for each
   // node in the math's row. Only the page's math is measured, not the
   // math typeset again for its speech (prerender.mjs).
-  const wideMath = 15, wideMarginal = 10.75;
+  const wideMath = 15, wideMarginal = 10.75, wideToc = 9;
   const hasClass = (adaptor, node, name) => adaptor.kind(node) !== '#text'
     && ` ${adaptor.getAttribute(node, 'class') || ''} `.includes(` ${name} `);
+  // a --tex8web-<name>-size of the page's :root, as a number of ems, or
+  // tex8web.css's default for it. prerender.mjs passes those of the
+  // page's CSS file as sizes.
+  function pageSize(name, fallback) {
+    const value = parseFloat(sizes ? sizes[name]
+      : getComputedStyle(document.documentElement).getPropertyValue(`--tex8web-${name}-size`));
+    return Number.isNaN(value) ? fallback : value;
+  }
   function room(math, adaptor) {
-    let width = wideMath;
+    let width = wideMath, scale = 1, contents = false;
     for (let up = adaptor.parent(math.start.node); up && adaptor.kind(up) !== 'body'; up = adaptor.parent(up)) {
-      const indent = (adaptor.getAttribute(up, 'style') || '').match(/--tex8web-list-indent:\s*([\d.]+)em/);
+      const style = adaptor.getAttribute(up, 'style') || '';
+      const indent = style.match(/--tex8web-list-indent:\s*([\d.]+)em/);
       if (indent) width -= parseFloat(indent[1]);
       else if (hasClass(adaptor, up, 'description') || hasClass(adaptor, up, 'quote')
         || hasClass(adaptor, up, 'quotation') || hasClass(adaptor, up, 'verse')) width -= 2.5;
       if (hasClass(adaptor, up, 'tex8web-sidenote')) width = Math.min(width, wideMarginal);
+      const size = style.match(/--tex8web-math-size:\s*([\d.]+)/);
+      if (size) scale *= parseFloat(size[1]);
+      const level = adaptor.kind(up) === '#text' ? null : (adaptor.getAttribute(up, 'class') || '')
+        .match(/\b(?:like)?(title|part|chapter|appendix|section|subsection|subsubsection|paragraph|subparagraph)(Head|Toc)\b/);
+      if (level) {
+        const name = level[1] === 'appendix' ? 'chapter' : level[1];
+        scale *= level[2] === 'Head' ? pageSize(name, name === 'part' ? 2 : 1)
+          : pageSize(`toc-${name}`, name === 'part' ? 1.1 : 1);
+      }
+      if (hasClass(adaptor, up, 'tableofcontents')) contents = true;
+      if (hasClass(adaptor, up, 'tex8web-toc-doctitle')) scale *= 1.25;
+      if (hasClass(adaptor, up, 'tex8web-toc')) {
+        width = Math.min(width, wideToc);
+        if (contents) scale *= 0.875;
+      }
     }
-    return width;
+    return width / scale;
+  }
+  // the tex8web-nowrap span of text.no_break_spaces around the math, or null
+  function nowrapOf(math, adaptor) {
+    const holder = adaptor.parent(math.start.node);
+    const nowrap = holder && hasClass(adaptor, holder, 'mathjax-inline') && adaptor.parent(holder);
+    return nowrap && hasClass(adaptor, nowrap, 'tex8web-nowrap') ? nowrap : null;
   }
   // the number of characters that text.no_break_spaces keeps on the line
   // before and after the math, each given 1em of the line's room
   function kept(math, adaptor) {
-    const holder = adaptor.parent(math.start.node);
-    const nowrap = holder && hasClass(adaptor, holder, 'mathjax-inline') && adaptor.parent(holder);
-    if (!nowrap || !hasClass(adaptor, nowrap, 'tex8web-nowrap')) return [0, 0];
+    const holder = adaptor.parent(math.start.node), nowrap = nowrapOf(math, adaptor);
+    if (!nowrap) return [0, 0];
     const siblings = adaptor.childNodes(nowrap), at = siblings.indexOf(holder);
     const count = nodes => [...nodes.map(node => adaptor.kind(node) === '#text' ? adaptor.value(node)
       : adaptor.textContent(node)).join('').trim()].length;
     return [count(siblings.slice(0, at)), count(siblings.slice(at + 1))];
   }
   function widen(math, doc) {
-    if (math.display || !math.typesetRoot || doc !== MathJax.startup.document) return;
+    // (math that ui/lazy typesets later, when in view, comes here then)
+    if (math.display || !math.typesetRoot || math.lazyTypeset || doc !== MathJax.startup.document) return;
     const adaptor = doc.adaptor;
     const core = adaptor.childNodes(math.typesetRoot).find(node => adaptor.kind(node) === 'mjx-math');
-    if (!core) return;
     const nodes = adaptor.childNodes(core);
     const jax = doc.outputJax;
     jax.setDocument(doc);
@@ -666,11 +715,26 @@ function tex8web(config, tex) {
     const limit = room(math, adaptor);
     const breaks = node => adaptor.tags(node, 'mjx-break').length > 0;
     if (!breaks(core) && !adaptor.getAttribute(core, 'breakable')) {
-      if (total > limit) adaptor.setAttribute(math.typesetRoot, 'tex8web-wide', 'true');
+      if (total <= limit) return;
+      adaptor.setAttribute(math.typesetRoot, 'tex8web-wide', 'true');
+      // The text kept on the math's line goes in plain spans, as the
+      // tex8web-nowrap span is then a flex box (tex8web.css), where a <sup>
+      // that is a flex item is not raised.
+      const holder = adaptor.parent(math.start.node), nowrap = nowrapOf(math, adaptor);
+      let run = null;
+      for (const node of nowrap ? [...adaptor.childNodes(nowrap)] : []) {
+        if (node === holder) run = null;
+        else {
+          if (!run) adaptor.insert(run = adaptor.node('span'), node);
+          adaptor.append(run, node);
+        }
+      }
       return;
     }
     const pieces = nodes.filter(node => adaptor.kind(node) !== 'mjx-break');
-    if (widths.length !== pieces.length) return;
+    if (widths.length !== pieces.length) {
+      throw new Error(`tex8web: ${widths.length} widths for ${pieces.length} parts of ${math.math}`);
+    }
     const parts = [[]];
     for (const node of nodes) {
       if (adaptor.kind(node) === 'mjx-break') parts.push([]);
@@ -681,8 +745,11 @@ function tex8web(config, tex) {
     parts.forEach((part, n) => {
       const w = part.reduce(sum => sum + widths[i++], 0);
       if (w <= limit || !part.length || part.some(breaks)) return;
-      // (not a stop for the keyboard: the container's speech says it all)
+      // The part is in the container's hidden output, so the container is
+      // the stop for the keyboard, where tex8web-page.js scrolls the parts
+      // with the arrow keys.
       const box = adaptor.node('mjx-wide-part', {tabindex: '-1'});
+      adaptor.setAttribute(math.typesetRoot, 'tabindex', '0');
       // less the room of the text kept on its line
       const spare = (n === 0 ? before : 0) + (n === parts.length - 1 ? after : 0);
       if (spare) adaptor.setStyle(box, 'max-width', `calc(100% - ${spare}em)`);
@@ -1985,6 +2052,7 @@ function tex8web(config, tex) {
   startup.ready = function () {
     addTextInText();
     addHidewidth();
+    markCe();
     addAmsPackages();
     sizeBigDelimiters();
     sizeScripts();
