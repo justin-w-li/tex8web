@@ -1,0 +1,92 @@
+\documentclass{article}
+\usepackage{xcolor,booktabs,amsthm}
+\newtheorem{theorem}{Theorem}
+% Tables in a \colorbox, an \fcolorbox, or an \fbox, wider than a phone's
+% column: each box is no wider than its column, its table scrolls inside
+% it, and the page is no wider than the screen. A box around a small
+% table keeps its natural width. In print a box grows to fit its table.
+% The first cell of each table names its case.
+\begin{document}
+\section{Boxed tables}
+\colorbox{lightgray}{\begin{tabular}{lllllll}
+alone aaaaaaa&bbbbbbbbbbbbb&ccccccccccccc&ddddddddddddd&eeeeeeeeeeeee&fffffffffffff&ggggggggggggg
+\end{tabular}}
+
+Some text after the box.
+
+\begin{table}[ht]
+\centering
+\colorbox{lightgray}{\begin{tabular}{llllll}
+\toprule
+float & Second & Third & Fourth & Fifth & Sixth \\
+\midrule
+aaaaaaaaaa & bbbbbbbbbb & cccccccccc & dddddddddd & eeeeeeeeee & ffffffffff \\
+\bottomrule
+\end{tabular}}
+\caption{A booktabs table in a colored box}
+\end{table}
+
+\fcolorbox{black}{yellow}{\begin{tabular}{|l|l|l|l|}
+\hline
+ruled & bbbbbbbbbbbbb & ccccccccccccc & ddddddddddddd \\
+\hline
+\end{tabular}}
+
+\fcolorbox{black}{yellow}{\begin{tabular}{|p{3.5cm}|p{3.5cm}|}
+\hline
+wrapped cells, of words that wrap & more words in the second cell, which wrap too \\
+\hline
+\end{tabular}}
+
+\fbox{\begin{tabular}{lllll}
+framed & bbbbbbbbbbbbb & ccccccccccccc & ddddddddddddd & eeeeeeeeeeeee
+\end{tabular}}
+
+\fbox{\colorbox{lightgray}{\begin{tabular}{lllll}
+nested & bbbbbbbbbbbbb & ccccccccccccc & ddddddddddddd & eeeeeeeeeeeee
+\end{tabular}}}
+
+\begin{center}
+\colorbox{lightgray}{\begin{tabular}{lllll}
+centered & bbbbbbbbbbbbb & ccccccccccccc & ddddddddddddd & eeeeeeeeeeeee
+\end{tabular}}
+\end{center}
+
+\begin{itemize}
+\item A box in a list:
+
+\colorbox{lightgray}{\begin{tabular}{lllll}
+listed & bbbbbbbbbbbbb & ccccccccccccc & ddddddddddddd & eeeeeeeeeeeee
+\end{tabular}}
+\end{itemize}
+
+\begin{theorem}
+A box in a theorem:
+
+\colorbox{lightgray}{\begin{tabular}{lllll}
+theorem & bbbbbbbbbbbbb & ccccccccccccc & ddddddddddddd & eeeeeeeeeeeee
+\end{tabular}}
+\end{theorem}
+
+{\itshape\colorbox{lightgray}{\begin{tabular}{lllll}
+italic & bbbbbbbbbbbbb & ccccccccccccc & ddddddddddddd & eeeeeeeeeeeee
+\end{tabular}}}
+
+{\sffamily\colorbox{lightgray}{\begin{tabular}{lllll}
+sans & bbbbbbbbbbbbb & ccccccccccccc & ddddddddddddd & eeeeeeeeeeeee
+\end{tabular}}}
+
+{\ttfamily\colorbox{lightgray}{\begin{tabular}{lllll}
+typewriter & bbbbbbbbbbbbb & ccccccccccccc & ddddddddddddd & eeeeeeeeeeeee
+\end{tabular}}}
+
+A table in a footnote.\footnote{A box:
+
+\colorbox{lightgray}{\begin{tabular}{lllll}
+footnote & bbbbbbbbbbbbb & ccccccccccccc & ddddddddddddd & eeeeeeeeeeeee
+\end{tabular}}}
+
+\colorbox{lightgray}{\begin{tabular}{ll}
+small & table
+\end{tabular}}
+\end{document}

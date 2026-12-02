@@ -2568,6 +2568,45 @@ const boxedListingPrint = `(() => {
   return problems;
 })()`;
 
+// Tables in boxes (\colorbox, \fcolorbox, \fbox), each named by its first
+// cell (test-colorbox-tabular). On a screen, each frame is inside the box
+// or column around it, a wide table scrolls inside its frames, a box
+// around a table that fits is as wide as its table, and the page is no
+// wider than the screen. In print, each frame grows to hold its table, as
+// in the PDF. Returns the names of the tables that scroll, with problems.
+const boxedTables = media => `(() => {
+  const problems = [], wide = [];
+  const isFrame = el => el.matches('.colorbox, .fbox');
+  const tables = [...document.querySelectorAll('div.tabular')].filter(div => isFrame(div.parentElement));
+  for (const div of tables) {
+    const name = [...div.querySelectorAll('td')].map(td => td.textContent.trim()).find(Boolean)?.split(/\\s/)[0];
+    const table = div.querySelector('table').getBoundingClientRect();
+    if (div.scrollWidth > div.clientWidth + 1) wide.push(name);
+    let inner = div;
+    for (let outer = div.parentElement; inner; outer = outer.parentElement) {
+      const box = inner.getBoundingClientRect(), around = outer.getBoundingClientRect(), style = getComputedStyle(outer);
+      const right = around.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
+      const label = isFrame(inner) ? inner.className : 'its table';
+      if (${media === 'screen'} && box.right > right + 0.5) {
+        problems.push(\`\${name}: \${label} ends \${(box.right - right).toFixed(1)}px right of the inside of \${outer.className || outer.tagName}\`);
+      }
+      if (${media === 'print'} && isFrame(inner) && box.right < table.right - 0.5) {
+        problems.push(\`\${name}: the table runs \${(table.right - box.right).toFixed(1)}px past its \${inner.className}\`);
+      }
+      inner = isFrame(outer) ? outer : null;
+    }
+    if (${media === 'screen'} && name === 'small') {
+      const frame = div.parentElement.getBoundingClientRect(), pad = parseFloat(getComputedStyle(div.parentElement).paddingRight);
+      if (Math.abs(frame.right - pad - table.right) > 0.5) problems.push(\`small: its box ends \${(frame.right - pad - table.right).toFixed(1)}px right of its table\`);
+    }
+  }
+  if (tables.length !== 14) problems.push(\`expected 14 tables in boxes, found \${tables.length}\`);
+  if (${media === 'screen'} && document.documentElement.scrollWidth > innerWidth) {
+    problems.push(\`the page is \${document.documentElement.scrollWidth - innerWidth}px wider than the screen\`);
+  }
+  return { wide, problems };
+})()`;
+
 // Long boxed literals must stay inside their frame in print. On a screen,
 // the literal scrolls inside the frame.
 async function boxedLiterals(chrome, file) {
@@ -3019,6 +3058,15 @@ async function compare(chrome, doc, ok) {
         page => page.evaluate(boxedListingScroll))).map(p => `${html}: ${p}`));
       problems.push(...(await chrome.withPage(pathToFileURL(join(pre, html)).href, { width: 740, javascript: false },
         async page => { await page.media('print'); return page.evaluate(boxedListingPrint); })).map(p => `${html}: 740px print: ${p}`));
+    }
+    if (doc.name === 'test-colorbox-tabular') {
+      for (const [width, media, want] of [[390, 'screen', 'alone|float|ruled|framed|nested|centered|listed|theorem|italic|sans|typewriter|footnote'],
+        [1400, 'screen', 'alone|float|framed|nested|centered|listed|typewriter|footnote'], [740, 'print', '']]) {
+        const { wide, problems: found } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { width, javascript: false },
+          async page => { await page.media(media); return page.evaluate(boxedTables(media)); });
+        if (media === 'screen' && wide.join('|') !== want) problems.push(`${html}: ${width}px: the tables that scroll are '${wide.join('|')}', not '${want}'`);
+        problems.push(...found.map(p => `${html}: ${width}px ${media}: ${p}`));
+      }
     }
     if (verbatimFamilies[doc.name] && !verbatimExtraCases[doc.name]) {
       problems.push(...(await literalOpeners(chrome, join(pre, html))).map(p => `${html}: ${p}`));
