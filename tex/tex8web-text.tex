@@ -1970,12 +1970,29 @@
 % one, with its caption above or below as subfig places it. tex4ht
 % measures a picture as 0 wide and a tabular as the text width, so the
 % stylesheet sizes it to its content, as subfig's box is (subfig.sty).
+% Its space above and below is subfig's: the far skip, 10pt, on the side
+% away from the float's caption, and the near skip on the other. A
+% subfloat first in a float or a minipage, or after glue, has none above.
+% tex4ht's floats do not set \@minipagetrue (\@xfloat in latex.4ht), so
+% the first of a float is told by its number.
 \@ifpackageloaded{subfig}{%
+    \web@needs{sf@@@subfloat}\web@needs{sf@ifpositiontop}\web@needs{sf@subcaption}%
+    \web@needs{sf@capskip}\web@needs{sf@captopadj}\web@needs{sf@farskip}%
+    \web@needs{sf@nearskip}\web@needs{ifmaincaptiontop}%
     \long\def\sf@@@subfloat#1[#2][#3]#4{%
+        \ifmaincaptiontop
+            \edef\web@subfloatbefore{\the\sf@nearskip}\edef\web@subfloatafter{\the\sf@farskip}%
+        \else
+            \edef\web@subfloatbefore{\the\sf@farskip}\edef\web@subfloatafter{\the\sf@nearskip}%
+        \fi
+        \ifnum\value{#1}=\@ne\def\web@subfloatbefore{0pt}\fi
+        \if@minipage\def\web@subfloatbefore{0pt}\fi
+        \ifdim\lastskip=\z@\else\def\web@subfloatbefore{0pt}\fi
         \ifvmode\IgnorePar\def\web@subfloatpar{ tex8web-par}\else\let\web@subfloatpar\@empty\fi
         \leavevmode\EndP
         \setbox\@tempboxa\hbox{#4}%
-        \HCode{<div class="subfigure tex8web-subfloat\web@subfloatpar\space tex8web-minipage-t">}%
+        \HCode{<div class="subfigure tex8web-subfloat\web@subfloatpar\space tex8web-minipage-t"
+            style="--tex8web-subfloat-before: \web@bodyem{\web@subfloatbefore}; --tex8web-subfloat-after: \web@bodyem{\web@subfloatafter}">}%
         \sf@ifpositiontop
             {\web@subfloatcaption{#1}{#2}{#3}{0pt}{\dimexpr\sf@capskip+\sf@captopadj\relax}\IgnorePar\box\@tempboxa}%
             {\IgnorePar\box\@tempboxa\web@subfloatcaption{#1}{#2}{#3}{\sf@capskip}{0pt}}%

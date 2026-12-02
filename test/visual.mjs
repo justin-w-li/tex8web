@@ -1704,7 +1704,8 @@ const abstractIndents = {
 // lines starts each at one left, as a paragraph. On a phone (a column
 // narrower than the text), subfloats grow to fill their row, as
 // minipages do: a caption then lies within the column, and the text of a
-// subfloat alone on its row is as wide as the column. The subfloats are in rows, left to right,
+// subfloat is as wide as the column when alone on its row, and otherwise
+// at least as wide as in the PDF. The subfloats are in rows, left to right,
 // with each row below the one before it: subfloatRows has, at each width,
 // how many subfloats each row holds. Each picture is as wide as in the
 // PDF, or the column, and inside the column; so is the text of a
@@ -1764,7 +1765,7 @@ const subfloatLayout = `((subfloats, counts, refs, levels) => {
       if (Math.abs(content.width - want) > 1) wrong.push([key, \`\${content.width.toFixed(1)}px wide, not \${want.toFixed(1)}px\`]);
     } else if (length) {
       const want = phone && alone[n] ? right - left : measure(length);
-      if (Math.abs(content.width - want) > 1) wrong.push([key, \`its text \${content.width.toFixed(1)}px wide, not \${want.toFixed(1)}px\`]);
+      if (phone && !alone[n] ? content.width < want - 1 || content.width > right - left + 1 : Math.abs(content.width - want) > 1) wrong.push([key, \`its text \${content.width.toFixed(1)}px wide, not \${want.toFixed(1)}px\`]);
     }
     let box = content;
     if (caption) {
