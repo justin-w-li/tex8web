@@ -1010,7 +1010,7 @@ const mathScripts = {
     [43, '𝐷', 'center', 0.389], [43, '𝑥', 'start', 1.333], [44, '𝐷', 'center', 0.583], [44, '𝑥', 'start', 1.833],
     [45, '𝑎', 'start', 1.667], [46, '𝑥', 'start', 1.333], [47, 'i', 'start', 0.815, '𝑥'],
     [48, '𝑥', 'center', 0.609, 'i'], [48, '𝑎', 'center', 0.609, 'i'], [49, '𝑎', 'center', 1.722, 'a'],
-    [50, '𝑥', 'center', 1.309, 'e']],
+    [50, '𝑥', 'center', 1.309, 'e'], [51, '𝑥', 'center', 0.192, 'f'], [52, '𝑥', 'start', 0.385, 'f']],
 };
 // The glyphs of delimiters, radicals, and large operators, as tall and as
 // wide as in the PDF, in ems of the formula: each [formula, selector,

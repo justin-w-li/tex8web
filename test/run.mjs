@@ -323,6 +323,11 @@ const typeset = {
   // (txfonts's \iint and \idotsint, not amsmath's: MathJax's ∬ glyph, and
   // its \idotsint of \int\cdots\int, not amsmath's ∫ signs and dots)
   'test-math-int-txfonts': [/<mrow><mo>∬<\/mo><mi>x<\/mi><\/mrow>/, /<mo>∫<\/mo>(?:(?!<\/math>)[^])*<mo>⋯<\/mo>/],
+  // (\int redefined with \limits: its limits under it, but the subscript
+  // of \iint beside its last ∫, and \iint\limits as one operator)
+  'test-math-multi-int-redef': [/<munderover><mo[^>]*>∫<\/mo><mn>0<\/mn><mn>1<\/mn><\/munderover>/,
+    /<msub><mo[^>]*>∫<\/mo><mi[^>]*>D<\/mi><\/msub>/,
+    /<munder><mrow(?: [^>]*)?>(?:(?!<\/munder>)[^])*<mo[^>]*>∫<\/mo>(?:(?!<\/munder>)[^])*<mo[^>]*>∫<\/mo>(?:(?!<\/munder>)[^])*<mi[^>]*>E<\/mi><\/munder>/],
   'test-mhchem': [/<\/a>The <mjx-container/, /forms acid: <span class='tex8web-nowrap'><mjx-container/],
   'test': [
     /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c28 LM-SO'>\(/,

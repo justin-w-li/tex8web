@@ -843,7 +843,9 @@ function tex8web(config, tex) {
     // display style, after as large a space (amsmath.sty, \MultiIntegral).
     // MathJax draws \iint, \iiint, and \iiiint as single glyphs, narrower
     // than amsmath's, and \idotsint with \cdots. Those of esint, txfonts,
-    // and pxfonts are single glyphs, and keep MathJax's (amsint).
+    // and pxfonts are single glyphs, and keep MathJax's (amsint). The signs
+    // are \intop, the last with \nolimits, as in amsmath, so a document's
+    // \int, which the page also defines, does not change them.
     const intkern = '\\mkern-6mu\\mathchoice{\\mkern-3mu}{}{}{}';
     const intdots = '\\mathchoice{\\mathinner{\\cdotp\\cdotp\\cdotp}}{{\\cdotp}\\mkern1.5mu{\\cdotp}\\mkern1.5mu{\\cdotp}}'
       + '{{\\cdotp}\\mkern1mu{\\cdotp}\\mkern1mu{\\cdotp}}{{\\cdotp}\\mkern1mu{\\cdotp}\\mkern1mu{\\cdotp}}';
@@ -855,7 +857,7 @@ function tex8web(config, tex) {
           return MapHandler.getMap(map).parse([parser, name]);
         }
         const rest = parser.string.slice(parser.i);
-        let ints = n ? Array(n).fill('\\int').join(intkern) : `\\int${intdots}\\int`;
+        let ints = (n ? Array(n).fill('\\intop').join(intkern) : `\\intop${intdots}\\intop`) + '\\nolimits';
         if (/^\s*\\(?:limits|displaylimits)(?![a-zA-Z])/.test(rest)) {
           ints = `\\mkern-7mu\\mathchoice{\\mkern-2mu}{}{}{}\\mathop{\\mkern7mu\\mathchoice{\\mkern2mu}{}{}{}${ints}}`;
         }
@@ -1090,14 +1092,17 @@ function tex8web(config, tex) {
     // and left of the operator's center, where MathJax shifts them by 0.75
     // of it (internal: the font's skewIcFactor, in the script base's
     // getDelta). TeX shifts them only for an operator of one character. An
-    // operator name, as \inf or \operatorname*{argmin}, and an operator of
-    // a list, as amsmath's \iint\limits, have their limits centered with
-    // no shift (tex.web, make_op). Accents and other bases keep MathJax's.
+    // operator name, as \inf or \operatorname*{argmin}, also of one letter,
+    // and an operator of a list, as amsmath's \iint\limits, have their
+    // limits centered with no shift (tex.web, make_op; amsopn.sty,
+    // \qopname). Accents and other bases keep MathJax's.
     const getDelta = Scriptbase.getDelta;
     Scriptbase.getDelta = function (script, noskew) {
       const core = this.baseCore.node;
       if (this.node.attributes.get('accent')) return getDelta.call(this, script, noskew);
-      if (core.isKind('TeXAtom') || core.isToken && [...core.getText()].length > 1) return 0;
+      // (a name of one letter, as \operatorname*{f}, is an mi of class OP)
+      if (core.isKind('TeXAtom') || core.isToken && [...core.getText()].length > 1
+        || core.isKind('mi') && core.texClass === TEXCLASS.OP) return 0;
       if (!core.isKind('mo')) return getDelta.call(this, script, noskew);
       return this.baseCore.getOuterBBox().ic / 2 * this.baseScale;
     };
@@ -1217,7 +1222,9 @@ function tex8web(config, tex) {
       // keeps its italic correction in TeX too)
       const name = node.isKind('mo')
         || node.isKind('mi') && (node.texClass === TEXCLASS.OP || node.getProperty('autoOP') === false);
-      if (!name || !/^normal(-s[12])?$/.test(token.variant) || chars.length < 2) return null;
+      // (a name of one letter, as \operatorname{f}, is an mi of class OP)
+      const letter = node.isKind('mi') && node.texClass === TEXCLASS.OP;
+      if (!name || !/^normal(-s[12])?$/.test(token.variant) || chars.length < 2 && !letter) return null;
       const last = chars.at(-1);
       return (nameIcs[last] ?? 0) - (wrapper.getVariantChar(token.variant, last.codePointAt(0))[3].ic ?? 0);
     };

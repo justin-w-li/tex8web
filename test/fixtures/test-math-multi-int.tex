@@ -9,7 +9,8 @@
 % last letters have none, a sum, and a single integral with \limits. Then
 % \iint with a subscript or a lower limit alone, \displaystyle or
 % \textstyle around it, a limit wider than its operator name, an upper
-% limit, and a \DeclareMathOperator*.
+% limit, and a \DeclareMathOperator*. Then an operator name of one
+% letter, which is a list in TeX too, with limits and with a subscript.
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -119,4 +120,8 @@ $\displaystyle\iint^a$
 \[ \operatorname*{argminf}^a \]
 
 \[ \essinf_x \]
+
+\[ \operatorname*{f}_x \]
+
+$\operatorname{f}_x$
 \end{document}

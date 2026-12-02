@@ -10,9 +10,9 @@
 // delimiters, and large operators, and its pieces of bars and braces, the
 // delimiters of both fonts, and the skews of the letters New Computer
 // Modern has only in its dynamic files, cmmi10's italic corrections and
-// kerns, and the kerns of cmr10 and lmr10, from their TFM files. When
-// MathJax's fonts change, the test fails and prints the table to paste
-// into tex8web.js. The script fonts' widths, italic corrections, skews,
+// kerns, and the kerns and italic corrections of cmr10 and lmr10, from
+// their TFM files. When MathJax's fonts change, the test fails and prints
+// the table to paste into tex8web.js. The script fonts' widths, italic corrections, skews,
 // and kerns are checked against the TFM files of 5 to 8pt, and
 // fonts/make-math-fonts.py writes them again.
 import assert from 'node:assert/strict';
@@ -295,6 +295,21 @@ test("the letters of words have cmr's or lmr's kerns", () => {
       if (list.length) entries.push(`${first}: {${list.join(', ')}}`);
     }
     check(call(`    const ${name} = {\n     `, entries, ',').replace(/,\n$/, ',\n    };\n'));
+  }
+});
+
+test("the last letters of operator names have cmr's or lmr's italic corrections", () => {
+  // (nameIcs: lmr's table, then cmr's, each of the letters with one)
+  const at = source.indexOf('const nameIcs =');
+  const [lmr, cmr] = source.slice(at, source.indexOf(';', at)).match(/\{[^}]*\}/g).map(text => Function(`return (${text})`)());
+  for (const [font, got] of [['rm-lmr10', lmr], ['cmr10', cmr]]) {
+    const ics = {};
+    for (const [position, { ic }] of Object.entries(tfm(font))) {
+      const letter = String.fromCharCode(position);
+      // (r's, 0.0001em in lmr10, rounds to none)
+      if (/^[A-Za-z]$/.test(letter) && Math.round(1000 * ic)) ics[letter] = Math.round(1000 * ic) / 1000;
+    }
+    assert.deepEqual(got, ics, `${font}: nameIcs in js/tex8web.js should be {${Object.entries(ics).map(([c, ic]) => `${c}: ${number(ic)}`).join(', ')}}`);
   }
 });
 

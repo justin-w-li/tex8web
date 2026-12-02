@@ -1,0 +1,12 @@
+% amsmath's \iint after a document redefines \int. amsmath builds \iint
+% from \intop, with \nolimits on its last integral, so the redefinition
+% changes \int but leaves \iint as it is: the subscript of \iint stays
+% beside its last integral, and \limits puts a limit under both.
+\documentclass{article}
+\usepackage{amsmath}
+\renewcommand{\int}{\intop\limits}
+\begin{document}
+\[ \int_0^1 f \]
+\[ \iint_D g \]
+\[ \iint\limits_E h \]
+\end{document}
