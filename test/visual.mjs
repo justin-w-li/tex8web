@@ -1466,7 +1466,8 @@ const hangs = { 'test-turned-over': [1, 1, 0.25, 0.75, 1, 1, 1, 1] };
 // are shown as they are, on white, and the other such pictures are
 // inverted: how many of each (test-boxgfx.tex). In light mode, the first
 // have no background, as a box behind them may have a color.
-const darkPictures = { 'test-boxgfx': [16, 2] };
+const darkPictures = { 'test-boxgfx': [16, 2], 'test-display-picture-beside': [8, 14],
+  'test-display-picture-beside-hyperref': [1, 3] };
 // The graphics that are not clipped in the pictures that hold them, each
 // inside its picture, after any rotation or scale, with each SVG put in a
 // blank page: how many (test-boxgfx.tex)
@@ -1565,22 +1566,7 @@ const centered = `(() => {
   return { checked: [pictures.length, marks], wrong };
 })()`;
 const centers = { 'test-display-picture': [41, 15], 'test-display-picture-hyperref': [5, 2],
-  'test-display-picture-beside': [10, 0], 'test-display-picture-beside-hyperref': [4, 0] };
-// A display with a picture beside math is one picture, numbers and all
-// (test-display-picture-beside.tex). In dark mode, each such picture is
-// inverted or shown on white, so its black math shows. On a phone, each
-// fits in the column, shrunk with it. How many pictures
-const besidePictures = { 'test-display-picture-beside': 10, 'test-display-picture-beside-hyperref': 4 };
-const besideSeen = `(() => {
-  const column = document.querySelector('main') ?? document.body, style = getComputedStyle(column);
-  const box = column.getBoundingClientRect();
-  const left = box.left + parseFloat(style.paddingLeft), right = box.right - parseFloat(style.paddingRight);
-  return [...document.querySelectorAll(':is(.mathjax-block, .mathjax-env) img')].map(img => {
-    const at = img.getBoundingClientRect(), seen = getComputedStyle(img);
-    return [img.alt || img.getAttribute('src'), seen.filter, seen.backgroundColor,
-      at.left >= left - 0.5 && at.right <= right + 0.5 && at.width > 0];
-  });
-})()`;
+  'test-display-picture-beside': [22, 0], 'test-display-picture-beside-hyperref': [4, 0] };
 // Each display, table, and verbatim block (css/tex8web.css) in the
 // column: as wide as the block around it, so not narrowed by a footnote
 // floated beside it, and nothing shown past the column's right edge or
@@ -3152,19 +3138,6 @@ async function compare(chrome, doc, ok) {
       const plain = light.filter(([graphic, filter, background]) => graphic && filter === 'none' && background === 'rgba(0, 0, 0, 0)');
       if (plain.length !== graphics) problems.push(`${html}: in light mode, ${plain.length} pictures with a graphic shown without a background, not ${graphics}`);
     }
-    if (doc.name in besidePictures) {
-      const dark = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme: 'dark' },
-        page => page.evaluate(besideSeen));
-      if (dark.length !== besidePictures[doc.name]) problems.push(`${html}: ${dark.length} pictures in display math, not ${besidePictures[doc.name]}`);
-      for (const [name, filter, background] of dark) {
-        if (!filter.startsWith('invert(1)') && background !== 'rgb(255, 255, 255)') problems.push(`${html}: in dark mode, the display picture ${name} is neither inverted nor on white`);
-      }
-      const phone = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: 390, height: 844 },
-        page => page.evaluate(besideSeen));
-      for (const [name, , , inside] of phone) {
-        if (!inside) problems.push(`${html} at 390px: the display picture ${name} is not inside the column`);
-      }
-    }
     if (doc.name in darkHues) {
       const { checked, wrong } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme: 'dark' },
         page => page.evaluate(darkHue));
@@ -3388,7 +3361,6 @@ stray.push(...strayKeys(builtDelimiters).map(name => `no document ${name} for it
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));
 stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its pictures in dark mode`));
 stray.push(...strayKeys(darkHues).map(name => `no document ${name} for its picture colors in dark mode`));
-stray.push(...strayKeys(besidePictures).map(name => `no document ${name} for its pictures beside math`));
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));
 stray.push(...strayKeys(wideBlocks).map(name => `no document ${name} for its wide blocks`));
 stray.push(...strayKeys(abstractIndents).map(name => `no document ${name} for its abstracts' indents`));

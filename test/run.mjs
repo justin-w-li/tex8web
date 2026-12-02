@@ -956,10 +956,13 @@ const quantikzPictures = {
 // drawn whole as one picture (test-display-picture-beside.tex)
 const besideCases = ['Graphics after math', 'Raised graphics rows', 'Numbered tikzpicture rows', 'Two diagrams',
   'Two rows', 'Two circuits', 'Equation beside a picture', 'Displaymath beside a picture', 'Gather beside a picture',
-  'Theorem beside a picture'];
+  'Theorem beside a picture', 'Split in an equation', 'Multline beside a picture', 'Alignat beside pictures',
+  'Flalign beside a picture', 'A label on the second row', 'Tag beside a picture', 'Tagged align row',
+  'Proof beside a picture', 'Scaled graphics after math', 'Picture after math', 'Align in a list',
+  'Graphics as wide as the line'];
 const displayPictures = {
   'test-display-picture': { pictures: pictureCases, math: ['Ordinary display', 'Ordinary dollars'] },
-  'test-display-picture-two': { pictures: [], math: ['Two diagrams', 'Two rows'] },
+  'test-display-picture-two': { pictures: ['Two diagrams', 'Two rows'], math: [] },
   'test-display-picture-hyperref': {
     pictures: ['Dollars tikzpicture', 'Bracket graphics', ['Equation tikzpicture', '(1)'], 'Equation tag tikzpicture',
       'Theorem tikzpicture'],
@@ -967,7 +970,7 @@ const displayPictures = {
   'test-quantikz': { pictures: Object.keys(pictureNumbers['test-quantikz']), math: ['Ordinary display'] },
   'test-quantikz-hyperref': { pictures: Object.keys(pictureNumbers['test-quantikz-hyperref']), math: ['Ordinary display'] },
   'test-quantikz-old': { pictures: Object.keys(pictureNumbers['test-quantikz-old']), math: [] },
-  'test-quantikz-red': { pictures: [], math: ['Two circuits'] },
+  'test-quantikz-red': { pictures: ['Two circuits'], math: [] },
   'test-display-picture-beside': { pictures: besideCases, math: ['Ordinary display'] },
   'test-display-picture-beside-hyperref': {
     pictures: ['Graphics after math', 'Numbered tikzpicture rows', 'Two rows', 'Equation beside a picture'],
@@ -979,7 +982,8 @@ const displayPictures = {
 // an id in that display or to the anchor right before it.
 const besideRefs = {
   'test-display-picture-beside': [['Numbered tikzpicture rows', '(1)'], ['Two rows', '(3)'], ['Two circuits', '(5)'],
-    ['Equation beside a picture', '(7)']],
+    ['Equation beside a picture', '(7)'], ['Split in an equation', '(8)'], ['A label on the second row', '(12)'],
+    ['Tag beside a picture', '(A)'], ['Tagged align row', '(B)'], ['Align in a list', '(13)']],
   'test-display-picture-beside-hyperref': [['Numbered tikzpicture rows', '(1)'], ['Two rows', '(3)'],
     ['Equation beside a picture', '(5)']] };
 
@@ -5024,6 +5028,18 @@ function check(doc, result, out, aux) {
       if (!text.includes('<mjx-container') || text.includes('<img ')) problems.push(`${name}: not MathJax's display`);
     });
     if (besideRefs[doc.name]) {
+      // (each such display is one picture, with nothing else in it but
+      // the anchors of its labels)
+      shown.forEach(name => {
+        const display = element(part(names.indexOf(name)), /<(div|span) class='[^']*\bmathjax-(?:block|env)\b[^']*'>/);
+        const inner = display.replace(/<a id='[^']*'><\/a>/g, '').replace(/^<[^>]+>|<\/[^>]+>$/g, '');
+        const pictures = inner.match(/<img /g)?.length ?? 0;
+        if (pictures !== 1) problems.push(`${name}: ${pictures} pictures in the display, not 1`);
+        if (inner.replace(/<img [^>]*>/g, '').replace(/<[^>]+>/g, '').trim()) problems.push(`${name}: text in the display beside the picture`);
+      });
+      if (doc.name === 'test-display-picture-beside' && !/<p\b[^>]*>\s*for every point/.test(part(names.indexOf('Theorem beside a picture')))) {
+        problems.push('Theorem beside a picture: the text after the display is in no paragraph');
+      }
       const paragraph = flat.match(/Reference to the rows: (?:(?!<\/p>)[^])*/)?.[0] ?? '';
       const links = [...paragraph.matchAll(/<a href='#([^']+)'[^>]*>((?:(?!<\/a>)[^])*)<\/a>/g)];
       if (links.length !== besideRefs[doc.name].length) problems.push(`${links.length} links to the rows, not ${besideRefs[doc.name].length}`);

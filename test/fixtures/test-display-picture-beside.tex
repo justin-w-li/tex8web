@@ -62,9 +62,72 @@ The map is
 for every point.
 \end{theorem}
 
+Split in an equation.
+\begin{equation}
+\begin{split}
+a &= \tikz{\draw (0,0) -- (1,0);} \\
+&= b
+\end{split}
+\label{eq:split}
+\end{equation}
+
+Multline beside a picture.
+\begin{multline}
+a = \tikz{\draw (0,0) -- (1,0.5);} \\
++ \includegraphics[width=1cm]{test-picture.png}
+\end{multline}
+
+Alignat beside pictures.
+\begin{alignat}{2}
+x &= \tikz{\draw (0,0) -- (0.6,0.6);} &\quad y &= \tikz{\draw (0,0.6) -- (0.6,0);}
+\end{alignat}
+
+Flalign beside a picture.
+\begin{flalign}
+x &= \tikz{\draw (0,0) rectangle (0.6,0.6);}
+\end{flalign}
+
+A label on the second row.
+\begin{align}
+x &= \tikz{\draw (0,0) -- (1,0);} \notag \\
+y &= \tikz{\draw (0,0) -- (1,0.3);} \label{eq:second}
+\end{align}
+
+Tag beside a picture.
+\[ x = \includegraphics[width=1cm]{test-picture.png} \tag{A} \label{eq:tagA} \]
+
+Tagged align row.
+\begin{align}
+x &= \tikz{\draw (0,0) circle (0.3);} \tag{B} \label{eq:tagB}
+\end{align}
+
+Proof beside a picture.
+\begin{proof}
+The end is
+\[ x = \tikz{\draw (0,0) -- (1,0);} \qedhere \]
+\end{proof}
+
+Scaled graphics after math.
+\[ x = \scalebox{.5}{\includegraphics[width=2cm]{test-picture.png}} \]
+
+Picture after math.
+\[ y = \begin{picture}(10,10)\put(0,0){\line(1,0){10}}\end{picture} \]
+
+Align in a list.
+\begin{itemize}
+\item
+\begin{align}
+x &= \tikz{\draw (0,0) -- (1,0.6);} \label{eq:item}
+\end{align}
+\end{itemize}
+
+Graphics as wide as the line.
+\[ x = \includegraphics[width=\linewidth]{test-picture.png} \]
+
 
 Ordinary display.
 \[ a^2 + b^2 = c^2 \]
 
-Reference to the rows: \eqref{eq:first}, \eqref{eq:tikzrow}, \eqref{eq:circuit}, and \eqref{eq:beside}.
+Reference to the rows: \eqref{eq:first}, \eqref{eq:tikzrow}, \eqref{eq:circuit}, \eqref{eq:beside},
+\eqref{eq:split}, \eqref{eq:second}, \eqref{eq:tagA}, \eqref{eq:tagB}, and \eqref{eq:item}.
 \end{document}
