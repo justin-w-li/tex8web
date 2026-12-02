@@ -77,6 +77,11 @@ const root = adaptor.root(document);
 for (const node of [...adaptor.tags(root, 'script'), ...adaptor.tags(root, 'div')]) {
   if (adaptor.hasAttribute(node, 'data-tex8web-browser')) adaptor.remove(node);
 }
+// the sizes of math in text of another size (data-tex8web-math), read by
+// tex8web.js by now
+for (const node of [...adaptor.tags(root, 'span'), ...adaptor.tags(root, 'div')]) {
+  adaptor.removeAttribute(node, 'data-tex8web-math');
+}
 // MathJax's output with fewer elements (CONTRIBUTING.md, "Fewer elements").
 // Each element removed adds nothing to the boxes inside it that its one
 // character cannot take on: MathJax gives these tags display: inline-block,

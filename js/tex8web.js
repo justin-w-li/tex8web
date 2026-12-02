@@ -12,8 +12,6 @@
 //     their clearances
 //   scriptrulethickness, scriptscriptrulethickness: the rules in scripts
 //     and in scripts in scripts
-//   scriptfonts: the design sizes of the fonts of scripts at every text
-//     size, \tiny to \Huge
 //   heads: for each heading, its script sizes, fonts, rules, and x-height,
 //     in ems of the heading's size, as data-tex8web-math holds them for a
 //     formula in text of another size (tex8web-math.tex)
@@ -1739,8 +1737,9 @@ function tex8web(config, tex, sizes) {
     // Scripts: TeX sets them in fonts of their sizes, as lmmi8, lmr8, and
     // lmsy8 in an 11pt document, which are wider than the 10pt fonts
     // scaled down, as a script a by 0.026em. Their glyphs are drawn from
-    // Latin Modern's Type 1 fonts of the document's sizes at each text
-    // size (tex.scriptfonts), in fonts/mjx-lm-<family><size>.woff2, with
+    // Latin Modern's Type 1 fonts of 5 to 8pt, for every text size, when
+    // the body's scripts are in these fonts, in
+    // fonts/mjx-lm-<family><size>.woff2, with
     // the data of their TFM files below, which fonts/make-math-fonts.py
     // writes. A token of the normal or italic variant in a script takes
     // the variant of its font's design size, as normal-s7 or italic-s7 for
@@ -1969,7 +1968,7 @@ function tex8web(config, tex, sizes) {
       return [n, char];
     }));
     const scripts = {fonts: [], variants: [], cssFonts: {}, chars: {}};
-    for (const size of tex.scriptfonts.split(/\s+/).filter(Boolean)) {
+    for (const size of tex.scriptfont || tex.scriptscriptfont ? [5, 6, 7, 8] : []) {
       const [normal, italic, variant] = ['normal', 'italic', '-tex-variant'].map(name => `${name}-s${size}`);
       const [mi, r, sy] = ['mi', 'r', 'sy'].map(family => scriptChars(size, family));
       // (ı and ȷ are \imath and \jmath in the italic variant only, and
