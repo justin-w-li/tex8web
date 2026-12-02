@@ -9,7 +9,6 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { build, expected, largestFirst, pool, root, run, select, strayKeys, testDir, workers } from './lib/build.mjs';
 import { checkLog, checkOutput, checkTexLog } from './lib/check.mjs';
-import { decode } from './lib/png.mjs';
 
 const only = process.argv.slice(2);
 const docs = select(only);
@@ -843,7 +842,7 @@ const pictures = {
   // text between them)
   'test-overpic': [...['share', 'natural', 'trimmed', 'grid', 'path', 'permil', 'set', 'boxed', 'picture', 'figure',
     'bare name', 'italic', 'minipage', 'cell', 'photo', 'moved', 'cropped', 'second page', 'dense', 'folder',
-    'natural picture', 'subfigure', 'found'].map(after => overpic('test-overpic', 'png', after)), plainPng, ...plainSized],
+    'natural picture', 'subfigure', 'found'].map(after => overpic('test-overpic', 'svg', after)), plainPng, ...plainSized],
   'test-overpic-drawn': [...['overpic', 'picture', 'node', 'found'].map(after => overpic('test-overpic-drawn', 'svg', after)),
     plainPng],
   'examples/basic': [/<img [^>]*style='width:calc\(var\(--tex8web-textwidth\) \* 0\.25\)'/],
@@ -2482,14 +2481,14 @@ const drivers = {
     // (colortbl's \rowcolor)
     new RegExp(`#TBL-1-1- td\\{ background-color:${lightDark('#FFFF00', 'background')}\\}`),
     // (pict2e's drawing)
-    /<img alt='PICT' src='test-pdftex0x\.png' \/> After the drawing\./,
+    /<img alt='PICT' src='test-pdftex0x\.svg' style='[^']*' \/> After the drawing\./,
   ],
   'test-pdftex-class': [
     // (ForestGreen from the class's dvipsnames)
     pdftexText('#FF0000', 'red'), pdftexText('#00E000', 'forest'),
     ...pdftexLinks('colors'),
     /<img alt='wide picture' src='test-picture\.png' style='width:calc\(var\(--tex8web-textwidth\) \* 0\.1649\)' \/>\. After the picture\./,
-    /<img alt='PICT' src='test-pdftex-class0x\.png' \/> After the drawing\./,
+    /<img alt='PICT' src='test-pdftex-class0x\.svg' style='[^']*' \/> After the drawing\./,
   ],
   // (lscape loading graphics first, xcolor's option beside name options,
   // and graphicx loaded again with the option)
@@ -2583,7 +2582,7 @@ const drivers = {
     /<img alt='wide picture' src='test-picture\.png' style='width:calc\(var\(--tex8web-textwidth\) \* 0\.1649\)' \/>\. After the picture\./,
     /Rotated: <span class='rotatebox' style='transform: rotate\(-90deg\);'> up <\/span>\. After the rotation\./,
     // (pict2e's drawing, which stops the build with pict2e's pdftex driver)
-    /<img alt='PICT' src='test-pdfoutput-late0x\.png' \/> After the drawing\./,
+    /<img alt='PICT' src='test-pdfoutput-late0x\.svg' style='[^']*' \/> After the drawing\./,
     /Branch: DVI branch\./,
   ],
   'test-pdfoutput-sty': [
@@ -3115,11 +3114,15 @@ const picgfxStretched = 'stretched';
 const picgfxFonts = [['overpic png', 65, 66], ['overpic pdf', 68, 69], ['theorem', 76, 85]];
 // (the figure's caption and the \ref to it, as text)
 const picgfxText = ['Figure 1: Labels over a photo', 'See Figure 1.'];
+// (with pict2e, the lines, arrows, and circles are not counted: pict2e
+// writes them as PostScript, which dvisvgm draws only with Ghostscript's
+// library, and which a macOS build leaves out, as dvipng does. P is the
+// pict2e picture's label, and the overpic's label is a \ref to the
+// figure, 1.)
+const picgfxPict2e = Object.fromEntries(Object.entries(picgfxCases).map(([name, [box, graphic, codes]]) => [name, [box, graphic, codes, 0]]));
 const picgfx = {
   'test-picgfx': picgfxCases,
-  // (pict2e draws the lines, arrows, and circles; P is the label; the
-  // overpic's label is a \ref to the figure, 1)
-  'test-picgfx-hyperref': { ...picgfxCases, pict2e: [[60, 40], null, [80], 3], 'ref label': [[60, 45], [60, 45], [49], 0] },
+  'test-picgfx-hyperref': { ...picgfxPict2e, pict2e: [[60, 40], null, [80], 0], 'ref label': [[60, 45], [60, 45], [49], 0] },
 };
 // A center, \centering, or ragged2e's \Centering in a minipage saved with
 // lrbox, \sbox, or \savebox and placed in a TikZ node, and frames in such
@@ -3180,20 +3183,19 @@ const tikz = { 'test-article': ['test-article0x.svg', 0.0825] };
 // the width and height of the image before each "After <case>.", at the
 // scale of the image whose picture has its .xbb file ('found'). The edges
 // or frame drawn in each picture make its image as large as the picture.
-// (the grid's numbers lie outside its picture, and the Overpic
-// environment's graphic is not in its picture)
+// (the grid's numbers lie outside its picture)
 const pictureSizes = {
-  'test-overpic': ['png', {
-    found: [80, 60], share: [172.5, 129.39], natural: [64.24, 48.18], trimmed: [100, 71.43], path: [53.33, 40],
+  'test-overpic': ['svg', {
+    found: [80, 60], boxed: [80, 60], share: [172.5, 129.39], natural: [64.24, 48.18], trimmed: [100, 71.43], path: [53.33, 40],
     permil: [80, 60], set: [64.24, 48.18], picture: [80.8, 60.8], figure: [60, 80], 'bare name': [80, 60],
     italic: [80, 60], minipage: [138, 103.5], cell: [80, 60], photo: [80, 60], moved: [120.45, 30.11],
     cropped: [120.45, 30.11], 'second page': [80, 20], dense: [64.24, 48.18], folder: [80, 60],
-    'natural picture': [65.04, 48.98], subfigure: [155.25, 116.44], eps: [72, 25.36],
+    'natural picture': [80, 60], subfigure: [155.25, 116.44], eps: [72, 25.36],
   }],
   'test-overpic-drawn': ['svg', { found: [80, 60], overpic: [172.5, 129.39], picture: [80.8, 60.8], node: [80, 60] }],
 };
-// pictures that dvipng draws with their graphic, which covers more than
-// half of the image, where the edges and label alone leave it transparent
+// pictures drawn with their graphic, which an <image> in the SVG holds
+// as data
 const coveredPictures = { 'test-overpic': ['eps'] };
 
 // Tables in LaTeX pictures (test-pictab-cases.ltx), drawn in the picture's
@@ -3831,7 +3833,7 @@ const algorithms = {
   // (a stand-in for a copy of the plain TeX macro file diagrams.tex, which
   // TeX Live does not ship, read with \input: the diagram a picture, as
   // diagrams.4ht sets it)
-  'test-inputname-vendored-diagrams': [/A diagram: <img\b[^>]*src='test-inputname-vendored-diagrams0x\.png'/],
+  'test-inputname-vendored-diagrams': [/A diagram: <img\b[^>]*src='test-inputname-vendored-diagrams0x\.svg'/],
   // algorithm2e's, [H] and in \small text too: their style, caption
   // position, and lengths (at the body size), the caption's label and
   // separator, each line a paragraph numbered as in the PDF (the one after
@@ -5487,15 +5489,12 @@ function check(doc, result, out, aux) {
       }
     }
     for (const after of coveredPictures[doc.name] ?? []) {
-      const file = flat.match(new RegExp(`src='(${doc.name}\\d+x\\.png)'[^>]*\\/>(?:(?!<img|After )[^])*After ${after}\\.`))?.[1];
+      const file = flat.match(new RegExp(`src='(${doc.name}\\d+x\\.svg)'[^>]*\\/>(?:(?!<img|After )[^])*After ${after}\\.`))?.[1];
       if (!file || !existsSync(join(out, file))) {
         problems.push(`no picture before "After ${after}."`);
-        continue;
+      } else if (!/<image [^>]*xlink:href='data:image\/png;base64,./.test(readFileSync(join(out, file), 'utf8'))) {
+        problems.push(`the picture before "After ${after}." holds no graphic`);
       }
-      const { width, height, channels, rows } = decode(readFileSync(join(out, file)));
-      let opaque = 0;
-      for (let at = channels - 1; at < rows.length; at += channels) if (rows[at] > 128) opaque++;
-      if (!(opaque > width * height / 2)) problems.push(`the picture before "After ${after}." covers ${opaque} of ${width * height} pixels, not its graphic`);
     }
     // (extractbb writes no .xbb file beside a picture)
     const tracked = ['test-picture.xbb', 'test-wide.xbb', 'test-pdfpic/inside.xbb', 'test-pdfpic/own-1.xbb'];
