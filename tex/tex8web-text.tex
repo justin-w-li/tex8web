@@ -1971,21 +1971,25 @@
 % measures a picture as 0 wide and a tabular as the text width, so the
 % stylesheet sizes it to its content, as subfig's box is (subfig.sty).
 % Its space above and below is subfig's: the far skip, 10pt, on the side
-% away from the float's caption, and the near skip on the other. A
-% subfloat first in a float or a minipage, or after glue, has none above.
-% tex4ht's floats do not set \@minipagetrue (\@xfloat in latex.4ht), so
-% the first of a float is told by its number.
+% away from the float's caption, and the near skip on the other, as
+% lengths without their stretch. A subfloat first in a float or a
+% minipage, or after glue, has none above. tex4ht's floats do not set
+% \@minipagetrue (\@xfloat in latex.4ht), so the first of a float is told
+% by tex4ht's count of floats (\float:cnt). The count steps at a float
+% continued by \ContinuedFloat, where subfig's counter goes on.
 \@ifpackageloaded{subfig}{%
     \web@needs{sf@@@subfloat}\web@needs{sf@ifpositiontop}\web@needs{sf@subcaption}%
     \web@needs{sf@capskip}\web@needs{sf@captopadj}\web@needs{sf@farskip}%
     \web@needs{sf@nearskip}\web@needs{ifmaincaptiontop}%
     \long\def\sf@@@subfloat#1[#2][#3]#4{%
         \ifmaincaptiontop
-            \edef\web@subfloatbefore{\the\sf@nearskip}\edef\web@subfloatafter{\the\sf@farskip}%
+            \edef\web@subfloatbefore{\the\dimexpr\sf@nearskip\relax}\edef\web@subfloatafter{\the\dimexpr\sf@farskip\relax}%
         \else
-            \edef\web@subfloatbefore{\the\sf@farskip}\edef\web@subfloatafter{\the\sf@nearskip}%
+            \edef\web@subfloatbefore{\the\dimexpr\sf@farskip\relax}\edef\web@subfloatafter{\the\dimexpr\sf@nearskip\relax}%
         \fi
-        \ifnum\value{#1}=\@ne\def\web@subfloatbefore{0pt}\fi
+        \edef\web@subfloatfloat{\csname float:cnt\endcsname}%
+        \ifx\web@subfloatfloat\web@subfloatlast\else\def\web@subfloatbefore{0pt}\fi
+        \global\let\web@subfloatlast\web@subfloatfloat
         \if@minipage\def\web@subfloatbefore{0pt}\fi
         \ifdim\lastskip=\z@\else\def\web@subfloatbefore{0pt}\fi
         \ifvmode\IgnorePar\def\web@subfloatpar{ tex8web-par}\else\let\web@subfloatpar\@empty\fi
@@ -2000,6 +2004,7 @@
         \HCode{</div>}%
         \ifmaincaptiontop\else\global\advance\@nameuse{c@\@captype}\m@ne\fi
       \endgroup\ignorespaces}%
+    \def\web@subfloatlast{}%
     % (none for a subfloat without an optional argument, as in subfig)
     \def\web@subfloatcaption#1#2#3#4#5{%
         \ifx\@empty#3\relax\else

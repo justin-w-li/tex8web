@@ -3,10 +3,14 @@
 % by side on a wide screen. On a phone, a row that does not fit wraps,
 % with each picture at its PDF size, and one alone on its line grows to
 % the column. A caption that wraps is a paragraph, as in the PDF. Rows
-% are subfig's farskip apart, and a table or a minipage is centered on
-% its line, as in the PDF. Labels and references stay as in the PDF,
-% except a subtable's reference (2a here, 1a in the PDF). The list of
-% figures has no subfloat entries, which the PDF lists.
+% are subfig's farskip apart, also when it stretches, and the first
+% subfloat of a float has none above it, also in a continued figure. As
+% in the PDF, a table or a minipage is centered on its line, a [t] or [b]
+% minipage sits on its first or last line, and with captions above,
+% subfloats line up on their captions' last lines. A table wider than a
+% phone's column scrolls in its subfloat. Labels and references stay as
+% in the PDF, except a subtable's reference (2a here, 1a in the PDF).
+% The list of figures has no subfloat entries, which the PDF lists.
 \documentclass{article}
 \usepackage{graphicx}
 \usepackage{subfig}
@@ -147,6 +151,55 @@ A minipage of three lines beside a picture.
   \subfloat[Three lines]{\begin{minipage}{0.3\textwidth}Upper words\\Middle words\\Lower words\end{minipage}}\quad
   \subfloat[Beside three lines]{\includegraphics[alt={beside three lines}, width=0.25\textwidth]{test-picture.png}}
   \caption{A minipage of three lines}
+\end{figure}
+
+Subfloats whose skips stretch.
+\begin{figure}[h]
+  \centering
+  \captionsetup[subfloat]{farskip=10pt plus 5pt,captionskip=4pt plus 2pt}
+  \subfloat[Stretch one]{\includegraphics[alt={stretch one}, width=0.25\textwidth]{test-picture.png}}\\
+  \subfloat[Stretch two]{\includegraphics[alt={stretch two}, width=0.25\textwidth]{test-picture.png}}
+  \caption{Skips that stretch}
+\end{figure}
+
+Minipages set at their bottoms.
+\begin{figure}[h]
+  \subfloat[Tall]{\begin{minipage}[b]{0.4\textwidth}\centering\includegraphics[alt={tall bottom}, height=3cm]{test-picture.png}\end{minipage}}\hfill
+  \subfloat[Low]{\begin{minipage}[b]{0.4\textwidth}\centering\includegraphics[alt={short bottom}, height=1.5cm]{test-picture.png}\end{minipage}}
+  \caption{Bottoms}
+\end{figure}
+
+Minipages set at their tops.
+\begin{figure}[h]
+  \centering
+  \subfloat[Long top]{\begin{minipage}[t]{0.3\textwidth}First top\\Second top\\Third top\end{minipage}}\quad
+  \subfloat[Short top]{\begin{minipage}[t]{0.3\textwidth}Only top\end{minipage}}
+  \caption{Tops}
+\end{figure}
+
+Captions above, one on more lines than the other.
+\begin{figure}[h]
+  \centering
+  \captionsetup[subfloat]{position=top}
+  \subfloat[A caption above that takes two lines]{\includegraphics[alt={long caption above}, width=0.2\textwidth]{test-picture.png}}\quad
+  \subfloat[One line]{\includegraphics[alt={short caption above}, width=0.2\textwidth]{test-picture.png}}
+  \caption{Captions of two lengths above}
+\end{figure}
+
+A table wider than a phone's column.
+\begin{figure}[h]
+  \centering
+  \subfloat[Results]{\begin{tabular}{lllll}Method & Accuracy & Precision & Recall & Runtime\\Baseline & 0.81 & 0.79 & 0.84 & 120 seconds\end{tabular}}
+  \caption{A wide table}
+\end{figure}
+
+The figure continued, its subfloat first in its float, and no entry in
+the list of figures.
+\begin{figure}[h]
+  \ContinuedFloat
+  \centering
+  \subfloat[Continued]{\includegraphics[alt={continued}, width=0.25\textwidth]{test-picture.png}}
+  \caption[]{A wide table, continued}
 \end{figure}
 
 Refs: \ref{fig:narrow-left}; \ref{fig:narrow-right}; \ref{fig:wide-left}; \ref{fig:row-three}; \ref{fig:boxed}; \ref{fig:table}; \ref{tab:upper}; \ref{fig:top-left}; \ref{fig:caption-label}; \ref{fig:split-four}.

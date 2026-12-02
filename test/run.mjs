@@ -1297,6 +1297,10 @@ const contents = {
   'test-subfig': [
     /Refs: <a href='#[^']+'>1a<!--[^>]*--><\/a>; <a href='#[^']+'>1b<!--[^>]*--><\/a>; <a href='#[^']+'>2a<!--[^>]*--><\/a>; <a href='#[^']+'>3c<!--[^>]*--><\/a>; <a href='#[^']+'>4a<!--[^>]*--><\/a>; <a href='#[^']+'>4b<!--[^>]*--><\/a>; <a href='#[^']+'>2a<!--[^>]*--><\/a>; <a href='#[^']+'>6a<!--[^>]*--><\/a>; <a href='#[^']+'>10a<!--[^>]*--><\/a>; <a href='#[^']+'>11d<!--[^>]*--><\/a>\./,
     /Subrefs: (?:<a [^>]*>)?\(a\)(?:<\/a>)?; (?:<a [^>]*>)?\(c\)(?:<\/a>)?\./,
+    // (no farskip above the first subfloat of a continued figure, and a
+    // farskip that stretches kept as its length)
+    /--tex8web-subfloat-before: 0em; --tex8web-subfloat-after: 0em'><a id='[^']+'><\/a><img alt='continued'/,
+    /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'><a id='[^']+'><\/a><img alt='stretch two'/,
   ],
   'test-subfig-plain': [/Refs: <a href='#[^']+'>1a<!--[^>]*--><\/a>; <a href='#[^']+'>1b<!--[^>]*--><\/a>; <a href='#[^']+'>2b<!--[^>]*--><\/a>\./],
   // (an article with beamerarticle builds: the frames' titles and text, and
@@ -4358,7 +4362,7 @@ const captions = {
   'test': [caption('0em', '0\\.91324em', 'A table with math'), caption('0\\.54794em', '0em', 'One\\.')],
   // (subfig: \sf@capskip of 4pt, and a topadjust of 6pt below a caption above)
   'test-subfig': [caption('0\\.4em', '0em', '\\(a\\) Narrow left'), caption('0em', '0\\.4em', '\\(a\\) Top left'),
-    caption('0em', '1em', '\\(a\\) Adjusted top')],
+    caption('0em', '1em', '\\(a\\) Adjusted top'), caption('0\\.4em', '0em', '\\(a\\) Stretch one')],
 };
 
 // Glossaries, which makeglossaries sorts: each entry with its description,
