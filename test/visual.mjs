@@ -1950,12 +1950,13 @@ const subfloatLevels = { 'test-subfig': [[15, 16], [32, 31], [33, 34], [37, 38, 
 // each formula's speech: for a formula that must break, the least number
 // of lines of each of its instances shown, in the page's order; for one
 // that must scroll, its number of instances shown, and for a short one,
-// that number with JavaScript on and off. The longest start that a speech
-// begins with applies. Failures: [the formula's speech, what is wrong]
-const chemFormulas = ({ breaking = {}, scrolling = {}, short = {} }, javascript) => `(() => {
-  const breaking = ${JSON.stringify(breaking)}, scrolling = ${JSON.stringify(scrolling)},
+// that number with JavaScript on and off, and for other math, which
+// breaks where MathJax breaks it and may scroll, its number of instances
+// shown. The longest start that a speech begins with applies. Failures: [the formula's speech, what is wrong]
+const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {} }, javascript) => `(() => {
+  const breaking = ${JSON.stringify(breaking)}, scrolling = ${JSON.stringify(scrolling)}, other = ${JSON.stringify(other)},
     short = ${JSON.stringify(Object.fromEntries(Object.entries(short).map(([start, [on, off]]) => [start, javascript ? on : off])))};
-  const starts = [...Object.keys(breaking), ...Object.keys(scrolling), ...Object.keys(short)];
+  const starts = [...Object.keys(breaking), ...Object.keys(scrolling), ...Object.keys(short), ...Object.keys(other)];
   const seen = Object.fromEntries(starts.map(start => [start, 0]));
   const block = el => {
     let up = el.parentElement;
@@ -1988,12 +1989,12 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {} }, javascript)
       && (/\\bmjx-c(?:2B|22C5|2192|21CC)\\b|\\bMHC-/.test(c.className) || c.closest('mjx-stretchy-h') || label(c)
         // or an = in the math's row, outside a \\ce, where TeX breaks too
         || /\\bmjx-c3D\\b/.test(c.className) && (c.closest('mjx-mo') ?? c).parentElement.matches('mjx-math, mjx-wide-part'));
+    const start = starts.filter(start => speech.startsWith(start)).sort((a, b) => b.length - a.length)[0];
     glyphs.forEach((c, i) => {
-      if (i && lineOf(c) > lineOf(glyphs[i - 1]) && !allowed(glyphs[i - 1])) {
+      if (i && !(start in other) && lineOf(c) > lineOf(glyphs[i - 1]) && !allowed(glyphs[i - 1])) {
         problems.push(\`a line break after "\${glyphs[i - 1].textContent}" (\${glyphs[i - 1].className})\`);
       }
     });
-    const start = starts.filter(start => speech.startsWith(start)).sort((a, b) => b.length - a.length)[0];
     if (start !== undefined) seen[start]++;
     if (start in breaking) {
       const least = breaking[start][seen[start] - 1] ?? 1;
@@ -2007,7 +2008,7 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {} }, javascript)
       }
       // and, with JavaScript, fades out at the edge where it is cut
       if (${javascript} && !boxes.some(el => el.classList.contains('tex8web-scrolls'))) problems.push('no fade at its hidden edge');
-    } else if (!(start in breaking) && lines.length === 1) {
+    } else if (!(start in breaking) && !(start in other) && lines.length === 1) {
       // a short formula: on the text's baseline, as found by a box of no
       // height after it and one at the start of its math
       const probe = () => Object.assign(document.createElement('span'),
@@ -2030,13 +2031,13 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {} }, javascript)
     // text kept on the line of math that does not scroll, as the th of
     // $n$\\textsuperscript{th}, stays in a line box, where its raise holds
     const nowrap = math.closest('.tex8web-nowrap');
-    if (nowrap && !(start in scrolling) && getComputedStyle(nowrap).display !== 'inline') {
+    if (nowrap && !(start in scrolling) && !(start in other) && getComputedStyle(nowrap).display !== 'inline') {
       problems.push(\`in a nowrap span shown as \${getComputedStyle(nowrap).display}\`);
     }
     return problems.map(what => [\`\${speech.slice(0, 60)}\${start in seen ? ' (' + seen[start] + ')' : ''}\`, what]);
   });
   for (const start of starts) {
-    const count = breaking[start]?.length ?? scrolling[start] ?? short[start];
+    const count = breaking[start]?.length ?? scrolling[start] ?? short[start] ?? other[start];
     if (seen[start] !== count) wrong.push([start, \`\${seen[start]} such formulas shown, not \${count}\`]);
   }
   const page = document.documentElement;
@@ -2045,21 +2046,25 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {} }, javascript)
 })()`;
 const reaction = '2 times C sub 8', control = '2 C sub 8 H sub 18', equilibrium = 'Fe of super 3',
   oxidized = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH \uE429 sign with heat`, dehydrated = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH \uE429 with heat below`,
-  salt = 'open bracket Co', molecule = `CH sub 3 ${'CH sub 2 '.repeat(8)}`, water = 'H of sub 2 O', after = 'K equals CH';
+  salt = 'open bracket Co', molecule = `CH sub 3 ${'CH sub 2 '.repeat(8)}`, water = 'H of sub 2 O', after = 'K equals CH',
+  soap = 'NaOH plus', alcohol = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH`, integral = 'the integral from', colored = 'x equals';
 // the reaction in a line, in parentheses, in math mode, and in a table
 // cell; the molecule in a line, in parentheses, in math mode, in a
 // heading, and in the table of contents, which a phone hides; the salt
 // in a footnote and in a line; water in a heading, the table of contents,
 // a line, and a \nameref, and on a phone with JavaScript also in the
 // controls, which name the section in view; the molecule after other
-// math
+// math, and then with a period kept on its line; the soap's reaction in
+// parentheses; the alcohol in a nested list, a quote in a list, and a
+// footnote, beside the text on a wide screen; and other math that MathJax breaks inside \displaystyle
+// and \color, which no part of scrolls
 const chemLines = { 'test-mhchem-wide': {
   1400: { breaking: { [reaction]: [2, 1, 1, 1], [control]: [2], [equilibrium]: [1], [oxidized]: [1], [dehydrated]: [1], [salt]: [1, 1] },
-    scrolling: { [molecule]: 5, [after]: 1 }, short: { [water]: [4, 4] } },
+    scrolling: { [molecule]: 5, [after]: 2, [soap]: 1 }, short: { [water]: [4, 4] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
   390: { breaking: { [reaction]: [1, 1, 1, 1], [control]: [1], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [salt]: [2, 2] },
-    scrolling: { [molecule]: 4, [after]: 1 }, short: { [water]: [4, 3] } },
+    scrolling: { [molecule]: 4, [after]: 2, [soap]: 1 }, short: { [water]: [4, 3] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
   320: { breaking: { [reaction]: [2, 2, 2, 2], [control]: [2], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [salt]: [2, 2] },
-    scrolling: { [molecule]: 4, [after]: 1 }, short: { [water]: [4, 3] } },
+    scrolling: { [molecule]: 4, [after]: 2, [soap]: 1 }, short: { [water]: [4, 3] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
 } };
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from

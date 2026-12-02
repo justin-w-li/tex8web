@@ -345,9 +345,24 @@ const typeset = {
     // the molecule's part after other math, but not short math that draws
     // past its box)
     /aria-label='CH sub 3 (?:CH sub 2 ){23}COOH'[^>]*tex8web-wide='true'/,
-    /aria-label='K equals [^']*'[^>]*><mjx-math [^>]*breakable='true'[^>]*>(?:(?!<\/mjx-container>)[^])*<mjx-break(?:(?!<\/mjx-container>)[^])*<mjx-wide-part>/,
+    /aria-label='K equals [^']*'[^>]*><mjx-math [^>]*breakable='true'[^>]*>(?:(?!<\/mjx-container>)[^])*<mjx-break(?:(?!<\/mjx-container>)[^])*<mjx-wide-part[ >]/,
     /^(?![^]*aria-label='(?:a over b|a raised to the asterisk power|n|A|H of sub 2 O)'[^>]*tex8web-wide)/,
     /^(?![^]*aria-label='(?:a over b|a raised to the asterisk power)'[^>]*><mjx-math (?:(?!<\/mjx-container>)[^])*<mjx-wide-part)/,
+    // (the alcohol in a nested list, a quote in a list, and a footnote,
+    // narrower than a phone's column but not than its own; math that
+    // MathJax breaks inside \displaystyle, which holds no part; no part
+    // that holds a break; and the part after = in \color, which does not
+    // break, a part)
+    /(?:aria-label='CH sub 3 (?:CH sub 2 ){6}OH'[^>]*tex8web-wide='true'(?:(?!<\/html>)[^])*){3}/,
+    /^(?![^]*aria-label='the integral from[^']*'[^>]*tex8web-wide)/,
+    /aria-label='the integral from[^']*'[^>]*><mjx-math [^>]*breakable='true'(?:(?!<\/mjx-container>|<mjx-wide-part)[^])*<mjx-break(?:(?!<\/mjx-container>|<mjx-wide-part)[^])*<\/mjx-container>/,
+    /^(?![^]*<mjx-wide-part(?:(?!<\/mjx-wide-part>)[^])*<mjx-break)/,
+    /aria-label='x equals a sub 1 [^']*'[^>]*><mjx-math [^>]*>(?:(?!<\/mjx-container>|<mjx-mstyle)[^])*<mjx-break[^>]*> <\/mjx-break><mjx-wide-part[^>]*><mjx-mstyle/,
+    // (a last part that leaves room for the text kept after it, and no
+    // part a stop for the keyboard)
+    /aria-label='K equals [^']*'(?:(?!<\/mjx-container>)[^])*<mjx-wide-part style='max-width: calc\(100% - 1em\);'/,
+    /aria-label='NaOH plus [^']*'(?:(?!<\/mjx-container>)[^])*<mjx-wide-part style='max-width: calc\(100% - 1em\);'/,
+    /^(?![^]*<mjx-wide-part(?![^>]*tabindex='-1'))/,
   ],
   'test': [
     /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c28 LM-SO'>\(/,

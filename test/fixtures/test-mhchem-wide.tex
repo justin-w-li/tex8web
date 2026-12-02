@@ -5,6 +5,7 @@
 % screen.
 \documentclass{article}
 \usepackage[version=4]{mhchem}
+\usepackage{xcolor}
 \usepackage{hyperref}
 \begin{document}
 \tableofcontents
@@ -49,6 +50,30 @@ scrolls.
 After other math, the molecule
 $K = \ce{CH3CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2COOH}$
 still scrolls where the formula breaks.
+
+The acid is $K = \ce{CH3CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2COOH}$.
+A base neutralizes it to a soap
+(\ce{NaOH + CH3CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2COOH})
+in water.
+
+\begin{itemize}
+\item In a list,
+  \begin{itemize}
+  \item a nested list holds an alcohol, \ce{CH3CH2CH2CH2CH2CH2CH2OH}, that
+    fits a phone's column but not the list's.
+  \end{itemize}
+  \begin{quote}
+  A quote in a list holds the alcohol, \ce{CH3CH2CH2CH2CH2CH2CH2OH}, too.
+  \end{quote}
+\end{itemize}
+A footnote beside the text holds it too.\footnote{The alcohol
+\ce{CH3CH2CH2CH2CH2CH2CH2OH} in a note.}
+
+Other math breaks where MathJax breaks it, as
+$\displaystyle \int_0^1 f(x)\,dx = \lim_{n\to\infty}\sum_{k=1}^{n} f\Big(\frac{k}{n}\Big)\frac{1}{n} = F(1)-F(0)$
+in display style, and
+$x = \color{red} a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14}$
+in color.
 
 Short math draws past its box, as $\smash{\frac{a}{b}}$ and
 $a\mathrlap{{}^{*}}$ do, and keeps the text after it, as in

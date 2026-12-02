@@ -601,18 +601,49 @@ function tex8web(config, tex) {
       return [node];
     });
   }
-  // Inline math wider than the narrowest column, a 320px screen's at the
-  // page's font, about 16em, scrolls in its own box (tex8web.css). A
-  // formula with no place to break is marked tex8web-wide. In one that
+  // Inline math wider than the room it has in the narrowest column
+  // scrolls in its own box (tex8web.css). A 320px screen's column is
+  // 280px, 17.5em at the page's 16px font, and wideMath keeps 2.5em of it
+  // free. Lists, quotes, and verse take their indent from that room. A
+  // margin note is 14rem wide beside the text, less its 0.75em padding,
+  // and wideMarginal keeps the same 2.5em of it free.
+  // A formula with no place to break is marked tex8web-wide. In one that
   // breaks, as a \ce after its + signs and arrows, each part between two
-  // breaks that is that wide goes in an mjx-wide-part. Narrower math is
-  // left alone, as a box that scrolls clips what MathJax draws past it
-  // (\smash, \mathrlap). The parts are made in the output, as the speech
-  // is made from the MathML. Their widths are the wrappers' (made as
-  // measure makes them), one for each node in the math's row.
-  const wideMath = 15;
+  // breaks of its row that is that wide goes in an mjx-wide-part. A part
+  // that holds a break, as MathJax makes inside \displaystyle or \color,
+  // is left to break. Narrower math is left alone, as a box that scrolls
+  // clips what MathJax draws past it (\smash, \mathrlap). The parts are
+  // made in the output, as the speech is made from the MathML. Their
+  // widths are the wrappers' (made as measure makes them), one for each
+  // node in the math's row. Only the page's math is measured, not the
+  // math typeset again for its speech (prerender.mjs).
+  const wideMath = 15, wideMarginal = 10.75;
+  const hasClass = (adaptor, node, name) => adaptor.kind(node) !== '#text'
+    && ` ${adaptor.getAttribute(node, 'class') || ''} `.includes(` ${name} `);
+  function room(math, adaptor) {
+    let width = wideMath;
+    for (let up = adaptor.parent(math.start.node); up && adaptor.kind(up) !== 'body'; up = adaptor.parent(up)) {
+      const indent = (adaptor.getAttribute(up, 'style') || '').match(/--tex8web-list-indent:\s*([\d.]+)em/);
+      if (indent) width -= parseFloat(indent[1]);
+      else if (hasClass(adaptor, up, 'description') || hasClass(adaptor, up, 'quote')
+        || hasClass(adaptor, up, 'quotation') || hasClass(adaptor, up, 'verse')) width -= 2.5;
+      if (hasClass(adaptor, up, 'tex8web-sidenote')) width = Math.min(width, wideMarginal);
+    }
+    return width;
+  }
+  // the number of characters that text.no_break_spaces keeps on the line
+  // before and after the math, each given 1em of the line's room
+  function kept(math, adaptor) {
+    const holder = adaptor.parent(math.start.node);
+    const nowrap = holder && hasClass(adaptor, holder, 'mathjax-inline') && adaptor.parent(holder);
+    if (!nowrap || !hasClass(adaptor, nowrap, 'tex8web-nowrap')) return [0, 0];
+    const siblings = adaptor.childNodes(nowrap), at = siblings.indexOf(holder);
+    const count = nodes => [...nodes.map(node => adaptor.kind(node) === '#text' ? adaptor.value(node)
+      : adaptor.textContent(node)).join('').trim()].length;
+    return [count(siblings.slice(0, at)), count(siblings.slice(at + 1))];
+  }
   function widen(math, doc) {
-    if (math.display || !math.typesetRoot) return;
+    if (math.display || !math.typesetRoot || doc !== MathJax.startup.document) return;
     const adaptor = doc.adaptor;
     const core = adaptor.childNodes(math.typesetRoot).find(node => adaptor.kind(node) === 'mjx-math');
     if (!core) return;
@@ -632,25 +663,32 @@ function tex8web(config, tex) {
     const widths = row && row.node.isInferred ? row.childNodes.map(width) : [];
     const total = width(top);
     jax.nodeMap = null;
-    const pieces = nodes.filter(node => adaptor.kind(node) !== 'mjx-break');
-    if (pieces.length === nodes.length) {
-      if (total > wideMath) adaptor.setAttribute(math.typesetRoot, 'tex8web-wide', 'true');
+    const limit = room(math, adaptor);
+    const breaks = node => adaptor.tags(node, 'mjx-break').length > 0;
+    if (!breaks(core) && !adaptor.getAttribute(core, 'breakable')) {
+      if (total > limit) adaptor.setAttribute(math.typesetRoot, 'tex8web-wide', 'true');
       return;
     }
+    const pieces = nodes.filter(node => adaptor.kind(node) !== 'mjx-break');
     if (widths.length !== pieces.length) return;
     const parts = [[]];
     for (const node of nodes) {
       if (adaptor.kind(node) === 'mjx-break') parts.push([]);
       else parts[parts.length - 1].push(node);
     }
+    const [before, after] = kept(math, adaptor);
     let i = 0;
-    for (const part of parts) {
+    parts.forEach((part, n) => {
       const w = part.reduce(sum => sum + widths[i++], 0);
-      if (w <= wideMath || !part.length) continue;
-      const box = adaptor.node('mjx-wide-part');
+      if (w <= limit || !part.length || part.some(breaks)) return;
+      // (not a stop for the keyboard: the container's speech says it all)
+      const box = adaptor.node('mjx-wide-part', {tabindex: '-1'});
+      // less the room of the text kept on its line
+      const spare = (n === 0 ? before : 0) + (n === parts.length - 1 ? after : 0);
+      if (spare) adaptor.setStyle(box, 'max-width', `calc(100% - ${spare}em)`);
       adaptor.insert(box, part[0]);
       for (const node of part) adaptor.append(box, node);
-    }
+    });
   }
 
   function adjust({math, data}) {
