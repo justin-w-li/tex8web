@@ -980,6 +980,9 @@ const displayPictures = {
   'test-display-picture-beside-plain': {
     pictures: ['Equation beside a picture', 'Bracket beside a picture', 'Dollars with a plain number',
       'Dollars with a plain number at the left'], math: ['Ordinary display'] },
+  'test-display-picture-beside-graphicx': {
+    pictures: ['Graphics after math', 'Raised graphics rows', 'Equation beside a picture', 'Picture after math'],
+    math: ['Ordinary display'] },
 };
 // Each link of the paragraph "Reference to the rows", in order: the
 // display it goes to, and the number it reads. A display with a picture
@@ -991,6 +994,7 @@ const besideRefs = {
     ['Tag beside a picture', '(A)'], ['Tagged align row', '(B)']],
   'test-display-picture-beside-list': [['Align in a list', '(1)']],
   'test-display-picture-beside-plain': [['Equation beside a picture', '(1)']],
+  'test-display-picture-beside-graphicx': [['Equation beside a picture', '(1)']],
   'test-display-picture-beside-hyperref': [['Numbered tikzpicture rows', '(1)'], ['Two rows', '(3)'],
     ['Equation beside a picture', '(5)']] };
 

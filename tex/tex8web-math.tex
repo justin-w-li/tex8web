@@ -517,25 +517,23 @@
     \char_set_catcode:nn { 38 } { \g__web_amp_catcode_int } \tex_scantokens:D {#1}
 }
 % A display with a picture beside math, or with two pictures, is drawn
-% whole by TeX as one picture, its math and numbers with it, as the text
-% of a TikZ picture, with no node, so that the TikZ pictures in it take
-% no node options. An amsmath display is set in a minipage of the line
-% width, so its numbers are at the right, as in the PDF. A \[ \], $$ $$,
-% or displaymath with a \tag or a \qedhere is set as equation*, which
-% takes them, when amsmath is loaded. Without them, it is set at its
-% width, so that it does not shrink on a phone. (Inside a TikZ picture,
-% tex4ht restores amsmath's environments, mathjax-latex-4ht.4ht, except
-% flalign, which it saves under another name. amsmath's split needs
-% \if@display, which amsmath sets in an \everydisplay that tex4ht
-% replaces. LaTeX's eqnarray is not restored, so an eqnarray stays
-% MathJax's)
+% whole by TeX as one picture, its math and numbers with it. With TikZ,
+% it is the text of a TikZ picture, with no node, so that the TikZ
+% pictures in it take no node options. Without TikZ, it is a picture of
+% tex4ht's, drawn by dvisvgm as TikZ pictures are, so that a graphic in it
+% is drawn (tex8web-text.tex): dvipng, which draws tex4ht's pictures
+% without TikZ, draws none. An amsmath display is set in a minipage of
+% the line width, so its numbers are at the right, as in the PDF. A \[ \],
+% $$ $$, or displaymath with a \tag or a \qedhere is set as equation*,
+% which takes them, when amsmath is loaded. Without them, it is set at its
+% width, so that it does not shrink on a phone. (In a picture, tex4ht
+% restores amsmath's environments, mathjax-latex-4ht.4ht, except flalign,
+% which it saves under another name. amsmath's split needs \if@display,
+% which amsmath sets in an \everydisplay that tex4ht replaces. LaTeX's
+% eqnarray is not restored, so an eqnarray stays MathJax's)
 \prg_new_protected_conditional:Npnn \__web_if_whole:n #1 { TF } {
-    \cs_if_exist:NTF \tikz
-        {
-            \str_set:Nn \l__web_picture_str {#1}
-            \__web_if_picture_command:TF { \prg_return_true: } { \prg_return_false: }
-        }
-        { \prg_return_false: }
+    \str_set:Nn \l__web_picture_str {#1}
+    \__web_if_picture_command:TF { \prg_return_true: } { \prg_return_false: }
 }
 \cs_new_protected:Npn \__web_if_whole_env:nnTF #1#2#3#4 {
     \str_if_in:nnTF {#1} {eqnarray} {#4} { \__web_if_whole:nTF {#2} {#3} {#4} }
@@ -549,86 +547,96 @@
 % at the picture's origin, with no transform from the document's "every
 % picture" style. A TikZ picture in the text gets the size and lock of a
 % picture outside one, as dvisvgm measures the text of its nodes at its
-% origin. Only the text is rescanned, at its end with no space)
+% origin. Without TikZ, the SVG is given the box's size, and what sticks
+% out widens it too. Only the text is rescanned, at its end with no space)
+\box_new:N \l__web_whole_box
 \cs_new_protected:Npn \__web_whole:n #1 {
     \group_begin:
         \cs_if_exist:NT \@displaytrue
             { \tex_everydisplay:D \exp_after:wN { \tex_the:D \tex_everydisplay:D \@displaytrue } }
         \cs_set_eq:NN \flalign \__web_saved_flalign:
         \cs_set_eq:NN \endflalign \__web_saved_endflalign:
-        \tex_hbox:D
+        \cs_if_exist:NTF \tikz
             {
-                \tikz
+                \tex_hbox:D
                     {
-                        \pgftransformreset
-                        \pgftext [ left, base ]
+                        \tikz
                             {
-                                \cs_if_exist_use:c { pgf@sys@svg@inpicturefalse }
-                                \tex_special:D { dvisvgm:bbox ~ unlock }
-                                \tex_vbox:D
+                                \pgftransformreset
+                                \pgftext [ left, base ]
                                     {
-                                        \tex_hbox:D
-                                            {
-                                                \int_set:Nn \tex_endlinechar:D { -1 }
-                                                \__web_picture:n {#1}
-                                            }
-                                        \tex_kern:D 0pt
+                                        \cs_if_exist_use:c { pgf@sys@svg@inpicturefalse }
+                                        \tex_special:D { dvisvgm:bbox ~ unlock }
+                                        \__web_whole_box:n {#1}
+                                        \tex_special:D { dvisvgm:bbox ~ lock }
                                     }
-                                \tex_special:D { dvisvgm:bbox ~ lock }
                             }
+                    }
+            }
+            {
+                \Configure{Picture}{.svg}
+                \tex_hbox:D
+                    {
+                        \Picture+[]{}
+                        \use:c {nested:math}
+                        \RestoreMathJaxEnvironments
+                        \hbox_set:Nn \l__web_whole_box { \__web_whole_box:n {#1} }
+                        \tex_special:D
+                            {
+                                dvisvgm:bbox ~ \dim_to_decimal:n { \box_wd:N \l__web_whole_box } pt ~
+                                \dim_to_decimal:n { \box_ht:N \l__web_whole_box } pt
+                            }
+                        \box_use_drop:N \l__web_whole_box
+                        \EndPicture
                     }
             }
     \group_end:
 }
-% (with no skips above and below the display, which the page's margins
-% give the picture's display)
-\cs_new_protected:Npn \__web_whole_env:nn #1#2 {
+\cs_new_protected:Npn \__web_whole_box:n #1 {
+    \tex_vbox:D
+        {
+            \tex_hbox:D
+                {
+                    \int_set:Nn \tex_endlinechar:D { -1 }
+                    \__web_picture:n {#1}
+                }
+            \tex_kern:D 0pt
+        }
+}
+% the display #2 between #1 and #3, in a minipage of the line width, with
+% no skips above and below it, which the page's margins give the
+% picture's display
+\cs_new_protected:Npn \__web_whole_lines:nnn #1#2#3 {
     \__web_whole:n {
         \begin{minipage}{\linewidth}
             \abovedisplayskip = 0pt \abovedisplayshortskip = 0pt
             \belowdisplayskip = 0pt \belowdisplayshortskip = 0pt
-            \begin{#1} #2 \end{#1}
+            #1 #2 #3
         \end{minipage}
     }
 }
-% (a body with a \eqno or a \leqno is set as equation* too, or, without
-% amsmath, as $$ $$ in a minipage of the line width. A body set at its
-% width is set with \if@display true, so that amsmath's split there is
-% set as an aligned, as in a display with no number. The body is
-% rescanned with the document's catcodes, so the name is built with
-% \csname)
-\prg_new_protected_conditional:Npnn \__web_if_whole_numbered:n #1 { TF } {
-    \tl_if_in:nnTF {#1} {\eqno}
-        { \prg_return_true: }
-        {
-            \tl_if_in:nnTF {#1} {\leqno}
-                { \prg_return_true: }
-                {
-                    \cs_if_exist:cTF {equation*}
-                        {
-                            \tl_if_in:nnTF {#1} {\tag}
-                                { \prg_return_true: }
-                                { \tl_if_in:nnTF {#1} {\qedhere} { \prg_return_true: } { \prg_return_false: } }
-                        }
-                        { \prg_return_false: }
-                }
-        }
+\cs_new_protected:Npn \__web_whole_env:nn #1#2 {
+    \__web_whole_lines:nnn { \begin{#1} } {#2} { \end{#1} }
 }
+% (a body with a \eqno or a \leqno, or with amsmath a \tag or a \qedhere,
+% is set in a display of the line width: equation*, or without amsmath
+% $$ $$. A body set at its width is set with \if@display true, so that
+% amsmath's split there is set as an aligned, as in a display with no
+% number. The body is rescanned with the document's catcodes, so the name
+% is built with \csname)
+\bool_new:N \l__web_whole_bool
 \cs_new_protected:Npn \__web_whole_math:n #1 {
-    \__web_if_whole_numbered:nTF {#1}
-        {
-            \cs_if_exist:cTF {equation*}
-                { \__web_whole_env:nn {equation*} {#1} }
-                {
-                    \__web_whole:n {
-                        \begin{minipage}{\linewidth}
-                            \abovedisplayskip = 0pt \abovedisplayshortskip = 0pt
-                            \belowdisplayskip = 0pt \belowdisplayshortskip = 0pt
-                            \noindent $$ #1 $$
-                        \end{minipage}
-                    }
-                }
-        }
+    \cs_if_exist:cTF {equation*}
+        { \__web_whole_math:nnnn {#1} { \eqno \leqno \tag \qedhere } { \begin{equation*} } { \end{equation*} } }
+        { \__web_whole_math:nnnn {#1} { \eqno \leqno } { \noindent $$ } { $$ } }
+}
+% (#2: the commands that send the body to a display of the line width)
+\cs_new_protected:Npn \__web_whole_math:nnnn #1#2#3#4 {
+    \bool_set_false:N \l__web_whole_bool
+    \tl_map_inline:nn {#2}
+        { \tl_if_in:nnT {#1} {##1} { \bool_set_true:N \l__web_whole_bool \tl_map_break: } }
+    \bool_if:NTF \l__web_whole_bool
+        { \__web_whole_lines:nnn {#3} {#1} {#4} }
         {
             \__web_whole:n {
                 \hbox {

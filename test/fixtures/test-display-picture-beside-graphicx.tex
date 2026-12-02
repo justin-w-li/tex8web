@@ -1,0 +1,28 @@
+% Without TikZ: displays with a picture beside math, or a picture in each
+% row, each drawn whole by TeX as one picture, with its graphics.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\begin{document}
+Graphics after math.
+\[ x = \includegraphics[width=1cm]{test-picture.png} \]
+
+Raised graphics rows.
+\begin{align*}
+a &= b + c & \raisebox{-.5\height}{\includegraphics[width=1.2cm]{test-picture.png}} \\
+d &= e & \raisebox{-.5\height}{\includegraphics[width=1.2cm]{test-picture.png}}
+\end{align*}
+
+Equation beside a picture.
+\begin{equation}
+y = \includegraphics[width=1cm]{test-picture.png} + z \label{eq:graphicx}
+\end{equation}
+
+Picture after math.
+\[ x = \begin{picture}(20,10) \put(0,0){\line(2,1){20}} \end{picture} \]
+
+Ordinary display.
+\[ a^2 + b^2 = c^2 \]
+
+Reference to the rows: (\ref{eq:graphicx}).
+\end{document}
