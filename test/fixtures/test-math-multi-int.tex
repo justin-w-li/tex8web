@@ -6,12 +6,15 @@
 % operator name, as \inf or \liminf, is a list in TeX, so its limits are
 % centered on it with no shift for the italic correction of its last
 % letter. Then guards: \sup and \max, whose last letters have none, a sum,
-% and a single integral with \limits.
+% and a single integral with \limits. Then \iint with a subscript or a
+% lower limit alone, \displaystyle or \textstyle around it, a limit wider
+% than its operator name, an upper limit, and a \DeclareMathOperator*.
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath}
 \usepackage{fixcmex}
+\DeclareMathOperator*{\essinf}{ess\,inf}
 \begin{document}
 \raggedright
 $\iint x$
@@ -95,4 +98,24 @@ $e^{\iint x}$
 \[ \sum_n \]
 
 $\inf_x$
+
+$\iint_D x$
+
+\[ \iint_D x \]
+
+$\iint\limits_D x$
+
+\[ \iint\limits_D x \]
+
+$\displaystyle\iint^a$
+
+\[ \textstyle\iint x \]
+
+\[ \inf_{x\in[0,1]^n} \]
+
+\[ \inf_x^a \]
+
+\[ \operatorname*{argminf}^a \]
+
+\[ \essinf_x \]
 \end{document}

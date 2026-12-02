@@ -925,22 +925,22 @@ const intScripts = [[0, '𝑎', 'start', 0.667], [1, '1', 'start', 0.667], [1, '
   [14, '0', 'start', 0.972], [14, '𝑎', 'start', 1.167], [15, '0', 'start', 1.222], [15, '𝑎', 'start', 1.667],
   [16, '𝑥', 'start', 1.333], [17, '𝑥', 'start', 1.833]];
 const mathScripts = {
-  // (\iint and \iiint with \limits, formulas 12, 13, 31, and 32, have
-  // their limits centered on the page's glyph and its italic correction,
-  // with no shift. In the PDF, both limits of each are centered 0.389em
-  // and 0.639em from the first ∫'s origin, or 0.583em and 0.917em in
-  // display style, over amsmath's wider operator)
+  // (\iint and \iiint with \limits, formulas 12, 13, 31, and 32: in the
+  // PDF, both limits of each are centered 0.389em and 0.639em from the
+  // first ∫'s origin, or 0.583em and 0.917em in display style, over
+  // amsmath's operator. The scripts and integrands of the multiple
+  // integrals are measured from the first ∫'s origin, as in intScripts)
   'test-math-int-ic': [[0, '𝑎', 'start', 0.667], [1, '1', 'start', 0.667], [1, '0', 'start', 0.472],
     [2, '0', 'start', 0.472], [3, '𝑥', 'start', 0.833], [4, '𝑎', 'center', 0.431], [5, '1', 'center', 0.431],
     [5, '0', 'center', 0.236], [6, '𝑎', 'start', 0.667], [7, '𝑎', 'start', 0.667], [8, '1', 'start', 0.667],
-    [8, '0', 'start', 0.472], [10, '𝑎', 'start', 0.194, '𝑉'], [11, '𝑎', 'center', 0.507],
-    [12, '𝑎', 'center', 0.68], [12, '𝑉', 'center', 0.68], [14, '𝑎', 'start', 0.667, '∫'],
+    [8, '0', 'start', 0.472], [10, '𝑎', 'start', 0.194, '𝑉'], [11, '𝑎', 'center', 0.389],
+    [12, '𝑎', 'center', 0.639], [12, '𝑉', 'center', 0.639], [14, '𝑎', 'start', 0.667, '∫'],
     [16, '𝑎', 'start', 1.0], [17, '𝑛', 'start', 1.056], [18, '𝑛', 'start', 0.833],
     [19, '𝑎', 'start', 1.0], [20, '1', 'start', 1.0], [20, '0', 'start', 0.556], [21, '0', 'start', 0.556],
     [22, '𝑥', 'start', 1.167], [23, '𝑎', 'center', 0.722], [24, '1', 'center', 0.722], [24, '0', 'center', 0.278],
     [25, '𝑎', 'start', 1.0], [26, '𝑎', 'start', 1.0], [27, '1', 'start', 1.0], [27, '0', 'start', 0.556],
-    [29, '𝑎', 'start', 0.444, '𝑉'], [30, '𝑎', 'center', 0.764], [31, '𝑎', 'center', 1.018],
-    [31, '𝑉', 'center', 1.018], [33, '𝑎', 'start', 1.0, '∫'],
+    [29, '𝑎', 'start', 0.444, '𝑉'], [30, '𝑎', 'center', 0.583], [31, '𝑎', 'center', 0.917],
+    [31, '𝑉', 'center', 0.917], [33, '𝑎', 'start', 1.0, '∫'],
     [35, '𝑛', 'center', 0.722], [36, '𝑛', 'start', 1.444], [37, '𝑛', 'center', 0.556],
     // (an integrand after the scripts, and a subscript under \limits
     // alone. In an exponent, the PDF's integral is from cmex8 at 8pt,
@@ -949,15 +949,23 @@ const mathScripts = {
     [38, '𝑥', 'start', 1.267], [39, '𝑥', 'start', 2.065], [40, '𝑥', 'start', 1.6], [41, '𝑥', 'start', 2.148],
     [42, '𝐷', 'center', 0.236], [43, '𝐶', 'center', 0.278], [44, '𝑡', 'start', 0.142, '0'],
     [45, '𝑎', 'start', 0.194, '0'], [46, '𝑎', 'start', 0.194, '0'], [47, '𝑎', 'start', 0.444, '0'],
-    [48, '𝑎', 'start', 0.444, '0']],
+    [48, '𝑎', 'start', 0.444, '0'],
+    [9, '𝑎', 'start', 1.167], [10, '𝑉', 'start', 1.472], [10, '𝑎', 'start', 1.667], [13, '𝑎', 'start', 2.167],
+    [15, '𝑥', 'start', 1.333], [28, '𝑎', 'start', 1.667], [29, '𝑉', 'start', 1.889], [29, '𝑎', 'start', 2.333],
+    [32, '𝑎', 'start', 3.0], [34, '𝑥', 'start', 1.833]],
   'test-math-int-ic-10pt': intScripts,
   // (esint's \iint, \iiint, and \iiiint, single glyphs with italic
   // corrections of 0.194em, or 0.444em in display style: their limits are
   // centered half of it right and left of the center of the page's glyph
-  // and its italic correction, as TeX centers them on esint's)
+  // and its italic correction, as TeX centers them on esint's. Then esint's
+  // \iint with scripts and an integrand, at the page's places, which do
+  // not depend on amsmath's: the PDF's are 0.013em closer, and in display
+  // style the subscript 0.167em closer, as esint10's glyphs differ)
   'test-math-int-ic-esint': [[0, '𝑎', 'center', 0.604], [0, '𝐷', 'center', 0.41],
     [1, '𝑎', 'center', 0.777], [1, '𝑉', 'center', 0.583], [2, '𝑎', 'center', 0.951], [2, '𝑉', 'center', 0.757],
-    [3, '𝑎', 'center', 0.986], [3, '𝐷', 'center', 0.542], [4, '𝑎', 'center', 1.24], [4, '𝑉', 'center', 0.796]],
+    [3, '𝑎', 'center', 0.986], [3, '𝐷', 'center', 0.542], [4, '𝑎', 'center', 1.24], [4, '𝑉', 'center', 0.796],
+    [5, '𝑎', 'start', 1.013], [6, '𝑥', 'start', 1.18], [7, '𝐷', 'start', 1.084], [7, '𝑎', 'start', 1.527],
+    [7, '𝑥', 'start', 2.178]],
   'test-math-int-ic-cm': intScripts,
   // (lmex10 at 10pt in an 11pt document: the integrals' widths and italic
   // corrections times 10/10.95, but not the thin space or amsmath's kerns)
@@ -978,7 +986,10 @@ const mathScripts = {
   // letter of the name: TeX centers them on the name, with no shift for
   // the italic correction of its last letter, and starts a subscript in
   // text style at the name's width. \sup, \max, \sum, and a single
-  // integral are guards)
+  // integral are guards. Then \iint with a subscript alone, with a lower
+  // limit alone, and in a style other than the formula's, and a limit
+  // wider than a name, an upper limit, and an operator of
+  // \DeclareMathOperator*)
   'test-math-multi-int': [[0, '𝑥', 'start', 1.333], [1, '𝑎', 'start', 1.167], [2, '𝑉', 'start', 0.972],
     [2, '𝑎', 'start', 1.167], [3, '𝑉', 'start', 1.472], [3, '𝑎', 'start', 1.667], [4, '𝑥', 'start', 2.333],
     [5, '𝑎', 'start', 2.167], [6, '𝑥', 'start', 2.833], [7, '𝑎', 'start', 2.667], [8, '𝑎', 'center', 0.389],
@@ -994,7 +1005,12 @@ const mathScripts = {
     [31, '𝑥', 'center', 0.609, 'i'], [32, '𝑛', 'start', 0.379, 'l'], [33, '𝑥', 'center', 1.391, 'l'],
     [34, '𝑥', 'center', 1.722, 'a'], [35, '𝑛', 'center', 1.534, 'l'], [36, '𝑥', 'center', 0.753, 's'],
     [37, '𝑥', 'center', 0.939, 'm'], [38, '1', 'center', 0.722], [38, '0', 'center', 0.278],
-    [39, '𝑛', 'center', 0.722], [40, '𝑥', 'start', 1.218, 'i']],
+    [39, '𝑛', 'center', 0.722], [40, '𝑥', 'start', 1.218, 'i'],
+    [41, '𝐷', 'start', 0.972], [41, '𝑥', 'start', 1.843], [42, '𝐷', 'start', 1.222], [42, '𝑥', 'start', 2.093],
+    [43, '𝐷', 'center', 0.389], [43, '𝑥', 'start', 1.333], [44, '𝐷', 'center', 0.583], [44, '𝑥', 'start', 1.833],
+    [45, '𝑎', 'start', 1.667], [46, '𝑥', 'start', 1.333], [47, 'i', 'start', 0.815, '𝑥'],
+    [48, '𝑥', 'center', 0.609, 'i'], [48, '𝑎', 'center', 0.609, 'i'], [49, '𝑎', 'center', 1.722, 'a'],
+    [50, '𝑥', 'center', 1.309, 'e']],
 };
 // The glyphs of delimiters, radicals, and large operators, as tall and as
 // wide as in the PDF, in ems of the formula: each [formula, selector,
