@@ -2497,13 +2497,15 @@ const paragraphListings = {
 // wraps its long lines, as the PDF does, and does not scroll, and the
 // wrapped part starts at the left edge of the box's content. Each wrapped
 // row starts at a boundary of listings' tokens, as in the PDF: after a
-// space, after a ')', or between a letter or digit and another character,
-// never inside a run of letters or of other characters, such as ->. A
-// listing with breakatwhitespace wraps only after a space. Each case is a line from <case>Wide to
-// <case>-end, wider than the column on a phone and on a wide screen. Its
-// text has no line break where TeX broke the line in the PDF. The framed
-// listing's number 2 scrolls with its code. Checked with JavaScript off.
-// Failures: [the case, what is wrong]
+// space, after a ')', or between a letter and another character, never
+// inside a run of letters or of other characters, such as ->. A digit is
+// in the token before it, as in [0]=0, and starts a token of other
+// characters after a space. A listing with breakatwhitespace wraps only
+// after a space or a visible space. Each case is a line from <case>Wide
+// to <case>-end, wider than the column on a phone and on a wide screen.
+// Its text has no line break where TeX broke the line in the PDF. The
+// framed listing's number 2 scrolls with its code. Checked with
+// JavaScript off. Failures: [the case, what is wrong]
 const listingScroll = (scrolls, wraps, spaces = []) => `(async () => {
   await document.fonts.ready;
   const style = getComputedStyle(document.body), body = document.body.getBoundingClientRect();
@@ -2521,7 +2523,8 @@ const listingScroll = (scrolls, wraps, spaces = []) => `(async () => {
     range.at = start;
     return range;
   };
-  const word = c => /[A-Za-z0-9_@$]/.test(c);
+  // (listings appends a digit to the token before it)
+  const letter = at => /[A-Za-z_@$]/.test(text[at]) || /[0-9]/.test(text[at]) && at > 0 && /[0-9A-Za-z_@$]/.test(text[at - 1]) && letter(at - 1);
   const cases = [...${JSON.stringify(scrolls)}.map(name => [name, false]), ...${JSON.stringify(wraps)}.map(name => [name, true])];
   const wrong = [];
   for (const [name, wraps] of cases) {
@@ -2556,8 +2559,8 @@ const listingScroll = (scrolls, wraps, spaces = []) => `(async () => {
         const rect = [...one.getClientRects()].find(rect => rect.width > 0);
         if (!rect || text[at] === ' ' || rect.top < top + start.height / 2) continue;
         top = rect.top;
-        const [before, after] = [text[at - 1], text[at]];
-        if (!(before === ' ' || !${JSON.stringify(spaces)}.includes(name) && (before === ')' || word(before) !== word(after))))
+        const before = text[at - 1];
+        if (!(before === ' ' || before === '\u2423' || !${JSON.stringify(spaces)}.includes(name) && (before === ')' || letter(at - 1) !== letter(at))))
           wrong.push([name, \`a wrapped row starts where listings does not break, at \${text.slice(at - 8, at)}|\${text.slice(at, at + 8)}\`]);
       }
       continue;
@@ -2579,7 +2582,7 @@ const listingScroll = (scrolls, wraps, spaces = []) => `(async () => {
 const listingScrolls = {
   'test-listing-scroll': [['plain', 'framed', 'lang', 'input', 'env', 'sans', 'tcbkeep', 'tt', 'thm', 'item', 'mini', 'fig',
     'float', 'after', 'boxed', 'verb', 'fvrb', 'minted'], ['break', 'breakframed', 'style', 'tcb', 'bare', 'url', 'chain', 'arrow',
-    'ws', 'post', 'wcode', 'boxwrap', 'group'], ['ws']],
+    'lit', 'ws', 'wsstr', 'wsshow', 'post', 'wcode', 'boxwrap', 'group'], ['ws', 'wsstr', 'wsshow']],
   'test-listing-scroll-lstset': [['nobreak'], ['all', 'cap', 'input']],
 };
 

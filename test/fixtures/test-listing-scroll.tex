@@ -12,8 +12,10 @@
 % alone, with a postbreak arrow, by \lstnewenvironment, and in a box in a
 % paragraph. A line with no spaces, a URL, a line of code, or a chain of
 % pointers with -> and -=, wraps too, between tokens, where listings
-% breaks it, and never inside a token such as ->. A listing with
-% breakatwhitespace wraps only at its spaces, also in a run with hyphens.
+% breaks it, and never inside a token such as ->, also a literate one
+% after a space, or [0]=0. A listing with breakatwhitespace wraps only at
+% its spaces, also in a run with hyphens, and at its visible spaces, in a
+% string and with showspaces.
 % A listing in a figure and a floating listing scroll, and every wrapped
 % line keeps its text and starts at the code's left edge, where the PDF
 % indents it. The boxed listing in a paragraph (text.boxed_listings), and
@@ -151,7 +153,7 @@ urlWide(); https://example.com/a/very/long/path/without/any/spaces/that/is/wider
 
 A listing with breaklines and a line of code with no spaces.
 \begin{lstlisting}[breaklines=true]
-chainWide();result=object.firstField.secondMethod(firstArgument,secondArgument,thirdArgument,fourthArgument).chain-end;
+chainWide();result=object.firstField.secondMethod(firstArgument,secondArgument,a[0]=0,b[10]=20,thirdArgument,fourthArgument).chain-end;
 \end{lstlisting}
 
 A listing with breaklines and a chain of pointers.
@@ -159,9 +161,24 @@ A listing with breaklines and a chain of pointers.
 arrowWide();p=ptr->next->next->next->next->next->next->next->next->next->next->next->next->next->next->next->next->next->next->next->value;x-=y;x--;arrow-end
 \end{lstlisting}
 
+A listing with breaklines and a literate replacement after each space.
+\begin{lstlisting}[breaklines=true,literate={->}{{->}}2]
+litWide(); p = q ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->value; lit-end
+\end{lstlisting}
+
 A listing with breaklines at spaces only.
 \begin{lstlisting}[breaklines=true,breakatwhitespace=true]
 wsWide(); --first-long-option-name --second-long-option-name --third-long-option-name --fourth-long-option-name --fifth-long-option-name ws-end
+\end{lstlisting}
+
+A listing with breaklines at spaces only and a string, whose spaces are visible.
+\begin{lstlisting}[language=C,breaklines,breakatwhitespace]
+wsstrWide(); puts('a message wider than the column of a phone screen and of a wide screen too, with many words, wsstr-end');
+\end{lstlisting}
+
+A listing with breaklines at spaces only and visible spaces.
+\begin{lstlisting}[breaklines,breakatwhitespace,showspaces]
+wsshowWide(); --first-long-option-name --second-long-option-name --third-long-option-name --fourth-long-option-name wsshow-end
 \end{lstlisting}
 
 {\lstset{breaklines=true,postbreak=\mbox{$\hookrightarrow$}\space}

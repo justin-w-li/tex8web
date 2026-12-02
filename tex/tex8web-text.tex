@@ -139,10 +139,16 @@
 % tokens between spaces, is in a span that does not wrap, since the
 % browser would also break after a hyphen, as in -> or in an option such
 % as --name, and a <wbr> after each token lets the browser break where
-% listings may. A token wider than the column stays whole, as in the
-% PDF, and the listing scrolls. The span is written around the token's
-% box, which holds its font and color, and \lst@OutputBox is \@gobble
-% for text listings drops. The EOL hook ends a run at the end of a line.
+% listings may. With breakatwhitespace, listings breaks after a token
+% while \lst@ifwhitespace is true (\lst@discretionary), also after a
+% visible space, which the browser does not break at. A space is a token
+% of one \lst@outputspace, and is in no span. \lst@ifwhitespace may be
+% true for another token, as for a literate replacement after a space,
+% which is in a span of its own. A token wider than the column stays
+% whole, as in the PDF, and the listing scrolls. The span is written
+% around the token's box, which holds its font and color, and
+% \lst@OutputBox is \@gobble for text listings drops. The EOL hook ends
+% a run at the end of a line.
 % The lineshape aspect, which defines breaklines, may not be loaded
 % (\ifcsname, which defines no name).
 \@ifpackageloaded{listings}{%
@@ -173,16 +179,20 @@
         \lst@lAddTo\lst@InitFinalize{%
             \web@Css{\#listing-\listingN{white-space:pre-wrap}}}%
         \let\web@lstOutputBox\lst@OutputBox
-        \lst@ifbreakatwhitespace \let\lst@OutputBox\web@lstrunbox
+        \lst@ifbreakatwhitespace \let\lst@OutputBox\web@lstrunbox \let\web@lstwbr\web@lstwswbr
         \else \let\lst@OutputBox\web@lsttokenbox \def\web@lstwbr{\HCode{<wbr>}}\fi
     \fi\fi}%
-    \def\web@lsttokenbox#1{\lst@ifwhitespace\else
-        \setbox#1\hbox{\HCode{<span class="tex8web-lsttoken">}\box#1\HCode{</span>}}\fi
-        \web@lstOutputBox#1}%
-    \def\web@lstrunbox#1{\lst@ifwhitespace\web@lstrunend\else
+    \def\web@lsttokenbox#1{\web@lstifspace{}{\web@lstnowrap#1}\web@lstOutputBox#1}%
+    \def\web@lstrunbox#1{\lst@ifwhitespace\web@lstrunend\web@lstifspace{}{\web@lstnowrap#1}\else
         \ifx\web@lstrunend\@empty\HCode{<span class="tex8web-lsttoken">}%
             \gdef\web@lstrunend{\HCode{</span>}\global\let\web@lstrunend\@empty}\fi
         \fi\web@lstOutputBox#1}%
+    \def\web@lstwswbr{\lst@ifwhitespace\HCode{<wbr>}\fi}%
+    \def\web@lstnowrap#1{%
+        \setbox#1\hbox{\HCode{<span class="tex8web-lsttoken">}\box#1\HCode{</span>}}}%
+    \def\web@lstspace{\lst@outputspace}%
+    \def\web@lstifspace{\expandafter\def\expandafter\web@lsttoken\expandafter{\the\lst@token}%
+        \ifx\web@lsttoken\web@lstspace\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}%
     \let\web@lstwbr\relax
     \lst@AddToHook{PostOutput}{\web@lstwbr}%
     \global\let\web@lstrunend\@empty
