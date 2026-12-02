@@ -598,9 +598,12 @@ mjx-container[jax="CHTML"]:not([display]):has(> mjx-math:not([breakable])) {
 mjx-ce-part {
     display: inline-flex; max-width: 100%; overflow-x: auto; overflow-y: hidden; align-items: baseline; }
 /* text kept on such a formula's line, as in ($x$), stays beside it in the
-   column, and the formula shrinks to scroll in the room left */
-.tex8web-nowrap:has(> mjx-container[jax="CHTML"]:not([display]) > mjx-math:not([breakable])) {
+   column, and the formula shrinks to scroll in the room left. Typeset in
+   the browser, the formula is in a .mathjax-inline */
+.tex8web-nowrap:has(> mjx-container[jax="CHTML"]:not([display]) > mjx-math:not([breakable]),
+        > .mathjax-inline > mjx-container[jax="CHTML"]:not([display]) > mjx-math:not([breakable])) {
     display: inline-flex; max-width: 100%; align-items: baseline; }
+.tex8web-nowrap > .mathjax-inline { min-width: 0; }
 /* MathJax clips each character to its box, to hide the tall line box of
    its ZERO font, which only a selection shows (output/chtml.ts). Safari
    gives each clipped element a layer, and painting a long page during
