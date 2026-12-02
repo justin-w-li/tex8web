@@ -2,10 +2,11 @@
 % below it, as in the PDF, and subfloats on one line in the PDF are side
 % by side on a wide screen. On a phone, a row that does not fit wraps,
 % with each picture at its PDF size, and one alone on its line grows to
-% the column. A caption that wraps is a paragraph, as in the PDF. Labels
-% and references stay as in the PDF, except a subtable's reference (2a
-% here, 1a in the PDF). The list of figures has no subfloat entries,
-% which the PDF lists.
+% the column. A caption that wraps is a paragraph, as in the PDF. Rows
+% are subfig's farskip apart, and a table or a minipage is centered on
+% its line, as in the PDF. Labels and references stay as in the PDF,
+% except a subtable's reference (2a here, 1a in the PDF). The list of
+% figures has no subfloat entries, which the PDF lists.
 \documentclass{article}
 \usepackage{graphicx}
 \usepackage{subfig}
@@ -130,6 +131,22 @@ Ragged captions that wrap.
   \subfloat[A ragged caption that runs over several lines]{\includegraphics[alt={ragged left}, width=0.3\textwidth]{test-picture.png}}\,
   \subfloat[Another ragged caption, as long as the first]{\includegraphics[alt={ragged right}, width=0.3\textwidth]{test-picture.png}}
   \caption{Ragged captions}
+\end{figure}
+
+Tables of two heights, each centered on the line.
+\begin{figure}[h]
+  \centering
+  \subfloat[Tall table]{\begin{tabular}{c}Tall one\\Tall two\\Tall three\\Tall four\end{tabular}}\quad
+  \subfloat[Short table]{\begin{tabular}{c}Short\end{tabular}}
+  \caption{Tables of two heights}
+\end{figure}
+
+A minipage of three lines beside a picture.
+\begin{figure}[h]
+  \centering
+  \subfloat[Three lines]{\begin{minipage}{0.3\textwidth}Upper words\\Middle words\\Lower words\end{minipage}}\quad
+  \subfloat[Beside three lines]{\includegraphics[alt={beside three lines}, width=0.25\textwidth]{test-picture.png}}
+  \caption{A minipage of three lines}
 \end{figure}
 
 Refs: \ref{fig:narrow-left}; \ref{fig:narrow-right}; \ref{fig:wide-left}; \ref{fig:row-three}; \ref{fig:boxed}; \ref{fig:table}; \ref{tab:upper}; \ref{fig:top-left}; \ref{fig:caption-label}; \ref{fig:split-four}.

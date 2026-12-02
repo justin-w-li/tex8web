@@ -1712,8 +1712,13 @@ const abstractIndents = {
 // paragraph that starts with "Refs:" lands at its subfloat (the
 // subfloat's index in subfloatRefs): at or above its top, below the row
 // above it or the text before its figure, and not on the figure itself.
+// Two rows of one figure are at least subfig's farskip apart, 10pt, an
+// em of the text. Each pair [a, b] in subfloatLevels, on one row, has
+// the middle of a's content, a table or a minipage, on b's math axis:
+// on b's middle when b is not a picture, or else 0.25em above its
+// bottom, within 0.15em.
 // Failures: [the subfloat, what is wrong]
-const subfloatLayout = `((subfloats, counts, refs) => {
+const subfloatLayout = `((subfloats, counts, refs, levels) => {
   const norm = text => text.replace(/\\s+/g, ' ').trim();
   const figures = [...document.querySelectorAll('main figure')];
   const deepest = (text, within = figures) => {
@@ -1733,7 +1738,7 @@ const subfloatLayout = `((subfloats, counts, refs) => {
     probe.remove();
     return width;
   };
-  const phone = measure('var(--tex8web-textwidth)') > right - left + 0.5;
+  const phone = measure('var(--tex8web-textwidth)') > right - left + 0.5, em = measure('1em');
   const alone = counts.flatMap(n => Array(n).fill(n === 1));
   // (the line boxes of a text, each from its first rect's left)
   const lines = rects => {
@@ -1745,13 +1750,14 @@ const subfloatLayout = `((subfloats, counts, refs) => {
     }
     return all;
   };
-  const wrong = [], seen = [], figureOf = [];
+  const wrong = [], seen = [], figureOf = [], contentOf = [];
   for (const [n, [key, caption, side, length]] of subfloats.entries()) {
     const img = document.querySelector(\`main figure img[alt="\${key}"]\`);
     const found = img ?? deepest(key);
     figureOf.push(found?.closest('figure'));
     if (!found) { wrong.push([key, 'not found']); seen.push(null); continue; }
     const content = (img ?? found.closest('table') ?? found).getBoundingClientRect();
+    contentOf[n] = content;
     if (img) {
       if (content.left < left - 0.5 || content.right > right + 0.5) wrong.push([key, \`at \${content.left.toFixed(1)} to \${content.right.toFixed(1)}px, outside the column at \${left.toFixed(1)} to \${right.toFixed(1)}px\`]);
       const want = Math.min(measure(length), right - left);
@@ -1814,8 +1820,18 @@ const subfloatLayout = `((subfloats, counts, refs) => {
     const above = rows[r - 1].map(([, box]) => box).filter(Boolean), here = row.map(([, box]) => box).filter(Boolean);
     if (above.length && here.length && Math.min(...here.map(b => b.top)) < Math.max(...above.map(b => b.bottom)) - 0.5) {
       wrong.push([row[0][0], \`its row not below the row of \${rows[r - 1][0][0]}\`]);
+    } else if (above.length && here.length && row[0][2] === rows[r - 1][0][2]) {
+      const gap = Math.min(...here.map(b => b.top)) - Math.max(...above.map(b => b.bottom));
+      if (gap < em - 0.5) wrong.push([row[0][0], \`its row \${gap.toFixed(1)}px below the row of \${rows[r - 1][0][0]}, not at least \${em.toFixed(1)}px\`]);
     }
   });
+  for (const [a, b] of levels) {
+    const [at, by] = [contentOf[a], contentOf[b]];
+    if (!at || !by || rowOf[a] !== rowOf[b]) continue;
+    const axis = document.querySelector(\`main figure img[alt="\${subfloats[b][0]}"]\`) ? by.bottom - 0.25 * em : (by.top + by.bottom) / 2;
+    const off = (at.top + at.bottom) / 2 - axis;
+    if (Math.abs(off) > 0.15 * em) wrong.push([subfloats[a][0], \`its middle \${off.toFixed(1)}px from the axis of \${subfloats[b][0]}\`]);
+  }
   const para = [...document.querySelectorAll('main p')].find(p => p.textContent.trim().startsWith('Refs:'));
   const links = para ? [...para.querySelectorAll('a[href^="#"]')] : [];
   if (links.length !== refs.length) wrong.push(['', \`\${links.length} references, not \${refs.length}\`]);
@@ -1853,17 +1869,22 @@ const subfloatCases = {
     ['split three', '(c) Split three', 'below', tw(0.25)], ['split four', '(d) Split four', 'below', tw(0.25)],
     ['adjusted left', '(a) Adjusted top', 'above', tw(0.25)], ['adjusted right', '(b) Adjusted right', 'above', tw(0.25)],
     ['ragged left', '(a) A ragged caption that runs over several lines', 'below', tw(0.3)],
-    ['ragged right', '(b) Another ragged caption, as long as the first', 'below', tw(0.3)]],
+    ['ragged right', '(b) Another ragged caption, as long as the first', 'below', tw(0.3)],
+    ['Tall one', '(a) Tall table', 'below'], ['Short', '(b) Short table', 'below'],
+    // (a minipage's lines, split by \\, as one text)
+    ['Upper wordsMiddle wordsLower words', '(a) Three lines', 'below', tw(0.3)],
+    ['beside three lines', '(b) Beside three lines', 'below', tw(0.25)]],
   'test-subfig-plain': [['plain left', '(a) Plain left', 'below', tw(0.3)], ['plain right', '(b) Plain right', 'below', tw(0.3)],
     ['plain wide left', '(a) Plain wide left', 'below', tw(0.45)], ['plain wide right', '(b) Plain wide right', 'below', tw(0.45)]],
 };
 // (each at 1400px and 390px with JavaScript off and on, and in print at
 // 740px with the rows of 1400px)
 const subfloatRows = {
-  'test-subfig': { 1400: [2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2], 390: [2, 1, 1, 2, 1, 2, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2] },
+  'test-subfig': { 1400: [2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2], 390: [2, 1, 1, 2, 1, 2, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 2, 2] },
   'test-subfig-plain': { 1400: [2, 2], 390: [2, 1, 1] },
 };
 const subfloatRefs = { 'test-subfig': [0, 1, 2, 6, 7, 8, 13, 11, 21, 26], 'test-subfig-plain': [0, 1, 3] };
+const subfloatLevels = { 'test-subfig': [[15, 16], [32, 31], [33, 34]] };
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from
 // \titlespacing moves it up only from the page's top margin. The heading's
@@ -3389,7 +3410,7 @@ async function compare(chrome, doc, ok) {
         const laid = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript, width },
           async page => {
             if (media) await page.media(media);
-            return page.evaluate(`${subfloatLayout}(${JSON.stringify([subfloatCases[doc.name], rows[media ? 1400 : width], subfloatRefs[doc.name]]).slice(1, -1)})`);
+            return page.evaluate(`${subfloatLayout}(${JSON.stringify([subfloatCases[doc.name], rows[media ? 1400 : width], subfloatRefs[doc.name], subfloatLevels[doc.name] ?? []]).slice(1, -1)})`);
           });
         const where = `${width}px${media ? ' ' + media : ''}, JavaScript ${javascript ? 'on' : 'off'}`;
         if (laid.checked !== subfloatCases[doc.name].length) problems.push(`${html}: at ${where}, ${laid.checked} subfloats, not ${subfloatCases[doc.name].length}`);
