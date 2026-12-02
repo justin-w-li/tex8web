@@ -1,0 +1,16 @@
+% Math in a footnote of a document with \nofiles, which writes no .aux: the
+% math sizes of other text sizes are never cached, and no math fonts are
+% loaded while the document is typeset. The text fonts of the footnotes
+% then keep tex4ht's numbers below 64, and each footnote keeps the space
+% after its first word, also in typewriter, as test-fnspace-koma.tex
+% checks. Its formula takes the body's script sizes.
+\documentclass[fontsize=11]{scrartcl}
+\usepackage{times}
+\usepackage[T1]{fontenc}
+\nofiles
+\begin{document}
+\section{Sizes of $x_{abc}$}
+Text one.\footnote{\texttt{I} type this in mono.}
+Text two.\footnote{I set $x_{abc}$ and $e^{\sqrt{x}}$ here.}
+Text three.\footnote{\textsf{I} say this in sans.}
+\end{document}

@@ -2122,6 +2122,10 @@ const contents = {
     noteWords(4, 'I am in debt to them.'), noteWords('a', 'I add this in a box.'), noteWords(5, 'It is so.'),
     noteWords(6, 'If so, then.'), noteWords(7, 'Me too, then.'),
   ],
+  'test-math-other-sizes-nofiles': [
+    noteWords(1, 'I type this in mono.'), noteWords(3, 'I say this in sans.'),
+    /<span class='footnote-mark'><a [^>]*><sup class='textsuperscript'>2<\/sup><\/a><\/span>(?:<[^>]*>)*I\s+set\s+(?:<[^>]*>)*<span class='mathjax-inline'/,
+  ],
   // (fragile commands in the titles: the number and text of each title,
   // the \ref to it, and the \nameref that gives its title or short title;
   // titles that set no name, and a footnote in a title)

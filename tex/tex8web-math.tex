@@ -95,9 +95,10 @@
 % fonts when the second is numbered 64 or higher and the space is narrower
 % than the first font's: its look ahead for the next font (tex4ht.c,
 % move_x) reads only DVI's fnt_num_0 to fnt_num_63 ("\texttt{I} type" in
-% a 9pt footnote). So each size's data is read once more after the last
-% page, written to the .aux, and taken from there on the next LaTeX run;
-% only a run without that .aux loads the fonts on the way
+% a 9pt footnote). So each size's data is read after the last page,
+% written to the .aux, and taken from there on the next LaTeX run. A size
+% not in the .aux, as in a draft build's one run or under \nofiles, gets
+% no data, and its formulas take the body's sizes (mathSizes, tex8web.js)
 \cs_new_protected:Npn \__web_readmath_fonts: {
     \check@mathfonts
     \xdef\web@mathfonts{\fontname\scriptfont\z@\space\fontname\scriptfont\@ne\space\fontname\scriptfont\tw@}
@@ -117,7 +118,7 @@
     \tl_set:Ne \l__web_mathsize_tl {{\math@version}{\f@size}}
     \cs_if_exist:cTF {web@mathdata@\math@version/\f@size}
         {\xdef\web@mathdata{\use:c {web@mathdata@\math@version/\f@size}}}
-        {\__web_readmath_fonts:}
+        {\gdef\web@mathdata{}}
     \seq_if_in:NVF \g__web_mathsizes_seq \l__web_mathsize_tl
         {\seq_gput_right:NV \g__web_mathsizes_seq \l__web_mathsize_tl}
 }
