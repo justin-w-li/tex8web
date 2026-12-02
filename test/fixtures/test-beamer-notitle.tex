@@ -1,0 +1,22 @@
+% A beamer deck with class options and no title page. tex8web refuses it
+% too, with the error of test-beamer.tex, and test/run.mjs checks the
+% refusal.
+\documentclass[11pt,handout]{beamer}
+\usetheme{default}
+\begin{document}
+\section{Squares}
+\begin{frame}
+\frametitle{A square}
+\textbf{Bold} and \emph{emphasis}: $a^2 + b^2 = c^2$.
+\pause
+\begin{enumerate}
+\item First.
+\item Second.
+\end{enumerate}
+\end{frame}
+\begin{frame}[fragile]{Code}
+\begin{verbatim}
+x = 1
+\end{verbatim}
+\end{frame}
+\end{document}

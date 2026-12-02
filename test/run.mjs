@@ -1224,6 +1224,10 @@ const shown = (text, before = '', after = '', between = '(?:<[^>]*>)*') => {
   return { source: before || after ? `${text} in ${before}...${after}` : text, test: html => pattern.test(html) };
 };
 const contents = {
+  // (an article with beamerarticle builds: the frames' titles and text, and
+  // the text around them)
+  'test-beamer-article': [/Notes from a Deck/, /Before the frame\./, /The first sum/, /One case\./, /Another case\./,
+    /A square/, /After the frames\./],
   // (\eqref of a row whose matrix has rows reads the row's number)
   'test-envmacro': [/first row is \(<a href='#[^']*'>3<!-- +tex4ht:ref: eq:g /],
   // (the \label on the row of a \bmatrix of the document's names its number)
@@ -2816,6 +2820,8 @@ const staleListCases = Object.keys(staleListFiles);
 // build at -a info, and make4ht shows status and above by default.
 // (a missing .bib beside a shipped .bbl, with bibtex and with biber)
 const logs = {
+  // (beamerarticle does not stop the build of an article)
+  'test-beamer-article': [/^(?![^]*beamer slides are not supported)/],
   'test-bblnobib': [/^\[STATUS\] +tex8web: bibliography: test-bblnobib-gone is missing/m],
   'test-bblnobib-biber': [/^\[STATUS\] +tex8web: bibliography: test-bblnobib-gone\.bib is missing/m],
   // (no LaTeX error from a file of an earlier build beside the document)
@@ -5355,6 +5361,9 @@ if (!only.length) {
 }
 
 const refused = new Set(['test-split', 'test-cutat']);
+// (tex8web refuses a beamer deck, through the class or a class built on
+// it, before it writes a page, with an error that names beamer)
+const beamerDecks = new Set(['test-beamer', 'test-beamer-notitle', 'test-beamer-class']);
 const jobs = largestFirst(docs).map(doc => async () => {
   const out = join(testDir(doc), 'html'), aux = join(testDir(doc), 'aux');
   const result = await build(doc, out, aux, { TEX8WEB_MATHML: '1' });
@@ -5363,6 +5372,14 @@ const jobs = largestFirst(docs).map(doc => async () => {
   // (tex8web refuses a document that tex4ht splits into pages)
   if (refused.has(doc.name)) {
     return report(doc.name, result.code !== 0 && /one page per document/.test(result.log) ? [] : ['the split option was not refused']);
+  }
+  if (beamerDecks.has(doc.name)) {
+    const problems = [];
+    if (result.code === 0) problems.push('the beamer deck was not refused');
+    if (!/Package tex8web Error: beamer slides are not supported/.test(result.log)) problems.push('no error that beamer slides are not supported');
+    if (/one page per document/.test(result.log)) problems.push('the split error for a beamer deck');
+    if (existsSync(join(out, `${doc.name}.html`))) problems.push('a page written for the beamer deck');
+    return report(doc.name, problems);
   }
   report(doc.name, check(doc, result, out, aux));
 });

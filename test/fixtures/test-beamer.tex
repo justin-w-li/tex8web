@@ -1,0 +1,17 @@
+% A beamer deck with a title page. tex8web refuses beamer slides before it
+% writes a page, with an error that names beamer, and test/run.mjs checks
+% the refusal.
+\documentclass{beamer}
+\title{A Short Deck}
+\author{A. Writer}
+\begin{document}
+\frame{\titlepage}
+\section{Sums}
+\begin{frame}{The first sum}
+The sum $\sum_{i=1}^{n} i = n(n+1)/2$ holds for every $n$.
+\begin{itemize}
+\item One case.
+\item Another case.
+\end{itemize}
+\end{frame}
+\end{document}

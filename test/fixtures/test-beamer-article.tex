@@ -1,0 +1,25 @@
+% An article that prints beamer frames as notes, through beamerarticle and
+% with hyperref. tex8web builds it as any article, with no beamer error,
+% and test/run.mjs checks the page.
+\documentclass{article}
+\usepackage{beamerarticle}
+\usepackage{hyperref}
+\title{Notes from a Deck}
+\author{A. Writer}
+\begin{document}
+\maketitle
+\section{Sums}
+Before the frame.
+\begin{frame}{The first sum}
+The sum $\sum_{i=1}^{n} i = n(n+1)/2$ holds for every $n$.
+\begin{itemize}
+\item One case.
+\item Another case.
+\end{itemize}
+\end{frame}
+\begin{frame}
+\frametitle{A square}
+\emph{Emphasis} and $a^2 + b^2 = c^2$.
+\end{frame}
+After the frames.
+\end{document}
