@@ -1,0 +1,98 @@
+% amsmath's multiple integrals and the limits of named operators, in an
+% 11pt document whose extension font is at 11pt (fixcmex). amsmath builds
+% \iint, \iiint, \iiiint, and \idotsint from single integrals, 0.5em apart,
+% or 0.667em in display style, whose last takes the scripts; with \limits,
+% it puts them in one operator, whose limits are centered on it. An
+% operator name, as \inf or \liminf, is a list in TeX, so its limits are
+% centered on it with no shift for the italic correction of its last
+% letter. Then guards: \sup and \max, whose last letters have none, a sum,
+% and a single integral with \limits.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{fixcmex}
+\begin{document}
+\raggedright
+$\iint x$
+
+$\iint^a$
+
+$\iint_V^a$
+
+$\iiint_V^a$
+
+$\iiiint x$
+
+$\iiiint^a$
+
+$\idotsint x$
+
+$\idotsint^a$
+
+$\iint\limits_0^a$
+
+$\iiint\limits_0^a$
+
+$\iiiint\limits_0^a$
+
+$\idotsint\limits_0^a$
+
+$\iint\nolimits^a$
+
+$\iint_0^a x$
+
+$\iint\limits_0^a x$
+
+$e^{\iint x}$
+
+\[ \iint x \]
+
+\[ \iint^a \]
+
+\[ \iint_V^a \]
+
+\[ \iiint_V^a \]
+
+\[ \iiiint x \]
+
+\[ \iiiint^a \]
+
+\[ \idotsint x \]
+
+\[ \idotsint^a \]
+
+\[ \iint\limits_0^a \]
+
+\[ \iiint\limits_0^a \]
+
+\[ \iiiint\limits_0^a \]
+
+\[ \idotsint\limits_0^a \]
+
+\[ \iint\nolimits^a \]
+
+\[ \iint_0^a x \]
+
+\[ \iint\limits_0^a x \]
+
+\[ \inf_{x} \]
+
+\[ \liminf_{n\to\infty} \]
+
+\[ \liminf_{x} \]
+
+\[ \operatorname*{argminf}_x \]
+
+\[ \limsup_n \]
+
+\[ \sup_x \]
+
+\[ \max_x \]
+
+\[ \int\limits_0^1 \]
+
+\[ \sum_n \]
+
+$\inf_x$
+\end{document}
