@@ -1,0 +1,21 @@
+% a multicols block in a landscape document, whose text is wider than a
+% printed portrait page: in print the block keeps the PDF's three
+% columns, so the text after each \columnbreak starts a column on the
+% page, not one past its edge.
+\documentclass{article}
+\usepackage[landscape,margin=0.5in]{geometry}
+\usepackage{multicol}
+\begin{document}
+\begin{multicols}{3}
+The first column, with text long enough to fill several lines of it in
+the PDF.
+\columnbreak
+
+The second column, with text long enough to fill several lines of it in
+the PDF.
+\columnbreak
+
+The third column, with text long enough to fill several lines of it in
+the PDF.
+\end{multicols}
+\end{document}

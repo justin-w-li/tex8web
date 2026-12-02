@@ -662,12 +662,12 @@ end
 
 -- the last value the stylesheet gives --tex8web-<name>, in ems or rems,
 -- and its unit, or nil with a warning
-local function ems(css, name)
+local function ems(css, name, without)
   local value = custom(css, name)
   local n, unit = (value or ""):match("^([%d.]+)(r?em)%f[^%w]")
   if not n then
     log:warning("--tex8web-" .. name .. " is " .. (value or "not set") .. ", not a length in em "
-      .. "or rem: every screen gets the narrow layout")
+      .. "or rem: " .. (without or "every screen gets the narrow layout"))
   end
   return tonumber(n), unit
 end
@@ -685,16 +685,17 @@ end
 -- and a classic scrollbar (up to 1.25em), where a multicols block is one
 -- column. The query's width counts such a scrollbar, and the body's does
 -- not, so without it a block would lose a column beside the scrollbar.
--- Without the text width, no screen is a phone's.
+-- Without the text width or the padding, no screen is a phone's.
 function M.wide_screens(css)
   local width, unit = ems(css, "textwidth")
   local margin, gap = ems(css, "margin"), ems(css, "gap")
-  local gutter = tonumber((custom(css, "gutter") or ""):match("^([%d.]+)rem%f[^%w]"))
+  local gutter, gutter_unit = ems(css, "gutter", "no screen gets a phone's layout")
   local scale = tonumber((custom(css, "pdf-scale") or ""):match("^([%d.]+)%f[^%w.]"))
   if width and unit == "em" and scale then width = width * scale end
+  if gutter and gutter_unit == "em" and scale then gutter = gutter * scale end
   local query = string.format("(min-width: %.2fem)",
     width and margin and gap and width + 2 * (margin + 2 * gap) or 10000)
-  local phone = string.format("(width < %.2fem)", width and width + 2 * (gutter or 0) + 1.25 or 0)
+  local phone = string.format("(width < %.2fem)", width and gutter and width + 2 * gutter + 1.25 or 0)
   return (css:gsub("%(%-%-tex8web%-wide%)", query):gsub("%(%-%-tex8web%-phone%)", phone))
 end
 

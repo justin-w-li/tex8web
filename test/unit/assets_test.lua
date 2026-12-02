@@ -180,6 +180,13 @@ return {
     equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 0.00em)")))
   end,
 
+  ["assets.wide_screens: a padding not in ems, a warning and no phone's screens"] = function()
+    local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 1.5rem; --tex8web-textwidth: 32.5em; }\n"
+      .. "html body { --tex8web-gutter: 20px; }\n@media screen and (--tex8web-phone) { x }"
+    equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 0.00em)")))
+    check(logged[1]:find("--tex8web-gutter is 20px, not", 1, true), logged[1])
+  end,
+
   ["assets.drop_preloads: a font's faces leave the list, the others stay"] = function()
     local file = os.tmpname()
     local function font(name)

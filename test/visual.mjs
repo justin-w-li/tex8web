@@ -2381,8 +2381,8 @@ const lazyScrolled = `(async () => {
 // its column, as a heading or a formula wider than a narrow column is,
 // and nothing in it that scrolls sideways. Checked with JavaScript off.
 // multicolColumns has, at each width, each block's number of columns: the
-// PDF's while the column is as wide as the PDF's text, and one on a
-// phone. A paragraph is as wide as a column of that count, so a column
+// PDF's while the column is as wide as the PDF's text and in print, and
+// one on a phone. A width with " print" after it is checked in print. A paragraph is as wide as a column of that count, so a column
 // left blank still counts, and a picture is as wide as it is or as such a
 // column. Failures: [the block's number, its text, what is wrong]
 const multicolSet = want => `(() => {
@@ -2453,6 +2453,7 @@ const multicolSet = want => `(() => {
 const multicolColumns = {
   'test-multicols': { 1400: [3, 2, 2, 2, 2, 2, 4, 2, 3, 3], 700: [3, 2, 2, 2, 2, 2, 4, 2, 3, 3], 390: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
   'test-multicols-columnsep': { 1400: [3, 2, 3], 700: [3, 2, 3], 390: [1, 1, 1] },
+  'test-multicols-print': { '740 print': [3] },
 };
 // The narrowest screen on which multicols blocks are not one column (the
 // rule for a phone, assets.lua), in ems, read from the page's stylesheet,
@@ -4080,13 +4081,15 @@ async function compare(chrome, doc, ok) {
       if (results !== want.results) problems.push(`${html}: at 390px, ${results} formulas in the search results for "${want.word}", not ${want.results}`);
       for (const what of wrong) problems.push(`${html}: at 390px, ${what}`);
     }
-    for (const [width, want] of Object.entries(multicolColumns[doc.name] ?? {})) {
+    for (const [at, want] of Object.entries(multicolColumns[doc.name] ?? {})) {
+      const [width, media] = at.split(' ');
+      const where = `${width}px${media ? ' ' + media : ''}`;
       const set = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: Number(width) },
-        page => page.evaluate(multicolSet(want)));
-      if (set.counts.join() !== want.join()) problems.push(`${html}: at ${width}px, multicols blocks in ${set.counts.join(', ')} columns, not ${want.join(', ')}`);
-      for (const [n, name, what] of set.wrong) problems.push(`${html}: at ${width}px, multicols block ${n} ("${name}"): ${what}`);
+        async page => { if (media) await page.media(media); return page.evaluate(multicolSet(want)); });
+      if (set.counts.join() !== want.join()) problems.push(`${html}: at ${where}, multicols blocks in ${set.counts.join(', ')} columns, not ${want.join(', ')}`);
+      for (const [n, name, what] of set.wrong) problems.push(`${html}: at ${where}, multicols block ${n} ("${name}"): ${what}`);
     }
-    if (doc.name in multicolColumns) {
+    if (multicolColumns[doc.name]?.[1400]) {
       const want = multicolColumns[doc.name][1400];
       const { em, hrefs } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: 1400 },
         page => page.evaluate(multicolEm));

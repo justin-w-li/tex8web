@@ -459,11 +459,12 @@ figure { margin-inline: 0; }
     border-bottom: var(--tex8web-float-midrule) solid; }
 .tex8web-float-ruled > figcaption span.id { font-weight: bold; }
 /* a multicols block (tex8web-text.tex) in the PDF's columns, with the
-   PDF's gap, while each column is as wide as in the PDF. On a screen
-   narrower than the text and a scrollbar beside it (--tex8web-phone,
-   assets.lua), one column, without the column breaks, which would set
-   text in a column beside the screen. (div. outweighs tex4ht's
-   .columns-N and .columnbreak rules, which come later) */
+   PDF's gap, while each column is as wide as in the PDF, and always in
+   print (@media print, below). On a screen narrower than the text and a
+   scrollbar beside it (--tex8web-phone, assets.lua), one column, without
+   the column breaks, which would set text in a column beside the screen.
+   (div. outweighs tex4ht's .columns-N and .columnbreak rules, which come
+   later) */
 div.tex8web-multicols { column-count: var(--tex8web-multicols-count);
     column-gap: var(--tex8web-multicols-gap);
     column-width: calc(var(--tex8web-multicols-width) - 1px); }
@@ -1389,6 +1390,9 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     .tex8web-controls, .tex8web-toc, .tex8web-preview, .tex8web-viewer, .tex8web-permalink {
         display: none !important; }
     html body { margin-block: 0; padding-inline: 0; --tex8web-column: min(var(--tex8web-textwidth), 100vw); }
+    /* a multicols block in the PDF's columns on a page narrower than the
+       text, as its column breaks would set text past the page's edge */
+    div.tex8web-multicols { column-width: auto; }
     .tex8web-sidenote { top: auto !important; --tex8web-sidenote-room: 0px !important; }
     mjx-container, mjx-wide-part, div.tabular, div.longtable, pre, div.alltt, div.verbatiminput, div.listing,
     div.listinginput, div.verbatimtabinput, .tex8web-boxed-listing > code { overflow: visible !important; }

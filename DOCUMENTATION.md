@@ -313,7 +313,7 @@ These differences cannot be turned off.
 - Minipages and subfigures, subfig's subfloats among them, that share a line in the PDF are side by side at their PDF widths, and wrap on a narrow screen.
 - Display math, tables, verbatim blocks, and listings wider than the column scroll sideways. With JavaScript on, these blocks fade out at an edge where more of the block is hidden.
 - A listing with `breaklines` wraps its long lines at the column's width, and each wrapped part starts at the listing's left edge.
-- A `multicols` block has the PDF's columns while each column fits at its PDF width. On a screen narrower than the text and a scrollbar beside it, such as a phone's, the columns are read one after another as one column.
+- A `multicols` block has the PDF's columns while each column fits at its PDF width. On a screen narrower than the text and a scrollbar beside it, such as a phone's, the columns are read one after another as one column. In print, the block keeps the PDF's columns.
 - Long inline literals can wrap between any characters on narrow screens and in margin notes.
 - An mhchem `\ce` formula in a line breaks after its + signs, arrows, and dots, also inside other math. Inline math that has no place to break and is wider than a phone's column scrolls sideways within its line. A part of a formula that breaks, as a long molecule, scrolls the same way when it is wider than the column. With JavaScript on, a cut edge fades out, and the arrow keys scroll the parts of a focused formula, or of a formula in a focused link. With speech turned on in MathJax's menu, the arrow keys select the pieces of a formula, and its parts scroll to show the selected piece.
 - The table of contents has no page numbers or dot leaders.
