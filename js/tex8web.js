@@ -12,6 +12,11 @@
 //     their clearances
 //   scriptrulethickness, scriptscriptrulethickness: the rules in scripts
 //     and in scripts in scripts
+//   scriptfonts: the design sizes of the fonts of scripts at every text
+//     size, \tiny to \Huge
+//   heads: for each heading, its script sizes, fonts, rules, and x-height,
+//     in ems of the heading's size, as data-tex8web-math holds them for a
+//     formula in text of another size (tex8web-math.tex)
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
@@ -45,9 +50,44 @@ function tex8web(config, tex, sizes) {
     }
   }
 
-  // The sizes of the script levels, and a wrapper's level, 0 to 2
-  const levelSizes = [1, tex.script, tex.scriptscript];
+  // A wrapper's script level, 0 to 2
   const scriptLevel = wrapper => Math.min(wrapper.node.attributes.get('scriptlevel'), 2);
+
+  // The sizes of a formula's math, from its text's size, as TeX takes them
+  // from the math fonts of that size: in a heading, the heading's
+  // (tex.heads, by the class tex4ht gives it, as sectionHead), in text of
+  // another size, data-tex8web-math on the formula's element, else the
+  // body's. levels: the sizes of the script levels; fonts: the design
+  // sizes of their fonts, or 0; rules: the extension font's default rule
+  // thickness at each level, in ems of the level's size; xheight: the
+  // symbol font's x-height. All in ems of the formula's size.
+  const makeSizes = ([script, scriptscript, scriptfont, scriptscriptfont, rule, scriptrule, scriptscriptrule,
+    xheight]) => {
+    const levels = [1, script, scriptscript];
+    return {levels, fonts: [0, scriptfont, scriptscriptfont], xheight,
+      rules: [rule, scriptrule, scriptscriptrule].map((r, level) => r / levels[level])};
+  };
+  const bodySizes = makeSizes([tex.script, tex.scriptscript, tex.scriptfont, tex.scriptscriptfont,
+    tex.rulethickness, tex.scriptrulethickness, tex.scriptscriptrulethickness, tex.xheight]);
+  const formulaSizes = new WeakMap();
+  const mathSizes = math => {
+    if (!math?.start?.node) return bodySizes;
+    if (formulaSizes.has(math)) return formulaSizes.get(math);
+    const adaptor = MathJax.startup.adaptor;
+    let data = null;
+    for (let node = adaptor.parent(math.start.node); node && !data && adaptor.kind(node) !== 'body';
+      node = adaptor.parent(node)) {
+      data = adaptor.getAttribute(node, 'data-tex8web-math')
+        || tex.heads?.[(adaptor.getAttribute(node, 'class') || '').match(/\b(?:like)?(\w+)Head\b/)?.[1]];
+    }
+    const sizes = data ? makeSizes(data.trim().split(/\s+/).map(Number)) : bodySizes;
+    formulaSizes.set(math, sizes);
+    return sizes;
+  };
+  // (the formula a wrapper is typeset in, internal: the output jax's math)
+  const sizesOf = wrapper => mathSizes(wrapper.jax.math);
+  // (the formula being parsed, set by adjust)
+  let parsedSizes = bodySizes;
 
   // Scripts at the document's sizes, script and scriptscript, where MathJax
   // scales them by powers of scriptsizemultiplier, 1/sqrt(2). Internal: a
@@ -62,7 +102,7 @@ function tex8web(config, tex, sizes) {
       getScale.call(this);
       const level = scriptLevel(this);
       if (level === 0) return;
-      this.bbox.scale *= levelSizes[level] / Math.SQRT1_2 ** level;
+      this.bbox.scale *= sizesOf(this).levels[level] / Math.SQRT1_2 ** level;
       this.bbox.rscale = this.bbox.scale / (this.parent ? this.parent.bbox.scale : 1);
     };
     const names = {'ss-s': tex.scriptscript / tex.script, s: tex.script, ss: tex.scriptscript};
@@ -84,11 +124,6 @@ function tex8web(config, tex, sizes) {
   const ruleStyles = thickness => ({'border-top': `${thickness} solid transparent`,
     background: `linear-gradient(currentColor, currentColor) top / 100% max(${thickness}, var(--tex8web-device-pixel, 1px)) no-repeat border-box`});
 
-  // The extension font's default rule thickness at each script level, in
-  // ems of the level's size
-  const rules = [tex.rulethickness, tex.scriptrulethickness, tex.scriptscriptrulethickness]
-    .map((rule, level) => rule / levelSizes[level]);
-
   // Radicals with TeX's rule and clearances (TeXbook, appendix G, rule 11):
   // the rule, the kern above it, and the clearance in text style from the
   // extension font's default rule thickness, and the clearance in display
@@ -103,28 +138,28 @@ function tex8web(config, tex, sizes) {
     const {ChtmlMsqrt} = MathJax._.output.chtml.Wrappers.msqrt;
     const Msqrt = ChtmlMsqrt.prototype;
     const {getStretchedSurd, toCHTML} = Msqrt;
-    const fonts = [];
+    const fonts = {};
     // (called by the constructor, before the other three)
     Msqrt.getStretchedSurd = function () {
-      const level = scriptLevel(this), rule = rules[level];
-      fonts[level] ??= Object.assign(Object.create(this.font), {params: {...this.font.params,
-        rule_thickness: rule, surd_height: rule, x_height: tex.xheight, rule_factor: 1}});
-      this.font = fonts[level];
+      const sizes = sizesOf(this), rule = sizes.rules[scriptLevel(this)];
+      fonts[`${rule} ${sizes.xheight}`] ??= Object.assign(Object.create(this.font), {params: {...this.font.params,
+        rule_thickness: rule, surd_height: rule, x_height: sizes.xheight, rule_factor: 1}});
+      this.font = fonts[`${rule} ${sizes.xheight}`];
       getStretchedSurd.call(this);
     };
     Msqrt.toCHTML = function (parents) {
       toCHTML.call(this, parents);
-      const rule = rules[scriptLevel(this)];
-      if (rule === rules[0]) return;
+      const rule = sizesOf(this).rules[scriptLevel(this)];
+      if (rule === bodySizes.rules[0]) return;
       const adaptor = this.adaptor;
       // (mjx-msqrt > mjx-sqrt > mjx-box, after an mroot's mjx-root)
       const sqrt = adaptor.lastChild(this.dom[0]), box = adaptor.lastChild(sqrt);
       adaptor.setStyle(sqrt, 'padding-top', this.em(rule));
       for (const [name, value] of Object.entries(ruleStyles(this.em(rule)))) adaptor.setStyle(box, name, value);
     };
-    ChtmlMsqrt.styles['mjx-sqrt'] = {...ChtmlMsqrt.styles['mjx-sqrt'], 'padding-top': Msqrt.em(rules[0])};
+    ChtmlMsqrt.styles['mjx-sqrt'] = {...ChtmlMsqrt.styles['mjx-sqrt'], 'padding-top': Msqrt.em(bodySizes.rules[0])};
     ChtmlMsqrt.styles['mjx-sqrt > mjx-box'] = {...ChtmlMsqrt.styles['mjx-sqrt > mjx-box'],
-      ...ruleStyles(Msqrt.em(rules[0]))};
+      ...ruleStyles(Msqrt.em(bodySizes.rules[0]))};
   }
 
   // The glyphs TeX takes from the math extension font, drawn and chosen at
@@ -238,11 +273,12 @@ function tex8web(config, tex, sizes) {
     const relative = /^\s*[-+]?(?:\.\d+|\d+(?:\.\d*)?)?(?:pt|pc|em|ex)/;
     const thickness = (frac, t) => {
       const given = frac.node.attributes.hasExplicit('linethickness') && frac.node.attributes.get('linethickness');
-      if (given === false) return rules[scriptLevel(frac)];
-      return relative.test(given) ? t / levelSizes[scriptLevel(frac)] : t;
+      const sizes = sizesOf(frac);
+      if (given === false) return sizes.rules[scriptLevel(frac)];
+      return relative.test(given) ? t / sizes.levels[scriptLevel(frac)] : t;
     };
     const {getFractionBBox, getTUV, getUVQ, makeFraction} = Mfrac;
-    const fonts = [];
+    const fonts = {};
     Mfrac.getFractionBBox = function (bbox, display, t) {
       getFractionBBox.call(this, bbox, display, t);
       bbox.w -= .2;
@@ -251,9 +287,9 @@ function tex8web(config, tex, sizes) {
       return getTUV.call(this, display, thickness(this, t));
     };
     Mfrac.getUVQ = function (display) {
-      const level = scriptLevel(this);
-      fonts[level] ??= Object.assign(Object.create(this.font), {params: {...this.font.params, rule_thickness: rules[level]}});
-      this.font = fonts[level];
+      const rule = sizesOf(this).rules[scriptLevel(this)];
+      fonts[rule] ??= Object.assign(Object.create(this.font), {params: {...this.font.params, rule_thickness: rule}});
+      this.font = fonts[rule];
       return getUVQ.call(this, display);
     };
     Mfrac.makeFraction = function (display, t) {
@@ -523,11 +559,12 @@ function tex8web(config, tex, sizes) {
   // italic letter or the slash, as the MathML writes it, the characters
   // after it that are kerned, and the kerns in em
   let kerns = {};
-  // the kerns of the fonts of a script and of a script of a script, each
-  // by the kern at 10pt, in thousandths of an em (scriptFonts)
+  // the kerns of the fonts of scripts, by their design size, each by the
+  // kern at 10pt, in thousandths of an em (scriptFonts)
   const scriptKerns = [];
-  // a kern of the 10pt fonts, in em, at the size of a script level
-  const kernAt = (k, level) => (scriptKerns[level]?.[Math.round(k * 1000)] ?? k * 1000) / 1000;
+  // a kern of the 10pt fonts, in em, in the font of a design size, or 0
+  // for the 10pt fonts scaled
+  const kernAt = (k, size) => (scriptKerns[size]?.[Math.round(k * 1000)] ?? k * 1000) / 1000;
 
   // \mathclap or \clap around a whole display, or around the one cell of a
   // numbered row (mathtools.js: an mpadded of no width, moved left by half
@@ -569,7 +606,7 @@ function tex8web(config, tex, sizes) {
       const k = kerns[kernChar(children[i])]?.[kernChar(next)];
       if (!k) continue;
       const level = children[i].attributes.get('scriptlevel');
-      const space = factory.create('node', 'mspace', [], {width: kernAt(k, Math.min(level, 2)) + 'em', linebreak: 'nobreak'});
+      const space = factory.create('node', 'mspace', [], {width: kernAt(k, parsedSizes.fonts[Math.min(level, 2)]) + 'em', linebreak: 'nobreak'});
       // (in ems of the script's size: the space is made after the script
       // levels are inherited)
       space.attributes.setInherited('scriptlevel', level);
@@ -796,6 +833,7 @@ function tex8web(config, tex, sizes) {
   }
 
   function adjust({math, data}) {
+    parsedSizes = mathSizes(math);
     if (math.display) unclap(data.root);
     const factory = data.nodeFactory;
     unwrapCe(math, data.root, factory);
@@ -1449,11 +1487,11 @@ function tex8web(config, tex, sizes) {
     const kernsOf = wrapper => {
       const token = wrapper.parent;
       const kerns = wordKerns[token.node.kind];
-      if (!/^normal(-s[12])?$/.test(token.variant) || !kerns) return [];
+      if (!/^normal(-s[5-8])?$/.test(token.variant) || !kerns) return [];
       const chars = [...wrapper.node.getText()];
       if (chars.some(c => wrapper.getVariantChar('normal', c.codePointAt(0))[3].unknown)) return [];
-      const level = token.variant.match(/-s(\d)$/)?.[1];
-      return chars.slice(1).map((c, i) => kernAt(kerns[chars[i]]?.[c] ?? 0, level));
+      const size = token.variant.match(/-s(\d)$/)?.[1];
+      return chars.slice(1).map((c, i) => kernAt(kerns[chars[i]]?.[c] ?? 0, size));
     };
     // Operator names: TeX keeps the italic correction of a name's last
     // letter in the name's width, which places a subscript and centers
@@ -1701,17 +1739,18 @@ function tex8web(config, tex, sizes) {
     // Scripts: TeX sets them in fonts of their sizes, as lmmi8, lmr8, and
     // lmsy8 in an 11pt document, which are wider than the 10pt fonts
     // scaled down, as a script a by 0.026em. Their glyphs are drawn from
-    // Latin Modern's Type 1 fonts of the document's sizes, in
-    // fonts/mjx-lm-<family><size>.woff2, with the data of their TFM files
-    // below, which fonts/make-math-fonts.py writes. A token of the normal
-    // or italic variant in a script takes the variant normal-s1 or
-    // italic-s1, or -s2 in a script of a script, which holds these
+    // Latin Modern's Type 1 fonts of the document's sizes at each text
+    // size (tex.scriptfonts), in fonts/mjx-lm-<family><size>.woff2, with
+    // the data of their TFM files below, which fonts/make-math-fonts.py
+    // writes. A token of the normal or italic variant in a script takes
+    // the variant of its font's design size, as normal-s7 or italic-s7 for
+    // lmmi7, which holds these
     // characters and inherits the others from the variant it stands for:
     // bold, calligraphic, and other letters, large operators, and
     // delimiters are scaled, as in MathJax (internal: a wrapper's
     // getVariant, and the variants' chars, which inherit from another
     // variant's). A prime, of the variant -tex-variant, takes
-    // -tex-variant-s1 or -s2 in the same way.
+    // -tex-variant-s7 and the like in the same way.
     // The data, in thousandths of an em, is the width, height, depth,
     // italic correction, and skew of each code point, without the zeros
     // at the end, and the size's kern for each kern of the 10pt fonts,
@@ -1930,26 +1969,25 @@ function tex8web(config, tex, sizes) {
       return [n, char];
     }));
     const scripts = {fonts: [], variants: [], cssFonts: {}, chars: {}};
-    [tex.scriptfont, tex.scriptscriptfont].forEach((size, i) => {
-      if (!size) return;
-      const [normal, italic, variant] = ['normal', 'italic', '-tex-variant'].map(name => `${name}-s${i + 1}`);
+    for (const size of tex.scriptfonts.split(/\s+/).filter(Boolean)) {
+      const [normal, italic, variant] = ['normal', 'italic', '-tex-variant'].map(name => `${name}-s${size}`);
       const [mi, r, sy] = ['mi', 'r', 'sy'].map(family => scriptChars(size, family));
       // (ı and ȷ are \imath and \jmath in the italic variant only, and
       // ′, ″, ‴, and ⁗ TeX's primes in -tex-variant only)
       const dotless = pick(mi, [0x131, 0x237]), primes = pick(sy, [0x2032, 0x2033, 0x2034, 0x2057]);
-      scriptKerns[i + 1] = Object.fromEntries(scriptFonts[size].kerns.split(/\s+/).map(pair => pair.split(':').map(Number)));
+      scriptKerns[size] = Object.fromEntries(scriptFonts[size].kerns.split(/\s+/).map(pair => pair.split(':').map(Number)));
       scripts.fonts.push(...['MI', 'R', 'SY'].map(id => `MJX-LM-${id}${size}`));
       scripts.variants.push([normal, 'normal'], [italic, 'italic'], [variant, '-tex-variant']);
       scripts.cssFonts[normal] = Font.defaultCssFonts.normal;
       scripts.cssFonts[italic] = Font.defaultCssFonts.italic;
       scripts.cssFonts[variant] = Font.defaultCssFonts['-tex-variant'];
-      // (lmr's characters are left out of italic-s1, as the italic
-      // variant maps the ASCII letters among them to the math italic
-      // letters; lmr's other characters in italic-s1 are drawn as in the
+      // (lmr's characters are left out of italic-s7 and the like, as the
+      // italic variant maps the ASCII letters among them to the math
+      // italic letters; lmr's other characters in it are drawn as in the
       // italic variant)
       Object.assign(scripts.chars, AddFontIds({[`MI${size}`]: {[normal]: mi, [italic]: {...mi, ...dotless}},
         [`R${size}`]: {[normal]: r}, [`SY${size}`]: {[normal]: sy, [italic]: sy, [variant]: primes}}, 'LM'));
-    });
+    }
     if (scripts.variants.length) {
       Font.addExtension({name: 'tex8web-scripts', fontURL: MathJax.config.loader.paths['tex8web-fonts'],
         fonts: [...new Set(scripts.fonts)], variants: {'[+]': scripts.variants}, cssFonts: scripts.cssFonts,
@@ -1961,8 +1999,8 @@ function tex8web(config, tex, sizes) {
         const getVariant = Wrapper.prototype.getVariant;
         Wrapper.prototype.getVariant = function () {
           getVariant.call(this);
-          const variant = `${this.variant}-s${scriptLevel(this)}`;
-          if (this.font.variant[variant]) this.variant = variant;
+          const size = sizesOf(this).fonts[scriptLevel(this)];
+          if (size && this.font.variant[`${this.variant}-s${size}`]) this.variant = `${this.variant}-s${size}`;
         };
       }
     }
@@ -2079,7 +2117,7 @@ function tex8web(config, tex, sizes) {
     const getVariantChar = TextNode.getVariantChar;
     TextNode.getVariantChar = function (variant, n) {
       const char = getVariantChar.call(this, variant, n);
-      if (n !== 0x221A || !/^normal(-s[12])?$/.test(variant) || !this.parent.node.isKind('mtext')) return char;
+      if (n !== 0x221A || !/^normal(-s[5-8])?$/.test(variant) || !this.parent.node.isKind('mtext')) return char;
       return [char[0] + raise, char[1] - raise, ...char.slice(2)];
     };
     Font.defaultStyles['mjx-mtext mjx-c[class=mjx-c221A]'] = {'vertical-align': `${raise}em`};

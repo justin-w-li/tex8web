@@ -63,6 +63,41 @@
 }
 \__web_design_size:N \web@scriptfont
 \__web_design_size:N \web@scriptscriptfont
+% \web@readmath: math at the current text size, as in a footnote or a
+% heading, in \web@mathdata: script, scriptscript, scriptfont,
+% scriptscriptfont, rulethickness, scriptrulethickness,
+% scriptscriptrulethickness, and xheight, in ems of that size. TeX takes
+% them from the math fonts of each size (\check@mathfonts), as 0.4pt in
+% 9pt text from lmex10, which omxlmex.fd loads at 10pt for every size
+\cs_new_protected:Npn \web@readmath {
+    \check@mathfonts
+    \xdef\web@mathfont{\fontname\scriptfont\z@\space\fontname\scriptfont\@ne\space\fontname\scriptfont\tw@}
+    \xdef\web@mathfontb{\fontname\scriptscriptfont\z@\space\fontname\scriptscriptfont\@ne
+        \space\fontname\scriptscriptfont\tw@}
+    \__web_design_size:N \web@mathfont
+    \__web_design_size:N \web@mathfontb
+    \xdef\web@mathdata{\web@ratio{\sf@size pt}~\web@ratio{\ssf@size pt}~\web@mathfont\c_space_tl
+        \web@mathfontb\c_space_tl\web@ratio{\fontdimen8\textfont3}~\web@ratio{\fontdimen8\scriptfont3}~
+        \web@ratio{\fontdimen8\scriptscriptfont3}~\web@ratio{\fontdimen5\textfont2}}
+}
+% scriptfonts: the design sizes of the script fonts at the sizes \tiny to
+% \Huge, for which tex8web.js adds the fonts
+\tl_new:N \g__web_scriptfonts_tl
+\setbox\z@\vbox{
+    \clist_map_inline:nn {\tiny,\scriptsize,\footnotesize,\small,\normalsize,\large,\Large,\LARGE,\huge,\Huge} {
+        \cs_if_exist:NT #1 {
+            #1 \web@readmath
+            \clist_map_inline:nn {\web@mathfont,\web@mathfontb} {
+                \int_compare:nNnF {##1} = {0} {
+                    \exp_args:NNe \tl_if_in:NnF \g__web_scriptfonts_tl {~##1~}
+                        {\tl_gput_right:Ne \g__web_scriptfonts_tl {~##1~}}
+                }
+            }
+        }
+    }
+}
+% heads: \web@mathdata in each heading, by its name (\web@headsize)
+\gdef\web@heads{}
 \str_if_eq:VnTF \encodingdefault {T1} {\gdef\web@textrm{lmr}}
     {\str_if_eq:VnTF \rmdefault {lmr} {\gdef\web@textrm{lmr}} {\gdef\web@textrm{cmr}}}
 \tl_new:N \g__web_pdf_tl
@@ -112,6 +147,7 @@
     ~"rulethickness":~\web@rulethickness,~"xheight":~\web@xheight,
     ~"scriptrulethickness":~\web@scriptrulethickness,
     ~"scriptscriptrulethickness":~\web@scriptscriptrulethickness,
+    ~"scriptfonts":~"\tl_trim_spaces:o {\g__web_scriptfonts_tl}",~"heads":~{\web@heads},
     ~"baselineskip":~\web@ratio\baselineskip,~"jot":~\web@ratio\jot,
     ~"arraycolsep":~\web@ratio\arraycolsep,~"pt":~\web@ratio{1pt},
     ~"mathrm":~"\web@mathrm",~"textrm":~"\web@textrm",~"amsint":~"\web@amsint"}}</script>\Hnewline}}
@@ -498,7 +534,9 @@
                     \gdef\web@labelsep{0.5em}%
                 \fi\fi\fi
             \fi
-            \web@readfont}%
+            \web@readfont
+            \web@readmath
+            \xdef\web@heads{\ifx\web@heads\@empty\else\web@heads,\fi"#1": "\web@mathdata"}}%
         % (alignment read from the commands in the format, because tex4ht's
         % \centering leaves the line's skips alone, latex.4ht)
         \gdef\web@align{left}%

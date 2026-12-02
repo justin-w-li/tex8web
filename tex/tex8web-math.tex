@@ -76,13 +76,17 @@
 % formula. These are html4-math.4ht's elements, with the size added.
 % tex8web-text.tex turns the size off in the title, where tex4ht drops the
 % fonts.
+% data-tex8web-math holds the sizes of its scripts and rules at that size
+% (\web@readmath, tex8web-page.tex).
 \newcommand\web@mathsize{\ifdim\f@size pt=\web@bodysize\else
-    \space style="--tex8web-math-size: \web@over{\f@size pt}\web@bodysize"\fi}
+    \space style="--tex8web-math-size: \web@over{\f@size pt}\web@bodysize"
+    \space data-tex8web-math="\web@mathdata"\fi}
 \newcommand\web@mathopen[1]{%
     \ifvmode\IgnorePar\EndP\def\web@mathtag{div}\else\def\web@mathtag{span}\fi
+    \web@readmath
     \edef\web@a{\noexpand\HCode{<\web@mathtag\space class="#1"\web@mathsize>}}\web@a}
 \Configure{MathjaxInline}
-    {\edef\web@a{\noexpand\HCode{<span class="mathjax-inline"\web@mathsize>}}\web@a}
+    {\web@readmath\edef\web@a{\noexpand\HCode{<span class="mathjax-inline"\web@mathsize>}}\web@a}
     {\HCode{</span>}}
 \Configure{MathjaxBlock}{\web@mathopen{mathjax-block}}{\HCode{</\web@mathtag>}}
 \Configure{MathjaxEnv}{\web@mathopen{mathjax-env mathjax-\@currenvir}}{\HCode{</\web@mathtag>}}
