@@ -17,8 +17,8 @@
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
 //   mathrm, textrm: lmr when the document's upright letters in math, or
 //     in its text, kern as Latin Modern's, else cmr
-//   amsint: which of \iint, \iiint, and \iiiint are amsmath's, as the
-//     digits 2, 3, and 4
+//   amsint: which of \iint, \iiint, \iiiint, and \idotsint are
+//     amsmath's, as the digits 2, 3, 4, and 0
 // In a page, this file configures MathJax from the page's tex8web-config
 // (at the end); prerender.mjs calls tex8web() itself.
 //
@@ -842,16 +842,17 @@ function tex8web(config, tex) {
     // operator, which has no italic correction, set 7mu left, or 9mu in
     // display style, after as large a space (amsmath.sty, \MultiIntegral).
     // MathJax draws \iint, \iiint, and \iiiint as single glyphs, narrower
-    // than amsmath's, and \idotsint with \cdots. esint's are its own glyphs
-    // (amsint).
+    // than amsmath's, and \idotsint with \cdots. Those of esint, txfonts,
+    // and pxfonts are single glyphs, and keep MathJax's (amsint).
     const intkern = '\\mkern-6mu\\mathchoice{\\mkern-3mu}{}{}{}';
     const intdots = '\\mathchoice{\\mathinner{\\cdotp\\cdotp\\cdotp}}{{\\cdotp}\\mkern1.5mu{\\cdotp}\\mkern1.5mu{\\cdotp}}'
       + '{{\\cdotp}\\mkern1mu{\\cdotp}\\mkern1mu{\\cdotp}}{{\\cdotp}\\mkern1mu{\\cdotp}\\mkern1mu{\\cdotp}}';
     const integrals = {iint: 2, iiint: 3, iiiint: 4, idotsint: 0};
     for (const [name, n] of Object.entries(integrals)) {
       methods[name] = parser => {
-        if (n && !(tex.amsint ?? '').includes(n)) {
-          return MapHandler.getMap(n === 4 ? 'AMSmath-mathchar0mo' : 'mathchar0mo').parse([parser, name]);
+        if (!(tex.amsint ?? '').includes(n)) {
+          const map = n === 0 ? 'AMSmath-macros' : n === 4 ? 'AMSmath-mathchar0mo' : 'mathchar0mo';
+          return MapHandler.getMap(map).parse([parser, name]);
         }
         const rest = parser.string.slice(parser.i);
         let ints = n ? Array(n).fill('\\int').join(intkern) : `\\int${intdots}\\int`;
@@ -1206,12 +1207,14 @@ function tex8web(config, tex) {
       ? {R: .024, V: .008, W: .009, X: .004, Y: .016, a: .011, f: .079, g: .013, h: .007, k: .011, l: .005,
         m: .007, n: .007, q: .027, u: .007, v: .008, w: .009, x: .016, y: .008}
       : {V: .014, W: .014, Y: .025, f: .078, g: .014, v: .014, w: .014, y: .014};
-    // (the margin after an operator name's last letter, or null for
-    // another text node)
+    // (the margin after the last letter of an operator name or of an
+    // upright word of math, or null for another text node)
     const nameIcOf = wrapper => {
       const token = wrapper.parent, node = token.node, chars = [...wrapper.node.getText()];
       // (\operatorname's letters are an mi of class OP, or several mi
-      // with autoOP false when it holds a space)
+      // with autoOP false when it holds a space. MathJax also makes OP an
+      // upright mi of several letters, as \mathrm{eff}, whose last letter
+      // keeps its italic correction in TeX too)
       const name = node.isKind('mo')
         || node.isKind('mi') && (node.texClass === TEXCLASS.OP || node.getProperty('autoOP') === false);
       if (!name || !/^normal(-s[12])?$/.test(token.variant) || chars.length < 2) return null;

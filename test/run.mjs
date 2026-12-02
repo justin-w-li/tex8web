@@ -320,6 +320,9 @@ const typeset = {
     /<mjx-c class='mjx-c28 LM-SO'>/, /<mjx-c class='mjx-c28 LM-S3'>/, /<mjx-c class='mjx-c5B LM-S4'>/,
     /<mjx-c class='mjx-c222B LM-LO'>/,
     /<mjx-stretchy-h class='mjx-c23DE'[^>]*><mjx-beg class='LM-S4'>/, /<mjx-stretchy-h class='mjx-c23DF'[^>]*><mjx-beg class='LM-S4'>/],
+  // (txfonts's \iint and \idotsint, not amsmath's: MathJax's ∬ glyph, and
+  // its \idotsint of \int\cdots\int, not amsmath's ∫ signs and dots)
+  'test-math-int-txfonts': [/<mrow><mo>∬<\/mo><mi>x<\/mi><\/mrow>/, /<mo>∫<\/mo>(?:(?!<\/math>)[^])*<mo>⋯<\/mo>/],
   'test-mhchem': [/<\/a>The <mjx-container/, /forms acid: <span class='tex8web-nowrap'><mjx-container/],
   'test': [
     /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c28 LM-SO'>\(/,

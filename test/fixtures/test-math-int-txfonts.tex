@@ -1,0 +1,13 @@
+% Multiple integrals that are not amsmath's: txfonts, loaded after
+% amsmath, draws \iint and \idotsint as single glyphs. tex8web.js builds
+% only amsmath's of single integrals, so these keep MathJax's \iint glyph
+% and its \idotsint of \int\cdots\int.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{txfonts}
+\begin{document}
+\raggedright
+$\iint x$
+
+$\idotsint x$
+\end{document}
