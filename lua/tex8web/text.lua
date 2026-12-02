@@ -874,9 +874,10 @@ function M.pictures(document, context)
     if src:sub(1, #context.input) == context.input and src:sub(#context.input + 1):match("^%d+x%.svg$") then
       local svg = files.read(context.dir .. "/" .. src)
       if not svg then error(src .. " is missing: dvisvgm did not write it") end
-      -- (an \includegraphics: tex8web-text.tex)
-      local filled, images = svg:gsub("data%-tex8web%-file='([^']*)' data%-tex8web%-page='(%d+)'",
-        function(file, page) return "xlink:href='" .. assets.data_uri(file, page, context) .. "'" end)
+      -- (an \includegraphics: tex8web-text.tex. dvisvgm writes the
+      -- attributes in the order of their names.)
+      local filled, images = svg:gsub("data%-tex8web%-bbox='([^']*)' data%-tex8web%-file='([^']*)' data%-tex8web%-page='(%d+)'",
+        function(bbox, file, page) return "xlink:href='" .. assets.data_uri(file, page, context, bbox) .. "'" end)
       if images > 0 then
         svg = filled
         local f = io.open(context.dir .. "/" .. src, "w")

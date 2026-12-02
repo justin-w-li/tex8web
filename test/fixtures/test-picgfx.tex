@@ -1,6 +1,7 @@
 % Pictures with a graphic, and one without, in a document that loads
 % neither TikZ nor hyperref (test-picgfx-cases.ltx), and an \epsfbox of
-% epsf.tex in a LaTeX picture.
+% epsf.tex in a LaTeX picture, of a whole EPS and of a part of one that
+% the \epsfbox gives.
 \documentclass{article}
 \usepackage{graphicx}
 \usepackage{overpic}
@@ -14,4 +15,12 @@ Before epsf picture.
 \end{picture}
 
 After epsf picture.
+
+Before epsf bb.
+\begin{picture}(40,40)
+\put(0,0){\epsfxsize=36pt \epsfbox[118 200 154 236]{test-picgfx-ink.eps}}
+\put(5,30){c}
+\end{picture}
+
+After epsf bb.
 \end{document}

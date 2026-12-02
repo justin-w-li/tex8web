@@ -1464,7 +1464,8 @@
     \special{dvisvgm:raw <svg x='{?x}' y='{?(y-\web@height)}' width='\web@width'
         height='\web@height' viewBox='0 0 \web@wide\space\web@high'
         preserveAspectRatio='none' overflow='\web@overflow'><image width='\web@wide' height='\web@high'
-        preserveAspectRatio='none' data-tex8web-file='#1' data-tex8web-page='1'/></svg>}}
+        preserveAspectRatio='none' data-tex8web-file='#1' data-tex8web-page='1'
+        data-tex8web-bbox='\epsfllx\space\epsflly\space\epsfurx\space\epsfury'/></svg>}}
 \@ifundefined{epsfspecial}{}{%
     \let\web@dvips@epsfspecial\epsfspecial
     \def\epsfspecial#1{\ifx\EndPicture\:UnDef \web@dvips@epsfspecial{#1}%
@@ -1482,16 +1483,17 @@
         {\Configure{Picture}{.png}\Picture+[]{}}{}}
         {\web@epsf@end\endgroup}}
 % a LaTeX picture's box, as large as in the PDF, in dvisvgm's bounding box,
-% which otherwise holds only what is drawn (tex4ht.env's --exact): the
-% \endpicture of latex.ltx, with a dvisvgm:bbox special. A picture in a
-% picture widens the outer one only where it lies beyond it.
-\def\endpicture{%
-    \egroup\hss\egroup
-    \ht\@picbox\@picht\dp\@picbox\z@
-    \mbox{\ifx\EndPicture\:UnDef\else
-        \special{dvisvgm:bbox \the\wd\@picbox\space\the\@picht\space 0pt}\fi
-        \box\@picbox}}
+% which otherwise holds only what is drawn (tex4ht.env's --exact): a
+% dvisvgm:bbox special before the \box\@picbox of \endpicture (latex.ltx),
+% which is patched, so that a package's own \endpicture is kept, and one
+% without that \box is a warning. A picture in a picture widens the outer
+% one only where it lies beyond it.
+\def\web@picbbox{\ifx\EndPicture\:UnDef\else
+    \special{dvisvgm:bbox \the\wd\@picbox\space\the\@picht\space 0pt}\fi}
 \catcode58 12
+\ExplSyntaxOn
+\web@replace \endpicture { \c{box} \c{@picbox} } { \c{web@picbbox} \0 }
+\ExplSyntaxOff
 
 % an \includegraphics without its .xbb file in a picture that tex4ht draws
 % as an image, such as overpic, a LaTeX picture, a TikZ node, or a tikzcd
@@ -1579,7 +1581,10 @@
     % size, as in dvisvgm.def's \Ginclude@bitmap. dvips.def, tex4ht's
     % driver, writes em: graph and PSfile= specials, which dvisvgm cannot
     % draw. dvisvgm:img looks for its file only in the current
-    % directory, the build directory, and embeds no PDF or EPS. (\ifGin@clip
+    % directory, the build directory, and embeds no PDF or EPS. The file's
+    % bounding box as TeX read it (from its header or trailer, or from bb=)
+    % goes with the <image>, as \web@epsfspecial's does: assets.data_uri
+    % crops a PostScript file to it. (\ifGin@clip
     % and \iftrue by name: TeX skips this block without graphics.sty, where
     % \ifGin@clip is undefined and so its \fi would end the block)
     \def\web@Gin@diff#1#2#3{\dimen@#2pt\advance\dimen@-#3pt\edef#1{\strip@pt\dimen@}}
@@ -1601,7 +1606,8 @@
             preserveAspectRatio='none' overflow='\expandafter\ifx\csname ifGin@clip\expandafter\endcsname\csname iftrue\endcsname hidden\else visible\fi'><image
             width='\web@filewidth' height='\web@fileheight' preserveAspectRatio='none'
             data-tex8web-file='#1'
-            data-tex8web-page='\ifx\Gin@page\@empty 1\else\Gin@page\fi'/></svg>}}
+            data-tex8web-page='\ifx\Gin@page\@empty 1\else\Gin@page\fi'
+            data-tex8web-bbox='\Gin@ollx\space\Gin@olly\space\Gin@ourx\space\Gin@oury'/></svg>}}
     \let\Ginclude@bmp\web@Ginclude
     \let\Ginclude@eps\web@Ginclude
     % \rotatebox and \scalebox in such a picture: dvisvgm.def's <g transform>,

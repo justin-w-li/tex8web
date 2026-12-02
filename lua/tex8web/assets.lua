@@ -450,6 +450,48 @@ local function png_size(path)
   return string.unpack(">I4I4", header, 17)
 end
 
+-- the %%BoundingBox of the PostScript file file, as four numbers, or nil
+-- when its header has none
+local function ps_bbox(file)
+  local f = io.open(file, "rb")
+  if not f then return nil end
+  for _ = 1, 200 do
+    local line = f:read("*l")
+    if not line or line:find("^%%%%EndComments") then break end
+    local llx, lly, urx, ury = line:match("^%%%%BoundingBox:%s*(%-?[%d.]+)%s+(%-?[%d.]+)%s+(%-?[%d.]+)%s+(%-?[%d.]+)")
+    if llx then
+      f:close()
+      return tonumber(llx), tonumber(lly), tonumber(urx), tonumber(ury)
+    end
+  end
+  f:close()
+end
+
+-- Ghostscript's options that crop file to the part TeX places: a PDF's
+-- CropBox, and for PostScript, a page the size of bbox ("llx lly urx ury",
+-- TeX's bounding box of it), moved to its corner. Without bbox, as for an
+-- <img> (M.convert), an EPS's BoundingBox, as html4.4ht crops it, and for
+-- other PostScript, such as MetaPost's .mps and numbered files or a .ps
+-- file, the %%BoundingBox of its header. -dEPSCrop works only on a file
+-- whose first line names EPSF, which MetaPost's "%!PS" does not, and it
+-- reads no bounding box given in TeX or at the file's end.
+local function crop_options(file, bbox)
+  local name = file:lower()
+  if name:find("%.pdf$") then return "-dUseCropBox" end
+  local llx, lly, urx, ury
+  if bbox then
+    llx, lly, urx, ury = bbox:match("^(%-?[%d.]+) (%-?[%d.]+) (%-?[%d.]+) (%-?[%d.]+)$")
+    llx, lly, urx, ury = tonumber(llx), tonumber(lly), tonumber(urx), tonumber(ury)
+  elseif name:find("%.eps$") then
+    return "-dEPSCrop"
+  else
+    llx, lly, urx, ury = ps_bbox(file)
+  end
+  if not (llx and urx > llx and ury > lly) then return "-dUseCropBox" end
+  return ("-dDEVICEWIDTHPOINTS=%s -dDEVICEHEIGHTPOINTS=%s -dFIXEDMEDIA -c '<</Install {%s %s translate}>> setpagedevice' -f")
+    :format(urx - llx, ury - lly, -llx, -lly)
+end
+
 -- converts page page of the PDF or EPS picture src into a PNG in the
 -- build directory, at 300 dpi, with the crop options of html4.4ht's
 -- PdfConvert and EpsConvert, and points img at it. html4.4ht spells the PDF
@@ -486,7 +528,7 @@ function M.convert(src, page, img, context, converted)
   local size = img:get_attribute("data-tex8web-size")
   img:set_attribute("data-tex8web-size", nil)
   if converted[path] == nil then
-    converted[path] = M.convert_file(file, page, path, png)
+    converted[path] = M.convert_file(file, page, path, png, crop_options(file))
     -- (after the conversion: Make:add_file copies the file at once)
     if converted[path] then Make:add_file(path) end
   end
@@ -503,14 +545,20 @@ end
 
 -- page page of the picture src as a data: URI, for an SVG that dvisvgm
 -- draws, which is shown through an <img> and so loads no other file. A
--- PDF or EPS picture is converted as in M.convert.
+-- PDF is converted as in M.convert. Other PostScript is cropped to bbox,
+-- TeX's bounding box of it ("llx lly urx ury", in bp), which sizes its
+-- <image> (tex8web-text.tex), and its PNG's name holds a hash of the
+-- crop, so that a PNG cropped otherwise, by an earlier build or for
+-- another bb=, is not reused.
 local types = {png = "image/png", jpg = "image/jpeg", jpeg = "image/jpeg", gif = "image/gif", svg = "image/svg+xml"}
-function M.data_uri(src, page, context)
+function M.data_uri(src, page, context, bbox)
   local file = exists(src) and src or kpse.find_file(src, "graphic/figure") or src
   local ext = (file:match("%.([^./]+)$") or ""):lower()
   if not types[ext] then
-    local png = M.inside(file) .. "-" .. page .. ".png"
-    if not M.convert_file(file, page, context.dir .. "/" .. png, png) then return "" end
+    local crop = crop_options(file, bbox)
+    local png = M.inside(file) .. "-" .. page
+      .. (ext == "pdf" and "" or "-" .. md5.sumhexa(crop):sub(1, 8)) .. ".png"
+    if not M.convert_file(file, page, context.dir .. "/" .. png, png, crop) then return "" end
     file, ext = context.dir .. "/" .. png, "png"
   end
   local f = io.open(file, "rb")
@@ -523,44 +571,12 @@ function M.data_uri(src, page, context)
   return "data:" .. types[ext] .. ";base64," .. mime.b64(data)
 end
 
--- the %%BoundingBox of the PostScript file file, as four numbers, or nil
--- when its header has none
-local function ps_bbox(file)
-  local f = io.open(file, "rb")
-  if not f then return nil end
-  for _ = 1, 200 do
-    local line = f:read("*l")
-    if not line or line:find("^%%%%EndComments") then break end
-    local llx, lly, urx, ury = line:match("^%%%%BoundingBox:%s*(%-?[%d.]+)%s+(%-?[%d.]+)%s+(%-?[%d.]+)%s+(%-?[%d.]+)")
-    if llx then
-      f:close()
-      return tonumber(llx), tonumber(lly), tonumber(urx), tonumber(ury)
-    end
-  end
-  f:close()
-end
-
--- Ghostscript's options that crop file to the part TeX places: a PDF's
--- CropBox, an EPS's BoundingBox, and for other PostScript, such as
--- MetaPost's .mps and numbered files or a .ps file, a page the size of its
--- %%BoundingBox, moved to its corner. -dEPSCrop works only on a file whose
--- first line names EPSF, which MetaPost's "%!PS" does not.
-local function crop_options(file)
-  local name = file:lower()
-  if name:find("%.pdf$") then return "-dUseCropBox" end
-  if name:find("%.eps$") then return "-dEPSCrop" end
-  local llx, lly, urx, ury = ps_bbox(file)
-  if not (llx and urx > llx and ury > lly) then return "-dUseCropBox" end
-  return ("-dDEVICEWIDTHPOINTS=%s -dDEVICEHEIGHTPOINTS=%s -dFIXEDMEDIA -c '<</Install {%s %s translate}>> setpagedevice' -f")
-    :format(urx - llx, ury - lly, -llx, -lly)
-end
-
--- runs Ghostscript on page page of file into path, unless the PNG there is
--- newer than the picture; false when the conversion failed
-function M.convert_file(file, page, path, png)
+-- runs Ghostscript on page page of file into path, with the options crop
+-- (crop_options), unless the PNG there is newer than the picture; false
+-- when the conversion failed
+function M.convert_file(file, page, path, png, crop)
   local made, source = lfs.attributes(path), lfs.attributes(file)
   if not (made and made.size > 0 and source and made.modification >= source.modification) then
-    local crop = crop_options(file)
     -- (the crop last, just before the file, as -c runs its code at once,
     -- which sets up the device)
     local command = ("mkdir -p %s && rungs -q -dNOPAUSE -dBATCH -sDEVICE=png16m -r300 "

@@ -12,7 +12,9 @@
 % PDF with a CropBox, and a PNG at 144 dpi with no size; the Overpic
 % environment; a LaTeX picture with an oval, a Bezier curve, a \multiput,
 % and a dashed box; a MetaPost graphic, whose bounding box lies away from
-% 0 0, in an overpic and in a LaTeX picture. Each picture is drawn as an SVG with its graphic and
+% 0 0, in an overpic and in a LaTeX picture; an EPS whose first line
+% does not name EPSF and whose bounding box is at its end, whole in an
+% overpic and in part (bb=) in a LaTeX picture. Each picture is drawn as an SVG with its graphic and
 % labels, as in a document with TikZ, as large as in the PDF.
 \newtheorem{theorem}{Theorem}
 \setlength{\unitlength}{1pt}
@@ -190,6 +192,21 @@ Before picture mps.
 \end{picture}
 
 After picture mps.
+
+Before atend eps.
+\begin{overpic}[width=72pt]{test-picgfx-ink.eps}
+\put(10,10){a}
+\end{overpic}
+
+After atend eps.
+
+Before given bb.
+\begin{picture}(40,40)
+\put(0,0){\includegraphics[bb=118 200 154 236,width=36pt]{test-picgfx-ink.eps}}
+\put(5,30){b}
+\end{picture}
+
+After given bb.
 
 \begin{theorem}
 Before theorem.

@@ -9,6 +9,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { build, expected, largestFirst, pool, root, run, select, strayKeys, testDir, workers } from './lib/build.mjs';
 import { checkLog, checkOutput, checkTexLog } from './lib/check.mjs';
+import { decode } from './lib/png.mjs';
 
 const only = process.argv.slice(2);
 const docs = select(only);
@@ -3103,7 +3104,13 @@ const picgfxCases = {
   shapes: [[60, 40], null, [86], 9], theorem: [[60, 45], [60, 45], [76, 85], 0], footnote: [[40, 30], [40, 30], [77], 0],
   figure: [[80, 60], [80, 60], [78], 0],
   'overpic mps': [[80, 40.9756], [80, 40.9756], [87], 0], 'picture mps': [[80, 50], [60, 30.7317], [88], 0],
+  'atend eps': [[72, 36], [72, 36], [97], 0], 'given bb': [[40, 40], [36, 36], [98], 0],
 };
+// (PostScript graphics whose diagonal crosses the middle of the part TeX
+// places: their PNG has a dark pixel in its middle row, within 3% of its
+// width from the middle, where a PNG of the wrong part, or a blank one,
+// has none)
+const picgfxInk = ['overpic mps', 'picture mps', 'atend eps', 'given bb', 'epsf bb'];
 const picgfxOver = ['grid', 'axes'];
 // (a turned or scaled graphic: a pattern of its SVG; a trimmed one: the
 // attributes of the <svg> around its <image>, which shows the part kept;
@@ -3126,7 +3133,7 @@ const picgfxPict2e = Object.fromEntries(Object.entries(picgfxCases).map(([name, 
 // (an \epsfbox in a LaTeX picture)
 const picgfxEpsf = [[80, 40], [60, 30], [90], 0];
 const picgfx = {
-  'test-picgfx': { ...picgfxCases, 'epsf picture': picgfxEpsf },
+  'test-picgfx': { ...picgfxCases, 'epsf picture': picgfxEpsf, 'epsf bb': [[40, 40], [36, 36], [99], 0] },
   'test-picgfx-hyperref': { ...picgfxPict2e, pict2e: [[60, 40], null, [80], 0], 'ref label': [[60, 45], [60, 45], [49], 0], 'epsf picture': picgfxEpsf },
 };
 // A center, \centering, or ragged2e's \Centering in a minipage saved with
@@ -5362,6 +5369,16 @@ function check(doc, result, out, aux) {
           const [href, fw, fh] = ['xlink:href', 'width', 'height'].map(key => attribute(images[0][2], key));
           const aspect = href.startsWith('data:image/png;') ? pngAspect(Buffer.from(href.split(',')[1], 'base64')) : NaN;
           if (!isNaN(aspect) && !(Math.abs(aspect / (fw / fh) - 1) < 0.03)) problems.push(`the PNG in "${name}" is ${aspect.toFixed(3)} times as wide as high, not ${(fw / fh).toFixed(3)} as its <image>`);
+          if (picgfxInk.includes(name)) {
+            const { width, height, channels, rows } = isNaN(aspect) ? {} : decode(Buffer.from(href.split(',')[1], 'base64'));
+            const middle = Math.floor(height / 2) * width * channels;
+            let dark = false;
+            for (let x = Math.floor(width * 0.47); x <= width * 0.53 && !dark; x++) {
+              const at = middle + x * channels;
+              dark = rows[at] + rows[at + 1] + rows[at + 2] < 3 * 128;
+            }
+            if (!dark) problems.push(`the PNG in "${name}" has no dark pixel in the middle of its middle row, where its diagonal crosses`);
+          }
         }
         if (!marked) problems.push(`the picture of "${name}" has no class tex8web-graphic`);
       } else if (images.length || marked) {
