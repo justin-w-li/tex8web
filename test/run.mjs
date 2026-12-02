@@ -952,6 +952,11 @@ const quantikzPictures = {
   'test-quantikz': [['Figure quantikz.', 'A circuit in a figure'], ['Center quantikz.', 'Ordinary display.']],
   'test-quantikz-old': [['Old library center.', 'Old library figure.'], ['Old library figure.', 'An old circuit in a figure']],
 };
+// displays with a picture beside math, or a picture in each row, each
+// drawn whole as one picture (test-display-picture-beside.tex)
+const besideCases = ['Graphics after math', 'Raised graphics rows', 'Numbered tikzpicture rows', 'Two diagrams',
+  'Two rows', 'Two circuits', 'Equation beside a picture', 'Displaymath beside a picture', 'Gather beside a picture',
+  'Theorem beside a picture'];
 const displayPictures = {
   'test-display-picture': { pictures: pictureCases, math: ['Ordinary display', 'Ordinary dollars'] },
   'test-display-picture-two': { pictures: [], math: ['Two diagrams', 'Two rows'] },
@@ -963,7 +968,20 @@ const displayPictures = {
   'test-quantikz-hyperref': { pictures: Object.keys(pictureNumbers['test-quantikz-hyperref']), math: ['Ordinary display'] },
   'test-quantikz-old': { pictures: Object.keys(pictureNumbers['test-quantikz-old']), math: [] },
   'test-quantikz-red': { pictures: [], math: ['Two circuits'] },
+  'test-display-picture-beside': { pictures: besideCases, math: ['Ordinary display'] },
+  'test-display-picture-beside-hyperref': {
+    pictures: ['Graphics after math', 'Numbered tikzpicture rows', 'Two rows', 'Equation beside a picture'],
+    math: ['Ordinary display'] },
 };
+// Each link of the paragraph "Reference to the rows", in order: the
+// display it goes to, and the number it reads. A display with a picture
+// beside math is one picture with its numbers in it, so each link goes to
+// an id in that display or to the anchor right before it.
+const besideRefs = {
+  'test-display-picture-beside': [['Numbered tikzpicture rows', '(1)'], ['Two rows', '(3)'], ['Two circuits', '(5)'],
+    ['Equation beside a picture', '(7)']],
+  'test-display-picture-beside-hyperref': [['Numbered tikzpicture rows', '(1)'], ['Two rows', '(3)'],
+    ['Equation beside a picture', '(5)']] };
 
 // \maketitle's heading, holding these parts in order
 const titleHead = (...parts) => new RegExp(`<h1 class='titleHead'>${parts.map(part =>
@@ -5005,6 +5023,22 @@ function check(doc, result, out, aux) {
       const text = part(shown.length + j);
       if (!text.includes('<mjx-container') || text.includes('<img ')) problems.push(`${name}: not MathJax's display`);
     });
+    if (besideRefs[doc.name]) {
+      const paragraph = flat.match(/Reference to the rows: (?:(?!<\/p>)[^])*/)?.[0] ?? '';
+      const links = [...paragraph.matchAll(/<a href='#([^']+)'[^>]*>((?:(?!<\/a>)[^])*)<\/a>/g)];
+      if (links.length !== besideRefs[doc.name].length) problems.push(`${links.length} links to the rows, not ${besideRefs[doc.name].length}`);
+      besideRefs[doc.name].forEach(([name, number], k) => {
+        const [, id, label] = links[k] ?? [];
+        const read = (label ?? '').replace(/<!--(?:(?!-->)[^])*-->|<[^>]+>/g, '').trim();
+        const both = read.startsWith('(') ? read : `(${read})`;
+        if (both !== number) problems.push(`${name}: the reference reads "${read}", not ${number}`);
+        const text = part(names.indexOf(name));
+        const display = element(text, /<(div|span) class='[^']*\bmathjax-(?:block|env)\b[^']*'>/);
+        if (!id || !display || !(display.includes(`id='${id}'`) || anchoredBefore(text, display, id))) {
+          problems.push(`${name}: the reference ${number} links to #${id}, not to its display`);
+        }
+      });
+    }
   }
   for (const [from, to] of quantikzPictures[doc.name] ?? []) {
     const start = flat.indexOf(from), end = flat.indexOf(to, start);
