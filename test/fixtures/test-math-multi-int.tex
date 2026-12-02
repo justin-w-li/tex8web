@@ -1,14 +1,15 @@
 % amsmath's multiple integrals and the limits of named operators, in an
 % 11pt document whose extension font is at 11pt (fixcmex). amsmath builds
-% \iint, \iiint, \iiiint, and \idotsint from single integrals, 0.5em apart,
-% or 0.667em in display style, whose last takes the scripts; with \limits,
-% it puts them in one operator, whose limits are centered on it. An
-% operator name, as \inf or \liminf, is a list in TeX, so its limits are
-% centered on it with no shift for the italic correction of its last
-% letter. Then guards: \sup and \max, whose last letters have none, a sum,
-% and a single integral with \limits. Then \iint with a subscript or a
-% lower limit alone, \displaystyle or \textstyle around it, a limit wider
-% than its operator name, an upper limit, and a \DeclareMathOperator*.
+% \iint, \iiint, and \iiiint from single integrals, 0.5em apart, or 0.667em
+% in display style, and \idotsint from two with dots between them; the last
+% integral takes the scripts. With \limits, it puts them in one operator,
+% whose limits are centered on it. An operator name, as \inf or \liminf,
+% is a list in TeX, so its limits are centered on it with no shift for the
+% italic correction of its last letter. Then guards: \sup and \max, whose
+% last letters have none, a sum, and a single integral with \limits. Then
+% \iint with a subscript or a lower limit alone, \displaystyle or
+% \textstyle around it, a limit wider than its operator name, an upper
+% limit, and a \DeclareMathOperator*.
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
