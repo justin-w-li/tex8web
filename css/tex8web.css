@@ -456,6 +456,17 @@ figure { margin-inline: 0; }
     padding-block: var(--tex8web-float-sep);
     border-bottom: var(--tex8web-float-midrule) solid; }
 .tex8web-float-ruled > figcaption span.id { font-weight: bold; }
+/* a multicols block (tex8web-text.tex) in the PDF's columns, with the
+   PDF's gap, while each column is as wide as in the PDF. On a screen
+   narrower than the text (--tex8web-phone, assets.lua), one column, without
+   the column breaks, which would set text in a column beside the screen.
+   (div. outweighs tex4ht's .columns-N and .columnbreak rules, which come
+   later) */
+div.tex8web-multicols { column-gap: var(--tex8web-multicols-gap);
+    column-width: calc(var(--tex8web-multicols-width) - 1px); }
+@media screen and (--tex8web-phone) {
+    div.tex8web-multicols { column-count: 1; }
+    div.tex8web-multicols .columnbreak { break-before: auto; } }
 /* minipages and subfigures side by side while the column has room, each
    as wide as in the PDF (--tex8web-share of the text, tex8web-text.tex),
    aligned by its [t], [c], or [b]. They are spread as by \hfill, or evenly

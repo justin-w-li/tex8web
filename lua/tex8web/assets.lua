@@ -680,7 +680,9 @@ end
 -- browser's default font size, which equals a rem and an em of the text.
 -- With \WebLikePDF, an em of the text is that times --tex8web-pdf-scale.
 -- Without the lengths, no screen is wide (the query is 10000em), and the
--- narrow layout is used at any width.
+-- narrow layout is used at any width. @media (--tex8web-phone): a screen
+-- narrower than the text and the body's side padding (2.5rem), where a
+-- multicols block is one column. Without the text width, none is.
 function M.wide_screens(css)
   local width, unit = ems(css, "textwidth")
   local margin, gap = ems(css, "margin"), ems(css, "gap")
@@ -688,7 +690,8 @@ function M.wide_screens(css)
   if width and unit == "em" and scale then width = width * scale end
   local query = string.format("(min-width: %.2fem)",
     width and margin and gap and width + 2 * (margin + 2 * gap) or 10000)
-  return (css:gsub("%(%-%-tex8web%-wide%)", query))
+  local phone = string.format("(width < %.2fem)", width and width + 2.5 or 0)
+  return (css:gsub("%(%-%-tex8web%-wide%)", query):gsub("%(%-%-tex8web%-phone%)", phone))
 end
 
 -- html4.4ht's rules for paragraphs and blocks in an <li>, which space and

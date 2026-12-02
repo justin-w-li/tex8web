@@ -168,6 +168,16 @@ return {
     check(logged[1]:find("--tex8web-textwidth is 700px, not", 1, true), logged[1])
   end,
 
+  ["assets.wide_screens: a phone's screen narrower than the text and its padding"] = function()
+    local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 1.5rem; --tex8web-textwidth: 32.5em; }\n"
+      .. "@media screen and (--tex8web-phone) { x }"
+    equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 35.00em)")))
+    css = css .. "\n:root { --tex8web-pdf-scale: 1.2; }"
+    equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 41.50em)")))
+    css = css:gsub("32%.5em", "700px")
+    equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 0.00em)")))
+  end,
+
   ["assets.drop_preloads: a font's faces leave the list, the others stay"] = function()
     local file = os.tmpname()
     local function font(name)
