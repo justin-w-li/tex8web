@@ -309,7 +309,7 @@ These differences cannot be turned off.
 ### Screen width and page numbers
 
 - A picture is at its PDF size until the column is narrower than the picture, and then scaled down to the column width.
-- Minipages and subfigures that share a line in the PDF are side by side at their PDF widths, and wrap on a narrow screen.
+- Minipages and subfigures, subfig's subfloats among them, that share a line in the PDF are side by side at their PDF widths, and wrap on a narrow screen.
 - Display math, tables, verbatim blocks, and listings wider than the column scroll sideways. With JavaScript on, these blocks fade out at an edge where more of the block is hidden.
 - A listing with `breaklines` wraps its long lines at the column's width, and each wrapped part starts at the listing's left edge.
 - Long inline literals can wrap between any characters on narrow screens and in margin notes.

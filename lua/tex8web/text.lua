@@ -751,9 +751,12 @@ local function is_minipage(node)
     and dom.class_starts(node, "tex8web-minipage-")
 end
 
--- (~ between two is a space too)
+-- (~ between two is a space too, and so is \, which tex4ht writes as a
+-- narrow no-break space)
 local function is_space(node)
-  if node:is_text() then return not node:get_text():gsub("\u{A0}", " "):find("%S") end
+  if node:is_text() then
+    return not node:get_text():gsub("\u{A0}", " "):gsub("\u{202F}", " "):find("%S")
+  end
   return not node:is_element() or is_nbsp(node)
 end
 
@@ -781,11 +784,21 @@ function M.minipages(document)
         row:add_child_node(children[i])
         local j = i + 1
         while true do
-          local k = j
-          while children[k] and is_space(children[k]) do k = k + 1 end
+          local k, between = j, {}
+          while children[k] and (is_space(children[k]) or is_anchor(children[k])) do
+            if is_anchor(children[k]) then between[#between + 1] = children[k] end
+            k = k + 1
+          end
           if not (children[k] and is_minipage(children[k]))
               or dom.has_class(children[k], "tex8web-par") then
             break
+          end
+          -- (the anchor of a subfloat's \refstepcounter, before it, goes
+          -- to its top)
+          if #between > 0 then
+            local inside = children[k]:get_children()
+            for n = #between, 1, -1 do table.insert(inside, 1, between[n]) end
+            dom.set_children(children[k], inside)
           end
           row:add_child_node(children[k])
           j = k + 1

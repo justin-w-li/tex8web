@@ -473,6 +473,15 @@ figure .tex8web-minipages { justify-content: space-evenly; }
         (var(--tex8web-textwidth) + 2.5rem - 100vw) * 1000)); }
 .tex8web-minipages > .tex8web-minipage-t { align-self: baseline; }
 .tex8web-minipages > .tex8web-minipage-b { align-self: last baseline; }
+/* subfig's subfloat (tex8web-text.tex): as wide as its content, at its
+   PDF size, and wrapped whole on a phone. Its caption is centered and
+   wraps to the content's width, as subfig sets it */
+.tex8web-minipages > .tex8web-subfloat { width: fit-content; flex-grow: 0; max-width: 100%;
+    text-align: center; }
+.tex8web-subfloat > .caption { width: 0; min-width: 100%; text-align: center; }
+/* (the anchor of its number, which text.lua puts first, at its top, and
+   not on the line of its picture) */
+.tex8web-subfloat > a[id]:empty { display: block; }
 /* a picture drawn as a display, and each page of a PDF included with
    pdfpages (tex8web-text.tex), a page of its own in the PDF: centered on
    a line of its own, with a display's space above and below */

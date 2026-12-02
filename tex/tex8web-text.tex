@@ -1966,6 +1966,31 @@
         {\ifvmode\IgnorePar\fi\EndP\HCode{</div>}}%
 }{}
 
+% subfig's \subfloat as a subfigure, for text.lua to set beside the next
+% one, with its caption above or below as subfig places it. tex4ht
+% measures a picture as 0 wide and a tabular as the text width, so the
+% stylesheet sizes it to its content, as subfig's box is (subfig.sty).
+\@ifpackageloaded{subfig}{%
+    \long\def\sf@@@subfloat#1[#2][#3]#4{%
+        \ifvmode\IgnorePar\def\web@subfloatpar{ tex8web-par}\else\let\web@subfloatpar\@empty\fi
+        \leavevmode\EndP
+        \setbox\@tempboxa\hbox{#4}%
+        \HCode{<div class="subfigure tex8web-subfloat\web@subfloatpar\space tex8web-minipage-t">}%
+        \sf@ifpositiontop
+            {\web@subfloatcaption{#1}{#2}{#3}{0pt}{\sf@capskip}\IgnorePar\box\@tempboxa}%
+            {\IgnorePar\box\@tempboxa\web@subfloatcaption{#1}{#2}{#3}{\sf@capskip}{0pt}}%
+        \ifvmode\IgnorePar\fi\EndP
+        \HCode{</div>}%
+        \ifmaincaptiontop\else\global\advance\@nameuse{c@\@captype}\m@ne\fi
+      \endgroup\ignorespaces}%
+    % (none for a subfloat without an optional argument, as in subfig)
+    \def\web@subfloatcaption#1#2#3#4#5{%
+        \ifx\@empty#3\relax\else
+            \HCode{<div class="caption" style="--tex8web-caption-before: \web@bodyem{#4}; --tex8web-caption-after: \web@bodyem{#5}">}%
+            \sf@subcaption{#1}{#2}{#3}\ifvmode\IgnorePar\fi\EndP\HCode{</div>}%
+        \fi}%
+}{}
+
 % --- algorithms -------------------------------------------------------------
 
 % float.sty's floats, such as algorithm's, in their style: the figure's
