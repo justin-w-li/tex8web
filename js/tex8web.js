@@ -1226,6 +1226,9 @@ function tex8web(config, tex) {
       // (a name of one letter, as \operatorname{f}, is an mi of class OP)
       const letter = node.isKind('mi') && node.texClass === TEXCLASS.OP;
       if (!name || !/^normal(-s[12])?$/.test(token.variant) || chars.length < 2 && !letter) return null;
+      // (the variants of scripts hold lmr's or cmr's letters at 5 to 8pt,
+      // with the italic corrections TeX takes there)
+      if (token.variant !== 'normal') return 0;
       const last = chars.at(-1);
       return (nameIcs[last] ?? 0) - (wrapper.getVariantChar(token.variant, last.codePointAt(0))[3].ic ?? 0);
     };

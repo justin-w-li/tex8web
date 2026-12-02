@@ -1,0 +1,13 @@
+% The italic correction of the last letter of an upright word in a script
+% and in a script of a script, in a 10pt document in Latin Modern. TeX
+% takes it from the script's font, lmr7 or lmr5, as for any letter there,
+% where lmr10's is wider. Four words in a row add up their corrections.
+\documentclass{article}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\begin{document}
+\raggedright
+$x_{\mathrm{Bif}\mathrm{if}\mathrm{if}\mathrm{if}A}$
+
+$x_{y_{\mathrm{Bif}\mathrm{if}\mathrm{if}\mathrm{if}A}}$
+\end{document}

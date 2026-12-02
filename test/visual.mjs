@@ -977,6 +977,10 @@ const mathScripts = {
     [4, '𝑎', 'start', 1.051], [5, '𝑎', 'center', 0.331], [11, '𝑎', 'start', 1.493], [12, '𝑎', 'center', 0.497],
     [14, '0', 'start', 0.873], [14, '𝑎', 'start', 1.051], [15, '0', 'start', 1.087], [15, '𝑎', 'start', 1.493],
     [16, '𝑥', 'start', 1.218], [17, '𝑥', 'start', 1.66]],
+  // (lmr7's and lmr5's widths and italic corrections, at 0.7 and 0.5 of
+  // the text: four words of \mathrm in a script and in a script of a
+  // script, from B)
+  'test-math-name-ic-script': [[0, '𝐴', 'start', 2.657, 'B'], [1, '𝐴', 'start', 2.265, 'B']],
   // (amsmath's multiple integrals, measured in the PDF with \pdfsavepos
   // from the first ∫'s origin: the scripts, the integrand, and the
   // limits' centers, in text style, in a superscript, and in display
