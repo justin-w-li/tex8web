@@ -958,10 +958,10 @@ const besideCases = ['Graphics after math', 'Raised graphics rows', 'Numbered ti
   'Two rows', 'Two circuits', 'Equation beside a picture', 'Displaymath beside a picture', 'Gather beside a picture',
   'Theorem beside a picture', 'Split in an equation', 'Multline beside a picture', 'Alignat beside pictures',
   'Flalign beside a picture', 'A label on the second row', 'Tag beside a picture', 'Tagged align row',
-  'Proof beside a picture', 'Scaled graphics after math', 'Picture after math', 'Graphics as wide as the line'];
+  'Proof beside a picture', 'Scaled graphics after math', 'Picture after math', 'Graphics as wide as the line',
+  'Drawn node beside math', 'Unnumbered circuits'];
 const displayPictures = {
   'test-display-picture': { pictures: pictureCases, math: ['Ordinary display', 'Ordinary dollars'] },
-  'test-display-picture-two': { pictures: ['Two diagrams', 'Two rows'], math: [] },
   'test-display-picture-hyperref': {
     pictures: ['Dollars tikzpicture', 'Bracket graphics', ['Equation tikzpicture', '(1)'], 'Equation tag tikzpicture',
       'Theorem tikzpicture'],
@@ -969,12 +969,14 @@ const displayPictures = {
   'test-quantikz': { pictures: Object.keys(pictureNumbers['test-quantikz']), math: ['Ordinary display'] },
   'test-quantikz-hyperref': { pictures: Object.keys(pictureNumbers['test-quantikz-hyperref']), math: ['Ordinary display'] },
   'test-quantikz-old': { pictures: Object.keys(pictureNumbers['test-quantikz-old']), math: [] },
-  'test-quantikz-red': { pictures: ['Two circuits'], math: [] },
-  'test-display-picture-beside': { pictures: besideCases, math: ['Ordinary display'] },
+  'test-display-picture-beside': {
+    pictures: [...besideCases, 'Drawn node alone'], math: ['Ordinary display', 'A macro named like a picture command'] },
   'test-display-picture-beside-hyperref': {
     pictures: ['Graphics after math', 'Numbered tikzpicture rows', 'Two rows', 'Equation beside a picture'],
     math: ['Ordinary display'] },
   'test-display-picture-beside-list': { pictures: ['Align in a list'], math: [] },
+  'test-display-picture-beside-plain': {
+    pictures: ['Equation beside a picture', 'Bracket beside a picture'], math: ['Ordinary display'] },
 };
 // Each link of the paragraph "Reference to the rows", in order: the
 // display it goes to, and the number it reads. A display with a picture
@@ -985,8 +987,18 @@ const besideRefs = {
     ['Equation beside a picture', '(7)'], ['Split in an equation', '(8)'], ['A label on the second row', '(12)'],
     ['Tag beside a picture', '(A)'], ['Tagged align row', '(B)']],
   'test-display-picture-beside-list': [['Align in a list', '(1)']],
+  'test-display-picture-beside-plain': [['Equation beside a picture', '(1)']],
   'test-display-picture-beside-hyperref': [['Numbered tikzpicture rows', '(1)'], ['Two rows', '(3)'],
     ['Equation beside a picture', '(5)']] };
+
+// The SVGs of displays drawn whole, by case (test-display-picture-beside.tex):
+// a circle drawn around a node beside math, as wide as around the same
+// node alone, as TikZ takes no node options from the display around it;
+// and a graphic as wide as the line after math, wider than the line by
+// the math, which sticks out of the line as in the PDF's margin, wider
+// than a display of a narrow graphic, which is as wide as the line.
+const besideCircles = { 'test-display-picture-beside': ['Drawn node beside math', 'Drawn node alone'] };
+const besideWider = { 'test-display-picture-beside': ['Graphics as wide as the line', 'Graphics after math', 1.03] };
 
 // \maketitle's heading, holding these parts in order
 const titleHead = (...parts) => new RegExp(`<h1 class='titleHead'>${parts.map(part =>
@@ -5042,6 +5054,27 @@ function check(doc, result, out, aux) {
       const before = theorem.slice(0, point);
       if (doc.name === 'test-display-picture-beside' && (point < 0 || before.lastIndexOf('</p>') > Math.max(before.lastIndexOf('<p '), before.lastIndexOf('<p>')))) {
         problems.push('Theorem beside a picture: the text after the display is in no paragraph');
+      }
+      const svgOf = name => {
+        const src = part(names.indexOf(name)).match(/<img [^>]*src='([^']+\.svg)'/)?.[1];
+        return src && existsSync(join(out, src)) ? readFileSync(join(out, src), 'utf8') : '';
+      };
+      // (the width of the path drawn with curves, the circle, from its
+      // points: a glyph's path has an id)
+      const circleWidth = svg => {
+        const d = svg.match(/<path d='([^']*C[^']*)'/)?.[1] ?? '';
+        const xs = [...d.matchAll(/(-?[\d.]+)[ ,](-?[\d.]+)/g)].map(([, x]) => +x);
+        return xs.length ? Math.max(...xs) - Math.min(...xs) : NaN;
+      };
+      const viewWidth = svg => +(svg.match(/<svg[^>]* viewBox='\S+ \S+ (\S+) \S+'/)?.[1] ?? NaN);
+      if (besideCircles[doc.name]) {
+        const [whole, alone] = besideCircles[doc.name].map(name => circleWidth(svgOf(name)));
+        if (!(Math.abs(whole / alone - 1) < 0.02)) problems.push(`${besideCircles[doc.name][0]}: the circle is ${whole} wide, not ${alone} as alone`);
+      }
+      if (besideWider[doc.name]) {
+        const [wide, narrow, ratio] = besideWider[doc.name];
+        const [a, b] = [wide, narrow].map(name => viewWidth(svgOf(name)));
+        if (!(a / b > ratio)) problems.push(`${wide}: the picture is ${a} wide, not wider than ${ratio} times ${b}, the line's width`);
       }
       const paragraph = flat.match(/Reference to the rows: (?:(?!<\/p>)[^])*/)?.[0] ?? '';
       const links = [...paragraph.matchAll(/<a href='#([^']+)'[^>]*>((?:(?!<\/a>)[^])*)<\/a>/g)];

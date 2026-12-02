@@ -1,0 +1,18 @@
+% Without amsmath: displays with a picture beside math, each drawn whole
+% by TeX as one picture, with LaTeX's equation number.
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+Equation beside a picture.
+\begin{equation}
+y = \tikz{\draw (0,0) -- (1,0.6);} + z \label{eq:plain}
+\end{equation}
+
+Bracket beside a picture.
+\[ x = \tikz{\draw (0,0) circle (0.3);} \]
+
+Ordinary display.
+\[ a^2 + b^2 = c^2 \]
+
+Reference to the rows: (\ref{eq:plain}).
+\end{document}

@@ -8,6 +8,7 @@
 \usepackage{tikz}
 \usepackage{quantikz}
 \newtheorem{theorem}{Theorem}
+\newcommand{\tikzmarknode}[2]{#2}
 \begin{document}
 Graphics after math.
 \[ x = \includegraphics[width=1cm]{test-picture.png} \]
@@ -116,9 +117,24 @@ Picture after math.
 Graphics as wide as the line.
 \[ x = \includegraphics[width=\linewidth]{test-picture.png} \]
 
+Drawn node beside math.
+\[ G = \begin{tikzpicture} \node[draw,circle] {1}; \end{tikzpicture} \]
+
+Drawn node alone.
+\[ \begin{tikzpicture} \node[draw,circle] {1}; \end{tikzpicture} \]
+
+Unnumbered circuits.
+\begin{align*}
+\begin{quantikz} & \gate{H} & \qw \end{quantikz} \\
+\begin{quantikz} & \gate{X} & \qw \end{quantikz}
+\end{align*}
+
 
 Ordinary display.
 \[ a^2 + b^2 = c^2 \]
+
+A macro named like a picture command.
+\[ a = \tikzmarknode{n}{b} \]
 
 Reference to the rows: \eqref{eq:first}, \eqref{eq:tikzrow}, \eqref{eq:circuit}, \eqref{eq:beside},
 \eqref{eq:split}, \eqref{eq:second}, \eqref{eq:tagA}, and \eqref{eq:tagB}.
