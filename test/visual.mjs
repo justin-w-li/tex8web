@@ -1194,11 +1194,12 @@ const mathSizes = {
   // the size of LaTeX's math sizes for the formula's own text size, lmmi's
   // and cmmi's widths at 5 to 8pt (fontmath.ltx), in ems of the formula.
   // In an 11pt document: in a \section at 14.4pt, a script at 10pt in
-  // MathJax's font; in the body, lmmi8 at 8pt and lmmi6 at 6pt in a script
+  // MathJax's font, whose abc is 0.966em, where lmmi8 at the body's 0.731
+  // gives 0.984em; in the body, lmmi8 at 8pt and lmmi6 at 6pt in a script
   // of a script; in a footnote and \footnotesize at 9pt, lmmi6 at 6pt and
   // lmmi5 at 5pt; in \small at 10pt, lmmi7 at 7pt, also in a paragraph and
   // a tabular; in \large at 12pt, lmmi8 at 8pt)
-  'test-math-other-sizes': [[0, 'mjx-script mjx-c.mjx-c1D44E:not([class*="LM-"])', null, 0.367], [4, 'mjx-c.LM-MI8', null, 0.412],
+  'test-math-other-sizes': [[0, 'mjx-script > mjx-texatom', null, 0.966], [4, 'mjx-c.LM-MI8', null, 0.412],
     [8, 'mjx-c.LM-MI6', null, 0.370], [9, 'mjx-c.LM-MI6', null, 0.450], [13, 'mjx-c.LM-MI5', null, 0.430],
     [14, 'mjx-c.LM-MI7', null, 0.434], [16, 'mjx-c.LM-MI6', null, 0.450], [18, 'mjx-c.LM-MI8', null, 0.376],
     [21, 'mjx-c.LM-MI7', null, 0.434], [22, 'mjx-c.LM-MI7', null, 0.434], [23, 'mjx-c.LM-MI7', null, 0.434],
@@ -1206,14 +1207,26 @@ const mathSizes = {
   // (a 10pt document: in a \section at 14.4pt, 10pt in MathJax's font; in
   // the body, cmmi7 at 7pt; in a footnote at 8pt, cmmi6 at 6pt; in \small
   // at 9pt, cmmi6 at 6pt; in \large at 12pt, cmmi8 at 8pt)
-  'test-math-other-sizes-10pt': [[0, 'mjx-script mjx-c.mjx-c1D44E:not([class*="LM-"])', null, 0.367], [4, 'mjx-c.LM-MI7', null, 0.434],
+  'test-math-other-sizes-10pt': [[0, 'mjx-script > mjx-texatom', null, 0.966], [4, 'mjx-c.LM-MI7', null, 0.434],
     [8, 'mjx-c.LM-MI6', null, 0.506], [12, 'mjx-c.LM-MI6', null, 0.450], [14, 'mjx-c.LM-MI8', null, 0.376]],
   // (a 12pt document: in a \section at 17.28pt, 12pt in MathJax's font,
   // whose a is 0.529em where cmmi12's is 0.514em; in the body, cmmi8 at 8pt;
   // in a footnote at 10pt, cmmi7 at 7pt; in \small at 10.95pt, cmmi8 at
   // 8pt; in \large at 14.4pt, 10pt in MathJax's font)
-  'test-math-other-sizes-12pt': [[0, 'mjx-script mjx-c.mjx-c1D44E:not([class*="LM-"])', null, 0.367], [4, 'mjx-c.LM-MI8', null, 0.376],
-    [8, 'mjx-c.LM-MI7', null, 0.434], [12, 'mjx-c.LM-MI8', null, 0.412], [14, 'mjx-script mjx-c.mjx-c1D44E:not([class*="LM-"])', null, 0.367]],
+  'test-math-other-sizes-12pt': [[0, 'mjx-script > mjx-texatom', null, 0.966], [4, 'mjx-c.LM-MI8', null, 0.376],
+    [8, 'mjx-c.LM-MI7', null, 0.434], [12, 'mjx-c.LM-MI8', null, 0.412], [14, 'mjx-script > mjx-texatom', null, 0.966]],
+  // (an 11pt document: in the title at 17.28pt, abc at 12pt in MathJax's
+  // font, 0.966em; in the abstract at 10pt, an align in small, a list in
+  // small, lmmi7; in a \section at 14.4pt, a script of a script in lmmi7
+  // at 7pt, 0.301em; in a \subsection at 12pt, lmmi8; \footnotesize in a
+  // paragraph, lmmi6; at 13pt, abc at 0.7 of it in MathJax's font,
+  // 0.974em; \normalsize in \small, lmmi8 at the body's 0.731; in a
+  // footnote, a prime in lmsy6, an accent, \mathrm, and \text in lmr6)
+  'test-math-other-sizes-places': [[0, 'mjx-script > mjx-texatom', null, 0.966], [1, 'mjx-c.LM-MI7', null, 0.434],
+    [4, 'mjx-c.LM-MI7', null, 0.301], [5, 'mjx-c.LM-MI8', null, 0.376], [7, 'mjx-c.LM-MI6', null, 0.450],
+    [9, 'mjx-c.LM-MI7', null, 0.434], [10, 'mjx-script > mjx-texatom', null, 0.974], [11, 'mjx-c.LM-MI7', null, 0.434],
+    [12, 'mjx-c.LM-MI8', null, 0.412], [13, 'mjx-c.LM-SY6', null, 0.244], [14, 'mjx-c.LM-R6', null, 0.406],
+    [15, 'mjx-c.LM-R6', null, 0.406], [16, 'mjx-c.LM-R6', null, 0.667]],
 };
 // The weight of glyphs, as their ink's area in square ems of their font
 // size: each [formula, selector, area], for the selector's first match.
@@ -1334,11 +1347,14 @@ const ruleBars = {
     [3, 'mjx-line', 0.04]],
 };
 // The bars of radicals and fractions as ruleBars measures them, with the
-// root's font size at 96px, six times the default, as a bar of under a
-// pixel at 16px is drawn a device pixel thick: each [formula, selector,
-// thickness], in ems of the formula
-async function largeRuleBar(page, want) {
-  await page.evaluate(`document.documentElement.style.fontSize = '96px'`);
+// root's font size about six times the default, as a bar of under a pixel
+// at 16px is drawn a device pixel thick: each document's root size in px,
+// and each [formula, selector, thickness], in ems of the formula. Chrome
+// draws a bar whose fraction of a pixel is under one half as the whole
+// pixels below it (3.47px as 3px), so each root size puts every bar of its
+// document at least 0.6px past a whole pixel, or at most 0.06px past one.
+async function largeRuleBar(page, [root, want]) {
+  await page.evaluate(`document.documentElement.style.fontSize = '${root}px'`);
   const wrong = await ruleBar(page, want);
   await page.evaluate(`document.documentElement.style.removeProperty('font-size')`);
   return wrong;
@@ -1349,28 +1365,33 @@ const largeRuleBars = {
   // 0.0444em, in \small at 10pt, 0.04em, also in a tabular, and in
   // \large at 12pt, 0.0333em: a radical in a superscript, a fraction, and
   // a radical)
-  'test-math-other-sizes': [[1, 'mjx-sqrt > mjx-box', 0.0278], [2, 'mjx-line', 0.0278],
+  'test-math-other-sizes': [100, [[1, 'mjx-sqrt > mjx-box', 0.0278], [2, 'mjx-line', 0.0278],
     [3, 'mjx-sqrt > mjx-box', 0.0278], [5, 'mjx-sqrt > mjx-box', 0.0365], [6, 'mjx-line', 0.0365],
     [7, 'mjx-sqrt > mjx-box', 0.0365], [10, 'mjx-sqrt > mjx-box', 0.0444], [11, 'mjx-line', 0.0444],
     [12, 'mjx-sqrt > mjx-box', 0.0444], [15, 'mjx-sqrt > mjx-box', 0.04], [17, 'mjx-sqrt > mjx-box', 0.0444],
-    [19, 'mjx-sqrt > mjx-box', 0.0333], [25, 'mjx-sqrt > mjx-box', 0.04]],
+    [19, 'mjx-sqrt > mjx-box', 0.0333], [25, 'mjx-sqrt > mjx-box', 0.04]]],
   // (cmex10's 0.4pt at every size without amsmath: in a \section at
   // 14.4pt, 0.0278em, in the body at 10pt, 0.04em, in a footnote at 8pt,
   // 0.05em, in \small at 9pt, 0.0444em, in \large at 12pt, 0.0333em)
-  'test-math-other-sizes-10pt': [[1, 'mjx-sqrt > mjx-box', 0.0278], [2, 'mjx-line', 0.0278],
+  'test-math-other-sizes-10pt': [90, [[1, 'mjx-sqrt > mjx-box', 0.0278], [2, 'mjx-line', 0.0278],
     [3, 'mjx-sqrt > mjx-box', 0.0278], [5, 'mjx-sqrt > mjx-box', 0.04], [6, 'mjx-line', 0.04],
     [7, 'mjx-sqrt > mjx-box', 0.04], [9, 'mjx-sqrt > mjx-box', 0.05], [10, 'mjx-line', 0.05],
-    [11, 'mjx-sqrt > mjx-box', 0.05], [13, 'mjx-sqrt > mjx-box', 0.0444], [15, 'mjx-sqrt > mjx-box', 0.0333]],
+    [11, 'mjx-sqrt > mjx-box', 0.05], [13, 'mjx-sqrt > mjx-box', 0.0444], [15, 'mjx-sqrt > mjx-box', 0.0333]]],
   // (amsmath's cmex fonts at each size, in ems of the formula: in a
   // \section at 17.28pt, cmex12 at 12pt in a script, 0.0278em, and at
   // 17.28pt, 0.04em; in the body at 12pt, cmex8 at 8pt, 0.03em, and 0.04em;
   // in a footnote at 10pt, cmex7 at 7pt, 0.034em; in
   // \small at 10.95pt, cmex8 at 8pt, 0.0329em; in \large at 14.4pt,
   // cmex10 at 10pt, 0.0278em)
-  'test-math-other-sizes-12pt': [[1, 'mjx-sqrt > mjx-box', 0.0278], [2, 'mjx-line', 0.04],
+  'test-math-other-sizes-12pt': [168, [[1, 'mjx-sqrt > mjx-box', 0.0278], [2, 'mjx-line', 0.04],
     [3, 'mjx-sqrt > mjx-box', 0.04], [5, 'mjx-sqrt > mjx-box', 0.03], [6, 'mjx-line', 0.04],
     [7, 'mjx-sqrt > mjx-box', 0.04], [9, 'mjx-sqrt > mjx-box', 0.034], [13, 'mjx-sqrt > mjx-box', 0.0329],
-    [15, 'mjx-sqrt > mjx-box', 0.0278]],
+    [15, 'mjx-sqrt > mjx-box', 0.0278]]],
+  // (lmex10's 0.4pt: in the abstract at 10pt, 0.04em, also in an align
+  // in small, in a \subsection at 12pt, 0.0333em, and in \footnotesize
+  // at 9pt, 0.0444em)
+  'test-math-other-sizes-places': [100, [[2, 'mjx-line', 0.04], [3, 'mjx-sqrt > mjx-box', 0.04],
+    [6, 'mjx-line', 0.0333], [8, 'mjx-sqrt > mjx-box', 0.0444], [9, 'mjx-line', 0.04]]],
 };
 // Fractions' bars as thick as each other in different formulas, as a bar
 // given in mm or px in a script and the same bar in the text, whose
@@ -3747,7 +3768,7 @@ async function compare(chrome, doc, ok) {
         }
         if (doc.name in largeRuleBars) {
           for (const [what, got, want] of await largeRuleBar(page, largeRuleBars[doc.name])) {
-            problems.push(`${name}: at 96px: ${what}: ${got}, not ${want}`);
+            problems.push(`${name}: at ${largeRuleBars[doc.name][0]}px: ${what}: ${got}, not ${want}`);
           }
         }
         if (doc.name in builtDelimiters) {

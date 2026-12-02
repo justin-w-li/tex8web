@@ -1,0 +1,39 @@
+% Math in text of other sizes in more places, in an 11pt document in Latin
+% Modern: in the title at 17.28pt, the abstract at 10pt (article's \small,
+% with no size command in the text), a \section at 14.4pt with a script of
+% a script, a \subsection at 12pt, \footnotesize inside a paragraph, an
+% align in \begin{small}, text at 13pt (\fontsize), for which fontmath.ltx
+% declares no math sizes, so that LaTeX takes 0.7 and 0.5 of it
+% (\defaultscriptratio), a list in \small, \normalsize inside \small, and
+% scripts in a footnote with a prime, an accent, \mathrm, and \text.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\title{Title $x_{abc}$}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\begin{abstract}
+Abstract $x_{abc}$, $\frac{a}{b}$, and $e^{\sqrt{x}}$.
+\end{abstract}
+\raggedright
+\section{Nested $x_{a_{a}}$}
+\subsection{Sub $x_{abc}$ and $\frac{a}{b}$}
+Body {\footnotesize footnotesize $x_{abc}$ and $e^{\sqrt{x}}$} body.
+
+\begin{small}
+\begin{align}
+x_{abc} &= \frac{a}{b}
+\end{align}
+\end{small}
+
+{\fontsize{13}{15}\selectfont At 13pt $x_{abc}$.\par}
+
+{\small\begin{itemize}\item In a list $x_{abc}$.\end{itemize}}
+
+{\small Small {\normalsize normal $x_{abc}$} small.\par}
+
+Body.\footnote{Note $f'_{a}$, $x_{\hat a}$, $x_{\mathrm{ab}}$, and $x_{\text{max}}$.}
+\end{document}
