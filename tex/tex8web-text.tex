@@ -132,7 +132,10 @@
 % (css/tex8web.css). A framed listing that scrolls sideways does not fade
 % at its edges (.tex8web-scrolls): the fade's mask would fade the frame's
 % side rules and hide the shadow, which is outside the border box, and
-% the frame shows where the text is cut.
+% the frame shows where the text is cut. A displayed listing with
+% breaklines wraps its long lines, also written at \lst@InitFinalize.
+% listings breaks between tokens, so a line with no spaces wraps too. The
+% lineshape aspect, which defines breaklines, may not be loaded.
 \@ifpackageloaded{listings}{%
     \Configure{lstinline}
         {\HCode{<code class="lstinline">}\HtmlParOff
@@ -155,6 +158,10 @@
             \expandafter\web@lstletter\lst@frame\relax
             \web@lstpair tT\web@lstpair rR\web@lstpair bB\web@lstpair lL%
             \web@lstisframe{\let\lst@InitFinalize\web@lstframe}{}%
+        \fi\fi
+        \expandafter\ifx\csname lst@ifbreaklines\endcsname\iftrue\lst@ifdisplaystyle
+            \lst@lAddTo\lst@InitFinalize{%
+                \web@Css{\#listing-\listingN{white-space:pre-wrap; overflow-wrap:anywhere}}}%
         \fi\fi}%
     \def\web@lstboxpos#1#2\@nil{\ifx t#1\HCode{<!-- tex8web:boxpos t -->}\else
         \ifx b#1\HCode{<!-- tex8web:boxpos b -->}\fi\fi}%
