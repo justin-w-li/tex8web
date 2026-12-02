@@ -865,9 +865,9 @@
 % \small as a span, which leaves the paragraph's line height at the text's.
 % When the abstract is a list, as article's quotation is, also its margins
 % in ems of the text and as shares of the text width, which a narrow screen
-% takes of the column. The list's margins replace html4.4ht's 15pt on
-% amsart's <div>, so that rule is undone here: <html>'s classes are written
-% before the abstract, and revtex's abstract, not a list, keeps its margin.
+% takes of the column. The list's margins replace the 15pt that
+% html4.4ht's amsart rule gives div.abstract on each side, so that rule is
+% undone here. revtex's abstract, not a list, keeps its margin.
 % The class's \abstract sets the size. A second abstract is set as the first
 \ifdefined\abstract
     \let\web@abstract\abstract
