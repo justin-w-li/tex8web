@@ -1323,8 +1323,8 @@ end
 -- shared among these columns in proportion to their widest cells, no
 -- column wider than its widest cell and none less than \tymin unless its
 -- widest cell is. A column at its widest cell's width is one line, as in
--- the PDF (the table is then narrower than its width); a narrower one has
--- its share of the text width. Each cell has a mark with its natural
+-- the PDF (the table is then narrower than its width); a narrower one,
+-- or one that \tymax caps, has its share of the text width. Each cell has a mark with its natural
 -- width; a p, m, or b cell has its share. A cell that spans columns is
 -- left out, and so are the rules.
 function M.tabulary(document)
@@ -1367,10 +1367,11 @@ function M.tabulary(document)
       end
       -- (\endtabulary lowers \tymin to an equal part of the width)
       least = math.min(least, target / math.max(count, 1))
-      local line, total, fixed, natural = target - 2 * sep * count, 0, {}, {}
+      local line, total, fixed, natural, capped = target - 2 * sep * count, 0, {}, {}, {}
       for column = 1, count do
         local width = widths[column] or 0
         if flexible[column] then
+          capped[column] = width > most
           width = math.min(width, most)
           widths[column] = width
           if width < least then fixed[column], natural[column] = width, true end
@@ -1391,7 +1392,7 @@ function M.tabulary(document)
       for _, entry in ipairs(cells) do
         local td, column = entry[1], entry[2]
         local cell_style = td:get_attribute("style"):gsub(" %-%-tex8web%-tabulary: 1;", "")
-        if natural[column] or not fixed[column] and ratio == 1 then
+        if natural[column] or not fixed[column] and ratio == 1 and not capped[column] then
           cell_style = cell_style:gsub("white%-space:normal", "white-space:nowrap")
         else
           cell_style = cell_style .. (" --tex8web-share: %.5f;"):format(fixed[column] or widths[column] * ratio)

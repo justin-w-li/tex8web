@@ -1643,6 +1643,9 @@
 % where they are not pictures)
 \cs_set:Npn \AltMathOne #1 $ { \__web_saved:n {#1} \__web_saved_AltMathOne:w #1 $ }
 \cs_set:Npn \AltlMath #1 \) { \__web_saved:n { \(#1\) } \__web_saved_AltlMath:w #1 \) }
+% Each formula typeset as in a saved box, in a box that is measured: a
+% tabulary's cell (tex8web-text.tex). Local to the box's group.
+\cs_new_protected:Npn \web@measuremath { \bool_set_true:N \l__web_saved_bool }
 \ExplSyntaxOff
 
 \makeatother

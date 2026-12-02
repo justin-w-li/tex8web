@@ -2584,8 +2584,8 @@ const cellLines = `(specs => {
   const unused = Object.keys(specs).filter(k => !used.has(k)).map(k => [k, 'no such cell']);
   return { checked: cells.length, wrong: [...wrong, ...unused] };
 })`;
-// (4cm and 3cm of the article's 345pt text width. tex4ht drops the width
-// of a \parbox, a separate gap, so only its lines are checked.)
+// (4cm and 3cm of the article's 345pt text width. A \parbox in a cell
+// has its share; tex4ht drops the width of one outside a cell.)
 // A \multicolumn's own width (4cm) is its text's, not its cell's: the
 // cell spans the columns. The X columns' widths are at most .5 and 1.5 of
 // half of the line's 345pt less four \tabcolsep, as tex4ht's tabularx
@@ -2594,7 +2594,7 @@ const cellLines = `(specs => {
 // that is 68.5pt, 0.1985 of the line, also on a phone. A tabulary with
 // short cells has its natural width, 109pt in the PDF, and a V column is
 // as narrow as its text.
-const cellWraps = { 'test-cellwrap': { cells: 118, specs: {
+const cellWraps = { 'test-cellwrap': { cells: 133, specs: {
   'Groups of columns': { width: 0.3299, lines: [2, 20] },
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
@@ -2612,7 +2612,12 @@ const cellWraps = { 'test-cellwrap': { cells: 118, specs: {
   'Middle of the row': { width: 0.2474, cell: true, lines: [1, 20], align: 'middle' },
   'Bottom of the row': { width: 0.2474, cell: true, lines: [1, 20] },
   'In an X column': { lines: [2, 20], fits: 1400 },
-  'In a parbox': { lines: [2, 20] },
+  'In a parbox': { width: 0.2474, lines: [2, 20] },
+  'Words in a V column': {},
+  'Panel A: full sample': {},
+  'The least squares estimate': { lines: [1, 20], fits: 1400 },
+  'A text about eight': { width: 0.3299, cell: true, lines: [2, 20] },
+  'A parbox in a tabulary': { width: 0.2474, lines: [2, 20] },
   'In a minipage': { width: 0.2474, lines: [2, 20] },
 } } };
 // Each part and chapter-level heading below the text above it. In the

@@ -8,9 +8,12 @@
 % columns at the widths that \hsize gives them, a long \verb on its
 % cell's line, tabulary's L column in the width that its l columns leave
 % in the line, also on a phone, a tabulary with short cells at its
-% natural width, and varwidth's V column as narrow as its text.
+% natural width, and varwidth's V column as narrow as its text, a
+% \multirow label on one line, a tabulary's l column of math at its
+% formula's width, a tabulary's L column wider than \tymax at \tymax, and
+% a \parbox in a tabulary's cell.
 \documentclass{article}
-\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth}
+\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow}
 \newtheorem{theorem}{Theorem}
 \begin{document}
 A paragraph multicolumn over l and c columns, before any table with a
@@ -133,7 +136,27 @@ Paragraph cells centered and at the bottom, beside a tall cell.
 
 \begin{tabular}{lV{10cm}}
     A label beside a V column of ten centimeters & Yes \\
+    Below it & Words in a V column \\
 \end{tabular}
+
+\begin{tabular}{lccc}
+    \multirow{2}{*}{Panel A: full sample of stores} & 0.41 & 0.38 & 0.52 \\
+     & (0.03) & (0.04) & (0.05) \\
+\end{tabular}
+
+\noindent\begin{tabulary}{\linewidth}{lL}
+    $\hat\beta = (X^\top X)^{-1}X^\top y$ &
+    The least squares estimate of the coefficients, a description long enough to wrap onto two lines \\
+\end{tabulary}
+
+{\setlength\tymax{4cm}
+\noindent\begin{tabulary}{\linewidth}{lL}
+    Note & A text about eight centimeters long that the PDF wraps at four centimeters \\
+\end{tabulary}\par}
+
+\noindent\begin{tabulary}{\linewidth}{lL}
+    \parbox[t]{3cm}{A parbox in a tabulary cell, long enough to wrap at three centimeters} & x \\
+\end{tabulary}
 
 \begin{theorem}
 In a theorem's italic text:

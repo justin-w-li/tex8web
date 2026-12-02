@@ -799,7 +799,10 @@
 % gives the L, C, R, and J columns tabulary's widths (\TY@checkmin): one
 % line for a column at its natural width, or else a share of the text
 % width. The table has its width as its most, as a table with short cells
-% has its natural width in the PDF.
+% has its natural width in the PDF. tex4ht writes a formula as its source
+% and typesets nothing, so in the box each formula is also typeset as TeX
+% sets it, as in a saved box (\web@measuremath, tex8web-math.tex), and the
+% cell's natural width holds the formula's.
 \newbox\web@tybox
 \def\web@tycell{ --tex8web-tabulary: 1;}
 \Configure{halignTD} {}{}
@@ -832,7 +835,7 @@
             --tex8web-tymin: \web@over\tymin\web@textwidth;
             --tex8web-tymax: \web@over\tymax\web@textwidth}%
         \def\insert@column{\setbox\web@tybox\hbox\bgroup\web@tyrestore
-            \web@insertcolumn\egroup\web@tymark\unhbox\web@tybox}%
+            \web@measuremath\web@insertcolumn\egroup\web@tymark\unhbox\web@tybox}%
         \web@TY@tabular{#1}}}{}
 
 % a \parbox in a table's cell as a box of its share of the text width, in
@@ -901,8 +904,8 @@
 % the indent of a paragraph it starts (tex8web-indent), unless tex4ht
 % leaves that paragraph unindented, as after a heading (\IgnoreIndent,
 % tex4ht.sty). In a table's cell (\ifweb@cell, set as html4.4ht's
-% \Configure{tabular} and {longtable} start a cell), it is a box in the
-% cell's line (tex8web-inline). The class is chosen in before:begintabular
+% \Configure{tabular}, {longtable}, and {tabulary} start a cell), it is a
+% box in the cell's line (tex8web-inline). The class is chosen in before:begintabular
 % (latex.4ht's \begin), as html4.4ht's \ConfigureEnv{tabular} leaves
 % vertical mode there, and locally, as tabularx sets its cells in trial
 % runs first. A tabular started without \begin, as makecell's is, takes
@@ -916,6 +919,8 @@
 \expandafter\g@addto@macro\csname e:tabular\endcsname{\web@tabular@cell}
 \@ifpackageloaded{longtable}{\web@needs{e:longtable}%
     \expandafter\g@addto@macro\csname e:longtable\endcsname{\web@tabular@cell}}{}
+\@ifpackageloaded{tabulary}{\web@needs{e:tabulary}%
+    \expandafter\g@addto@macro\csname e:tabulary\endcsname{\web@tabular@cell}}{}
 \def\web@tabular@indent{%
     \csname if:removeindent\endcsname\else\def\web@tabular@class{ tex8web-indent}\fi}
 \web@needs{before:begintabular}
