@@ -1,7 +1,6 @@
-% A display with two quantikz circuits, one in each row of an align*,
-% stays MathJax's, as a display with two other pictures does: TeX would
-% set the math between them as text. MathJax has no quantikz
-% environment, so the display is red (test/expected.json).
+% A display with two quantikz circuits, one in each row of an align*, is
+% drawn whole by TeX as one picture, as a display with two other pictures
+% is. MathJax has no quantikz environment, so the display is not red.
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{quantikz}

@@ -71,11 +71,5 @@
     "allow": [
       "test-nestpic-hyperref.html: no target for #fn1x18-bk"
     ]
-  },
-  "test-quantikz-red": {
-    "why": "a known gap of its own: a display with two quantikz circuits is left to MathJax, as one with two other pictures is, and MathJax has no quantikz environment",
-    "allow": [
-      "test-quantikz-red.html: 1 MathJax error(s)"
-    ]
   }
 }

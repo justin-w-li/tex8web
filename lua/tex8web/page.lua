@@ -322,9 +322,28 @@ local function empty(element)
   return true
 end
 
+-- (the anchors of a display drawn whole as one picture, with its math and
+-- numbers, come after the picture, as tex4ht writes a picture's anchors
+-- after it: tex8web-math.tex. They are moved before the display)
+local function anchors_before(display)
+  local picture, moved = false, {}
+  for _, node in ipairs(display:get_children()) do
+    if node:is_element() and node:get_element_name() == "img" then
+      picture = true
+    elseif picture and is_anchor(node) and not is_index_anchor(node) then
+      moved[#moved + 1] = node
+    end
+  end
+  for _, node in ipairs(moved) do
+    node:remove_node()
+    display:get_parent():add_child_node(node, display:find_element_pos())
+  end
+end
+
 function M.equation_anchors(document)
   for _, display in ipairs(document:query_selector(".mathjax-env, .mathjax-block")) do
     if empty(display) then display:remove_node() goto next end
+    anchors_before(display)
     local nodes = display:get_parent():get_children()
     local at
     for i, node in ipairs(nodes) do
