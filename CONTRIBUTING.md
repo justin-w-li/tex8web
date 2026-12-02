@@ -238,6 +238,8 @@ An unknown macro is drawn by MathJax as its name, in red. During prerendering, t
 
 A build with a tex4ht split option, a number or `splitat=` in `\Preamble`, is stopped in `tex/tex8web-core.tex`. A build with `\CutAt` in the config is stopped in `page.build_data`, where the page is found without tex8web's build elements. Both cases are checked with `test-split.tex` and `test-cutat.tex`.
 
+A build of a beamer deck, of the class or of a class built on it, is stopped in `tex/tex8web-hooks.sty` before `beamer.cls` is read, with an error that names beamer. `htlatex_first` in `tex8web.mk4` then runs LaTeX no second time. The `test-beamer*.tex` decks check the refusal, and `test-beamer-article.tex` checks that an article with beamerarticle builds.
+
 ## Testing
 
 The checks of each test script are listed in its header comment.
@@ -412,7 +414,7 @@ Open an issue with the bug report template in [`.github/ISSUE_TEMPLATE`](.github
 | `tex/tex8web-boxes.tex` | tcolorbox boxes |
 | `tex/revtex4.4ht` | the class revtex4: tex4ht's `revtex4.4ht`, read by its folder's name, with the sections after `\appendix*` |
 | `tex/revtex4-2.4ht`, `revtex4-1.4ht` | the classes revtex4-2 and revtex4-1, for which tex4ht has no `.4ht` file: tex8web's `revtex4.4ht`, with the changes these classes need |
-| `tex/tex8web-hooks.sty` | loaded before the preamble: settings lost under tex4ht, dcolumn's old names for `dcolumn.4ht`, `!` made ordinary while tex4ht reads its `.4ht` files, and `\web@needs` |
+| `tex/tex8web-hooks.sty` | loaded before the preamble: the refusal of beamer decks, settings lost under tex4ht, dcolumn's old names for `dcolumn.4ht`, `!` made ordinary while tex4ht reads its `.4ht` files, and `\web@needs` |
 | `css/tex8web.css` | the page styles |
 | `lua/tex8web/macros.lua`, `preamble.lua` | macros in math, and their colors |
 | `lua/tex8web/source.lua`, `text.lua`, `page.lua` | HTML passes: formula source, colors, spacing, theorems in boxes, footnotes, links, page controls, the table of contents, meta tags, and scripts |

@@ -1,0 +1,14 @@
+% A beamer deck with \bibliography and the .bbl of its PDF build beside it
+% (test-beamer-bbl.bbl). tex8web refuses it with the error of
+% test-beamer.tex after one LaTeX run, with no run again without that .bbl,
+% and test/run.mjs checks the refusal.
+\documentclass{beamer}
+\title{A Deck with Sources}
+\begin{document}
+\frame{\titlepage}
+\begin{frame}{Sources}
+As shown before \cite{one}.
+\bibliographystyle{plain}
+\bibliography{test-beamer-bbl}
+\end{frame}
+\end{document}

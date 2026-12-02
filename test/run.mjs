@@ -5361,7 +5361,8 @@ if (!only.length) {
 const refused = new Set(['test-split', 'test-cutat']);
 // (tex8web refuses a beamer deck, through the class or a class built on
 // it, before it writes a page, with an error that names beamer)
-const beamerDecks = new Set(['test-beamer', 'test-beamer-notitle', 'test-beamer-class', 'test-beamer-standalone']);
+const beamerDecks = new Set(['test-beamer', 'test-beamer-notitle', 'test-beamer-class', 'test-beamer-standalone',
+  'test-beamer-bbl']);
 const jobs = largestFirst(docs).map(doc => async () => {
   const out = join(testDir(doc), 'html'), aux = join(testDir(doc), 'aux');
   const result = await build(doc, out, aux, { TEX8WEB_MATHML: '1' });
@@ -5385,6 +5386,10 @@ const jobs = largestFirst(docs).map(doc => async () => {
     const listed = result.log.split('\n').filter(l => /^\[ERROR\] +htlatex: .*\t/.test(l) && !/\tLine\tMessage$/.test(l));
     if (listed.length !== 1 || !/beamer slides are not supported/.test(listed[0])) problems.push(`make4ht errors, not the beamer error alone: ${listed.join(' | ')}`);
     if (existsSync(aux) && readdirSync(aux).some(f => f.endsWith('.dvi'))) problems.push('a DVI written for the beamer deck');
+    // (one LaTeX run, also with a .bbl beside the deck: no run again
+    // without it, and no empty .bbl written in the build directory)
+    if (/runs again/.test(result.log)) problems.push('a second LaTeX run for the beamer deck');
+    if (existsSync(aux) && readdirSync(aux).some(f => f.endsWith('.bbl'))) problems.push('a .bbl written for the beamer deck');
     return report(doc.name, problems);
   }
   report(doc.name, check(doc, result, out, aux));

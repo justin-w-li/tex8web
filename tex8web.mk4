@@ -479,14 +479,18 @@ else
     end
     -- (htlatex.htlatex calls Make.testlogfile, which prints the log's
     -- errors, after the run)
-    local testlogfile, errors = Make.testlogfile, 0
+    local testlogfile, errors, refused = Make.testlogfile, 0, false
     Make.testlogfile = function(p)
       local content = files.read(p.builddir .. "/" .. p.input .. ".log") or ""
       if content:find("\n!") or content:find("[^:]+:%d+:.+") then errors = #errorlogparser.parse(content) end
+      -- (tex8web-hooks.sty ends the run of a beamer deck in its preamble)
+      refused = content:find("Package tex8web Error: beamer slides are not supported", 1, true) ~= nil
       return 0
     end
     htlatex.htlatex(par)
     Make.testlogfile = testlogfile
+    -- (a beamer deck stops at this run, which a run again cannot change)
+    if refused then return testlogfile(par) end
     -- natbib writes \NAT@force@numbers to the .aux when the .bbl has an
     -- item without author-year data, and the next run raises an error for
     -- an author-year style (natbib.sty, \NAT@stdbsttrue). A .bbl that
