@@ -958,8 +958,7 @@ const besideCases = ['Graphics after math', 'Raised graphics rows', 'Numbered ti
   'Two rows', 'Two circuits', 'Equation beside a picture', 'Displaymath beside a picture', 'Gather beside a picture',
   'Theorem beside a picture', 'Split in an equation', 'Multline beside a picture', 'Alignat beside pictures',
   'Flalign beside a picture', 'A label on the second row', 'Tag beside a picture', 'Tagged align row',
-  'Proof beside a picture', 'Scaled graphics after math', 'Picture after math', 'Align in a list',
-  'Graphics as wide as the line'];
+  'Proof beside a picture', 'Scaled graphics after math', 'Picture after math', 'Graphics as wide as the line'];
 const displayPictures = {
   'test-display-picture': { pictures: pictureCases, math: ['Ordinary display', 'Ordinary dollars'] },
   'test-display-picture-two': { pictures: ['Two diagrams', 'Two rows'], math: [] },
@@ -975,6 +974,7 @@ const displayPictures = {
   'test-display-picture-beside-hyperref': {
     pictures: ['Graphics after math', 'Numbered tikzpicture rows', 'Two rows', 'Equation beside a picture'],
     math: ['Ordinary display'] },
+  'test-display-picture-beside-list': { pictures: ['Align in a list'], math: [] },
 };
 // Each link of the paragraph "Reference to the rows", in order: the
 // display it goes to, and the number it reads. A display with a picture
@@ -983,7 +983,8 @@ const displayPictures = {
 const besideRefs = {
   'test-display-picture-beside': [['Numbered tikzpicture rows', '(1)'], ['Two rows', '(3)'], ['Two circuits', '(5)'],
     ['Equation beside a picture', '(7)'], ['Split in an equation', '(8)'], ['A label on the second row', '(12)'],
-    ['Tag beside a picture', '(A)'], ['Tagged align row', '(B)'], ['Align in a list', '(13)']],
+    ['Tag beside a picture', '(A)'], ['Tagged align row', '(B)']],
+  'test-display-picture-beside-list': [['Align in a list', '(1)']],
   'test-display-picture-beside-hyperref': [['Numbered tikzpicture rows', '(1)'], ['Two rows', '(3)'],
     ['Equation beside a picture', '(5)']] };
 
@@ -5037,7 +5038,9 @@ function check(doc, result, out, aux) {
         if (pictures !== 1) problems.push(`${name}: ${pictures} pictures in the display, not 1`);
         if (inner.replace(/<img [^>]*>/g, '').replace(/<[^>]+>/g, '').trim()) problems.push(`${name}: text in the display beside the picture`);
       });
-      if (doc.name === 'test-display-picture-beside' && !/<p\b[^>]*>\s*for every point/.test(part(names.indexOf('Theorem beside a picture')))) {
+      const theorem = part(names.indexOf('Theorem beside a picture')), point = theorem.indexOf('for every point');
+      const before = theorem.slice(0, point);
+      if (doc.name === 'test-display-picture-beside' && (point < 0 || before.lastIndexOf('</p>') > Math.max(before.lastIndexOf('<p '), before.lastIndexOf('<p>')))) {
         problems.push('Theorem beside a picture: the text after the display is in no paragraph');
       }
       const paragraph = flat.match(/Reference to the rows: (?:(?!<\/p>)[^])*/)?.[0] ?? '';

@@ -1466,7 +1466,7 @@ const hangs = { 'test-turned-over': [1, 1, 0.25, 0.75, 1, 1, 1, 1] };
 // are shown as they are, on white, and the other such pictures are
 // inverted: how many of each (test-boxgfx.tex). In light mode, the first
 // have no background, as a box behind them may have a color.
-const darkPictures = { 'test-boxgfx': [16, 2], 'test-display-picture-beside': [8, 14],
+const darkPictures = { 'test-boxgfx': [16, 2], 'test-display-picture-beside': [8, 13],
   'test-display-picture-beside-hyperref': [1, 3] };
 // The graphics that are not clipped in the pictures that hold them, each
 // inside its picture, after any rotation or scale, with each SVG put in a
@@ -1566,7 +1566,15 @@ const centered = `(() => {
   return { checked: [pictures.length, marks], wrong };
 })()`;
 const centers = { 'test-display-picture': [41, 15], 'test-display-picture-hyperref': [5, 2],
-  'test-display-picture-beside': [22, 0], 'test-display-picture-beside-hyperref': [4, 0] };
+  'test-display-picture-beside': [21, 0], 'test-display-picture-beside-hyperref': [4, 0] };
+// Each display picture in a list item, centered on the item's text, as
+// LaTeX centers a display on the list's line width, within 0.5px, at a
+// desktop and a phone width: how many (test-display-picture-beside-list.tex)
+const itemCenters = { 'test-display-picture-beside-list': 1 };
+const itemCentered = `[...document.querySelectorAll('.tex8web-list > * > :last-child .mathjax-block > img')].map(img => {
+  const text = img.closest('.tex8web-list > * > :last-child').getBoundingClientRect(), at = img.getBoundingClientRect();
+  return [img.getAttribute('src'), (at.left + at.right) / 2 - (text.left + text.right) / 2];
+})`;
 // Each display, table, and verbatim block (css/tex8web.css) in the
 // column: as wide as the block around it, so not narrowed by a footnote
 // floated beside it, and nothing shown past the column's right edge or
@@ -3138,6 +3146,16 @@ async function compare(chrome, doc, ok) {
       const plain = light.filter(([graphic, filter, background]) => graphic && filter === 'none' && background === 'rgba(0, 0, 0, 0)');
       if (plain.length !== graphics) problems.push(`${html}: in light mode, ${plain.length} pictures with a graphic shown without a background, not ${graphics}`);
     }
+    if (doc.name in itemCenters) {
+      for (const width of [undefined, 390]) {
+        const seen = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, ...width && { width } },
+          page => page.evaluate(itemCentered));
+        if (seen.length !== itemCenters[doc.name]) problems.push(`${html}: ${seen.length} display pictures in list items, not ${itemCenters[doc.name]}`);
+        for (const [name, off] of seen) {
+          if (Math.abs(off) > 0.5) problems.push(`${html}${width ? ` at ${width}px` : ''}: the display picture ${name}: its center ${off.toFixed(1)}px from its item's text`);
+        }
+      }
+    }
     if (doc.name in darkHues) {
       const { checked, wrong } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme: 'dark' },
         page => page.evaluate(darkHue));
@@ -3360,6 +3378,7 @@ stray.push(...strayKeys(sameBars).map(name => `no document ${name} for its bars 
 stray.push(...strayKeys(builtDelimiters).map(name => `no document ${name} for its built delimiters`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));
 stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its pictures in dark mode`));
+stray.push(...strayKeys(itemCenters).map(name => `no document ${name} for its pictures in list items`));
 stray.push(...strayKeys(darkHues).map(name => `no document ${name} for its picture colors in dark mode`));
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));
 stray.push(...strayKeys(wideBlocks).map(name => `no document ${name} for its wide blocks`));

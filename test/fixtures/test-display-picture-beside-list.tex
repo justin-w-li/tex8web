@@ -1,0 +1,18 @@
+% A display with a picture beside math in a list item, drawn whole by TeX
+% as one picture in a minipage of the list's line width, so it is
+% centered on the item's text, as in the PDF.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{tikz}
+\begin{document}
+Align in a list.
+\begin{itemize}
+\item The rows are
+\begin{align}
+x &= \tikz{\draw (0,0) -- (1,0.6);} \label{eq:item}
+\end{align}
+for each point.
+\end{itemize}
+
+Reference to the rows: \eqref{eq:item}.
+\end{document}

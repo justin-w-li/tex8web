@@ -113,14 +113,6 @@ Scaled graphics after math.
 Picture after math.
 \[ y = \begin{picture}(10,10)\put(0,0){\line(1,0){10}}\end{picture} \]
 
-Align in a list.
-\begin{itemize}
-\item
-\begin{align}
-x &= \tikz{\draw (0,0) -- (1,0.6);} \label{eq:item}
-\end{align}
-\end{itemize}
-
 Graphics as wide as the line.
 \[ x = \includegraphics[width=\linewidth]{test-picture.png} \]
 
@@ -129,5 +121,5 @@ Ordinary display.
 \[ a^2 + b^2 = c^2 \]
 
 Reference to the rows: \eqref{eq:first}, \eqref{eq:tikzrow}, \eqref{eq:circuit}, \eqref{eq:beside},
-\eqref{eq:split}, \eqref{eq:second}, \eqref{eq:tagA}, \eqref{eq:tagB}, and \eqref{eq:item}.
+\eqref{eq:split}, \eqref{eq:second}, \eqref{eq:tagA}, and \eqref{eq:tagB}.
 \end{document}
