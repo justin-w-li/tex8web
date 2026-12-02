@@ -156,6 +156,10 @@ div.listing, div.verbatimtabinput { white-space: pre; }
    the column scrolls, as in verbatim. html4.4ht sets pre-wrap. A listing
    with breaklines wraps, as in the PDF (tex8web-text.tex) */
 pre.lstlisting, pre.lstinputlisting, pre.listings { white-space: pre; }
+/* a token of a listing with breaklines, or a run of tokens between
+   spaces with breakatwhitespace, which the line does not break inside
+   (tex8web-text.tex) */
+.tex8web-lsttoken { white-space: pre; }
 /* a displayed listing in a box in a paragraph, and its caption
    (text.boxed_listings), centered on the line as listings sets it
    (\vcenter), or with boxpos=t at the top of the line (\vtop) and with

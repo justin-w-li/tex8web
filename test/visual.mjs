@@ -2498,12 +2498,13 @@ const paragraphListings = {
 // wrapped part starts at the left edge of the box's content. Each wrapped
 // row starts at a boundary of listings' tokens, as in the PDF: after a
 // space, after a ')', or between a letter or digit and another character,
-// never inside a run of letters. Each case is a line from <case>Wide to
+// never inside a run of letters or of other characters, such as ->. A
+// listing with breakatwhitespace wraps only after a space. Each case is a line from <case>Wide to
 // <case>-end, wider than the column on a phone and on a wide screen. Its
 // text has no line break where TeX broke the line in the PDF. The framed
 // listing's number 2 scrolls with its code. Checked with JavaScript off.
 // Failures: [the case, what is wrong]
-const listingScroll = (scrolls, wraps) => `(async () => {
+const listingScroll = (scrolls, wraps, spaces = []) => `(async () => {
   await document.fonts.ready;
   const style = getComputedStyle(document.body), body = document.body.getBoundingClientRect();
   const right = body.right - parseFloat(style.paddingRight);
@@ -2556,8 +2557,8 @@ const listingScroll = (scrolls, wraps) => `(async () => {
         if (!rect || text[at] === ' ' || rect.top < top + start.height / 2) continue;
         top = rect.top;
         const [before, after] = [text[at - 1], text[at]];
-        if (!(before === ' ' || before === ')' || word(before) !== word(after)))
-          wrong.push([name, \`a wrapped row starts inside a token, at \${text.slice(at - 8, at)}|\${text.slice(at, at + 8)}\`]);
+        if (!(before === ' ' || !${JSON.stringify(spaces)}.includes(name) && (before === ')' || word(before) !== word(after))))
+          wrong.push([name, \`a wrapped row starts where listings does not break, at \${text.slice(at - 8, at)}|\${text.slice(at, at + 8)}\`]);
       }
       continue;
     }
@@ -2577,8 +2578,8 @@ const listingScroll = (scrolls, wraps) => `(async () => {
 })()`;
 const listingScrolls = {
   'test-listing-scroll': [['plain', 'framed', 'lang', 'input', 'env', 'sans', 'tcbkeep', 'tt', 'thm', 'item', 'mini', 'fig',
-    'float', 'after', 'boxed', 'verb', 'fvrb', 'minted'], ['break', 'breakframed', 'style', 'tcb', 'bare', 'url', 'chain', 'post',
-    'wcode', 'boxwrap', 'group']],
+    'float', 'after', 'boxed', 'verb', 'fvrb', 'minted'], ['break', 'breakframed', 'style', 'tcb', 'bare', 'url', 'chain', 'arrow',
+    'ws', 'post', 'wcode', 'boxwrap', 'group'], ['ws']],
   'test-listing-scroll-lstset': [['nobreak'], ['all', 'cap', 'input']],
 };
 
@@ -3242,10 +3243,10 @@ async function compare(chrome, doc, ok) {
       for (const caption of boxed.offFont) problems.push(`${html}: the caption '${caption}' is not in its paragraph's font`);
     }
     if (doc.name in listingScrolls) {
-      const [scrolls, wraps] = listingScrolls[doc.name];
+      const [scrolls, wraps, spaces] = listingScrolls[doc.name];
       for (const width of [1400, 390]) {
         const listings = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width },
-          page => page.evaluate(listingScroll(scrolls, wraps)));
+          page => page.evaluate(listingScroll(scrolls, wraps, spaces)));
         for (const [name, what] of listings) problems.push(`${html}: at ${width}px, the listing ${name}: ${what}`);
       }
     }

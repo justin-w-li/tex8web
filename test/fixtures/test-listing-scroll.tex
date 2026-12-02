@@ -10,12 +10,15 @@
 % a frame, by a style, by tcolorbox's style for a tcblisting, by
 % \lstset in a group, which a later listing does not keep, by the key
 % alone, with a postbreak arrow, by \lstnewenvironment, and in a box in a
-% paragraph. A line with no spaces, a URL or a line of code, wraps too,
-% between tokens, where listings breaks it. A listing in a figure and a floating listing scroll,
-% and every wrapped line keeps its text and starts at the code's left
-% edge, where the PDF indents it. The boxed
-% listing in a paragraph (text.boxed_listings), and the verbatim,
-% fancyvrb, and minted blocks are guards: they scrolled before.
+% paragraph. A line with no spaces, a URL, a line of code, or a chain of
+% pointers with -> and -=, wraps too, between tokens, where listings
+% breaks it, and never inside a token such as ->. A listing with
+% breakatwhitespace wraps only at its spaces, also in a run with hyphens.
+% A listing in a figure and a floating listing scroll, and every wrapped
+% line keeps its text and starts at the code's left edge, where the PDF
+% indents it. The boxed listing in a paragraph (text.boxed_listings), and
+% the verbatim, fancyvrb, and minted blocks are guards: they scrolled
+% before.
 \documentclass{article}
 \usepackage{amsthm,listings,fancyvrb,minted,tcolorbox}
 \tcbuselibrary{listings}
@@ -149,6 +152,16 @@ urlWide(); https://example.com/a/very/long/path/without/any/spaces/that/is/wider
 A listing with breaklines and a line of code with no spaces.
 \begin{lstlisting}[breaklines=true]
 chainWide();result=object.firstField.secondMethod(firstArgument,secondArgument,thirdArgument,fourthArgument).chain-end;
+\end{lstlisting}
+
+A listing with breaklines and a chain of pointers.
+\begin{lstlisting}[breaklines=true]
+arrowWide();p=ptr->next->next->next->next->next->next->next->next->next->next->next->next->next->next->next->next->next->next->next->value;x-=y;x--;arrow-end
+\end{lstlisting}
+
+A listing with breaklines at spaces only.
+\begin{lstlisting}[breaklines=true,breakatwhitespace=true]
+wsWide(); --first-long-option-name --second-long-option-name --third-long-option-name --fourth-long-option-name --fifth-long-option-name ws-end
 \end{lstlisting}
 
 {\lstset{breaklines=true,postbreak=\mbox{$\hookrightarrow$}\space}
