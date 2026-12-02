@@ -337,8 +337,10 @@ const typeset = {
     /aria-label='Fe of super 3 [^']*'[^>]*><mjx-math [^>]*breakable='true'/,
     /aria-label='CH sub 3 (?:CH sub 2 ){6}OH [^']*'[^>]*><mjx-math [^>]*breakable='true'/,
     /aria-label='open bracket Co [^']*'[^>]*><mjx-math [^>]*breakable='true'(?:(?!<\/html>)[^])*aria-label='open bracket Co [^']*'[^>]*><mjx-math [^>]*breakable='true'/,
+    /aria-label='CH sub 3 (?:CH sub 2 ){6}OH \uE429 with heat below [^']*'[^>]*><mjx-math [^>]*breakable='true'/,
+    /^(?![^]*aria-label='2 times C sub 8 [^']*'[^>]*><mjx-math (?![^>]*breakable='true'))/,
     /^(?![^]*aria-label='H of sub 2 O'[^>]*><mjx-math [^>]*breakable)/,
-    /^(?![^]*aria-label='CH sub 3 (?:CH sub 2 ){20}COOH'[^>]*><mjx-math [^>]*breakable)/,
+    /^(?![^]*aria-label='CH sub 3 (?:CH sub 2 ){23}COOH'[^>]*><mjx-math [^>]*breakable)/,
   ],
   'test': [
     /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c28 LM-SO'>\(/,
@@ -535,6 +537,7 @@ const speech = {
     /aria-label='CH sub 3 (?:CH sub 2 ){6}OH \uE429 sign with heat over it CH sub 3 (?:CH sub 2 ){5}COOH'/,
     /aria-label='open bracket Co of open paren NH sub 3 close paren sub 5 Cl close bracket times Cl sub 2 times open bracket Cu of open paren NH sub 3 close paren sub 4 times open paren H of sub 2 O close paren times sub 2 close bracket times SO sub 4 times Na sub 2 times open bracket Fe of open paren CN close paren sub 5 NO close bracket times 2 H of sub 2 O'/,
     /aria-label='H of sub 2 O'/,
+    /aria-label='CH sub 3 (?:CH sub 2 ){6}OH \uE429 with heat below and H of sub 2 SO sub 4 above CH sub 3 (?:CH sub 2 ){5}CH equals CH sub 2'/,
   ],
   'test-speech': [/aria-label='a divides b'/, /aria-label='3 divides 12'/],
   // (amsmath's \iint and co., built of single ∫ signs on the page, spoken
