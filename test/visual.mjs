@@ -1941,6 +1941,94 @@ const subfloatTaps = `(() => {
 })()`;
 const subfloatRefs = { 'test-subfig': [0, 1, 2, 6, 7, 8, 13, 11, 21, 26], 'test-subfig-plain': [0, 1, 3] };
 const subfloatLevels = { 'test-subfig': [[15, 16], [32, 31], [33, 34], [37, 38, 'bottom'], [39, 40, 'top'], [41, 42, 'top']] };
+// mhchem's \ce in a line, which breaks as other inline math does: only
+// after a + sign, an arrow, or a dot at the formula's top level, as the
+// PDF breaks it after + signs and arrows. Nothing of a formula
+// is shown past the column, and a formula with no such place to break
+// scrolls in its own box. A short formula sits on the text's baseline,
+// as wide as its math. chemLines has, at each width, the least number of
+// lines of each formula that must break, by the start of its speech, and
+// the formulas that must scroll. Failures: [the formula's speech, what is
+// wrong]
+const chemFormulas = (breaking, scrolling) => `(() => {
+  const breaking = ${JSON.stringify(breaking)}, scrolling = ${JSON.stringify(scrolling)};
+  const block = el => {
+    let up = el.parentElement;
+    while (getComputedStyle(up).display.startsWith('inline')) up = up.parentElement;
+    return up;
+  };
+  const formulas = [...document.querySelectorAll('mjx-container:not([display])')]
+    .filter(math => math.getClientRects().length);
+  const counted = new Set();
+  const wrong = formulas.flatMap(math => {
+    const speech = math.getAttribute('aria-label'), problems = [];
+    const lines = [...math.getClientRects()], box = block(math), style = getComputedStyle(box);
+    const at = box.getBoundingClientRect();
+    const left = at.left + parseFloat(style.paddingLeft), right = at.right - parseFloat(style.paddingRight);
+    if (lines.some(line => line.left < left - 0.5 || line.right > right + 0.5)) {
+      problems.push(\`shown at \${lines.map(line => line.left.toFixed(1) + ' to ' + line.right.toFixed(1)).join(', ')}px in a column at \${left.toFixed(1)} to \${right.toFixed(1)}px\`);
+    }
+    // each glyph on the line whose box is nearest to its middle
+    const glyphs = [...math.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-mphantom') && c.getBoundingClientRect().width);
+    const lineOf = c => {
+      const r = c.getBoundingClientRect(), middle = (r.top + r.bottom) / 2;
+      return lines.reduce((best, line, i) => Math.abs((line.top + line.bottom) / 2 - middle)
+        < Math.abs((lines[best].top + lines[best].bottom) / 2 - middle) ? i : best, 0);
+    };
+    const allowed = c => !c.closest('mjx-script')
+      && (/\\bmjx-c(?:2B|22C5|2192|21CC)\\b|\\bMHC-/.test(c.className) || c.closest('mjx-stretchy-h'));
+    glyphs.forEach((c, i) => {
+      if (i && lineOf(c) > lineOf(glyphs[i - 1]) && !allowed(glyphs[i - 1])) {
+        problems.push(\`a line break after "\${glyphs[i - 1].textContent}" (\${glyphs[i - 1].className})\`);
+      }
+    });
+    const want = Object.entries(breaking).find(([start]) => speech.startsWith(start));
+    if (want) {
+      counted.add(want[0]);
+      if (lines.length < want[1]) problems.push(\`on \${lines.length} lines, not at least \${want[1]}\`);
+    }
+    const scrolls = scrolling.find(start => speech.startsWith(start));
+    if (scrolls) {
+      counted.add(scrolls);
+      const boxes = [math, ...math.querySelectorAll('mjx-math')];
+      for (let up = math.parentElement; up !== box; up = up.parentElement) boxes.push(up);
+      if (!boxes.some(el => getComputedStyle(el).overflowX !== 'visible' && el.scrollWidth > el.clientWidth)) {
+        problems.push('wider than its box, which does not scroll');
+      }
+    } else if (!want && lines.length === 1) {
+      // a short formula: on the text's baseline, as found by a box of no
+      // height after it and one at the start of its math
+      const probe = () => Object.assign(document.createElement('span'),
+        { style: 'display: inline-block; width: 0; height: 0; margin: 0; padding: 0; border: 0' });
+      const outside = probe(), inside = probe(), core = math.querySelector('mjx-math');
+      math.after(outside);
+      core.prepend(inside);
+      const off = inside.getBoundingClientRect().bottom - outside.getBoundingClientRect().bottom;
+      outside.remove();
+      inside.remove();
+      if (Math.abs(off) > 0.5) problems.push(\`\${off.toFixed(2)}px below the text's baseline\`);
+      const shown = math.getBoundingClientRect(), drawn = core.getBoundingClientRect();
+      if (Math.abs(shown.width - drawn.width) > 0.5) {
+        problems.push(\`\${shown.width.toFixed(2)}px wide, with math \${drawn.width.toFixed(2)}px wide\`);
+      }
+    }
+    return problems.map(what => [speech.slice(0, 40), what]);
+  });
+  for (const start of [...Object.keys(breaking), ...scrolling]) {
+    if (!counted.has(start)) wrong.push([start, 'no such formula on the page']);
+  }
+  const page = document.documentElement;
+  if (page.scrollWidth > page.clientWidth) wrong.push(['the page', \`\${page.scrollWidth - page.clientWidth}px wider than the screen\`]);
+  return { checked: formulas.length, wrong };
+})()`;
+const reaction = '2 times C sub 8', control = '2 C sub 8 H sub 18', equilibrium = 'Fe of super 3',
+  oxidized = 'CH sub 3 CH sub 2 CH sub 2 CH sub 2 CH sub 2 CH sub 2 CH sub 2 OH', salt = 'open bracket Co',
+  molecule = 'CH sub 3 CH sub 2 CH sub 2 CH sub 2 CH sub 2 CH sub 2 CH sub 2 CH sub 2';
+const chemLines = { 'test-mhchem-wide': {
+  1400: [{ [reaction]: 2, [control]: 2 }, [molecule]],
+  390: [{ [equilibrium]: 2, [oxidized]: 2, [salt]: 2 }, [molecule]],
+  320: [{ [equilibrium]: 2, [oxidized]: 2, [salt]: 2 }, [molecule]],
+} };
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from
 // \titlespacing moves it up only from the page's top margin. The heading's
@@ -3480,6 +3568,15 @@ async function compare(chrome, doc, ok) {
             if (wide && Math.abs(top - wide[2]) > 0.5) problems.push(`${html}: at ${where}, the subfloat ${name}: its row starts ${top.toFixed(1)}px below its figure's top, not ${wide[2].toFixed(1)}px as at 1400px`);
           }
         }
+      }
+    }
+    for (const [width, [breaking, scrolling]] of Object.entries(chemLines[doc.name] ?? {})) {
+      for (const javascript of [true, false]) {
+        const { checked, wrong } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { width: Number(width), height: 844, javascript },
+          page => page.evaluate(chemFormulas(breaking, scrolling)));
+        const where = `${html}: at ${width}px${javascript ? '' : ' without JavaScript'}`;
+        if (!checked) problems.push(`${where}, no inline formulas`);
+        for (const [speech, what] of wrong) problems.push(`${where}, "${speech}": ${what}`);
       }
     }
     if (doc.name in chapterHeads) {

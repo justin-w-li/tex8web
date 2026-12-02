@@ -1,0 +1,40 @@
+% mhchem's \ce wider than a line. In the PDF, a formula breaks after its
+% + signs and arrows, at the spaces mhchem sets there. On the page, it also
+% breaks after its dots. On a phone, a part with no such place, as a long
+% molecule, scrolls in its own box, and the page is no wider than the
+% screen.
+\documentclass{article}
+\usepackage[version=4]{mhchem}
+\usepackage{hyperref}
+\begin{document}
+\tableofcontents
+
+\section{Water, \ce{H2O}}\label{water}
+Water, \ce{H2O}, is one of the products when an alkane burns.
+
+Octane burns in enough oxygen to water in the reaction
+\ce{2 C8H18 + 25 O2 -> 16 CO2 + 18 H2O + energy}, which releases heat.
+
+Octane burns in enough oxygen to water in the reaction
+$2\,\mathrm{C_8H_{18}} + 25\,\mathrm{O_2} \rightarrow 16\,\mathrm{CO_2} + 18\,\mathrm{H_2O} + \mathrm{energy}$,
+which releases heat.
+
+\emph{Thiocyanate forms a red complex with iron,
+\ce{Fe^3+ + 6 SCN- <=> [Fe(SCN)6]^3- (aq) <=> Fe(SCN)^2+ + 5 SCN-}, in
+two steps.}
+
+An alcohol is oxidized to its acid,
+\ce{CH3CH2CH2CH2CH2CH2CH2OH ->[heat] CH3CH2CH2CH2CH2CH2COOH}, with
+nothing but the arrow to break at.
+
+A salt\footnote{For example
+\ce{[Co(NH3)5Cl]Cl2.[Cu(NH3)4(H2O)2]SO4.Na2[Fe(CN)5NO].2H2O}, joined by
+dots.} may hold several parts, as
+\ce{[Co(NH3)5Cl]Cl2.[Cu(NH3)4(H2O)2]SO4.Na2[Fe(CN)5NO].2H2O} does.
+
+A fatty acid is one long molecule,
+\ce{CH3CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2COOH},
+with no place to break.
+
+See \nameref{water}.
+\end{document}

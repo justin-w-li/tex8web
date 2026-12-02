@@ -329,6 +329,17 @@ const typeset = {
     /<msub><mo[^>]*>∫<\/mo><mi[^>]*>D<\/mi><\/msub>/,
     /<munder><mrow(?: [^>]*)?>(?:(?!<\/munder>)[^])*<mo[^>]*>∫<\/mo>(?:(?!<\/munder>)[^])*<mo[^>]*>∫<\/mo>(?:(?!<\/munder>)[^])*<mi[^>]*>E<\/mi><\/munder>/],
   'test-mhchem': [/<\/a>The <mjx-container/, /forms acid: <span class='tex8web-nowrap'><mjx-container/],
+  // (an inline \ce that holds a + sign, an arrow, or a dot at its top
+  // level marked breakable, as MathJax breaks only such a formula, and a
+  // short one and a long molecule not)
+  'test-mhchem-wide': [
+    /aria-label='2 times C sub 8 [^']*'[^>]*><mjx-math [^>]*breakable='true'/,
+    /aria-label='Fe of super 3 [^']*'[^>]*><mjx-math [^>]*breakable='true'/,
+    /aria-label='CH sub 3 (?:CH sub 2 ){6}OH [^']*'[^>]*><mjx-math [^>]*breakable='true'/,
+    /aria-label='open bracket Co [^']*'[^>]*><mjx-math [^>]*breakable='true'(?:(?!<\/html>)[^])*aria-label='open bracket Co [^']*'[^>]*><mjx-math [^>]*breakable='true'/,
+    /^(?![^]*aria-label='H of sub 2 O'[^>]*><mjx-math [^>]*breakable)/,
+    /^(?![^]*aria-label='CH sub 3 (?:CH sub 2 ){20}COOH'[^>]*><mjx-math [^>]*breakable)/,
+  ],
   'test': [
     /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c28 LM-SO'>\(/,
     /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c5B LM-LO'>\[/,
@@ -516,6 +527,15 @@ const eqLabel = n => `Label (?:open paren )?${n}(?: close paren)?`;
 // numbered equation without its number, then its label; an alignment of
 // several lines as one formula
 const speech = {
+  // (an inline \ce spoken as before, whether or not it breaks, with
+  // mhchem's arrows as the characters of its font)
+  'test-mhchem-wide': [
+    /aria-label='2 times C sub 8 H of sub 18 plus 25 times O sub 2 \uE429 16 times CO sub 2 plus 18 H of sub 2 O plus energy'/,
+    /aria-label='Fe of super 3 plus plus 6 times SCN raised to the minus power \uE408 open bracket Fe of open paren SCN close paren sub 6 close bracket times super 3 minus times open paren aq close paren \uE408 Fe of open paren SCN close paren super 2 plus plus 5 times SCN raised to the minus power'/,
+    /aria-label='CH sub 3 (?:CH sub 2 ){6}OH \uE429 sign with heat over it CH sub 3 (?:CH sub 2 ){5}COOH'/,
+    /aria-label='open bracket Co of open paren NH sub 3 close paren sub 5 Cl close bracket times Cl sub 2 times open bracket Cu of open paren NH sub 3 close paren sub 4 times open paren H of sub 2 O close paren times sub 2 close bracket times SO sub 4 times Na sub 2 times open bracket Fe of open paren CN close paren sub 5 NO close bracket times 2 H of sub 2 O'/,
+    /aria-label='H of sub 2 O'/,
+  ],
   'test-speech': [/aria-label='a divides b'/, /aria-label='3 divides 12'/],
   // (amsmath's \iint and co., built of single ∫ signs on the page, spoken
   // as one integral, also with \limits)
