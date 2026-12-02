@@ -1,0 +1,18 @@
+% An amsart abstract whose margins a config sets again with \Css
+% (test-abswidth-config.cfg): its div.abstract 1em from the column on the
+% left, and the paragraph's margins of 2em on a wide screen, and of none
+% on the left and a twentieth of the abstract's box on the right on a
+% narrow one (test/visual.mjs, abstractIndents).
+\documentclass{amsart}
+\begin{document}
+\title{Abswidth title}
+\author{Someone}
+\begin{abstract}
+The abstract, long enough to fill a few lines of the column on a phone
+and on a wide screen.
+\end{abstract}
+\maketitle
+\section{A section}
+Text of the body, which fills the column from one side to the other on
+a phone and on a wide screen.
+\end{document}

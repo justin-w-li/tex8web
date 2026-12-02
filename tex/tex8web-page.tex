@@ -865,10 +865,16 @@
 % \small as a span, which leaves the paragraph's line height at the text's.
 % When the abstract is a list, as article's quotation is, also its margins
 % in ems of the text and as shares of the text width, which a narrow screen
-% takes of the column. The list's margins replace the 15pt that
-% html4.4ht's amsart rule gives div.abstract on each side, so that rule is
-% undone here. revtex's abstract, not a list, keeps its margin.
-% The class's \abstract sets the size. A second abstract is set as the first
+% takes of the column. These rules come after a config's \Css, so :where
+% lets a config's :root set the properties again. The class's \abstract
+% sets the size. A second abstract is set as the first. The AMS classes'
+% abstract is always a list, so its margins replace the 15pt that
+% html4.4ht gives their div.abstract on each side. That rule is undone
+% here, before a config's \Css. revtex's div.abstract, not a list, keeps
+% html4.4ht's margin
+\@ifclassloaded{amsart}{\web@Css{div.abstract { margin-inline: 0; }}}{%
+    \@ifclassloaded{amsproc}{\web@Css{div.abstract { margin-inline: 0; }}}{%
+        \@ifclassloaded{amsbook}{\web@Css{div.abstract { margin-inline: 0; }}}{}}}
 \ifdefined\abstract
     \let\web@abstract\abstract
     \renewcommand\abstract{%
@@ -877,13 +883,12 @@
         \web@abstract
         \ifdefined\web@abstractset\else
             \global\let\web@abstractset\relax
-            \web@Css{:root { --tex8web-abstract-leading: \web@over\baselineskip\dimen@; }}%
+            \web@Css{:where(:root) { --tex8web-abstract-leading: \web@over\baselineskip\dimen@; }}%
             \ifnum\@listdepth>\z@
-                \web@Css{:root { --tex8web-abstract-left: \web@over\leftmargin\web@a em;
+                \web@Css{:where(:root) { --tex8web-abstract-left: \web@over\leftmargin\web@a em;
                     --tex8web-abstract-right: \web@over\rightmargin\web@a em;
                     --tex8web-abstract-left-share: \web@over\leftmargin\web@textwidth;
                     --tex8web-abstract-right-share: \web@over\rightmargin\web@textwidth; }}%
-                \web@Css{div.abstract { margin-inline: 0; }}%
             \fi
         \fi}
 \fi
