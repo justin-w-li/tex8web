@@ -12,7 +12,8 @@
 // algorithm2e's numbers and captions, list labels on their text's
 // baseline, ties as wide as a space and with no line break after them,
 // the fonts of the table of contents and the space of its part entries,
-// blocks wider than the column scrolling inside it, printing,
+// blocks wider than the column scrolling inside it, table cells on one
+// line or at their width as in the PDF, printing,
 // a width that fits a phone, and TikZ pictures that hold a graphic,
 // which dark mode leaves as they are.
 // The page for MathJax in the browser is built from the prerendered
@@ -2495,6 +2496,96 @@ const multicolEm = `(() => {
   return { em: width, hrefs: [...document.styleSheets].map(s => s.href).filter(h => h?.startsWith('file:')) };
 })()`;
 const multicolScrollbar = "document.documentElement.style.paddingInlineEnd = '17px'";
+// Table cells as in the PDF, with JavaScript off, on a wide screen and on
+// a phone: the text of each cell on one line, so that a table wider than
+// the column scrolls, except in the cells that cellWraps names by their
+// first words. Of these, lines has the least and most lines of the text.
+// width is the share of the text width that a p, m, or b column, a
+// \parbox, or a minipage has in the PDF: that share of the column holds
+// the text, or the column alone does for a box in a column narrower than
+// the text, where a minipage grows to the column's width. cell says that
+// the cell is that wide itself, as a p, m, or b cell. align is where the
+// cell's contents sit in a cell taller than them, and fits the least
+// screen width at which the table is no wider than the column. The text of
+// a nested table is that table's cells'. cellWraps[document].cells is the
+// number of cells with text. Failures: [the cell's first words, what is
+// wrong]
+const cellLines = `(specs => {
+  const probe = document.createElement('div');
+  probe.style.width = 'var(--tex8web-column)';
+  document.body.append(probe);
+  const column = probe.getBoundingClientRect().width;
+  probe.style.width = 'var(--tex8web-textwidth)';
+  const narrow = column < probe.getBoundingClientRect().width - 0.5;
+  probe.remove();
+  const used = new Set();
+  const cells = [...document.querySelectorAll('td')].flatMap(td => {
+    const rects = [], texts = [];
+    const walk = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const node = walk.currentNode;
+      if (!node.data.trim() || node.parentElement.closest('td') !== td) continue;
+      texts.push(node.data);
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      rects.push(...[...range.getClientRects()].filter(r => r.width));
+    }
+    return rects.length ? [[td, texts.join(' ').trim().replace(/\\s+/g, ' '), rects]] : [];
+  });
+  const wrong = cells.flatMap(([td, text, rects]) => {
+    const key = Object.keys(specs).filter(k => text.startsWith(k)).sort((a, b) => b.length - a.length)[0];
+    const spec = specs[key] ?? {};
+    if (key) used.add(key);
+    const name = text.slice(0, 40), problems = [];
+    let lines = 0, bottom = -Infinity;
+    for (const r of rects.sort((a, b) => a.top - b.top)) {
+      if (r.top >= bottom - 1) lines++;
+      bottom = r.top >= bottom - 1 ? r.bottom : Math.max(bottom, r.bottom);
+    }
+    const [least, most] = spec.lines ?? [1, 1];
+    if (lines < least || lines > most) problems.push(\`on \${lines} lines, not \${least === most ? least : least + ' to ' + most}\`);
+    const style = getComputedStyle(td), box = td.getBoundingClientRect();
+    const inner = {
+      left: box.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+      right: box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight),
+      top: box.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop),
+      bottom: box.bottom - parseFloat(style.borderBottomWidth) - parseFloat(style.paddingBottom),
+    };
+    if (spec.width) {
+      const share = spec.width * column, limit = spec.cell || !narrow ? share : column;
+      const left = Math.min(...rects.map(r => r.left)), right = Math.max(...rects.map(r => r.right));
+      if (right - left > limit + 0.5) problems.push(\`its text \${(right - left).toFixed(1)}px wide, wider than its \${limit.toFixed(1)}px\`);
+      if (spec.cell && Math.abs(inner.right - inner.left - share) > 1) {
+        problems.push(\`\${(inner.right - inner.left).toFixed(1)}px wide inside, not \${share.toFixed(1)}px\`);
+      }
+    }
+    if (spec.align) {
+      const range = document.createRange();
+      range.selectNodeContents(td);
+      const at = range.getBoundingClientRect();
+      const off = spec.align === 'middle' ? (at.top + at.bottom - inner.top - inner.bottom) / 2 : at.bottom - inner.bottom;
+      if (Math.abs(off) > 1) problems.push(\`its contents \${off.toFixed(1)}px from the \${spec.align} of the cell\`);
+    }
+    const table = td.closest('table').getBoundingClientRect().width;
+    if (spec.fits && innerWidth >= spec.fits && table > column + 0.5) {
+      problems.push(\`its table \${(table - column).toFixed(1)}px wider than the column\`);
+    }
+    return problems.map(what => [name, what]);
+  });
+  const unused = Object.keys(specs).filter(k => !used.has(k)).map(k => [k, 'no such cell']);
+  return { checked: cells.length, wrong: [...wrong, ...unused] };
+})`;
+// (4cm and 3cm of the article's 345pt text width)
+const cellWraps = { 'test-cellwrap': { cells: 100, specs: {
+  'Notes': { width: 0.3299, cell: true },
+  'Notes on the small lamp': { width: 0.3299, cell: true, lines: [2, 20] },
+  'One.': { width: 0.3299, cell: true, lines: [2, 2] },
+  'Middle of the row': { width: 0.2474, cell: true, lines: [1, 20], align: 'middle' },
+  'Bottom of the row': { width: 0.2474, cell: true, lines: [1, 20], align: 'bottom' },
+  'In an X column': { lines: [2, 20], fits: 1400 },
+  'In a parbox': { width: 0.2474, lines: [2, 20] },
+  'In a minipage': { width: 0.2474, lines: [2, 20] },
+} } };
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from
 // \titlespacing moves it up only from the page's top margin. The heading's
@@ -4120,6 +4211,15 @@ async function compare(chrome, doc, ok) {
         for (const [n, name, what] of set.wrong) problems.push(`${html}: at ${width}px with a scrollbar, multicols block ${n} ("${name}"): ${what}`);
       }
     }
+    if (doc.name in cellWraps) {
+      const { cells, specs } = cellWraps[doc.name];
+      for (const width of [1400, 390]) {
+        const found = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width },
+          page => page.evaluate(`${cellLines}(${JSON.stringify(specs)})`));
+        if (found.checked !== cells) problems.push(`${html}: at ${width}px, ${found.checked} table cells with text, not ${cells}`);
+        for (const [name, what] of found.wrong) problems.push(`${html}: at ${width}px, the cell "${name}": ${what}`);
+      }
+    }
     if (doc.name in chapterHeads) {
       for (const [width, media] of [[1400], [1000], [390], [740, 'print']]) {
         const heads = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width },
@@ -4302,6 +4402,7 @@ stray.push(...strayKeys(wideBlocks).map(name => `no document ${name} for its wid
 stray.push(...strayKeys(abstractIndents).map(name => `no document ${name} for its abstracts' indents`));
 stray.push(...strayKeys(listingScrolls).map(name => `no document ${name} for its listings' long lines`));
 stray.push(...strayKeys(multicolColumns).map(name => `no document ${name} for its multicols blocks`));
+stray.push(...strayKeys(cellWraps).map(name => `no document ${name} for its table cells`));
 stray.push(...strayKeys(descLabels).map(name => `no document ${name} for its description labels`));
 stray.push(...strayKeys(subfloatRows).map(name => `no document ${name} for its subfloats`));
 stray.push(...strayKeys(chapterHeads).map(name => `no document ${name} for its part and chapter headings`));

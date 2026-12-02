@@ -1,0 +1,109 @@
+% Table cells as in the PDF at every width: each l, c, and r cell on one
+% line, so that a table wider than the column scrolls sideways; each p, m,
+% and b cell at its share of the text width, wrapping inside it and in its
+% vertical place; a tabularx at the line's width, its X cell wrapping; a
+% \parbox or minipage in a cell wrapping at its width; and the line
+% breaks inside one cell (makecell, a nested tabular, \newline) kept.
+\documentclass{article}
+\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+A regression table whose row labels are one line each, with each
+standard error in the row below its estimate.
+
+\begin{tabular}{lcccc}
+    \toprule
+     & (1) & (2) & (3) & (4) \\
+    \midrule
+    Price index & 0.412 & 0.398 & 0.401 & 0.377 \\
+     & (0.031) & (0.029) & (0.030) & (0.028) \\
+    Shop by week by product line FE & Yes & Yes & No & Yes \\
+    Region by quarter FE & No & Yes & Yes & Yes \\
+    Observations & 12,480 & 12,480 & 9,312 & 9,312 \\
+    \bottomrule
+\end{tabular}
+
+A regression table wider than the text, as one with many columns.
+
+\begin{tabular}{lcccccc}
+    \toprule
+     & Baseline & With controls & Lagged prices & Weekly panel & Monthly panel & Placebo \\
+    \midrule
+    Advertising spending (log) & 0.0213 & 0.0198 & 0.0187 & 0.0201 & 0.0176 & 0.0004 \\
+     & (0.0041) & (0.0039) & (0.0040) & (0.0042) & (0.0038) & (0.0037) \\
+    Store by month by category fixed effects & Yes & Yes & Yes & No & Yes & Yes \\
+    \bottomrule
+\end{tabular}
+
+Numbers with spaces beside a paragraph column.
+
+\begin{tabular}{lcrp{4cm}}
+    \toprule
+    Item & Units sold & Total in dollars & Notes \\
+    \midrule
+    Small lamp & 1 204 & 18 060 & Notes on the small lamp, long enough to wrap onto several lines of the column. \\
+    Large desk & 87 & 26 100 & One.\newline Two. \\
+    \bottomrule
+\end{tabular}
+
+Paragraph cells centered and at the bottom, beside a tall cell.
+
+\begin{tabular}{|l|m{3cm}|b{3cm}|}
+    \hline
+    \begin{tabular}{@{}l@{}}A tall cell\\of three\\lines\end{tabular} &
+    Middle of the row in an m column &
+    Bottom of the row in a b column \\
+    \hline
+\end{tabular}
+
+\begin{longtable}{lr}
+    \toprule
+    A longtable's label of many words that is one line in the PDF & 1.5 \\
+    Another longtable label of many words, also one line in the PDF & 22.5 \\
+    \bottomrule
+\end{longtable}
+
+\noindent\begin{tabularx}{\linewidth}{lX}
+    \toprule
+    Short label & In an X column, a cell long enough to wrap onto several lines at the width that tabularx gives it, as in the PDF. \\
+    \bottomrule
+\end{tabularx}
+
+\begin{tabular}{ll}
+    \toprule
+    Beside a parbox & \parbox[t]{3cm}{In a parbox, a text that wraps at its width of three centimeters.} \\
+    Beside a minipage & \begin{minipage}[t]{3cm}In a minipage, a text that wraps at its width of three centimeters.\end{minipage} \\
+    \bottomrule
+\end{tabular}
+
+\begin{tabular}{|l|c|r|c|}
+    \hline
+    \begin{tabular}{|l|}\hline in an l cell\\\hline\end{tabular} &
+    \begin{tabular}{|l|}\hline in a c cell\\\hline\end{tabular} &
+    \begin{tabular}{|l|}\hline in an r cell\\\hline\end{tabular} &
+    \makecell{a makecell\\on two lines} \\
+    \hline
+    A wider l cell of several words & a wider c cell of several words & a wider r cell of several words &
+    \begin{tabular}{@{}c@{}}two lines\\in a nested tabular\end{tabular} \\
+    \hline
+\end{tabular}
+
+\begin{tabular}{l D{.}{.}{3}}
+    \toprule
+    Decimal estimate with a long label & 0.412 \\
+    Decimal standard error with a long label & 12.031 \\
+    \bottomrule
+\end{tabular}
+
+\begin{theorem}
+In a theorem's italic text:
+\begin{tabular}{lc}
+    A label in italic text of several words & in italic, several words \\
+\end{tabular}
+\end{theorem}
+
+\begin{tabular}{lcr}
+    \textsf{A sans-serif label of several words} & \texttt{a typewriter cell of words} & \small a small cell of several words \\
+\end{tabular}
+
+\end{document}
