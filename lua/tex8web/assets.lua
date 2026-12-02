@@ -450,43 +450,18 @@ local function png_size(path)
   return string.unpack(">I4I4", header, 17)
 end
 
--- the %%BoundingBox of the PostScript file file, as four numbers, or nil
--- when its header has none
-local function ps_bbox(file)
-  local f = io.open(file, "rb")
-  if not f then return nil end
-  for _ = 1, 200 do
-    local line = f:read("*l")
-    if not line or line:find("^%%%%EndComments") then break end
-    local llx, lly, urx, ury = line:match("^%%%%BoundingBox:%s*(%-?[%d.]+)%s+(%-?[%d.]+)%s+(%-?[%d.]+)%s+(%-?[%d.]+)")
-    if llx then
-      f:close()
-      return tonumber(llx), tonumber(lly), tonumber(urx), tonumber(ury)
-    end
-  end
-  f:close()
-end
-
--- Ghostscript's options that crop file to the part TeX places: a PDF's
--- CropBox, and for PostScript, a page the size of bbox ("llx lly urx ury",
--- TeX's bounding box of it), moved to its corner. Without bbox, as for an
--- <img> (M.convert), an EPS's BoundingBox, as html4.4ht crops it, and for
--- other PostScript, such as MetaPost's .mps and numbered files or a .ps
--- file, the %%BoundingBox of its header. -dEPSCrop works only on a file
--- whose first line names EPSF, which MetaPost's "%!PS" does not, and it
--- reads no bounding box given in TeX or at the file's end.
+-- Ghostscript's options that crop file to the part TeX places: for a PDF,
+-- its CropBox; for an EPS shown as an <img> (M.convert, without bbox),
+-- its BoundingBox, as html4.4ht crops it; and for PostScript in a picture,
+-- a page the size of bbox ("llx lly urx ury", TeX's bounding box of it),
+-- moved to its corner. -dEPSCrop works only on a file whose first line
+-- names EPSF, which MetaPost's "%!PS" does not, and it reads no bounding
+-- box given in TeX or at the file's end.
 local function crop_options(file, bbox)
-  local name = file:lower()
-  if name:find("%.pdf$") then return "-dUseCropBox" end
-  local llx, lly, urx, ury
-  if bbox then
-    llx, lly, urx, ury = bbox:match("^(%-?[%d.]+) (%-?[%d.]+) (%-?[%d.]+) (%-?[%d.]+)$")
-    llx, lly, urx, ury = tonumber(llx), tonumber(lly), tonumber(urx), tonumber(ury)
-  elseif name:find("%.eps$") then
-    return "-dEPSCrop"
-  else
-    llx, lly, urx, ury = ps_bbox(file)
-  end
+  if file:lower():find("%.pdf$") then return "-dUseCropBox" end
+  if not bbox then return "-dEPSCrop" end
+  local llx, lly, urx, ury = bbox:match("^(%-?[%d.]+) (%-?[%d.]+) (%-?[%d.]+) (%-?[%d.]+)$")
+  llx, lly, urx, ury = tonumber(llx), tonumber(lly), tonumber(urx), tonumber(ury)
   if not (llx and urx > llx and ury > lly) then return "-dUseCropBox" end
   return ("-dDEVICEWIDTHPOINTS=%s -dDEVICEHEIGHTPOINTS=%s -dFIXEDMEDIA -c '<</Install {%s %s translate}>> setpagedevice' -f")
     :format(urx - llx, ury - lly, -llx, -lly)
