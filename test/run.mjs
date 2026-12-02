@@ -3088,7 +3088,9 @@ const boxgfx = { 'test-boxgfx': boxgfxSizes };
 // tex8web-graphic on the <img>); the character codes of the labels'
 // glyphs, each drawn; and how many lines, arrows, circles, or curves are
 // drawn besides the labels: each element other than a glyph, and each
-// font of the other glyphs, such as line10's and lcircle's.
+// font of the other glyphs, such as line10's and lcircle's. A PNG in an
+// <image>'s data has the <image>'s aspect, within 3%: the graphic's
+// bounding box, not the page that Ghostscript draws it on.
 const picgfxCases = {
   'overpic png': [[80, 60], [80, 60], [65, 66, 120, 50], 0], 'overpic jpg': [[80, 60], [80, 60], [67], 0],
   'overpic pdf': [[80, 60], [80, 60], [68, 69], 0], 'picture pdf': [[80, 60], [80, 60], [70], 2],
@@ -3100,6 +3102,7 @@ const picgfxCases = {
   dense: [[64.24, 48.18], [64.24, 48.18], [89], 0], boxed: [[80, 60], [80, 60], [79], 0],
   shapes: [[60, 40], null, [86], 9], theorem: [[60, 45], [60, 45], [76, 85], 0], footnote: [[40, 30], [40, 30], [77], 0],
   figure: [[80, 60], [80, 60], [78], 0],
+  'overpic mps': [[80, 40.9756], [80, 40.9756], [87], 0], 'picture mps': [[80, 50], [60, 30.7317], [88], 0],
 };
 const picgfxOver = ['grid', 'axes'];
 // (a turned or scaled graphic: a pattern of its SVG; a trimmed one: the
@@ -3120,9 +3123,11 @@ const picgfxText = ['Figure 1: Labels over a photo', 'See Figure 1.'];
 // pict2e picture's label, and the overpic's label is a \ref to the
 // figure, 1.)
 const picgfxPict2e = Object.fromEntries(Object.entries(picgfxCases).map(([name, [box, graphic, codes]]) => [name, [box, graphic, codes, 0]]));
+// (an \epsfbox in a LaTeX picture)
+const picgfxEpsf = [[80, 40], [60, 30], [90], 0];
 const picgfx = {
-  'test-picgfx': picgfxCases,
-  'test-picgfx-hyperref': { ...picgfxPict2e, pict2e: [[60, 40], null, [80], 0], 'ref label': [[60, 45], [60, 45], [49], 0] },
+  'test-picgfx': { ...picgfxCases, 'epsf picture': picgfxEpsf },
+  'test-picgfx-hyperref': { ...picgfxPict2e, pict2e: [[60, 40], null, [80], 0], 'ref label': [[60, 45], [60, 45], [49], 0], 'epsf picture': picgfxEpsf },
 };
 // A center, \centering, or ragged2e's \Centering in a minipage saved with
 // lrbox, \sbox, or \savebox and placed in a TikZ node, and frames in such
@@ -5354,6 +5359,9 @@ function check(doc, result, out, aux) {
         } else {
           const [w, h] = ['width', 'height'].map(key => Number(attribute(images[0][1], key)));
           if (!(Math.abs(w - bp(graphic[0])) < 0.05 && Math.abs(h - bp(graphic[1])) < 0.05)) problems.push(`the graphic in "${name}" is ${w} by ${h}bp, not ${bp(graphic[0])} by ${bp(graphic[1])}bp`);
+          const [href, fw, fh] = ['xlink:href', 'width', 'height'].map(key => attribute(images[0][2], key));
+          const aspect = href.startsWith('data:image/png;') ? pngAspect(Buffer.from(href.split(',')[1], 'base64')) : NaN;
+          if (!isNaN(aspect) && !(Math.abs(aspect / (fw / fh) - 1) < 0.03)) problems.push(`the PNG in "${name}" is ${aspect.toFixed(3)} times as wide as high, not ${(fw / fh).toFixed(3)} as its <image>`);
         }
         if (!marked) problems.push(`the picture of "${name}" has no class tex8web-graphic`);
       } else if (images.length || marked) {

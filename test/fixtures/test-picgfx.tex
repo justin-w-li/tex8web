@@ -1,7 +1,17 @@
 % Pictures with a graphic, and one without, in a document that loads
-% neither TikZ nor hyperref (test-picgfx-cases.ltx).
+% neither TikZ nor hyperref (test-picgfx-cases.ltx), and an \epsfbox of
+% epsf.tex in a LaTeX picture.
 \documentclass{article}
 \usepackage{graphicx}
 \usepackage{overpic}
+\input epsf
 \input{test-picgfx-cases.ltx}
+
+Before epsf picture.
+\begin{picture}(80,40)
+\put(0,0){\epsfxsize=60pt \epsfbox{test-inputname-epsf.eps}}
+\put(65,30){Z}
+\end{picture}
+
+After epsf picture.
 \end{document}

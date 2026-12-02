@@ -523,15 +523,49 @@ function M.data_uri(src, page, context)
   return "data:" .. types[ext] .. ";base64," .. mime.b64(data)
 end
 
+-- the %%BoundingBox of the PostScript file file, as four numbers, or nil
+-- when its header has none
+local function ps_bbox(file)
+  local f = io.open(file, "rb")
+  if not f then return nil end
+  for _ = 1, 200 do
+    local line = f:read("*l")
+    if not line or line:find("^%%%%EndComments") then break end
+    local llx, lly, urx, ury = line:match("^%%%%BoundingBox:%s*(%-?[%d.]+)%s+(%-?[%d.]+)%s+(%-?[%d.]+)%s+(%-?[%d.]+)")
+    if llx then
+      f:close()
+      return tonumber(llx), tonumber(lly), tonumber(urx), tonumber(ury)
+    end
+  end
+  f:close()
+end
+
+-- Ghostscript's options that crop file to the part TeX places: a PDF's
+-- CropBox, an EPS's BoundingBox, and for other PostScript, such as
+-- MetaPost's .mps and numbered files or a .ps file, a page the size of its
+-- %%BoundingBox, moved to its corner. -dEPSCrop works only on a file whose
+-- first line names EPSF, which MetaPost's "%!PS" does not.
+local function crop_options(file)
+  local name = file:lower()
+  if name:find("%.pdf$") then return "-dUseCropBox" end
+  if name:find("%.eps$") then return "-dEPSCrop" end
+  local llx, lly, urx, ury = ps_bbox(file)
+  if not (llx and urx > llx and ury > lly) then return "-dUseCropBox" end
+  return ("-dDEVICEWIDTHPOINTS=%s -dDEVICEHEIGHTPOINTS=%s -dFIXEDMEDIA -c '<</Install {%s %s translate}>> setpagedevice' -f")
+    :format(urx - llx, ury - lly, -llx, -lly)
+end
+
 -- runs Ghostscript on page page of file into path, unless the PNG there is
 -- newer than the picture; false when the conversion failed
 function M.convert_file(file, page, path, png)
   local made, source = lfs.attributes(path), lfs.attributes(file)
   if not (made and made.size > 0 and source and made.modification >= source.modification) then
-    local crop = file:lower():find("%.eps$") and "-dEPSCrop" or "-dUseCropBox"
-    local command = ("mkdir -p %s && rungs -q -dNOPAUSE -dBATCH %s -sDEVICE=png16m -r300 "
-      .. "-dFirstPage=%s -dLastPage=%s -sOutputFile=%s %s"):format(files.quote(path:match("^(.*)/")),
-      crop, page, page, files.quote(path), files.quote(file))
+    local crop = crop_options(file)
+    -- (the crop last, just before the file, as -c runs its code at once,
+    -- which sets up the device)
+    local command = ("mkdir -p %s && rungs -q -dNOPAUSE -dBATCH -sDEVICE=png16m -r300 "
+      .. "-dFirstPage=%s -dLastPage=%s -sOutputFile=%s %s %s"):format(files.quote(path:match("^(.*)/")),
+      page, page, files.quote(path), crop, files.quote(file))
     -- (removed first, so that a failed run never leaves an earlier PNG.
     -- texlua's os.execute returns the exit status, not Lua 5.3's true.)
     os.remove(path)

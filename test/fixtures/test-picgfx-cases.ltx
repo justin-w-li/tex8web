@@ -11,7 +11,8 @@
 % over the second page of a PDF, a PDF with its MediaBox away from 0 0, a
 % PDF with a CropBox, and a PNG at 144 dpi with no size; the Overpic
 % environment; a LaTeX picture with an oval, a Bezier curve, a \multiput,
-% and a dashed box. Each picture is drawn as an SVG with its graphic and
+% and a dashed box; a MetaPost graphic, whose bounding box lies away from
+% 0 0, in an overpic and in a LaTeX picture. Each picture is drawn as an SVG with its graphic and
 % labels, as in a document with TikZ, as large as in the PDF.
 \newtheorem{theorem}{Theorem}
 \setlength{\unitlength}{1pt}
@@ -174,6 +175,21 @@ Before shapes.
 \end{picture}
 
 After shapes.
+
+Before overpic mps.
+\begin{overpic}[width=80pt]{test-picgfx-fig.mps}
+\put(10,10){W}
+\end{overpic}
+
+After overpic mps.
+
+Before picture mps.
+\begin{picture}(80,50)
+\put(0,0){\includegraphics[width=60pt]{test-picgfx-fig.mps}}
+\put(65,40){X}
+\end{picture}
+
+After picture mps.
 
 \begin{theorem}
 Before theorem.

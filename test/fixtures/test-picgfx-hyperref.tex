@@ -1,12 +1,14 @@
 % The pictures of test-picgfx-cases.ltx in a document without TikZ that
 % loads hyperref and pict2e, and a pict2e picture with a sloped line, an
-% arc, and a circle, which the PDF draws, and an overpic with a \ref as
-% its label.
+% arc, and a circle, which the PDF draws, an overpic with a \ref as
+% its label, and an \epsfbox in a LaTeX picture, with epsf.tex read by
+% LaTeX's \input, for which tex4ht reads epsf.4ht.
 \documentclass{article}
 \usepackage{graphicx}
 \usepackage{overpic}
 \usepackage{pict2e}
 \usepackage{hyperref}
+\input{epsf}
 \input{test-picgfx-cases.ltx}
 
 Before pict2e.
@@ -25,4 +27,12 @@ Before ref label.
 \end{overpic}
 
 After ref label.
+
+Before epsf picture.
+\begin{picture}(80,40)
+\put(0,0){\epsfxsize=60pt \epsfbox{test-inputname-epsf.eps}}
+\put(65,30){Z}
+\end{picture}
+
+After epsf picture.
 \end{document}
