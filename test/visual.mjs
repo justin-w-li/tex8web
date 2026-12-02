@@ -1694,6 +1694,104 @@ const abstractIndents = {
   // margins: 2em on each side, and shares of 0 and 0.05)
   'test-abswidth-config': { count: 1, 1400: ['3em', '2em'], 390: ['1em', 0.05], '740 print': ['1em', 0.05] },
 };
+// subfig's subfloats, each found by its picture's alt text or by a word
+// of its content, with its caption's text (null for none) and whether
+// the caption is above (subfig's position=top, and subtables). Each
+// caption is below its content, or above, within the content's width,
+// and centered on it. The subfloats are in rows, left to right, with each
+// row below the one before it: subfloatRows has, at each width, how many
+// subfloats each row holds. Each picture is as wide as at 1400px, or the
+// column, and inside the column. Each reference in the paragraph that
+// starts with "Refs:" lands at its subfloat (the subfloat's index in
+// subfloatRefs), at or above its top and below the row above it. Checked
+// with JavaScript off. Failures: [the subfloat, what is wrong]
+const subfloatLayout = `((subfloats, counts, refs, widths) => {
+  const norm = text => text.replace(/\\s+/g, ' ').trim();
+  const figures = [...document.querySelectorAll('main figure')];
+  const deepest = (text, within = figures) => {
+    const all = within.flatMap(f => [...f.querySelectorAll('*')]).filter(el => norm(el.textContent) === text);
+    return all.find(el => ![...el.children].some(child => norm(child.textContent) === text));
+  };
+  const rangeRects = el => { const range = document.createRange(); range.selectNodeContents(el); return [...range.getClientRects()].filter(r => r.width); };
+  const union = rects => ({ left: Math.min(...rects.map(r => r.left)), right: Math.max(...rects.map(r => r.right)),
+    top: Math.min(...rects.map(r => r.top)), bottom: Math.max(...rects.map(r => r.bottom)) });
+  const style = getComputedStyle(document.body), body = document.body.getBoundingClientRect();
+  const left = body.left + parseFloat(style.paddingLeft), right = body.right - parseFloat(style.paddingRight);
+  const wrong = [], seen = [], pictures = {};
+  for (const [key, caption, top] of subfloats) {
+    const img = document.querySelector(\`main figure img[alt="\${key}"]\`);
+    const found = img ?? deepest(key);
+    if (!found) { wrong.push([key, 'not found']); seen.push(null); continue; }
+    const content = (img ?? found.closest('table') ?? found).getBoundingClientRect();
+    if (img) {
+      pictures[key] = content.width;
+      if (content.left < left - 0.5 || content.right > right + 0.5) wrong.push([key, \`at \${content.left.toFixed(1)} to \${content.right.toFixed(1)}px, outside the column at \${left.toFixed(1)} to \${right.toFixed(1)}px\`]);
+      const want = Math.min(widths[key] ?? content.width, right - left);
+      if (Math.abs(content.width - want) > 1) wrong.push([key, \`\${content.width.toFixed(1)}px wide, not \${want.toFixed(1)}px\`]);
+    }
+    let box = content;
+    if (caption) {
+      const el = deepest(caption, [found.closest('figure')]);
+      if (!el) { wrong.push([key, \`no caption "\${caption}"\`]); seen.push(content); continue; }
+      const text = union(rangeRects(el));
+      if (top ? text.bottom > content.top + 0.5 : text.top < content.bottom - 0.5) {
+        wrong.push([key, \`its caption at \${text.top.toFixed(1)} to \${text.bottom.toFixed(1)}px, not \${top ? 'above' : 'below'} its content at \${content.top.toFixed(1)} to \${content.bottom.toFixed(1)}px\`]);
+      }
+      if (text.left < content.left - 1 || text.right > content.right + 1) {
+        wrong.push([key, \`its caption at \${text.left.toFixed(1)} to \${text.right.toFixed(1)}px, wider than its content at \${content.left.toFixed(1)} to \${content.right.toFixed(1)}px\`]);
+      }
+      const off = (text.left + text.right - content.left - content.right) / 2;
+      if (Math.abs(off) > 1) wrong.push([key, \`its caption \${off.toFixed(1)}px from its content's center\`]);
+      box = union([content, text]);
+    }
+    seen.push(box);
+  }
+  let i = 0;
+  const rows = counts.map(n => { const row = seen.slice(i, i + n).map((box, j) => [subfloats[i + j][0], box]); i += n; return row; });
+  if (i !== subfloats.length) wrong.push(['', \`rows of \${i} subfloats, not \${subfloats.length}\`]);
+  const rowOf = [];
+  rows.forEach((row, r) => {
+    row.forEach(([key, box], j) => {
+      rowOf.push(r);
+      const [before, at] = j ? row[j - 1] : [];
+      if (!box || !at) return;
+      if (!(box.top < at.bottom && at.top < box.bottom)) wrong.push([key, \`not on the line of \${before}\`]);
+      else if (box.left < at.right - 0.5) wrong.push([key, \`at \${box.left.toFixed(1)}px, left of the end of \${before} at \${at.right.toFixed(1)}px\`]);
+    });
+    if (!r) return;
+    const above = rows[r - 1].map(([, box]) => box).filter(Boolean), here = row.map(([, box]) => box).filter(Boolean);
+    if (above.length && here.length && Math.min(...here.map(b => b.top)) < Math.max(...above.map(b => b.bottom)) - 0.5) {
+      wrong.push([row[0][0], \`its row not below the row of \${rows[r - 1][0][0]}\`]);
+    }
+  });
+  const para = [...document.querySelectorAll('main p')].find(p => p.textContent.trim().startsWith('Refs:'));
+  const links = para ? [...para.querySelectorAll('a[href^="#"]')] : [];
+  if (links.length !== refs.length) wrong.push(['', \`\${links.length} references, not \${refs.length}\`]);
+  links.forEach((link, n) => {
+    const target = document.getElementById(link.getAttribute('href').slice(1)), k = refs[n], box = seen[k];
+    if (!target || !box) { wrong.push([subfloats[k][0], 'no target for its reference']); return; }
+    const at = target.getBoundingClientRect().top, r = rowOf[k];
+    const floor = r && rows[r - 1].some(([, b]) => b)
+      ? Math.max(...rows[r - 1].map(([, b]) => b).filter(Boolean).map(b => b.bottom)) : -Infinity;
+    if (at > box.top + 1 || at < floor - 1) wrong.push([subfloats[k][0], \`its reference lands at \${at.toFixed(1)}px, not between \${floor.toFixed(1)} and \${box.top.toFixed(1)}px\`]);
+  });
+  return { checked: seen.filter(Boolean).length, pictures, wrong };
+})`;
+const subfloatCases = {
+  'test-subfig': [['narrow left', '(a) Narrow left'], ['narrow right', '(b) Narrow right'],
+    ['wide left', '(a) Wide left, with a caption long enough to wrap onto a second line below its picture'], ['wide right', '(b) Wide right'],
+    ['row one', '(a) Row one'], ['row two', '(b) Row two'], ['row three', '(c) Row three'],
+    ['Boxed', '(a) Boxed word'], ['Cell', '(b) Small table'], ['empty caption', '(a)'], ['no caption', null],
+    ['top left', '(a) Top left', true], ['top right', '(b) Top right', true],
+    ['Upper', '(a) Upper part', true], ['Lower', '(b) Lower part', true]],
+  'test-subfig-plain': [['plain left', '(a) Plain left'], ['plain right', '(b) Plain right'],
+    ['plain wide left', '(a) Plain wide left'], ['plain wide right', '(b) Plain wide right']],
+};
+const subfloatRows = {
+  'test-subfig': { 1400: [2, 2, 2, 1, 2, 2, 2, 2], 390: [2, 1, 1, 2, 1, 2, 2, 2, 2] },
+  'test-subfig-plain': { 1400: [2, 2], 390: [2, 1, 1] },
+};
+const subfloatRefs = { 'test-subfig': [0, 1, 2, 6, 7, 8, 13], 'test-subfig-plain': [0, 1, 3] };
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from
 // \titlespacing moves it up only from the page's top margin. The heading's
@@ -3213,6 +3311,16 @@ async function compare(chrome, doc, ok) {
         }
       }
     }
+    if (doc.name in subfloatRows) {
+      let widths = {};
+      for (const [width, counts] of Object.entries(subfloatRows[doc.name]).sort(([a], [b]) => b - a)) {
+        const laid = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: Number(width) },
+          page => page.evaluate(`${subfloatLayout}(${JSON.stringify([subfloatCases[doc.name], counts, subfloatRefs[doc.name], widths]).slice(1, -1)})`));
+        if (laid.checked !== subfloatCases[doc.name].length) problems.push(`${html}: at ${width}px, ${laid.checked} subfloats, not ${subfloatCases[doc.name].length}`);
+        for (const [name, what] of laid.wrong) problems.push(`${html}: at ${width}px, the subfloat ${name}: ${what}`);
+        widths = laid.pictures;
+      }
+    }
     if (doc.name in chapterHeads) {
       for (const [width, media] of [[1400], [1000], [390], [740, 'print']]) {
         const heads = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width },
@@ -3394,6 +3502,7 @@ stray.push(...strayKeys(wideBlocks).map(name => `no document ${name} for its wid
 stray.push(...strayKeys(abstractIndents).map(name => `no document ${name} for its abstracts' indents`));
 stray.push(...strayKeys(listingScrolls).map(name => `no document ${name} for its listings' long lines`));
 stray.push(...strayKeys(descLabels).map(name => `no document ${name} for its description labels`));
+stray.push(...strayKeys(subfloatRows).map(name => `no document ${name} for its subfloats`));
 stray.push(...strayKeys(chapterHeads).map(name => `no document ${name} for its part and chapter headings`));
 for (const problem of [...never, ...stray]) console.log(`not ok - ${problem}`);
 failures += never.length + stray.length;

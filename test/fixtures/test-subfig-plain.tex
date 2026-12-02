@@ -1,0 +1,24 @@
+% subfig's \subfloat with caption=false and without hyperref: the same
+% rows and captions below as test-subfig.tex, and labels that land at
+% their subfloats.
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage[caption=false]{subfig}
+\begin{document}
+Two subfloats joined by a thin space.
+\begin{figure}[h]
+  \centering
+  \subfloat[Plain left]{\includegraphics[alt={plain left}, width=0.3\textwidth]{test-picture.png}\label{fig:plain-left}}\,
+  \subfloat[Plain right]{\includegraphics[alt={plain right}, width=0.3\textwidth]{test-picture.png}\label{fig:plain-right}}
+  \caption{A plain pair}
+\end{figure}
+
+Two wide subfloats spread by an hfill.
+\begin{figure}[h]
+  \subfloat[Plain wide left]{\includegraphics[alt={plain wide left}, width=0.45\textwidth]{test-picture.png}}\hfill
+  \subfloat[Plain wide right]{\includegraphics[alt={plain wide right}, width=0.45\textwidth]{test-picture.png}\label{fig:plain-wide}}
+  \caption{A plain wide pair}
+\end{figure}
+
+Refs: \ref{fig:plain-left}; \ref{fig:plain-right}; \ref{fig:plain-wide}.
+\end{document}

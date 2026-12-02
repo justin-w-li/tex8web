@@ -1,0 +1,74 @@
+% subfig's \subfloat, with hyperref: each subfloat has its caption centered
+% below it, as in the PDF, and subfloats on one line in the PDF are side
+% by side on a wide screen. On a phone, a row that does not fit wraps,
+% with each picture at its PDF size. Labels, references, and the list of
+% figures stay as in the PDF.
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{subfig}
+\usepackage{hyperref}
+\setcounter{lofdepth}{2}
+\begin{document}
+\listoffigures
+
+Two subfloats joined by a thin space.
+\begin{figure}[h]
+  \centering
+  \subfloat[Narrow left]{\includegraphics[alt={narrow left}, width=0.3\textwidth]{test-picture.png}\label{fig:narrow-left}}\,
+  \subfloat[Narrow right]{\includegraphics[alt={narrow right}, width=0.3\textwidth]{test-picture.png}\label{fig:narrow-right}}
+  \caption{A narrow pair}\label{fig:narrow}
+\end{figure}
+
+Two wide subfloats spread by an hfill.
+\begin{figure}[h]
+  \subfloat[Wide left, with a caption long enough to wrap onto a second line below its picture]{\includegraphics[alt={wide left}, width=0.45\textwidth]{test-picture.png}\label{fig:wide-left}}\hfill
+  \subfloat[Wide right]{\includegraphics[alt={wide right}, width=0.45\textwidth]{test-picture.png}}
+  \caption{A wide pair}
+\end{figure}
+
+Three subfloats, two on a line and one below.
+\begin{figure}[h]
+  \centering
+  \subfloat[Row one]{\includegraphics[alt={row one}, width=0.25\textwidth]{test-picture.png}}\quad
+  \subfloat[Row two]{\includegraphics[alt={row two}, width=0.25\textwidth]{test-picture.png}}\\
+  \subfloat[Row three]{\includegraphics[alt={row three}, width=0.25\textwidth]{test-picture.png}\label{fig:row-three}}
+  \caption{Three in two lines}
+\end{figure}
+
+Subfloats that hold no picture.
+\begin{figure}[h]
+  \centering
+  \subfloat[Boxed word]{\fbox{Boxed}\label{fig:boxed}}\quad
+  \subfloat[Small table]{\begin{tabular}{|c|c|}\hline Cell & Mate\\\hline\end{tabular}\label{fig:table}}
+  \caption{Boxes}
+\end{figure}
+
+Subfloats with an empty caption and with none.
+\begin{figure}[h]
+  \centering
+  \subfloat[]{\includegraphics[alt={empty caption}, width=0.25\textwidth]{test-picture.png}}\quad
+  \subfloat{\includegraphics[alt={no caption}, width=0.25\textwidth]{test-picture.png}}
+  \caption{Empty captions}
+\end{figure}
+
+Subfloats with their captions above.
+\begin{figure}[h]
+  \centering
+  \captionsetup[subfloat]{position=top}
+  \subfloat[Top left]{\includegraphics[alt={top left}, width=0.25\textwidth]{test-picture.png}}\quad
+  \subfloat[Top right]{\includegraphics[alt={top right}, width=0.25\textwidth]{test-picture.png}}
+  \caption{Captions above}
+\end{figure}
+
+Subtables in a table.
+\begin{table}[h]
+  \centering
+  \caption{Two parts}
+  \subfloat[Upper part]{\begin{tabular}{c}Upper\end{tabular}\label{tab:upper}}\quad
+  \subfloat[Lower part]{\begin{tabular}{c}Lower\end{tabular}}
+\end{table}
+
+Refs: \ref{fig:narrow-left}; \ref{fig:narrow-right}; \ref{fig:wide-left}; \ref{fig:row-three}; \ref{fig:boxed}; \ref{fig:table}; \ref{tab:upper}.
+
+Subrefs: \subref{fig:narrow-left}; \subref{fig:row-three}.
+\end{document}
