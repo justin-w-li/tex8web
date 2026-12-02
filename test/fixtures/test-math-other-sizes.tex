@@ -1,0 +1,33 @@
+% Math in text of other sizes, in an 11pt document in Latin Modern: in a
+% section heading at 14.4pt, a footnote at 9pt, \small at 10pt,
+% \footnotesize at 9pt, and \large at 12pt, the scripts take the sizes and
+% fonts LaTeX's math sizes give for that size (fontmath.ltx: 10pt, 6pt,
+% 7pt, 6pt, and 8pt), and the rules of fractions and radicals keep lmex10's
+% 0.4pt, which omxlmex.fd loads at 10pt for every size. Then a \small
+% paragraph and a tabular in \small with subscripts, and the same formulas
+% in the body text, which must not change.
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\begin{document}
+\raggedright
+\section{Scripts $x_{abc}$ and $e^{\sqrt{x}}$}
+\section{Rules $\frac{a}{b}$ and $\sqrt{x}$}
+Body $x_{abc}$, $e^{\sqrt{x}}$, $\frac{a}{b}$, $\sqrt{x}$, and $x_{a_{a}}$.%
+\footnote{Note $x_{abc}$, $e^{\sqrt{x}}$, $\frac{a}{b}$, $\sqrt{x}$, and $x_{a_{a}}$.}
+
+{\small Small $x_{abc}$ and $e^{\sqrt{x}}$.\par}
+
+{\footnotesize Footnotesize $x_{abc}$ and $e^{\sqrt{x}}$.\par}
+
+{\large Large $x_{abc}$ and $e^{\sqrt{x}}$.\par}
+
+{\small A small paragraph whose weights $w_{ij}$ and slacks $\xi_{abc}$ meet
+the margin $y_{abc}(w^{T}x_{abc}+b)\geq 1-\xi_{abc}$, with a table:
+
+\begin{tabular}{ll}
+$x_{abc}$ & $\alpha_{abc}$ \\
+$e^{\sqrt{x}}$ & $y_{abc}$
+\end{tabular}\par}
+\end{document}

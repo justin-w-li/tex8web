@@ -1,0 +1,19 @@
+% Math in text of other sizes, in a 10pt document in Computer Modern
+% without amsmath: in a section heading at 14.4pt, a footnote at 8pt,
+% \small at 9pt, and \large at 12pt, the scripts take the sizes and fonts
+% of LaTeX's math sizes for that size (fontmath.ltx: 10pt, 6pt, 6pt, and
+% 8pt), and the rules of fractions and radicals keep cmex10's 0.4pt, which
+% omxcmex.fd loads at 10pt for every size. Then the same formulas in the
+% body text, which must not change.
+\documentclass[10pt]{article}
+\begin{document}
+\raggedright
+\section{Scripts $x_{abc}$ and $e^{\sqrt{x}}$}
+\section{Rules $\frac{a}{b}$ and $\sqrt{x}$}
+Body $x_{abc}$, $e^{\sqrt{x}}$, $\frac{a}{b}$, and $\sqrt{x}$.%
+\footnote{Note $x_{abc}$, $e^{\sqrt{x}}$, $\frac{a}{b}$, and $\sqrt{x}$.}
+
+{\small Small $x_{abc}$ and $e^{\sqrt{x}}$.\par}
+
+{\large Large $x_{abc}$ and $e^{\sqrt{x}}$.\par}
+\end{document}
