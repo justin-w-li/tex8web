@@ -4,7 +4,8 @@
 % of LaTeX's math sizes for that size (fontmath.ltx: 10pt, 6pt, 6pt, and
 % 8pt), and the rules of fractions and radicals keep cmex10's 0.4pt, which
 % omxcmex.fd loads at 10pt for every size. Then the same formulas in the
-% body text, which must not change.
+% body text, which must not change. Last, a display sum in the body and in
+% a footnote, drawn from cmex10 at 10pt in both.
 \documentclass[10pt]{article}
 \begin{document}
 \raggedright
@@ -16,4 +17,6 @@ Body $x_{abc}$, $e^{\sqrt{x}}$, $\frac{a}{b}$, and $\sqrt{x}$.%
 {\small Small $x_{abc}$ and $e^{\sqrt{x}}$.\par}
 
 {\large Large $x_{abc}$ and $e^{\sqrt{x}}$.\par}
+
+Sum $\displaystyle\sum_i x_i$.\footnote{Note $\displaystyle\sum_i x_i$.}
 \end{document}

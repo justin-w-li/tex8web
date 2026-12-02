@@ -86,19 +86,21 @@
 % \web@readmath: math at the current text size, as in a footnote or a
 % heading, in \web@mathdata: script, scriptscript, scriptfont,
 % scriptscriptfont, rulethickness, scriptrulethickness,
-% scriptscriptrulethickness, and xheight, in ems of that size. TeX takes
-% them from the math fonts of each size (\check@mathfonts), as 0.4pt in
-% 9pt text from lmex10, which omxlmex.fd loads at 10pt for every size
+% scriptscriptrulethickness, xheight, and exscale, in ems of that size.
+% TeX takes them from the math fonts of each size (\check@mathfonts), as
+% 0.4pt in 9pt text from lmex10, which omxlmex.fd loads at 10pt for every
+% size
 \cs_new_protected:Npn \web@readmath {
     \check@mathfonts
-    \xdef\web@mathfont{\fontname\scriptfont\z@\space\fontname\scriptfont\@ne\space\fontname\scriptfont\tw@}
-    \xdef\web@mathfontb{\fontname\scriptscriptfont\z@\space\fontname\scriptscriptfont\@ne
+    \xdef\web@mathfonts{\fontname\scriptfont\z@\space\fontname\scriptfont\@ne\space\fontname\scriptfont\tw@}
+    \xdef\web@mathfontss{\fontname\scriptscriptfont\z@\space\fontname\scriptscriptfont\@ne
         \space\fontname\scriptscriptfont\tw@}
-    \__web_design_size:N \web@mathfont
-    \__web_design_size:N \web@mathfontb
-    \xdef\web@mathdata{\web@ratio{\sf@size pt}~\web@ratio{\ssf@size pt}~\web@mathfont\c_space_tl
-        \web@mathfontb\c_space_tl\web@ratio{\fontdimen8\textfont3}~\web@ratio{\fontdimen8\scriptfont3}~
-        \web@ratio{\fontdimen8\scriptscriptfont3}~\web@ratio{\fontdimen5\textfont2}}
+    \__web_design_size:N \web@mathfonts
+    \__web_design_size:N \web@mathfontss
+    \xdef\web@mathdata{\web@ratio{\sf@size pt}~\web@ratio{\ssf@size pt}~\web@mathfonts\c_space_tl
+        \web@mathfontss\c_space_tl\web@ratio{\fontdimen8\textfont3}~\web@ratio{\fontdimen8\scriptfont3}~
+        \web@ratio{\fontdimen8\scriptscriptfont3}~\web@ratio{\fontdimen5\textfont2}~
+        \web@ratio{\fontdimen6\textfont3}}
 }
 \ExplSyntaxOff
 % each formula at the size of the text around it, as a multiple of the body
@@ -107,7 +109,7 @@
 % tex8web-text.tex turns the size off in the title, where tex4ht drops the
 % fonts.
 % data-tex8web-math holds the sizes of its scripts and rules at that size
-% (\web@readmath, tex8web-page.tex).
+% (\web@readmath, above).
 \newcommand\web@mathsize{\ifdim\f@size pt=\web@bodysize\else
     \space style="--tex8web-math-size: \web@over{\f@size pt}\web@bodysize"
     \space data-tex8web-math="\web@mathdata"\fi}

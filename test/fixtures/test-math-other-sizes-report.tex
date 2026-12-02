@@ -1,0 +1,18 @@
+% Math in headings of a report, in an 11pt document in Latin Modern: in a
+% chapter and an appendix's chapter at 24.88pt, whose scripts are 20pt
+% (fontmath.ltx), drawn in MathJax's font; a display sum in a \section at
+% 14.4pt and in a footnote at 9pt, drawn from lmex10 at 10pt (omxlmex.fd),
+% and the same sum in the body text, which must not change.
+\documentclass[11pt]{report}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\begin{document}
+\raggedright
+\chapter{Chapter $x_{abc}$}
+\section{Sum $\displaystyle\sum_i x_i$}
+Body $\displaystyle\sum_i x_i$.\footnote{Note $\displaystyle\sum_i x_i$.}
+\appendix
+\chapter{Proof of $x_{abc}$ and $\sqrt{x}$}
+Text.
+\end{document}

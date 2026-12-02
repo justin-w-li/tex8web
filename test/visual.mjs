@@ -1208,7 +1208,18 @@ const mathSizes = {
   // the body, cmmi7 at 7pt; in a footnote at 8pt, cmmi6 at 6pt; in \small
   // at 9pt, cmmi6 at 6pt; in \large at 12pt, cmmi8 at 8pt)
   'test-math-other-sizes-10pt': [[0, 'mjx-script > mjx-texatom', null, 0.966], [4, 'mjx-c.LM-MI7', null, 0.434],
-    [8, 'mjx-c.LM-MI6', null, 0.506], [12, 'mjx-c.LM-MI6', null, 0.450], [14, 'mjx-c.LM-MI8', null, 0.376]],
+    [8, 'mjx-c.LM-MI6', null, 0.506], [12, 'mjx-c.LM-MI6', null, 0.450], [14, 'mjx-c.LM-MI8', null, 0.376],
+    // (a display sum from cmex10 at 10pt, 1.444em in the body and 1.805em
+    // in a footnote at 8pt)
+    [16, 'mjx-c.mjx-c2211', null, 1.444], [17, 'mjx-c.mjx-c2211', null, 1.805]],
+  // (an 11pt report: in a chapter and an appendix's chapter at 24.88pt,
+  // abc at 20pt in MathJax's font, 1.160em, where the body's sizes give
+  // 1.081em; a display sum from lmex10 at 10pt, 1.444em of
+  // it, in a \section at 14.4pt, 1.003em, in the body, 1.319em, and in a
+  // footnote at 9pt, 1.604em)
+  'test-math-other-sizes-report': [[0, 'mjx-script > mjx-texatom', null, 1.160],
+    [1, 'mjx-c.mjx-c2211', null, 1.003], [2, 'mjx-c.mjx-c2211', null, 1.319], [3, 'mjx-c.mjx-c2211', null, 1.604],
+    [4, 'mjx-script > mjx-texatom', null, 1.160]],
   // (a 12pt document: in a \section at 17.28pt, 12pt in MathJax's font,
   // whose a is 0.529em where cmmi12's is 0.514em; in the body, cmmi8 at 8pt;
   // in a footnote at 10pt, cmmi7 at 7pt; in \small at 10.95pt, cmmi8 at
@@ -4129,7 +4140,7 @@ stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its size
 stray.push(...strayKeys(mathScripts).map(name => `no document ${name} for its scripts in math`));
 stray.push(...strayKeys(mathInks).map(name => `no document ${name} for its glyphs' ink`));
 stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars of radicals and fractions`));
-stray.push(...strayKeys(largeRuleBars).map(name => `no document ${name} for its bars at 96px`));
+stray.push(...strayKeys(largeRuleBars).map(name => `no document ${name} for its bars at a large root size`));
 stray.push(...strayKeys(sameBars).map(name => `no document ${name} for its bars as thick as each other`));
 stray.push(...strayKeys(builtDelimiters).map(name => `no document ${name} for its built delimiters`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));

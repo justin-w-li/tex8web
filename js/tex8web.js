@@ -12,9 +12,9 @@
 //     their clearances
 //   scriptrulethickness, scriptscriptrulethickness: the rules in scripts
 //     and in scripts in scripts
-//   heads: for each heading, its script sizes, fonts, rules, and x-height,
-//     in ems of the heading's size, as data-tex8web-math holds them for a
-//     formula in text of another size (tex8web-math.tex)
+//   heads: for each heading, its script sizes, fonts, rules, x-height, and
+//     exscale, in ems of the heading's size, as data-tex8web-math holds
+//     them for a formula in text of another size (tex8web-math.tex)
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
@@ -58,15 +58,16 @@ function tex8web(config, tex, sizes) {
   // body's. levels: the sizes of the script levels; fonts: the design
   // sizes of their fonts, or 0; rules: the extension font's default rule
   // thickness at each level, in ems of the level's size; xheight: the
-  // symbol font's x-height. All in ems of the formula's size.
+  // symbol font's x-height; exscale: the extension font's size. All in ems
+  // of the formula's size.
   const makeSizes = ([script, scriptscript, scriptfont, scriptscriptfont, rule, scriptrule, scriptscriptrule,
-    xheight]) => {
+    xheight, exscale]) => {
     const levels = [1, script, scriptscript];
-    return {levels, fonts: [0, scriptfont, scriptscriptfont], xheight,
+    return {levels, fonts: [0, scriptfont, scriptscriptfont], xheight, exscale,
       rules: [rule, scriptrule, scriptscriptrule].map((r, level) => r / levels[level])};
   };
   const bodySizes = makeSizes([tex.script, tex.scriptscript, tex.scriptfont, tex.scriptscriptfont,
-    tex.rulethickness, tex.scriptrulethickness, tex.scriptscriptrulethickness, tex.xheight]);
+    tex.rulethickness, tex.scriptrulethickness, tex.scriptscriptrulethickness, tex.xheight, tex.exscale]);
   const formulaSizes = new WeakMap();
   const mathSizes = math => {
     if (!math?.start?.node) return bodySizes;
@@ -75,8 +76,10 @@ function tex8web(config, tex, sizes) {
     let data = null;
     for (let node = adaptor.parent(math.start.node); node && !data && adaptor.kind(node) !== 'body';
       node = adaptor.parent(node)) {
+      // (an appendix's chapter is an appendixHead, as tex4ht writes it)
+      const head = (adaptor.getAttribute(node, 'class') || '').match(/\b(?:like)?(\w+)Head\b/)?.[1];
       data = adaptor.getAttribute(node, 'data-tex8web-math')
-        || tex.heads?.[(adaptor.getAttribute(node, 'class') || '').match(/\b(?:like)?(\w+)Head\b/)?.[1]];
+        || tex.heads?.[head === 'appendix' ? 'chapter' : head];
     }
     const sizes = data ? makeSizes(data.trim().split(/\s+/).map(Number)) : bodySizes;
     formulaSizes.set(math, sizes);
@@ -166,34 +169,37 @@ function tex8web(config, tex, sizes) {
   // centered on the axis of the text (internal: an mo's rscale, its
   // getScale, getStretchedVariant, and getCenterOffset, a script base's
   // isCharBase, and msqrt's computeBBox and toCHTML, which read the surd's
-  // box without its rscale).
+  // box without its rscale). exscale is the formula's own (mathSizes): in
+  // a footnote or a heading, the 10pt font in ems of that size. An mo of a
+  // formula whose exscale is 1 is left as MathJax makes it.
   function scaleExtensionGlyphs() {
-    const exscale = tex.exscale;
-    if (exscale === 1) return;
     const {mo, msqrt, scriptbase} = MathJax._.output.chtml.Wrappers;
     const Mo = mo.ChtmlMo.prototype;
     const {getScale, getStretchedVariant, getCenterOffset} = Mo;
+    const exscaleOf = wrapper => sizesOf(wrapper).exscale;
     Mo.exscaled = false;
     // (the scale without exscale is kept, since MathJax compares it with 1)
     const scale = (wrapper, on) => {
       if (wrapper.exscaled === on) return;
       if (on) wrapper.unexscaled = wrapper.bbox.rscale;
-      wrapper.bbox.rscale = on ? wrapper.unexscaled * exscale : wrapper.unexscaled;
+      wrapper.bbox.rscale = on ? wrapper.unexscaled * exscaleOf(wrapper) : wrapper.unexscaled;
       wrapper.exscaled = on;
     };
     Mo.getScale = function () {
       getScale.call(this);
-      if (this.node.attributes.get('largeop')) scale(this, true);
+      if (this.node.attributes.get('largeop') && exscaleOf(this) !== 1) scale(this, true);
     };
     const horizontal = [...wideAccents, '⏞', '⏟'];
     // the height and depth asked of an mo at exscale, in its ems: of a
     // symmetric one, with the same distances from the axis
-    const asked = (mo, WH) => {
+    const asked = (mo, WH, exscale) => {
       const axis = mo.font.params.axis_height;
       return WH.length === 2 && mo.node.attributes.get('symmetric')
         ? [(WH[0] - axis) / exscale + axis, (WH[1] + axis) / exscale - axis] : WH.map(size => size / exscale);
     };
     Mo.getStretchedVariant = function (WH, exact) {
+      const exscale = exscaleOf(this);
+      if (exscale === 1) return getStretchedVariant.call(this, WH, exact);
       // (a parent divides WH by the mo's scale)
       if (this.exscaled) WH = WH.map(size => size * exscale);
       scale(this, false);
@@ -201,7 +207,7 @@ function tex8web(config, tex, sizes) {
       if (this.size === null || this.size === 0) return;
       if (this.stretch.dir !== 'v' && !horizontal.includes(this.getText())) return;
       scale(this, true);
-      getStretchedVariant.call(this, asked(this, WH), exact);
+      getStretchedVariant.call(this, asked(this, WH, exscale), exact);
     };
     // (the space around an operator, as between amsmath's ∫ signs, is in
     // ems of the text, where MathJax sets it in the operator's ems)
@@ -214,7 +220,7 @@ function tex8web(config, tex, sizes) {
     };
     Mo.getCenterOffset = function (bbox) {
       const offset = getCenterOffset.call(this, bbox);
-      return this.exscaled ? offset + this.font.params.axis_height * (1 / exscale - 1) : offset;
+      return this.exscaled ? offset + this.font.params.axis_height * (1 / exscaleOf(this) - 1) : offset;
     };
     // MathJax starts a subscript at the base's width only after a
     // character, and a base is one only at a scale of 1. Otherwise the
@@ -235,7 +241,7 @@ function tex8web(config, tex, sizes) {
       Msqrt[name] = function (...args) {
         const surd = this.surd;
         if (!surd.exscaled) return method.apply(this, args);
-        const bbox = surd.getBBox(), {h, d, w} = bbox;
+        const bbox = surd.getBBox(), {h, d, w} = bbox, exscale = exscaleOf(surd);
         surd.getBBox = () => Object.assign(bbox.copy(), {h: h * exscale, d: d * exscale, w: w * exscale, rscale: 1});
         const result = method.apply(this, args);
         delete surd.getBBox;
@@ -874,7 +880,7 @@ function tex8web(config, tex, sizes) {
         } else if (minsize && bars.includes(node.getText())) {
           // TeX builds a big bar from pieces, a little (0.04em) taller
           // than the glyphs of the other delimiters
-          const size = (ems(minsize) + 0.04 / tex.exscale).toFixed(3) + 'em';
+          const size = (ems(minsize) + 0.04 / parsedSizes.exscale).toFixed(3) + 'em';
           node.attributes.set('minsize', size);
           node.attributes.set('maxsize', size);
         }
