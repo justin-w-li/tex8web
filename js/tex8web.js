@@ -168,6 +168,15 @@ function tex8web(config, tex) {
       scale(this, true);
       getStretchedVariant.call(this, asked(this, WH), exact);
     };
+    // (the space around an operator, as between amsmath's ∫ signs, is in
+    // ems of the text, where MathJax sets it in the operator's ems)
+    const {getSpace} = Mo;
+    Mo.getSpace = function () {
+      getSpace.call(this);
+      if (!this.exscaled) return;
+      this.bbox.L /= exscale;
+      this.bbox.R /= exscale;
+    };
     Mo.getCenterOffset = function (bbox) {
       const offset = getCenterOffset.call(this, bbox);
       return this.exscaled ? offset + this.font.params.axis_height * (1 / exscale - 1) : offset;
@@ -827,6 +836,32 @@ function tex8web(config, tex) {
         }
       };
     }
+    // amsmath's \iint, \iiint, \iiiint, and \idotsint: single ∫ signs,
+    // 6mu closer than an op-op thin space sets them, or 9mu in display
+    // style, and dots between two for \idotsint. With \limits, they are one
+    // operator, which has no italic correction, set 7mu left, or 9mu in
+    // display style, after as large a space (amsmath.sty, \MultiIntegral).
+    // MathJax draws \iint, \iiint, and \iiiint as single glyphs, narrower
+    // than amsmath's, and \idotsint with \cdots. esint's are its own glyphs
+    // (amsint).
+    const intkern = '\\mkern-6mu\\mathchoice{\\mkern-3mu}{}{}{}';
+    const intdots = '\\mathchoice{\\mathinner{\\cdotp\\cdotp\\cdotp}}{{\\cdotp}\\mkern1.5mu{\\cdotp}\\mkern1.5mu{\\cdotp}}'
+      + '{{\\cdotp}\\mkern1mu{\\cdotp}\\mkern1mu{\\cdotp}}{{\\cdotp}\\mkern1mu{\\cdotp}\\mkern1mu{\\cdotp}}';
+    const integrals = {iint: 2, iiint: 3, iiiint: 4, idotsint: 0};
+    for (const [name, n] of Object.entries(integrals)) {
+      methods[name] = parser => {
+        if (n && !(tex.amsint ?? '').includes(n)) {
+          return MapHandler.getMap(n === 4 ? 'AMSmath-mathchar0mo' : 'mathchar0mo').parse([parser, name]);
+        }
+        const rest = parser.string.slice(parser.i);
+        let ints = n ? Array(n).fill('\\int').join(intkern) : `\\int${intdots}\\int`;
+        if (/^\s*\\(?:limits|displaylimits)(?![a-zA-Z])/.test(rest)) {
+          ints = `\\mkern-7mu\\mathchoice{\\mkern-2mu}{}{}{}\\mathop{\\mkern7mu\\mathchoice{\\mkern2mu}{}{}{}${ints}}`;
+        }
+        parser.string = ints + ' ' + rest;
+        parser.i = 0;
+      };
+    }
     new CommandMap('tex8web-amsmath', methods);
     Configuration.create('tex8web-amsmath', {handler: {macro: ['tex8web-amsmath']}});
 
@@ -1053,20 +1088,16 @@ function tex8web(config, tex) {
     // Limits: TeX centers them half an operator's italic correction right
     // and left of the operator's center, where MathJax shifts them by 0.75
     // of it (internal: the font's skewIcFactor, in the script base's
-    // getDelta). amsmath builds \iint, \iiint, and \iiiint with \limits as
-    // one operator of several ∫s, which has no italic correction, so TeX
-    // centers their limits with no shift; the page draws each as one
-    // glyph. Other packages', as esint's, are one glyph with an italic
-    // correction, so their limits are shifted. Accents and bases other
-    // than an operator keep MathJax's.
-    const multipleIntegrals = {'∬': '2', '∭': '3', '⨌': '4'};
+    // getDelta). TeX shifts them only for an operator of one character. An
+    // operator name, as \inf or \operatorname*{argmin}, and an operator of
+    // a list, as amsmath's \iint\limits, have their limits centered with
+    // no shift (tex.web, make_op). Accents and other bases keep MathJax's.
     const getDelta = Scriptbase.getDelta;
     Scriptbase.getDelta = function (script, noskew) {
-      if (!this.baseCore.node.isKind('mo') || this.node.attributes.get('accent')) {
-        return getDelta.call(this, script, noskew);
-      }
-      const integrals = multipleIntegrals[this.baseCore.node.getText()];
-      if (integrals && (tex.amsint ?? '').includes(integrals)) return 0;
+      const core = this.baseCore.node;
+      if (this.node.attributes.get('accent')) return getDelta.call(this, script, noskew);
+      if (core.isKind('TeXAtom') || core.isToken && [...core.getText()].length > 1) return 0;
+      if (!core.isKind('mo')) return getDelta.call(this, script, noskew);
       return this.baseCore.getOuterBBox().ic / 2 * this.baseScale;
     };
     // Words, as in \text or an operator name: TeX adds no italic
@@ -1164,10 +1195,38 @@ function tex8web(config, tex) {
       const level = token.variant.match(/-s(\d)$/)?.[1];
       return chars.slice(1).map((c, i) => kernAt(kerns[chars[i]]?.[c] ?? 0, level));
     };
+    // Operator names: TeX keeps the italic correction of a name's last
+    // letter in the name's width, which places a subscript and centers
+    // limits (tex.web, make_op of a list). MathJax gives the name the
+    // italic correction of mathjax-modern's letter, as 0.051em for f
+    // where lmr's is 0.079em, and leaves it out of the width under limits.
+    // The difference is set as a margin after the letter, and the name's
+    // width takes TeX's italic correction. Letters of lmr and cmr with one:
+    const nameIcs = tex.mathrm === 'lmr'
+      ? {R: .024, V: .008, W: .009, X: .004, Y: .016, a: .011, f: .079, g: .013, h: .007, k: .011, l: .005,
+        m: .007, n: .007, q: .027, u: .007, v: .008, w: .009, x: .016, y: .008}
+      : {V: .014, W: .014, Y: .025, f: .078, g: .014, v: .014, w: .014, y: .014};
+    // (the margin after an operator name's last letter, or null for
+    // another text node)
+    const nameIcOf = wrapper => {
+      const token = wrapper.parent, node = token.node, chars = [...wrapper.node.getText()];
+      // (\operatorname's letters are an mi of class OP, or several mi
+      // with autoOP false when it holds a space)
+      const name = node.isKind('mo')
+        || node.isKind('mi') && (node.texClass === TEXCLASS.OP || node.getProperty('autoOP') === false);
+      if (!name || !/^normal(-s[12])?$/.test(token.variant) || chars.length < 2) return null;
+      const last = chars.at(-1);
+      return (nameIcs[last] ?? 0) - (wrapper.getVariantChar(token.variant, last.codePointAt(0))[3].ic ?? 0);
+    };
     const computeBBox = ChtmlTextNode.prototype.computeBBox;
     ChtmlTextNode.prototype.computeBBox = function (bbox, recompute) {
       computeBBox.call(this, bbox, recompute);
       for (const k of kernsOf(this)) bbox.w += k;
+      const ic = nameIcOf(this);
+      if (ic !== null) {
+        bbox.w += bbox.ic + ic;
+        bbox.ic = 0;
+      }
     };
     const toCHTML = ChtmlTextNode.prototype.toCHTML;
     ChtmlTextNode.prototype.toCHTML = function (parents) {
@@ -1177,6 +1236,8 @@ function tex8web(config, tex) {
       kernsOf(this).forEach((k, i) => {
         if (k) this.adaptor.setStyle(chars[i], 'margin-right', this.em(k));
       });
+      const ic = nameIcOf(this);
+      if (ic) this.adaptor.setStyle(chars.at(-1), 'margin-right', this.em(ic));
     };
     const dynamicSetup = Font.dynamicSetup;
     Font.dynamicSetup = function (extension, file, variants, ...rest) {

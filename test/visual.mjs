@@ -907,11 +907,9 @@ const mathScript = want => `(() => {
 // apart, or 0.667em in display style, the last with the scripts. With
 // limits, it puts them in one operator, which has no italic correction,
 // after a kern of -7mu, or -9mu in display style, and before one as
-// large. ∑ and ⋃ have no italic correction. The page draws \iint,
-// \iiint, and \iiiint as single glyphs as wide as their own designs,
-// and their limits over one, so only the italic correction of the last
-// integral is measured on them, as the distance from the subscript to
-// the superscript)
+// large. ∑ and ⋃ have no italic correction. The italic correction of
+// the last integral of \iint is also measured alone, as the distance
+// from the subscript to the superscript)
 const intScripts = [[0, '𝑎', 'start', 0.667], [1, '1', 'start', 0.667], [1, '0', 'start', 0.472],
   [2, '𝑥', 'start', 0.833], [3, '1', 'center', 0.431], [3, '0', 'center', 0.236],
   [6, '𝑛', 'start', 1.056], [7, '𝑎', 'start', 1.0], [8, '1', 'start', 1.0],
@@ -989,13 +987,15 @@ const mathScripts = {
   // integral are guards. Then \iint with a subscript alone, with a lower
   // limit alone, and in a style other than the formula's, and a limit
   // wider than a name, an upper limit, and an operator of
-  // \DeclareMathOperator*)
+  // \DeclareMathOperator*. In an exponent, formula 16, the PDF's ∫ signs
+  // are cmex8's, each 0.031em wider than the page's, which are cmex10's
+  // scaled to 8pt: the integrand is at 1.035em in the PDF)
   'test-math-multi-int': [[0, '𝑥', 'start', 1.333], [1, '𝑎', 'start', 1.167], [2, '𝑉', 'start', 0.972],
     [2, '𝑎', 'start', 1.167], [3, '𝑉', 'start', 1.472], [3, '𝑎', 'start', 1.667], [4, '𝑥', 'start', 2.333],
     [5, '𝑎', 'start', 2.167], [6, '𝑥', 'start', 2.833], [7, '𝑎', 'start', 2.667], [8, '𝑎', 'center', 0.389],
     [8, '0', 'center', 0.389], [9, '𝑎', 'center', 0.639], [9, '0', 'center', 0.639], [10, '𝑎', 'center', 0.889],
     [10, '0', 'center', 0.889], [11, '𝑎', 'center', 1.139], [11, '0', 'center', 1.139], [12, '𝑎', 'start', 1.167],
-    [13, '𝑥', 'start', 1.791], [14, '𝑥', 'start', 1.333], [15, '𝑥', 'start', 1.035],
+    [13, '𝑥', 'start', 1.791], [14, '𝑥', 'start', 1.333], [15, '𝑥', 'start', 0.974],
     [16, '𝑥', 'start', 1.833], [17, '𝑎', 'start', 1.667], [18, '𝑉', 'start', 1.222], [18, '𝑎', 'start', 1.667],
     [19, '𝑉', 'start', 1.889], [19, '𝑎', 'start', 2.333], [20, '𝑥', 'start', 3.167], [21, '𝑎', 'start', 3.0],
     [22, '𝑥', 'start', 3.667], [23, '𝑎', 'start', 3.5], [24, '𝑎', 'center', 0.583], [24, '0', 'center', 0.583],
