@@ -55,7 +55,7 @@ Subfloats with their captions above.
 \begin{figure}[h]
   \centering
   \captionsetup[subfloat]{position=top}
-  \subfloat[Top left]{\includegraphics[alt={top left}, width=0.25\textwidth]{test-picture.png}}\quad
+  \subfloat[Top left]{\includegraphics[alt={top left}, width=0.25\textwidth]{test-picture.png}\label{fig:top-left}}\quad
   \subfloat[Top right]{\includegraphics[alt={top right}, width=0.25\textwidth]{test-picture.png}}
   \caption{Captions above}
 \end{figure}
@@ -68,7 +68,50 @@ Subtables in a table.
   \subfloat[Lower part]{\begin{tabular}{c}Lower\end{tabular}}
 \end{table}
 
-Refs: \ref{fig:narrow-left}; \ref{fig:narrow-right}; \ref{fig:wide-left}; \ref{fig:row-three}; \ref{fig:boxed}; \ref{fig:table}; \ref{tab:upper}.
+A minipage beside a picture.
+\begin{figure}[h]
+  \centering
+  \subfloat[Text in a minipage]{\begin{minipage}{0.4\textwidth}Some words in a minipage.\end{minipage}}\,
+  \subfloat[Beside a minipage]{\includegraphics[alt={beside minipage}, width=0.3\textwidth]{test-picture.png}}
+  \caption{A minipage}
+\end{figure}
+
+Two PDF pictures.
+\begin{figure}[h]
+  \centering
+  \subfloat[Plot]{\includegraphics[alt={pdf left}, width=0.3\textwidth]{test-overpic-box.pdf}}\,
+  \subfloat[Other plot]{\includegraphics[alt={pdf right}, width=0.3\textwidth]{test-overpic-box.pdf}}
+  \caption{PDF pictures}
+\end{figure}
+
+Pictures sized by a height and by a length.
+\begin{figure}[h]
+  \centering
+  \subfloat[By height]{\includegraphics[alt={by height}, height=3cm]{test-picture.png}}\,
+  \subfloat[By length]{\includegraphics[alt={by length}, width=4cm]{test-picture.png}}
+  \caption{Absolute sizes}
+\end{figure}
+
+Labels in captions, and a short entry for the list.
+\begin{figure}[h]
+  \centering
+  \subfloat[Label left\label{fig:caption-label}]{\includegraphics[alt={caption label}, width=0.3\textwidth]{test-picture.png}}\,
+  \subfloat[Short entry][A long caption for the subfloat]{\includegraphics[alt={short entry}, width=0.3\textwidth]{test-picture.png}}
+  \caption{Caption labels}
+\end{figure}
+
+Rows split by a spaced break, a blank line, and nothing.
+\begin{figure}[h]
+  \centering
+  \subfloat[Split one]{\includegraphics[alt={split one}, width=0.25\textwidth]{test-picture.png}}\\[1ex]
+  \subfloat[Split two]{\includegraphics[alt={split two}, width=0.25\textwidth]{test-picture.png}}
+
+  \subfloat[Split three]{\includegraphics[alt={split three}, width=0.25\textwidth]{test-picture.png}}%
+  \subfloat[Split four]{\includegraphics[alt={split four}, width=0.25\textwidth]{test-picture.png}\label{fig:split-four}}
+  \caption{Row breaks}
+\end{figure}
+
+Refs: \ref{fig:narrow-left}; \ref{fig:narrow-right}; \ref{fig:wide-left}; \ref{fig:row-three}; \ref{fig:boxed}; \ref{fig:table}; \ref{tab:upper}; \ref{fig:top-left}; \ref{fig:caption-label}; \ref{fig:split-four}.
 
 Subrefs: \subref{fig:narrow-left}; \subref{fig:row-three}.
 \end{document}

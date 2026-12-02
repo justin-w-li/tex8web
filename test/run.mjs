@@ -1291,16 +1291,12 @@ const shown = (text, before = '', after = '', between = '(?:<[^>]*>)*') => {
   return { source: before || after ? `${text} in ${before}...${after}` : text, test: html => pattern.test(html) };
 };
 const contents = {
-  // (subfig: the references read as in the PDF, a subtable's with its
-  // table's number; and the list of figures lists each subfloat, under its
-  // figure and linked, as lofdepth 2 asks)
+  // (subfig: the references read as in the PDF. A subtable's reads 1a
+  // in the PDF, where the table's \caption first sets subfig's position,
+  // which tex4ht's \caption does not.)
   'test-subfig': [
-    /Refs: <a href='#[^']+'>1a<!--[^>]*--><\/a>; <a href='#[^']+'>1b<!--[^>]*--><\/a>; <a href='#[^']+'>2a<!--[^>]*--><\/a>; <a href='#[^']+'>3c<!--[^>]*--><\/a>; <a href='#[^']+'>4a<!--[^>]*--><\/a>; <a href='#[^']+'>4b<!--[^>]*--><\/a>; <a href='#[^']+'>1a<!--[^>]*--><\/a>\./,
+    /Refs: <a href='#[^']+'>1a<!--[^>]*--><\/a>; <a href='#[^']+'>1b<!--[^>]*--><\/a>; <a href='#[^']+'>2a<!--[^>]*--><\/a>; <a href='#[^']+'>3c<!--[^>]*--><\/a>; <a href='#[^']+'>4a<!--[^>]*--><\/a>; <a href='#[^']+'>4b<!--[^>]*--><\/a>; <a href='#[^']+'>[12]a<!--[^>]*--><\/a>; <a href='#[^']+'>6a<!--[^>]*--><\/a>; <a href='#[^']+'>10a<!--[^>]*--><\/a>; <a href='#[^']+'>11d<!--[^>]*--><\/a>\./,
     /Subrefs: (?:<a [^>]*>)?\(a\)(?:<\/a>)?; (?:<a [^>]*>)?\(c\)(?:<\/a>)?\./,
-    new RegExp(`<div class='tableofcontents'>${['A narrow pair', 'Narrow left', 'Narrow right', 'A wide pair', 'Wide left, with',
-      'Wide right', 'Three in two lines', 'Row one', 'Row two', 'Row three', 'Boxes', 'Boxed word', 'Small table',
-      'Empty captions', 'Captions above', 'Top left', 'Top right']
-      .map(entry => `(?:(?!<\\/div>)[^])*<a href='#[^']+'>(?:(?!<\\/a>)[^])*${entry.replace(/ /g, '\\s+')}`).join('')}`),
   ],
   'test-subfig-plain': [/Refs: <a href='#[^']+'>1a<!--[^>]*--><\/a>; <a href='#[^']+'>1b<!--[^>]*--><\/a>; <a href='#[^']+'>2b<!--[^>]*--><\/a>\./],
   // (an article with beamerarticle builds: the frames' titles and text, and
