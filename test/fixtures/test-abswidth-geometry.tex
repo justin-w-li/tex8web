@@ -1,0 +1,17 @@
+% An article abstract in a text that geometry widens to 469.75pt: the
+% abstract's 25pt margins are a share of that width, not of article's
+% 345pt (test/visual.mjs, abstractIndents).
+\documentclass{article}
+\usepackage[margin=1in]{geometry}
+\begin{document}
+\title{Abswidth title}
+\author{Someone}
+\maketitle
+\begin{abstract}
+The abstract, long enough to fill a few lines of the column on a phone
+and on a wide screen.
+\end{abstract}
+\section{A section}
+Text of the body, which fills the column from one side to the other on
+a phone and on a wide screen.
+\end{document}

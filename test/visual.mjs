@@ -1634,35 +1634,43 @@ const wideBlocks = { 'test-wideblocks': { 1400: [7, 1], 390: [10, 1] } };
 // The side indents of each paragraph of an abstract, from the column's
 // edges: the paragraphs of .abstract, or the abstract itself when its text
 // is not in paragraphs, as revtex's. On a wide screen an indent is the
-// PDF's margin in ems of the text. On a narrow screen it is the PDF's
-// margin as a share of the PDF's text width, here of the column.
-// abstractIndents has the number of such paragraphs and, at each width,
-// the indent on each side: a number is a share of the column, and a
-// string in em is ems of the paragraph's font. revtex's abstract, set
-// without a list, keeps html4.4ht's 1em at every width. Checked with
+// PDF's margin in ems of the text. On a narrow screen, and in print, it is
+// the PDF's margin as a share of the PDF's text width, here of the column.
+// abstractIndents has the number of such paragraphs, the number of them
+// that are abstracts with no paragraph (bare), and, at each width, the
+// indent on each side, or [left, right]: a number is a share of the
+// column, and a string in em is ems of the body's font. revtex's abstract,
+// set without a list, keeps html4.4ht's 1em at every width. Checked with
 // JavaScript off. Failures: [the paragraph's text, what is wrong]
 const abstractIndent = `(() => {
   const style = getComputedStyle(document.body), body = document.body.getBoundingClientRect();
   const left = body.left + parseFloat(style.paddingLeft), right = body.right - parseFloat(style.paddingRight);
+  let bare = 0;
   const paras = [...document.querySelectorAll('.abstract')].flatMap(abstract => {
     const ps = [...abstract.querySelectorAll('p')].filter(p => p.textContent.trim());
-    return ps.length ? ps : [abstract];
+    if (ps.length) return ps;
+    bare++;
+    return [abstract];
   });
-  return { column: right - left, paras: paras.map(p => {
+  return { column: right - left, size: parseFloat(style.fontSize), bare, paras: paras.map(p => {
     const box = p.getBoundingClientRect(), own = getComputedStyle(p);
     return [p.textContent.trim().slice(0, 20), box.left + parseFloat(own.paddingLeft) - left,
-      right - box.right + parseFloat(own.paddingRight), parseFloat(own.fontSize)];
+      right - box.right + parseFloat(own.paddingRight)];
   }) };
 })()`;
 const abstractIndents = {
   // (3pc of 30pc, at 10pt and at 10.95pt)
-  'test-abswidth-amsart': { count: 2, 1400: '3.6em', 390: 0.1 },
-  'test-abswidth-amsart-11pt': { count: 1, 1400: '3.28767em', 390: 0.1 },
+  'test-abswidth-amsart': { count: 2, 1400: '3.6em', 390: 0.1, '740 print': 0.1 },
+  'test-abswidth-amsart-11pt': { count: 1, 1400: '3.28767em', 390: 0.1, '740 print': 0.1 },
   // (25pt of 345pt, twice; 27.375pt of 360pt; 27.375pt of 418.256pt)
-  'test-abswidth-article': { count: 3, 1400: '2.5em', 390: 0.072464 },
-  'test-abswidth-11pt': { count: 1, 1400: '2.5em', 390: 0.076042 },
-  'test-abswidth-koma': { count: 1, 1400: '2.5em', 390: 0.06545 },
-  'test-revhead': { count: 1, 1400: '1em', 390: '1em' },
+  'test-abswidth-article': { count: 3, 1400: '2.5em', 390: 0.072464, '740 print': 0.072464 },
+  'test-abswidth-11pt': { count: 1, 1400: '2.5em', 390: 0.076042, '740 print': 0.076042 },
+  'test-abswidth-koma': { count: 1, 1400: '2.5em', 390: 0.06545, '740 print': 0.06545 },
+  // (none on the left and 40pt on the right of 345pt; 25pt of geometry's
+  // 469.75pt)
+  'test-abswidth-sides': { count: 1, 1400: ['0em', '4em'], 390: [0, 0.115942], '740 print': [0, 0.115942] },
+  'test-abswidth-geometry': { count: 1, 1400: '2.5em', 390: 0.053220, '740 print': 0.053220 },
+  'test-revhead': { count: 1, bare: 1, 1400: '1em', 390: '1em', '740 print': '1em' },
 };
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from
@@ -3039,17 +3047,20 @@ async function compare(chrome, doc, ok) {
       for (const [n, name, what] of blocks.wrong) problems.push(`${html}: at ${width}px, block ${n} ("${name}"): ${what}`);
     }
     if (doc.name in abstractIndents) {
-      const { count, ...widths } = abstractIndents[doc.name];
-      for (const [width, want] of Object.entries(widths)) {
-        const { column, paras } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: Number(width) },
-          page => page.evaluate(abstractIndent));
-        if (paras.length !== count) problems.push(`${html}: at ${width}px, ${paras.length} paragraphs of abstracts, not ${count}`);
-        for (const [text, ...sides] of paras) {
-          const size = sides.pop();
-          const px = typeof want === 'number' ? want * column : parseFloat(want) * size;
-          sides.forEach((got, i) => {
-            if (Math.abs(got - px) > 0.5) {
-              problems.push(`${html}: at ${width}px, the abstract's "${text}": ${['left', 'right'][i]} indent ${got.toFixed(1)}px, not ${px.toFixed(1)}px (${typeof want === 'number' ? `${want} of the ${column.toFixed(1)}px column` : want})`);
+      const { count, bare = 0, ...widths } = abstractIndents[doc.name];
+      for (const [key, sides] of Object.entries(widths)) {
+        const [width, media] = key.split(' ');
+        const where = `${width}px${media ? ' ' + media : ''}`;
+        const { column, size, bare: shownBare, paras } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: Number(width) },
+          async page => { if (media) await page.media(media); return page.evaluate(abstractIndent); });
+        if (paras.length !== count) problems.push(`${html}: at ${where}, ${paras.length} paragraphs of abstracts, not ${count}`);
+        if (shownBare !== bare) problems.push(`${html}: at ${where}, ${shownBare} abstracts with no paragraph, not ${bare}`);
+        const wants = Array.isArray(sides) ? sides : [sides, sides];
+        for (const [text, ...got] of paras) {
+          wants.forEach((want, i) => {
+            const px = typeof want === 'number' ? want * column : parseFloat(want) * size;
+            if (Math.abs(got[i] - px) > 0.5) {
+              problems.push(`${html}: at ${where}, the abstract's "${text}": ${['left', 'right'][i]} indent ${got[i].toFixed(1)}px, not ${px.toFixed(1)}px (${typeof want === 'number' ? `${want} of the ${column.toFixed(1)}px column` : want})`);
             }
           });
         }
