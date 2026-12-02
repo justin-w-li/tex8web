@@ -2569,43 +2569,75 @@ const boxedListingPrint = `(() => {
 })()`;
 
 // Tables in boxes (\colorbox, \fcolorbox, \fbox), each named by its first
-// cell (test-colorbox-tabular). On a screen, each frame is inside the box
-// or column around it, a wide table scrolls inside its frames, a box
-// around a table that fits is as wide as its table, and the page is no
-// wider than the screen. In print, each frame grows to hold its table, as
-// in the PDF. Returns the names of the tables that scroll, with problems.
+// cell (test-colorbox-tabular). On a screen, each element from the table
+// to its outermost frame is inside the box or column around it, a wide
+// table scrolls inside its frames, a box around a table that fits is as
+// wide as its table, and the page is no wider than the screen. In print,
+// each frame directly around a table grows to hold it, as in the PDF; a
+// frame around a minipage is as wide as the minipage, as in the PDF.
+// Returns the names of the tables that scroll, with problems.
 const boxedTables = media => `(() => {
   const problems = [], wide = [];
   const isFrame = el => el.matches('.colorbox, .fbox');
-  const tables = [...document.querySelectorAll('div.tabular')].filter(div => isFrame(div.parentElement));
+  const tables = [...document.querySelectorAll('div.tabular')].filter(div => div.closest('.colorbox, .fbox'));
   for (const div of tables) {
     const name = [...div.querySelectorAll('td')].map(td => td.textContent.trim()).find(Boolean)?.split(/\\s/)[0];
     const table = div.querySelector('table').getBoundingClientRect();
-    if (div.scrollWidth > div.clientWidth + 1) wide.push(name);
-    let inner = div;
-    for (let outer = div.parentElement; inner; outer = outer.parentElement) {
+    if (div.scrollWidth > div.clientWidth + 1) {
+      wide.push(name);
+      if (${media === 'screen'} && getComputedStyle(div).overflowX !== 'auto') {
+        problems.push(\`\${name}: its table is wider than its block, which does not scroll\`);
+      }
+    }
+    let top = div.closest('.colorbox, .fbox');
+    for (let up = top.parentElement.closest('.colorbox, .fbox'); up; up = up.parentElement.closest('.colorbox, .fbox')) top = up;
+    let direct = true;
+    for (let inner = div; inner !== top.parentElement; inner = inner.parentElement) {
+      const outer = inner.parentElement;
       const box = inner.getBoundingClientRect(), around = outer.getBoundingClientRect(), style = getComputedStyle(outer);
       const right = around.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
-      const label = isFrame(inner) ? inner.className : 'its table';
+      const label = isFrame(inner) ? inner.className : inner === div ? 'its table' : inner.className;
       if (${media === 'screen'} && box.right > right + 0.5) {
         problems.push(\`\${name}: \${label} ends \${(box.right - right).toFixed(1)}px right of the inside of \${outer.className || outer.tagName}\`);
       }
-      if (${media === 'print'} && isFrame(inner) && box.right < table.right - 0.5) {
+      if (inner !== div && !isFrame(inner)) direct = false;
+      if (${media === 'print'} && direct && isFrame(inner) && box.right < table.right - 0.5) {
         problems.push(\`\${name}: the table runs \${(table.right - box.right).toFixed(1)}px past its \${inner.className}\`);
       }
-      inner = isFrame(outer) ? outer : null;
     }
     if (${media === 'screen'} && name === 'small') {
       const frame = div.parentElement.getBoundingClientRect(), pad = parseFloat(getComputedStyle(div.parentElement).paddingRight);
       if (Math.abs(frame.right - pad - table.right) > 0.5) problems.push(\`small: its box ends \${(frame.right - pad - table.right).toFixed(1)}px right of its table\`);
     }
   }
-  if (tables.length !== 14) problems.push(\`expected 14 tables in boxes, found \${tables.length}\`);
+  if (tables.length !== 17) problems.push(\`expected 17 tables in boxes, found \${tables.length}\`);
   if (${media === 'screen'} && document.documentElement.scrollWidth > innerWidth) {
     problems.push(\`the page is \${document.documentElement.scrollWidth - innerWidth}px wider than the screen\`);
   }
+  if (${media === 'print'}) {
+    const main = document.querySelector('main') ?? document.body, style = getComputedStyle(main);
+    const column = main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const alone = tables.find(div => div.textContent.trim().startsWith('alone'));
+    if (!alone || alone.querySelector('table').offsetWidth <= column) {
+      problems.push('the table alone is not wider than the print column, so nothing tests that its box grows');
+    }
+  }
   return { wide, problems };
 })()`;
+
+// The edge of a table that scrolls in a box fades where more of it is
+// hidden, as for any table that scrolls (test-colorbox-tabular).
+async function boxedTableFade(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 390 }, page =>
+    page.evaluate(`(async () => {
+      await document.fonts.ready;
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const div = [...document.querySelectorAll('.colorbox > div.tabular')].find(div => div.textContent.trim().startsWith('alone'));
+      if (!div) return ['390px: no table alone in a box'];
+      return div.classList.contains('tex8web-scrolls') && parseFloat(div.style.getPropertyValue('--tex8web-hidden-right')) > 0
+        ? [] : ['390px: the table alone in a box has no fade at its right edge'];
+    })()`));
+}
 
 // Long boxed literals must stay inside their frame in print. On a screen,
 // the literal scrolls inside the frame.
@@ -3060,13 +3092,14 @@ async function compare(chrome, doc, ok) {
         async page => { await page.media('print'); return page.evaluate(boxedListingPrint); })).map(p => `${html}: 740px print: ${p}`));
     }
     if (doc.name === 'test-colorbox-tabular') {
-      for (const [width, media, want] of [[390, 'screen', 'alone|float|ruled|framed|nested|centered|listed|theorem|italic|sans|typewriter|footnote'],
-        [1400, 'screen', 'alone|float|framed|nested|centered|listed|typewriter|footnote'], [740, 'print', '']]) {
+      for (const [width, media, want] of [[390, 'screen', 'alone|float|ruled|framed|nested|centered|centeredframe|inframe|panel|listed|theorem|italic|sans|typewriter|footnote'],
+        [1400, 'screen', 'alone|float|framed|nested|centered|centeredframe|inframe|panel|listed|typewriter|footnote'], [740, 'print', '']]) {
         const { wide, problems: found } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { width, javascript: false },
           async page => { await page.media(media); return page.evaluate(boxedTables(media)); });
         if (media === 'screen' && wide.join('|') !== want) problems.push(`${html}: ${width}px: the tables that scroll are '${wide.join('|')}', not '${want}'`);
         problems.push(...found.map(p => `${html}: ${width}px ${media}: ${p}`));
       }
+      problems.push(...(await boxedTableFade(chrome, join(pre, html))).map(p => `${html}: ${p}`));
     }
     if (verbatimFamilies[doc.name] && !verbatimExtraCases[doc.name]) {
       problems.push(...(await literalOpeners(chrome, join(pre, html))).map(p => `${html}: ${p}`));
