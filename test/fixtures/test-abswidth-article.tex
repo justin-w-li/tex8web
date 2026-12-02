@@ -1,0 +1,23 @@
+% Two article abstracts, each in article's quotation list, 25pt from each
+% side of the 345pt text. The second, of two paragraphs, is set as the
+% first (test/visual.mjs, abstractIndents).
+\documentclass{article}
+\begin{document}
+\title{Abswidth title}
+\author{Someone}
+\maketitle
+\begin{abstract}
+The first abstract, long enough to fill a few lines of the column on a
+phone and on a wide screen.
+\end{abstract}
+\renewcommand{\abstractname}{Second abstract}
+\begin{abstract}
+The first paragraph of the second abstract, long enough to fill a few
+lines of the column.
+
+The second paragraph of the second abstract.
+\end{abstract}
+\section{A section}
+Text of the body, which fills the column from one side to the other on
+a phone and on a wide screen.
+\end{document}

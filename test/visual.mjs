@@ -1631,6 +1631,39 @@ const scrollers = `(() => {
   return { checked: [blocks.length, wide, claps], wrong };
 })()`;
 const wideBlocks = { 'test-wideblocks': { 1400: [7, 1], 390: [10, 1] } };
+// The side indents of each paragraph of an abstract, from the column's
+// edges: the paragraphs of .abstract, or the abstract itself when its text
+// is not in paragraphs, as revtex's. On a wide screen an indent is the
+// PDF's margin in ems of the text. On a narrow screen it is the PDF's
+// margin as a share of the PDF's text width, here of the column.
+// abstractIndents has the number of such paragraphs and, at each width,
+// the indent on each side: a number is a share of the column, and a
+// string in em is ems of the paragraph's font. revtex's abstract, set
+// without a list, keeps html4.4ht's 1em at every width. Checked with
+// JavaScript off. Failures: [the paragraph's text, what is wrong]
+const abstractIndent = `(() => {
+  const style = getComputedStyle(document.body), body = document.body.getBoundingClientRect();
+  const left = body.left + parseFloat(style.paddingLeft), right = body.right - parseFloat(style.paddingRight);
+  const paras = [...document.querySelectorAll('.abstract')].flatMap(abstract => {
+    const ps = [...abstract.querySelectorAll('p')].filter(p => p.textContent.trim());
+    return ps.length ? ps : [abstract];
+  });
+  return { column: right - left, paras: paras.map(p => {
+    const box = p.getBoundingClientRect(), own = getComputedStyle(p);
+    return [p.textContent.trim().slice(0, 20), box.left + parseFloat(own.paddingLeft) - left,
+      right - box.right + parseFloat(own.paddingRight), parseFloat(own.fontSize)];
+  }) };
+})()`;
+const abstractIndents = {
+  // (3pc of 30pc, at 10pt and at 10.95pt)
+  'test-abswidth-amsart': { count: 2, 1400: '3.6em', 390: 0.1 },
+  'test-abswidth-amsart-11pt': { count: 1, 1400: '3.28767em', 390: 0.1 },
+  // (25pt of 345pt, twice; 27.375pt of 360pt; 27.375pt of 418.256pt)
+  'test-abswidth-article': { count: 3, 1400: '2.5em', 390: 0.072464 },
+  'test-abswidth-11pt': { count: 1, 1400: '2.5em', 390: 0.076042 },
+  'test-abswidth-koma': { count: 1, 1400: '2.5em', 390: 0.06545 },
+  'test-revhead': { count: 1, 1400: '1em', 390: '1em' },
+};
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from
 // \titlespacing moves it up only from the page's top margin. The heading's
@@ -3005,6 +3038,23 @@ async function compare(chrome, doc, ok) {
       if (shownClaps !== claps) problems.push(`${html}: at ${width}px, ${shownClaps} claps of zero width in a display, not ${claps}`);
       for (const [n, name, what] of blocks.wrong) problems.push(`${html}: at ${width}px, block ${n} ("${name}"): ${what}`);
     }
+    if (doc.name in abstractIndents) {
+      const { count, ...widths } = abstractIndents[doc.name];
+      for (const [width, want] of Object.entries(widths)) {
+        const { column, paras } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: Number(width) },
+          page => page.evaluate(abstractIndent));
+        if (paras.length !== count) problems.push(`${html}: at ${width}px, ${paras.length} paragraphs of abstracts, not ${count}`);
+        for (const [text, ...sides] of paras) {
+          const size = sides.pop();
+          const px = typeof want === 'number' ? want * column : parseFloat(want) * size;
+          sides.forEach((got, i) => {
+            if (Math.abs(got - px) > 0.5) {
+              problems.push(`${html}: at ${width}px, the abstract's "${text}": ${['left', 'right'][i]} indent ${got.toFixed(1)}px, not ${px.toFixed(1)}px (${typeof want === 'number' ? `${want} of the ${column.toFixed(1)}px column` : want})`);
+            }
+          });
+        }
+      }
+    }
     if (doc.name in chapterHeads) {
       for (const [width, media] of [[1400], [1000], [390], [740, 'print']]) {
         const heads = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width },
@@ -3174,6 +3224,7 @@ stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its p
 stray.push(...strayKeys(darkHues).map(name => `no document ${name} for its picture colors in dark mode`));
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));
 stray.push(...strayKeys(wideBlocks).map(name => `no document ${name} for its wide blocks`));
+stray.push(...strayKeys(abstractIndents).map(name => `no document ${name} for its abstracts' indents`));
 stray.push(...strayKeys(descLabels).map(name => `no document ${name} for its description labels`));
 stray.push(...strayKeys(chapterHeads).map(name => `no document ${name} for its part and chapter headings`));
 for (const problem of [...never, ...stray]) console.log(`not ok - ${problem}`);

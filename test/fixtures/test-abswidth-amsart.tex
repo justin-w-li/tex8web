@@ -1,0 +1,19 @@
+% An amsart abstract of two paragraphs, set in amsart's list with 3pc
+% margins, a tenth of its 30pc text width. On a phone the abstract keeps
+% that share of the column (test/visual.mjs, abstractIndents).
+\documentclass{amsart}
+\begin{document}
+\title{Abswidth title}
+\author{Someone}
+\begin{abstract}
+The first paragraph of the abstract, long enough to fill a few lines of
+the column on a phone and on a wide screen.
+
+The second paragraph of the abstract, set with the same margins as the
+first one.
+\end{abstract}
+\maketitle
+\section{A section}
+Text of the body, which fills the column from one side to the other on
+a phone and on a wide screen.
+\end{document}
