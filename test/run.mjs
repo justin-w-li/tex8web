@@ -363,6 +363,11 @@ const typeset = {
     /aria-label='K equals [^']*'(?:(?!<\/mjx-container>)[^])*<mjx-wide-part style='max-width: calc\(100% - 1em\);'/,
     /aria-label='NaOH plus [^']*'(?:(?!<\/mjx-container>)[^])*<mjx-wide-part style='max-width: calc\(100% - 1em\);'/,
     /^(?![^]*<mjx-wide-part(?![^>]*tabindex='-1'))/,
+    // (no formula a stop for the keyboard before tex8web-page.js finds a
+    // part that scrolls; and the molecule after = in \displaystyle a part
+    // in the mstyle's row)
+    /^(?![^]*<mjx-container[^>]*tabindex=)/,
+    /aria-label='K equals [^']*'[^>]*><mjx-math [^>]*>(?:(?!<\/mjx-container>)[^])*<mjx-mstyle[^>]*>(?:(?!<\/mjx-container>|<\/mjx-mstyle>)[^])*<mjx-break(?:(?!<\/mjx-container>|<\/mjx-mstyle>)[^])*<mjx-wide-part[ >]/,
   ],
   'test': [
     /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c28 LM-SO'>\(/,

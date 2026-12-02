@@ -360,9 +360,12 @@
   }
 
   // An inline formula whose parts scroll (mjx-wide-part, tex8web.js) is a
-  // stop for the keyboard. Its parts are in its hidden output, which the
-  // arrow keys do not reach, so they scroll the parts here.
+  // stop for the keyboard (fade, below). Its parts are in its hidden
+  // output, which the arrow keys do not reach, so they scroll the parts
+  // here. An arrow with a modifier, as Alt+Left for Back or Shift+Right
+  // for a selection, is left to the browser.
   document.addEventListener('keydown', event => {
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const step = {ArrowLeft: -40, ArrowRight: 40}[event.key];
     const parts = step && event.target.matches?.('mjx-container[tabindex]')
       ? event.target.querySelectorAll('mjx-wide-part') : [];
@@ -377,7 +380,7 @@
   // scroll listener on each element, so scrolling the page runs none of
   // these listeners.
   const scrolling = 'mjx-container[display], mjx-container[tex8web-wide], mjx-wide-part, div.tabular, div.longtable, pre, div.alltt, div.verbatiminput, div.listing, div.listinginput, div.verbatimtabinput, .tex8web-boxed-listing > code';
-  const listening = new WeakSet();
+  const listening = new WeakSet(), stops = new WeakSet();
   function fade(elements) {
     // All measured, then all marked: a mark between two measures would make
     // the second restyle the page, a third of a second on a phone for a long
@@ -396,6 +399,21 @@
       listening.add(element);
       element.addEventListener('scroll', () => fade([element]), { passive: true });
     });
+    // A formula is a stop for the keyboard only while a part of it
+    // scrolls. MathJax's menu, in a page typeset in the browser, makes each
+    // formula a stop already, and that stop is kept.
+    const formulas = new Set(elements.filter(element => element.localName === 'mjx-wide-part')
+      .map(part => part.closest('mjx-container')));
+    for (const math of formulas) {
+      const scrolls = Boolean(math.querySelector('mjx-wide-part.tex8web-scrolls'));
+      if (scrolls && !math.hasAttribute('tabindex')) {
+        math.tabIndex = 0;
+        stops.add(math);
+      } else if (!scrolls && stops.has(math)) {
+        math.removeAttribute('tabindex');
+        stops.delete(math);
+      }
+    }
   }
 
   function edges() {

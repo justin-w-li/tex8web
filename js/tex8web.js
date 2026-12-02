@@ -601,15 +601,22 @@ function tex8web(config, tex, sizes) {
     };
   }
   function unwrapCe(math, root, factory) {
-    const top = root.childNodes[0];
+    if (!math.display) unwrapRow(root.childNodes[0], factory);
+  }
+  // an mstyle with no style and no background, which MathJax breaks
+  // inside as in its row (internal: markInlineBreaks of output/common)
+  const breaksInside = node => node.isKind('mstyle') && !node.attributes.get('style')
+    && !node.attributes.hasExplicit('mathbackground');
+  function unwrapRow(row, factory) {
     const marked = node => node.isKind('TeXAtom') && node.getProperty('tex8web-ce');
-    if (math.display || !top.childNodes.some(marked)) return;
-    top.childNodes = top.childNodes.flatMap(atom => !marked(atom) ? [atom] : atom.childNodes[0].childNodes.flatMap(node => {
-      node.parent = top;
+    for (const node of row.childNodes) if (breaksInside(node)) unwrapRow(node.childNodes[0], factory);
+    if (!row.childNodes.some(marked)) return;
+    row.childNodes = row.childNodes.flatMap(atom => !marked(atom) ? [atom] : atom.childNodes[0].childNodes.flatMap(node => {
+      node.parent = row;
       if (!node.isKind('TeXAtom')) return [node];
       if (node.texClass === TEXCLASS.REL && !node.isEmbellished) {
         const space = factory.create('node', 'mspace');
-        space.parent = top;
+        space.parent = row;
         return [node, space];
       }
       const op = node.texClass === TEXCLASS.ORD && node.isEmbellished && node.coreMO();
@@ -618,7 +625,7 @@ function tex8web(config, tex, sizes) {
     }));
   }
   // Inline math wider than the room it has in the narrowest column
-  // scrolls in its own box (tex8web.css). A 320px screen's column is
+  // scrolls sideways (tex8web.css). A 320px screen's column is
   // 280px, 17.5em at the page's 16px font, and wideMath keeps 2.5em of it
   // free. Lists, quotes, and verse take their indent from that room. A
   // margin note is 14rem wide beside the text, less its 0.75em padding,
@@ -630,8 +637,9 @@ function tex8web(config, tex, sizes) {
   // A formula with no place to break is marked tex8web-wide. In one that
   // breaks, as a \ce after its + signs and arrows, each part between two
   // breaks of its row that is that wide goes in an mjx-wide-part. A part
-  // that holds a break, as MathJax makes inside \displaystyle or \color,
-  // is left to break. Narrower math is left alone, as a box that scrolls
+  // that is an mstyle that MathJax breaks inside, as for \displaystyle, is
+  // divided at its row's breaks in the same way. Any other part that holds
+  // a break is left to break. Narrower math is left alone, as a box that scrolls
   // clips what MathJax draws past it (\smash, \mathrlap). The parts are
   // made in the output, as the speech is made from the MathML. Their
   // widths are the wrappers' (made as measure makes them), one for each
@@ -694,68 +702,86 @@ function tex8web(config, tex, sizes) {
   function widen(math, doc) {
     // (math that ui/lazy typesets later, when in view, comes here then)
     if (math.display || !math.typesetRoot || math.lazyTypeset || doc !== MathJax.startup.document) return;
+    // once for each output: ui/lazy renders the page again for each batch
+    // of math that comes into view
+    if (math.tex8webWide === math.typesetRoot) return;
+    math.tex8webWide = math.typesetRoot;
     const adaptor = doc.adaptor;
     const core = adaptor.childNodes(math.typesetRoot).find(node => adaptor.kind(node) === 'mjx-math');
-    const nodes = adaptor.childNodes(core);
     const jax = doc.outputJax;
     jax.setDocument(doc);
     jax.math = math;
     jax.container = jax.createNode();
     math.root.setTeXclass(null);
     jax.nodeMap = new Map();
-    const top = jax.factory.wrap(math.root);
-    const row = top.childNodes[0];
-    const width = wrapper => {
-      const {L, w, R, rscale} = wrapper.getOuterBBox();
-      return (L + w + R) * rscale;
-    };
-    const widths = row && row.node.isInferred ? row.childNodes.map(width) : [];
-    const total = width(top);
-    jax.nodeMap = null;
-    const limit = room(math, adaptor);
-    const breaks = node => adaptor.tags(node, 'mjx-break').length > 0;
-    if (!breaks(core) && !adaptor.getAttribute(core, 'breakable')) {
-      if (total <= limit) return;
-      adaptor.setAttribute(math.typesetRoot, 'tex8web-wide', 'true');
-      // The text kept on the math's line goes in plain spans, as the
-      // tex8web-nowrap span is then a flex box (tex8web.css), where a <sup>
-      // that is a flex item is not raised.
-      const holder = adaptor.parent(math.start.node), nowrap = nowrapOf(math, adaptor);
-      let run = null;
-      for (const node of nowrap ? [...adaptor.childNodes(nowrap)] : []) {
-        if (node === holder) run = null;
-        else {
-          if (!run) adaptor.insert(run = adaptor.node('span'), node);
-          adaptor.append(run, node);
+    try {
+      const top = jax.factory.wrap(math.root);
+      const width = wrapper => {
+        const {L, w, R, rscale} = wrapper.getOuterBBox();
+        return (L + w + R) * rscale;
+      };
+      const limit = room(math, adaptor);
+      const breaks = node => adaptor.tags(node, 'mjx-break').length > 0;
+      if (!breaks(core) && !adaptor.getAttribute(core, 'breakable')) {
+        if (width(top) <= limit) return;
+        adaptor.setAttribute(math.typesetRoot, 'tex8web-wide', 'true');
+        // The text kept on the math's line goes in plain spans, as the
+        // tex8web-nowrap span is then a flex box (tex8web.css), where a
+        // <sup> that is a flex item is not raised.
+        const holder = adaptor.parent(math.start.node), nowrap = nowrapOf(math, adaptor);
+        let run = null;
+        for (const node of nowrap ? [...adaptor.childNodes(nowrap)] : []) {
+          if (node === holder) run = null;
+          else {
+            if (!run) adaptor.insert(run = adaptor.node('span'), node);
+            adaptor.append(run, node);
+          }
         }
+        return;
       }
-      return;
+      const [before, after] = kept(math, adaptor);
+      // the parts of an output element (the math, or an mstyle that
+      // MathJax breaks inside) between the breaks of its row, whose
+      // wrapper is given; first and last tell whether its first and last
+      // parts are the math's
+      const divide = (element, row, first, last) => {
+        const nodes = adaptor.childNodes(element);
+        const pieces = nodes.filter(node => adaptor.kind(node) !== 'mjx-break');
+        const wrappers = row && row.node.isInferred ? row.childNodes : [];
+        if (wrappers.length !== pieces.length) {
+          throw new Error(`tex8web: ${wrappers.length} widths for ${pieces.length} parts of ${math.math}`);
+        }
+        const parts = [[]];
+        let i = 0;
+        for (const node of nodes) {
+          if (adaptor.kind(node) === 'mjx-break') parts.push([]);
+          else parts[parts.length - 1].push([node, wrappers[i++]]);
+        }
+        parts.forEach((part, n) => {
+          const w = part.reduce((sum, [, wrapper]) => sum + width(wrapper), 0);
+          if (w <= limit || !part.length) return;
+          const start = first && n === 0, end = last && n === parts.length - 1;
+          if (part.some(([node]) => breaks(node))) {
+            const [[node, wrapper]] = part;
+            if (part.length === 1 && breaksInside(wrapper.node)) divide(node, wrapper.childNodes[0], start, end);
+            return;
+          }
+          // The part is in the container's hidden output, which the
+          // keyboard does not reach: tex8web-page.js makes the container a
+          // stop when a part scrolls, and scrolls the parts with the arrow
+          // keys.
+          const box = adaptor.node('mjx-wide-part', {tabindex: '-1'});
+          // less the room of the text kept on its line
+          const spare = (start ? before : 0) + (end ? after : 0);
+          if (spare) adaptor.setStyle(box, 'max-width', `calc(100% - ${spare}em)`);
+          adaptor.insert(box, part[0][0]);
+          for (const [node] of part) adaptor.append(box, node);
+        });
+      };
+      divide(core, top.childNodes[0], true, true);
+    } finally {
+      jax.nodeMap = null;
     }
-    const pieces = nodes.filter(node => adaptor.kind(node) !== 'mjx-break');
-    if (widths.length !== pieces.length) {
-      throw new Error(`tex8web: ${widths.length} widths for ${pieces.length} parts of ${math.math}`);
-    }
-    const parts = [[]];
-    for (const node of nodes) {
-      if (adaptor.kind(node) === 'mjx-break') parts.push([]);
-      else parts[parts.length - 1].push(node);
-    }
-    const [before, after] = kept(math, adaptor);
-    let i = 0;
-    parts.forEach((part, n) => {
-      const w = part.reduce(sum => sum + widths[i++], 0);
-      if (w <= limit || !part.length || part.some(breaks)) return;
-      // The part is in the container's hidden output, so the container is
-      // the stop for the keyboard, where tex8web-page.js scrolls the parts
-      // with the arrow keys.
-      const box = adaptor.node('mjx-wide-part', {tabindex: '-1'});
-      adaptor.setAttribute(math.typesetRoot, 'tabindex', '0');
-      // less the room of the text kept on its line
-      const spare = (n === 0 ? before : 0) + (n === parts.length - 1 ? after : 0);
-      if (spare) adaptor.setStyle(box, 'max-width', `calc(100% - ${spare}em)`);
-      adaptor.insert(box, part[0]);
-      for (const node of part) adaptor.append(box, node);
-    });
   }
 
   function adjust({math, data}) {

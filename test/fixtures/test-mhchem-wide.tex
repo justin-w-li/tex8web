@@ -1,8 +1,8 @@
 % mhchem's \ce wider than a line. In the PDF, a formula breaks after its
 % + signs and arrows, at the spaces mhchem sets there. On the page, it also
 % breaks after its dots. On a phone, a part with no such place, as a long
-% molecule, scrolls in its own box, and the page is no wider than the
-% screen.
+% molecule, scrolls sideways within the column, and the page is no wider
+% than the screen.
 \documentclass{article}
 \usepackage[version=4]{mhchem}
 \usepackage{xcolor}
@@ -96,6 +96,12 @@ with labels above and below the arrow.
 \begin{tabular}{|p{4cm}|}
 \ce{2 C8H18 + 25 O2 -> 16 CO2 + 18 H2O}
 \end{tabular}
+
+In display style, the reaction
+$\displaystyle \ce{2 C8H18 + 25 O2 -> 16 CO2 + 18 H2O}$ still breaks, and
+the molecule
+$\displaystyle K = \ce{CH3CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2COOH}$
+still scrolls after the =.
 
 \section{Burning \ce{CH3CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2CH2COOH}}
 A long molecule in a heading scrolls in the heading and in the table

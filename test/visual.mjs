@@ -1943,16 +1943,19 @@ const subfloatRefs = { 'test-subfig': [0, 1, 2, 6, 7, 8, 13, 11, 21, 26], 'test-
 const subfloatLevels = { 'test-subfig': [[15, 16], [32, 31], [33, 34], [37, 38, 'bottom'], [39, 40, 'top'], [41, 42, 'top']] };
 // mhchem's \ce in a line, which breaks as other inline math does: only
 // after a + sign, an arrow, or a dot at the formula's top level, as the
-// PDF breaks it after + signs and arrows. Nothing of a formula
-// is shown past the column, and a formula with no such place to break
-// scrolls in its own box. A short formula sits on the text's baseline,
-// as wide as its math. chemLines has, at each width, by the start of
-// each formula's speech: for a formula that must break, the least number
-// of lines of each of its instances shown, in the page's order; for one
-// that must scroll, its number of instances shown, and for a short one,
-// that number with JavaScript on and off, and for other math, which
-// breaks where MathJax breaks it and may scroll, its number of instances
-// shown. The longest start that a speech begins with applies. Failures: [the formula's speech, what is wrong]
+// PDF breaks it after + signs and arrows. Nothing of a formula is shown
+// past the column. A formula with no such place to break scrolls
+// sideways within the column. A short formula sits on the text's
+// baseline, as wide as its math.
+// chemLines has, at each width, by the start of each formula's speech:
+// - for a formula that must break, the least number of lines of each of
+//   its instances shown, in the page's order;
+// - for one that must scroll, its number of instances shown;
+// - for a short one, that number with JavaScript on and off;
+// - for other math, which breaks where MathJax breaks it and may scroll,
+//   its number of instances shown.
+// The longest start that a speech begins with applies. Failures: [the
+// formula's speech, what is wrong]
 const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {} }, javascript) => `(() => {
   const breaking = ${JSON.stringify(breaking)}, scrolling = ${JSON.stringify(scrolling)}, other = ${JSON.stringify(other)},
     short = ${JSON.stringify(Object.fromEntries(Object.entries(short).map(([start, [on, off]]) => [start, javascript ? on : off])))};
@@ -1987,8 +1990,9 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {} },
       .closest('mjx-mover, mjx-munder, mjx-munderover').querySelector('mjx-stretchy-h');
     const allowed = c => !c.closest('mjx-script')
       && (/\\bmjx-c(?:2B|22C5|2192|21CC)\\b|\\bMHC-/.test(c.className) || c.closest('mjx-stretchy-h') || label(c)
-        // or an = in the math's row, outside a \\ce, where TeX breaks too
-        || /\\bmjx-c3D\\b/.test(c.className) && (c.closest('mjx-mo') ?? c).parentElement.matches('mjx-math, mjx-wide-part'));
+        // or an = in the math's row, or in that of a \\displaystyle,
+        // outside a \\ce, where TeX breaks too
+        || /\\bmjx-c3D\\b/.test(c.className) && (c.closest('mjx-mo') ?? c).parentElement.matches('mjx-math, mjx-mstyle, mjx-wide-part'));
     const start = starts.filter(start => speech.startsWith(start)).sort((a, b) => b.length - a.length)[0];
     glyphs.forEach((c, i) => {
       if (i && !(start in other) && lineOf(c) > lineOf(glyphs[i - 1]) && !allowed(glyphs[i - 1])) {
@@ -1996,6 +2000,11 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {} },
       }
     });
     if (start !== undefined) seen[start]++;
+    // a stop for the keyboard only where the arrow keys scroll a part
+    const scrolled = [...math.querySelectorAll('mjx-wide-part')].some(part => part.scrollWidth > part.clientWidth);
+    if (math.querySelector('mjx-wide-part') && math.hasAttribute('tabindex') && !(${javascript} && scrolled)) {
+      problems.push('a stop for the keyboard with no part that the arrow keys scroll');
+    }
     if (start in breaking) {
       const least = breaking[start][seen[start] - 1] ?? 1;
       if (lines.length < least) problems.push(\`on \${lines.length} lines, not at least \${least}\`);
@@ -2068,30 +2077,57 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {} },
   if (page.scrollWidth > page.clientWidth) wrong.push(['the page', \`\${page.scrollWidth - page.clientWidth}px wider than the screen\`]);
   return { checked: formulas.length, wrong };
 })()`;
-const reaction = '2 times C sub 8', control = '2 C sub 8 H sub 18', equilibrium = 'Fe of super 3',
+const reaction = '2 times C sub 8', styled = '2 C sub 8 H of sub 18', control = '2 C sub 8 H sub 18', equilibrium = 'Fe of super 3',
   oxidized = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH \uE429 sign with heat`, dehydrated = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH \uE429 with heat below`,
   salt = 'open bracket Co', molecule = `CH sub 3 ${'CH sub 2 '.repeat(8)}`, water = 'H of sub 2 O', after = 'K equals CH',
   soap = 'NaOH plus', ester = 'CH sub 3 CH sub 2 CH sub 2 COOCH', inOther = 'Delta H of open paren 2 times', alcohol = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH`, integral = 'the integral from', colored = 'x equals';
-// the reaction in a line, in parentheses, in math mode, and in a table
-// cell; the molecule in a line, in parentheses, in math mode, in a
-// heading, and in the table of contents, which a phone hides; the salt
-// in a footnote and in a line; water in a heading, the table of contents,
-// a line, and a \nameref, and on a phone with JavaScript also in the
-// controls, which name the section in view; the molecule after other
-// math, and then with a period kept on its line, and before a raised note; the soap's reaction in
-// parentheses; the alcohol in a nested list, a quote in a list, and a
-// footnote, beside the text on a wide screen; the ester in the title,
-// which scrolls at the title's size on a phone; the reaction in other
-// math; and other math that MathJax breaks inside \displaystyle
-// and \color, which no part of scrolls
+// The fixture holds:
+// - the reaction in a line, in parentheses, in math mode, in a table
+//   cell, and in display style, where it is spoken without "times";
+// - the molecule in a line, in parentheses, in math mode, in a heading,
+//   and in the table of contents, which a phone hides;
+// - the salt in a footnote and in a line;
+// - water in a heading, the table of contents, a line, and a \nameref,
+//   and on a phone with JavaScript also in the controls, which name the
+//   section in view;
+// - the molecule after other math, then with a period kept on its line,
+//   and then in display style; and the molecule before a raised note;
+// - the soap's reaction in parentheses;
+// - the alcohol in a nested list, a quote in a list, and a footnote,
+//   beside the text on a wide screen;
+// - the ester in the title, which scrolls at the title's size on a phone;
+// - the reaction in other math;
+// - other math that MathJax breaks inside \displaystyle and \color, which
+//   no part of scrolls.
 const chemLines = { 'test-mhchem-wide': {
-  1400: { breaking: { [reaction]: [2, 1, 1, 1], [control]: [2], [equilibrium]: [1], [oxidized]: [1], [dehydrated]: [1], [inOther]: [1], [salt]: [1, 1] },
-    scrolling: { [molecule]: 6, [after]: 2, [soap]: 1 }, short: { [water]: [4, 4] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1, [ester]: 1 } },
-  390: { breaking: { [reaction]: [1, 1, 1, 1], [control]: [1], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [inOther]: [2], [salt]: [2, 2] },
-    scrolling: { [molecule]: 5, [after]: 2, [soap]: 1, [ester]: 1 }, short: { [water]: [4, 3] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
-  320: { breaking: { [reaction]: [2, 2, 2, 2], [control]: [2], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [inOther]: [2], [salt]: [2, 2] },
-    scrolling: { [molecule]: 5, [after]: 2, [soap]: 1, [ester]: 1 }, short: { [water]: [4, 3] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
+  1400: { breaking: { [reaction]: [2, 1, 1, 1], [styled]: [1], [control]: [2], [equilibrium]: [1], [oxidized]: [1], [dehydrated]: [1], [inOther]: [1], [salt]: [1, 1] },
+    scrolling: { [molecule]: 6, [after]: 3, [soap]: 1 }, short: { [water]: [4, 4] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1, [ester]: 1 } },
+  390: { breaking: { [reaction]: [1, 1, 1, 1], [styled]: [1], [control]: [1], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [inOther]: [2], [salt]: [2, 2] },
+    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1 }, short: { [water]: [4, 3] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
+  320: { breaking: { [reaction]: [2, 2, 2, 2], [styled]: [2], [control]: [2], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [inOther]: [2], [salt]: [2, 2] },
+    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1 }, short: { [water]: [4, 3] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
 } };
+// The page typeset in the browser, scrolled to its end a half screen at a
+// time, each step after ui/lazy has typeset the math in view: the number
+// of formulas still a lazy marker, and of all formulas.
+const lazyScrolled = `(async () => {
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  for (let t = 0; !window.MathJax?.startup?.promise; t += 100) {
+    if (t > 30000) throw new Error("MathJax didn't load in 30s (offline?)");
+    await pause(100);
+  }
+  await MathJax.startup.promise;
+  const doc = MathJax.startup.document;
+  for (let y = 0; y < document.documentElement.scrollHeight; y += innerHeight / 2) {
+    scrollTo(0, y);
+    await pause(200);
+    await doc.lazyPromise;
+  }
+  await pause(200);
+  await doc.lazyPromise;
+  const all = document.querySelectorAll('mjx-container').length;
+  return { left: document.querySelectorAll('mjx-container mjx-lazy').length, all };
+})()`;
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from
 // \titlespacing moves it up only from the page's top margin. The heading's
@@ -3641,6 +3677,14 @@ async function compare(chrome, doc, ok) {
         if (!checked) problems.push(`${where}, no inline formulas`);
         for (const [speech, what] of wrong) problems.push(`${where}, "${speech}": ${what}`);
       }
+    }
+    // typeset in the browser on a phone, with ui/lazy typesetting the math
+    // as the page is scrolled to its end: each formula typeset
+    if (chemLines[doc.name]) {
+      const { left, all } = await chrome.withPage(pathToFileURL(join(browser, html)).href, { width: 390, height: 844 },
+        page => page.evaluate(lazyScrolled));
+      if (!all) problems.push(`${html}: typeset in the browser, no inline formulas`);
+      if (left) problems.push(`${html}: typeset in the browser at 390px, ${left} of ${all} formulas not typeset after scrolling to the end`);
     }
     if (doc.name in chapterHeads) {
       for (const [width, media] of [[1400], [1000], [390], [740, 'print']]) {
