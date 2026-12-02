@@ -1,0 +1,9 @@
+% A beamer frame through standalone's beamer option, which loads beamer
+% from TeX's tree with \LoadClass. tex8web refuses it with the error of
+% test-beamer.tex, and test/run.mjs checks the refusal.
+\documentclass[beamer]{standalone}
+\begin{document}
+\begin{standaloneframe}{One}
+The value $x = 1$.
+\end{standaloneframe}
+\end{document}
