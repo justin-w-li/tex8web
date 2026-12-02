@@ -520,13 +520,15 @@
 % whole by TeX as one picture, its math and numbers with it, as the text
 % of a TikZ picture, with no node, so that the TikZ pictures in it take
 % no node options. An amsmath display is set in a minipage of the line
-% width, so its numbers are at the right, as in the PDF. A \[ \], $$ $$, or displaymath
-% is set as equation*, which takes a \tag and a \qedhere, when amsmath is
-% loaded. (Inside a TikZ picture, tex4ht restores amsmath's environments,
-% mathjax-latex-4ht.4ht, except flalign, which it saves under another
-% name. amsmath's split needs \if@display, which amsmath sets in an
-% \everydisplay that tex4ht replaces. LaTeX's eqnarray is not restored,
-% so an eqnarray stays MathJax's)
+% width, so its numbers are at the right, as in the PDF. A \[ \], $$ $$,
+% or displaymath with a \tag or a \qedhere is set as equation*, which
+% takes them, when amsmath is loaded. Without them, it is set at its
+% width, so that it does not shrink on a phone. (Inside a TikZ picture,
+% tex4ht restores amsmath's environments, mathjax-latex-4ht.4ht, except
+% flalign, which it saves under another name. amsmath's split needs
+% \if@display, which amsmath sets in an \everydisplay that tex4ht
+% replaces. LaTeX's eqnarray is not restored, so an eqnarray stays
+% MathJax's)
 \prg_new_protected_conditional:Npnn \__web_if_whole:n #1 { TF } {
     \cs_if_exist:NTF \tikz
         {
@@ -544,20 +546,37 @@
 % sticks out of the line, as in the PDF's margin, widens the picture.
 % dvisvgm measures the text where TeX puts it, not where pgf's transform
 % moves it, so the text is not moved: its left end and its baseline are
-% at the picture's origin)
+% at the picture's origin, with no transform from the document's "every
+% picture" style. A TikZ picture in the text gets the size and lock of a
+% picture outside one, as dvisvgm measures the text of its nodes at its
+% origin. Only the text is rescanned, at its end with no space)
 \cs_new_protected:Npn \__web_whole:n #1 {
     \group_begin:
         \cs_if_exist:NT \@displaytrue
             { \tex_everydisplay:D \exp_after:wN { \tex_the:D \tex_everydisplay:D \@displaytrue } }
         \cs_set_eq:NN \flalign \__web_saved_flalign:
         \cs_set_eq:NN \endflalign \__web_saved_endflalign:
-        \exp_args:Ne \__web_picture:n
+        \tex_hbox:D
             {
-                \exp_not:N \hbox { \exp_not:N \tikz { \exp_not:N \pgftext [ left, base ] {
-                    \exp_not:N \special { dvisvgm:bbox ~ unlock }
-                    \exp_not:N \vbox { \exp_not:N \hbox { \exp_not:n {#1} } \exp_not:N \kern 0pt }
-                    \exp_not:N \special { dvisvgm:bbox ~ lock }
-                } } }
+                \tikz
+                    {
+                        \pgftransformreset
+                        \pgftext [ left, base ]
+                            {
+                                \cs_if_exist_use:c { pgf@sys@svg@inpicturefalse }
+                                \tex_special:D { dvisvgm:bbox ~ unlock }
+                                \tex_vbox:D
+                                    {
+                                        \tex_hbox:D
+                                            {
+                                                \int_set:Nn \tex_endlinechar:D { -1 }
+                                                \__web_picture:n {#1}
+                                            }
+                                        \tex_kern:D 0pt
+                                    }
+                                \tex_special:D { dvisvgm:bbox ~ lock }
+                            }
+                    }
             }
     \group_end:
 }
@@ -574,7 +593,15 @@
 }
 \cs_new_protected:Npn \__web_whole_math:n #1 {
     \cs_if_exist:cTF {equation*}
-        { \__web_whole_env:nn {equation*} {#1} }
+        {
+            \tl_if_in:nnTF {#1} {\tag}
+                { \__web_whole_env:nn {equation*} {#1} }
+                {
+                    \tl_if_in:nnTF {#1} {\qedhere}
+                        { \__web_whole_env:nn {equation*} {#1} }
+                        { \__web_whole:n { \hbox { $ \displaystyle #1 $ } } }
+                }
+        }
         { \__web_whole:n { \hbox { $ \displaystyle #1 $ } } }
 }
 % A \[ \] with a \qedhere is walked for its box (see \__web_part:nn).

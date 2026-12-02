@@ -959,7 +959,8 @@ const besideCases = ['Graphics after math', 'Raised graphics rows', 'Numbered ti
   'Theorem beside a picture', 'Split in an equation', 'Multline beside a picture', 'Alignat beside pictures',
   'Flalign beside a picture', 'A label on the second row', 'Tag beside a picture', 'Tagged align row',
   'Proof beside a picture', 'Scaled graphics after math', 'Picture after math', 'Graphics as wide as the line',
-  'Drawn node beside math', 'Unnumbered circuits'];
+  'Drawn node beside math', 'Unnumbered circuits', 'Node away from the origin', 'Node far right of the origin',
+  'Node at the origin', 'Line past the end of the line', 'Graphics in a scaled picture style'];
 const displayPictures = {
   'test-display-picture': { pictures: pictureCases, math: ['Ordinary display', 'Ordinary dollars'] },
   'test-display-picture-hyperref': {
@@ -994,11 +995,21 @@ const besideRefs = {
 // The SVGs of displays drawn whole, by case (test-display-picture-beside.tex):
 // a circle drawn around a node beside math, as wide as around the same
 // node alone, as TikZ takes no node options from the display around it;
-// and a graphic as wide as the line after math, wider than the line by
-// the math, which sticks out of the line as in the PDF's margin, wider
-// than a display of a narrow graphic, which is as wide as the line.
+// a graphic as wide as the line after math, and a line drawn as wide as
+// the line after math in an equation*, each wider than a numbered
+// display, which is as wide as the line, as each sticks out of the line
+// as in the PDF's margin; a display with no number, as narrow as its
+// math and graphic, so that it does not shrink on a phone ([wider,
+// narrower, ratio]); a node away from its picture's origin, below or to
+// the right, of the size of one at the origin, with no blank band; and a
+// graphic under a scaled "every picture" style, the same SVG as without,
+// in another place.
 const besideCircles = { 'test-display-picture-beside': ['Drawn node beside math', 'Drawn node alone'] };
-const besideWider = { 'test-display-picture-beside': ['Graphics as wide as the line', 'Graphics after math', 1.03] };
+const besideWider = { 'test-display-picture-beside': [['Graphics as wide as the line', 'Equation beside a picture', 1.03],
+  ['Line past the end of the line', 'Equation beside a picture', 1.03], ['Equation beside a picture', 'Graphics after math', 2]] };
+const besideSizes = { 'test-display-picture-beside': [['Node away from the origin', 'Node at the origin'],
+  ['Node far right of the origin', 'Node at the origin']] };
+const besideSame = { 'test-display-picture-beside': [['Graphics in a scaled picture style', 'Graphics after math']] };
 
 // \maketitle's heading, holding these parts in order
 const titleHead = (...parts) => new RegExp(`<h1 class='titleHead'>${parts.map(part =>
@@ -5071,10 +5082,21 @@ function check(doc, result, out, aux) {
         const [whole, alone] = besideCircles[doc.name].map(name => circleWidth(svgOf(name)));
         if (!(Math.abs(whole / alone - 1) < 0.02)) problems.push(`${besideCircles[doc.name][0]}: the circle is ${whole} wide, not ${alone} as alone`);
       }
-      if (besideWider[doc.name]) {
-        const [wide, narrow, ratio] = besideWider[doc.name];
+      for (const [wide, narrow, ratio] of besideWider[doc.name] ?? []) {
         const [a, b] = [wide, narrow].map(name => viewWidth(svgOf(name)));
-        if (!(a / b > ratio)) problems.push(`${wide}: the picture is ${a} wide, not wider than ${ratio} times ${b}, the line's width`);
+        if (!(a / b > ratio)) problems.push(`${wide}: the picture is ${a} wide, not wider than ${ratio} times ${b}, that of ${narrow}`);
+      }
+      const viewSize = svg => (svg.match(/<svg[^>]* viewBox='\S+ \S+ (\S+) (\S+)'/)?.slice(1) ?? [NaN, NaN]).map(Number);
+      for (const [name, other] of besideSizes[doc.name] ?? []) {
+        const [[w, h], [ow, oh]] = [name, other].map(n => viewSize(svgOf(n)));
+        if (!(Math.abs(w / ow - 1) < 0.01 && Math.abs(h / oh - 1) < 0.01)) problems.push(`${name}: the picture is ${w} by ${h}, not ${ow} by ${oh} as ${other}`);
+      }
+      // (the same but for where it is on the TeX page: the viewBox's
+      // origin, each translate(), and each x and y)
+      const placeless = svg => svg.replace(/(<svg[^>]* viewBox=')\S+ \S+ /, '$1').replace(/translate\([^)]*\)/g, '')
+        .replace(/ [xy]='[^']*'/g, '');
+      for (const [name, other] of besideSame[doc.name] ?? []) {
+        if (!svgOf(name) || placeless(svgOf(name)) !== placeless(svgOf(other))) problems.push(`${name}: the picture is not the SVG of ${other}`);
       }
       const paragraph = flat.match(/Reference to the rows: (?:(?!<\/p>)[^])*/)?.[0] ?? '';
       const links = [...paragraph.matchAll(/<a href='#([^']+)'[^>]*>((?:(?!<\/a>)[^])*)<\/a>/g)];

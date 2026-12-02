@@ -129,6 +129,22 @@ Unnumbered circuits.
 \begin{quantikz} & \gate{X} & \qw \end{quantikz}
 \end{align*}
 
+Node away from the origin.
+\[ x = \begin{tikzpicture} \draw (0,2) rectangle (1,3); \node at (0.5,2.5) {A}; \end{tikzpicture} \]
+
+Node far right of the origin.
+\[ x = \begin{tikzpicture} \draw (8,0) rectangle (9,1); \node at (8.5,0.5) {A}; \end{tikzpicture} \]
+
+Node at the origin.
+\[ x = \begin{tikzpicture} \draw (0,0) rectangle (1,1); \node at (0.5,0.5) {A}; \end{tikzpicture} \]
+
+Line past the end of the line.
+\begin{equation*} G = \tikz{\draw (0,0) -- (\linewidth,0);} \end{equation*}
+
+{\tikzset{every picture/.style={scale=0.8}}%
+Graphics in a scaled picture style.
+\[ x = \includegraphics[width=1cm]{test-picture.png} \]
+}
 
 Ordinary display.
 \[ a^2 + b^2 = c^2 \]
