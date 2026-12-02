@@ -3104,13 +3104,14 @@ const picgfxCases = {
   shapes: [[60, 40], null, [86], 9], theorem: [[60, 45], [60, 45], [76, 85], 0], footnote: [[40, 30], [40, 30], [77], 0],
   figure: [[80, 60], [80, 60], [78], 0],
   'overpic mps': [[80, 40.9756], [80, 40.9756], [87], 0], 'picture mps': [[80, 50], [60, 30.7317], [88], 0],
+  'toplevel mps': [[60, 30.7317], [60, 30.7317], [], 0],
   'atend eps': [[72, 36], [72, 36], [97], 0], 'given bb': [[40, 40], [36, 36], [98], 0],
 };
 // (PostScript graphics whose diagonal crosses the middle of the part TeX
 // places: their PNG has a dark pixel in its middle row, within 3% of its
 // width from the middle, where a PNG of the wrong part, or a blank one,
 // has none)
-const picgfxInk = ['overpic mps', 'picture mps', 'atend eps', 'given bb', 'epsf bb'];
+const picgfxInk = ['overpic mps', 'picture mps', 'toplevel mps', 'atend eps', 'given bb', 'epsf bb'];
 const picgfxOver = ['grid', 'axes'];
 // (a turned or scaled graphic: a pattern of its SVG; a trimmed one: the
 // attributes of the <svg> around its <image>, which shows the part kept;

@@ -2,7 +2,8 @@
 % loads hyperref and pict2e, and a pict2e picture with a sloped line, an
 % arc, and a circle, which the PDF draws, an overpic with a \ref as
 % its label, and an \epsfbox in a LaTeX picture, with epsf.tex read by
-% LaTeX's \input, for which tex4ht reads epsf.4ht.
+% LaTeX's \input{epsf} (test-picgfx.tex reads it with a plain
+% "\input epsf"; tex4ht reads epsf.4ht after either).
 \documentclass{article}
 \usepackage{graphicx}
 \usepackage{overpic}

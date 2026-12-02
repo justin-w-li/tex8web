@@ -12,7 +12,7 @@
 % PDF with a CropBox, and a PNG at 144 dpi with no size; the Overpic
 % environment; a LaTeX picture with an oval, a Bezier curve, a \multiput,
 % and a dashed box; a MetaPost graphic, whose bounding box lies away from
-% 0 0, in an overpic and in a LaTeX picture; an EPS whose first line
+% 0 0, in an overpic, in a LaTeX picture, and outside any picture; an EPS whose first line
 % does not name EPSF and whose bounding box is at its end, whole in an
 % overpic and in part (bb=) in a LaTeX picture. Each picture is drawn as an SVG with its graphic and
 % labels, as in a document with TikZ, as large as in the PDF.
@@ -192,6 +192,11 @@ Before picture mps.
 \end{picture}
 
 After picture mps.
+
+Before toplevel mps.
+\includegraphics[width=60pt]{test-picgfx-fig.mps}
+
+After toplevel mps.
 
 Before atend eps.
 \begin{overpic}[width=72pt]{test-picgfx-ink.eps}

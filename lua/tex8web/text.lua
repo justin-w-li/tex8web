@@ -1345,11 +1345,15 @@ end
 
 -- tex4ht's <!--l. 65--> before each paragraph gives its line in the .tex,
 -- which readers do not need and which makes the page larger, and
--- tex8web-text.tex's marks for the passes (<!-- tex8web:... -->) go too
+-- tex8web-text.tex's marks for the passes (<!-- tex8web:... -->) go too,
+-- as does html4.4ht's <!--tex4ht:graphics name="x.svg" src="fig.mps"-->
+-- after a graphic drawn as a picture, which names the source file, not
+-- one the page has
 function M.line_comments(document)
   document:traverse(function(node)
     local comment = dom.comment_text(node) or ""
-    if comment:match("^%s*l%.%s*%d+%s*$") or comment:match("^%s*tex8web:") then
+    if comment:match("^%s*l%.%s*%d+%s*$") or comment:match("^%s*tex8web:")
+      or comment:match("^%s*tex4ht:graphics%s") then
       document:remove_node(node)
     end
   end)

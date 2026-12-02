@@ -898,6 +898,12 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     equal(body(d), "<td><pre>x</pre><figcaption>c</figcaption></td><!--  tex8web  -->")
   end,
 
+  ["text.line_comments: html4.4ht's comment after a graphic drawn as a picture goes"] = function()
+    local d = parse('<p>a <img src="x.svg" /><!--tex4ht:graphics\n name="x.svg" src="fig.mps"\n --> b<!-- tex4ht:ref: r --></p>')
+    text.line_comments(d)
+    equal(body(d), "<p>a <img src='x.svg' /> b<!--  tex4ht:ref: r  --></p>")
+  end,
+
   ["dom.has_class: whole class names; class_starts: a prefix of one"] = function()
     local dom = require "tex8web.dom"
     local d = parse([[<div class="newtheorem lemma"></div><div class="newtheoremx"></div>]]
