@@ -1217,9 +1217,10 @@ function tex8web(config, tex) {
     const nameIcOf = wrapper => {
       const token = wrapper.parent, node = token.node, chars = [...wrapper.node.getText()];
       // (\operatorname's letters are an mi of class OP, or several mi
-      // with autoOP false when it holds a space. MathJax also makes OP an
-      // upright mi of several letters, as \mathrm{eff}, whose last letter
-      // keeps its italic correction in TeX too)
+      // with autoOP false when it holds a space. A word of \mathrm, as
+      // \mathrm{eff}, is an mi with autoOP false too, and MathJax makes OP
+      // another upright mi of several letters, as {\rm eff}. The last
+      // letter of such a word keeps its italic correction in TeX too)
       const name = node.isKind('mo')
         || node.isKind('mi') && (node.texClass === TEXCLASS.OP || node.getProperty('autoOP') === false);
       // (a name of one letter, as \operatorname{f}, is an mi of class OP)

@@ -12,9 +12,9 @@
 // Modern has only in its dynamic files, cmmi10's italic corrections and
 // kerns, and the kerns and italic corrections of cmr10 and lmr10, from
 // their TFM files. When MathJax's fonts change, the test fails and prints
-// the table to paste into tex8web.js. The script fonts' widths, italic corrections, skews,
-// and kerns are checked against the TFM files of 5 to 8pt, and
-// fonts/make-math-fonts.py writes them again.
+// the table to paste into tex8web.js. The script fonts' widths, italic
+// corrections, skews, and kerns are checked against the TFM files of 5 to
+// 8pt, and fonts/make-math-fonts.py writes them again.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';

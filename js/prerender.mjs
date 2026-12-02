@@ -214,7 +214,12 @@ adaptor.replace(stylesheet, style);
 // It finds the same math in the same order. The TeX input keeps the macros
 // of the first typesetting, among them macros.lua's, which tex8web.js gives
 // it only once, so a \def in the math also applies in the speech of the
-// formulas before it.
+// formulas before it. amsmath's \iint and co., which tex8web.js builds of
+// single ∫ signs for the page, are MathJax's ∬, ∭, ⨌, and \int\cdots\int
+// in the speech, which the speech rule engine says as a double integral
+// and so on, where it says the signs as "the integral of the integral".
+const amsint = data.tex.amsint;
+data.tex.amsint = '';
 MathJax.texReset();
 
 // While the speech is typeset, the math is adjusted for the speech rule
@@ -281,6 +286,7 @@ Object.assign(MathJax.config.options, { enableEnrichment: true, enableSpeech: tr
 const spoken = MathJax.startup.getDocument(html);
 await spoken.renderPromise();
 tex.postFilters.remove(forSpeech);
+data.tex.amsint = amsint;
 // A cache that cannot be written only means that the next build makes all
 // speech again, as does a partly written file, which does not parse. The
 // file is renamed into place because builds of the same document from other

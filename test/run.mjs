@@ -517,6 +517,11 @@ const eqLabel = n => `Label (?:open paren )?${n}(?: close paren)?`;
 // several lines as one formula
 const speech = {
   'test-speech': [/aria-label='a divides b'/, /aria-label='3 divides 12'/],
+  // (amsmath's \iint and co., built of single ∫ signs on the page, spoken
+  // as one integral, also with \limits)
+  'test-math-multi-int': [/aria-label='the double integral of x'/, /aria-label='triple integral from V to a'/,
+    /aria-label='the quadruple integral of x'/, /aria-label='double integral from 0 to a'/,
+    /^(?![^]*the integral of (?:the )?integral)/],
   'test': [/aria-label='P of open paren A given B close paren'/, /aria-label='Gamma of z'/,
     /aria-label='d x'/, /aria-label='Delta of S'/, /aria-label='A transpose'/,
     /^(?![^]*down tack)/, /aria-label='x sub i transpose'/],
