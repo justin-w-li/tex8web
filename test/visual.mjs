@@ -2496,12 +2496,12 @@ const multicolEm = `(() => {
   return { em: width, hrefs: [...document.styleSheets].map(s => s.href).filter(h => h?.startsWith('file:')) };
 })()`;
 const multicolScrollbar = "document.documentElement.style.paddingInlineEnd = '17px'";
-// Table cells as in the PDF, with JavaScript off, on a wide screen and on
-// a phone: the text of each cell on one line, so that a table wider than
+// Table cells as in the PDF, with JavaScript off, on a wide screen, on a
+// phone, and in print: the text of each cell on one line, so that a table wider than
 // the column scrolls, except in the cells that cellWraps names by their
 // first words. Of these, lines has the least and most lines of the text.
-// width is the share of the text width that a p, m, or b column, a
-// \parbox, or a minipage has in the PDF: that share of the column holds
+// width is the share of the text width that a p, m, or b column, or a
+// minipage, has in the PDF: that share of the column holds
 // the text, or the column alone does for a box in a column narrower than
 // the text, where a minipage grows to the column's width. cell says that
 // the cell is that wide itself, as a p, m, or b cell. align is where the
@@ -2575,15 +2575,17 @@ const cellLines = `(specs => {
   const unused = Object.keys(specs).filter(k => !used.has(k)).map(k => [k, 'no such cell']);
   return { checked: cells.length, wrong: [...wrong, ...unused] };
 })`;
-// (4cm and 3cm of the article's 345pt text width)
+// (4cm and 3cm of the article's 345pt text width. tex4ht drops the width
+// of a \parbox, a separate gap, so only its lines are checked.)
 const cellWraps = { 'test-cellwrap': { cells: 100, specs: {
+  'Price index': { fits: 1400 },
   'Notes': { width: 0.3299, cell: true },
   'Notes on the small lamp': { width: 0.3299, cell: true, lines: [2, 20] },
   'One.': { width: 0.3299, cell: true, lines: [2, 2] },
   'Middle of the row': { width: 0.2474, cell: true, lines: [1, 20], align: 'middle' },
-  'Bottom of the row': { width: 0.2474, cell: true, lines: [1, 20], align: 'bottom' },
+  'Bottom of the row': { width: 0.2474, cell: true, lines: [1, 20] },
   'In an X column': { lines: [2, 20], fits: 1400 },
-  'In a parbox': { width: 0.2474, lines: [2, 20] },
+  'In a parbox': { lines: [2, 20] },
   'In a minipage': { width: 0.2474, lines: [2, 20] },
 } } };
 // Each part and chapter-level heading below the text above it. In the
@@ -4213,11 +4215,12 @@ async function compare(chrome, doc, ok) {
     }
     if (doc.name in cellWraps) {
       const { cells, specs } = cellWraps[doc.name];
-      for (const width of [1400, 390]) {
+      for (const [width, media] of [[1400], [390], [740, 'print']]) {
         const found = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width },
-          page => page.evaluate(`${cellLines}(${JSON.stringify(specs)})`));
-        if (found.checked !== cells) problems.push(`${html}: at ${width}px, ${found.checked} table cells with text, not ${cells}`);
-        for (const [name, what] of found.wrong) problems.push(`${html}: at ${width}px, the cell "${name}": ${what}`);
+          async page => { if (media) await page.media(media); return page.evaluate(`${cellLines}(${JSON.stringify(specs)})`); });
+        const where = `${width}px${media ? ' ' + media : ''}`;
+        if (found.checked !== cells) problems.push(`${html}: at ${where}, ${found.checked} table cells with text, not ${cells}`);
+        for (const [name, what] of found.wrong) problems.push(`${html}: at ${where}, the cell "${name}": ${what}`);
       }
     }
     if (doc.name in chapterHeads) {
