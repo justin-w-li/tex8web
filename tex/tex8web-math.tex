@@ -591,18 +591,52 @@
         \end{minipage}
     }
 }
-\cs_new_protected:Npn \__web_whole_math:n #1 {
-    \cs_if_exist:cTF {equation*}
+% (a body with a \eqno or a \leqno is set as equation* too, or, without
+% amsmath, as $$ $$ in a minipage of the line width. A body set at its
+% width is set with \if@display true, so that amsmath's split there is
+% set as an aligned, as in a display with no number. The body is
+% rescanned with the document's catcodes, so the name is built with
+% \csname)
+\prg_new_protected_conditional:Npnn \__web_if_whole_numbered:n #1 { TF } {
+    \tl_if_in:nnTF {#1} {\eqno}
+        { \prg_return_true: }
         {
-            \tl_if_in:nnTF {#1} {\tag}
-                { \__web_whole_env:nn {equation*} {#1} }
+            \tl_if_in:nnTF {#1} {\leqno}
+                { \prg_return_true: }
                 {
-                    \tl_if_in:nnTF {#1} {\qedhere}
-                        { \__web_whole_env:nn {equation*} {#1} }
-                        { \__web_whole:n { \hbox { $ \displaystyle #1 $ } } }
+                    \cs_if_exist:cTF {equation*}
+                        {
+                            \tl_if_in:nnTF {#1} {\tag}
+                                { \prg_return_true: }
+                                { \tl_if_in:nnTF {#1} {\qedhere} { \prg_return_true: } { \prg_return_false: } }
+                        }
+                        { \prg_return_false: }
                 }
         }
-        { \__web_whole:n { \hbox { $ \displaystyle #1 $ } } }
+}
+\cs_new_protected:Npn \__web_whole_math:n #1 {
+    \__web_if_whole_numbered:nTF {#1}
+        {
+            \cs_if_exist:cTF {equation*}
+                { \__web_whole_env:nn {equation*} {#1} }
+                {
+                    \__web_whole:n {
+                        \begin{minipage}{\linewidth}
+                            \abovedisplayskip = 0pt \abovedisplayshortskip = 0pt
+                            \belowdisplayskip = 0pt \belowdisplayshortskip = 0pt
+                            \noindent $$ #1 $$
+                        \end{minipage}
+                    }
+                }
+        }
+        {
+            \__web_whole:n {
+                \hbox {
+                    $ \ifcsname @displaytrue \endcsname \csname @displaytrue \endcsname \fi
+                    \displaystyle #1 $
+                }
+            }
+        }
 }
 % A \[ \] with a \qedhere is walked for its box (see \__web_part:nn).
 % A \[ \], $$ $$, or displaymath with a \label is walked too: MathJax

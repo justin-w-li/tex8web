@@ -960,7 +960,8 @@ const besideCases = ['Graphics after math', 'Raised graphics rows', 'Numbered ti
   'Flalign beside a picture', 'A label on the second row', 'Tag beside a picture', 'Tagged align row',
   'Proof beside a picture', 'Scaled graphics after math', 'Picture after math', 'Graphics as wide as the line',
   'Drawn node beside math', 'Unnumbered circuits', 'Node away from the origin', 'Node far right of the origin',
-  'Node at the origin', 'Line past the end of the line', 'Graphics in a scaled picture style'];
+  'Node at the origin', 'Line past the end of the line', 'Graphics in a scaled picture style',
+  'Split beside a picture', 'Dollars with a plain number'];
 const displayPictures = {
   'test-display-picture': { pictures: pictureCases, math: ['Ordinary display', 'Ordinary dollars'] },
   'test-display-picture-hyperref': {
@@ -977,7 +978,8 @@ const displayPictures = {
     math: ['Ordinary display'] },
   'test-display-picture-beside-list': { pictures: ['Align in a list'], math: [] },
   'test-display-picture-beside-plain': {
-    pictures: ['Equation beside a picture', 'Bracket beside a picture'], math: ['Ordinary display'] },
+    pictures: ['Equation beside a picture', 'Bracket beside a picture', 'Dollars with a plain number',
+      'Dollars with a plain number at the left'], math: ['Ordinary display'] },
 };
 // Each link of the paragraph "Reference to the rows", in order: the
 // display it goes to, and the number it reads. A display with a picture
