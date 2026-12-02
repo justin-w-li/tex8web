@@ -2491,6 +2491,67 @@ const paragraphListings = {
   'test-listing-hmode-caption': ['boxenv();', 'fbox();'],
 };
 
+// A listing keeps each line whole, as the PDF does, and a line wider
+// than the column scrolls sideways in the listing's box, also its frame's
+// box, as a verbatim block's does. A listing set with breaklines=true
+// wraps its long lines, as the PDF does, and does not scroll. Each case
+// is a line from <case>Wide to <case>-end, wider than the column on a
+// phone and on a wide screen. A listing's numbers scroll with its code.
+// Checked with JavaScript off. Failures: [the case, what is wrong]
+const listingScroll = (scrolls, wraps) => `(async () => {
+  await document.fonts.ready;
+  const style = getComputedStyle(document.body), body = document.body.getBoundingClientRect();
+  const right = body.right - parseFloat(style.paddingRight);
+  const find = marker => {
+    const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (nodes.nextNode()) {
+      const start = nodes.currentNode.data.indexOf(marker);
+      if (start < 0) continue;
+      const range = document.createRange();
+      range.setStart(nodes.currentNode, start); range.setEnd(nodes.currentNode, start + marker.length);
+      return range;
+    }
+    return null;
+  };
+  const cases = [...${JSON.stringify(scrolls)}.map(name => [name, false]), ...${JSON.stringify(wraps)}.map(name => [name, true])];
+  const wrong = [];
+  for (const [name, wraps] of cases) {
+    const first = find(name + 'Wide'), last = find(name + '-end');
+    if (!first || !last) { wrong.push([name, 'missing']); continue; }
+    let box = first.startContainer.parentElement;
+    while (box && !/auto|scroll/.test(getComputedStyle(box).overflowX)) box = box.parentElement;
+    if (!box) { wrong.push([name, 'in no box that scrolls']); continue; }
+    const at = box.getBoundingClientRect();
+    if (at.right > right + 0.5) wrong.push([name, \`its box \${(at.right - right).toFixed(1)}px past the column\`]);
+    // (a row's height apart, or half of one, as minted's spans of colors
+    // sit a px apart on one row)
+    const rows = last.getBoundingClientRect().top - first.getBoundingClientRect().top;
+    const row = Math.abs(rows) >= first.getBoundingClientRect().height / 2;
+    const scrolls = box.scrollWidth > box.clientWidth;
+    if (wraps) {
+      if (!row) wrong.push([name, 'its long line is not wrapped']);
+      if (scrolls) wrong.push([name, \`scrolls \${box.scrollWidth - box.clientWidth}px sideways\`]);
+      continue;
+    }
+    if (row) wrong.push([name, \`its long line wraps, its end \${rows.toFixed(1)}px below its start\`]);
+    if (!scrolls) wrong.push([name, 'does not scroll sideways']);
+    const number = [...box.querySelectorAll('.label')].find(label => label.textContent.trim() === '2');
+    if (number && scrolls) {
+      const before = [number.getBoundingClientRect().left, first.getBoundingClientRect().left];
+      box.scrollLeft = box.scrollWidth;
+      const moved = [number.getBoundingClientRect().left, first.getBoundingClientRect().left].map((left, i) => before[i] - left);
+      box.scrollLeft = 0;
+      if (!(moved[1] > 0 && Math.abs(moved[0] - moved[1]) < 0.5)) wrong.push([name, \`its number moved \${moved[0]}px as its code moved \${moved[1]}px\`]);
+    }
+  }
+  return { checked: cases.length, wrong };
+})()`;
+const listingScrolls = {
+  'test-listing-scroll': [['plain', 'framed', 'lang', 'input', 'env', 'sans', 'tcbkeep', 'tt', 'thm', 'item', 'mini', 'after',
+    'boxed', 'verb', 'fvrb', 'minted'], ['break', 'breakframed', 'style', 'tcb', 'group']],
+  'test-listing-scroll-lstset': [['nobreak'], ['all', 'cap', 'input']],
+};
+
 // A boxed listing with a line wider than a phone's column scrolls inside
 // its frames, which stay in the column, also a frame around a frame, and
 // the page is no wider than the screen. A boxed bottom caption is as far
@@ -3150,6 +3211,15 @@ async function compare(chrome, doc, ok) {
       if (doc.name.includes('-caption') && boxed.captions !== 2) problems.push(`${html}: ${boxed.captions} captions of boxed listings, not 2`);
       for (const caption of boxed.offFont) problems.push(`${html}: the caption '${caption}' is not in its paragraph's font`);
     }
+    if (doc.name in listingScrolls) {
+      const [scrolls, wraps] = listingScrolls[doc.name];
+      for (const width of [1400, 390]) {
+        const listings = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width },
+          page => page.evaluate(listingScroll(scrolls, wraps)));
+        if (listings.checked !== scrolls.length + wraps.length) problems.push(`${html}: at ${width}px, ${listings.checked} long lines of listings checked`);
+        for (const [name, what] of listings.wrong) problems.push(`${html}: at ${width}px, the listing ${name}: ${what}`);
+      }
+    }
     if (doc.name === 'test-boxed-listings') {
       problems.push(...(await chrome.withPage(pathToFileURL(join(pre, html)).href, { width: 390, height: 844 },
         page => page.evaluate(boxedListingScroll))).map(p => `${html}: ${p}`));
@@ -3240,6 +3310,7 @@ stray.push(...strayKeys(darkHues).map(name => `no document ${name} for its pictu
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));
 stray.push(...strayKeys(wideBlocks).map(name => `no document ${name} for its wide blocks`));
 stray.push(...strayKeys(abstractIndents).map(name => `no document ${name} for its abstracts' indents`));
+stray.push(...strayKeys(listingScrolls).map(name => `no document ${name} for its listings' long lines`));
 stray.push(...strayKeys(descLabels).map(name => `no document ${name} for its description labels`));
 stray.push(...strayKeys(chapterHeads).map(name => `no document ${name} for its part and chapter headings`));
 for (const problem of [...never, ...stray]) console.log(`not ok - ${problem}`);

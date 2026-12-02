@@ -1,0 +1,154 @@
+% Listings with a line wider than the column. Each line of a listing
+% stays whole, as in the PDF, and the listing scrolls sideways, as a
+% verbatim block does: a plain listing, a numbered listing in a frame,
+% whose numbers scroll with its code, a listing with a language, an
+% \lstinputlisting, a listing of an environment from \lstnewenvironment,
+% a listing in italic sans-serif and one in typewriter, a listing in a
+% tcolorbox (tcblisting) with breaklines=false, and listings in a
+% theorem, an item, and a minipage. A listing set with breaklines=true
+% wraps its long lines, as the PDF does: by its options, also numbered in
+% a frame, by a style, by tcolorbox's style for a tcblisting, and by
+% \lstset in a group, which a later listing does not keep. The boxed
+% listing in a paragraph (text.boxed_listings), and the verbatim,
+% fancyvrb, and minted blocks are guards: they scrolled before.
+\documentclass{article}
+\usepackage{amsthm,listings,fancyvrb,minted,tcolorbox}
+\tcbuselibrary{listings}
+\newtheorem{theorem}{Theorem}
+\lstnewenvironment{code}{\lstset{language=C}}{}
+\lstdefinestyle{wrapped}{breaklines=true}
+\newsavebox\lstbox
+\begin{document}
+\section{Listings that scroll}
+A plain listing.
+\begin{lstlisting}
+plainShort();
+plainWide(); /* a line wider than the column of a phone screen and of a wide screen too, plain-end */
+\end{lstlisting}
+
+A numbered listing in a frame.
+\begin{lstlisting}[numbers=left,frame=single]
+framedShort();
+framedWide(); /* a line wider than the column of a phone screen and of a wide screen too, framed-end */
+\end{lstlisting}
+
+A listing with a language.
+\begin{lstlisting}[language=C]
+int langShort;
+int langWide = 0; /* a line wider than the column of a phone screen and of a wide screen too, lang-end */
+\end{lstlisting}
+
+An input listing.
+\lstinputlisting{test-listing-scroll.txt}
+
+A listing of an environment from \verb|\lstnewenvironment|.
+\begin{code}
+int envShort;
+int envWide = 0; /* a line wider than the column of a phone screen and of a wide screen too, env-end */
+\end{code}
+
+A listing in italic sans-serif.
+\begin{lstlisting}[basicstyle=\itshape\sffamily]
+sansShort();
+sansWide(); /* a line wider than the column of a phone screen and of a wide screen too, sans-end */
+\end{lstlisting}
+
+A listing in a tcolorbox with breaklines=false.
+\begin{tcblisting}{listing only,listing options={style=tcblatex,breaklines=false}}
+tcbkeepShort();
+tcbkeepWide(); /* a line wider than the column of a phone screen and of a wide screen too, tcbkeep-end */
+\end{tcblisting}
+
+A listing in typewriter.
+\begin{lstlisting}[basicstyle=\ttfamily]
+ttShort();
+ttWide(); /* a line wider than the column of a phone screen and of a wide screen too, tt-end */
+\end{lstlisting}
+
+
+\begin{theorem}
+A listing in a theorem.
+\begin{lstlisting}
+thmShort();
+thmWide(); /* a line wider than the column of a phone screen and of a wide screen too, thm-end */
+\end{lstlisting}
+\end{theorem}
+
+\begin{itemize}
+\item A listing in an item.
+\begin{lstlisting}
+itemShort();
+itemWide(); /* a line wider than the column of a phone screen and of a wide screen too, item-end */
+\end{lstlisting}
+\end{itemize}
+
+\noindent\begin{minipage}{\linewidth}
+A listing in a minipage.
+\begin{lstlisting}
+miniShort();
+miniWide(); /* a line wider than the column of a phone screen and of a wide screen too, mini-end */
+\end{lstlisting}
+\end{minipage}
+
+\section{Listings that wrap}
+A listing with breaklines.
+\begin{lstlisting}[breaklines=true]
+breakShort();
+breakWide(); /* a line wider than the column of a phone screen and of a wide screen too, break-end */
+\end{lstlisting}
+
+A numbered listing in a frame with breaklines.
+\begin{lstlisting}[breaklines=true,numbers=left,frame=single]
+breakframedShort();
+breakframedWide(); /* a line wider than the column of a phone screen and of a wide screen too, breakframed-end */
+\end{lstlisting}
+
+A listing with a style that sets breaklines.
+\begin{lstlisting}[style=wrapped]
+styleShort();
+styleWide(); /* a line wider than the column of a phone screen and of a wide screen too, style-end */
+\end{lstlisting}
+
+A listing in a tcolorbox, whose style sets breaklines.
+\begin{tcblisting}{listing only}
+tcbShort();
+tcbWide(); /* a line wider than the column of a phone screen and of a wide screen too, tcb-end */
+\end{tcblisting}
+
+{\lstset{breaklines=true}
+A listing after \verb|\lstset{breaklines=true}| in a group.
+\begin{lstlisting}
+groupShort();
+groupWide(); /* a line wider than the column of a phone screen and of a wide screen too, group-end */
+\end{lstlisting}}
+
+A listing after the group.
+\begin{lstlisting}
+afterShort();
+afterWide(); /* a line wider than the column of a phone screen and of a wide screen too, after-end */
+\end{lstlisting}
+
+\section{Blocks that scrolled before}
+\begin{lrbox}{\lstbox}\begin{lstlisting}
+boxedWide(); /* a line wider than the column of a phone screen and of a wide screen too, boxed-end */
+\end{lstlisting}\end{lrbox}
+A boxed listing \fbox{\usebox{\lstbox}} in a paragraph.
+
+A verbatim block.
+\begin{verbatim}
+verbShort();
+verbWide(); /* a line wider than the column of a phone screen and of a wide screen too, verb-end */
+\end{verbatim}
+
+A fancyvrb block.
+\begin{Verbatim}
+fvrbShort();
+fvrbWide(); /* a line wider than the column of a phone screen and of a wide screen too, fvrb-end */
+\end{Verbatim}
+
+A minted block.
+\begin{minted}{c}
+int mintedShort;
+int mintedWide = 0; /* a line wider than the column of a phone screen and of a wide screen too, minted-end */
+\end{minted}
+\end{document}

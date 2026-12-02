@@ -1,0 +1,30 @@
+% Listings after \lstset{breaklines=true} for the whole document, with
+% hyperref: they wrap their long lines, as the PDF does, a captioned
+% listing and an \lstinputlisting too. A listing set back with
+% breaklines=false keeps its lines whole and scrolls sideways.
+\documentclass{article}
+\usepackage{listings,hyperref}
+\lstset{breaklines=true}
+\begin{document}
+\section{Listings that wrap}
+A listing.
+\begin{lstlisting}
+allShort();
+allWide(); /* a line wider than the column of a phone screen and of a wide screen too, all-end */
+\end{lstlisting}
+
+A captioned listing.
+\begin{lstlisting}[caption={A captioned listing}]
+capShort();
+capWide(); /* a line wider than the column of a phone screen and of a wide screen too, cap-end */
+\end{lstlisting}
+
+An input listing.
+\lstinputlisting{test-listing-scroll.txt}
+
+\section{A listing that scrolls}
+\begin{lstlisting}[breaklines=false]
+nobreakShort();
+nobreakWide(); /* a line wider than the column of a phone screen and of a wide screen too, nobreak-end */
+\end{lstlisting}
+\end{document}

@@ -1,0 +1,2 @@
+inputShort();
+inputWide(); /* a line of an input listing, wider than the column of a phone screen and of a wide screen too, input-end */
