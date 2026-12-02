@@ -689,8 +689,8 @@ span.tcolorbox > .tcolorbox-title { display: block; }
    does not widen. Each frame around the table is limited, as for a
    listing. A div.fbox is a block as wide as its content, in place of
    tex4ht's display: table, which cannot be narrower than its table */
-:is(.fbox, .colorbox):has(div.tabular, div.longtable) { box-sizing: border-box; max-width: 100%; }
-div.fbox:has(div.tabular, div.longtable) { display: block; width: fit-content; }
+:is(.fbox, .colorbox):has(div.tabular) { box-sizing: border-box; max-width: 100%; }
+div.fbox:has(div.tabular) { display: block; width: fit-content; }
 /* a table cell's space at each side, \tabcolsep (tex8web-text.tex): at the
    left of td10, at the right of td01 */
 td.td11 { padding-inline: var(--tex8web-tabcolsep); }
@@ -1307,7 +1307,7 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     .tex8web-boxed-listing,
     :is(span.fbox, span.colorbox, .framebox-c, .framebox-l, .framebox-r):has(.tex8web-boxed-listing) {
         max-width: none; }
-    :is(.fbox, .colorbox):has(div.tabular, div.longtable) { max-width: none; }
+    :is(.fbox, .colorbox):has(div.tabular) { max-width: none; }
     .tex8web-scrolls { mask-image: none; }
     .tcolorbox, mjx-container[display], figure, div.table, table { break-inside: avoid; }
     h1, h2, h3, h4, h5, h6 { break-after: avoid; }

@@ -2568,7 +2568,7 @@ const boxedListingPrint = `(() => {
   return problems;
 })()`;
 
-// Tables in boxes (\colorbox, \fcolorbox, \fbox), each named by its first
+// Tables in boxes (\colorbox, \fcolorbox, \fbox, \framebox), each named by its first
 // cell (test-colorbox-tabular). On a screen, each element from the table
 // to its outermost frame is inside the box or column around it, a wide
 // table scrolls inside its frames, a box around a table that fits is as
@@ -2578,8 +2578,9 @@ const boxedListingPrint = `(() => {
 // Returns the names of the tables that scroll, with problems.
 const boxedTables = media => `(() => {
   const problems = [], wide = [];
-  const isFrame = el => el.matches('.colorbox, .fbox');
-  const tables = [...document.querySelectorAll('div.tabular')].filter(div => div.closest('.colorbox, .fbox'));
+  const frames = '.colorbox, .fbox';
+  const isFrame = el => el.matches(frames);
+  const tables = [...document.querySelectorAll('div.tabular')].filter(div => div.closest(frames));
   for (const div of tables) {
     const name = [...div.querySelectorAll('td')].map(td => td.textContent.trim()).find(Boolean)?.split(/\\s/)[0];
     const table = div.querySelector('table').getBoundingClientRect();
@@ -2589,14 +2590,14 @@ const boxedTables = media => `(() => {
         problems.push(\`\${name}: its table is wider than its block, which does not scroll\`);
       }
     }
-    let top = div.closest('.colorbox, .fbox');
-    for (let up = top.parentElement.closest('.colorbox, .fbox'); up; up = up.parentElement.closest('.colorbox, .fbox')) top = up;
+    let top = div.closest(frames);
+    for (let up = top.parentElement.closest(frames); up; up = up.parentElement.closest(frames)) top = up;
     let direct = true;
     for (let inner = div; inner !== top.parentElement; inner = inner.parentElement) {
       const outer = inner.parentElement;
       const box = inner.getBoundingClientRect(), around = outer.getBoundingClientRect(), style = getComputedStyle(outer);
       const right = around.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth);
-      const label = isFrame(inner) ? inner.className : inner === div ? 'its table' : inner.className;
+      const label = inner === div ? 'its table' : inner.className;
       if (${media === 'screen'} && box.right > right + 0.5) {
         problems.push(\`\${name}: \${label} ends \${(box.right - right).toFixed(1)}px right of the inside of \${outer.className || outer.tagName}\`);
       }
@@ -2610,7 +2611,7 @@ const boxedTables = media => `(() => {
       if (Math.abs(frame.right - pad - table.right) > 0.5) problems.push(\`small: its box ends \${(frame.right - pad - table.right).toFixed(1)}px right of its table\`);
     }
   }
-  if (tables.length !== 17) problems.push(\`expected 17 tables in boxes, found \${tables.length}\`);
+  if (tables.length !== 18) problems.push(\`expected 18 tables in boxes, found \${tables.length}\`);
   if (${media === 'screen'} && document.documentElement.scrollWidth > innerWidth) {
     problems.push(\`the page is \${document.documentElement.scrollWidth - innerWidth}px wider than the screen\`);
   }
@@ -3092,8 +3093,8 @@ async function compare(chrome, doc, ok) {
         async page => { await page.media('print'); return page.evaluate(boxedListingPrint); })).map(p => `${html}: 740px print: ${p}`));
     }
     if (doc.name === 'test-colorbox-tabular') {
-      for (const [width, media, want] of [[390, 'screen', 'alone|float|ruled|framed|nested|centered|centeredframe|inframe|panel|listed|theorem|italic|sans|typewriter|footnote'],
-        [1400, 'screen', 'alone|float|framed|nested|centered|centeredframe|inframe|panel|listed|typewriter|footnote'], [740, 'print', '']]) {
+      for (const [width, media, want] of [[390, 'screen', 'alone|float|ruled|framed|framebox|nested|centered|centeredframe|inframe|panel|listed|theorem|italic|sans|typewriter|footnote'],
+        [1400, 'screen', 'alone|float|framed|framebox|nested|centered|centeredframe|inframe|panel|listed|typewriter|footnote'], [740, 'print', '']]) {
         const { wide, problems: found } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { width, javascript: false },
           async page => { await page.media(media); return page.evaluate(boxedTables(media)); });
         if (media === 'screen' && wide.join('|') !== want) problems.push(`${html}: ${width}px: the tables that scroll are '${wide.join('|')}', not '${want}'`);

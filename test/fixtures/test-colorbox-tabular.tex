@@ -1,10 +1,11 @@
 \documentclass{article}
 \usepackage{xcolor,booktabs,amsthm}
 \newtheorem{theorem}{Theorem}
-% Tables in a \colorbox, an \fcolorbox, or an \fbox, wider than a phone's
-% column: each box is no wider than its column, its table scrolls inside
-% it, and the page is no wider than the screen. A box around a small
-% table keeps its natural width. In print a box grows to fit its table.
+% Tables in a \colorbox, an \fcolorbox, an \fbox, or a \framebox, wider
+% than a phone's column: each box is no wider than its column, its table
+% scrolls inside it, and the page is no wider than the screen. A box
+% around a small table keeps its natural width. In print a box grows to
+% fit its table.
 % The first cell of each table names its case.
 \begin{document}
 \section{Boxed tables}
@@ -40,6 +41,10 @@ wrapped cells, of words that wrap & more words in the second cell, which wrap to
 
 \fbox{\begin{tabular}{lllll}
 framed & bbbbbbbbbbbbb & ccccccccccccc & ddddddddddddd & eeeeeeeeeeeee
+\end{tabular}}
+
+\framebox{\begin{tabular}{lllll}
+framebox & bbbbbbbbbbbbb & ccccccccccccc & ddddddddddddd & eeeeeeeeeeeee
 \end{tabular}}
 
 \fbox{\colorbox{lightgray}{\begin{tabular}{lllll}
