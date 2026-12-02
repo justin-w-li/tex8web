@@ -2820,8 +2820,6 @@ const staleListCases = Object.keys(staleListFiles);
 // build at -a info, and make4ht shows status and above by default.
 // (a missing .bib beside a shipped .bbl, with bibtex and with biber)
 const logs = {
-  // (beamerarticle does not stop the build of an article)
-  'test-beamer-article': [/^(?![^]*beamer slides are not supported)/],
   'test-bblnobib': [/^\[STATUS\] +tex8web: bibliography: test-bblnobib-gone is missing/m],
   'test-bblnobib-biber': [/^\[STATUS\] +tex8web: bibliography: test-bblnobib-gone\.bib is missing/m],
   // (no LaTeX error from a file of an earlier build beside the document)

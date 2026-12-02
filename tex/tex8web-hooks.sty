@@ -5,11 +5,14 @@
 \ProvidesPackage{tex8web-hooks}
 
 % beamer: slides are outside tex8web's scope, which is a page of text.
-% When the beamer class has loaded, also through a class built on it, the
-% LaTeX run stops with an error that names beamer, before tex4ht writes
-% anything. make4ht then stops at its first LaTeX run and shows the first
-% line of the message. beamerarticle does not load the class.
-\AddToHook{class/beamer/after}{%
+% Before the beamer class is read, also through \LoadClass in a class built
+% on it, the LaTeX run stops with an error that names beamer. Stopping
+% before beamer.cls loads its packages and reads its options keeps the
+% error the only one. make4ht ignores LaTeX's exit status: it stops at its
+% first LaTeX run because the log then ends in "No pages of output"
+% (testlogfile in make4ht-htlatex.lua), and shows the first line of the
+% message. beamerarticle does not load the class.
+\AddToHook{class/beamer/before}{%
     \PackageError{tex8web}{beamer slides are not supported}{To make a
         page of the frames, print them in an article with beamerarticle}%
     \batchmode\@@end}

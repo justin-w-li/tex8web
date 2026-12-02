@@ -1,7 +1,9 @@
 % A beamer deck with class options and no title page. tex8web refuses it
 % too, with the error of test-beamer.tex, and test/run.mjs checks the
-% refusal.
-\documentclass[11pt,handout]{beamer}
+% refusal. The option xetex makes hyperref fail in DVI mode if beamer
+% loads its packages, so the check that the beamer error is the only one
+% fails unless the build stops before beamer.cls is read.
+\documentclass[11pt,handout,xetex]{beamer}
 \usetheme{default}
 \begin{document}
 \section{Squares}
