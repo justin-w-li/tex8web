@@ -3079,32 +3079,47 @@ const boxgfxWidths = { 'turned label': 13.49927 };
 const boxgfx = { 'test-boxgfx': boxgfxSizes };
 // Pictures that tex4ht makes as images, in a document without TikZ
 // (test-picgfx-cases.ltx), drawn by dvisvgm as in a document with TikZ.
-// Between each case's "Before" and "After", one <img> of an SVG. Each
-// case: the picture's width in the PDF, in pt, which the <img> is as wide
-// as, within 0.7pt (null: not checked, as a grid's numbers lie outside the
-// picture); the graphic's width and height in the PDF, in pt, which the
-// <svg> around its one <image> with its data has, within 0.05bp (null: no
-// graphic, so no <image> and no class tex8web-graphic on the <img>); the
-// character codes of the labels' glyphs, each drawn; and how many lines,
-// arrows, or circles are drawn besides the glyphs of the labels.
+// Between each case's "Before" and "After", one <img> of an SVG, shown at
+// the SVG's size. Each case: the picture's width and height in the PDF,
+// in pt, which the SVG holds, and at most 1.5pt more, for the width of a
+// pict2e line (picgfxOver: any more, as the grid's numbers and the axis
+// labels lie outside the picture); the graphic's width and height in the
+// PDF, in pt, which the <svg> around its one <image> with its data has,
+// within 0.05bp (null: no graphic, so no <image> and no class
+// tex8web-graphic on the <img>); the character codes of the labels'
+// glyphs, each drawn; and how many lines, arrows, circles, or curves are
+// drawn besides the labels: each element other than a glyph, and each
+// font of the other glyphs, such as line10's and lcircle's.
 const picgfxCases = {
-  'overpic png': [80, [80, 60], [65, 66, 120, 50], 0], 'overpic jpg': [80, [80, 60], [67], 0],
-  'overpic pdf': [80, [80, 60], [68, 69], 0], 'picture pdf': [80, [80, 60], [70], 2], stretched: [80, [80, 30], [71], 0],
-  trimmed: [40, [40, 60], [72], 0], grid: [null, [80, 60], [73], 0], eps: [72, [72, 36], [74], 0],
-  'lines only': [60, null, [11, 43, 12], 2], cell: [60, [60, 45], [75], 0], rotated: [45, [60, 45], [], 0],
-  scaled: [60, [30, 22.5], [], 0], theorem: [60, [60, 45], [76], 0], footnote: [40, [40, 30], [77], 0],
-  figure: [80, [80, 60], [78], 0],
+  'overpic png': [[80, 60], [80, 60], [65, 66, 120, 50], 0], 'overpic jpg': [[80, 60], [80, 60], [67], 0],
+  'overpic pdf': [[80, 60], [80, 60], [68, 69], 0], 'picture pdf': [[80, 60], [80, 60], [70], 2],
+  stretched: [[80, 30], [80, 30], [71], 0], trimmed: [[40, 60], [40, 60], [72], 0], grid: [[80, 60], [80, 60], [73], 0],
+  eps: [[72, 36], [72, 36], [74], 0], 'lines only': [[60, 40], null, [11, 43, 12], 2], cell: [[60, 45], [60, 45], [75], 0],
+  rotated: [[45, 60], [60, 45], [], 0], scaled: [[60, 45], [30, 22.5], [], 0], box: [[100, 50], null, [81], 1],
+  axes: [[80, 60], [80, 60], [121, 120], 0], 'second page': [[80, 20], [80, 20], [82], 0],
+  moved: [[120.45, 30.11], [120.45, 30.11], [83], 0], cropped: [[120.45, 30.11], [120.45, 30.11], [84], 0],
+  dense: [[64.24, 48.18], [64.24, 48.18], [89], 0], boxed: [[80, 60], [80, 60], [79], 0],
+  shapes: [[60, 40], null, [86], 9], theorem: [[60, 45], [60, 45], [76, 85], 0], footnote: [[40, 30], [40, 30], [77], 0],
+  figure: [[80, 60], [80, 60], [78], 0],
 };
+const picgfxOver = ['grid', 'axes'];
 // (a turned or scaled graphic: a pattern of its SVG; a trimmed one: the
-// attributes of the <svg> around its <image>, which shows the part kept)
+// attributes of the <svg> around its <image>, which shows the part kept;
+// a stretched one: the same, with its <image>, which fill the box given)
 const picgfxTransforms = { rotated: /rotate\(90\)/, scaled: /scale\(2,2\)/ };
 const picgfxTrimmed = ['trimmed', "viewBox='0 0 32 48'", "overflow='hidden'"];
+const picgfxStretched = 'stretched';
+// (pairs of labels in other fonts, drawn in one picture with glyphs of
+// different fonts: roman A and italic B, sans D and typewriter E, and the
+// theorem's italic L and upright U)
+const picgfxFonts = [['overpic png', 65, 66], ['overpic pdf', 68, 69], ['theorem', 76, 85]];
 // (the figure's caption and the \ref to it, as text)
 const picgfxText = ['Figure 1: Labels over a photo', 'See Figure 1.'];
 const picgfx = {
   'test-picgfx': picgfxCases,
-  // (pict2e draws the lines, arrows, and circles; P is the label)
-  'test-picgfx-hyperref': { ...picgfxCases, pict2e: [60, null, [80], 3] },
+  // (pict2e draws the lines, arrows, and circles; P is the label; the
+  // overpic's label is a \ref to the figure, 1)
+  'test-picgfx-hyperref': { ...picgfxCases, pict2e: [[60, 40], null, [80], 3], 'ref label': [[60, 45], [60, 45], [49], 0] },
 };
 // A center, \centering, or ragged2e's \Centering in a minipage saved with
 // lrbox, \sbox, or \savebox and placed in a TikZ node, and frames in such
@@ -5313,7 +5328,7 @@ function check(doc, result, out, aux) {
     const part = name => flat.match(new RegExp(`Before ${words(name)}\\.([^]*?)After ${words(name)}\\.`))?.[1] ?? '';
     const attribute = (tag, key) => tag.match(new RegExp(`(?:^| )${key}='([^']*)'`))?.[1];
     const bp = pt => pt * 72 / 72.27;
-    for (const [name, [width, graphic, codes, marks]] of Object.entries(picgfx[doc.name])) {
+    for (const [name, [box, graphic, codes, marks]] of Object.entries(picgfx[doc.name])) {
       const imgs = part(name).match(/<img [^>]*>/g) ?? [];
       const src = imgs.length === 1 ? attribute(imgs[0], 'src') : undefined;
       if (!src?.endsWith('.svg') || !existsSync(join(out, src))) {
@@ -5321,8 +5336,14 @@ function check(doc, result, out, aux) {
         continue;
       }
       const svg = readFileSync(join(out, src), 'utf8');
-      const share = Number(imgs[0].match(/width:calc\(var\(--tex8web-textwidth\) \* ([\d.]+)\)/)?.[1]);
-      if (width !== null && !(Math.abs(share * 345 - width) < 0.7)) problems.push(`the picture of "${name}" is ${(share * 345).toFixed(2)}pt wide, not ${width}pt as in the PDF`);
+      const page = svg.split("<g id='page1'")[1] ?? '';
+      // (the SVG's size in pt, less dvisvgm's scale of the page)
+      const scale = Number(page.match(/^ transform='matrix\(([\d.]+) /)?.[1] ?? 1);
+      const size = (svg.match(/viewBox='([^']*)'/)?.[1] ?? '').split(' ').slice(2).map(n => n / scale / bp(1));
+      const shown = Number(imgs[0].match(/width:calc\(var\(--tex8web-textwidth\) \* ([\d.]+)\)/)?.[1]) * 345;
+      if (!(Math.abs(shown - size[0]) < 0.7)) problems.push(`the picture of "${name}" is ${shown.toFixed(2)}pt wide on the page, not ${size[0]?.toFixed(2)}pt as its SVG`);
+      const fits = size.length === 2 && box.every((pt, i) => size[i] > pt - 0.05 && (picgfxOver.includes(name) || size[i] < pt + 1.5));
+      if (!fits) problems.push(`the SVG of "${name}" is ${size.map(n => n.toFixed(2)).join(' by ')}pt, not ${box.join(' by ')}pt as the picture in the PDF`);
       const images = [...svg.matchAll(/<svg ([^>]*)>\s*<image ([^>]*)\/>/g)];
       const marked = /(?:^| )class='[^']*tex8web-graphic/.test(imgs[0]);
       if (graphic) {
@@ -5338,14 +5359,21 @@ function check(doc, result, out, aux) {
       }
       for (const code of codes) if (!new RegExp(`xlink:href='#g\\d+-${code}'`).test(svg)) problems.push(`no glyph ${code} in the picture of "${name}"`);
       // (what the picture draws outside the graphic's <svg>, less the labels)
-      const drawn = (svg.split("<g id='page1'")[1] ?? '').replace(/<svg [^]*?<\/svg>/g, '')
-        .match(/<(?:use|path|rect|line|polyline|polygon|circle|ellipse) /g)?.length ?? 0;
-      const glyphs = (svg.split("<g id='page1'")[1] ?? '').match(new RegExp(`xlink:href='#g\\d+-(?:${codes.join('|') || 'none'})'`, 'g'))?.length ?? 0;
-      if (drawn - glyphs < marks) problems.push(`the picture of "${name}" draws ${drawn - glyphs} lines, arrows, or circles, not at least ${marks}`);
+      const drawn = page.replace(/<svg [^]*?<\/svg>/g, '');
+      const elements = drawn.match(/<(?:path|rect|line|polyline|polygon|circle|ellipse) /g)?.length ?? 0;
+      const fonts = new Set([...drawn.matchAll(/xlink:href='#g(\d+)-(\d+)'/g)].filter(([, , code]) => !codes.includes(Number(code))).map(([, font]) => font));
+      if (elements + fonts.size < marks) problems.push(`the picture of "${name}" draws ${elements} elements and glyphs of ${fonts.size} fonts besides its labels, not at least ${marks} lines, arrows, circles, or curves`);
       if (picgfxTransforms[name] && !picgfxTransforms[name].test(svg)) problems.push(`no ${picgfxTransforms[name].source} in the picture of "${name}"`);
       if (name === picgfxTrimmed[0]) {
         const inner = images[0]?.[1] ?? '';
         for (const kept of picgfxTrimmed.slice(1)) if (!inner.includes(kept)) problems.push(`no ${kept} on the graphic's <svg> in "${name}"`);
+      }
+      if (name === picgfxStretched && !(images[0] ?? []).slice(1).every(tag => tag.includes("preserveAspectRatio='none'"))) {
+        problems.push(`the graphic in "${name}" keeps its aspect`);
+      }
+      for (const [, first, second] of picgfxFonts.filter(([pair]) => pair === name)) {
+        const font = code => svg.match(new RegExp(`xlink:href='#g(\\d+)-${code}'`))?.[1];
+        if (font(first) === font(second)) problems.push(`glyphs ${first} and ${second} in the picture of "${name}" are of one font`);
       }
     }
     const text = flat.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');

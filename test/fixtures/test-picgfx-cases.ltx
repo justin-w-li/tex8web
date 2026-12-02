@@ -6,8 +6,13 @@
 % trimmed and clipped, and one with a grid and tics; a LaTeX picture with
 % only lines and math; overpic in a table cell, a theorem, a footnote, and
 % a figure with a caption and a \ref; a \rotatebox and a \scalebox of a
-% graphic in a LaTeX picture. Each picture is drawn as an SVG with its
-% graphic and labels, as in a document with TikZ.
+% graphic in a LaTeX picture; a LaTeX picture with blank space around what
+% it draws; an overpic with axis labels outside its graphic; an overpic
+% over the second page of a PDF, a PDF with its MediaBox away from 0 0, a
+% PDF with a CropBox, and a PNG at 144 dpi with no size; the Overpic
+% environment; a LaTeX picture with an oval, a Bezier curve, a \multiput,
+% and a dashed box. Each picture is drawn as an SVG with its graphic and
+% labels, as in a document with TikZ, as large as in the PDF.
 \newtheorem{theorem}{Theorem}
 \setlength{\unitlength}{1pt}
 \begin{document}
@@ -109,10 +114,72 @@ Before scaled.
 
 After scaled.
 
+Before box.
+\begin{picture}(100,50)
+\put(40,10){\circle{10}}
+\put(45,30){Q}
+\end{picture}
+
+After box.
+
+Before axes.
+\begin{overpic}[width=80pt]{test-bare.png}
+\put(-12,45){$y$}
+\put(101,-8){$x$}
+\end{overpic}
+
+After axes.
+
+Before second page.
+\begin{overpic}[width=80pt, page=2]{test-overpic-pages.pdf}
+\put(10,10){R}
+\end{overpic}
+
+After second page.
+
+Before moved.
+\begin{overpic}{test-overpic-wide.pdf}
+\put(10,10){S}
+\end{overpic}
+
+After moved.
+
+Before cropped.
+\begin{overpic}{test-overpic-crop.pdf}
+\put(10,10){T}
+\end{overpic}
+
+After cropped.
+
+Before dense.
+\begin{overpic}{test-overpic-hidpi.png}
+\put(10,10){Y}
+\end{overpic}
+
+After dense.
+
+Before boxed.
+\begin{Overpic}{\includegraphics[width=80pt]{test-bare.png}}
+\put(10,10){O}
+\end{Overpic}
+
+After boxed.
+
+Before shapes.
+\begin{picture}(60,40)
+\put(30,20){\oval(40,20)}
+\qbezier(0,0)(30,40)(60,0)
+\multiput(0,0)(10,0){6}{\line(0,1){5}}
+\put(5,25){\dashbox{2}(20,10){V}}
+\end{picture}
+
+After shapes.
+
 \begin{theorem}
 Before theorem.
 \begin{overpic}[width=60pt]{test-bare.png}
 \put(10,10){L}
+\put(40,10){\textup{U}}
 \end{overpic}
 
 After theorem.

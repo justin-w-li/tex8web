@@ -1,6 +1,7 @@
 % The pictures of test-picgfx-cases.ltx in a document without TikZ that
 % loads hyperref and pict2e, and a pict2e picture with a sloped line, an
-% arc, and a circle, which the PDF draws.
+% arc, and a circle, which the PDF draws, and an overpic with a \ref as
+% its label.
 \documentclass{article}
 \usepackage{graphicx}
 \usepackage{overpic}
@@ -17,4 +18,11 @@ Before pict2e.
 \end{picture}
 
 After pict2e.
+
+Before ref label.
+\begin{overpic}[width=60pt]{test-bare.png}
+\put(10,10){\ref{fig:photo}}
+\end{overpic}
+
+After ref label.
 \end{document}
