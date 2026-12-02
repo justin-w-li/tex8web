@@ -588,20 +588,21 @@ table.boxedverbatim { table-layout: fixed; text-align: left; }
     mask-position: calc(min(var(--tex8web-hidden-left), var(--tex8web-edge)) - var(--tex8web-edge)) 0,
         calc(-1 * min(var(--tex8web-hidden-right), var(--tex8web-edge))) 0; }
 .tex8web-scrolls:focus-visible { mask-image: none; }
-/* inline math that MathJax cannot break, such as a \ce, scrolls sideways
-   when wider than the line. An inline-flex box keeps its content's
-   baseline when it scrolls, where an inline-block takes its bottom edge. */
-mjx-container[jax="CHTML"]:not([display]):has(> mjx-math:not([breakable])) {
+/* inline math wider than a phone's column (tex8web.js, widen), as a long
+   molecule, scrolls sideways when wider than the line. An inline-flex box
+   keeps its content's baseline when it scrolls, where an inline-block
+   takes its bottom edge. */
+mjx-container[jax="CHTML"]:not([display])[tex8web-wide] {
     display: inline-flex; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
-/* so does each part of a \ce that breaks (tex8web.js, ceParts), with its
+/* so does each such part of a formula that breaks, as a \ce, with its
    pieces on the baseline */
-mjx-ce-part {
+mjx-wide-part {
     display: inline-flex; max-width: 100%; overflow-x: auto; overflow-y: hidden; align-items: baseline; }
 /* text kept on such a formula's line, as in ($x$), stays beside it in the
    column, and the formula shrinks to scroll in the room left. Typeset in
    the browser, the formula is in a .mathjax-inline */
-.tex8web-nowrap:has(> mjx-container[jax="CHTML"]:not([display]) > mjx-math:not([breakable]),
-        > .mathjax-inline > mjx-container[jax="CHTML"]:not([display]) > mjx-math:not([breakable])) {
+.tex8web-nowrap:has(> mjx-container[jax="CHTML"]:not([display])[tex8web-wide],
+        > .mathjax-inline > mjx-container[jax="CHTML"]:not([display])[tex8web-wide]) {
     display: inline-flex; max-width: 100%; align-items: baseline; }
 .tex8web-nowrap > .mathjax-inline { min-width: 0; }
 /* MathJax clips each character to its box, to hide the tall line box of
@@ -1369,7 +1370,7 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
         display: none !important; }
     html body { margin-block: 0; padding-inline: 0; --tex8web-column: min(var(--tex8web-textwidth), 100vw); }
     .tex8web-sidenote { top: auto !important; --tex8web-sidenote-room: 0px !important; }
-    mjx-container, mjx-ce-part, div.tabular, div.longtable, pre, div.alltt, div.verbatiminput, div.listing,
+    mjx-container, mjx-wide-part, div.tabular, div.longtable, pre, div.alltt, div.verbatiminput, div.listing,
     div.listinginput, div.verbatimtabinput, .tex8web-boxed-listing > code { overflow: visible !important; }
     table.boxedverbatim { table-layout: auto; }
     .tex8web-boxed-listing,

@@ -341,6 +341,13 @@ const typeset = {
     /^(?![^]*aria-label='2 times C sub 8 [^']*'[^>]*><mjx-math (?![^>]*breakable='true'))/,
     /^(?![^]*aria-label='H of sub 2 O'[^>]*><mjx-math [^>]*breakable)/,
     /^(?![^]*aria-label='CH sub 3 (?:CH sub 2 ){23}COOH'[^>]*><mjx-math [^>]*breakable)/,
+    // (only math wider than a phone's column scrolls: the molecule, and
+    // the molecule's part after other math, but not short math that draws
+    // past its box)
+    /aria-label='CH sub 3 (?:CH sub 2 ){23}COOH'[^>]*tex8web-wide='true'/,
+    /aria-label='K equals [^']*'[^>]*><mjx-math [^>]*breakable='true'[^>]*>(?:(?!<\/mjx-container>)[^])*<mjx-break(?:(?!<\/mjx-container>)[^])*<mjx-wide-part>/,
+    /^(?![^]*aria-label='(?:a over b|a raised to the asterisk power|n|A|H of sub 2 O)'[^>]*tex8web-wide)/,
+    /^(?![^]*aria-label='(?:a over b|a raised to the asterisk power)'[^>]*><mjx-math (?:(?!<\/mjx-container>)[^])*<mjx-wide-part)/,
   ],
   'test': [
     /<mjx-mo style='font-size: 91.3%; vertical-align: 0.023em;'><mjx-c class='mjx-c28 LM-SO'>\(/,

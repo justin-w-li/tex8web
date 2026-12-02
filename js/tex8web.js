@@ -601,26 +601,55 @@ function tex8web(config, tex) {
       return [node];
     });
   }
-  // Each part of such a \ce between two places to break goes in an
-  // mjx-ce-part, which scrolls when wider than the line (tex8web.css). The
-  // parts are made in the output, as the speech is made from the MathML.
-  function ceParts(math, doc) {
-    if (math.display || !/^\s*\\ce\s*\{/.test(math.math) || !math.typesetRoot) return;
+  // Inline math wider than the narrowest column, a 320px screen's at the
+  // page's font, about 16em, scrolls in its own box (tex8web.css). A
+  // formula with no place to break is marked tex8web-wide. In one that
+  // breaks, as a \ce after its + signs and arrows, each part between two
+  // breaks that is that wide goes in an mjx-wide-part. Narrower math is
+  // left alone, as a box that scrolls clips what MathJax draws past it
+  // (\smash, \mathrlap). The parts are made in the output, as the speech
+  // is made from the MathML. Their widths are the wrappers' (made as
+  // measure makes them), one for each node in the math's row.
+  const wideMath = 15;
+  function widen(math, doc) {
+    if (math.display || !math.typesetRoot) return;
     const adaptor = doc.adaptor;
     const core = adaptor.childNodes(math.typesetRoot).find(node => adaptor.kind(node) === 'mjx-math');
-    const nodes = core ? adaptor.childNodes(core) : [];
-    if (!nodes.some(node => adaptor.kind(node) === 'mjx-break')) return;
-    let part = null;
+    if (!core) return;
+    const nodes = adaptor.childNodes(core);
+    const jax = doc.outputJax;
+    jax.setDocument(doc);
+    jax.math = math;
+    jax.container = jax.createNode();
+    math.root.setTeXclass(null);
+    jax.nodeMap = new Map();
+    const top = jax.factory.wrap(math.root);
+    const row = top.childNodes[0];
+    const width = wrapper => {
+      const {L, w, R, rscale} = wrapper.getOuterBBox();
+      return (L + w + R) * rscale;
+    };
+    const widths = row && row.node.isInferred ? row.childNodes.map(width) : [];
+    const total = width(top);
+    jax.nodeMap = null;
+    const pieces = nodes.filter(node => adaptor.kind(node) !== 'mjx-break');
+    if (pieces.length === nodes.length) {
+      if (total > wideMath) adaptor.setAttribute(math.typesetRoot, 'tex8web-wide', 'true');
+      return;
+    }
+    if (widths.length !== pieces.length) return;
+    const parts = [[]];
     for (const node of nodes) {
-      if (adaptor.kind(node) === 'mjx-break') {
-        part = null;
-        continue;
-      }
-      if (!part) {
-        part = adaptor.node('mjx-ce-part');
-        adaptor.insert(part, node);
-      }
-      adaptor.append(part, node);
+      if (adaptor.kind(node) === 'mjx-break') parts.push([]);
+      else parts[parts.length - 1].push(node);
+    }
+    let i = 0;
+    for (const part of parts) {
+      const w = part.reduce(sum => sum + widths[i++], 0);
+      if (w <= wideMath || !part.length) continue;
+      const box = adaptor.node('mjx-wide-part');
+      adaptor.insert(box, part[0]);
+      for (const node of part) adaptor.append(box, node);
     }
   }
 
@@ -756,7 +785,7 @@ function tex8web(config, tex) {
     ...options.renderActions,
     tex8webAlignment: [15, markAlignments, markAlignment],
     tex8webColumns: [115, alignColumns, () => {}],
-    tex8webCeParts: [155, doc => { for (const math of doc.math) ceParts(math, doc); }, ceParts],
+    tex8webWide: [155, doc => { for (const math of doc.math) widen(math, doc); }, widen],
   };
 
   // macros.lua's definitions (the page's #tex8web-macros, as text), given
