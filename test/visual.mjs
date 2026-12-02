@@ -2580,16 +2580,18 @@ const cellLines = `(specs => {
 // A \multicolumn's own width (4cm) is its text's, not its cell's: the
 // cell spans the columns. The X columns' widths are at most .5 and 1.5 of
 // half of the line's 345pt less four \tabcolsep, as tex4ht's tabularx
-// makes them a little narrower. tabulary's L column is at least a third
-// of its table, so it has a few words on each line.
-const cellWraps = { 'test-cellwrap': { cells: 114, specs: {
+// makes them a little narrower. tabulary's L column takes what the l
+// columns leave of the line, so its table fits the line, and a V column
+// is as narrow as its text.
+const cellWraps = { 'test-cellwrap': { cells: 116, specs: {
   'Groups of columns': { width: 0.3299, lines: [2, 20] },
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
   'Beside it': { width: 0.2474, cell: true, lines: [1, 3] },
   'In a narrow X column': { width: 0.2326, lines: [2, 20] },
   'In a wide X column': { width: 0.6978, lines: [2, 20] },
-  'A note in a tabulary column': { lines: [1, 6] },
+  'A note in a tabulary column': { lines: [1, 20], fits: 1400 },
+  'A label beside a V column': { fits: 1400 },
   'Price index': { fits: 1400 },
   'Notes': { width: 0.3299, cell: true },
   'Notes on the small lamp': { width: 0.3299, cell: true, lines: [2, 20] },

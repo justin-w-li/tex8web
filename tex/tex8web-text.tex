@@ -779,9 +779,12 @@
 
 % the space at each side of a cell, \tabcolsep as in force at the table, on
 % each table (\Configure{halignTB}, html4.4ht). html4.4ht's stylesheet
-% gives 5pt.
+% gives 5pt. A tabulary's table also has its width (\web@tablestyle
+% below), which a table in one of its cells does not take.
+\let\web@tablestyle\empty
 \Configure{halignTB}{\HCode{<table }}
-    {\HCode{ style="--tex8web-tabcolsep: \web@bodyem\tabcolsep">}}
+    {\HCode{ style="--tex8web-tabcolsep: \web@bodyem\tabcolsep\web@tablestyle">}%
+     \let\web@tablestyle\empty}
 
 % each l, c, and r cell on one line, as in the PDF, so that a table wider
 % than the column scrolls. html4.4ht writes white-space:normal on every
@@ -789,10 +792,11 @@
 % from a mark at its end (\@finalstrut below), as its \hsize is final only
 % there: a >{\hsize=.5\hsize} sets it inside the cell. tabulary's L, C,
 % R, and J cells have no width under tex4ht, which skips tabulary's
-% measuring (tabulary-a.4ht), so each is at least an equal part of the
-% table's width.
+% measuring (tabulary-a.4ht). The table has its width as a share of the
+% text width, and each such cell is at least \tymin, so these cells take
+% the width that the l, c, and r cells leave, as in the PDF.
 \newdimen\web@tywidth
-\def\web@tyleast{ --tex8web-least: \web@over{\dimexpr\web@tywidth/\csname ar:cnt\endcsname\relax}\web@textwidth;}
+\def\web@tyleast{ --tex8web-least: \web@over\tymin\web@textwidth;}
 \Configure{halignTD} {}{}
    {<}{\HCode{ style="white-space:nowrap; text-align:left;"}}
    {-}{\HCode{ style="white-space:nowrap; text-align:center;"}}
@@ -811,7 +815,9 @@
    {}
 \@ifpackageloaded{tabulary}{\web@needs{TY@tabular}%
     \let\web@TY@tabular\TY@tabular
-    \def\TY@tabular#1{\setlength\web@tywidth{#1}\web@TY@tabular{#1}}}{}
+    \def\TY@tabular#1{\setlength\web@tywidth{#1}%
+        \edef\web@tablestyle{; --tex8web-table-share: \web@over\web@tywidth\web@textwidth}%
+        \web@TY@tabular{#1}}}{}
 
 % a \parbox in a table's cell as a box of its share of the text width, in
 % which the text wraps. latex.4ht writes its text into the cell's line,
@@ -835,14 +841,21 @@
 % the column's >{\centering}. tex4ht has written the <td> with
 % text-align:left before the cell's contents (\Configure{halignTD},
 % html4.4ht), so the cell's end leaves a mark, which text.cell_align moves
-% onto the <td>. A second mark gives the cell's share of the text width.
+% onto the <td>. A second mark gives the cell's share of the text width,
+% only in a p, m, or b cell: \@startpbox and \LT@startpbox call
+% \@arrayparboxrestore, and a minipage or a \parbox calls it from
+% \@parboxrestore. varwidth's V column, a minipage in an l cell, ends
+% with \@finalstrut\@arstrutbox too, at the width of its argument, which
+% is only its most.
 % The cell ends with \@finalstrut\@arstrutbox (\@endpbox in latex.ltx
 % and array.sty, \LT@endpbox in longtable.sty). Each mark is a
 % comment written by a \special: an element, or \HCode, which starts a
 % paragraph (tex4ht.sty), would keep make4ht's tablerows from removing the
 % row that array starts before an \hline.
 \let\web@cellalign\empty
-\g@addto@macro\@arrayparboxrestore{\let\web@cellalign\empty}
+\newif\ifweb@pcell
+\g@addto@macro\@arrayparboxrestore{\let\web@cellalign\empty \web@pcelltrue}
+\g@addto@macro\@parboxrestore{\web@pcellfalse}
 \AddToHook{cmd/centering/after}{\def\web@cellalign{center}}
 \AddToHook{cmd/raggedleft/after}{\def\web@cellalign{right}}
 \AddToHook{cmd/raggedright/after}{\let\web@cellalign\empty}
@@ -858,7 +871,9 @@
         \ifx\web@cellalign\empty\else
             \special{t4ht=<!--tex8web-cell-align \web@cellalign-->}%
         \fi
-        \special{t4ht=<!--tex8web-cell-share \web@over\hsize\web@textwidth-->}%
+        \ifweb@pcell
+            \special{t4ht=<!--tex8web-cell-share \web@over\hsize\web@textwidth-->}%
+        \fi
     \fi
     \web@finalstrut#1}
 

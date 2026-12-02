@@ -6,9 +6,10 @@
 % breaks inside one cell (makecell, a nested tabular, \newline) kept;
 % a \multicolumn's paragraph column at its own width, a tabularx's X
 % columns at the widths that \hsize gives them, a long \verb on its
-% cell's line, and tabulary's L column at least a third of its table.
+% cell's line, tabulary's L column in the width that its l columns leave
+% in the line, and varwidth's V column as narrow as its text.
 \documentclass{article}
-\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary}
+\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth}
 \newtheorem{theorem}{Theorem}
 \begin{document}
 A paragraph multicolumn over l and c columns, before any table with a
@@ -124,6 +125,10 @@ Paragraph cells centered and at the bottom, beside a tall cell.
     Store by week by department fixed effects & Weekly panel &
     A note in a tabulary column, long enough to wrap onto lines of several words \\
 \end{tabulary}
+
+\begin{tabular}{lV{10cm}}
+    A label beside a V column of ten centimeters & Yes \\
+\end{tabular}
 
 \begin{theorem}
 In a theorem's italic text:
