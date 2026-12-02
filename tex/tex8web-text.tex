@@ -134,21 +134,21 @@
 % side rules and hide the shadow, which is outside the border box, and
 % the frame shows where the text is cut. A displayed listing with
 % breaklines wraps its long lines, also written at \lst@InitFinalize.
-% listings breaks a line only after a token (its PostOutput hook), and
-% with breakatwhitespace only after a space. Each token, or each run of
-% tokens between spaces, is in a span that does not wrap, since the
-% browser would also break after a hyphen, as in -> or in an option such
-% as --name, and a <wbr> after each token lets the browser break where
-% listings may. With breakatwhitespace, listings breaks after a token
-% while \lst@ifwhitespace is true (\lst@discretionary), also after a
-% visible space, which the browser does not break at. A space is a token
-% of one \lst@outputspace, and is in no span. \lst@ifwhitespace may be
-% true for another token, as for a literate replacement after a space,
-% which is in a span of its own. A token wider than the column stays
-% whole, as in the PDF, and the listing scrolls. The span is written
-% around the token's box, which holds its font and color, and
-% \lst@OutputBox is \@gobble for text listings drops. The EOL hook ends
-% a run at the end of a line.
+% listings may break a line only at \lst@@discretionary, where a <wbr> is
+% written: after a token (its PostOutput hook), with breakatwhitespace
+% only while \lst@ifwhitespace is true, also after a visible space, and
+% after the kern of a run of spaces, which tex4ht writes as no-break
+% spaces (\lst@OutputToken). Each token, or each run of tokens between
+% spaces, is in a span that does not wrap, since the browser would also
+% break after a hyphen, as in -> or in an option such as --name. A space
+% is a token of one \lst@outputspace, and is in no span, nor is the kern
+% of a run of spaces with breakatwhitespace. \lst@ifwhitespace may be true
+% for another token, as for a literate replacement after a space, which
+% is in a span of its own. A token wider than the column stays whole, as
+% in the PDF, and the listing scrolls. The span is written around the
+% token's box, which holds its font and color, so that the span is
+% dropped with the box where \lst@OutputBox is \@gobble. The EOL hook
+% ends a run at the end of a line.
 % The lineshape aspect, which defines breaklines, may not be loaded
 % (\ifcsname, which defines no name).
 \@ifpackageloaded{listings}{%
@@ -179,22 +179,22 @@
         \lst@lAddTo\lst@InitFinalize{%
             \web@Css{\#listing-\listingN{white-space:pre-wrap}}}%
         \let\web@lstOutputBox\lst@OutputBox
-        \lst@ifbreakatwhitespace \let\lst@OutputBox\web@lstrunbox \let\web@lstwbr\web@lstwswbr
-        \else \let\lst@OutputBox\web@lsttokenbox \def\web@lstwbr{\HCode{<wbr>}}\fi
+        \lst@ifbreakatwhitespace \let\lst@OutputBox\web@lstrunbox
+        \else \let\lst@OutputBox\web@lsttokenbox \fi
+        \let\web@lstdiscretionary\lst@@discretionary
+        \def\lst@@discretionary{\web@lstrunend\HCode{<wbr>}\web@lstdiscretionary}%
     \fi\fi}%
     \def\web@lsttokenbox#1{\web@lstifspace{}{\web@lstnowrap#1}\web@lstOutputBox#1}%
-    \def\web@lstrunbox#1{\lst@ifwhitespace\web@lstrunend\web@lstifspace{}{\web@lstnowrap#1}\else
+    \def\web@lstrunbox#1{\lst@ifgobbledws\web@lstrunend\else
+        \lst@ifwhitespace\web@lstrunend\web@lstifspace{}{\web@lstnowrap#1}\else
         \ifx\web@lstrunend\@empty\HCode{<span class="tex8web-lsttoken">}%
             \gdef\web@lstrunend{\HCode{</span>}\global\let\web@lstrunend\@empty}\fi
-        \fi\web@lstOutputBox#1}%
-    \def\web@lstwswbr{\lst@ifwhitespace\HCode{<wbr>}\fi}%
+        \fi\fi\web@lstOutputBox#1}%
     \def\web@lstnowrap#1{%
         \setbox#1\hbox{\HCode{<span class="tex8web-lsttoken">}\box#1\HCode{</span>}}}%
     \def\web@lstspace{\lst@outputspace}%
     \def\web@lstifspace{\expandafter\def\expandafter\web@lsttoken\expandafter{\the\lst@token}%
         \ifx\web@lsttoken\web@lstspace\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}%
-    \let\web@lstwbr\relax
-    \lst@AddToHook{PostOutput}{\web@lstwbr}%
     \global\let\web@lstrunend\@empty
     \lst@AddToHook{EOL}{\web@lstrunend}%
     \def\web@lstboxpos#1#2\@nil{\ifx t#1\HCode{<!-- tex8web:boxpos t -->}\else

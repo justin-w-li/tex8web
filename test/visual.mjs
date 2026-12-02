@@ -2552,15 +2552,30 @@ const listingScroll = (scrolls, wraps, spaces = []) => `(async () => {
       if (row && !next) wrong.push([name, 'no wrapped part below its start']);
       else if (row && Math.abs(next.left - left) > 0.5)
         wrong.push([name, \`its wrapped part starts \${(next.left - left).toFixed(1)}px right of its box's content\`]);
-      let top = start.top;
+      const edge = at.left + box.clientLeft + box.clientWidth - parseFloat(getComputedStyle(box).paddingRight);
+      let top = start.top, end = start.right, ended = first.at;
       for (let at = first.at + 1; at < last.at + name.length + 4; at++) {
         const one = document.createRange();
         one.setStart(...chars[at]); one.setEnd(chars[at][0], chars[at][1] + 1);
         const rect = [...one.getClientRects()].find(rect => rect.width > 0);
-        if (!rect || text[at] === ' ' || rect.top < top + start.height / 2) continue;
+        if (!rect || text[at] === ' ') continue;
+        if (rect.top < top + start.height / 2) {
+          if (text[at] !== '\u00a0') [end, ended] = [rect.right, at];
+          continue;
+        }
         top = rect.top;
+        // (a run of spaces is a space and no-break spaces, after which
+        // listings breaks; they start a row only when they do not fit on
+        // the row before)
+        if (text[at] === '\u00a0') {
+          let stop = at;
+          while (text[stop + 1] === '\u00a0') stop++;
+          if (end + (stop - ended) * rect.width <= edge + 0.5)
+            wrong.push([name, \`a wrapped row starts with \${stop - at + 1} no-break space(s) that fit on the row before\`]);
+        }
+        [end, ended] = [rect.right, at];
         const before = text[at - 1];
-        if (!(before === ' ' || before === '\u2423' || !${JSON.stringify(spaces)}.includes(name) && (before === ')' || letter(at - 1) !== letter(at))))
+        if (!(before === ' ' || before === '\u2423' || before === '\u00a0' || !${JSON.stringify(spaces)}.includes(name) && (before === ')' || letter(at - 1) !== letter(at))))
           wrong.push([name, \`a wrapped row starts where listings does not break, at \${text.slice(at - 8, at)}|\${text.slice(at, at + 8)}\`]);
       }
       continue;
@@ -2582,7 +2597,7 @@ const listingScroll = (scrolls, wraps, spaces = []) => `(async () => {
 const listingScrolls = {
   'test-listing-scroll': [['plain', 'framed', 'lang', 'input', 'env', 'sans', 'tcbkeep', 'tt', 'thm', 'item', 'mini', 'fig',
     'float', 'after', 'boxed', 'verb', 'fvrb', 'minted'], ['break', 'breakframed', 'style', 'tcb', 'bare', 'url', 'chain', 'arrow',
-    'lit', 'ws', 'wsstr', 'wsshow', 'post', 'wcode', 'boxwrap', 'group'], ['ws', 'wsstr', 'wsshow']],
+    'lit', 'gap', 'litgap', 'wsgap', 'ws', 'wsstr', 'wsshow', 'post', 'wcode', 'boxwrap', 'group'], ['wsgap', 'ws', 'wsstr', 'wsshow']],
   'test-listing-scroll-lstset': [['nobreak'], ['all', 'cap', 'input']],
 };
 

@@ -15,7 +15,9 @@
 % breaks it, and never inside a token such as ->, also a literate one
 % after a space, or [0]=0. A listing with breakatwhitespace wraps only at
 % its spaces, also in a run with hyphens, and at its visible spaces, in a
-% string and with showspaces.
+% string and with showspaces. A run of several spaces wraps after its
+% last space, where listings breaks, also with breakatwhitespace and
+% after a literate replacement between two spaces.
 % A listing in a figure and a floating listing scroll, and every wrapped
 % line keeps its text and starts at the code's left edge, where the PDF
 % indents it. The boxed listing in a paragraph (text.boxed_listings), and
@@ -164,6 +166,21 @@ arrowWide();p=ptr->next->next->next->next->next->next->next->next->next->next->n
 A listing with breaklines and a literate replacement after each space.
 \begin{lstlisting}[breaklines=true,literate={->}{{->}}2]
 litWide(); p = q ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->next ->value; lit-end
+\end{lstlisting}
+
+A listing with breaklines and runs of several spaces.
+\begin{lstlisting}[breaklines=true]
+gapWide();   first_identifier_of_the_line   second_identifier_of_the_line   third_identifier_of_the_line   fourth_identifier_of_the_line   gap-end
+\end{lstlisting}
+
+A listing with breaklines and a literate replacement between two spaces.
+\begin{lstlisting}[breaklines=true,literate={->}{{->}}2]
+litgapWide(); first_identifier -> second_identifier -> third_identifier -> fourth_identifier -> fifth_identifier -> sixth_identifier -> litgap-end
+\end{lstlisting}
+
+A listing with breaklines at spaces only and runs of several spaces.
+\begin{lstlisting}[breaklines=true,breakatwhitespace=true]
+wsgapWide();   --first-long-option-name   --second-long-option-name   --third-long-option-name   --fourth-long-option-name   wsgap-end
 \end{lstlisting}
 
 A listing with breaklines at spaces only.
