@@ -79,7 +79,7 @@ function tex8web(config, tex, sizes) {
       // (an appendix's chapter is an appendixHead, as tex4ht writes it)
       const head = (adaptor.getAttribute(node, 'class') || '').match(/\b(?:like)?(\w+)Head\b/)?.[1];
       data = adaptor.getAttribute(node, 'data-tex8web-math')
-        || tex.heads?.[head === 'appendix' ? 'chapter' : head];
+        || tex.heads[head === 'appendix' ? 'chapter' : head];
     }
     const sizes = data ? makeSizes(data.trim().split(/\s+/).map(Number)) : bodySizes;
     formulaSizes.set(math, sizes);
@@ -1740,22 +1740,19 @@ function tex8web(config, tex, sizes) {
         SO: {'-smallop': cmexSO, '-size3': barPieces}, LO: {'-largeop': cmexLO}, S3: {'-size3': cmexS3}, S4: {'-size4': cmexS4, '-size3': {...bracePieces, ...radicalPieces}}}, 'LM'),
       delimiters: {...wide(0x2C6, [0x5E, 0x2C6, 0x302]), ...wide(0x2DC, [0x7E, 0x2DC, 0x303])}});
 
-    // Scripts: TeX sets them in fonts of their sizes, as lmmi8, lmr8, and
-    // lmsy8 in an 11pt document, which are wider than the 10pt fonts
-    // scaled down, as a script a by 0.026em. Their glyphs are drawn from
-    // Latin Modern's Type 1 fonts of 5 to 8pt, for every text size, when
-    // the body's scripts are in these fonts, in
-    // fonts/mjx-lm-<family><size>.woff2, with
-    // the data of their TFM files below, which fonts/make-math-fonts.py
-    // writes. A token of the normal or italic variant in a script takes
-    // the variant of its font's design size, as normal-s7 or italic-s7 for
-    // lmmi7, which holds these
-    // characters and inherits the others from the variant it stands for:
-    // bold, calligraphic, and other letters, large operators, and
-    // delimiters are scaled, as in MathJax (internal: a wrapper's
-    // getVariant, and the variants' chars, which inherit from another
-    // variant's). A prime, of the variant -tex-variant, takes
-    // -tex-variant-s7 and the like in the same way.
+    // Scripts: TeX sets them in fonts of their sizes, as lmmi8, lmr8, and lmsy8
+    // in an 11pt document, which are wider than the 10pt fonts scaled down, as
+    // a script a by 0.026em. Their glyphs are drawn from Latin Modern's Type 1
+    // fonts of 5 to 8pt, for every text size, when the body's scripts are in
+    // these fonts, in fonts/mjx-lm-<family><size>.woff2, with the data of their
+    // TFM files below, which fonts/make-math-fonts.py writes. A token of the
+    // normal or italic variant in a script takes the variant of its font's
+    // design size, as normal-s7 or italic-s7 for lmmi7, which holds these
+    // characters and inherits the others from the variant it stands for: bold,
+    // calligraphic, and other letters, large operators, and delimiters are
+    // scaled, as in MathJax (internal: a wrapper's getVariant, and the
+    // variants' chars, which inherit from another variant's). A prime, of the
+    // variant -tex-variant, takes -tex-variant-s7 and the like in the same way.
     // The data, in thousandths of an em, is the width, height, depth,
     // italic correction, and skew of each code point, without the zeros
     // at the end, and the size's kern for each kern of the 10pt fonts,
