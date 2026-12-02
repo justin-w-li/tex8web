@@ -249,6 +249,8 @@ The space that `\\[len]` adds below a row is kept, as in the PDF. This includes 
 
 In text, `\fbox`, `\framebox`, `\colorbox`, and `\fcolorbox` have the `\fboxsep` and `\fboxrule` in force at each box, as in the PDF.
 
+A box around a table is no wider than the column. A table wider than the box scrolls sideways inside it, so the box's color and frame stay in place. In the PDF, such a box runs into the margin. In print, the box holds its whole table.
+
 ### Footnotes
 
 On a wide screen, a footnote is beside the paragraph, list, or theorem that has its mark, and on a narrow screen below it. A footnote in a table, figure, box, or formula is at the end of the page.
