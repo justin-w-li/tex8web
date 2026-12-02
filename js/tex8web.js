@@ -576,9 +576,58 @@ function tex8web(config, tex) {
     }
   }
 
+  // mhchem wraps a \ce in braces, so MathJax keeps it whole. In LaTeX, \ce
+  // sets text with spaces around + signs and arrows, where a line may
+  // break. The outer braces of an inline \ce are dropped, so it breaks
+  // after its + signs, arrows, and dots. An arrow with a label holds no
+  // operator of its own to break after, so a space without a width, as
+  // \allowbreak gives, follows it. A bond, as the = of CH=CH2, is an
+  // operator in braces, where TeX does not break, but MathJax breaks
+  // around an operator that braces hold alone.
+  function unwrapCe(math, root, factory) {
+    if (math.display || !/^\s*\\ce\s*\{/.test(math.math)) return;
+    const top = root.childNodes[0], atom = top.childNodes[0];
+    if (top.childNodes.length !== 1 || !atom.isKind('TeXAtom') || atom.texClass !== TEXCLASS.ORD) return;
+    top.childNodes = atom.childNodes[0].childNodes.flatMap(node => {
+      node.parent = top;
+      if (!node.isKind('TeXAtom')) return [node];
+      if (node.texClass === TEXCLASS.REL && !node.isEmbellished) {
+        const space = factory.create('node', 'mspace');
+        space.parent = top;
+        return [node, space];
+      }
+      const op = node.texClass === TEXCLASS.ORD && node.isEmbellished && node.coreMO();
+      if (op && /^[-=\u2212\u2261]$/.test(op.getText())) op.attributes.set('linebreak', 'nobreak');
+      return [node];
+    });
+  }
+  // Each part of such a \ce between two places to break goes in an
+  // mjx-ce-part, which scrolls when wider than the line (tex8web.css). The
+  // parts are made in the output, as the speech is made from the MathML.
+  function ceParts(math, doc) {
+    if (math.display || !/^\s*\\ce\s*\{/.test(math.math) || !math.typesetRoot) return;
+    const adaptor = doc.adaptor;
+    const core = adaptor.childNodes(math.typesetRoot).find(node => adaptor.kind(node) === 'mjx-math');
+    const nodes = core ? adaptor.childNodes(core) : [];
+    if (!nodes.some(node => adaptor.kind(node) === 'mjx-break')) return;
+    let part = null;
+    for (const node of nodes) {
+      if (adaptor.kind(node) === 'mjx-break') {
+        part = null;
+        continue;
+      }
+      if (!part) {
+        part = adaptor.node('mjx-ce-part');
+        adaptor.insert(part, node);
+      }
+      adaptor.append(part, node);
+    }
+  }
+
   function adjust({math, data}) {
     if (math.display) unclap(data.root);
     const factory = data.nodeFactory;
+    unwrapCe(math, data.root, factory);
     data.root.walkTree(node => {
       darken(node);
       if (node.isKind('mtable')) {
@@ -707,6 +756,7 @@ function tex8web(config, tex) {
     ...options.renderActions,
     tex8webAlignment: [15, markAlignments, markAlignment],
     tex8webColumns: [115, alignColumns, () => {}],
+    tex8webCeParts: [155, doc => { for (const math of doc.math) ceParts(math, doc); }, ceParts],
   };
 
   // macros.lua's definitions (the page's #tex8web-macros, as text), given
