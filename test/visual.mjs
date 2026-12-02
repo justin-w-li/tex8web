@@ -769,7 +769,9 @@ const mathGaps = {
   'test-amsdots-plain': [[0, '⋯', 0], [1, '…', 0], [2, '⋯', 0.167]],
   'test-opname-punct': [[0, '.', 0.167], [1, '.', 0.167], [2, 'a', 0], [2, ':', 0.167], [3, '.', 0], [4, '.', 0],
     [5, ':', 0.278]],
-  'test-mleftright': [[0, ')', 0], [1, ']', 0], [2, ')', 0], [3, '𝑥', 0], [3, ')', 0], [4, 'g', 0], [5, '=', 0.278],
+  // (after the g of \log, TeX's italic correction of cmr10's g: \showbox gives
+  // \kern0.13887pt, 0.014em, before the open atom of \mleft)
+  'test-mleftright': [[0, ')', 0], [1, ']', 0], [2, ')', 0], [3, '𝑥', 0], [3, ')', 0], [4, 'g', 0.014], [5, '=', 0.278],
     [5, '2', 0.272], [6, '+', 0.222], [7, ')', 0], [8, '𝑎', 0], [9, '𝑛', 0], [9, '𝑥', 0]],
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
