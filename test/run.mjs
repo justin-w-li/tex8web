@@ -3814,8 +3814,10 @@ const breaks = {
     /<td [^>]*style='white-space:normal; text-align:left;'>\s*<div class='multicolumn' style='white-space:normal; text-align:center; --tex8web-share: 0\.24742;'>A centered/,
     /<td [^>]*style='white-space:normal; text-align:left;'>\s*<div class='multicolumn' style='white-space:normal; text-align:right; --tex8web-share: 0\.49483;'>A\s+flush\s+right/,
     /^(?![^]*<tr id=[^>]*><td [^>]*>\s*(?:<p class='noindent'><\/p>\s*)?<\/td><\/tr>)/,
-    /^(?![^]*tex8web-(?:break|cell-align))/,
+    /^(?![^]*tex8web-(?:break|cell-align|cell-share|cell-natural|tabulary|tysep|tymin|tymax))/,
   ],
+  // (no cell's or tabulary's mark left)
+  'test-cellwrap': [/^(?![^]*tex8web-(?:cell-|tabulary|ty[a-z]+:))/],
 };
 
 // A table's row, from the text of its cells (tags left out of it)

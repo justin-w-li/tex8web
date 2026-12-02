@@ -7,7 +7,8 @@
 % a \multicolumn's paragraph column at its own width, a tabularx's X
 % columns at the widths that \hsize gives them, a long \verb on its
 % cell's line, tabulary's L column in the width that its l columns leave
-% in the line, and varwidth's V column as narrow as its text.
+% in the line, also on a phone, a tabulary with short cells at its
+% natural width, and varwidth's V column as narrow as its text.
 \documentclass{article}
 \usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth}
 \newtheorem{theorem}{Theorem}
@@ -124,6 +125,10 @@ Paragraph cells centered and at the bottom, beside a tall cell.
 \noindent\begin{tabulary}{\linewidth}{llL}
     Store by week by department fixed effects & Weekly panel &
     A note in a tabulary column, long enough to wrap onto lines of several words \\
+\end{tabulary}
+
+\noindent\begin{tabulary}{\linewidth}{|L|C|}
+    Short tabulary & Two \\
 \end{tabulary}
 
 \begin{tabular}{lV{10cm}}

@@ -239,7 +239,7 @@ After `\hfill` in a paragraph, a heading, or a caption, the rest of the line is 
 
 Each cell has `\tabcolsep` at its sides, as in the PDF, unless `@{}` removes it.
 
-Each cell of an `l`, `c`, or `r` column is on one line, as in the PDF, at every screen width, and a table wider than the column scrolls sideways. A cell of a paragraph column, such as `p{3cm}` or tabularx's `X`, has its share of the text width, as in the PDF, and its lines wrap inside it. So does a `\multicolumn` with a paragraph column, and a `\parbox` or a minipage in a cell.
+Each cell of an `l`, `c`, or `r` column is on one line, as in the PDF, at every screen width, and a table wider than the column scrolls sideways. A cell of a paragraph column, such as `p{3cm}` or tabularx's `X`, has its share of the text width, as in the PDF, and its lines wrap inside it. So does a `\multicolumn` with a paragraph column, and a `\parbox` or a minipage in a cell. A tabulary's `L`, `C`, `R`, and `J` columns have the widths that tabulary gives them in the PDF: a column at the width of its widest cell is on one line, and a narrower one has its share of the text width. A tabulary with short cells is narrower than its width, as in the PDF.
 
 A `D` column of dcolumn sets each number as in the PDF, with its output separator, and the separators of a column line up.
 
@@ -398,7 +398,7 @@ Smaller differences in the math are listed in [CONTRIBUTING.md](CONTRIBUTING.md#
 - **Tables in a line.** A paragraph with a tabular inside its text is broken around the tabular.
 - **Negative row space.** `\\[len]` with a negative length, such as `\\[-4pt]`, has no effect. In the PDF, the next row is set higher.
 - **dcolumn.** A `D` column in a math `array` is shown as MathJax's error "Illegal pream-token (D)". Stars from a command defined in the preamble, such as esttab's `\sym` with its `fragment` option, are on the baseline in a `D` cell, where the PDF raises them. Define the command after `\begin{document}`, or write the stars as `^{**}`.
-- **Table widths.** A tabularx is a little narrower or wider than its width in the PDF: its `X` columns are a little narrower than in the PDF, and its other columns have the width of their contents. A tabulary's `L`, `C`, `R`, and `J` columns have the width of their contents, and each is at least an equal part of the table's width. A longtable with a fixed `\LTleft`, such as `\parindent`, is at the left margin.
+- **Table widths.** A tabularx is a little narrower or wider than its width in the PDF: its `X` columns are a little narrower than in the PDF, and its other columns have the width of their contents. In a tabulary, a `\multicolumn` cell does not count toward the widths of its `L`, `C`, `R`, and `J` columns. A longtable with a fixed `\LTleft`, such as `\parindent`, is at the left margin.
 - **Minipages.** A paragraph with a minipage inside its text is broken around the minipage. `\centering` in a minipage applies only in a figure. Two minipages, each inside an `\fbox`, are one above the other instead of side by side.
 - **A list item that starts with a box.** Beside a minipage or tabular aligned at its center or bottom, the item's label is at the box's first line. In the PDF, the label is at the middle of the box, or at its last line.
 - **Boxes in headings.** An `\fbox`, `\framebox`, `\colorbox`, or `\fcolorbox` in a heading has more space inside and a thicker frame than in the PDF, in proportion to the heading's size.

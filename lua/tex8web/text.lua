@@ -1296,6 +1296,113 @@ function M.cell_align(document)
   end
 end
 
+-- a declaration --tex8web-<name> of a style, as a number
+local function style_number(style, name)
+  return tonumber((style or ""):match("%-%-tex8web%-" .. name .. ":%s*([%d.]+)"))
+end
+
+-- a table's rows, without those of a table in a cell
+local function table_rows(table)
+  local rows = {}
+  for _, el in ipairs(dom.elements(table)) do
+    local name = el:get_element_name()
+    if name == "tr" then rows[#rows + 1] = el end
+    if name == "tbody" or name == "thead" or name == "tfoot" then
+      for _, row in ipairs(dom.elements(el)) do
+        if row:get_element_name() == "tr" then rows[#rows + 1] = row end
+      end
+    end
+  end
+  return rows
+end
+
+-- tabulary's widths for its L, C, R, and J columns (tex8web-text.tex),
+-- each a share of the text width, as tabulary.sty's \endtabulary and
+-- \TY@checkmin set them. The width that the other columns and the
+-- \tabcolsep at each side of each column leave of the table's width is
+-- shared among these columns in proportion to their widest cells, no
+-- column wider than its widest cell and none less than \tymin unless its
+-- widest cell is. A column at its widest cell's width is one line, as in
+-- the PDF (the table is then narrower than its width); a narrower one has
+-- its share of the text width. Each cell has a mark with its natural
+-- width; a p, m, or b cell has its share. A cell that spans columns is
+-- left out, and so are the rules.
+function M.tabulary(document)
+  local naturals, marks = {}, {}
+  document:traverse(function(node)
+    local value = (dom.comment_text(node) or ""):match("^tex8web%-cell%-natural ([%d.]+)$")
+    if value then marks[#marks + 1] = {node, tonumber(value)} end
+  end)
+  for _, entry in ipairs(marks) do
+    local td = dom.closest(entry[1]:get_parent(), function(el) return el:get_element_name() == "td" end)
+    if td then naturals[td] = math.max(naturals[td] or 0, entry[2]) end
+    entry[1]:remove_node()
+  end
+  for _, table in ipairs(document:query_selector("table")) do
+    local style = table:get_attribute("style")
+    local target = style_number(style, "table%-share")
+    if target and style_number(style, "tysep") then
+      local sep, least = style_number(style, "tysep"), style_number(style, "tymin")
+      local most = style_number(style, "tymax")
+      local widths, flexible, cells, count = {}, {}, {}, 0
+      for _, row in ipairs(table_rows(table)) do
+        local column = 0
+        for _, td in ipairs(dom.elements(row)) do
+          if td:get_element_name() == "td" then
+            local span = tonumber(td:get_attribute("colspan") or "") or 1
+            column = column + 1
+            if span == 1 then
+              local cell_style = td:get_attribute("style") or ""
+              local width = naturals[td] or style_number(cell_style, "share") or 0
+              widths[column] = math.max(widths[column] or 0, width)
+              if cell_style:find("--tex8web-tabulary: 1;", 1, true) then
+                flexible[column] = true
+                cells[#cells + 1] = {td, column}
+              end
+            end
+            column = column + span - 1
+            count = math.max(count, column)
+          end
+        end
+      end
+      -- (\endtabulary lowers \tymin to an equal part of the width)
+      least = math.min(least, target / math.max(count, 1))
+      local line, total, fixed, natural = target - 2 * sep * count, 0, {}, {}
+      for column = 1, count do
+        local width = widths[column] or 0
+        if flexible[column] then
+          width = math.min(width, most)
+          widths[column] = width
+          if width < least then fixed[column], natural[column] = width, true end
+        end
+        if fixed[column] or not flexible[column] then line = line - width else total = total + width end
+      end
+      local ratio
+      for _ = 1, 4 do
+        ratio = (total > 0 and total > line) and line / total or 1
+        local again = false
+        for column = 1, count do
+          if flexible[column] and not fixed[column] and widths[column] * ratio < least then
+            fixed[column], line, total, again = least, line - least, total - widths[column], true
+          end
+        end
+        if not again then break end
+      end
+      for _, entry in ipairs(cells) do
+        local td, column = entry[1], entry[2]
+        local cell_style = td:get_attribute("style"):gsub(" %-%-tex8web%-tabulary: 1;", "")
+        if natural[column] or not fixed[column] and ratio == 1 then
+          cell_style = cell_style:gsub("white%-space:normal", "white-space:nowrap")
+        else
+          cell_style = cell_style .. (" --tex8web-share: %.5f;"):format(fixed[column] or widths[column] * ratio)
+        end
+        td:set_attribute("style", cell_style)
+      end
+      table:set_attribute("style", (style:gsub("%s*%-%-tex8web%-ty%a+:%s*[%d.]+;?", "")))
+    end
+  end
+end
+
 -- url.sty sets the characters of \UrlBreaks as binary operators, those of
 -- \UrlBigBreaks as relations, and those of \UrlNoBreaks as opening atoms
 local function url_atom(c)

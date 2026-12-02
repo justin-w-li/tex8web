@@ -796,12 +796,16 @@ td.td01 { padding-right: var(--tex8web-tabcolsep); }
 td :is(p, div) { white-space: normal; }
 /* a p, m, or b cell, or its \multicolumn (tex8web-text.tex): its share
    of the column, also in a table wider than the column, which would
-   shrink it. A tabulary cell is at least \tymin. */
+   shrink it. A tabulary's L, C, R, or J cell has the width that
+   tabulary gives its column (text.tabulary). */
 :is(td, div.multicolumn)[style*="--tex8web-share"] { width: calc(var(--tex8web-column) * var(--tex8web-share));
     min-width: calc(var(--tex8web-column) * var(--tex8web-share)); }
-/* a tabulary at its width, as a share of the column (tex8web-text.tex) */
-table[style*="--tex8web-table-share"] { width: calc(var(--tex8web-column) * var(--tex8web-table-share)); }
-td[style*="--tex8web-least"] { min-width: calc(var(--tex8web-column) * var(--tex8web-least)); }
+/* a tabulary's rules and cells as a tabular's (html4.4ht's stylesheet),
+   with no space between its cells, as in the PDF */
+table.tabulary { border-collapse: collapse; border-spacing: 0; }
+/* a tabulary no wider than its width, as a share of the column
+   (tex8web-text.tex): with short cells, it has its natural width */
+table[style*="--tex8web-table-share"] { max-width: calc(var(--tex8web-column) * var(--tex8web-table-share)); }
 .tex8web-parbox { display: inline-block; vertical-align: top; white-space: normal;
     width: calc(var(--tex8web-column) * var(--tex8web-share)); }
 /* a dcolumn cell (tex8web-text.tex): the number's part before the

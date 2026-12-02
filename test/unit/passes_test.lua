@@ -229,6 +229,28 @@ return {
       .. "<td style='text-align:left;'><div class='multicolumn' style='text-align:left; --tex8web-share: 0.5;'>b</div></td>")
   end,
 
+  ["text.tabulary: L columns share what the l columns leave, none below \\tymin; short ones are one line"] = function()
+    local function cell(natural, flexible)
+      return "<td style='white-space:" .. (flexible and "normal" or "nowrap") .. "; text-align:left;"
+        .. (flexible and " --tex8web-tabulary: 1;" or "") .. "'><!--tex8web-cell-natural " .. natural .. "-->x</td>"
+    end
+    local style = "--tex8web-tabcolsep: 0.6em; --tex8web-table-share: 1; --tex8web-tysep: 0.025;"
+      .. " --tex8web-tymin: 0.1; --tex8web-tymax: 2"
+    -- (1 - 6 x 0.025 - 0.25 leaves 0.6 for 0.8 and 0.1, a ratio of 2/3. The
+    -- 0.1 falls below \tymin and is held at it, and the 0.5 left is the 0.8's.
+    -- In the second table, 0.2 and 0.05 fit, at their natural widths.)
+    local d = dom.parse("<html><body><table style='" .. style .. "'><tr>" .. cell("0.25") .. cell("0.8", true) .. cell("0.1", true)
+      .. "</tr></table><table style='" .. style .. "'><tr>" .. cell("0.2", true) .. cell("0.05", true) .. "</tr></table></body></html>")
+    text.tabulary(d)
+    equal(body(d), "<table style='--tex8web-tabcolsep: 0.6em; --tex8web-table-share: 1;'><tr>"
+      .. "<td style='white-space:nowrap; text-align:left;'>x</td>"
+      .. "<td style='white-space:normal; text-align:left; --tex8web-share: 0.50000;'>x</td>"
+      .. "<td style='white-space:normal; text-align:left; --tex8web-share: 0.10000;'>x</td></tr></table>"
+      .. "<table style='--tex8web-tabcolsep: 0.6em; --tex8web-table-share: 1;'><tr>"
+      .. "<td style='white-space:nowrap; text-align:left;'>x</td>"
+      .. "<td style='white-space:nowrap; text-align:left;'>x</td></tr></table>")
+  end,
+
   ["text.hfill: the space before a rest is trimmed at the end of an element too"] = function()
     local mark = [[<span class="tex8web-hfill-mark"></span>]]
     local fill = "<span class='tex8web-hfill-gap'> </span><span class='tex8web-hfill'>"

@@ -790,13 +790,18 @@
 % than the column scrolls. html4.4ht writes white-space:normal on every
 % cell. A p, m, or b cell (an X cell too) has its share of the text width
 % from a mark at its end (\@finalstrut below), as its \hsize is final only
-% there: a >{\hsize=.5\hsize} sets it inside the cell. tabulary's L, C,
-% R, and J cells have no width under tex4ht, which skips tabulary's
-% measuring (tabulary-a.4ht). The table has its width as a share of the
-% text width, and each such cell is at least \tymin, so these cells take
-% the width that the l, c, and r cells leave, as in the PDF.
-\newdimen\web@tywidth
-\def\web@tyleast{ --tex8web-least: \web@over\tymin\web@textwidth;}
+% there: a >{\hsize=.5\hsize} sets it inside the cell. The share replaces
+% html4.4ht's \a:HColWidth, which these cells no longer call.
+% tabulary's L, C, R, and J cells have no width under tex4ht, which skips
+% tabulary's measuring (tabulary-a.4ht). So each cell of a tabulary that
+% \insert@column sets is measured in a box, and leaves its natural width
+% in a mark. text.tabulary takes each column's widest cell and
+% gives the L, C, R, and J columns tabulary's widths (\TY@checkmin): one
+% line for a column at its natural width, or else a share of the text
+% width. The table has its width as its most, as a table with short cells
+% has its natural width in the PDF.
+\newbox\web@tybox
+\def\web@tycell{ --tex8web-tabulary: 1;}
 \Configure{halignTD} {}{}
    {<}{\HCode{ style="white-space:nowrap; text-align:left;"}}
    {-}{\HCode{ style="white-space:nowrap; text-align:center;"}}
@@ -808,15 +813,26 @@
    {p}{\HCode{ style="white-space:normal; text-align:left;"}}
    {m}{\HCode{ style="white-space:normal; text-align:left; vertical-align:middle;"}}
    {b}{\HCode{ style="white-space:normal; text-align:left; vertical-align:bottom;"}}
-   {L}{\HCode{ style="white-space:normal; text-align:left;\web@tyleast"}}
-   {R}{\HCode{ style="white-space:normal; text-align:right;\web@tyleast"}}
-   {C}{\HCode{ style="white-space:normal; text-align:center;\web@tyleast"}}
-   {J}{\HCode{ style="white-space:normal;\web@tyleast"}}
+   {L}{\HCode{ style="white-space:normal; text-align:left;\web@tycell"}}
+   {R}{\HCode{ style="white-space:normal; text-align:right;\web@tycell"}}
+   {C}{\HCode{ style="white-space:normal; text-align:center;\web@tycell"}}
+   {J}{\HCode{ style="white-space:normal;\web@tycell"}}
    {}
+% (A table in a cell has the usual \insert@column, from \web@tyrestore.
+% The mark comes before the cell's text, as \unhbox empties the box.)
+\protected\def\web@tymark{%
+    \special{t4ht=<!--tex8web-cell-natural \web@over{\wd\web@tybox}\web@textwidth-->}}
 \@ifpackageloaded{tabulary}{\web@needs{TY@tabular}%
     \let\web@TY@tabular\TY@tabular
-    \def\TY@tabular#1{\setlength\web@tywidth{#1}%
-        \edef\web@tablestyle{; --tex8web-table-share: \web@over\web@tywidth\web@textwidth}%
+    \let\web@insertcolumn\insert@column
+    \protected\def\web@tyrestore{\let\insert@column\web@insertcolumn}%
+    \def\TY@tabular#1{\setlength\@tempdima{#1}%
+        \edef\web@tablestyle{; --tex8web-table-share: \web@over\@tempdima\web@textwidth;
+            --tex8web-tysep: \web@over\tabcolsep\web@textwidth;
+            --tex8web-tymin: \web@over\tymin\web@textwidth;
+            --tex8web-tymax: \web@over\tymax\web@textwidth}%
+        \def\insert@column{\setbox\web@tybox\hbox\bgroup\web@tyrestore
+            \web@insertcolumn\egroup\web@tymark\unhbox\web@tybox}%
         \web@TY@tabular{#1}}}{}
 
 % a \parbox in a table's cell as a box of its share of the text width, in

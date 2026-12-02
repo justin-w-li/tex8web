@@ -2506,7 +2506,10 @@ const multicolScrollbar = "document.documentElement.style.paddingInlineEnd = '17
 // the text, where a minipage grows to the column's width. cell says that
 // the cell is that wide itself, as a p, m, or b cell. align is where the
 // cell's contents sit in a cell taller than them, and fits the least
-// screen width at which the table is no wider than the column. The text of
+// screen width at which the table is no wider than the column. least is
+// the least share of the column that the cell is wide inside, at every
+// width, and short the least screen width at which the table is at most
+// half the column. The text of
 // a nested table is that table's cells'. cellWraps[document].cells is the
 // number of cells with text. Failures: [the cell's first words, what is
 // wrong]
@@ -2570,6 +2573,12 @@ const cellLines = `(specs => {
     if (spec.fits && innerWidth >= spec.fits && table > column + 0.5) {
       problems.push(\`its table \${(table - column).toFixed(1)}px wider than the column\`);
     }
+    if (spec.least && inner.right - inner.left < spec.least * column - 1) {
+      problems.push(\`\${(inner.right - inner.left).toFixed(1)}px wide inside, less than \${(spec.least * column).toFixed(1)}px\`);
+    }
+    if (spec.short && innerWidth >= spec.short && table > column / 2) {
+      problems.push(\`its table \${table.toFixed(1)}px wide, more than half the column\`);
+    }
     return problems.map(what => [name, what]);
   });
   const unused = Object.keys(specs).filter(k => !used.has(k)).map(k => [k, 'no such cell']);
@@ -2581,16 +2590,20 @@ const cellLines = `(specs => {
 // cell spans the columns. The X columns' widths are at most .5 and 1.5 of
 // half of the line's 345pt less four \tabcolsep, as tex4ht's tabularx
 // makes them a little narrower. tabulary's L column takes what the l
-// columns leave of the line, so its table fits the line, and a V column
-// is as narrow as its text.
-const cellWraps = { 'test-cellwrap': { cells: 116, specs: {
+// columns leave of the line, so its table fits the line, and in the PDF
+// that is 68.5pt, 0.1985 of the line, also on a phone. A tabulary with
+// short cells has its natural width, 109pt in the PDF, and a V column is
+// as narrow as its text.
+const cellWraps = { 'test-cellwrap': { cells: 118, specs: {
   'Groups of columns': { width: 0.3299, lines: [2, 20] },
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
   'Beside it': { width: 0.2474, cell: true, lines: [1, 3] },
   'In a narrow X column': { width: 0.2326, lines: [2, 20] },
   'In a wide X column': { width: 0.6978, lines: [2, 20] },
-  'A note in a tabulary column': { lines: [1, 20], fits: 1400 },
+  'A note in a tabulary column': { lines: [1, 20], fits: 1400, least: 0.19 },
+  'Short tabulary': { short: 1400 },
+  'Two': { short: 1400 },
   'A label beside a V column': { fits: 1400 },
   'Price index': { fits: 1400 },
   'Notes': { width: 0.3299, cell: true },
