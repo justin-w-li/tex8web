@@ -4513,7 +4513,8 @@ const hypcapPairs = [
   ['Subref: (a); (b); (a).'],
 ];
 const hypcapMain = {
-  captions: ['Figure 1: First figure', 'Fig. 2: Second figure', 'Table 1: First table', 'Figure 3: Wide figure', 'Program 1: A program'],
+  captions: ['(a) Left half', '(b) Right half', 'Figure 1: First figure', 'Fig. 2: Second figure', 'Table 1: First table',
+    '(a) Upper part', '(b) Lower part', '(a) Wide half', 'Figure 3: Wide figure', 'Program 1: A program'],
   texts: ['(a) Left half', '(b) Right half', '(a) Upper part', '(b) Lower part', '(a) Wide half'],
   refs: hypcapPairs,
 };
