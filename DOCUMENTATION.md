@@ -149,6 +149,7 @@ Your document's measurements are CSS custom properties. To change them, set them
 | `--tex8web-bibhang`, `--tex8web-bibitemindent` | in place of `--tex8web-biblabelsep`, for an author-year bibliography without labels: the indent of each entry after its first line, and the negative indent of its first line from the later ones. To change them, set `\bibhang` (natbib or biblatex) before the bibliography |
 | `--tex8web-footnote-leading`, `--tex8web-abstract-leading` | the line spacing of footnotes and the abstract, as a multiple of the text line spacing |
 | `--tex8web-abstract-left`, `--tex8web-abstract-right` | the abstract margins |
+| `--tex8web-abstract-left-share`, `--tex8web-abstract-right-share` | the abstract margins on a narrow screen, as shares of the column |
 | `--tex8web-framed-sep` | the space above and below a box of the framed package |
 | `--tex8web-toc-<level>-indent`, `--tex8web-toc-<level>-number` | the indent and number width of each table of contents level |
 | `--tex8web-toc-<level>-family`, `-weight`, `-style`, `-variant`, `-size` | the font of each table of contents level, with tocloft. The size is a multiple of the text size |

@@ -226,6 +226,11 @@ div.thanks { font-style: normal; }
 .abstract p { line-height: calc(var(--tex8web-abstract-leading, 1) * 1lh); }
 section.abstract { margin-inline: 0; }
 .abstract p { margin-inline: var(--tex8web-abstract-left, 0) var(--tex8web-abstract-right, 0); }
+/* (on a narrow screen, and on a page printed narrower than that, the
+   margins are the same shares of the column as of the PDF's text width.
+   The column is the abstract's box, which has no side margins) */
+@media not (--tex8web-wide) { .abstract p {
+    margin-inline: calc(var(--tex8web-abstract-left-share, 0) * 100%) calc(var(--tex8web-abstract-right-share, 0) * 100%); } }
 /* (a part's or chapter's label, "Chapter 1", sits above the title in a
    separate size, and in memoir in a separate font, unless titlesec formats
    it. The label is a block, spaced from the title as in the class
