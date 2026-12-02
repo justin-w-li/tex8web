@@ -1,0 +1,88 @@
+% multicols blocks keep the PDF's column count while the column is as
+% wide as the PDF's text, and on a phone are read as one column, with
+% nothing past the edge of its column and nothing that scrolls sideways:
+% a cheat sheet in three columns with starred subsection headings, lists
+% of matrices and fractions, a display, a quantikz circuit, a theorem, a
+% footnote, and italic, sans-serif, and typewriter text; two columns of
+% prose with a long word and a long inline formula; two columns after a
+% heading given as multicols' optional argument; multicols*; and a
+% \columnbreak, which leaves no blank column on a phone. With hyperref.
+\documentclass{article}
+\usepackage{amsmath,amsthm,multicol,quantikz}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\section{Cheat sheet}\label{sec:cheat}
+
+\begin{multicols}{3}
+\subsection*{Gates and states}
+\begin{itemize}
+    \item Hadamard: $H = \frac{1}{\sqrt{2}}\begin{pmatrix} 1 & 1 \\ 1 & -1 \end{pmatrix}$
+    \item Phase: $S = \begin{pmatrix} 1 & 0 \\ 0 & i \end{pmatrix}$, $T = \begin{pmatrix} 1 & 0 \\ 0 & e^{i\pi/4} \end{pmatrix}$
+    \item \emph{Bell state} $\lvert\Phi^+\rangle = \frac{1}{\sqrt{2}}\bigl(\lvert 00\rangle + \lvert 11\rangle\bigr)$
+\end{itemize}
+The density matrix of a pure state:
+\[
+    \rho = \sum_{i,j} c_i c_j^{*} \lvert i\rangle\langle j\rvert
+\]
+
+\subsection*{Circuits}
+A circuit that makes a Bell pair:\footnote{Read from left to right, as
+in Section~\ref{sec:cheat}.}
+
+\begin{quantikz}
+    \lstick{$\lvert 0\rangle$} & \gate{H} & \ctrl{1} & \meter{} \\
+    \lstick{$\lvert 0\rangle$} & \qw & \targ{} & \meter{}
+\end{quantikz}
+
+\subsection*{Measurement}
+For a measurement $\{M_m\}$:
+\begin{enumerate}
+    \item The probability of outcome $m$ is $p(m) = \langle\psi\rvert M_m^{\dagger} M_m \lvert\psi\rangle$.
+    \item After it, the state is $\dfrac{M_m\lvert\psi\rangle}{\sqrt{p(m)}}$.
+\end{enumerate}
+\begin{theorem}
+No cloning: no unitary $U$ has $U\lvert\psi\rangle\lvert 0\rangle =
+\lvert\psi\rangle\lvert\psi\rangle$ for every state.
+\end{theorem}
+\textsf{Teleportation} uses two classical bits and one shared
+entangled pair, and \texttt{the fidelity} of the result does not depend
+on the state sent.
+\end{multicols}
+
+\section{Two columns of prose}
+
+\begin{multicols}{2}
+A paragraph of plain text in two columns. A long word such as
+electroencephalography, and a long formula
+$\sum_{k=0}^{n} \binom{n}{k} x^{k} y^{n-k} = (x + y)^{n}$ in the text.
+A second sentence, so that the paragraph fills both columns of the PDF.
+
+A second paragraph, so that the balance of the columns shows on a wide
+screen and the text reads in order on a phone, with a longer word,
+pseudopseudohypoparathyroidism, and a formula that ends in a full stop,
+$\langle\psi\rvert M_m^{\dagger} M_m \lvert\psi\rangle$.
+\end{multicols}
+
+\begin{multicols}{2}[\section{A heading in the optional argument}]
+Text under a heading that multicols sets across both columns, long
+enough to fill two lines of each column in the PDF and to wrap on a
+phone.
+\end{multicols}
+
+\section{Unbalanced and broken columns}
+
+\begin{multicols*}{2}
+Text in multicols*, whose columns are not balanced in the PDF. A second
+sentence of it, long enough to wrap in the column.
+\end{multicols*}
+
+\begin{multicols}{2}
+Text before a column break, which ends the first column in the PDF.
+\columnbreak
+
+Text after the column break, at the top of the second column.
+\end{multicols}
+
+A paragraph after the blocks.
+\end{document}

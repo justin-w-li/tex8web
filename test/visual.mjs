@@ -2376,6 +2376,73 @@ const lazyScrolled = `(async () => {
   const all = document.querySelectorAll('mjx-container').length;
   return { left: document.querySelectorAll('mjx-container mjx-lazy').length, all };
 })()`;
+// Each multicols block: the number of columns it sets, from the left edges
+// of its children's fragments, and nothing in it past the right edge of
+// its column, as a heading or a formula wider than a narrow column is,
+// and nothing in it that scrolls sideways. Checked with JavaScript off.
+// multicolColumns has, at each width, each block's number of columns: the
+// PDF's while the column is as wide as the PDF's text, and one on a
+// phone. Failures: [the block's number, its text, what is wrong]
+const multicolSet = `(() => {
+  const blocks = [...document.querySelectorAll('main div[class^="columns-"]')];
+  const counts = [], wrong = [];
+  blocks.forEach((block, i) => {
+    const name = block.textContent.trim().replace(/\\s+/g, ' ').slice(0, 20);
+    const style = getComputedStyle(block), box = block.getBoundingClientRect();
+    const gap = parseFloat(style.columnGap) || 0;
+    const lefts = [];
+    for (const child of block.children) {
+      const margin = parseFloat(getComputedStyle(child).marginLeft) || 0;
+      for (const r of child.getClientRects()) {
+        if (r.width && !lefts.some(left => Math.abs(left - (r.left - margin)) < 2)) lefts.push(r.left - margin);
+      }
+    }
+    lefts.sort((a, b) => a - b);
+    counts.push(lefts.length);
+    const end = box.right - parseFloat(style.paddingRight);
+    const right = x => {
+      const k = lefts.findLastIndex(left => left <= x + 1);
+      return k < lefts.length - 1 ? lefts[k + 1] - gap : end;
+    };
+    const past = new Map();
+    const note = (what, r) => {
+      const over = r.right - right(r.left);
+      if (over > 0.5) past.set(what, Math.max(past.get(what) ?? 0, over));
+    };
+    const inside = el => {
+      if (el.matches('.tex8web-permalink, mjx-assistive-mml')) return;
+      if (el !== block) for (const r of el.getClientRects()) if (r.width && r.height) note(el.localName, r);
+      if (el.localName === 'img') {
+        const shown = el.getBoundingClientRect(), column = right(shown.left) - lefts.findLast(left => left <= shown.left + 1);
+        el.style.maxWidth = 'none';
+        const full = el.getBoundingClientRect().width;
+        el.style.maxWidth = '';
+        if (shown.width < Math.min(full, column) - 0.5) {
+          wrong.push([i + 1, name, \`a picture \${shown.width.toFixed(1)}px wide, not \${Math.min(full, column).toFixed(1)}px\`]);
+        }
+      }
+      if (el !== block && getComputedStyle(el).overflowX !== 'visible') {
+        if (el.scrollWidth > el.clientWidth + 1) wrong.push([i + 1, name, \`a \${el.localName} scrolls sideways\`]);
+        return;
+      }
+      for (const child of el.childNodes) {
+        if (child.nodeType === Node.ELEMENT_NODE) inside(child);
+        else if (child.nodeType === Node.TEXT_NODE && child.textContent.trim()) {
+          const range = document.createRange();
+          range.selectNodeContents(child);
+          for (const r of range.getClientRects()) if (r.width) note('text', r);
+        }
+      }
+    };
+    inside(block);
+    for (const [what, over] of past) wrong.push([i + 1, name, \`a \${what} \${over.toFixed(1)}px past the right edge of its column\`]);
+  });
+  return { counts, wrong };
+})()`;
+const multicolColumns = {
+  'test-multicols': { 1400: [3, 2, 2, 2, 2], 700: [3, 2, 2, 2, 2], 390: [1, 1, 1, 1, 1] },
+  'test-multicols-columnsep': { 1400: [3, 2], 700: [3, 2], 390: [1, 1] },
+};
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from
 // \titlespacing moves it up only from the page's top margin. The heading's
@@ -3978,6 +4045,12 @@ async function compare(chrome, doc, ok) {
       if (results !== want.results) problems.push(`${html}: at 390px, ${results} formulas in the search results for "${want.word}", not ${want.results}`);
       for (const what of wrong) problems.push(`${html}: at 390px, ${what}`);
     }
+    for (const [width, want] of Object.entries(multicolColumns[doc.name] ?? {})) {
+      const set = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: Number(width) },
+        page => page.evaluate(multicolSet));
+      if (set.counts.join() !== want.join()) problems.push(`${html}: at ${width}px, multicols blocks in ${set.counts.join(', ')} columns, not ${want.join(', ')}`);
+      for (const [n, name, what] of set.wrong) problems.push(`${html}: at ${width}px, multicols block ${n} ("${name}"): ${what}`);
+    }
     if (doc.name in chapterHeads) {
       for (const [width, media] of [[1400], [1000], [390], [740, 'print']]) {
         const heads = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width },
@@ -4159,6 +4232,7 @@ stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its
 stray.push(...strayKeys(wideBlocks).map(name => `no document ${name} for its wide blocks`));
 stray.push(...strayKeys(abstractIndents).map(name => `no document ${name} for its abstracts' indents`));
 stray.push(...strayKeys(listingScrolls).map(name => `no document ${name} for its listings' long lines`));
+stray.push(...strayKeys(multicolColumns).map(name => `no document ${name} for its multicols blocks`));
 stray.push(...strayKeys(descLabels).map(name => `no document ${name} for its description labels`));
 stray.push(...strayKeys(subfloatRows).map(name => `no document ${name} for its subfloats`));
 stray.push(...strayKeys(chapterHeads).map(name => `no document ${name} for its part and chapter headings`));
