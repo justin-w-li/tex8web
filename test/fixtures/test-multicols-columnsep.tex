@@ -1,6 +1,7 @@
 % multicols blocks in a document that sets \columnsep and \columnseprule:
 % the blocks keep the PDF's column count while the column is as wide as
 % the PDF's text, so their columns' least width follows the PDF's gap.
+% The last block sets a gap of its own, after a block of the same count.
 \documentclass{article}
 \usepackage{multicol}
 \setlength{\columnsep}{30pt}
@@ -18,4 +19,11 @@ Two columns with the same gap and rule. The text is long enough to fill
 several lines of each column in the PDF, so that both columns hold text
 on a wide screen.
 \end{multicols}
+
+{\setlength{\columnsep}{10pt}
+\begin{multicols}{3}
+Three columns with a gap of 10pt, set only for this block. The text is
+long enough to fill several lines of each column in the PDF, so that
+the columns balance on a wide screen and wrap on a phone.
+\end{multicols}}
 \end{document}

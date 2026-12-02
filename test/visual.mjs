@@ -2382,8 +2382,11 @@ const lazyScrolled = `(async () => {
 // and nothing in it that scrolls sideways. Checked with JavaScript off.
 // multicolColumns has, at each width, each block's number of columns: the
 // PDF's while the column is as wide as the PDF's text, and one on a
-// phone. Failures: [the block's number, its text, what is wrong]
-const multicolSet = `(() => {
+// phone. A paragraph is as wide as a column of that count, so a column
+// left blank still counts, and a picture is as wide as it is or as such a
+// column. Failures: [the block's number, its text, what is wrong]
+const multicolSet = want => `(() => {
+  const want = ${JSON.stringify(want)};
   const blocks = [...document.querySelectorAll('main div[class^="columns-"]')];
   const counts = [], wrong = [];
   blocks.forEach((block, i) => {
@@ -2399,6 +2402,14 @@ const multicolSet = `(() => {
     }
     lefts.sort((a, b) => a - b);
     counts.push(lefts.length);
+    const content = block.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const column = (content - (want[i] - 1) * gap) / want[i];
+    for (const child of block.children) {
+      if (child.localName !== 'p') continue;
+      const cs = getComputedStyle(child), r = child.getClientRects()[0];
+      const across = r.width + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight);
+      if (Math.abs(across - column) > 1) wrong.push([i + 1, name, \`a paragraph \${across.toFixed(1)}px wide, not \${column.toFixed(1)}px\`]);
+    }
     const end = box.right - parseFloat(style.paddingRight);
     const right = x => {
       const k = lefts.findLastIndex(left => left <= x + 1);
@@ -2413,7 +2424,7 @@ const multicolSet = `(() => {
       if (el.matches('.tex8web-permalink, mjx-assistive-mml')) return;
       if (el !== block) for (const r of el.getClientRects()) if (r.width && r.height) note(el.localName, r);
       if (el.localName === 'img') {
-        const shown = el.getBoundingClientRect(), column = right(shown.left) - lefts.findLast(left => left <= shown.left + 1);
+        const shown = el.getBoundingClientRect();
         el.style.maxWidth = 'none';
         const full = el.getBoundingClientRect().width;
         el.style.maxWidth = '';
@@ -2440,8 +2451,8 @@ const multicolSet = `(() => {
   return { counts, wrong };
 })()`;
 const multicolColumns = {
-  'test-multicols': { 1400: [3, 2, 2, 2, 2], 700: [3, 2, 2, 2, 2], 390: [1, 1, 1, 1, 1] },
-  'test-multicols-columnsep': { 1400: [3, 2], 700: [3, 2], 390: [1, 1] },
+  'test-multicols': { 1400: [3, 2, 2, 2, 2, 2, 4, 2, 3], 700: [3, 2, 2, 2, 2, 2, 4, 2, 3], 390: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  'test-multicols-columnsep': { 1400: [3, 2, 3], 700: [3, 2, 3], 390: [1, 1, 1] },
 };
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from
@@ -4047,7 +4058,7 @@ async function compare(chrome, doc, ok) {
     }
     for (const [width, want] of Object.entries(multicolColumns[doc.name] ?? {})) {
       const set = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: Number(width) },
-        page => page.evaluate(multicolSet));
+        page => page.evaluate(multicolSet(want)));
       if (set.counts.join() !== want.join()) problems.push(`${html}: at ${width}px, multicols blocks in ${set.counts.join(', ')} columns, not ${want.join(', ')}`);
       for (const [n, name, what] of set.wrong) problems.push(`${html}: at ${width}px, multicols block ${n} ("${name}"): ${what}`);
     }

@@ -6,9 +6,12 @@
 % footnote, and italic, sans-serif, and typewriter text; two columns of
 % prose with a long word and a long inline formula; two columns after a
 % heading given as multicols' optional argument; multicols*; and a
-% \columnbreak, which leaves no blank column on a phone. With hyperref.
+% \columnbreak, which leaves no blank column on a phone; answer choices
+% in a list, whose columns are narrower than the text's share; four
+% columns, with eight items so that the browser fills all four; a box, a tabular, and an align*; and a long heading and a
+% picture of a fixed width. With hyperref.
 \documentclass{article}
-\usepackage{amsmath,amsthm,multicol,quantikz}
+\usepackage{amsmath,amsthm,graphicx,multicol,quantikz,tcolorbox}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
 \begin{document}
@@ -85,4 +88,53 @@ Text after the column break, at the top of the second column.
 \end{multicols}
 
 A paragraph after the blocks.
+
+\section{Other content in columns}
+
+\begin{itemize}
+    \item Choose one:
+    \begin{multicols}{2}
+    \begin{enumerate}
+        \item $a$
+        \item $b$
+        \item $c$
+        \item $d$
+    \end{enumerate}
+    \end{multicols}
+\end{itemize}
+
+\begin{multicols}{4}
+\begin{itemize}
+    \item $\sin$
+    \item $\cos$
+    \item $\tan$
+    \item $\sec$
+    \item $\csc$
+    \item $\cot$
+    \item $\arcsin$
+    \item $\arccos$
+\end{itemize}
+\end{multicols}
+
+\begin{multicols}{2}
+\begin{tcolorbox}A box in a column.\end{tcolorbox}
+\begin{tabular}{ll}
+    $\sin x$ & $\cos x$ \\
+    $\tan x$ & $\cot x$ \\
+\end{tabular}
+\begin{align*}
+    a &= b + c \\
+    d &= e
+\end{align*}
+\end{multicols}
+
+\begin{multicols}{3}
+\subsection*{Entanglement-assisted communication}
+Two parties share an entangled pair before they communicate, and a
+picture of a fixed width shows it:
+
+\includegraphics[width=3cm]{example-image}
+
+Text after the picture, long enough to fill the columns of the PDF.
+\end{multicols}
 \end{document}
