@@ -275,7 +275,7 @@ With JavaScript off, the page is still readable, every entry of the table of con
 
 ### Screen readers
 
-Screen readers are given each formula in spoken English from MathJax, for example "the fraction with numerator 1 and denominator 1 minus gamma". In a page built [without Node](#without-node), they are given MathML instead. A picture's alt text is the `alt` key of graphicx, or empty.
+Screen readers are given each formula in spoken English from MathJax, for example "the fraction with numerator 1 and denominator 1 minus gamma". In a page built [without Node](#without-node), they are given MathML instead. In that MathML, amsmath's `\iint`, `\iiint`, `\iiiint`, and `\idotsint` are separate integral signs, as on the page, so a screen reader may say each sign. A picture's alt text is the `alt` key of graphicx, or empty.
 
 ### Shared links
 

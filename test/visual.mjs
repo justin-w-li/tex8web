@@ -979,8 +979,16 @@ const mathScripts = {
     [16, '𝑥', 'start', 1.218], [17, '𝑥', 'start', 1.66]],
   // (lmr7's and lmr5's widths and italic corrections, at 0.7 and 0.5 of
   // the text: four words of \mathrm in a script and in a script of a
-  // script, from B)
-  'test-math-name-ic-script': [[0, '𝐴', 'start', 2.657, 'B'], [1, '𝐴', 'start', 2.265, 'B']],
+  // script, from B. Then words with scripts inside the group, from their
+  // last letter: lmr10's g is 0.5em wide and its f 0.306em, with an italic
+  // correction of 0.079em, and lmr7's f, at 0.7, 0.248em, with 0.05em.
+  // Guards: scripts after the group, a superscript alone, and
+  // \operatorname's word, after the italic correction)
+  'test-math-name-ic-script': [[0, '𝐴', 'start', 2.657, 'B'], [1, '𝐴', 'start', 2.265, 'B'],
+    [2, '2', 'start', 0.5, 'g'], [3, '2', 'start', 0.306, 'f'], [4, '2', 'start', 0.306, 'f'],
+    [4, '3', 'start', 0.385, 'f'], [5, '2', 'start', 0.306, 'f'], [6, '2', 'start', 0.248, 'f'],
+    [6, '3', 'start', 0.298, 'f'], [7, '2', 'start', 0.385, 'f'], [8, '2', 'start', 0.385, 'f'],
+    [9, '2', 'start', 0.385, 'f']],
   // (amsmath's multiple integrals, measured in the PDF with \pdfsavepos
   // from the first ∫'s origin: the scripts, the integrand, and the
   // limits' centers, in text style, in a superscript, and in display

@@ -1266,12 +1266,29 @@ function tex8web(config, tex) {
       const last = chars.at(-1);
       return (nameIcs[last] ?? 0) - (wrapper.getVariantChar(token.variant, last.codePointAt(0))[3].ic ?? 0);
     };
+    // (a word of \mathrm with a script inside the group, as \mathrm{Mg_2}:
+    // the script's base is the last letter in TeX, a character, which has
+    // no italic correction before a subscript, and whose scripts are
+    // placed as a character's (tex.web, make_ord and make_scripts). Its
+    // italic correction is kept for the scripts, as a letter's)
+    const scriptedWord = node => {
+      const parent = node.parent;
+      return node.isKind('mi') && node.getProperty('autoOP') === false
+        && ['msub', 'msup', 'msubsup'].some(kind => parent.isKind(kind)) && parent.childNodes[parent.base] === node;
+    };
+    const {isCharBase} = Scriptbase;
+    Scriptbase.isCharBase = function () {
+      return isCharBase.call(this) || scriptedWord(this.baseCore.node) && this.baseCore.bbox.rscale === 1;
+    };
     const computeBBox = ChtmlTextNode.prototype.computeBBox;
     ChtmlTextNode.prototype.computeBBox = function (bbox, recompute) {
       computeBBox.call(this, bbox, recompute);
       for (const k of kernsOf(this)) bbox.w += k;
       const ic = nameIcOf(this);
-      if (ic !== null) {
+      if (ic === null) return;
+      if (scriptedWord(this.parent.node)) {
+        bbox.ic += ic;
+      } else {
         bbox.w += bbox.ic + ic;
         bbox.ic = 0;
       }

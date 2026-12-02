@@ -2,6 +2,12 @@
 % and in a script of a script, in a 10pt document in Latin Modern. TeX
 % takes it from the script's font, lmr7 or lmr5, as for any letter there,
 % where lmr10's is wider. Four words in a row add up their corrections.
+% Then a word with a script inside \mathrm or {\rm ...}: the script's base
+% is the last letter, a character in TeX, which gets no italic correction
+% before a subscript, so the subscript starts at the letter's width and a
+% superscript after the correction, also in a script. Then guards: a
+% script after the group, or a superscript alone, starts after the
+% correction, as after \operatorname's word, a list in TeX.
 \documentclass{article}
 \usepackage{lmodern}
 \usepackage{amsmath}
@@ -10,4 +16,20 @@
 $x_{\mathrm{Bif}\mathrm{if}\mathrm{if}\mathrm{if}A}$
 
 $x_{y_{\mathrm{Bif}\mathrm{if}\mathrm{if}\mathrm{if}A}}$
+
+$\mathrm{Mg_2}$
+
+$\mathrm{Hf_2}$
+
+$\mathrm{Hf_2^3}$
+
+${\rm Hf_2}$
+
+$x_{\mathrm{Hf_2^3}}$
+
+$\mathrm{Hf}_2$
+
+$\mathrm{Hf^2}$
+
+$\operatorname{Hf}_2$
 \end{document}
