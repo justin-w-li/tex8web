@@ -1,0 +1,31 @@
+% multicols blocks where \linewidth is wider than the text width at the
+% start of the document, which is the web page's text width: after a
+% \newgeometry with smaller margins. The blocks keep the PDF's column
+% count while the column is as wide as the PDF's first text, and on a
+% phone are read as one column. The first block comes before the
+% \newgeometry.
+\documentclass{article}
+\usepackage{geometry,multicol}
+\begin{document}
+\begin{multicols}{3}
+The first column.
+\columnbreak
+
+The second column.
+\columnbreak
+
+The third column.
+\end{multicols}
+
+\newgeometry{margin=0.5in}
+\begin{multicols}{3}
+A first column after the new geometry, wider than a third of the first
+text.
+\columnbreak
+
+A second column.
+\columnbreak
+
+A third column.
+\end{multicols}
+\end{document}
