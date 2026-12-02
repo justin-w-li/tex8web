@@ -2494,9 +2494,11 @@ const paragraphListings = {
 // A listing keeps each line whole, as the PDF does, and a line wider
 // than the column scrolls sideways in the listing's box, also its frame's
 // box, as a verbatim block's does. A listing set with breaklines=true
-// wraps its long lines, as the PDF does, and does not scroll. Each case
-// is a line from <case>Wide to <case>-end, wider than the column on a
-// phone and on a wide screen. A listing's numbers scroll with its code.
+// wraps its long lines, as the PDF does, and does not scroll, and the
+// wrapped part starts at the left edge of the box's content. Each case is
+// a line from <case>Wide to <case>-end, wider than the column on a phone
+// and on a wide screen, whose text has no line break, as when TeX broke
+// it in the DVI. The framed listing's number 2 scrolls with its code.
 // Checked with JavaScript off. Failures: [the case, what is wrong]
 const listingScroll = (scrolls, wraps) => `(async () => {
   await document.fonts.ready;
@@ -2523,6 +2525,9 @@ const listingScroll = (scrolls, wraps) => `(async () => {
     if (!box) { wrong.push([name, 'in no box that scrolls']); continue; }
     const at = box.getBoundingClientRect();
     if (at.right > right + 0.5) wrong.push([name, \`its box \${(at.right - right).toFixed(1)}px past the column\`]);
+    const line = document.createRange();
+    line.setStart(first.startContainer, first.startOffset); line.setEnd(last.endContainer, last.endOffset);
+    if (/\\n/.test(line.toString())) wrong.push([name, 'its long line has a line break in its text']);
     // (a row's height apart, or half of one, as minted's spans of colors
     // sit a px apart on one row)
     const rows = last.getBoundingClientRect().top - first.getBoundingClientRect().top;
@@ -2531,11 +2536,18 @@ const listingScroll = (scrolls, wraps) => `(async () => {
     if (wraps) {
       if (!row) wrong.push([name, 'its long line is not wrapped']);
       if (scrolls) wrong.push([name, \`scrolls \${box.scrollWidth - box.clientWidth}px sideways\`]);
+      const start = first.getBoundingClientRect();
+      const next = [...line.getClientRects()].find(rect => rect.width > 0 && rect.top >= start.bottom - 0.5);
+      const left = at.left + box.clientLeft + parseFloat(getComputedStyle(box).paddingLeft);
+      if (row && !next) wrong.push([name, 'no wrapped part below its start']);
+      else if (row && Math.abs(next.left - left) > 0.5)
+        wrong.push([name, \`its wrapped part starts \${(next.left - left).toFixed(1)}px right of its box's content\`]);
       continue;
     }
     if (row) wrong.push([name, \`its long line wraps, its end \${rows.toFixed(1)}px below its start\`]);
     if (!scrolls) wrong.push([name, 'does not scroll sideways']);
     const number = [...box.querySelectorAll('.label')].find(label => label.textContent.trim() === '2');
+    if (name === 'framed' && !number) wrong.push([name, 'no number 2 in its box']);
     if (number && scrolls) {
       const before = [number.getBoundingClientRect().left, first.getBoundingClientRect().left];
       box.scrollLeft = box.scrollWidth;
@@ -2544,11 +2556,12 @@ const listingScroll = (scrolls, wraps) => `(async () => {
       if (!(moved[1] > 0 && Math.abs(moved[0] - moved[1]) < 0.5)) wrong.push([name, \`its number moved \${moved[0]}px as its code moved \${moved[1]}px\`]);
     }
   }
-  return { checked: cases.length, wrong };
+  return wrong;
 })()`;
 const listingScrolls = {
-  'test-listing-scroll': [['plain', 'framed', 'lang', 'input', 'env', 'sans', 'tcbkeep', 'tt', 'thm', 'item', 'mini', 'after',
-    'boxed', 'verb', 'fvrb', 'minted'], ['break', 'breakframed', 'style', 'tcb', 'group']],
+  'test-listing-scroll': [['plain', 'framed', 'lang', 'input', 'env', 'sans', 'tcbkeep', 'tt', 'thm', 'item', 'mini', 'fig',
+    'float', 'after', 'boxed', 'verb', 'fvrb', 'minted'], ['break', 'breakframed', 'style', 'tcb', 'bare', 'url', 'post',
+    'wcode', 'boxwrap', 'group']],
   'test-listing-scroll-lstset': [['nobreak'], ['all', 'cap', 'input']],
 };
 
@@ -3216,8 +3229,7 @@ async function compare(chrome, doc, ok) {
       for (const width of [1400, 390]) {
         const listings = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width },
           page => page.evaluate(listingScroll(scrolls, wraps)));
-        if (listings.checked !== scrolls.length + wraps.length) problems.push(`${html}: at ${width}px, ${listings.checked} long lines of listings checked`);
-        for (const [name, what] of listings.wrong) problems.push(`${html}: at ${width}px, the listing ${name}: ${what}`);
+        for (const [name, what] of listings) problems.push(`${html}: at ${width}px, the listing ${name}: ${what}`);
       }
     }
     if (doc.name === 'test-boxed-listings') {

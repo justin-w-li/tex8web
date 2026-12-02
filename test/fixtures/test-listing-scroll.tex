@@ -7,8 +7,13 @@
 % tcolorbox (tcblisting) with breaklines=false, and listings in a
 % theorem, an item, and a minipage. A listing set with breaklines=true
 % wraps its long lines, as the PDF does: by its options, also numbered in
-% a frame, by a style, by tcolorbox's style for a tcblisting, and by
-% \lstset in a group, which a later listing does not keep. The boxed
+% a frame, by a style, by tcolorbox's style for a tcblisting, by
+% \lstset in a group, which a later listing does not keep, by the key
+% alone, with a postbreak arrow, by \lstnewenvironment, and in a box in a
+% paragraph. A line with no spaces wraps too, as listings breaks it
+% between tokens. A listing in a figure and a floating listing scroll,
+% and every wrapped line keeps its text and starts at the code's left
+% edge, where the PDF indents it. The boxed
 % listing in a paragraph (text.boxed_listings), and the verbatim,
 % fancyvrb, and minted blocks are guards: they scrolled before.
 \documentclass{article}
@@ -17,6 +22,7 @@
 \newtheorem{theorem}{Theorem}
 \lstnewenvironment{code}{\lstset{language=C}}{}
 \lstdefinestyle{wrapped}{breaklines=true}
+\lstnewenvironment{wcode}{\lstset{breaklines=true}}{}
 \newsavebox\lstbox
 \begin{document}
 \section{Listings that scroll}
@@ -90,6 +96,19 @@ miniWide(); /* a line wider than the column of a phone screen and of a wide scre
 \end{lstlisting}
 \end{minipage}
 
+\begin{figure}[h]
+\begin{lstlisting}
+figShort();
+figWide(); /* a line wider than the column of a phone screen and of a wide screen too, fig-end */
+\end{lstlisting}
+\caption{A listing in a figure}
+\end{figure}
+
+\begin{lstlisting}[float=h,caption={A floating listing}]
+floatShort();
+floatWide(); /* a line wider than the column of a phone screen and of a wide screen too, float-end */
+\end{lstlisting}
+
 \section{Listings that wrap}
 A listing with breaklines.
 \begin{lstlisting}[breaklines=true]
@@ -114,6 +133,36 @@ A listing in a tcolorbox, whose style sets breaklines.
 tcbShort();
 tcbWide(); /* a line wider than the column of a phone screen and of a wide screen too, tcb-end */
 \end{tcblisting}
+
+A listing with the key breaklines alone.
+\begin{lstlisting}[breaklines]
+bareShort();
+bareWide(); /* a line wider than the column of a phone screen and of a wide screen too, bare-end */
+\end{lstlisting}
+
+A listing with breaklines and a line with no spaces.
+\begin{lstlisting}[breaklines=true]
+urlShort();
+urlWide(); https://example.com/a/very/long/path/without/any/spaces/that/is/wider/than/the/column/of/a/phone/and/of/a/wide/screen/too/url-end
+\end{lstlisting}
+
+{\lstset{breaklines=true,postbreak=\mbox{$\hookrightarrow$}\space}
+A listing after \verb|\lstset| with a postbreak arrow.
+\begin{lstlisting}
+postShort();
+postWide(); /* a line wider than the column of a phone screen and of a wide screen too, post-end */
+\end{lstlisting}}
+
+A listing of an environment from \verb|\lstnewenvironment| with breaklines.
+\begin{wcode}
+wcodeShort();
+wcodeWide(); /* a line wider than the column of a phone screen and of a wide screen too, wcode-end */
+\end{wcode}
+
+\begin{lrbox}{\lstbox}\begin{lstlisting}[breaklines=true]
+boxwrapWide(); /* a line wider than the column of a phone screen and of a wide screen too, boxwrap-end */
+\end{lstlisting}\end{lrbox}
+A boxed listing with breaklines \fbox{\usebox{\lstbox}} in a paragraph.
 
 {\lstset{breaklines=true}
 A listing after \verb|\lstset{breaklines=true}| in a group.
