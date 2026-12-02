@@ -1,0 +1,20 @@
+% The pictures of test-picgfx-cases.ltx in a document without TikZ that
+% loads hyperref and pict2e, and a pict2e picture with a sloped line, an
+% arc, and a circle, which the PDF draws.
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{overpic}
+\usepackage{pict2e}
+\usepackage{hyperref}
+\input{test-picgfx-cases.ltx}
+
+Before pict2e.
+\begin{picture}(60,40)
+\put(0,0){\line(7,3){50}}
+\put(30,20){\arc[0,180]{15}}
+\put(30,20){\circle{10}}
+\put(5,30){P}
+\end{picture}
+
+After pict2e.
+\end{document}

@@ -3077,6 +3077,35 @@ const boxgfxStretched = 'resized node';
 const boxgfxCopy = ['text copy', 'test-bare.png', 'Kept text.'];
 const boxgfxWidths = { 'turned label': 13.49927 };
 const boxgfx = { 'test-boxgfx': boxgfxSizes };
+// Pictures that tex4ht makes as images, in a document without TikZ
+// (test-picgfx-cases.ltx), drawn by dvisvgm as in a document with TikZ.
+// Between each case's "Before" and "After", one <img> of an SVG. Each
+// case: the picture's width in the PDF, in pt, which the <img> is as wide
+// as, within 0.7pt (null: not checked, as a grid's numbers lie outside the
+// picture); the graphic's width and height in the PDF, in pt, which the
+// <svg> around its one <image> with its data has, within 0.05bp (null: no
+// graphic, so no <image> and no class tex8web-graphic on the <img>); the
+// character codes of the labels' glyphs, each drawn; and how many lines,
+// arrows, or circles are drawn besides the glyphs of the labels.
+const picgfxCases = {
+  'overpic png': [80, [80, 60], [65, 66, 120, 50], 0], 'overpic jpg': [80, [80, 60], [67], 0],
+  'overpic pdf': [80, [80, 60], [68, 69], 0], 'picture pdf': [80, [80, 60], [70], 2], stretched: [80, [80, 30], [71], 0],
+  trimmed: [40, [40, 60], [72], 0], grid: [null, [80, 60], [73], 0], eps: [72, [72, 36], [74], 0],
+  'lines only': [60, null, [11, 43, 12], 2], cell: [60, [60, 45], [75], 0], rotated: [45, [60, 45], [], 0],
+  scaled: [60, [30, 22.5], [], 0], theorem: [60, [60, 45], [76], 0], footnote: [40, [40, 30], [77], 0],
+  figure: [80, [80, 60], [78], 0],
+};
+// (a turned or scaled graphic: a pattern of its SVG; a trimmed one: the
+// attributes of the <svg> around its <image>, which shows the part kept)
+const picgfxTransforms = { rotated: /rotate\(90\)/, scaled: /scale\(2,2\)/ };
+const picgfxTrimmed = ['trimmed', "viewBox='0 0 32 48'", "overflow='hidden'"];
+// (the figure's caption and the \ref to it, as text)
+const picgfxText = ['Figure 1: Labels over a photo', 'See Figure 1.'];
+const picgfx = {
+  'test-picgfx': picgfxCases,
+  // (pict2e draws the lines, arrows, and circles; P is the label)
+  'test-picgfx-hyperref': { ...picgfxCases, pict2e: [60, null, [80], 3] },
+};
 // A center, \centering, or ragged2e's \Centering in a minipage saved with
 // lrbox, \sbox, or \savebox and placed in a TikZ node, and frames in such
 // a box (test-boxcenter-cases.ltx). Each case: the glyph measured from;
@@ -5279,6 +5308,49 @@ function check(doc, result, out, aux) {
     if (imgs.join() !== file) problems.push(`the pictures between "Before ${name}." and "After ${name}." are "${imgs.join()}", not "${file}"`);
     if (shown !== text) problems.push(`"${shown}" between "Before ${name}." and "After ${name}.", not "${text}"`);
   }
+  if (picgfx[doc.name]) {
+    const words = name => name.replace(/ /g, '\\s+');
+    const part = name => flat.match(new RegExp(`Before ${words(name)}\\.([^]*?)After ${words(name)}\\.`))?.[1] ?? '';
+    const attribute = (tag, key) => tag.match(new RegExp(`(?:^| )${key}='([^']*)'`))?.[1];
+    const bp = pt => pt * 72 / 72.27;
+    for (const [name, [width, graphic, codes, marks]] of Object.entries(picgfx[doc.name])) {
+      const imgs = part(name).match(/<img [^>]*>/g) ?? [];
+      const src = imgs.length === 1 ? attribute(imgs[0], 'src') : undefined;
+      if (!src?.endsWith('.svg') || !existsSync(join(out, src))) {
+        problems.push(`the pictures between "Before ${name}." and "After ${name}." are "${imgs.map(img => attribute(img, 'src')).join()}", not one SVG`);
+        continue;
+      }
+      const svg = readFileSync(join(out, src), 'utf8');
+      const share = Number(imgs[0].match(/width:calc\(var\(--tex8web-textwidth\) \* ([\d.]+)\)/)?.[1]);
+      if (width !== null && !(Math.abs(share * 345 - width) < 0.7)) problems.push(`the picture of "${name}" is ${(share * 345).toFixed(2)}pt wide, not ${width}pt as in the PDF`);
+      const images = [...svg.matchAll(/<svg ([^>]*)>\s*<image ([^>]*)\/>/g)];
+      const marked = /(?:^| )class='[^']*tex8web-graphic/.test(imgs[0]);
+      if (graphic) {
+        if (images.length !== 1 || !/^data:image\/(?:png|jpeg);base64,./.test(attribute(images[0][2], 'xlink:href'))) {
+          problems.push(`the picture of "${name}" holds ${images.length} images, not one with its data`);
+        } else {
+          const [w, h] = ['width', 'height'].map(key => Number(attribute(images[0][1], key)));
+          if (!(Math.abs(w - bp(graphic[0])) < 0.05 && Math.abs(h - bp(graphic[1])) < 0.05)) problems.push(`the graphic in "${name}" is ${w} by ${h}bp, not ${bp(graphic[0])} by ${bp(graphic[1])}bp`);
+        }
+        if (!marked) problems.push(`the picture of "${name}" has no class tex8web-graphic`);
+      } else if (images.length || marked) {
+        problems.push(`the picture of "${name}" holds ${images.length} images${marked ? ', and has the class tex8web-graphic' : ''}, not none`);
+      }
+      for (const code of codes) if (!new RegExp(`xlink:href='#g\\d+-${code}'`).test(svg)) problems.push(`no glyph ${code} in the picture of "${name}"`);
+      // (what the picture draws outside the graphic's <svg>, less the labels)
+      const drawn = (svg.split("<g id='page1'")[1] ?? '').replace(/<svg [^]*?<\/svg>/g, '')
+        .match(/<(?:use|path|rect|line|polyline|polygon|circle|ellipse) /g)?.length ?? 0;
+      const glyphs = (svg.split("<g id='page1'")[1] ?? '').match(new RegExp(`xlink:href='#g\\d+-(?:${codes.join('|') || 'none'})'`, 'g'))?.length ?? 0;
+      if (drawn - glyphs < marks) problems.push(`the picture of "${name}" draws ${drawn - glyphs} lines, arrows, or circles, not at least ${marks}`);
+      if (picgfxTransforms[name] && !picgfxTransforms[name].test(svg)) problems.push(`no ${picgfxTransforms[name].source} in the picture of "${name}"`);
+      if (name === picgfxTrimmed[0]) {
+        const inner = images[0]?.[1] ?? '';
+        for (const kept of picgfxTrimmed.slice(1)) if (!inner.includes(kept)) problems.push(`no ${kept} on the graphic's <svg> in "${name}"`);
+      }
+    }
+    const text = flat.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
+    for (const shown of picgfxText) if (!text.includes(shown)) problems.push(`no "${shown}" in the text`);
+  }
   if (boxcenter[doc.name]) {
     const words = name => name.replace(/ /g, '\\s+');
     const part = name => flat.match(new RegExp(`Before ${words(name)}\\.([^]*?)After ${words(name)}\\.`))?.[1] ?? '';
@@ -5487,7 +5559,7 @@ function check(doc, result, out, aux) {
 }
 
 if (!only.length) {
-  const stray = strayKeys(measured, preloads, families, tikz, nested, boxmath, boxgfx, boxcenter, coveredPictures, tablePictures, glyphs, logs, untouched, ligatures, texWarnings, texLines, copied, pixelSizes, unspaced, pdfPages, expected, hypcap, ...patterns.map(([table]) => table));
+  const stray = strayKeys(measured, preloads, families, tikz, nested, boxmath, boxgfx, picgfx, boxcenter, coveredPictures, tablePictures, glyphs, logs, untouched, ligatures, texWarnings, texLines, copied, pixelSizes, unspaced, pdfPages, expected, hypcap, ...patterns.map(([table]) => table));
   report('the documents the tables name', stray.map(name => `no document ${name}`));
 }
 

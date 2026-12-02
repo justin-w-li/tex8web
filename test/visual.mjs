@@ -1468,11 +1468,11 @@ const hangs = { 'test-turned-over': [1, 1, 0.25, 0.75, 1, 1, 1, 1] };
 // have no background, as a box behind them may have a color.
 const darkPictures = { 'test-boxgfx': [16, 2], 'test-display-picture-beside': [14, 20],
   'test-display-picture-beside-hyperref': [1, 3], 'test-display-picture-beside-plain': [0, 8],
-  'test-display-picture-beside-graphicx': [3, 1] };
+  'test-display-picture-beside-graphicx': [3, 1], 'test-picgfx': [14, 1], 'test-picgfx-hyperref': [14, 2] };
 // The graphics that are not clipped in the pictures that hold them, each
 // inside its picture, after any rotation or scale, with each SVG put in a
 // blank page: how many (test-boxgfx.tex)
-const graphicsInside = { 'test-boxgfx': 14 };
+const graphicsInside = { 'test-boxgfx': 14, 'test-picgfx': 13, 'test-picgfx-hyperref': 13 };
 const graphicOutside = svg => `(() => {
   document.body.innerHTML = ${JSON.stringify(svg)};
   const root = document.body.firstElementChild.getBoundingClientRect();
