@@ -2573,8 +2573,7 @@ const boxedListingPrint = `(() => {
 // to its outermost frame is inside the box or column around it, a wide
 // table scrolls inside its frames, a box around a table that fits is as
 // wide as its table, and the page is no wider than the screen. In print,
-// each frame directly around a table grows to hold it, as in the PDF; a
-// frame around a minipage is as wide as the minipage, as in the PDF.
+// each frame directly around a table grows to hold it, as in the PDF.
 // Returns the names of the tables that scroll, with problems.
 const boxedTables = media => `(() => {
   const problems = [], wide = [];
