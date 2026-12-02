@@ -11,6 +11,10 @@
 % \textstyle around it, a limit wider than its operator name, an upper
 % limit, and a \DeclareMathOperator*. Then an operator name of one
 % letter, which is a list in TeX too, with limits and with a subscript.
+% Then \mathop of one upright letter, which TeX makes one character, as
+% an integral: its lower limit is centered on the letter, its upper limit
+% the letter's italic correction further right, and a subscript starts at
+% the letter's width.
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -124,4 +128,14 @@ $\displaystyle\iint^a$
 \[ \operatorname*{f}_x \]
 
 $\operatorname{f}_x$
+
+\[ \mathop{\rm f}\limits_x \]
+
+\[ \mathop{\rm f}\limits^a \]
+
+$\mathop{\rm f}_x$
+
+$\mathop{\rm V}_x$
+
+\[ \mathop{\rm f}\limits_x^a \]
 \end{document}

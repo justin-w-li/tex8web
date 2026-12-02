@@ -865,6 +865,23 @@ function tex8web(config, tex) {
         parser.i = 0;
       };
     }
+    // \operatorname's name, marked for the script base's getDelta and the
+    // italic correction of its last letter: an mi of one letter is a list
+    // in TeX here (amsopn.sty, \qopname's \kern\z@), where MathJax's
+    // \mathop{\rm f} makes the same mi of class OP, one character in TeX
+    // (internal: the fn item that HandleOperatorName pushes)
+    methods.operatorname = parser => {
+      const factory = parser.itemFactory, create = factory.create;
+      factory.create = function (kind, ...args) {
+        if (kind === 'fn') args[0]?.setProperty('tex8web-opname', true);
+        return create.call(this, kind, ...args);
+      };
+      try {
+        MapHandler.getMap('AMSmath-macros').parse([parser, 'operatorname']);
+      } finally {
+        factory.create = create;
+      }
+    };
     new CommandMap('tex8web-amsmath', methods);
     Configuration.create('tex8web-amsmath', {handler: {macro: ['tex8web-amsmath']}});
 
@@ -1095,14 +1112,30 @@ function tex8web(config, tex) {
     // operator name, as \inf or \operatorname*{argmin}, also of one letter,
     // and an operator of a list, as amsmath's \iint\limits, have their
     // limits centered with no shift (tex.web, make_op; amsopn.sty,
-    // \qopname). Accents and other bases keep MathJax's.
+    // \qopname). \mathop{\rm f} is one character in TeX, where MathJax
+    // makes an mi of class OP: its lower limit is centered on the letter,
+    // and its upper limit TeX's italic correction further right (nameIcs,
+    // below), from the center of the mi's box, which holds MathJax's
+    // italic correction under an upper limit alone (internal: the script
+    // base's getDeltaW and baseRemoveIc). Accents and other bases keep
+    // MathJax's.
     const getDelta = Scriptbase.getDelta;
     Scriptbase.getDelta = function (script, noskew) {
       const core = this.baseCore.node;
       if (this.node.attributes.get('accent')) return getDelta.call(this, script, noskew);
-      // (a name of one letter, as \operatorname*{f}, is an mi of class OP)
+      // (a name of one letter, as \operatorname*{f}, is marked by addAmsPackages)
       if (core.isKind('TeXAtom') || core.isToken && [...core.getText()].length > 1
-        || core.isKind('mi') && core.texClass === TEXCLASS.OP) return 0;
+        || core.getProperty('tex8web-opname')) return 0;
+      if (core.isKind('mi') && core.texClass === TEXCLASS.OP) {
+        // (how far the center of the base's box, as getDeltaW measures it,
+        // is right of the letter's)
+        const base = this.baseCore, text = core.getText(), box = this.baseChild.getOuterBBox();
+        const width = box.w * box.rscale - (this.baseRemoveIc && !core.attributes.get('largeop') ? this.baseIc : 0);
+        const off = (width - base.getVariantChar(base.variant, text.codePointAt(0))[2] * this.baseScale) / 2;
+        if (noskew) return off;
+        const texIc = base.variant === 'normal' ? nameIcs[text] : undefined;
+        return (texIc ?? base.getOuterBBox().ic) * this.baseScale - off;
+      }
       if (!core.isKind('mo')) return getDelta.call(this, script, noskew);
       return this.baseCore.getOuterBBox().ic / 2 * this.baseScale;
     };
@@ -1223,8 +1256,9 @@ function tex8web(config, tex) {
       // letter of such a word keeps its italic correction in TeX too)
       const name = node.isKind('mo')
         || node.isKind('mi') && (node.texClass === TEXCLASS.OP || node.getProperty('autoOP') === false);
-      // (a name of one letter, as \operatorname{f}, is an mi of class OP)
-      const letter = node.isKind('mi') && node.texClass === TEXCLASS.OP;
+      // (a name of one letter, as \operatorname{f}, is marked by
+      // addAmsPackages; \mathop{\rm f} is one character in TeX)
+      const letter = node.isKind('mi') && node.getProperty('tex8web-opname');
       if (!name || !/^normal(-s[12])?$/.test(token.variant) || chars.length < 2 && !letter) return null;
       // (the variants of scripts hold lmr's or cmr's letters at 5 to 8pt,
       // with the italic corrections TeX takes there)
