@@ -473,27 +473,18 @@ figure .tex8web-minipages { justify-content: space-evenly; }
         (var(--tex8web-textwidth) + 2.5rem - 100vw) * 1000)); }
 .tex8web-minipages > .tex8web-minipage-t { align-self: baseline; }
 .tex8web-minipages > .tex8web-minipage-b { align-self: last baseline; }
-/* subfig's subfloat (tex8web-text.tex): as wide as its content, at its
-   PDF size, and wrapped whole on a phone, where one alone on its line
-   grows to the column as a minipage does (the max-width of 0 on a wide
-   screen yields to the min-width). Its caption, in a box of its own, is
-   as wide as the subfloat: centered while it fits on one line, and
-   otherwise a paragraph, as caption.sty's singlelinecheck sets it. Its
-   space above and below is subfig's (--tex8web-subfloat-before and
-   -after), so rows that wrap on a phone have no gap besides. A table or
-   a minipage in it is centered on its line, and a [t] or [b] minipage
-   sits on its first or last line, as in the PDF. A caption above sits on
-   its last line, as subfig's box does (its inner box is an inline
-   block). The row is a container, so that what a subfloat holds, other
-   than a picture, is at most as wide as the column (100cqi): a table
-   wider than a phone's column scrolls in its box, as tables elsewhere do,
-   and the subfloat is no wider than the column */
+/* subfig's subfloat (tex8web-text.tex), as wide as its content: tex4ht
+   measures a picture in it as 0 wide and a table as the text width. A
+   caption above sits on its last line, as subfig's box does. Its row is
+   a container, so that 100cqi caps a table in it at the column, but not
+   in a table cell, whose width is its content's */
 .tex8web-minipages > .tex8web-subfloat { width: fit-content; min-width: fit-content; flex-grow: 1;
     max-width: min(100%, max(0px, (var(--tex8web-textwidth) + 2.5rem - 100vw) * 1000));
     text-align: center;
     padding-block: var(--tex8web-subfloat-before) var(--tex8web-subfloat-after); }
 .tex8web-minipages:has(> .tex8web-subfloat) { row-gap: 0; }
-figure > .tex8web-minipages:has(> .tex8web-subfloat) { container-type: inline-size; }
+:is(figure, div.center, div.minipage) > .tex8web-minipages:has(> .tex8web-subfloat):not(:is(td, th) *) {
+    container-type: inline-size; }
 .tex8web-subfloat > :not(img) { max-width: 100cqi; }
 .tex8web-subfloat > div.tabular { display: inline-block; vertical-align: middle; }
 .tex8web-subfloat > .tex8web-minipages { display: inline-flex; width: 100%; }

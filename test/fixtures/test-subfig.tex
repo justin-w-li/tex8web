@@ -8,7 +8,9 @@
 % in the PDF, a table or a minipage is centered on its line, a [t] or [b]
 % minipage sits on its first or last line, and with captions above,
 % subfloats line up on their captions' last lines. A table wider than a
-% phone's column scrolls in its subfloat. Labels and references stay as
+% phone's column scrolls in its subfloat, also in a center environment
+% or a minipage. A subfloat after a picture or a caption in its float has
+% the farskip above it. Labels and references stay as
 % in the PDF, except a subtable's reference (2a here, 1a in the PDF).
 % The list of figures has no subfloat entries, which the PDF lists.
 \documentclass{article}
@@ -184,6 +186,36 @@ Captions above, one on more lines than the other.
   \subfloat[A caption above that takes two lines]{\includegraphics[alt={long caption above}, width=0.2\textwidth]{test-picture.png}}\quad
   \subfloat[One line]{\includegraphics[alt={short caption above}, width=0.2\textwidth]{test-picture.png}}
   \caption{Captions of two lengths above}
+\end{figure}
+
+A subfloat after a picture in its float, with subfig's farskip above it.
+\begin{figure}[h]
+  \centering
+  \includegraphics[alt={main picture}, width=0.3\textwidth]{test-picture.png}
+
+  \subfloat[After a picture]{\includegraphics[alt={after picture}, width=0.25\textwidth]{test-picture.png}}
+  \caption{A picture and a subfloat}
+\end{figure}
+
+A table wider than a phone's column, in a center environment, and a
+subfloat below it.
+\begin{figure}[h]
+  \begin{center}
+  \subfloat[Centered results]{\begin{tabular}{lllll}Method & Speedup & Precision & Recall & Runtime\\Baseline & 0.81 & 0.79 & 0.84 & 130 seconds\end{tabular}}
+
+  \subfloat[Below in the center]{\includegraphics[alt={below in center}, width=0.25\textwidth]{test-picture.png}}
+  \end{center}
+  \caption{A wide table in a center environment}
+\end{figure}
+
+A table wider than a phone's column, in a minipage.
+\begin{figure}[h]
+  \centering
+  \begin{minipage}{\textwidth}
+  \centering
+  \subfloat[Results in a minipage]{\begin{tabular}{lllll}Method & Throughput & Precision & Recall & Runtime\\Baseline & 0.81 & 0.79 & 0.84 & 140 seconds\end{tabular}}
+  \end{minipage}
+  \caption{A wide table in a minipage}
 \end{figure}
 
 A table wider than a phone's column.

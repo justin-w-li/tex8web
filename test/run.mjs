@@ -1301,6 +1301,13 @@ const contents = {
     // farskip that stretches kept as its length)
     /--tex8web-subfloat-before: 0em; --tex8web-subfloat-after: 0em'><a id='[^']+'><\/a><img alt='continued'/,
     /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'><a id='[^']+'><\/a><img alt='stretch two'/,
+    // (the farskip above a subfloat after a table's caption, after a
+    // picture, and after a subfloat in a center environment, and none
+    // above the first subfloat there)
+    /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?(?:<!--[^>]*-->)?<div class='tabular'>\s*<table [^>]*id='TBL-2'/,
+    /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='after picture'/,
+    /--tex8web-subfloat-before: 0em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?(?:<!--[^>]*-->)?<div class='tabular'>\s*<table [^>]*id='TBL-6'/,
+    /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='below in center'/,
   ],
   'test-subfig-plain': [/Refs: <a href='#[^']+'>1a<!--[^>]*--><\/a>; <a href='#[^']+'>1b<!--[^>]*--><\/a>; <a href='#[^']+'>2b<!--[^>]*--><\/a>\./],
   // (an article with beamerarticle builds: the frames' titles and text, and
