@@ -220,6 +220,15 @@ return {
       .. "<td style='text-align:left;'><div class='multicolumn' style='text-align:right;'>d</div></td>")
   end,
 
+  ["text.cell_align: the share mark at a cell's end sets its <td>'s width, or its \\multicolumn's div's"] = function()
+    local d = dom.parse("<html><body>" .. [[<td style="white-space:normal; text-align:left;"><p>a<!--tex8web-cell-share 0.24742--></p></td>]]
+      .. [[<td style="text-align:left;"><div class="multicolumn" style="text-align:left;">b</div><!--tex8web-cell-share 0.5--></td>]]
+      .. "</body></html>")
+    text.cell_align(d)
+    equal(body(d), "<td style='white-space:normal; text-align:left; --tex8web-share: 0.24742;'><p>a</p></td>"
+      .. "<td style='text-align:left;'><div class='multicolumn' style='text-align:left; --tex8web-share: 0.5;'>b</div></td>")
+  end,
+
   ["text.hfill: the space before a rest is trimmed at the end of an element too"] = function()
     local mark = [[<span class="tex8web-hfill-mark"></span>]]
     local fill = "<span class='tex8web-hfill-gap'> </span><span class='tex8web-hfill'>"
@@ -761,6 +770,16 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     equal(#d:query_selector("span.tex8web-long-literal > code.verb"), 1)
     equal(d:query_selector("span.tex8web-long-literal")[1]:get_text(), long)
     equal(#d:query_selector("p > code.verb"), 1)
+  end,
+
+  ["text.long_literals: a literal in a cell of one line keeps that line"] = function()
+    local long = string.rep("a", 21)
+    local d = parse("<table><tr><td style='white-space:nowrap; text-align:left;'><code class='verb'>" .. long .. "</code></td>"
+      .. "<td style='white-space:nowrap;'><span class='tex8web-parbox'><code class='verb'>" .. long .. "</code></span></td>"
+      .. "<td style='white-space:normal;'><code class='verb'>" .. long .. "</code></td></tr></table>")
+    text.long_literals(d)
+    equal(#d:query_selector("td > code.verb"), 1)
+    equal(#d:query_selector("span.tex8web-long-literal > code.verb"), 2)
   end,
 
   ["text.no_break_spaces: moreverb preserves literal spaces inside font spans"] = function()

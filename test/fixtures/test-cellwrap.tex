@@ -3,11 +3,22 @@
 % and b cell at its share of the text width, wrapping inside it and in its
 % vertical place; a tabularx at the line's width, its X cell wrapping; a
 % \parbox or minipage in a cell wrapping at its width; and the line
-% breaks inside one cell (makecell, a nested tabular, \newline) kept.
+% breaks inside one cell (makecell, a nested tabular, \newline) kept;
+% a \multicolumn's paragraph column at its own width, a tabularx's X
+% columns at the widths that \hsize gives them, a long \verb on its
+% cell's line, and tabulary's L column at least a third of its table.
 \documentclass{article}
-\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm}
+\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary}
 \newtheorem{theorem}{Theorem}
 \begin{document}
+A paragraph multicolumn over l and c columns, before any table with a
+paragraph column.
+
+\begin{tabular}{lcc}
+    & \multicolumn{2}{p{4cm}}{Groups of columns under a heading long enough to wrap} \\
+    Group label & First & Second \\
+\end{tabular}
+
 A regression table whose row labels are one line each, with each
 standard error in the row below its estimate.
 
@@ -94,6 +105,25 @@ Paragraph cells centered and at the bottom, beside a tall cell.
     Decimal standard error with a long label & 12.031 \\
     \bottomrule
 \end{tabular}
+
+\begin{tabular}{p{3cm}p{3cm}}
+    \multicolumn{2}{p{4cm}}{A multicolumn heading of four centimeters, long enough to wrap} \\
+    Below the heading & Beside it \\
+\end{tabular}
+
+\noindent\begin{tabularx}{\linewidth}{>{\hsize=.5\hsize}X>{\hsize=1.5\hsize}X}
+    In a narrow X column, long enough to wrap &
+    In a wide X column, three times as wide as the narrow one, a cell long enough to wrap onto several lines \\
+\end{tabularx}
+
+\begin{tabular}{ll}
+    Output directory option for the build & \verb|--output-directory=build/html| \\
+\end{tabular}
+
+\noindent\begin{tabulary}{\linewidth}{llL}
+    Store by week by department fixed effects & Weekly panel &
+    A note in a tabulary column, long enough to wrap onto lines of several words \\
+\end{tabulary}
 
 \begin{theorem}
 In a theorem's italic text:

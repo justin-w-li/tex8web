@@ -728,9 +728,22 @@ end
 -- 20 characters is at most about 11em wide (a typewriter character is
 -- about 0.525em), half of a phone's column of about 22em, so it fits on a
 -- line with its punctuation.
+-- A literal in a cell of one line (white-space:nowrap, tex8web-text.tex)
+-- stays on that line, as in the PDF.
+local function in_line_cell(node)
+  local el = node:get_parent()
+  while el and el:is_element() do
+    if el:get_element_name() == "p" or dom.has_class(el, "tex8web-parbox") then return false end
+    local space = (el:get_attribute("style") or ""):match("white%-space:(%a+)")
+    if space then return space == "nowrap" end
+    el = el:get_parent()
+  end
+  return false
+end
+
 function M.long_literals(document)
   for _, code in ipairs(document:query_selector("code.verb, code.lstinline")) do
-    if utf8.len(code:get_text()) > 20 then
+    if utf8.len(code:get_text()) > 20 and not in_line_cell(code) then
       local parent = code:get_parent()
       local box = parent:create_element("span", {class = "tex8web-long-literal"})
       local children = parent:get_children()
@@ -1251,27 +1264,34 @@ function M.hfill(document)
   end
 end
 
--- a paragraph cell's alignment (tex8web-text.tex), moved from the mark
--- at the cell's end onto its <td>, in place of tex4ht's text-align:left.
--- A \multicolumn's text is in a div with a text-align of its own
--- (\HColAlign, html4.4ht), which takes the alignment instead. tex4ht
--- closes that div before the cell's end, and so before the mark.
+-- a paragraph cell's alignment and share of the text width
+-- (tex8web-text.tex), moved from the marks at the cell's end onto its
+-- <td>, the alignment in place of tex4ht's text-align:left. A
+-- \multicolumn's text is in a div with a style of its own (\HColAlign,
+-- html4.4ht), which takes them instead. tex4ht closes that div before the
+-- cell's end, and so before the marks.
 function M.cell_align(document)
   local marks = {}
   document:traverse(function(node)
-    local align = (dom.comment_text(node) or ""):match("^tex8web%-cell%-align (%a+)$")
-    if align then marks[#marks + 1] = {node, align} end
+    local kind, value = (dom.comment_text(node) or ""):match("^tex8web%-cell%-(%a+) ([%w.]+)$")
+    if kind == "align" or kind == "share" then marks[#marks + 1] = {node, kind, value} end
   end)
   for _, entry in ipairs(marks) do
-    local mark, align = entry[1], entry[2]
+    local mark, kind, value = entry[1], entry[2], entry[3]
     local cell = mark:get_parent()
     while cell:get_element_name() ~= "td" do
-      cell = assert(cell:get_parent(), "tex8web: a cell's alignment mark outside its cell")
+      cell = assert(cell:get_parent(), "tex8web: a cell's mark outside its cell")
     end
     for _, child in ipairs(cell:get_children()) do
       if dom.has_class(child, "multicolumn") then cell = child break end
     end
-    cell:set_attribute("style", (cell:get_attribute("style"):gsub("text%-align:%a+", "text-align:" .. align)))
+    local style = cell:get_attribute("style")
+    if kind == "align" then
+      style = style:gsub("text%-align:%a+", "text-align:" .. value)
+    else
+      style = style .. " --tex8web-share: " .. value .. ";"
+    end
+    cell:set_attribute("style", style)
     mark:remove_node()
   end
 end

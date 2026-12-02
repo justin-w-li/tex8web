@@ -794,10 +794,12 @@ td.td01 { padding-right: var(--tex8web-tabcolsep); }
 /* a \parbox or a minipage in a cell of one line (tex8web-text.tex) wraps
    at its width, as a share of the column */
 td :is(p, div) { white-space: normal; }
-/* a p, m, or b cell (tex8web-text.tex): its share of the column, also
-   in a table wider than the column, which would shrink it */
-td[style*="--tex8web-share"] { width: calc(var(--tex8web-column) * var(--tex8web-share));
+/* a p, m, or b cell, or its \multicolumn (tex8web-text.tex): its share
+   of the column, also in a table wider than the column, which would
+   shrink it. A tabulary cell is at least its share. */
+:is(td, div.multicolumn)[style*="--tex8web-share"] { width: calc(var(--tex8web-column) * var(--tex8web-share));
     min-width: calc(var(--tex8web-column) * var(--tex8web-share)); }
+td[style*="--tex8web-least"] { min-width: calc(var(--tex8web-column) * var(--tex8web-least)); }
 .tex8web-parbox { display: inline-block; vertical-align: top; white-space: normal;
     width: calc(var(--tex8web-column) * var(--tex8web-share)); }
 /* a dcolumn cell (tex8web-text.tex): the number's part before the

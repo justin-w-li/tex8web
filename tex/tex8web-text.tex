@@ -785,10 +785,14 @@
 
 % each l, c, and r cell on one line, as in the PDF, so that a table wider
 % than the column scrolls. html4.4ht writes white-space:normal on every
-% cell. A p, m, or b cell (an X cell too) has its share of the text width,
-% which the stylesheet makes its width: html4.4ht writes no width
-% (\a:HColWidth is empty).
-\def\web@cellwidth{ --tex8web-share: \web@over{\dimexpr\HColWidth\relax}\web@textwidth;}
+% cell. A p, m, or b cell (an X cell too) has its share of the text width
+% from a mark at its end (\@finalstrut below), as its \hsize is final only
+% there: a >{\hsize=.5\hsize} sets it inside the cell. tabulary's L, C,
+% R, and J cells have no width under tex4ht, which skips tabulary's
+% measuring (tabulary-a.4ht), so each is at least an equal part of the
+% table's width.
+\newdimen\web@tywidth
+\def\web@tyleast{ --tex8web-least: \web@over{\dimexpr\web@tywidth/\csname ar:cnt\endcsname\relax}\web@textwidth;}
 \Configure{halignTD} {}{}
    {<}{\HCode{ style="white-space:nowrap; text-align:left;"}}
    {-}{\HCode{ style="white-space:nowrap; text-align:center;"}}
@@ -797,10 +801,17 @@
    {=}{\HCode{ style="vertical-align:baseline; white-space:normal;"}}
    {|}{\HCode{ style="vertical-align:middle; white-space:normal;"}}
    {_}{\HCode{ style="vertical-align:bottom; white-space:normal;"}}
-   {p}{\HCode{ style="white-space:normal; text-align:left;\web@cellwidth"}}
-   {m}{\HCode{ style="white-space:normal; text-align:left; vertical-align:middle;\web@cellwidth"}}
-   {b}{\HCode{ style="white-space:normal; text-align:left; vertical-align:bottom;\web@cellwidth"}}
+   {p}{\HCode{ style="white-space:normal; text-align:left;"}}
+   {m}{\HCode{ style="white-space:normal; text-align:left; vertical-align:middle;"}}
+   {b}{\HCode{ style="white-space:normal; text-align:left; vertical-align:bottom;"}}
+   {L}{\HCode{ style="white-space:normal; text-align:left;\web@tyleast"}}
+   {R}{\HCode{ style="white-space:normal; text-align:right;\web@tyleast"}}
+   {C}{\HCode{ style="white-space:normal; text-align:center;\web@tyleast"}}
+   {J}{\HCode{ style="white-space:normal;\web@tyleast"}}
    {}
+\@ifpackageloaded{tabulary}{\web@needs{TY@tabular}%
+    \let\web@TY@tabular\TY@tabular
+    \def\TY@tabular#1{\setlength\web@tywidth{#1}\web@TY@tabular{#1}}}{}
 
 % a \parbox in a table's cell as a box of its share of the text width, in
 % which the text wraps. latex.4ht writes its text into the cell's line,
@@ -824,8 +835,9 @@
 % the column's >{\centering}. tex4ht has written the <td> with
 % text-align:left before the cell's contents (\Configure{halignTD},
 % html4.4ht), so the cell's end leaves a mark, which text.cell_align moves
-% onto the <td>. The cell ends with \@finalstrut\@arstrutbox (\@endpbox in
-% latex.ltx and array.sty, \LT@endpbox in longtable.sty). The mark is a
+% onto the <td>. A second mark gives the cell's share of the text width.
+% The cell ends with \@finalstrut\@arstrutbox (\@endpbox in latex.ltx
+% and array.sty, \LT@endpbox in longtable.sty). Each mark is a
 % comment written by a \special: an element, or \HCode, which starts a
 % paragraph (tex4ht.sty), would keep make4ht's tablerows from removing the
 % row that array starts before an \hline.
@@ -842,9 +854,12 @@
 }{}
 \let\web@finalstrut\@finalstrut
 \def\@finalstrut#1{%
-    \ifx#1\@arstrutbox\ifx\web@cellalign\empty\else
-        \special{t4ht=<!--tex8web-cell-align \web@cellalign-->}%
-    \fi\fi
+    \ifx#1\@arstrutbox
+        \ifx\web@cellalign\empty\else
+            \special{t4ht=<!--tex8web-cell-align \web@cellalign-->}%
+        \fi
+        \special{t4ht=<!--tex8web-cell-share \web@over\hsize\web@textwidth-->}%
+    \fi
     \web@finalstrut#1}
 
 % where a table sits, as in the PDF, in place of html4.4ht's centering of
