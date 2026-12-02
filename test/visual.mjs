@@ -2495,26 +2495,32 @@ const paragraphListings = {
 // than the column scrolls sideways in the listing's box, also its frame's
 // box, as a verbatim block's does. A listing set with breaklines=true
 // wraps its long lines, as the PDF does, and does not scroll, and the
-// wrapped part starts at the left edge of the box's content. Each case is
-// a line from <case>Wide to <case>-end, wider than the column on a phone
-// and on a wide screen, whose text has no line break, as when TeX broke
-// it in the DVI. The framed listing's number 2 scrolls with its code.
-// Checked with JavaScript off. Failures: [the case, what is wrong]
+// wrapped part starts at the left edge of the box's content. Each wrapped
+// row starts at a boundary of listings' tokens, as in the PDF: after a
+// space, after a ')', or between a letter or digit and another character,
+// never inside a run of letters. Each case is a line from <case>Wide to
+// <case>-end, wider than the column on a phone and on a wide screen. Its
+// text has no line break where TeX broke the line in the PDF. The framed
+// listing's number 2 scrolls with its code. Checked with JavaScript off.
+// Failures: [the case, what is wrong]
 const listingScroll = (scrolls, wraps) => `(async () => {
   await document.fonts.ready;
   const style = getComputedStyle(document.body), body = document.body.getBoundingClientRect();
   const right = body.right - parseFloat(style.paddingRight);
+  // (a marker may run over several text nodes, split by <wbr>)
+  const chars = [];
+  const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (nodes.nextNode()) for (let i = 0; i < nodes.currentNode.data.length; i++) chars.push([nodes.currentNode, i]);
+  const text = chars.map(([node, i]) => node.data[i]).join('');
   const find = marker => {
-    const nodes = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    while (nodes.nextNode()) {
-      const start = nodes.currentNode.data.indexOf(marker);
-      if (start < 0) continue;
-      const range = document.createRange();
-      range.setStart(nodes.currentNode, start); range.setEnd(nodes.currentNode, start + marker.length);
-      return range;
-    }
-    return null;
+    const start = text.indexOf(marker);
+    if (start < 0) return null;
+    const range = document.createRange(), end = chars[start + marker.length - 1];
+    range.setStart(...chars[start]); range.setEnd(end[0], end[1] + 1);
+    range.at = start;
+    return range;
   };
+  const word = c => /[A-Za-z0-9_@$]/.test(c);
   const cases = [...${JSON.stringify(scrolls)}.map(name => [name, false]), ...${JSON.stringify(wraps)}.map(name => [name, true])];
   const wrong = [];
   for (const [name, wraps] of cases) {
@@ -2542,6 +2548,17 @@ const listingScroll = (scrolls, wraps) => `(async () => {
       if (row && !next) wrong.push([name, 'no wrapped part below its start']);
       else if (row && Math.abs(next.left - left) > 0.5)
         wrong.push([name, \`its wrapped part starts \${(next.left - left).toFixed(1)}px right of its box's content\`]);
+      let top = start.top;
+      for (let at = first.at + 1; at < last.at + name.length + 4; at++) {
+        const one = document.createRange();
+        one.setStart(...chars[at]); one.setEnd(chars[at][0], chars[at][1] + 1);
+        const rect = [...one.getClientRects()].find(rect => rect.width > 0);
+        if (!rect || text[at] === ' ' || rect.top < top + start.height / 2) continue;
+        top = rect.top;
+        const [before, after] = [text[at - 1], text[at]];
+        if (!(before === ' ' || before === ')' || word(before) !== word(after)))
+          wrong.push([name, \`a wrapped row starts inside a token, at \${text.slice(at - 8, at)}|\${text.slice(at, at + 8)}\`]);
+      }
       continue;
     }
     if (row) wrong.push([name, \`its long line wraps, its end \${rows.toFixed(1)}px below its start\`]);
@@ -2560,7 +2577,7 @@ const listingScroll = (scrolls, wraps) => `(async () => {
 })()`;
 const listingScrolls = {
   'test-listing-scroll': [['plain', 'framed', 'lang', 'input', 'env', 'sans', 'tcbkeep', 'tt', 'thm', 'item', 'mini', 'fig',
-    'float', 'after', 'boxed', 'verb', 'fvrb', 'minted'], ['break', 'breakframed', 'style', 'tcb', 'bare', 'url', 'post',
+    'float', 'after', 'boxed', 'verb', 'fvrb', 'minted'], ['break', 'breakframed', 'style', 'tcb', 'bare', 'url', 'chain', 'post',
     'wcode', 'boxwrap', 'group']],
   'test-listing-scroll-lstset': [['nobreak'], ['all', 'cap', 'input']],
 };

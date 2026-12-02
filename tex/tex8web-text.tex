@@ -134,8 +134,12 @@
 % side rules and hide the shadow, which is outside the border box, and
 % the frame shows where the text is cut. A displayed listing with
 % breaklines wraps its long lines, also written at \lst@InitFinalize.
-% listings breaks between tokens, so a line with no spaces wraps too. The
-% lineshape aspect, which defines breaklines, may not be loaded.
+% listings may break a line after each token (its PostOutput hook), so a
+% <wbr> after each token lets the browser break there too, also in a line
+% with no spaces. overflow-wrap breaks only a token wider than the column.
+% With breakatwhitespace, listings breaks only at spaces, as pre-wrap
+% does. The lineshape aspect, which defines breaklines, may not be loaded
+% (\ifcsname, which defines no name).
 \@ifpackageloaded{listings}{%
     \Configure{lstinline}
         {\HCode{<code class="lstinline">}\HtmlParOff
@@ -159,10 +163,14 @@
             \web@lstpair tT\web@lstpair rR\web@lstpair bB\web@lstpair lL%
             \web@lstisframe{\let\lst@InitFinalize\web@lstframe}{}%
         \fi\fi
-        \expandafter\ifx\csname lst@ifbreaklines\endcsname\iftrue\lst@ifdisplaystyle
-            \lst@lAddTo\lst@InitFinalize{%
-                \web@Css{\#listing-\listingN{white-space:pre-wrap; overflow-wrap:anywhere}}}%
-        \fi\fi}%
+        \ifcsname lst@ifbreaklines\endcsname\expandafter\web@lstbreaks\fi}%
+    \def\web@lstbreaks{\lst@ifbreaklines\lst@ifdisplaystyle
+        \lst@lAddTo\lst@InitFinalize{%
+            \web@Css{\#listing-\listingN{white-space:pre-wrap; overflow-wrap:anywhere}}}%
+        \lst@ifbreakatwhitespace\else\def\web@lstwbr{\HCode{<wbr>}}\fi
+    \fi\fi}%
+    \let\web@lstwbr\relax
+    \lst@AddToHook{PostOutput}{\web@lstwbr}%
     \def\web@lstboxpos#1#2\@nil{\ifx t#1\HCode{<!-- tex8web:boxpos t -->}\else
         \ifx b#1\HCode{<!-- tex8web:boxpos b -->}\fi\fi}%
     \def\web@lstletters{tTrRbBlL}%

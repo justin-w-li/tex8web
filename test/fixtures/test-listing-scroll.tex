@@ -10,8 +10,8 @@
 % a frame, by a style, by tcolorbox's style for a tcblisting, by
 % \lstset in a group, which a later listing does not keep, by the key
 % alone, with a postbreak arrow, by \lstnewenvironment, and in a box in a
-% paragraph. A line with no spaces wraps too, as listings breaks it
-% between tokens. A listing in a figure and a floating listing scroll,
+% paragraph. A line with no spaces, a URL or a line of code, wraps too,
+% between tokens, where listings breaks it. A listing in a figure and a floating listing scroll,
 % and every wrapped line keeps its text and starts at the code's left
 % edge, where the PDF indents it. The boxed
 % listing in a paragraph (text.boxed_listings), and the verbatim,
@@ -144,6 +144,11 @@ A listing with breaklines and a line with no spaces.
 \begin{lstlisting}[breaklines=true]
 urlShort();
 urlWide(); https://example.com/a/very/long/path/without/any/spaces/that/is/wider/than/the/column/of/a/phone/and/of/a/wide/screen/too/url-end
+\end{lstlisting}
+
+A listing with breaklines and a line of code with no spaces.
+\begin{lstlisting}[breaklines=true]
+chainWide();result=object.firstField.secondMethod(firstArgument,secondArgument,thirdArgument,fourthArgument).chain-end;
 \end{lstlisting}
 
 {\lstset{breaklines=true,postbreak=\mbox{$\hookrightarrow$}\space}
