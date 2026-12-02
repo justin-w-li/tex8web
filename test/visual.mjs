@@ -2382,9 +2382,10 @@ const lazyScrolled = `(async () => {
 // and nothing in it that scrolls sideways. Checked with JavaScript off.
 // multicolColumns has, at each width, each block's number of columns: the
 // PDF's while the column is as wide as the PDF's text and in print, and
-// one on a phone. A width with " print" after it is checked in print. A paragraph is as wide as a column of that count, so a column
-// left blank still counts, and a picture is as wide as it is or as such a
-// column. Failures: [the block's number, its text, what is wrong]
+// one on a phone. A width with " print" after it is checked in print. A
+// paragraph is as wide as a column of that count, so a column left blank
+// still counts, and a picture is as wide as it is or as such a column.
+// Failures: [the block's number, its text, what is wrong]
 const multicolSet = want => `(() => {
   const want = ${JSON.stringify(want)};
   const blocks = [...document.querySelectorAll('main div[class^="columns-"]')];
