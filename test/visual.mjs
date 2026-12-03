@@ -1466,7 +1466,7 @@ const hangs = { 'test-turned-over': [1, 1, 0.25, 0.75, 1, 1, 1, 1] };
 // are shown as they are, on white, and the other such pictures are
 // inverted: how many of each (test-boxgfx.tex). In light mode, the first
 // have no background, as a box behind them may have a color.
-const darkPictures = { 'test-boxgfx': [16, 2], 'test-display-picture-beside': [11, 20],
+const darkPictures = { 'test-boxgfx': [16, 2], 'test-display-picture-beside': [12, 20],
   'test-display-picture-beside-hyperref': [1, 3], 'test-display-picture-beside-plain': [0, 4],
   'test-display-picture-beside-graphicx': [3, 1] };
 // The graphics that are not clipped in the pictures that hold them, each
@@ -1567,7 +1567,7 @@ const centered = `(() => {
   return { checked: [pictures.length, marks], wrong };
 })()`;
 const centers = { 'test-display-picture': [41, 15], 'test-display-picture-hyperref': [5, 2],
-  'test-display-picture-beside': [31, 0], 'test-display-picture-beside-hyperref': [4, 0],
+  'test-display-picture-beside': [32, 0], 'test-display-picture-beside-hyperref': [4, 0],
   'test-display-picture-beside-plain': [4, 0], 'test-display-picture-beside-graphicx': [4, 0] };
 // Each display picture in a list item, centered on the item's text, as
 // LaTeX centers a display on the list's line width, within 0.5px, at a

@@ -961,7 +961,7 @@ const besideCases = ['Graphics after math', 'Raised graphics rows', 'Numbered ti
   'Proof beside a picture', 'Scaled graphics after math', 'Picture after math', 'Graphics as wide as the line',
   'Drawn node beside math', 'Unnumbered circuits', 'Node away from the origin', 'Node far right of the origin',
   'Node at the origin', 'Line past the end of the line', 'Graphics in a scaled picture style',
-  'Split beside a picture', 'Dollars with a plain number'];
+  'Split beside a picture', 'Dollars with a plain number', 'Graphics in a colored picture style'];
 const displayPictures = {
   'test-display-picture': { pictures: pictureCases, math: ['Ordinary display', 'Ordinary dollars'] },
   'test-display-picture-hyperref': {
@@ -1008,14 +1008,16 @@ const besideRefs = {
 // math and graphic, so that it does not shrink on a phone ([wider,
 // narrower, ratio]); a node away from its picture's origin, below or to
 // the right, of the size of one at the origin, with no blank band; and a
-// graphic under a scaled "every picture" style, the same SVG as without,
-// in another place.
+// graphic under a scaled or a colored "every picture" style, the same SVG
+// as without, in another place, as the style is for the pictures in the
+// display, not the display.
 const besideCircles = { 'test-display-picture-beside': ['Drawn node beside math', 'Drawn node alone'] };
 const besideWider = { 'test-display-picture-beside': [['Graphics as wide as the line', 'Equation beside a picture', 1.03],
   ['Line past the end of the line', 'Equation beside a picture', 1.03], ['Equation beside a picture', 'Graphics after math', 2]] };
 const besideSizes = { 'test-display-picture-beside': [['Node away from the origin', 'Node at the origin'],
   ['Node far right of the origin', 'Node at the origin']] };
-const besideSame = { 'test-display-picture-beside': [['Graphics in a scaled picture style', 'Graphics after math']] };
+const besideSame = { 'test-display-picture-beside': [['Graphics in a scaled picture style', 'Graphics after math'],
+  ['Graphics in a colored picture style', 'Graphics after math']] };
 
 // \maketitle's heading, holding these parts in order
 const titleHead = (...parts) => new RegExp(`<h1 class='titleHead'>${parts.map(part =>

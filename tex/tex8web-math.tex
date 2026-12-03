@@ -518,8 +518,12 @@
 }
 % A display with a picture beside math, or with two pictures, is drawn
 % whole by TeX as one picture, its math and numbers with it. With TikZ,
-% it is the text of a TikZ picture, with no node, so that the TikZ
-% pictures in it take no node options. Without TikZ, it is a picture of
+% it is the text of a pgf picture, with no node, so that the TikZ
+% pictures in it take no node options, and with no TikZ scope, so that
+% the document's "every picture" style (a color, a scale, an opacity)
+% acts on those pictures only, as in the PDF. tex4ht restores amsmath's
+% environments in a TikZ picture only, so they are restored here. Without
+% TikZ, it is a picture of
 % tex4ht's, drawn by dvisvgm as TikZ pictures are, so that a graphic in it
 % is drawn (tex8web-text.tex): dvipng, which draws tex4ht's pictures
 % without TikZ, draws none. An amsmath display is set in a minipage of
@@ -544,8 +548,7 @@
 % sticks out of the line, as in the PDF's margin, widens the picture.
 % dvisvgm measures the text where TeX puts it, not where pgf's transform
 % moves it, so the text is not moved: its left end and its baseline are
-% at the picture's origin, with no transform from the document's "every
-% picture" style. A TikZ picture in the text gets the size and lock of a
+% at the picture's origin. A TikZ picture in the text gets the size and lock of a
 % picture outside one, as dvisvgm measures the text of its nodes at its
 % origin. Without TikZ, the SVG is given the box's size, and what sticks
 % out widens it too. Only the text is rescanned, at its end with no space)
@@ -560,17 +563,16 @@
             {
                 \tex_hbox:D
                     {
-                        \tikz
-                            {
-                                \pgftransformreset
-                                \pgftext [ left, base ]
-                                    {
-                                        \cs_if_exist_use:c { pgf@sys@svg@inpicturefalse }
-                                        \tex_special:D { dvisvgm:bbox ~ unlock }
-                                        \__web_whole_box:n {#1}
-                                        \tex_special:D { dvisvgm:bbox ~ lock }
-                                    }
-                            }
+                        \pgfpicture
+                            \RestoreMathJaxEnvironments
+                            \pgftext [ left, base ]
+                                {
+                                    \cs_if_exist_use:c { pgf@sys@svg@inpicturefalse }
+                                    \tex_special:D { dvisvgm:bbox ~ unlock }
+                                    \__web_whole_box:n {#1}
+                                    \tex_special:D { dvisvgm:bbox ~ lock }
+                                }
+                        \endpgfpicture
                     }
             }
             {
