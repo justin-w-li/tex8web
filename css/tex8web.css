@@ -808,6 +808,10 @@ table.tabulary { border-collapse: collapse; border-spacing: 0; }
 table[style*="--tex8web-table-share"] { max-width: calc(var(--tex8web-column) * var(--tex8web-table-share)); }
 .tex8web-parbox { display: inline-block; vertical-align: top; white-space: normal;
     width: calc(var(--tex8web-column) * var(--tex8web-share)); }
+/* a varwidth box in a cell (tex8web-text.tex): its text's width, at most
+   its share, also in a table wider than the column, which would shrink it */
+.tex8web-varwidth { display: inline-block; white-space: normal; width: max-content;
+    max-width: calc(var(--tex8web-column) * var(--tex8web-share)); }
 /* a dcolumn cell (tex8web-text.tex): the number's part before the
    separator ends where the part from the separator starts. A part without
    a width from TeX keeps its natural width. */

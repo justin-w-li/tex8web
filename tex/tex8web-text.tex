@@ -894,7 +894,7 @@
 % \@arrayparboxrestore, and a minipage or a \parbox calls it from
 % \@parboxrestore. varwidth's V column, a minipage in an l cell, ends
 % with \@finalstrut\@arstrutbox too, at the width of its argument, which
-% is only its most.
+% is only its most: its box's div has that (\web@varwidthopen).
 % The cell ends with \@finalstrut\@arstrutbox (\@endpbox in latex.ltx
 % and array.sty, \LT@endpbox in longtable.sty). Each mark is a
 % comment written by a \special: an element, or \HCode, which starts a
@@ -2167,8 +2167,43 @@
           style="--tex8web-share:~\fp_eval:n{round(\@tempdima/\web@textwidth,4)}">}
         \tl_gclear:N \g__web_minipage_class_tl
       }
+    \web@varwidthopen
   }
   {}
+% varwidth's environment, and so its V column (an l cell), in a table's
+% cell as a box at most its share of the text width, in which the text
+% wraps, as in the PDF: a shorter text keeps its natural width. Its [t],
+% [c], or [b] is where the box sits on its line. The cell's line is one
+% line in an l, c, or r cell. \varwidth calls \minipage, not
+% \begin{minipage}, so it has no minipage's div, and the box's div is
+% written once \@iiiminipage has read the width (above). The minipages
+% inside it have their own.
+\cs_set_eq:NN \web@varwidthopen \prg_do_nothing:
+\cs_new_protected:Npn \__web_varwidth_open:
+  {
+    \cs_set_eq:NN \web@varwidthopen \prg_do_nothing:
+    \HCode{<div~class="tex8web-varwidth"~style="vertical-align:~
+      \str_case:onF \l__web_minipage_pos_tl { {t} {top} {b} {baseline} } {middle};~
+      --tex8web-share:~\web@over\@tempdima\web@textwidth">}
+  }
+\@ifpackageloaded { varwidth }
+  {
+    \web@needs { varwidth }
+    \web@needs { endvarwidth }
+    \cs_set_eq:NN \__web_varwidth: \varwidth
+    \cs_set_eq:NN \__web_endvarwidth: \endvarwidth
+    \cs_set:Npn \varwidth
+      {
+        \ifweb@cell
+          \mode_if_vertical:T { \IgnorePar } \EndP
+          \cs_set_eq:NN \web@varwidthopen \__web_varwidth_open:
+        \fi
+        \__web_varwidth:
+      }
+    \cs_set:Npn \endvarwidth
+      { \__web_endvarwidth: \ifweb@cell \EndP \HCode{</div>} \fi }
+  }
+  { }
 \ExplSyntaxOff
 \ConfigureEnv{minipage}
     {\web@minipage{minipage}\ifvmode\IgnorePar\fi\EndP{\ifnum0=`}\fi}

@@ -733,7 +733,10 @@ end
 local function in_line_cell(node)
   local el = node:get_parent()
   while el and el:is_element() do
-    if el:get_element_name() == "p" or dom.has_class(el, "tex8web-parbox") then return false end
+    if el:get_element_name() == "p" or dom.has_class(el, "tex8web-parbox")
+        or dom.has_class(el, "tex8web-varwidth") then
+      return false
+    end
     local space = (el:get_attribute("style") or ""):match("white%-space:(%a+)")
     if space then return space == "nowrap" end
     el = el:get_parent()

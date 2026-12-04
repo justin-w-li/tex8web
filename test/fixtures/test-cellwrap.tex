@@ -8,7 +8,8 @@
 % columns at the widths that \hsize gives them, a long \verb on its
 % cell's line, tabulary's L column in the width that its l columns leave
 % in the line, also on a phone, a tabulary with short cells at its
-% natural width, and varwidth's V column as narrow as its text, a
+% natural width, varwidth's V column as narrow as its text, and a long
+% one, or a varwidth in an l cell, wrapping at its width, a
 % \multirow label on one line and one with a width wrapping at it, a
 % tabulary's l column of math at its formula's width, a tabulary's L
 % column wider than \tymax at \tymax, a \parbox in a tabulary's cell,
@@ -138,6 +139,14 @@ Paragraph cells centered and at the bottom, beside a tall cell.
 \begin{tabular}{lV{10cm}}
     A label beside a V column of ten centimeters & Yes \\
     Below it & Words in a V column \\
+\end{tabular}
+
+\begin{tabular}{lV{3cm}}
+    Label & A note in a V column long enough that the PDF wraps it at three centimeters \\
+\end{tabular}
+
+\begin{tabular}{ll}
+    Beside a varwidth & \begin{varwidth}[t]{3cm}A varwidth in an l cell, long enough to wrap at three centimeters\end{varwidth} \\
 \end{tabular}
 
 \begin{tabular}{lccc}

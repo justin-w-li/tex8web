@@ -2593,8 +2593,9 @@ const cellLines = `(specs => {
 // columns leave of the line, so its table fits the line, and in the PDF
 // that is 68.5pt, 0.1985 of the line, also on a phone. A tabulary with
 // short cells has its natural width, 109pt in the PDF, and a V column is
-// as narrow as its text. A \multirow with a width wraps at that width.
-const cellWraps = { 'test-cellwrap': { cells: 145, specs: {
+// as narrow as its text, and a long one wraps at its width, 3cm. A
+// \multirow with a width wraps at that width.
+const cellWraps = { 'test-cellwrap': { cells: 149, specs: {
   'Groups of columns': { width: 0.3299, lines: [2, 20] },
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
@@ -2614,6 +2615,8 @@ const cellWraps = { 'test-cellwrap': { cells: 145, specs: {
   'In an X column': { lines: [2, 20], fits: 1400 },
   'In a parbox': { width: 0.2474, lines: [2, 20] },
   'Words in a V column': {},
+  'A note in a V column': { width: 0.2474, lines: [2, 20] },
+  'A varwidth in an l cell': { width: 0.2474, lines: [2, 20] },
   'Panel A: full sample': {},
   'The least squares estimate': { lines: [1, 20], fits: 1400 },
   'A text about eight': { width: 0.3299, cell: true, lines: [2, 20] },
