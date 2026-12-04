@@ -1720,7 +1720,10 @@ const abstractIndents = {
 // bottom, within 0.15em. A pair [a, b, 'top'] or [a, b, 'bottom'] has
 // the tops or the bottoms of their contents level, within 0.15em. A
 // table's content is the box it scrolls in, and the page does not
-// scroll sideways.
+// scroll sideways. firsts has, for the first row of each figure, its
+// first subfloat, how many subfloats the row holds, and how far below
+// the figure's top the row starts: a row that holds as many on a phone
+// starts as far below it as on a wide screen, within 0.5px.
 // Failures: [the subfloat, what is wrong]
 const subfloatLayout = `((subfloats, counts, refs, levels) => {
   const norm = text => text.replace(/\\s+/g, ' ').trim();
@@ -1857,7 +1860,9 @@ const subfloatLayout = `((subfloats, counts, refs, levels) => {
   });
   const page = document.documentElement;
   if (page.scrollWidth > page.clientWidth) wrong.push(['', \`the page \${page.scrollWidth}px wide, wider than the window's \${page.clientWidth}px\`]);
-  return { checked: seen.filter(Boolean).length, wrong };
+  const firsts = rows.filter((row, r) => row[0][2] && (!r || rows[r - 1][0][2] !== row[0][2]) && row.every(([, box]) => box))
+    .map(row => [row[0][0], row.length, Math.min(...row.map(([, box]) => box.top)) - row[0][2].getBoundingClientRect().top]);
+  return { checked: seen.filter(Boolean).length, wrong, firsts };
 })`;
 const tw = share => `calc(var(--tex8web-textwidth) * ${share})`;
 const subfloatCases = {
@@ -3433,7 +3438,7 @@ async function compare(chrome, doc, ok) {
       }
     }
     if (doc.name in subfloatRows) {
-      const rows = subfloatRows[doc.name];
+      const rows = subfloatRows[doc.name], wideFirsts = {};
       for (const [width, javascript, media] of [[1400, false], [390, false], [1400, true], [390, true], [740, false, 'print']]) {
         const laid = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript, width },
           async page => {
@@ -3443,6 +3448,13 @@ async function compare(chrome, doc, ok) {
         const where = `${width}px${media ? ' ' + media : ''}, JavaScript ${javascript ? 'on' : 'off'}`;
         if (laid.checked !== subfloatCases[doc.name].length) problems.push(`${html}: at ${where}, ${laid.checked} subfloats, not ${subfloatCases[doc.name].length}`);
         for (const [name, what] of laid.wrong) problems.push(`${html}: at ${where}, the subfloat ${name}: ${what}`);
+        if (width === 1400 && !media) wideFirsts[javascript] = laid.firsts;
+        if (width === 390) {
+          for (const [name, count, top] of laid.firsts) {
+            const wide = wideFirsts[javascript].find(([other, n]) => other === name && n === count);
+            if (wide && Math.abs(top - wide[2]) > 0.5) problems.push(`${html}: at ${where}, the subfloat ${name}: its row starts ${top.toFixed(1)}px below its figure's top, not ${wide[2].toFixed(1)}px as at 1400px`);
+          }
+        }
       }
     }
     if (doc.name in chapterHeads) {

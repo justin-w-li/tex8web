@@ -1,6 +1,6 @@
 % subfig's \subfloat with caption=false and without hyperref: the same
 % rows and captions below as test-subfig.tex, and labels that land at
-% their subfloats.
+% their subfloats. A description label in braces keeps a bracket.
 \documentclass{article}
 \usepackage{graphicx}
 \usepackage[caption=false]{subfig}
@@ -43,6 +43,12 @@ A table in a subfloat, flush left.
   \end{flushleft}
   \caption{A table flush left}
 \end{figure}
+
+A list whose label holds a bracket, outside a float.
+\begin{description}
+  \item[{$[0,1]$}] Unit interval
+  \item[Plain] Plain label
+\end{description}
 
 Refs: \ref{fig:plain-left}; \ref{fig:plain-right}; \ref{fig:plain-wide}.
 \end{document}

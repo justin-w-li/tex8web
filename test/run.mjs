@@ -1323,7 +1323,10 @@ const contents = {
     // (without hyperref, the farskip above a subfloat after an \hfill,
     // glue of no width, and none after a \quad)
     /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='plain wide right'/,
-    /--tex8web-subfloat-before: 0em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='plain quad right'/],
+    /--tex8web-subfloat-before: 0em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='plain quad right'/,
+    // (a description label in braces that holds a bracket, whole, in a
+    // document that loads subfig)
+    /<dt class='description'>(?:<a id='[^']+'><\/a>)?\s*<mjx-container aria-label='open bracket 0 comma 1 close bracket'[^]*?<\/dt><dd class='description'>\s*<p class='noindent'>Unit interval\s*<\/p>/],
   // (an article with beamerarticle builds: the frames' titles and text, and
   // the text around them)
   'test-beamer-article': [/class='titleHead'>Notes from a Deck</, /Before the frame\./, /The first sum/, /One case\./, /Another case\./,

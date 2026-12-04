@@ -2007,7 +2007,7 @@
         \everypar{\web@nofloattop\HtmlPar\everypar{\HtmlPar}}}%
     \let\web@floatitem\@item
     \expandafter\let\expandafter\web@everypar\csname ht:everypar\endcsname
-    \def\@item[#1]{\web@floatitem[#1]%
+    \def\@item[#1]{\web@floatitem[{#1}]%
         \ifweb@floattop\ifhmode
             \penalty\@M\web@itemtoptrue
             \web@everypar\expandafter{\expandafter\web@nofloattop\the\web@everypar}%
