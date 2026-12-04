@@ -2593,8 +2593,8 @@ const cellLines = `(specs => {
 // columns leave of the line, so its table fits the line, and in the PDF
 // that is 68.5pt, 0.1985 of the line, also on a phone. A tabulary with
 // short cells has its natural width, 109pt in the PDF, and a V column is
-// as narrow as its text.
-const cellWraps = { 'test-cellwrap': { cells: 133, specs: {
+// as narrow as its text. A \multirow with a width wraps at that width.
+const cellWraps = { 'test-cellwrap': { cells: 145, specs: {
   'Groups of columns': { width: 0.3299, lines: [2, 20] },
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
@@ -2619,6 +2619,9 @@ const cellWraps = { 'test-cellwrap': { cells: 133, specs: {
   'A text about eight': { width: 0.3299, cell: true, lines: [2, 20] },
   'A parbox in a tabulary': { width: 0.2474, lines: [2, 20] },
   'In a minipage': { width: 0.2474, lines: [2, 20] },
+  'Panel B: full sample': { width: 0.2474, lines: [2, 20] },
+  'Panel C: the stores': { width: 0.2474, cell: true, lines: [2, 20] },
+  'First paragraph in a nested': { width: 0.3299, cell: true, lines: [3, 20] },
 } } };
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from

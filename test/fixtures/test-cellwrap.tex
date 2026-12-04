@@ -9,9 +9,10 @@
 % cell's line, tabulary's L column in the width that its l columns leave
 % in the line, also on a phone, a tabulary with short cells at its
 % natural width, and varwidth's V column as narrow as its text, a
-% \multirow label on one line, a tabulary's l column of math at its
-% formula's width, a tabulary's L column wider than \tymax at \tymax, and
-% a \parbox in a tabulary's cell.
+% \multirow label on one line and one with a width wrapping at it, a
+% tabulary's l column of math at its formula's width, a tabulary's L
+% column wider than \tymax at \tymax, a \parbox in a tabulary's cell,
+% and a tabular in a tabulary's p cell with its paragraphs and a list.
 \documentclass{article}
 \usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow}
 \newtheorem{theorem}{Theorem}
@@ -143,6 +144,23 @@ Paragraph cells centered and at the bottom, beside a tall cell.
     \multirow{2}{*}{Panel A: full sample of stores} & 0.41 & 0.38 & 0.52 \\
      & (0.03) & (0.04) & (0.05) \\
 \end{tabular}
+
+\begin{tabular}{lcc}
+    \multirow{2}{3cm}{Panel B: full sample of stores in the region} & 0.41 & 0.38 \\
+     & (0.03) & (0.04) \\
+\end{tabular}
+
+\begin{tabular}{p{3cm}cc}
+    \multirow{2}{=}{Panel C: the stores of the region with a column's width} & 0.43 & 0.39 \\
+     & (0.02) & (0.05) \\
+\end{tabular}
+
+\noindent\begin{tabulary}{\linewidth}{lp{5cm}}
+    Nested & \begin{tabular}{p{4cm}}
+        First paragraph in a nested cell.\par Second paragraph in a nested cell.
+        \begin{itemize}\item An item in a nested cell\end{itemize}
+    \end{tabular} \\
+\end{tabulary}
 
 \noindent\begin{tabulary}{\linewidth}{lL}
     $\hat\beta = (X^\top X)^{-1}X^\top y$ &

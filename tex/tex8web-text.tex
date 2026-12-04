@@ -821,14 +821,18 @@
    {C}{\HCode{ style="white-space:normal; text-align:center;\web@tycell"}}
    {J}{\HCode{ style="white-space:normal;\web@tycell"}}
    {}
-% (A table in a cell has the usual \insert@column, from \web@tyrestore.
-% The mark comes before the cell's text, as \unhbox empties the box.)
+% (A table in a cell has the usual \insert@column, from \web@tyrestore,
+% which a p, m, or b cell runs first too, as it sets its text with
+% \insert@pcolumn. The mark comes before the cell's text, as \unhbox
+% empties the box.)
 \protected\def\web@tymark{%
     \special{t4ht=<!--tex8web-cell-natural \web@over{\wd\web@tybox}\web@textwidth-->}}
 \@ifpackageloaded{tabulary}{\web@needs{TY@tabular}%
     \let\web@TY@tabular\TY@tabular
     \let\web@insertcolumn\insert@column
-    \protected\def\web@tyrestore{\let\insert@column\web@insertcolumn}%
+    \let\web@insertpcolumn\insert@pcolumn
+    \protected\def\web@tyrestore{\let\insert@column\web@insertcolumn
+        \let\insert@pcolumn\web@insertpcolumn}%
     \def\TY@tabular#1{\setlength\@tempdima{#1}%
         \edef\web@tablestyle{; --tex8web-table-share: \web@over\@tempdima\web@textwidth;
             --tex8web-tysep: \web@over\tabcolsep\web@textwidth;
@@ -836,7 +840,32 @@
             --tex8web-tymax: \web@over\tymax\web@textwidth}%
         \def\insert@column{\setbox\web@tybox\hbox\bgroup\web@tyrestore
             \web@measuremath\web@insertcolumn\egroup\web@tymark\unhbox\web@tybox}%
+        \def\insert@pcolumn{\web@tyrestore\web@insertpcolumn}%
         \web@TY@tabular{#1}}}{}
+
+% a \multirow with a width ({3cm}, or {=} for its column's) as a box of
+% its share of the text width, in which the text wraps, as in the PDF.
+% One of natural width ({*}) stays on its cell's line. multirow.4ht sets
+% the text after \a:multirow, which html4.4ht writes as a <div
+% class="multirow">; the width is known only in \@xmultirow.
+\@ifpackageloaded{multirow}{\web@needs{@xmultirow}%
+    \let\web@xmultirow\@xmultirow
+    \let\web@multirowwidth\relax
+    \long\def\@xmultirow[#1]#2[#3]#4[#5]#6{%
+        \if*#4\let\web@multirowwidth\relax\else\def\web@multirowwidth{#4}\fi
+        \web@xmultirow[#1]{#2}[#3]{#4}[#5]{#6}}%
+    \def\web@multirowopen{\ifx\web@multirowwidth\relax
+            \HCode{<div class="multirow"><!-- rows=\the\@tempcnta\space -->}%
+        \else \begingroup
+            \if=\web@multirowwidth \@tempdima\multirow@colwidth
+            \else \setlength\@tempdima{\web@multirowwidth}\fi
+            \HCode{<div class="multirow tex8web-parbox"
+                style="--tex8web-share: \web@over\@tempdima\web@textwidth"><!--
+                rows=\the\@tempcnta\space -->}%
+        \endgroup \fi}%
+    \Configure{multirow}
+        {\ifvmode\IgnorePar\fi\EndP\web@multirowopen}
+        {\ifvmode\IgnorePar\fi\EndP\HCode{</div>}}}{}
 
 % a \parbox in a table's cell as a box of its share of the text width, in
 % which the text wraps. latex.4ht writes its text into the cell's line,

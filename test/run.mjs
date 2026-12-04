@@ -3816,8 +3816,14 @@ const breaks = {
     /^(?![^]*<tr id=[^>]*><td [^>]*>\s*(?:<p class='noindent'><\/p>\s*)?<\/td><\/tr>)/,
     /^(?![^]*tex8web-(?:break|cell-align|cell-share|cell-natural|tabulary|tysep|tymin|tymax))/,
   ],
-  // (no cell's or tabulary's mark left)
-  'test-cellwrap': [/^(?![^]*tex8web-(?:cell-|tabulary|ty[a-z]+:))/],
+  // (no cell's or tabulary's mark left; a tabular in a tabulary's p cell
+  // with its two paragraphs and its list; a \multirow with a width at it)
+  'test-cellwrap': [/^(?![^]*tex8web-(?:cell-|tabulary|ty[a-z]+:))/,
+    /First paragraph in a nested cell\.\s*<\/p>\s*<p[^>]*>\s*Second paragraph in a nested cell\./,
+    /<li>[^]*?An item in a nested\s+cell/,
+    /<div class='multirow tex8web-parbox'\s+style='--tex8web-share: 0\.24742'>[^]*?Panel B: full/,
+    /<div class='multirow tex8web-parbox'\s+style='--tex8web-share: 0\.24742'>[^]*?Panel C: the stores/,
+    /<div class='multirow'>[^]*?Panel A: full/],
 };
 
 // A table's row, from the text of its cells (tags left out of it)

@@ -239,7 +239,7 @@ After `\hfill` in a paragraph, a heading, or a caption, the rest of the line is 
 
 Each cell has `\tabcolsep` at its sides, as in the PDF, unless `@{}` removes it.
 
-Each cell of an `l`, `c`, or `r` column is on one line, as in the PDF, at every screen width, and a table wider than the column scrolls sideways. A cell of a paragraph column, such as `p{3cm}` or tabularx's `X`, has its share of the text width, as in the PDF, and its lines wrap inside it. So does a `\multicolumn` with a paragraph column, and a `\parbox` or a minipage in a cell. A tabulary's `L`, `C`, `R`, and `J` columns have the widths that tabulary gives them in the PDF: a column at the width of its widest cell is on one line, and a narrower one has its share of the text width. A tabulary with short cells is narrower than its width, as in the PDF.
+Each cell of an `l`, `c`, or `r` column is on one line, as in the PDF, at every screen width, and a table wider than the column scrolls sideways. A cell of a paragraph column, such as `p{3cm}` or tabularx's `X`, has its share of the text width, as in the PDF, and its lines wrap inside it. So does a `\multicolumn` with a paragraph column, a `\multirow` with a width, such as `\multirow{2}{3cm}{...}`, and a `\parbox` or a minipage in a cell. A tabulary's `L`, `C`, `R`, and `J` columns have the widths that tabulary gives them in the PDF: a column at the width of its widest cell is on one line, and a narrower one has its share of the text width. A tabulary with short cells is narrower than its width, as in the PDF.
 
 A `D` column of dcolumn sets each number as in the PDF, with its output separator, and the separators of a column line up.
 
