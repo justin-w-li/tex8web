@@ -3135,7 +3135,8 @@ const picgfxPict2e = Object.fromEntries(Object.entries(picgfxCases).map(([name, 
 // (an \epsfbox in a LaTeX picture, also from a saved box)
 const picgfxEpsf = [[80, 40], [60, 30], [90], 0];
 const picgfx = {
-  'test-picgfx': { ...picgfxCases, 'epsf picture': picgfxEpsf, 'epsf bb': [[40, 40], [36, 36], [99], 0], 'epsf saved': [[80, 40], [60, 30], [107], 0] },
+  'test-picgfx': { ...picgfxCases, 'epsf picture': picgfxEpsf, 'epsf bb': [[40, 40], [36, 36], [99], 0], 'epsf saved': [[80, 40], [60, 30], [107], 0],
+    'epsf setbox': [[80, 40], [60, 30], [113], 0], 'epsf old': [[80, 40], [60, 30], [118], 0] },
   'test-picgfx-hyperref': { ...picgfxPict2e, pict2e: [[60, 40], null, [80], 0], 'ref label': [[60, 45], [60, 45], [49], 0], 'epsf picture': picgfxEpsf },
   // (epsf.tex read after \begin{document}, with \input epsf, then again
   // with \input{epsf})

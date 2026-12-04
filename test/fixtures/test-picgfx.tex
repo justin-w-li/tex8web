@@ -1,8 +1,10 @@
 % Pictures with a graphic, and one without, in a document that loads
 % neither TikZ nor hyperref (test-picgfx-cases.ltx), and an \epsfbox of
 % epsf.tex in a LaTeX picture, of a whole EPS and of a part of one that
-% the \epsfbox gives, and an \epsfbox in a box saved with \sbox and placed
-% in a LaTeX picture.
+% the \epsfbox gives, and an \epsfbox in a box saved with \sbox, or with
+% plain TeX's \setbox, and placed in a LaTeX picture. Last, an \epsfbox in
+% a LaTeX picture with an epsf.tex older than version 2.7 (1996), which
+% has no \epsfclipstring.
 \documentclass{article}
 \usepackage{graphicx}
 \usepackage{overpic}
@@ -34,4 +36,23 @@ Before epsf saved.
 \end{picture}
 
 After epsf saved.
+
+\newbox\epsfset
+\setbox\epsfset\hbox{\epsfxsize=60pt \epsfbox{test-inputname-epsf.eps}}
+Before epsf setbox.
+\begin{picture}(80,40)
+\put(0,0){\box\epsfset}
+\put(65,30){q}
+\end{picture}
+
+After epsf setbox.
+
+\let\epsfclipstring\undefined
+Before epsf old.
+\begin{picture}(80,40)
+\put(0,0){\epsfxsize=60pt \epsfbox{test-inputname-epsf.eps}}
+\put(65,30){v}
+\end{picture}
+
+After epsf old.
 \end{document}

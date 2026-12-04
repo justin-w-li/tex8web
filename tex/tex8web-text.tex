@@ -1450,21 +1450,24 @@
 % picture of its own, and its EPS is an empty <image> at the box's size, as
 % for an \includegraphics there (\web@Ginclude below), which shows the
 % file's bounding box, or the one the \epsfbox gives.
-% An \epsfbox in a box saved with \sbox, \savebox, or lrbox
-% (\l__web_saved_bool, tex8web-math.tex) is a PNG picture, which tex4ht
-% merges into a picture where the box is placed. So its PNG picture also
-% holds the <image>, which dvipng leaves out and dvisvgm draws there.
+% An \epsfbox outside a picture, such as in a box saved with \setbox or
+% \sbox, is a PNG picture of epsf.4ht's, which tex4ht merges into a
+% picture where the box is placed. So its PNG picture also holds the
+% <image>, which dvipng leaves out and dvisvgm draws there.
 % Without epsf.4ht, which tex4ht reads only for epsf.tex read in the
-% preamble, the \epsfbox in a saved box is no picture, and the box holds
-% the <image> for the picture where it is placed.
+% preamble, the \epsfbox outside a picture is no picture, and a box saved
+% with \sbox, \savebox, or lrbox (\l__web_saved_bool, tex8web-math.tex)
+% holds the <image> for the picture where it is placed.
 \def\web@svgext{.svg}
 \def\web@epsfspecial#1{%
     \dimen@.99626\epsfxsize \edef\web@width{\strip@pt\dimen@}%
     \dimen@.99626\epsfysize \edef\web@height{\strip@pt\dimen@}%
     \dimen@\epsfurx pt\advance\dimen@-\epsfllx pt\edef\web@wide{\strip@pt\dimen@}%
     \dimen@\epsfury pt\advance\dimen@-\epsflly pt\edef\web@high{\strip@pt\dimen@}%
-    % (clipped with \epsfclipon)
-    \edef\web@overflow{\epsfclipstring}%
+    % (clipped with \epsfclipon; epsf.tex before version 2.7 has no
+    % \epsfclipstring and does not clip)
+    \ifx\epsfclipstring\@undefined \let\web@overflow\@empty
+    \else \edef\web@overflow{\epsfclipstring}\fi
     \edef\web@overflow{\ifx\web@overflow\@empty visible\else hidden\fi}%
     \special{dvisvgm:bbox \the\epsfxsize\space\the\epsfysize\space transform}%
     \special{dvisvgm:raw <svg x='{?x}' y='{?(y-\web@height)}' width='\web@width'
@@ -1474,7 +1477,7 @@
         data-tex8web-bbox='\epsfllx\space\epsflly\space\epsfurx\space\epsfury'/></svg>}}
 \def\web@epsfspecials#1{\ifx\EndPicture\:UnDef \web@epsfspecialsaved{#1}%
     \else\ifx\PictExt\web@svgext \web@epsfspecial{#1}%
-    \else \web@epsfspecialsaved{#1}\fi\fi}
+    \else \web@dvips@epsfspecial{#1}\web@epsfspecial{#1}\fi\fi}
 \def\web@epsfspecialsaved#1{\web@dvips@epsfspecial{#1}%
     \ifodd\csname l__web_saved_bool\endcsname \web@epsfspecial{#1}\fi}
 % epsf.tex read after \begin{document} defines \epsfspecial again, so the
