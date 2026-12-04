@@ -1,0 +1,22 @@
+% multicols blocks in a document whose config sets the web page's text
+% column narrower than the PDF's text: the blocks keep the PDF's column
+% count while the column is as wide as that narrower text, and on a phone
+% are read as one column.
+\documentclass{article}
+\usepackage{multicol}
+\begin{document}
+\begin{multicols}{3}
+The first column.
+\columnbreak
+
+The second column.
+\columnbreak
+
+The third column.
+\end{multicols}
+
+\begin{multicols}{2}
+Two columns with text long enough to fill several lines of each column
+in the PDF, so that both columns hold text on a wide screen.
+\end{multicols}
+\end{document}

@@ -291,20 +291,21 @@
 
 % --- multicols --------------------------------------------------------------
 
-% each multicols block with its column count, its gap, and the width of
-% its columns in the PDF, which multicol takes from \linewidth and
-% \columnsep. The width is taken from the web page's text width
-% (\web@textwidth) where \linewidth is wider, as after a \newgeometry, so
-% that the columns fit the page. tex4ht (multicol.4ht, \mult:cols) writes
-% the gap once for each column count, at its first use.
+% each multicols block with its column count, its gap, and the share of
+% the text width that its columns and gaps take in the PDF, which multicol
+% takes from \linewidth. The share is 1 where \linewidth is wider than the
+% web page's text width (\web@textwidth), as after a \newgeometry, so that
+% the columns fit the page. The stylesheet takes the share of
+% --tex8web-textwidth, which a config may set narrower. tex4ht
+% (multicol.4ht, \mult:cols) writes the gap once for each column count, at
+% its first use.
 \@ifpackageloaded{multicol}{%
     \Configure{multicolscolumn}
         {\ifvmode\IgnorePar\fi\EndP\HCode{<div class="\csname a:multicols\endcsname-\mcolnum\space tex8web-multicols"
             style="--tex8web-multicols-count: \mcolnum;
             --tex8web-multicols-gap: \web@bodyem\columnsep;
-            --tex8web-multicols-width: \web@bodyem{\dimexpr(\ifdim\linewidth>\web@textwidth
-                \web@textwidth\else\linewidth\fi
-                -\columnsep*\numexpr\mcolnum-1\relax)/\mcolnum\relax}">}}
+            --tex8web-multicols-share: \web@over{\ifdim\linewidth>\web@textwidth
+                \web@textwidth\else\linewidth\fi}\web@textwidth">}}
         {\ifvmode\IgnorePar\fi\EndP\HCode{</div>}}%
 }{}
 
