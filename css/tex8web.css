@@ -605,6 +605,10 @@ mjx-wide-part {
         > .mathjax-inline > mjx-container[jax="CHTML"]:not([display])[tex8web-wide]) {
     display: inline-flex; max-width: 100%; align-items: baseline; }
 .tex8web-nowrap > .mathjax-inline { min-width: 0; }
+/* (in the bar's copy of an entry, no math scrolls: a line too long for
+   the bar ends in an ellipsis) */
+.tex8web-where mjx-container[jax="CHTML"][tex8web-wide], .tex8web-where mjx-wide-part {
+    display: inline; max-width: none; overflow: visible; }
 /* MathJax clips each character to its box, to hide the tall line box of
    its ZERO font, which only a selection shows (output/chtml.ts). Safari
    gives each clipped element a layer, and painting a long page during
@@ -1181,9 +1185,11 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
    chevron, so that the highlight and the area to click are as wide for a
    short entry as for one that wraps) */
 .tex8web-toc a { color: inherit; hyphens: manual; }
-/* (a link narrower than its content, so that a formula too wide for the
-   table of contents scrolls there) */
-.tex8web-toc .tableofcontents > span > a { flex: auto; min-width: 0; }
+.tex8web-toc .tableofcontents > span > a { flex: auto; }
+/* (a link may be narrower than a formula in it too wide for the table
+   of contents, which scrolls there. Any other link is as wide as its
+   widest part that does not break, as a formula) */
+.tex8web-toc .tableofcontents > span > a:has(mjx-container[tex8web-wide], mjx-wide-part) { min-width: 0; }
 .tex8web-toc a[aria-current] { border-radius: 0.2em;
     background-color: var(--tex8web-highlight); }
 /* (hover tint, as on the controls) */

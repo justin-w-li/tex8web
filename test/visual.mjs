@@ -2086,7 +2086,7 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {}, f
 const reaction = '2 times C sub 8', styled = '2 C sub 8 H of sub 18', control = '2 C sub 8 H sub 18', equilibrium = 'Fe of super 3',
   oxidized = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH \uE429 sign with heat`, dehydrated = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH \uE429 with heat below`,
   salt = 'open bracket Co', molecule = `CH sub 3 ${'CH sub 2 '.repeat(8)}`, water = 'H of sub 2 O', after = 'K equals CH',
-  soap = 'NaOH plus', scripted = 'M plus N equals CH', hexanol = `CH sub 3 ${'CH sub 2 '.repeat(5)}OH`, ester = 'CH sub 3 CH sub 2 CH sub 2 COOCH', inOther = 'Delta H of open paren 2 times', alcohol = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH`, integral = 'the integral from', colored = 'x equals';
+  soap = 'NaOH plus', scripted = 'M plus N equals CH', hexanol = `CH sub 3 ${'CH sub 2 '.repeat(5)}OH`, ester = 'CH sub 3 CH sub 2 CH sub 2 COOCH', inOther = 'Delta H of open paren 2 times', alcohol = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH`, integral = 'the integral from', colored = 'x equals', burning = 'C sub 8 H of sub 18 plus';
 // The fixture holds:
 // - the reaction in a line, in parentheses, in math mode, in a table
 //   cell, and in display style, where it is spoken without "times";
@@ -2108,12 +2108,12 @@ const reaction = '2 times C sub 8', styled = '2 C sub 8 H of sub 18', control = 
 // - other math that MathJax breaks inside \displaystyle and \color, which
 //   no part of scrolls.
 const chemLines = { 'test-mhchem-wide': {
-  1400: { breaking: { [reaction]: [2, 1, 1, 1], [styled]: [1], [control]: [2], [equilibrium]: [1], [oxidized]: [1], [dehydrated]: [1], [inOther]: [1], [salt]: [1, 1] },
+  1400: { breaking: { [reaction]: [2, 1, 1, 1], [styled]: [1], [control]: [2], [equilibrium]: [1], [oxidized]: [1], [dehydrated]: [1], [inOther]: [1], [salt]: [1, 1], [burning]: [1, 1] },
     scrolling: { [molecule]: 6, [after]: 3, [soap]: 1 }, short: { [water]: [4, 4] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1, [ester]: 1 } },
   390: { breaking: { [reaction]: [1, 1, 1, 1], [styled]: [1], [control]: [1], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [inOther]: [2], [salt]: [2, 2] },
-    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1 }, short: { [water]: [4, 3] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1 } },
+    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1, [burning]: 1 }, short: { [water]: [4, 3] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1 } },
   320: { breaking: { [reaction]: [2, 2, 2, 2], [styled]: [2], [control]: [2], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [inOther]: [2], [salt]: [2, 2] },
-    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1 }, short: { [water]: [4, 3] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1 } },
+    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1, [burning]: 1 }, short: { [water]: [4, 3] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1 } },
 } };
 // The table of contents opened as a drawer on a phone: each formula of
 // its entries that is cut at the drawer's edge fades out there, and one
@@ -2139,7 +2139,53 @@ const drawerFormulas = `(async () => {
   }
   return { cut, wrong };
 })()`;
-const drawerCut = { 'test-mhchem-wide': 1 };
+const drawerCut = { 'test-mhchem-wide': 2 };
+// On a phone, the copies of an entry with a formula too wide for the
+// column: in the bar, for each heading with such a formula, followed to
+// by its link in the opened drawer, and in the search results for the
+// word given. No copy is a stop for the
+// keyboard, and no math scrolls or fades in the bar, so that a line too
+// long for the bar ends in an ellipsis. { headings: the number of such headings, results: the
+// number of formulas in the results, wrong: failures }
+const copiedFormulas = word => `(async () => {
+  const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const toc = document.getElementById('tex8web-toc'), where = document.querySelector('.tex8web-where');
+  const wrong = [];
+  const stops = box => [...box.querySelectorAll('[tabindex]')].filter(el => el.tabIndex >= 0).length;
+  const heading = a => document.getElementById(decodeURIComponent(a.hash.slice(1)))?.closest('h2, h3, h4');
+  const links = [...toc.querySelectorAll('.tableofcontents a[href^="#"]')]
+    .filter(a => heading(a)?.querySelector('mjx-container[tex8web-wide], mjx-wide-part'));
+  const headings = links.map(heading);
+  // (by its link: the last headings are on the page's last screen)
+  for (const [i, a] of links.entries()) {
+    toc.showPopover();
+    await frames();
+    a.click();
+    await pause(400);
+    await frames();
+    const name = 'the bar at "' + headings[i].textContent.trim().slice(0, 30) + '"';
+    if (where.hidden || !where.querySelector('mjx-container')) {
+      wrong.push(name + ': no formula shown');
+      continue;
+    }
+    if (stops(where)) wrong.push(name + ': ' + stops(where) + ' stops for the keyboard');
+    if (where.querySelector('.tex8web-scrolls')) wrong.push(name + ': a fade');
+    const scrolls = [...where.querySelectorAll('*')].filter(el => getComputedStyle(el).overflowX !== 'visible');
+    if (scrolls.length) wrong.push(name + ': ' + scrolls.length + ' boxes that scroll');
+  }
+  toc.showPopover();
+  await frames();
+  const input = toc.querySelector('.tex8web-toc-filter');
+  input.value = ${JSON.stringify(word)};
+  input.dispatchEvent(new Event('input'));
+  await frames();
+  await pause(100);
+  const results = toc.querySelector('.tex8web-toc-results');
+  if (stops(results)) wrong.push('the search results: ' + stops(results) + ' stops for the keyboard');
+  return { headings: headings.length, results: results.querySelectorAll('mjx-container').length, wrong };
+})()`;
+const copies = { 'test-mhchem-wide': { word: 'burning', headings: 2, results: 2 } };
 // a reader's choice of SVG in MathJax's menu, which the menu keeps in
 // localStorage, as read by the page
 const svgChosen = `{
@@ -3738,6 +3784,14 @@ async function compare(chrome, doc, ok) {
         page => page.evaluate(drawerFormulas));
       if (cut !== drawerCut[doc.name]) problems.push(`${html}: at 390px, ${cut} formulas cut in the opened drawer, not ${drawerCut[doc.name]}`);
       for (const what of wrong) problems.push(`${html}: at 390px in the opened drawer, ${what}`);
+    }
+    if (doc.name in copies) {
+      const want = copies[doc.name];
+      const { headings, results, wrong } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { width: 390, height: 844 },
+        page => page.evaluate(copiedFormulas(want.word)));
+      if (headings !== want.headings) problems.push(`${html}: at 390px, ${headings} headings with a formula too wide for the column, not ${want.headings}`);
+      if (results !== want.results) problems.push(`${html}: at 390px, ${results} formulas in the search results for "${want.word}", not ${want.results}`);
+      for (const what of wrong) problems.push(`${html}: at 390px, ${what}`);
     }
     if (doc.name in chapterHeads) {
       for (const [width, media] of [[1400], [1000], [390], [740, 'print']]) {

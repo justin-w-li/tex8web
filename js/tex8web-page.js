@@ -21,6 +21,21 @@
     copy.querySelectorAll('.tex8web-permalink, mjx-assistive-mml').forEach(node => node.remove());
     return copy.textContent.replace(/\s+/g, ' ').trim();
   };
+  // a copy of a formula, or of an element with formulas, as shown in the
+  // bar, a search result, or a card: no formula that holds parts that
+  // scroll (fade(), below) is a stop for the keyboard there, and a copy has
+  // none of its original's fade marks, which fade() sets again where a
+  // part of it scrolls
+  const settled = copy => {
+    for (const el of [copy, ...copy.querySelectorAll('mjx-container, mjx-wide-part')]) {
+      if (!el.matches('mjx-container, mjx-wide-part')) continue;
+      if (el.localName === 'mjx-container' && el.querySelector('mjx-wide-part')) el.removeAttribute('tabindex');
+      el.classList.remove('tex8web-scrolls');
+      el.style.removeProperty('--tex8web-hidden-left');
+      el.style.removeProperty('--tex8web-hidden-right');
+    }
+    return copy;
+  };
   // an element as one line of text with copies of its typeset math, without
   // the styles of the text around it, and without a final period (a
   // theorem's head has one)
@@ -31,7 +46,7 @@
         if (node.nodeType === Node.TEXT_NODE) line.append(node.textContent.replace(/\s+/g, ' '));
         // skips tex4ht's comments, <!-- tex4ht:ref: x -->
         else if (node.nodeType !== Node.ELEMENT_NODE) continue;
-        else if (node.matches('mjx-container')) line.append(node.cloneNode(true));
+        else if (node.matches('mjx-container')) line.append(settled(node.cloneNode(true)));
         else if (!node.matches('.tex8web-permalink, mjx-assistive-mml')) add(node);
       }
     };
@@ -401,9 +416,11 @@
     });
     // A formula is a stop for the keyboard only while a part of it
     // scrolls. MathJax's menu, in a page typeset in the browser, makes each
-    // formula a stop already, and that stop is kept.
+    // formula a stop already, and that stop is kept. A copy in the bar's
+    // button, a search result's link, or a card is not a stop (settled).
     const formulas = new Set(elements.filter(element => element.localName === 'mjx-wide-part')
-      .map(part => part.closest('mjx-container')));
+      .map(part => part.closest('mjx-container'))
+      .filter(math => !math.closest('.tex8web-where, .tex8web-toc-results, .tex8web-preview')));
     for (const math of formulas) {
       const scrolls = Boolean(math.querySelector('mjx-wide-part.tex8web-scrolls'));
       if (scrolls && !math.hasAttribute('tabindex')) {
@@ -960,6 +977,7 @@
     copy.querySelectorAll('.tex8web-permalink').forEach(child => child.remove());
     copy.classList.remove('tex8web-sidenote');
     copy.style.top = '';
+    settled(copy);
     // a picture's tabindex and role, for opening it: the copy has no
     // listeners
     copy.querySelectorAll('[tabindex][role="button"]').forEach(child => {
