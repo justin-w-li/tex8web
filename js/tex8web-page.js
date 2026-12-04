@@ -748,7 +748,11 @@
       toc.style.setProperty('--tex8web-hidden-bottom', `${Math.max(0, below - pad[1])}px`);
     };
     toc.addEventListener('scroll', ends, { passive: true });
+    // The math that scrolls in the entries (edges()) is measured here too:
+    // the drawer's opening, a section's entries shown, and the search
+    // results do not resize the body.
     const sized = new ResizeObserver(() => {
+      fade([...toc.querySelectorAll(scrolling)]);
       const style = getComputedStyle(toc);
       pad = [parseFloat(style.paddingTop), parseFloat(style.paddingBottom)];
       ends();

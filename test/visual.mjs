@@ -1953,11 +1953,14 @@ const subfloatLevels = { 'test-subfig': [[15, 16], [32, 31], [33, 34], [37, 38, 
 // - for one that must scroll, its number of instances shown;
 // - for a short one, that number with JavaScript on and off;
 // - for other math, which breaks where MathJax breaks it and may scroll,
+//   its number of instances shown;
+// - for other math that fits its room, and so has no box that scrolls,
 //   its number of instances shown.
 // The longest start that a speech begins with applies. Failures: [the
 // formula's speech, what is wrong]
-const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {} }, javascript) => `(() => {
-  const breaking = ${JSON.stringify(breaking)}, scrolling = ${JSON.stringify(scrolling)}, other = ${JSON.stringify(other)},
+const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {}, fitting = {} }, javascript) => `(() => {
+  const breaking = ${JSON.stringify(breaking)}, scrolling = ${JSON.stringify(scrolling)},
+    other = { ...${JSON.stringify(other)}, ...${JSON.stringify(fitting)} }, fitting = ${JSON.stringify(fitting)},
     short = ${JSON.stringify(Object.fromEntries(Object.entries(short).map(([start, [on, off]]) => [start, javascript ? on : off])))};
   const starts = [...Object.keys(breaking), ...Object.keys(scrolling), ...Object.keys(short), ...Object.keys(other)];
   const seen = Object.fromEntries(starts.map(start => [start, 0]));
@@ -2000,6 +2003,9 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {} },
       }
     });
     if (start !== undefined) seen[start]++;
+    if (start in fitting && math.matches('[tex8web-wide], :has(mjx-wide-part)')) {
+      problems.push('in a box that scrolls, though it fits its room');
+    }
     // a stop for the keyboard only where the arrow keys scroll a part
     const scrolled = [...math.querySelectorAll('mjx-wide-part')].some(part => part.scrollWidth > part.clientWidth);
     if (math.querySelector('mjx-wide-part') && math.hasAttribute('tabindex') && !(${javascript} && scrolled)) {
@@ -2080,7 +2086,7 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {} },
 const reaction = '2 times C sub 8', styled = '2 C sub 8 H of sub 18', control = '2 C sub 8 H sub 18', equilibrium = 'Fe of super 3',
   oxidized = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH \uE429 sign with heat`, dehydrated = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH \uE429 with heat below`,
   salt = 'open bracket Co', molecule = `CH sub 3 ${'CH sub 2 '.repeat(8)}`, water = 'H of sub 2 O', after = 'K equals CH',
-  soap = 'NaOH plus', ester = 'CH sub 3 CH sub 2 CH sub 2 COOCH', inOther = 'Delta H of open paren 2 times', alcohol = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH`, integral = 'the integral from', colored = 'x equals';
+  soap = 'NaOH plus', scripted = 'M plus N equals CH', hexanol = `CH sub 3 ${'CH sub 2 '.repeat(5)}OH`, ester = 'CH sub 3 CH sub 2 CH sub 2 COOCH', inOther = 'Delta H of open paren 2 times', alcohol = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH`, integral = 'the integral from', colored = 'x equals';
 // The fixture holds:
 // - the reaction in a line, in parentheses, in math mode, in a table
 //   cell, and in display style, where it is spoken without "times";
@@ -2094,19 +2100,54 @@ const reaction = '2 times C sub 8', styled = '2 C sub 8 H of sub 18', control = 
 //   and then in display style; and the molecule before a raised note;
 // - the soap's reaction in parentheses;
 // - the alcohol in a nested list, a quote in a list, and a footnote,
-//   beside the text on a wide screen;
+//   beside the text on a wide screen, and a shorter one in a list in a
+//   footnote;
+// - the acid in \scriptstyle, which fits the column;
 // - the ester in the title, which scrolls at the title's size on a phone;
 // - the reaction in other math;
 // - other math that MathJax breaks inside \displaystyle and \color, which
 //   no part of scrolls.
 const chemLines = { 'test-mhchem-wide': {
   1400: { breaking: { [reaction]: [2, 1, 1, 1], [styled]: [1], [control]: [2], [equilibrium]: [1], [oxidized]: [1], [dehydrated]: [1], [inOther]: [1], [salt]: [1, 1] },
-    scrolling: { [molecule]: 6, [after]: 3, [soap]: 1 }, short: { [water]: [4, 4] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1, [ester]: 1 } },
+    scrolling: { [molecule]: 6, [after]: 3, [soap]: 1 }, short: { [water]: [4, 4] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1, [ester]: 1 } },
   390: { breaking: { [reaction]: [1, 1, 1, 1], [styled]: [1], [control]: [1], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [inOther]: [2], [salt]: [2, 2] },
-    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1 }, short: { [water]: [4, 3] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
+    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1 }, short: { [water]: [4, 3] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1 } },
   320: { breaking: { [reaction]: [2, 2, 2, 2], [styled]: [2], [control]: [2], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [inOther]: [2], [salt]: [2, 2] },
-    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1 }, short: { [water]: [4, 3] }, other: { [alcohol]: 3, [integral]: 1, [colored]: 1 } },
+    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1 }, short: { [water]: [4, 3] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1 } },
 } };
+// The table of contents opened as a drawer on a phone: each formula of
+// its entries that is cut at the drawer's edge fades out there, and one
+// whose parts scroll is a stop for the keyboard. { cut: the number of
+// such formulas, wrong: failures }
+const drawerFormulas = `(async () => {
+  const toc = document.getElementById('tex8web-toc');
+  toc.showPopover();
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const wrong = [];
+  let cut = 0;
+  for (const math of toc.querySelectorAll('mjx-container')) {
+    if (!math.getClientRects().length) continue;
+    const boxes = [math, ...math.querySelectorAll('mjx-wide-part')]
+      .filter(el => getComputedStyle(el).overflowX !== 'visible' && el.scrollWidth > el.clientWidth);
+    if (!boxes.length) continue;
+    cut++;
+    const speech = math.getAttribute('aria-label').slice(0, 60);
+    if (!boxes.every(el => el.classList.contains('tex8web-scrolls'))) wrong.push(speech + ': no fade at its hidden edge');
+    if (boxes.some(el => el.localName === 'mjx-wide-part') && math.tabIndex !== 0) {
+      wrong.push(speech + ': parts that scroll, in a formula that is not a stop for the keyboard');
+    }
+  }
+  return { cut, wrong };
+})()`;
+const drawerCut = { 'test-mhchem-wide': 1 };
+// a reader's choice of SVG in MathJax's menu, which the menu keeps in
+// localStorage, as read by the page
+const svgChosen = `{
+  const get = Storage.prototype.getItem;
+  Storage.prototype.getItem = function (key) {
+    return key === 'MathJax-Menu-Settings' ? '{"renderer":"SVG"}' : get.call(this, key);
+  };
+}`;
 // The page typeset in the browser, scrolled to its end a half screen at a
 // time, each step after ui/lazy has typeset the math in view: the number
 // of formulas still a lazy marker, and of all formulas.
@@ -3685,6 +3726,18 @@ async function compare(chrome, doc, ok) {
         page => page.evaluate(lazyScrolled));
       if (!all) problems.push(`${html}: typeset in the browser, no inline formulas`);
       if (left) problems.push(`${html}: typeset in the browser at 390px, ${left} of ${all} formulas not typeset after scrolling to the end`);
+      // and so with SVG chosen in MathJax's menu
+      const svg = await chrome.withPage(pathToFileURL(join(browser, html)).href, { width: 390, height: 844, before: svgChosen },
+        page => page.evaluate(`${lazyScrolled}.then(({ left, all }) => ({ left, all,
+          svg: document.querySelectorAll('mjx-container[jax="SVG"]').length }))`));
+      if (!svg.svg || svg.svg !== svg.all) problems.push(`${html}: typeset in the browser as SVG, ${svg.svg} of ${svg.all} formulas in SVG`);
+      if (svg.left) problems.push(`${html}: typeset in the browser as SVG at 390px, ${svg.left} of ${svg.all} formulas not typeset after scrolling to the end`);
+    }
+    if (doc.name in drawerCut) {
+      const { cut, wrong } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { width: 390, height: 844 },
+        page => page.evaluate(drawerFormulas));
+      if (cut !== drawerCut[doc.name]) problems.push(`${html}: at 390px, ${cut} formulas cut in the opened drawer, not ${drawerCut[doc.name]}`);
+      for (const what of wrong) problems.push(`${html}: at 390px in the opened drawer, ${what}`);
     }
     if (doc.name in chapterHeads) {
       for (const [width, media] of [[1400], [1000], [390], [740, 'print']]) {

@@ -657,14 +657,16 @@ function tex8web(config, tex, sizes) {
     return Number.isNaN(value) ? fallback : value;
   }
   function room(math, adaptor) {
-    let width = wideMath, scale = 1, contents = false;
+    // (the indents are taken from the room of each box they are in: a
+    // margin note's or the table of contents' only those inside it)
+    let indent = 0, width = Infinity, scale = 1, contents = false;
     for (let up = adaptor.parent(math.start.node); up && adaptor.kind(up) !== 'body'; up = adaptor.parent(up)) {
       const style = adaptor.getAttribute(up, 'style') || '';
-      const indent = style.match(/--tex8web-list-indent:\s*([\d.]+)em/);
-      if (indent) width -= parseFloat(indent[1]);
+      const list = style.match(/--tex8web-list-indent:\s*([\d.]+)em/);
+      if (list) indent += parseFloat(list[1]);
       else if (hasClass(adaptor, up, 'description') || hasClass(adaptor, up, 'quote')
-        || hasClass(adaptor, up, 'quotation') || hasClass(adaptor, up, 'verse')) width -= 2.5;
-      if (hasClass(adaptor, up, 'tex8web-sidenote')) width = Math.min(width, wideMarginal);
+        || hasClass(adaptor, up, 'quotation') || hasClass(adaptor, up, 'verse')) indent += 2.5;
+      if (hasClass(adaptor, up, 'tex8web-sidenote')) width = Math.min(width, wideMarginal - indent);
       const size = style.match(/--tex8web-math-size:\s*([\d.]+)/);
       if (size) scale *= parseFloat(size[1]);
       const level = adaptor.kind(up) === '#text' ? null : (adaptor.getAttribute(up, 'class') || '')
@@ -677,11 +679,11 @@ function tex8web(config, tex, sizes) {
       if (hasClass(adaptor, up, 'tableofcontents')) contents = true;
       if (hasClass(adaptor, up, 'tex8web-toc-doctitle')) scale *= 1.25;
       if (hasClass(adaptor, up, 'tex8web-toc')) {
-        width = Math.min(width, wideToc);
+        width = Math.min(width, wideToc - indent);
         if (contents) scale *= 0.875;
       }
     }
-    return width / scale;
+    return Math.min(width, wideMath - indent) / scale;
   }
   // the tex8web-nowrap span of text.no_break_spaces around the math, or null
   function nowrapOf(math, adaptor) {
@@ -702,6 +704,9 @@ function tex8web(config, tex, sizes) {
   function widen(math, doc) {
     // (math that ui/lazy typesets later, when in view, comes here then)
     if (math.display || !math.typesetRoot || math.lazyTypeset || doc !== MathJax.startup.document) return;
+    // (not SVG, which a reader may choose in MathJax's menu in a page
+    // typeset in the browser: its output has no mjx-math to divide)
+    if (doc.outputJax.name !== 'CHTML') return;
     // once for each output: ui/lazy renders the page again for each batch
     // of math that comes into view
     if (math.tex8webWide === math.typesetRoot) return;
@@ -742,9 +747,10 @@ function tex8web(config, tex, sizes) {
       const [before, after] = kept(math, adaptor);
       // the parts of an output element (the math, or an mstyle that
       // MathJax breaks inside) between the breaks of its row, whose
-      // wrapper is given; first and last tell whether its first and last
+      // wrapper is given, with the row's size in the math's (as 0.7 for
+      // \scriptstyle); first and last tell whether its first and last
       // parts are the math's
-      const divide = (element, row, first, last) => {
+      const divide = (element, row, scale, first, last) => {
         const nodes = adaptor.childNodes(element);
         const pieces = nodes.filter(node => adaptor.kind(node) !== 'mjx-break');
         const wrappers = row && row.node.isInferred ? row.childNodes : [];
@@ -758,12 +764,15 @@ function tex8web(config, tex, sizes) {
           else parts[parts.length - 1].push([node, wrappers[i++]]);
         }
         parts.forEach((part, n) => {
-          const w = part.reduce((sum, [, wrapper]) => sum + width(wrapper), 0);
+          const w = scale * part.reduce((sum, [, wrapper]) => sum + width(wrapper), 0);
           if (w <= limit || !part.length) return;
           const start = first && n === 0, end = last && n === parts.length - 1;
           if (part.some(([node]) => breaks(node))) {
             const [[node, wrapper]] = part;
-            if (part.length === 1 && breaksInside(wrapper.node)) divide(node, wrapper.childNodes[0], start, end);
+            if (part.length === 1 && breaksInside(wrapper.node)) {
+              const inner = wrapper.childNodes[0];
+              divide(node, inner, scale * wrapper.getOuterBBox().rscale * inner.getOuterBBox().rscale, start, end);
+            }
             return;
           }
           // The part is in the container's hidden output, which the
@@ -778,7 +787,7 @@ function tex8web(config, tex, sizes) {
           for (const [node] of part) adaptor.append(box, node);
         });
       };
-      divide(core, top.childNodes[0], true, true);
+      divide(core, top.childNodes[0], 1, true, true);
     } finally {
       jax.nodeMap = null;
     }
