@@ -1,11 +1,12 @@
 % multicols blocks where \linewidth is wider than the text width at the
-% start of the document, which is the web page's text width: after a
-% \newgeometry with smaller margins. The blocks keep the PDF's column
-% count while the column is as wide as the PDF's first text, and on a
-% phone are read as one column. The first block comes before the
-% \newgeometry.
+% start of the document, which is the web page's text width: in an
+% adjustwidth with a negative left margin, and after a \newgeometry with
+% smaller margins, each also in a list, which the web page indents. The
+% blocks keep the PDF's column count while the column is as wide as the
+% PDF's first text, and on a phone are read as one column. The first
+% block comes before the \newgeometry.
 \documentclass{article}
-\usepackage{geometry,multicol}
+\usepackage{changepage,geometry,multicol}
 \begin{document}
 \begin{multicols}{3}
 The first column.
@@ -16,6 +17,30 @@ The second column.
 
 The third column.
 \end{multicols}
+
+\begin{adjustwidth}{-1in}{0pt}
+\begin{multicols}{3}
+A first column in an adjustwidth.
+\columnbreak
+
+A second column.
+\columnbreak
+
+A third column.
+\end{multicols}
+\end{adjustwidth}
+
+\begin{adjustwidth}{-1in}{0pt}
+\begin{itemize}
+\item An item in an adjustwidth.
+\begin{multicols}{2}
+A first column in the item.
+\columnbreak
+
+A second column.
+\end{multicols}
+\end{itemize}
+\end{adjustwidth}
 
 \newgeometry{margin=0.5in}
 \begin{multicols}{3}
@@ -28,4 +53,15 @@ A second column.
 
 A third column.
 \end{multicols}
+
+\begin{itemize}
+\item An item after the new geometry.
+\begin{multicols}{2}
+A first column in the item, wider than half the first text less the
+item's indent.
+\columnbreak
+
+A second column.
+\end{multicols}
+\end{itemize}
 \end{document}

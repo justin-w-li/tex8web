@@ -293,9 +293,13 @@
 
 % each multicols block with its column count, its gap, and the share of
 % the text width that its columns and gaps take in the PDF, which multicol
-% takes from \linewidth. The share is 1 where \linewidth is wider than the
-% web page's text width (\web@textwidth), as after a \newgeometry, so that
-% the columns fit the page. The stylesheet takes the share of
+% takes from \linewidth. Where \linewidth is wider than the room the web
+% page gives the block, the share is that room, so that the columns fit
+% the page: after a \newgeometry, \linewidth loses how much wider the text
+% is than the web page's text width (\web@textwidth), and in an
+% adjustwidth or another block that the web page does not widen, the room
+% is \web@textwidth less the indent of the lists that the web page
+% indents (\web@listindent). The stylesheet takes the share of
 % --tex8web-textwidth, which a config may set narrower. tex4ht
 % (multicol.4ht, \mult:cols) writes the gap once for each column count, at
 % its first use. tex4ht leaves \linewidth as it was outside the block, where
@@ -308,7 +312,12 @@
     \Configure{multicolscolumn}
         {\ifvmode\IgnorePar\fi\EndP
             \dimen@\dimexpr\linewidth-\web@multicols@less\relax
-            \ifdim\dimen@>\web@textwidth \dimen@\web@textwidth \fi
+            \ifdim\web@multicols@less=\z@ \ifdim\textwidth>\web@textwidth
+                \advance\dimen@\dimexpr\web@textwidth-\textwidth\relax
+            \fi\fi
+            \ifdim\dimen@>\dimexpr\web@textwidth-\web@listindent\relax
+                \dimen@\dimexpr\web@textwidth-\web@listindent\relax
+            \fi
             \web@multicols@less\dimexpr\linewidth
                 -(\dimen@-\numexpr\mcolnum-1\relax\columnsep)/\mcolnum\relax
             \HCode{<div class="\csname a:multicols\endcsname-\mcolnum\space tex8web-multicols"
@@ -1141,13 +1150,18 @@
     \csname web@labelitem#1\expandafter\endcsname\csname labelitem#1\endcsname}
 \web@keepbullet{i}\web@keepbullet{ii}\web@keepbullet{iii}\web@keepbullet{iv}
 \let\web@ownlabel\empty
+% \web@listindent is the sum of the \leftmargin of the lists open, which
+% the web page indents each list by (multicols blocks above).
+\def\web@listindent{0pt}
 \let\web@item\@item
 \def\@item{\global\let\web@ownlabel\empty
     \if@noitemarg\web@bullet{i}\web@bullet{ii}\web@bullet{iii}\web@bullet{iv}\fi
     \web@item}
 \def\web@configurelist#1#2#3{%
     \ConfigureList{#1}
-        {\EndP\PushMacro\web@listtag \xdef\web@listtag{#3}%
+        {\EndP\PushMacro\web@listindent
+         \xdef\web@listindent{\the\dimexpr\web@listindent+\leftmargin}%
+         \PushMacro\web@listtag \xdef\web@listtag{#3}%
          \edef\web@list{\noexpand\HCode{<\web@listtag\space\noexpand\a:LRdir
              class="tex8web-list #2"\csname web@role@\web@listtag\endcsname
              style="--tex8web-list-topsep: \web@bodyem\topsep;
@@ -1157,7 +1171,8 @@
          \PushMacro\end:itm \global\let\end:itm=\empty}
         {\PopMacro\end:itm \global\let\end:itm \end:itm
          \EndP\HCode{\csname web@end@\web@listtag\endcsname</\web@listtag>}%
-         \PopMacro\web@listtag \global\let\web@listtag\web@listtag \ShowPar}
+         \PopMacro\web@listtag \global\let\web@listtag\web@listtag
+         \PopMacro\web@listindent \global\let\web@listindent\web@listindent \ShowPar}
         {\end:itm \global\def\end:itm{\EndP\HCode{\csname web@end@\web@listtag\endcsname}}%
          \HCode{\csname web@item@\web@listtag\endcsname}\bgroup}
         {\egroup\EndP\HCode{\csname web@label@\web@listtag\endcsname}\par\ShowPar}}
