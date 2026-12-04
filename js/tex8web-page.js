@@ -375,19 +375,42 @@
   }
 
   // An inline formula whose parts scroll (mjx-wide-part, tex8web.js) is a
-  // stop for the keyboard (fade, below). Its parts are in its hidden
-  // output, which the arrow keys do not reach, so they scroll the parts
-  // here. An arrow with a modifier, as Alt+Left for Back or Shift+Right
-  // for a selection, is left to the browser.
+  // stop for the keyboard (fade, below), and so is a link with such a
+  // formula, as an entry of the table of contents. The parts are in the
+  // formula's hidden output, which the arrow keys do not reach, so they
+  // scroll the parts here, and a formula in a link that scrolls whole
+  // (tex8web-wide). An arrow with a modifier, as Alt+Left for Back or
+  // Shift+Right for a selection, is left to the browser.
+  const wideBoxes = 'mjx-wide-part, mjx-container[tex8web-wide]';
   document.addEventListener('keydown', event => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const step = {ArrowLeft: -40, ArrowRight: 40}[event.key];
-    const parts = step && event.target.matches?.('mjx-container[tabindex]')
-      ? event.target.querySelectorAll('mjx-wide-part') : [];
+    const target = step && event.target.closest?.('mjx-container[tabindex], a[href]');
+    const parts = target ? target.querySelectorAll(target.localName === 'a' ? wideBoxes : 'mjx-wide-part') : [];
     if (!parts.length) return;
     event.preventDefault();
     for (const part of parts) part.scrollBy({left: step});
   });
+  // In a page typeset in the browser, with the speech turned on in
+  // MathJax's menu, MathJax's explorer takes the arrow keys on a formula,
+  // to select its pieces in turn, and stops the event above. After each
+  // key, each part that scrolls shows what is selected in it, from its
+  // start when it is wider than the part. The explorer marks a selected
+  // piece with a class, or with an attribute when it draws a box around it.
+  document.addEventListener('keydown', event => {
+    const math = event.target.closest?.('mjx-container.mjx-explorer-active');
+    if (!math?.querySelector('mjx-wide-part')) return;
+    setTimeout(() => {
+      for (const part of math.querySelectorAll('mjx-wide-part')) {
+        const chosen = [...part.querySelectorAll('.mjx-selected, [data-sre-enclosed]')].map(el => el.getBoundingClientRect());
+        if (!chosen.length) continue;
+        const box = part.getBoundingClientRect();
+        const left = Math.min(...chosen.map(r => r.left)), right = Math.max(...chosen.map(r => r.right));
+        if (left < box.left) part.scrollLeft -= box.left - left;
+        else if (right > box.right) part.scrollLeft += Math.min(right - box.right, left - box.left);
+      }
+    });
+  }, true);
 
   // What scrolls sideways fades out at each edge with more hidden past it
   // (css/tex8web.css). Each such element is marked with how much is hidden
@@ -417,10 +440,17 @@
     // A formula is a stop for the keyboard only while a part of it
     // scrolls. MathJax's menu, in a page typeset in the browser, makes each
     // formula a stop already, and that stop is kept. A copy in the bar's
-    // button, a search result's link, or a card is not a stop (settled).
+    // button, a search result's link, or a card is not a stop (settled),
+    // and nor is a formula in a link, which is the stop: a stop in a link
+    // takes Enter from it. Chrome makes a box that scrolls a stop when
+    // nothing in it is one, and so a formula in a link that scrolls whole
+    // is marked as none.
+    for (const element of elements) {
+      if (element.matches('mjx-container[tex8web-wide]:not([tabindex])') && element.closest('a[href]')) element.tabIndex = -1;
+    }
     const formulas = new Set(elements.filter(element => element.localName === 'mjx-wide-part')
       .map(part => part.closest('mjx-container'))
-      .filter(math => !math.closest('.tex8web-where, .tex8web-toc-results, .tex8web-preview')));
+      .filter(math => !math.closest('.tex8web-where, .tex8web-toc-results, .tex8web-preview, a[href]')));
     for (const math of formulas) {
       const scrolls = Boolean(math.querySelector('mjx-wide-part.tex8web-scrolls'));
       if (scrolls && !math.hasAttribute('tabindex')) {

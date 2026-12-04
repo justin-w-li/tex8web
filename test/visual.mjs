@@ -2116,9 +2116,11 @@ const chemLines = { 'test-mhchem-wide': {
     scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1, [burning]: 1 }, short: { [water]: [4, 3] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1 } },
 } };
 // The table of contents opened as a drawer on a phone: each formula of
-// its entries that is cut at the drawer's edge fades out there, and one
-// whose parts scroll is a stop for the keyboard. { cut: the number of
-// such formulas, wrong: failures }
+// its entries that is cut at the drawer's edge fades out there. The
+// entry's link is its one stop for the keyboard: nothing in it is a stop,
+// and a formula in it that scrolls whole is marked as none, which Chrome
+// would make a stop. The arrow keys on the focused link scroll what is
+// cut. { cut: the number of such formulas, wrong: failures }
 const drawerFormulas = `(async () => {
   const toc = document.getElementById('tex8web-toc');
   toc.showPopover();
@@ -2133,9 +2135,18 @@ const drawerFormulas = `(async () => {
     cut++;
     const speech = math.getAttribute('aria-label').slice(0, 60);
     if (!boxes.every(el => el.classList.contains('tex8web-scrolls'))) wrong.push(speech + ': no fade at its hidden edge');
-    if (boxes.some(el => el.localName === 'mjx-wide-part') && math.tabIndex !== 0) {
-      wrong.push(speech + ': parts that scroll, in a formula that is not a stop for the keyboard');
+    const link = math.closest('a[href]');
+    if (!link) {
+      wrong.push(speech + ': not in a link');
+      continue;
     }
+    const inner = [...link.querySelectorAll('[tabindex]')].filter(el => el.tabIndex >= 0).length;
+    if (inner) wrong.push(speech + ': ' + inner + ' stops for the keyboard in its link');
+    if (math.matches('[tex8web-wide]') && math.getAttribute('tabindex') !== '-1') wrong.push(speech + ': scrolls whole, not marked as no stop');
+    link.focus();
+    link.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    if (!boxes.some(el => el.scrollLeft > 0)) wrong.push(speech + ': not scrolled by the arrow keys on its link');
+    for (const el of boxes) el.scrollLeft = 0;
   }
   return { cut, wrong };
 })()`;
@@ -2186,6 +2197,45 @@ const copiedFormulas = word => `(async () => {
   return { headings: headings.length, results: results.querySelectorAll('mjx-container').length, wrong };
 })()`;
 const copies = { 'test-mhchem-wide': { word: 'burning', headings: 2, results: 2 } };
+// a reader's choice of speech in MathJax's menu, which turns on its
+// explorer: the arrow keys on a formula select its pieces in turn
+const speechChosen = `{
+  const get = Storage.prototype.getItem;
+  Storage.prototype.getItem = function (key) {
+    return key === 'MathJax-Menu-Settings' ? '{"enrich":true,"speech":true,"assistiveMml":false}' : get.call(this, key);
+  };
+}`;
+// The formula of the page typeset in the browser whose part scrolls
+// farthest, focused, with MathJax's explorer on: the arrow keys select its
+// pieces. Down enters the selection, and Right moves to the next piece,
+// until a piece narrower than the part is selected in it. Each step's
+// state: { part: the part's scrollLeft, inside: whether the selected
+// piece in the part is within the part's box, or null with none, wide:
+// whether that piece is wider than the part }
+const explorerState = `(() => {
+  const math = window.tex8webExplored;
+  const part = math && [...math.querySelectorAll('mjx-wide-part')].find(p => p.querySelector('.mjx-selected, [data-sre-enclosed]'));
+  if (!part) return { part: null, inside: null, wide: false };
+  const chosen = [...part.querySelectorAll('.mjx-selected, [data-sre-enclosed]')].map(el => el.getBoundingClientRect());
+  const box = part.getBoundingClientRect();
+  const left = Math.min(...chosen.map(r => r.left)), right = Math.max(...chosen.map(r => r.right));
+  return { part: part.scrollLeft, inside: left >= box.left - 1 && right <= box.right + 1, wide: right - left > box.width };
+})()`;
+const explorerStart = `(async () => {
+  const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const gap = math => Math.max(0, ...[...math.querySelectorAll('mjx-wide-part')].map(p => p.scrollWidth - p.clientWidth));
+  const math = [...document.querySelectorAll('mjx-container')].filter(m => !m.closest('#tex8web-toc') && m.getClientRects().length)
+    .sort((a, b) => gap(b) - gap(a))[0];
+  if (!math || !gap(math)) return false;
+  window.tex8webExplored = math;
+  math.scrollIntoView({ block: 'center' });
+  math.focus();
+  for (let t = 0; !math.classList.contains('mjx-explorer-active'); t += 100) {
+    if (t > 10000) return false;
+    await pause(100);
+  }
+  return true;
+})()`;
 // a reader's choice of SVG in MathJax's menu, which the menu keeps in
 // localStorage, as read by the page
 const svgChosen = `{
@@ -3772,6 +3822,25 @@ async function compare(chrome, doc, ok) {
         page => page.evaluate(lazyScrolled));
       if (!all) problems.push(`${html}: typeset in the browser, no inline formulas`);
       if (left) problems.push(`${html}: typeset in the browser at 390px, ${left} of ${all} formulas not typeset after scrolling to the end`);
+      // and with speech chosen in MathJax's menu, the arrow keys on the
+      // formula whose part scrolls farthest select its pieces in turn, and
+      // the part scrolls to show the selected one
+      const explored = await chrome.withPage(pathToFileURL(join(browser, html)).href, { width: 390, height: 844, before: speechChosen },
+        async page => {
+          await page.evaluate(lazyScrolled);
+          if (!await page.evaluate(explorerStart)) return 'no formula with a part that scrolls, explored';
+          await page.press('ArrowDown', 40);
+          for (let i = 0; i < 60; i++) {
+            await new Promise(resolve => setTimeout(resolve, 100));
+            const { part, inside, wide } = await page.evaluate(explorerState);
+            if (part > 0 && inside && !wide) return null;
+            if (inside === false && !wide) return `a selected piece outside its part, scrolled ${part}px`;
+            if (wide) await page.press('ArrowDown', 40);
+            else await page.press('ArrowRight', 39);
+          }
+          return 'no part scrolled after 60 arrow keys';
+        });
+      if (explored) problems.push(`${html}: typeset in the browser at 390px with speech chosen in the menu, ${explored}`);
       // and so with SVG chosen in MathJax's menu
       const svg = await chrome.withPage(pathToFileURL(join(browser, html)).href, { width: 390, height: 844, before: svgChosen },
         page => page.evaluate(`${lazyScrolled}.then(({ left, all }) => ({ left, all,
