@@ -10,8 +10,11 @@
 % in a list, whose columns are narrower than the text's share; four
 % columns, with eight items so that the browser fills all four; a box, a
 % tabular, and an align*; a long heading and a picture of a fixed width;
-% and three columns made by \columnbreak, which on a screen with a
-% scrollbar beside the text leave no column past the edge. With hyperref.
+% three columns made by \columnbreak, which on a screen with a scrollbar
+% beside the text leave no column past the edge; and a block in two
+% columns, with a \columnbreak, in a block in three, and another in a
+% list in it, which keep their columns in the outer block's column, with
+% none past its edge. With hyperref.
 \documentclass{article}
 \usepackage{amsmath,amsthm,graphicx,multicol,quantikz,tcolorbox}
 \usepackage{hyperref}
@@ -148,5 +151,35 @@ The second column.
 \columnbreak
 
 The third column.
+\end{multicols}
+
+\section{Blocks in blocks}
+
+\begin{multicols}{3}
+Text of the outer block before the inner one, long enough to fill a few
+lines of an outer column in the PDF and on a wide screen.
+
+\begin{multicols}{2}
+Inner A.
+\columnbreak
+
+Inner B.
+\end{multicols}
+
+Text of the outer block after the inner one, long enough to fill a few
+lines of an outer column in the PDF and on a wide screen.
+\begin{itemize}
+    \item Choose one:
+    \begin{multicols}{2}
+    \begin{enumerate}
+        \item $x$
+        \item $y$
+        \item $z$
+        \item $w$
+    \end{enumerate}
+    \end{multicols}
+\end{itemize}
+More text of the outer block, so that its columns are balanced in the
+PDF and on a wide screen, and a last sentence to fill them.
 \end{multicols}
 \end{document}

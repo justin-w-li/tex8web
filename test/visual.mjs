@@ -2412,6 +2412,7 @@ const multicolSet = want => `(() => {
       if (Math.abs(across - column) > 1) wrong.push([i + 1, name, \`a paragraph \${across.toFixed(1)}px wide, not \${column.toFixed(1)}px\`]);
     }
     const end = box.right - parseFloat(style.paddingRight);
+    if (lefts.some(left => left > end)) wrong.push([i + 1, name, 'a column past the right edge of the block']);
     const right = x => {
       const k = lefts.findLastIndex(left => left <= x + 1);
       return k < lefts.length - 1 ? lefts[k + 1] - gap : end;
@@ -2452,7 +2453,8 @@ const multicolSet = want => `(() => {
   return { counts, wrong };
 })()`;
 const multicolColumns = {
-  'test-multicols': { 1400: [3, 2, 2, 2, 2, 2, 4, 2, 3, 3], 700: [3, 2, 2, 2, 2, 2, 4, 2, 3, 3], 390: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  'test-multicols': { 1400: [3, 2, 2, 2, 2, 2, 4, 2, 3, 3, 3, 2, 2], 700: [3, 2, 2, 2, 2, 2, 4, 2, 3, 3, 3, 2, 2],
+    390: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
   'test-multicols-columnsep': { 1400: [3, 2, 3], 700: [3, 2, 3], 390: [1, 1, 1] },
   'test-multicols-print': { '740 print': [3] },
   'test-multicols-geometry': { 1400: [3, 3], 1000: [3, 3], 390: [1, 1] },

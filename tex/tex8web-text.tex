@@ -298,14 +298,23 @@
 % the columns fit the page. The stylesheet takes the share of
 % --tex8web-textwidth, which a config may set narrower. tex4ht
 % (multicol.4ht, \mult:cols) writes the gap once for each column count, at
-% its first use.
+% its first use. tex4ht leaves \linewidth as it was outside the block, where
+% multicol sets it to the column's width, so a block in another block, or
+% in a list in one, takes its width from \linewidth less
+% \web@multicols@less: how much wider \linewidth is in the outer block than
+% its column.
 \@ifpackageloaded{multicol}{%
+    \newdimen\web@multicols@less
     \Configure{multicolscolumn}
-        {\ifvmode\IgnorePar\fi\EndP\HCode{<div class="\csname a:multicols\endcsname-\mcolnum\space tex8web-multicols"
+        {\ifvmode\IgnorePar\fi\EndP
+            \dimen@\dimexpr\linewidth-\web@multicols@less\relax
+            \ifdim\dimen@>\web@textwidth \dimen@\web@textwidth \fi
+            \web@multicols@less\dimexpr\linewidth
+                -(\dimen@-\numexpr\mcolnum-1\relax\columnsep)/\mcolnum\relax
+            \HCode{<div class="\csname a:multicols\endcsname-\mcolnum\space tex8web-multicols"
             style="--tex8web-multicols-count: \mcolnum;
             --tex8web-multicols-gap: \web@bodyem\columnsep;
-            --tex8web-multicols-share: \web@over{\ifdim\linewidth>\web@textwidth
-                \web@textwidth\else\linewidth\fi}\web@textwidth">}}
+            --tex8web-multicols-share: \web@over\dimen@\web@textwidth">}}
         {\ifvmode\IgnorePar\fi\EndP\HCode{</div>}}%
 }{}
 
