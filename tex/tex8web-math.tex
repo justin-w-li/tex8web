@@ -607,13 +607,26 @@
 }
 % the display #2 between #1 and #3, in a minipage of the line width, with
 % no skips above and below it, which the page's margins give the
-% picture's display
+% picture's display. The display starts a paragraph in which
+% \__web_whole_par: takes out the indent box: an indent box, or what
+% tex4ht's \everypar adds, would make TeX set an empty line above the
+% display, a blank band at the top of the picture. A \noindent would not
+% do, as tex4ht's LaTeX equation ends the paragraph before its $$
+% (\a:equation, html4-math.4ht). The rule keeps the picture as wide as
+% the line: a row of an align* ends after its last column, and the
+% picture is centered on the page.
+\box_new:N \l__web_whole_indent_box
+\cs_new_protected:Npn \__web_whole_par: {
+    \tex_everypar:D
+        { \box_set_to_last:N \l__web_whole_indent_box \tex_everypar:D { } }
+}
 \cs_new_protected:Npn \__web_whole_lines:nnn #1#2#3 {
     \__web_whole:n {
         \begin{minipage}{\linewidth}
             \abovedisplayskip = 0pt \abovedisplayshortskip = 0pt
             \belowdisplayskip = 0pt \belowdisplayshortskip = 0pt
-            #1 #2 #3
+            \hrule height 0pt width \linewidth
+            \csname __web_whole_par:\endcsname #1 #2 #3
         \end{minipage}
     }
 }

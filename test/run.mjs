@@ -962,7 +962,7 @@ const besideCases = ['Graphics after math', 'Raised graphics rows', 'Numbered ti
   'Drawn node beside math', 'Unnumbered circuits', 'Node away from the origin', 'Node far right of the origin',
   'Node at the origin', 'Line past the end of the line', 'Graphics in a scaled picture style',
   'Split beside a picture', 'Dollars with a plain number', 'Graphics in a colored picture style',
-  'Lines beside a picture'];
+  'Lines beside a picture', 'Unnumbered equation beside graphics'];
 const displayPictures = {
   'test-display-picture': { pictures: pictureCases, math: ['Ordinary display', 'Ordinary dollars'] },
   'test-display-picture-hyperref': {
@@ -980,7 +980,8 @@ const displayPictures = {
   'test-display-picture-beside-list': { pictures: ['Align in a list'], math: [] },
   'test-display-picture-beside-plain': {
     pictures: ['Equation beside a picture', 'Bracket beside a picture', 'Dollars with a plain number',
-      'Dollars with a plain number at the left', 'Lines beside a picture'],
+      'Dollars with a plain number at the left', 'Lines beside a picture', 'Equation below the line',
+      'Dollars below the line', 'Bracket below the line'],
     math: ['Ordinary display'] },
   'test-display-picture-beside-graphicx': {
     pictures: ['Graphics after math', 'Raised graphics rows', 'Equation beside a picture', 'Picture after math'],
@@ -1013,11 +1014,21 @@ const besideRefs = {
 // graphic under a scaled or a colored "every picture" style, the same SVG
 // as without, in another place, as the style is for the pictures in the
 // display, not the display.
+// An equation* as tall as the same math in \[ \], and without amsmath an
+// equation and a $$ $$ with an \eqno each as tall as the same math in
+// \[ \], deeper than the number, with no blank band above it; and an
+// align* as wide as a numbered display, the line's width, as its rows end
+// after their last column ([name, other, 'wide' or 'tall']).
 const besideCircles = { 'test-display-picture-beside': ['Drawn node beside math', 'Drawn node alone'] };
 const besideWider = { 'test-display-picture-beside': [['Graphics as wide as the line', 'Equation beside a picture', 1.03],
   ['Line past the end of the line', 'Equation beside a picture', 1.03], ['Equation beside a picture', 'Graphics after math', 2]] };
 const besideSizes = { 'test-display-picture-beside': [['Node away from the origin', 'Node at the origin'],
   ['Node far right of the origin', 'Node at the origin']] };
+const besideEqual = { 'test-display-picture-beside': [
+  ['Unnumbered equation beside graphics', 'Graphics after math', 'tall'], ['Raised graphics rows', 'Equation beside a picture', 'wide'],
+  ['Unnumbered circuits', 'Two circuits', 'wide']],
+  'test-display-picture-beside-plain': [['Equation below the line', 'Bracket below the line', 'tall'],
+    ['Dollars below the line', 'Bracket below the line', 'tall']] };
 const besideSame = { 'test-display-picture-beside': [['Graphics in a scaled picture style', 'Graphics after math'],
   ['Graphics in a colored picture style', 'Graphics after math']] };
 
@@ -5100,6 +5111,10 @@ function check(doc, result, out, aux) {
       for (const [name, other] of besideSizes[doc.name] ?? []) {
         const [[w, h], [ow, oh]] = [name, other].map(n => viewSize(svgOf(n)));
         if (!(Math.abs(w / ow - 1) < 0.01 && Math.abs(h / oh - 1) < 0.01)) problems.push(`${name}: the picture is ${w} by ${h}, not ${ow} by ${oh} as ${other}`);
+      }
+      for (const [name, other, dim] of besideEqual[doc.name] ?? []) {
+        const [a, b] = [name, other].map(n => viewSize(svgOf(n))[dim === 'wide' ? 0 : 1]);
+        if (!(Math.abs(a / b - 1) < 0.01)) problems.push(`${name}: the picture is ${a} ${dim === 'wide' ? 'wide' : 'tall'}, not ${b} as ${other}`);
       }
       // (the same but for where it is on the TeX page: the viewBox's
       // origin, each translate(), and each x and y)

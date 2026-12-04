@@ -20,6 +20,17 @@ $$ x = \tikz{\draw (0,0) -- (1,-0.4);} \leqno(L) $$
 Lines beside a picture.
 \[ \displaylines{ f = \tikz{\draw (0,0) circle (0.3);} \cr g = b } \]
 
+Equation below the line.
+\begin{equation}
+y = \tikz[baseline=0]{\draw (0,-0.4) -- (1,0.6);}
+\end{equation}
+
+Dollars below the line.
+$$ y = \tikz[baseline=0]{\draw (0,-0.4) -- (1,0.6);} \eqno(D) $$
+
+Bracket below the line.
+\[ y = \tikz[baseline=0]{\draw (0,-0.4) -- (1,0.6);} \]
+
 Ordinary display.
 \[ a^2 + b^2 = c^2 \]
 
