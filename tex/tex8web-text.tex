@@ -1973,21 +1973,57 @@
 % Its space above and below is subfig's: the far skip, 10pt, on the side
 % away from the float's caption, and the near skip on the other, as
 % lengths without their stretch. A subfloat first in a float or a
-% minipage, or after glue, has none above. tex4ht's floats do not set
-% \@minipagetrue as \@floatboxreset does (\@xfloat in latex.4ht), so
-% \ifweb@floattop stands for it in a float: set at the float's start, and
-% cleared by its first paragraph, such as a picture's, by a caption, and
-% by a subfloat. (\@minipagefalse, which a list in tex4ht calls before
-% its first paragraph, does not clear it.)
+% minipage has none above, nor one after glue, which \sf@subfloat reads
+% before its \refstepcounter, whose anchor tex4ht writes as a whatsit.
+% With hyperref, whose anchor in a paragraph comes before subfig reads
+% \lastskip there, only glue between paragraphs, as of \\[1ex], counts.
+% \web@subfloatplace holds subfig's case: 0 first, 1 the far skip, 2
+% after glue. tex4ht's floats do not set \@minipagetrue as
+% \@floatboxreset does (\@xfloat in latex.4ht), so \ifweb@floattop
+% stands for it in a float: set at the float's start, and cleared by its
+% first paragraph, such as a picture's, by a caption, and by a subfloat.
+% A list's \@item in tex4ht starts its paragraph at once, where LaTeX
+% starts it with the item's first content, and the list's later
+% paragraphs clear the flag. In that first paragraph, the \penalty\@M
+% that \@item leaves at the float's start (\ifweb@itemtop) marks a
+% subfloat with nothing before it.
 \@ifpackageloaded{subfig}{%
     \web@needs{sf@@@subfloat}\web@needs{sf@ifpositiontop}\web@needs{sf@subcaption}%
     \web@needs{sf@capskip}\web@needs{sf@captopadj}\web@needs{sf@farskip}%
     \web@needs{sf@nearskip}\web@needs{ifmaincaptiontop}\web@needs{@xfloat}%
+    \web@needs{sf@subfloat}\web@needs{@item}%
     \let\ifweb@floattop\iffalse
+    \let\ifweb@itemtop\iffalse
+    \@ifpackageloaded{hyperref}{\let\ifweb@hglue\iffalse}{\let\ifweb@hglue\iftrue}%
+    \def\web@nofloattop{\global\let\ifweb@floattop\iffalse}%
+    \def\web@itemtoptrue{\global\let\ifweb@itemtop\iftrue}%
     \let\web@xfloat\@xfloat
     \def\@xfloat#1[#2]{\web@xfloat{#1}[#2]%
-        \global\let\ifweb@floattop\iftrue
-        \everypar{\global\let\ifweb@floattop\iffalse\HtmlPar\everypar{\HtmlPar}}}%
+        \global\let\ifweb@floattop\iftrue\global\let\ifweb@itemtop\iffalse
+        \everypar{\web@nofloattop\HtmlPar\everypar{\HtmlPar}}}%
+    \let\web@floatitem\@item
+    \expandafter\let\expandafter\web@everypar\csname ht:everypar\endcsname
+    \def\@item[#1]{\web@floatitem[#1]%
+        \ifweb@floattop\ifhmode
+            \penalty\@M\web@itemtoptrue
+            \web@everypar\expandafter{\expandafter\web@nofloattop\the\web@everypar}%
+        \fi\fi\ignorespaces}%
+    \let\web@sf@subfloat\sf@subfloat
+    \def\sf@subfloat{%
+        \def\web@subfloatplace{1}%
+        \ifweb@floattop
+            \def\web@subfloatplace{0}%
+            \ifweb@itemtop\ifhmode
+                \def\web@subfloatplace{1}%
+                \ifnum\lastnodetype=13 \ifnum\lastpenalty=\@M \def\web@subfloatplace{0}\fi\fi
+            \fi\fi
+        \fi
+        \if@minipage\def\web@subfloatplace{0}\fi
+        \ifdim\lastskip=\z@\else
+            \ifvmode\def\web@subfloatplace{2}\fi
+            \ifweb@hglue\def\web@subfloatplace{2}\fi
+        \fi
+        \web@sf@subfloat}%
     \let\web@floatcapmark\web@capmark
     \def\web@capmark{\global\let\ifweb@floattop\iffalse\web@floatcapmark}%
     \long\def\sf@@@subfloat#1[#2][#3]#4{%
@@ -1996,10 +2032,8 @@
         \else
             \edef\web@subfloatbefore{\the\dimexpr\sf@farskip\relax}\edef\web@subfloatafter{\the\dimexpr\sf@nearskip\relax}%
         \fi
-        \ifweb@floattop\def\web@subfloatbefore{0pt}\fi
-        \if@minipage\def\web@subfloatbefore{0pt}\fi
+        \ifnum\web@subfloatplace=1 \else\def\web@subfloatbefore{0pt}\fi
         \@minipagefalse\global\let\ifweb@floattop\iffalse
-        \ifdim\lastskip=\z@\else\def\web@subfloatbefore{0pt}\fi
         \ifvmode\IgnorePar\def\web@subfloatpar{ tex8web-par}\else\let\web@subfloatpar\@empty\fi
         \leavevmode\EndP
         \setbox\@tempboxa\hbox{#4}%

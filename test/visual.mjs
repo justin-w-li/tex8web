@@ -1894,16 +1894,19 @@ const subfloatCases = {
     ['after picture', '(a) After a picture', 'below', tw(0.25)],
     ['Speedup', '(a) Centered results', 'below'], ['below in center', '(b) Below in the center', 'below', tw(0.25)],
     ['Throughput', '(a) Results in a minipage', 'below'],
+    ['after centered picture', '(a) After a centered picture', 'below', tw(0.25)],
+    ['tied one', '(a) Tied one', 'below', tw(0.25)], ['tied two', '(b) Tied two', 'below', tw(0.25)],
     ['Accuracy', '(a) Results', 'below'], ['continued', '(b) Continued', 'below', tw(0.25)]],
   'test-subfig-plain': [['plain left', '(a) Plain left', 'below', tw(0.3)], ['plain right', '(b) Plain right', 'below', tw(0.3)],
-    ['plain wide left', '(a) Plain wide left', 'below', tw(0.45)], ['plain wide right', '(b) Plain wide right', 'below', tw(0.45)]],
+    ['plain wide left', '(a) Plain wide left', 'below', tw(0.45)], ['plain wide right', '(b) Plain wide right', 'below', tw(0.45)],
+    ['plain quad left', '(a) Plain quad left', 'below', tw(0.25)], ['plain quad right', '(b) Plain quad right', 'below', tw(0.25)]],
 };
 // (each at 1400px and 390px with JavaScript off and on, and in print at
 // 740px with the rows of 1400px)
 const subfloatRows = {
-  'test-subfig': { 1400: [2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 1],
-    390: [2, 1, 1, 2, 1, 2, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1] },
-  'test-subfig-plain': { 1400: [2, 2], 390: [2, 1, 1] },
+  'test-subfig': { 1400: [2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1],
+    390: [2, 1, 1, 2, 1, 2, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1] },
+  'test-subfig-plain': { 1400: [2, 2, 2], 390: [2, 1, 1, 2] },
 };
 const subfloatRefs = { 'test-subfig': [0, 1, 2, 6, 7, 8, 13, 11, 21, 26], 'test-subfig-plain': [0, 1, 3] };
 const subfloatLevels = { 'test-subfig': [[15, 16], [32, 31], [33, 34], [37, 38, 'bottom'], [39, 40, 'top'], [41, 42, 'top']] };

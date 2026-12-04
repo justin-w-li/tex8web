@@ -218,6 +218,24 @@ A table wider than a phone's column, in a minipage.
   \caption{A wide table in a minipage}
 \end{figure}
 
+A subfloat after a picture and a line break in a center environment,
+with subfig's farskip above it.
+\begin{figure}[h]
+  \begin{center}
+  \includegraphics[alt={centered picture}, width=0.3\textwidth]{test-picture.png}\\
+  \subfloat[After a centered picture]{\includegraphics[alt={after centered picture}, width=0.25\textwidth]{test-picture.png}}
+  \end{center}
+  \caption{A picture and a subfloat in a center environment}
+\end{figure}
+
+Two subfloats joined by a tie, the second with the farskip above it.
+\begin{figure}[h]
+  \centering
+  \subfloat[Tied one]{\includegraphics[alt={tied one}, width=0.25\textwidth]{test-picture.png}}~%
+  \subfloat[Tied two]{\includegraphics[alt={tied two}, width=0.25\textwidth]{test-picture.png}}
+  \caption{Subfloats joined by a tie}
+\end{figure}
+
 A table wider than a phone's column.
 \begin{figure}[h]
   \centering

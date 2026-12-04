@@ -20,5 +20,13 @@ Two wide subfloats spread by an hfill.
   \caption{A plain wide pair}
 \end{figure}
 
+Two subfloats joined by a quad, with no farskip between them.
+\begin{figure}[h]
+  \centering
+  \subfloat[Plain quad left]{\includegraphics[alt={plain quad left}, width=0.25\textwidth]{test-picture.png}}\quad
+  \subfloat[Plain quad right]{\includegraphics[alt={plain quad right}, width=0.25\textwidth]{test-picture.png}}
+  \caption{A plain pair joined by a quad}
+\end{figure}
+
 Refs: \ref{fig:plain-left}; \ref{fig:plain-right}; \ref{fig:plain-wide}.
 \end{document}

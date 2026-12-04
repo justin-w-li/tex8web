@@ -1308,8 +1308,22 @@ const contents = {
     /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='after picture'/,
     /--tex8web-subfloat-before: 0em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?(?:<!--[^>]*-->)?<div class='tabular'>\s*<table [^>]*id='TBL-6'/,
     /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='below in center'/,
+    // (with hyperref, whose anchor comes before subfig reads \lastskip,
+    // the farskip above a subfloat after a \quad, an \hfill, a thin space
+    // and a space, and a tie, and after a picture and \\ in a center
+    // environment; none after \\[1ex], whose glue is between paragraphs)
+    /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='row two'/,
+    /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='wide right'/,
+    /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='narrow right'/,
+    /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='tied two'/,
+    /--tex8web-subfloat-before: 0em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='split two'/,
+    /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='after centered picture'/,
   ],
-  'test-subfig-plain': [/Refs: <a href='#[^']+'>1a<!--[^>]*--><\/a>; <a href='#[^']+'>1b<!--[^>]*--><\/a>; <a href='#[^']+'>2b<!--[^>]*--><\/a>\./],
+  'test-subfig-plain': [/Refs: <a href='#[^']+'>1a<!--[^>]*--><\/a>; <a href='#[^']+'>1b<!--[^>]*--><\/a>; <a href='#[^']+'>2b<!--[^>]*--><\/a>\./,
+    // (without hyperref, the farskip above a subfloat after an \hfill,
+    // glue of no width, and none after a \quad)
+    /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='plain wide right'/,
+    /--tex8web-subfloat-before: 0em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='plain quad right'/],
   // (an article with beamerarticle builds: the frames' titles and text, and
   // the text around them)
   'test-beamer-article': [/class='titleHead'>Notes from a Deck</, /Before the frame\./, /The first sum/, /One case\./, /Another case\./,
