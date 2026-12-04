@@ -2625,6 +2625,14 @@ const cellWraps = { 'test-cellwrap': { cells: 149, specs: {
   'Panel B: full sample': { width: 0.2474, lines: [2, 20] },
   'Panel C: the stores': { width: 0.2474, cell: true, lines: [2, 20] },
   'First paragraph in a nested': { width: 0.3299, cell: true, lines: [3, 20] },
+} },
+// cellspace's S columns of paragraphs, at their 3cm
+'test-cellwrap-cellspace': { cells: 17, specs: {
+  'A note in an S column': { width: 0.2474, cell: true, lines: [2, 20] },
+  'Short': { width: 0.2474, cell: true },
+  'In an S column of type m': { width: 0.2474, cell: true, lines: [2, 20] },
+  'Centered in an S column': { width: 0.2474, cell: true, lines: [2, 20] },
+  'An S multicolumn heading': { width: 0.3299, lines: [2, 20] },
 } } };
 // Each part and chapter-level heading below the text above it. In the
 // PDF such a heading starts a page, so a negative space above it from

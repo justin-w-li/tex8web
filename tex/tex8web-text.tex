@@ -899,7 +899,9 @@
 % and array.sty, \LT@endpbox in longtable.sty). Each mark is a
 % comment written by a \special: an element, or \HCode, which starts a
 % paragraph (tex4ht.sty), would keep make4ht's tablerows from removing the
-% row that array starts before an \hline.
+% row that array starts before an \hline. cellspace's \@endpbox leaves
+% out \@finalstrut in its S columns of paragraphs (\ifcellspace@), so it
+% writes the marks itself.
 \let\web@cellalign\empty
 \newif\ifweb@pcell
 \g@addto@macro\@arrayparboxrestore{\let\web@cellalign\empty \web@pcelltrue}
@@ -913,17 +915,18 @@
     \AddToHook{cmd/RaggedRight/after}{\let\web@cellalign\empty}%
     \AddToHook{cmd/justifying/after}{\let\web@cellalign\empty}%
 }{}
-\let\web@finalstrut\@finalstrut
-\def\@finalstrut#1{%
-    \ifx#1\@arstrutbox
-        \ifx\web@cellalign\empty\else
-            \special{t4ht=<!--tex8web-cell-align \web@cellalign-->}%
-        \fi
-        \ifweb@pcell
-            \special{t4ht=<!--tex8web-cell-share \web@over\hsize\web@textwidth-->}%
-        \fi
+\def\web@cellmarks{%
+    \ifx\web@cellalign\empty\else
+        \special{t4ht=<!--tex8web-cell-align \web@cellalign-->}%
     \fi
-    \web@finalstrut#1}
+    \ifweb@pcell
+        \special{t4ht=<!--tex8web-cell-share \web@over\hsize\web@textwidth-->}%
+    \fi}
+\let\web@finalstrut\@finalstrut
+\def\@finalstrut#1{\ifx#1\@arstrutbox \web@cellmarks\fi \web@finalstrut#1}
+\@ifpackageloaded{cellspace}{%
+    \let\web@cellspace@endpbox\@endpbox
+    \def\@endpbox{\ifcellspace@ \web@cellmarks\fi \web@cellspace@endpbox}}{}
 
 % where a table sits, as in the PDF, in place of html4.4ht's centering of
 % every tabular and longtable. The <table>'s class tells the stylesheet.

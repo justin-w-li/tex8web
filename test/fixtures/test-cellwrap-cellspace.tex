@@ -1,0 +1,25 @@
+% Table cells with cellspace's S columns, as in the PDF at every width:
+% an l, c, or r cell on one line, and a p, m, or b cell at its share of
+% the text width, wrapping inside it. cellspace's \@endpbox leaves out
+% \@finalstrut in an S column of paragraphs.
+\documentclass{article}
+\usepackage{array,cellspace,ragged2e}
+\begin{document}
+\begin{tabular}{lccS{p{3cm}}}
+    Store by week by department FE & Yes & No & A note in an S column, long enough to wrap at three centimeters \\
+    Region by quarter FE & No & Yes & Short \\
+\end{tabular}
+
+\begin{tabular}{S{l}S{c}S{m{3cm}}}
+    An S column's label of several words & an S column's c cell & In an S column of type m, a text that wraps at three centimeters \\
+\end{tabular}
+
+\begin{tabular}{lS{>{\Centering}p{3cm}}}
+    Label beside it & Centered in an S column, long enough to wrap \\
+\end{tabular}
+
+\begin{tabular}{lcc}
+    & \multicolumn{2}{S{p{4cm}}}{An S multicolumn heading of four centimeters, long enough to wrap} \\
+    Group label of several words & First & Second \\
+\end{tabular}
+\end{document}

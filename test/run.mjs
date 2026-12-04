@@ -3824,6 +3824,13 @@ const breaks = {
     /<div class='multirow tex8web-parbox'\s+style='--tex8web-share: 0\.24742'>[^]*?Panel B: full/,
     /<div class='multirow tex8web-parbox'\s+style='--tex8web-share: 0\.24742'>[^]*?Panel C: the stores/,
     /<div class='multirow'>[^]*?Panel A: full/],
+  // (cellspace's S columns of paragraphs at their width)
+  'test-cellwrap-cellspace': [/^(?![^]*tex8web-cell-)/,
+    /<td [^>]*style='white-space:normal; text-align:left; --tex8web-share: 0\.24742;'>\s*<p class='noindent'>A note in an S column/,
+    /<td [^>]*style='white-space:normal; text-align:left; --tex8web-share: 0\.24742;'>\s*<p class='noindent'>Short/,
+    /<td [^>]*style='white-space:normal; text-align:left; vertical-align:middle; --tex8web-share: 0\.24742;'>\s*<p class='noindent'>In an S column of type m/,
+    /<td [^>]*style='white-space:normal; text-align:center; --tex8web-share: 0\.24742;'>\s*<p class='noindent'>Centered in an S column/,
+    /<div class='multicolumn' style='white-space:normal; text-align:left; --tex8web-share: 0\.32988;'>\s*An S multicolumn/],
 };
 
 // A table's row, from the text of its cells (tags left out of it)
