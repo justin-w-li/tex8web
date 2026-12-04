@@ -2503,6 +2503,7 @@ const paragraphListings = {
 // characters after a space. A listing with breakatwhitespace wraps only
 // after a space or a visible space. Each case is a line from <case>Wide
 // to <case>-end, wider than the column on a phone and on a wide screen.
+// Each <wbr> is outside the span of a token, which does not wrap.
 // Its text has no line break where TeX broke the line in the PDF. The
 // framed listing's number 2 scrolls with its code. Checked with
 // JavaScript off. Failures: [the case, what is wrong]
@@ -2592,6 +2593,9 @@ const listingScroll = (scrolls, wraps, spaces = []) => `(async () => {
       if (!(moved[1] > 0 && Math.abs(moved[0] - moved[1]) < 0.5)) wrong.push([name, \`its number moved \${moved[0]}px as its code moved \${moved[1]}px\`]);
     }
   }
+  // (a browser may not break at a <wbr> whose white-space is pre)
+  const inside = document.querySelectorAll('.tex8web-lsttoken wbr').length;
+  if (inside) wrong.push(['every', \`\${inside} <wbr> inside a token's span, which does not wrap\`]);
   return wrong;
 })()`;
 const listingScrolls = {

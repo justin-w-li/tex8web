@@ -135,7 +135,9 @@
 % the frame shows where the text is cut. A displayed listing with
 % breaklines wraps its long lines, also written at \lst@InitFinalize.
 % listings may break a line only at \lst@@discretionary, where a <wbr> is
-% written: after a token (its PostOutput hook), with breakatwhitespace
+% written: after a token (its PostOutput hook, where the <wbr> waits for
+% a hook added after html4.4ht's, which writes the </span> of the token's
+% color, so that the <wbr> is outside the token's span), with breakatwhitespace
 % only while \lst@ifwhitespace is true, also after a visible space, and
 % after the kern of a run of spaces, which tex4ht writes as no-break
 % spaces (\lst@OutputToken). Each token, or each run of tokens between
@@ -182,8 +184,15 @@
         \lst@ifbreakatwhitespace \let\lst@OutputBox\web@lstrunbox
         \else \let\lst@OutputBox\web@lsttokenbox \fi
         \let\web@lstdiscretionary\lst@@discretionary
-        \def\lst@@discretionary{\web@lstrunend\HCode{<wbr>}\web@lstdiscretionary}%
+        \def\lst@@discretionary{\web@lstrunend\web@lstwbr\web@lstdiscretionary}%
+        \let\web@lstPostDiscretionary\lst@discretionary
+        \def\lst@discretionary{\let\web@lstwbr\web@lstwbrlater
+            \web@lstPostDiscretionary\let\web@lstwbr\web@lstwbrnow}%
     \fi\fi}%
+    \def\web@lstwbrnow{\HCode{<wbr>}}\let\web@lstwbr\web@lstwbrnow
+    \def\web@lstwbrlater{\gdef\web@lstwbrpost{\HCode{<wbr>}}}%
+    \global\let\web@lstwbrpost\@empty
+    \lst@AddToHook{PostOutput}{\web@lstwbrpost\global\let\web@lstwbrpost\@empty}%
     \def\web@lsttokenbox#1{\web@lstifspace{}{\web@lstnowrap#1}\web@lstOutputBox#1}%
     \def\web@lstrunbox#1{\lst@ifgobbledws\web@lstrunend\else
         \lst@ifwhitespace\web@lstrunend\web@lstifspace{}{\web@lstnowrap#1}\else
