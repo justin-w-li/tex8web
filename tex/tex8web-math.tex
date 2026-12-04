@@ -622,31 +622,68 @@
 }
 % (a body with a \eqno or a \leqno, or with amsmath a \tag or a \qedhere,
 % is set in a display of the line width: equation*, or without amsmath
-% $$ $$. A body set at its width is set with \if@display true, so that
-% amsmath's split there is set as an aligned, as in a display with no
-% number. The body is rescanned with the document's catcodes, so the name
-% is built with \csname)
+% $$ $$. Any other body is set at its width: \__web_whole_display:nnn)
 \bool_new:N \l__web_whole_bool
 \cs_new_protected:Npn \__web_whole_math:n #1 {
     \cs_if_exist:cTF {equation*}
         { \__web_whole_math:nnnn {#1} { \eqno \leqno \tag \qedhere } { \begin{equation*} } { \end{equation*} } }
         { \__web_whole_math:nnnn {#1} { \eqno \leqno } { \noindent $$ } { $$ } }
 }
-% (#2: the commands that send the body to a display of the line width)
+% (#2: the commands that send the body to a display of the line width;
+% #3 and #4: the display's ends. The body is rescanned with the
+% document's catcodes, so the name of \__web_whole_display:nnn is built
+% with \csname)
+\tl_new:N \l__web_whole_tl
 \cs_new_protected:Npn \__web_whole_math:nnnn #1#2#3#4 {
     \bool_set_false:N \l__web_whole_bool
+    \tl_set:Nn \l__web_whole_tl {#1}
     \tl_map_inline:nn {#2}
-        { \tl_if_in:nnT {#1} {##1} { \bool_set_true:N \l__web_whole_bool \tl_map_break: } }
+        {
+            \tl_if_in:NnT \l__web_whole_tl {##1}
+                { \bool_set_true:N \l__web_whole_bool \tl_map_break: }
+        }
     \bool_if:NTF \l__web_whole_bool
         { \__web_whole_lines:nnn {#3} {#1} {#4} }
+        { \__web_whole:n { \csname __web_whole_display:nnn \endcsname {#3} {#1} {#4} } }
+}
+% A body set at its width is set as a display of the line width, #2
+% between #1 and #3 (equation*, as amsmath sets \[ \], or $$ $$), in a
+% vbox, so that what only a display takes works as in the PDF: amsmath's
+% split, or an \halign, as in LaTeX's \displaylines. When the display is one line, as a display with no
+% number is, that line is taken out of the vbox, at its width, so that
+% the picture does not shrink on a phone. A display of more lines stays
+% at the line's width. (The paragraph that holds the display takes no
+% \everypar, which in a list would put the item's label in it)
+\box_new:N \l__web_whole_lines_box
+\box_new:N \l__web_whole_trim_box
+\box_new:N \g__web_whole_line_box
+\bool_new:N \g__web_whole_line_bool
+\cs_new_protected:Npn \__web_whole_display:nnn #1#2#3 {
+    \vbox_set:Nn \l__web_whole_lines_box
         {
-            \__web_whole:n {
-                \hbox {
-                    $ \ifcsname @displaytrue \endcsname \csname @displaytrue \endcsname \fi
-                    \displaystyle #1 $
-                }
-            }
+            \dim_set_eq:NN \tex_hsize:D \linewidth
+            \tex_everypar:D { }
+            \skip_zero:N \tex_abovedisplayskip:D
+            \skip_zero:N \tex_abovedisplayshortskip:D
+            \skip_zero:N \tex_belowdisplayskip:D
+            \skip_zero:N \tex_belowdisplayshortskip:D
+            \tex_noindent:D #1 #2 #3 \tex_par:D
         }
+    % (the display's line, between the penalty and glue TeX puts above
+    % and below it)
+    \vbox_set:Nn \l__web_whole_trim_box
+        {
+            \vbox_unpack:N \l__web_whole_lines_box
+            \tex_unskip:D \tex_unpenalty:D
+            \box_gset_to_last:N \g__web_whole_line_box
+            \tex_unskip:D \tex_unpenalty:D
+            \bool_gset:Nn \g__web_whole_line_bool
+                { \int_compare_p:nNn { \tex_lastnodetype:D } = { -1 } }
+        }
+    \bool_if:NTF \g__web_whole_line_bool
+        { \box_use:N \g__web_whole_line_box }
+        { \box_use:N \l__web_whole_lines_box }
+    \box_gclear:N \g__web_whole_line_box
 }
 % A \[ \] with a \qedhere is walked for its box (see \__web_part:nn).
 % A \[ \], $$ $$, or displaymath with a \label is walked too: MathJax
