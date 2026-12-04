@@ -1455,9 +1455,10 @@
 % picture where the box is placed. So its PNG picture also holds the
 % <image>, which dvipng leaves out and dvisvgm draws there.
 % Without epsf.4ht, which tex4ht reads only for epsf.tex read in the
-% preamble, the \epsfbox outside a picture is no picture, and a box saved
-% with \sbox, \savebox, or lrbox (\l__web_saved_bool, tex8web-math.tex)
-% holds the <image> for the picture where it is placed.
+% preamble, the \epsfbox outside a picture is no picture, and its box,
+% such as one saved with \setbox or \sbox, holds the <image> for the
+% picture where it is placed. tex4ht leaves out a dvisvgm special outside
+% a picture.
 \def\web@svgext{.svg}
 \def\web@epsfspecial#1{%
     \dimen@.99626\epsfxsize \edef\web@width{\strip@pt\dimen@}%
@@ -1478,20 +1479,18 @@
 \def\web@epsfspecials#1{\ifx\EndPicture\:UnDef \web@epsfspecialsaved{#1}%
     \else\ifx\PictExt\web@svgext \web@epsfspecial{#1}%
     \else \web@dvips@epsfspecial{#1}\web@epsfspecial{#1}\fi\fi}
-\def\web@epsfspecialsaved#1{\web@dvips@epsfspecial{#1}%
-    \ifodd\csname l__web_saved_bool\endcsname \web@epsfspecial{#1}\fi}
+\def\web@epsfspecialsaved#1{\web@dvips@epsfspecial{#1}\web@epsfspecial{#1}}
 % epsf.tex read after \begin{document} defines \epsfspecial again, so the
 % patch also runs after LaTeX's \input{epsf}, and at the start of each
-% LaTeX picture, overpic, and saved box, which covers a plain "\input epsf"
-% (TeX's primitive, which runs no file hook).
+% \hbox, which covers a plain "\input epsf" (TeX's primitive, which runs
+% no file hook): epsf.tex's \epsfsetgraph calls \epsfspecial in an \hbox.
 \def\web@epsfpatch{\ifx\epsfspecial\@undefined\else
     \ifx\epsfspecial\web@epsfspecials\else
         \global\let\web@dvips@epsfspecial\epsfspecial
         \global\let\epsfspecial\web@epsfspecials\fi\fi}
 \web@epsfpatch
 \AddToHook{file/epsf.tex/after}{\web@epsfpatch}
-\let\web@picture\picture
-\def\picture{\web@epsfpatch\web@picture}
+\everyhbox\expandafter{\the\everyhbox\web@epsfpatch}
 \@ifundefined{c:epsfsetgraph:}{}{%
     \Configure{epsfsetgraph}{\begingroup
         \ifx\EndPicture\:UnDef

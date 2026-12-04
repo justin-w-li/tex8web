@@ -1338,7 +1338,6 @@
 % (In a box saved in another, these are in place already.)
 \bool_new:N \l__web_saved_center_bool
 \cs_new_protected:Npn \__web_saved_start: {
-    \use:c {web@epsfpatch}
     \bool_if:NF \l__web_saved_bool {
         \tl_put_right:Nn \centering {
             \leftskip \@flushglue \parfillskip \c_zero_skip

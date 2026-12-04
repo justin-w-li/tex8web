@@ -1,8 +1,9 @@
 % An \epsfbox in pictures of a document without TikZ that reads epsf.tex
-% after \begin{document}: with a plain "\input epsf", in a LaTeX picture,
-% in an Overpic environment, and in a box saved with \sbox and placed in a
-% LaTeX picture; then read again with LaTeX's \input{epsf}, in a LaTeX
-% picture. test-picgfx.tex and test-picgfx-hyperref.tex read epsf.tex in
+% after \begin{document}: with a plain "\input epsf", in a box saved with
+% plain TeX's \setbox before any picture or saved box and placed in a
+% LaTeX picture, in a LaTeX picture, in an Overpic environment, and in a
+% box saved with \sbox and placed in a LaTeX picture; then read again with
+% LaTeX's \input{epsf}, in a LaTeX picture. test-picgfx.tex and test-picgfx-hyperref.tex read epsf.tex in
 % the preamble.
 \documentclass{article}
 \usepackage{graphicx}
@@ -10,6 +11,16 @@
 \setlength{\unitlength}{1pt}
 \begin{document}
 \input epsf
+\newbox\epsfset
+\setbox\epsfset\hbox{\epsfxsize=60pt \epsfbox{test-inputname-epsf.eps}}
+Before epsf setbox.
+\begin{picture}(80,40)
+\put(0,0){\box\epsfset}
+\put(65,30){q}
+\end{picture}
+
+After epsf setbox.
+
 Before epsf picture.
 \begin{picture}(80,40)
 \put(0,0){\epsfxsize=60pt \epsfbox{test-inputname-epsf.eps}}
