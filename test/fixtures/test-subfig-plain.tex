@@ -28,5 +28,21 @@ Two subfloats joined by a quad, with no farskip between them.
   \caption{A plain pair joined by a quad}
 \end{figure}
 
+Two wide subfloats joined by a quad, which wrap on a phone.
+\begin{figure}[h]
+  \centering
+  \subfloat[Plain quad wide left]{\includegraphics[alt={plain quad wide left}, width=0.45\textwidth]{test-picture.png}}\quad
+  \subfloat[Plain quad wide right]{\includegraphics[alt={plain quad wide right}, width=0.45\textwidth]{test-picture.png}}
+  \caption{A plain wide pair joined by a quad}
+\end{figure}
+
+A table in a subfloat, flush left.
+\begin{figure}[h]
+  \begin{flushleft}
+    \subfloat[Flush results]{\begin{tabular}{lllll}Method&Accuracy&Precision&Recall&Runtime\\\end{tabular}}
+  \end{flushleft}
+  \caption{A table flush left}
+\end{figure}
+
 Refs: \ref{fig:plain-left}; \ref{fig:plain-right}; \ref{fig:plain-wide}.
 \end{document}

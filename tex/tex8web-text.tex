@@ -1986,8 +1986,12 @@
 % starts it with the item's first content, and the list's later
 % paragraphs clear the flag. In that first paragraph, the \penalty\@M
 % that \@item leaves at the float's start (\ifweb@itemtop) marks a
-% subfloat with nothing before it.
-\@ifpackageloaded{subfig}{%
+% subfloat with nothing before it. floatrow's fr-subfig.sty defines its
+% own \sf@@@subfloat, with rows of equal heights, which this one would
+% replace: with floatrow, subfig's subfloats are left as tex4ht sets them.
+\@ifpackageloaded{subfig}{\@ifpackageloaded{floatrow}{%
+    \PackageWarningNoLine{tex8web}{floatrow's subfloats are not set side by
+        side, with their captions, as subfig's are}}{%
     \web@needs{sf@@@subfloat}\web@needs{sf@ifpositiontop}\web@needs{sf@subcaption}%
     \web@needs{sf@capskip}\web@needs{sf@captopadj}\web@needs{sf@farskip}%
     \web@needs{sf@nearskip}\web@needs{ifmaincaptiontop}\web@needs{@xfloat}%
@@ -2052,7 +2056,7 @@
             \HCode{<div class="caption" style="--tex8web-caption-before: \web@bodyem{#4}; --tex8web-caption-after: \web@bodyem{#5}"><div>}%
             \sf@subcaption{#1}{#2}{#3}\ifvmode\IgnorePar\fi\EndP\HCode{</div></div>}%
         \fi}%
-}{}
+}}{}
 
 % --- algorithms -------------------------------------------------------------
 

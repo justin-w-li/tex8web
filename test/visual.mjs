@@ -1899,14 +1899,17 @@ const subfloatCases = {
     ['Accuracy', '(a) Results', 'below'], ['continued', '(b) Continued', 'below', tw(0.25)]],
   'test-subfig-plain': [['plain left', '(a) Plain left', 'below', tw(0.3)], ['plain right', '(b) Plain right', 'below', tw(0.3)],
     ['plain wide left', '(a) Plain wide left', 'below', tw(0.45)], ['plain wide right', '(b) Plain wide right', 'below', tw(0.45)],
-    ['plain quad left', '(a) Plain quad left', 'below', tw(0.25)], ['plain quad right', '(b) Plain quad right', 'below', tw(0.25)]],
+    ['plain quad left', '(a) Plain quad left', 'below', tw(0.25)], ['plain quad right', '(b) Plain quad right', 'below', tw(0.25)],
+    ['plain quad wide left', '(a) Plain quad wide left', 'below', tw(0.45)],
+    ['plain quad wide right', '(b) Plain quad wide right', 'below', tw(0.45)],
+    ['Method', '(a) Flush results', 'below']],
 };
 // (each at 1400px and 390px with JavaScript off and on, and in print at
 // 740px with the rows of 1400px)
 const subfloatRows = {
   'test-subfig': { 1400: [2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1],
     390: [2, 1, 1, 2, 1, 2, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1] },
-  'test-subfig-plain': { 1400: [2, 2, 2], 390: [2, 1, 1, 2] },
+  'test-subfig-plain': { 1400: [2, 2, 2, 2, 1], 390: [2, 1, 1, 2, 1, 1, 1] },
 };
 const subfloatRefs = { 'test-subfig': [0, 1, 2, 6, 7, 8, 13, 11, 21, 26], 'test-subfig-plain': [0, 1, 3] };
 const subfloatLevels = { 'test-subfig': [[15, 16], [32, 31], [33, 34], [37, 38, 'bottom'], [39, 40, 'top'], [41, 42, 'top']] };

@@ -477,13 +477,20 @@ figure .tex8web-minipages { justify-content: space-evenly; }
    measures a picture in it as 0 wide and a table as the text width. A
    caption above sits on its last line, as subfig's box does. Its row is
    a container, so that 100cqi caps a table in it at the column, but not
-   in a table cell, whose width is its content's */
+   in a table cell, a subfloat, or a box, whose width is its content's.
+   On a phone, where a row may wrap, each subfloat after the first has at
+   least an em above it, so that one wrapped below another is that far
+   from the caption above it */
 .tex8web-minipages > .tex8web-subfloat { width: fit-content; min-width: fit-content; flex-grow: 1;
     max-width: min(100%, max(0px, (var(--tex8web-textwidth) + 2.5rem - 100vw) * 1000));
     text-align: center;
     padding-block: var(--tex8web-subfloat-before) var(--tex8web-subfloat-after); }
 .tex8web-minipages:has(> .tex8web-subfloat) { row-gap: 0; }
-:is(figure, div.center, div.minipage) > .tex8web-minipages:has(> .tex8web-subfloat):not(:is(td, th) *) {
+.tex8web-minipages:has(> .tex8web-subfloat) > :not(:first-child) {
+    padding-top: max(var(--tex8web-subfloat-before, 0px),
+        min(1em, max(0px, (var(--tex8web-textwidth) + 2.5rem - 100vw) * 1000))); }
+.tex8web-minipages:has(> .tex8web-subfloat):not(:is(td, th, .tex8web-subfloat,
+        span.fbox, span.colorbox, .framebox-c, .framebox-l, .framebox-r, span.tcolorbox) *) {
     container-type: inline-size; }
 .tex8web-subfloat > :not(img) { max-width: 100cqi; }
 .tex8web-subfloat > div.tabular { display: inline-block; vertical-align: middle; }
