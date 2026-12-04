@@ -1454,6 +1454,9 @@
 % (\l__web_saved_bool, tex8web-math.tex) is a PNG picture, which tex4ht
 % merges into a picture where the box is placed. So its PNG picture also
 % holds the <image>, which dvipng leaves out and dvisvgm draws there.
+% Without epsf.4ht, which tex4ht reads only for epsf.tex read in the
+% preamble, the \epsfbox in a saved box is no picture, and the box holds
+% the <image> for the picture where it is placed.
 \def\web@svgext{.svg}
 \def\web@epsfspecial#1{%
     \dimen@.99626\epsfxsize \edef\web@width{\strip@pt\dimen@}%
@@ -1469,12 +1472,23 @@
         preserveAspectRatio='none' overflow='\web@overflow'><image width='\web@wide' height='\web@high'
         preserveAspectRatio='none' data-tex8web-file='#1' data-tex8web-page='1'
         data-tex8web-bbox='\epsfllx\space\epsflly\space\epsfurx\space\epsfury'/></svg>}}
-\@ifundefined{epsfspecial}{}{%
-    \let\web@dvips@epsfspecial\epsfspecial
-    \def\epsfspecial#1{\ifx\EndPicture\:UnDef \web@dvips@epsfspecial{#1}%
-        \else\ifx\PictExt\web@svgext \web@epsfspecial{#1}%
-        \else \web@dvips@epsfspecial{#1}%
-            \ifodd\csname l__web_saved_bool\endcsname \web@epsfspecial{#1}\fi\fi\fi}}
+\def\web@epsfspecials#1{\ifx\EndPicture\:UnDef \web@epsfspecialsaved{#1}%
+    \else\ifx\PictExt\web@svgext \web@epsfspecial{#1}%
+    \else \web@epsfspecialsaved{#1}\fi\fi}
+\def\web@epsfspecialsaved#1{\web@dvips@epsfspecial{#1}%
+    \ifodd\csname l__web_saved_bool\endcsname \web@epsfspecial{#1}\fi}
+% epsf.tex read after \begin{document} defines \epsfspecial again, so the
+% patch also runs after LaTeX's \input{epsf}, and at the start of each
+% LaTeX picture, overpic, and saved box, which covers a plain "\input epsf"
+% (TeX's primitive, which runs no file hook).
+\def\web@epsfpatch{\ifx\epsfspecial\@undefined\else
+    \ifx\epsfspecial\web@epsfspecials\else
+        \global\let\web@dvips@epsfspecial\epsfspecial
+        \global\let\epsfspecial\web@epsfspecials\fi\fi}
+\web@epsfpatch
+\AddToHook{file/epsf.tex/after}{\web@epsfpatch}
+\let\web@picture\picture
+\def\picture{\web@epsfpatch\web@picture}
 \@ifundefined{c:epsfsetgraph:}{}{%
     \Configure{epsfsetgraph}{\begingroup
         \ifx\EndPicture\:UnDef

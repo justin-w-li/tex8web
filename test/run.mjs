@@ -3125,6 +3125,7 @@ const picgfxStretched = 'stretched';
 const picgfxFonts = [['overpic png', 65, 66], ['overpic pdf', 68, 69], ['theorem', 76, 85]];
 // (the figure's caption and the \ref to it, as text)
 const picgfxText = ['Figure 1: Labels over a photo', 'See Figure 1.'];
+const picgfxTexts = { 'test-picgfx': picgfxText, 'test-picgfx-hyperref': picgfxText };
 // (with pict2e, the lines, arrows, and circles are not counted: pict2e
 // writes them as PostScript, which dvisvgm draws only with Ghostscript's
 // library, and which a macOS build leaves out, as dvipng does. P is the
@@ -3136,6 +3137,12 @@ const picgfxEpsf = [[80, 40], [60, 30], [90], 0];
 const picgfx = {
   'test-picgfx': { ...picgfxCases, 'epsf picture': picgfxEpsf, 'epsf bb': [[40, 40], [36, 36], [99], 0], 'epsf saved': [[80, 40], [60, 30], [107], 0] },
   'test-picgfx-hyperref': { ...picgfxPict2e, pict2e: [[60, 40], null, [80], 0], 'ref label': [[60, 45], [60, 45], [49], 0], 'epsf picture': picgfxEpsf },
+  // (epsf.tex read after \begin{document}, with \input epsf, then again
+  // with \input{epsf})
+  'test-picgfx-epsf': {
+    'epsf picture': picgfxEpsf, 'epsf Overpic': [[60, 30], [60, 30], [89], 0],
+    'epsf saved': [[80, 40], [60, 30], [107], 0], 'epsf reread': [[80, 40], [60, 30], [87], 0],
+  },
 };
 // A center, \centering, or ragged2e's \Centering in a minipage saved with
 // lrbox, \sbox, or \savebox and placed in a TikZ node, and frames in such
@@ -5405,7 +5412,7 @@ function check(doc, result, out, aux) {
       }
     }
     const text = flat.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
-    for (const shown of picgfxText) if (!text.includes(shown)) problems.push(`no "${shown}" in the text`);
+    for (const shown of picgfxTexts[doc.name] ?? []) if (!text.includes(shown)) problems.push(`no "${shown}" in the text`);
   }
   if (boxcenter[doc.name]) {
     const words = name => name.replace(/ /g, '\\s+');
@@ -5612,7 +5619,7 @@ function check(doc, result, out, aux) {
 }
 
 if (!only.length) {
-  const stray = strayKeys(measured, preloads, families, tikz, nested, boxmath, boxgfx, picgfx, boxcenter, coveredPictures, tablePictures, glyphs, logs, untouched, ligatures, texWarnings, texLines, copied, pixelSizes, unspaced, pdfPages, expected, hypcap, ...patterns.map(([table]) => table));
+  const stray = strayKeys(measured, preloads, families, tikz, nested, boxmath, boxgfx, picgfx, picgfxTexts, boxcenter, coveredPictures, tablePictures, glyphs, logs, untouched, ligatures, texWarnings, texLines, copied, pixelSizes, unspaced, pdfPages, expected, hypcap, ...patterns.map(([table]) => table));
   report('the documents the tables name', stray.map(name => `no document ${name}`));
 }
 

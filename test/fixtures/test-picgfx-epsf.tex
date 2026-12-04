@@ -1,0 +1,46 @@
+% An \epsfbox in pictures of a document without TikZ that reads epsf.tex
+% after \begin{document}: with a plain "\input epsf", in a LaTeX picture,
+% in an Overpic environment, and in a box saved with \sbox and placed in a
+% LaTeX picture; then read again with LaTeX's \input{epsf}, in a LaTeX
+% picture. test-picgfx.tex and test-picgfx-hyperref.tex read epsf.tex in
+% the preamble.
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{overpic}
+\setlength{\unitlength}{1pt}
+\begin{document}
+\input epsf
+Before epsf picture.
+\begin{picture}(80,40)
+\put(0,0){\epsfxsize=60pt \epsfbox{test-inputname-epsf.eps}}
+\put(65,30){Z}
+\end{picture}
+
+After epsf picture.
+
+Before epsf Overpic.
+\begin{Overpic}{\epsfxsize=60pt \epsfbox{test-inputname-epsf.eps}}
+\put(10,10){Y}
+\end{Overpic}
+
+After epsf Overpic.
+
+\newsavebox{\epsfsaved}
+\sbox{\epsfsaved}{\epsfxsize=60pt \epsfbox{test-inputname-epsf.eps}}
+Before epsf saved.
+\begin{picture}(80,40)
+\put(0,0){\usebox{\epsfsaved}}
+\put(65,30){k}
+\end{picture}
+
+After epsf saved.
+
+\input{epsf}
+Before epsf reread.
+\begin{picture}(80,40)
+\put(0,0){\epsfxsize=60pt \epsfbox{test-inputname-epsf.eps}}
+\put(65,30){W}
+\end{picture}
+
+After epsf reread.
+\end{document}
