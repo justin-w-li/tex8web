@@ -1901,7 +1901,12 @@ const subfloatCases = {
     ['Throughput', '(a) Results in a minipage', 'below'],
     ['after centered picture', '(a) After a centered picture', 'below', tw(0.25)],
     ['tied one', '(a) Tied one', 'below', tw(0.25)], ['tied two', '(b) Tied two', 'below', tw(0.25)],
-    ['Accuracy', '(a) Results', 'below'], ['continued', '(b) Continued', 'below', tw(0.25)]],
+    ['Accuracy', '(a) Results', 'below'], ['continued', '(b) Continued', 'below', tw(0.25)],
+    // (a figure's \caption first sets subfig's position in the PDF, as
+    // for the subtables above)
+    ['linked left', '(a) See 1', 'either', tw(0.3)], ['linked right', '(b) Beside a link', 'either', tw(0.3)],
+    ['below link', '(c) Below a link', 'either', tw(0.3)], ['below link too', '(d) Below a link too', 'either', tw(0.3)],
+    ['ruled left', '(a) Ruled left', 'either', tw(0.3)], ['ruled right', '(b) Ruled right', 'either', tw(0.3)]],
   'test-subfig-plain': [['plain left', '(a) Plain left', 'below', tw(0.3)], ['plain right', '(b) Plain right', 'below', tw(0.3)],
     ['plain wide left', '(a) Plain wide left', 'below', tw(0.45)], ['plain wide right', '(b) Plain wide right', 'below', tw(0.45)],
     ['plain quad left', '(a) Plain quad left', 'below', tw(0.25)], ['plain quad right', '(b) Plain quad right', 'below', tw(0.25)],
@@ -1912,10 +1917,28 @@ const subfloatCases = {
 // (each at 1400px and 390px with JavaScript off and on, and in print at
 // 740px with the rows of 1400px)
 const subfloatRows = {
-  'test-subfig': { 1400: [2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1],
-    390: [2, 1, 1, 2, 1, 2, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1] },
+  'test-subfig': { 1400: [2, 2, 2, 1, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 2, 2, 1, 1, 2, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1, 2, 2, 2],
+    390: [2, 1, 1, 2, 1, 2, 2, 2, 2, 1, 1, 2, 1, 1, 2, 1, 1, 2, 2, 2, 2, 2, 1, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 2, 1, 1, 2, 2, 2] },
   'test-subfig-plain': { 1400: [2, 2, 2, 2, 1], 390: [2, 1, 1, 2, 1, 1, 1] },
 };
+// Each link in a figure is what a tap finds at the middle of each of its
+// lines and 1px above the line's bottom: no subfloat's box lies over it.
+// Failures: [the link's text, the element found there]
+const subfloatTaps = `(() => {
+  const wrong = [];
+  for (const link of document.querySelectorAll('main figure a[href]')) {
+    link.scrollIntoView({ block: 'center', behavior: 'instant' });
+    for (const rect of link.getClientRects()) {
+      if (!rect.width || !rect.height) continue;
+      for (const y of [(rect.top + rect.bottom) / 2, rect.bottom - 1]) {
+        const hit = document.elementFromPoint((rect.left + rect.right) / 2, y);
+        if (!link.contains(hit)) wrong.push([link.textContent.trim(), hit ? hit.tagName.toLowerCase() + (hit.className ? '.' + hit.className : '') : 'nothing']);
+      }
+    }
+  }
+  scrollTo(0, 0);
+  return wrong;
+})()`;
 const subfloatRefs = { 'test-subfig': [0, 1, 2, 6, 7, 8, 13, 11, 21, 26], 'test-subfig-plain': [0, 1, 3] };
 const subfloatLevels = { 'test-subfig': [[15, 16], [32, 31], [33, 34], [37, 38, 'bottom'], [39, 40, 'top'], [41, 42, 'top']] };
 // Each part and chapter-level heading below the text above it. In the
@@ -3443,9 +3466,11 @@ async function compare(chrome, doc, ok) {
         const laid = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript, width },
           async page => {
             if (media) await page.media(media);
-            return page.evaluate(`${subfloatLayout}(${JSON.stringify([subfloatCases[doc.name], rows[media ? 1400 : width], subfloatRefs[doc.name], subfloatLevels[doc.name] ?? []]).slice(1, -1)})`);
+            const laid = await page.evaluate(`${subfloatLayout}(${JSON.stringify([subfloatCases[doc.name], rows[media ? 1400 : width], subfloatRefs[doc.name], subfloatLevels[doc.name] ?? []]).slice(1, -1)})`);
+            return media ? laid : { ...laid, taps: await page.evaluate(subfloatTaps) };
           });
         const where = `${width}px${media ? ' ' + media : ''}, JavaScript ${javascript ? 'on' : 'off'}`;
+        for (const [name, hit] of laid.taps ?? []) problems.push(`${html}: at ${where}, the link ${name} in a figure: a tap finds ${hit}, not the link`);
         if (laid.checked !== subfloatCases[doc.name].length) problems.push(`${html}: at ${where}, ${laid.checked} subfloats, not ${subfloatCases[doc.name].length}`);
         for (const [name, what] of laid.wrong) problems.push(`${html}: at ${where}, the subfloat ${name}: ${what}`);
         if (width === 1400 && !media) wideFirsts[javascript] = laid.firsts;

@@ -10,12 +10,17 @@
 % subfloats line up on their captions' last lines. A table wider than a
 % phone's column scrolls in its subfloat, also in a center environment
 % or a minipage. A subfloat after a picture or a caption in its float has
-% the farskip above it. Labels and references stay as
-% in the PDF, except a subtable's reference (2a here, 1a in the PDF).
+% the farskip above it. A link in a caption above a row of subfloats, also
+% in float.sty's ruled style, is a link on a phone too. Labels and references stay as in the PDF, except
+% a subtable's reference (2a here, 1a in the PDF).
 % The list of figures has no subfloat entries, which the PDF lists.
 \documentclass{article}
 \usepackage{graphicx}
 \usepackage{subfig}
+\usepackage{float}
+\floatstyle{ruled}
+\newfloat{program}{h}{lop}
+\newsubfloat{program}
 \usepackage{hyperref}
 \setcounter{lofdepth}{2}
 \begin{document}
@@ -251,6 +256,26 @@ the list of figures.
   \subfloat[Continued]{\includegraphics[alt={continued}, width=0.25\textwidth]{test-picture.png}}
   \caption[]{A wide table, continued}
 \end{figure}
+
+Links in a figure's caption above its subfloats, and in a subfloat's
+caption above a second row after a blank line, each a link on a phone.
+\begin{figure}[h]
+  \centering
+  \caption{Data from \href{https://example.com/}{a linked page}}
+  \subfloat[See \ref{fig:narrow}]{\includegraphics[alt={linked left}, width=0.3\textwidth]{test-picture.png}}\quad
+  \subfloat[Beside a link]{\includegraphics[alt={linked right}, width=0.3\textwidth]{test-picture.png}}
+
+  \subfloat[Below a link]{\includegraphics[alt={below link}, width=0.3\textwidth]{test-picture.png}}\quad
+  \subfloat[Below a link too]{\includegraphics[alt={below link too}, width=0.3\textwidth]{test-picture.png}}
+\end{figure}
+
+A ruled float with a link in its caption, above a row of subfloats.
+\begin{program}[h]
+  \centering
+  \caption{Steps from \href{https://example.com/}{another page}}
+  \subfloat[Ruled left]{\includegraphics[alt={ruled left}, width=0.3\textwidth]{test-picture.png}}\quad
+  \subfloat[Ruled right]{\includegraphics[alt={ruled right}, width=0.3\textwidth]{test-picture.png}}
+\end{program}
 
 Refs: \ref{fig:narrow-left}; \ref{fig:narrow-right}; \ref{fig:wide-left}; \ref{fig:row-three}; \ref{fig:boxed}; \ref{fig:table}; \ref{tab:upper}; \ref{fig:top-left}; \ref{fig:caption-label}; \ref{fig:split-four}.
 
