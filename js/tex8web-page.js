@@ -313,6 +313,29 @@
           : document.elementFromPoint(x, y);
         at = node instanceof Element ? node : node?.parentElement;
       }
+      // A multicols block from the window's top to the line may change its
+      // number of columns with the width (css/tex8web.css), and a column
+      // after the first then moves below the first. The line is then the
+      // block's first text below the window's top, which stays as far from
+      // the text above the block.
+      const block = [...document.querySelectorAll('div.tex8web-multicols')].find(block => {
+        const box = block.getBoundingClientRect();
+        return box.bottom > 0 && box.top < y;
+      });
+      if (block) {
+        const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT, { acceptNode: text =>
+          /\S/.test(text.data) && !text.parentElement.closest('mjx-container')
+            ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+        for (let text; (text = walk.nextNode());) {
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const box = range.getBoundingClientRect();
+          if (box.height && box.top >= 0) {
+            at = range;
+            break;
+          }
+        }
+      }
       if (at) line = { at, top: at.getBoundingClientRect().top };
     };
     addEventListener('scroll', () => {
