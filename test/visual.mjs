@@ -2597,9 +2597,8 @@ const cellLines = `(specs => {
 // (4cm and 3cm of the article's 345pt text width. A \parbox in a cell
 // has its share; tex4ht drops the width of one outside a cell.)
 // A \multicolumn's own width (4cm) is its text's, not its cell's: the
-// cell spans the columns. The X columns' widths are at most .5 and 1.5 of
-// half of the line's 345pt less four \tabcolsep, as tex4ht's tabularx
-// makes them a little narrower. tabulary's L column takes what the l
+// cell spans the columns. The X columns' widths are .5 and 1.5 of half
+// of the line's 345pt less four \tabcolsep. tabulary's L column takes what the l
 // columns leave of the line, so its table fits the line, and in the PDF
 // that is 68.5pt, 0.1985 of the line, also on a phone. A tabulary with
 // short cells has its natural width, 109pt in the PDF, and a V column is
@@ -2612,8 +2611,8 @@ const cellWraps = { 'test-cellwrap': { cells: 215, specs: {
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
   'Beside it': { width: 0.2474, cell: true, lines: [1, 3] },
-  'In a narrow X column': { width: 0.2326, lines: [2, 20] },
-  'In a wide X column': { width: 0.6978, lines: [2, 20] },
+  'In a narrow X column': { width: 0.2326, cell: true, lines: [2, 20] },
+  'In a wide X column': { width: 0.6978, cell: true, lines: [2, 20] },
   'A note in a tabulary column': { lines: [1, 20], fits: 1400, least: 0.19 },
   'Short tabulary': { short: 1400 },
   'Two': { short: 1400 },

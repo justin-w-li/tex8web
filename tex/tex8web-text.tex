@@ -782,7 +782,12 @@
 % gives 5pt. A tabulary's table also has its width (\web@tablestyle
 % below), which a table in one of its cells does not take.
 \let\web@tablestyle\empty
-\Configure{halignTB}{\HCode{<table }}
+% array.4ht's \@array puts a space before each table, from the end of the
+% line after its last \Configure{MkHalign}. A measured box drops it
+% (\__web_measure: below), as the table is 3.3pt wider than in the PDF
+% with it.
+\let\web@tablespace\relax
+\Configure{halignTB}{\web@tablespace\HCode{<table }}
     {\HCode{ style="--tex8web-tabcolsep: \web@bodyem\tabcolsep\web@tablestyle">}%
      \let\web@tablestyle\empty}
 
@@ -2132,9 +2137,20 @@
     \cs_if_eq:NNT \EndPicture \:UnDef
       {
         \web@measuremath
+        \cs_set_eq:NN \web@tablespace \unskip
         \cs_set:Npn \ColMargins { \hbox_overlap_right:n { \__web_colmargins: } }
       }
   }
+% tabularx gives its X columns what the trial runs of the table leave of its
+% width (\TX@trial, tabularx.sty), so the trial runs are measured too.
+% Otherwise each cell's class takes about 10pt from the X columns.
+\@ifpackageloaded { tabularx }
+  {
+    \web@needs{TX@trial}
+    \cs_set_eq:NN \__web_tx_trial:n \TX@trial
+    \cs_set_protected:Npn \TX@trial #1 { \__web_tx_trial:n { #1 \__web_measure: } }
+  }
+  { }
 % adjustbox's max width and max height compare the box that collectbox
 % collects (adjustbox.sty)
 \@ifpackageloaded { collectbox }
