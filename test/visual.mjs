@@ -2506,7 +2506,9 @@ const multicolScrollbar = "document.documentElement.style.paddingInlineEnd = '17
 // the text, where a minipage grows to the column's width. cell says that
 // the cell is that wide itself, as a p, m, or b cell. align is where the
 // cell's contents sit in a cell taller than them, and fits the least
-// screen width at which the table is no wider than the column. least is
+// screen width at which the table is no wider than the column, and fills
+// the least at which it is at least 0.97 of the column, as a table scaled
+// to the text width is. least is
 // the least share of the column that the cell is wide inside, at every
 // width, and short the least screen width at which the table is at most
 // half the column. The text of
@@ -2574,6 +2576,9 @@ const cellLines = `(specs => {
     if (spec.fits && innerWidth >= spec.fits && table > column + 0.5) {
       problems.push(\`its table \${(table - column).toFixed(1)}px wider than the column\`);
     }
+    if (spec.fills && innerWidth >= spec.fills && table < 0.97 * column) {
+      problems.push(\`its table \${table.toFixed(1)}px wide, less than 0.97 of the \${column.toFixed(1)}px column\`);
+    }
     if (spec.least && inner.right - inner.left < spec.least * column - 1) {
       problems.push(\`\${(inner.right - inner.left).toFixed(1)}px wide inside, less than \${(spec.least * column).toFixed(1)}px\`);
     }
@@ -2635,11 +2640,11 @@ const cellWraps = { 'test-cellwrap': { cells: 215, specs: {
   'Beside a long label in an X': { lines: [2, 20] },
   'In an xltabular’s X column': { lines: [2, 20] },
   'In a tabu’s X column': { lines: [2, 20] },
-  'Store by month by category fixed effects in a resized': { fits: 1400 },
-  'Store by quarter by category fixed effects in a resized': { fits: 1400 },
-  'Store by week by category fixed effects in a resized': { fits: 1400 },
-  'Store by day by category fixed effects in a resized': { fits: 1400 },
-  'Store by hour by category fixed effects in an adjustbox': { fits: 1400 },
+  'Store by month by category fixed effects in a resized': { fits: 1400, fills: 1400 },
+  'Store by quarter by category fixed effects in a resized': { fits: 1400, fills: 1400 },
+  'Store by week by category fixed effects in a resized': { fits: 1400, fills: 1400 },
+  'Store by day by category fixed effects in a resized': { fits: 1400, fills: 1400 },
+  'Store by hour by category fixed effects in an adjustbox': { fits: 1400, fills: 1400 },
   'A picture in a scaled table': { picture: 0.1649 },
   'A picture in a table scaled twice': { picture: 0.0825 },
 } },
