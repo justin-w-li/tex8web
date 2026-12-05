@@ -872,10 +872,23 @@ end
 -- factor mirrors or turns over any picture, drawn or not, with a transform.
 -- tex4ht rotates a box in a span.rotatebox, so a box's mirror goes on the
 -- outermost such span inside the box, before its rotation, as in the PDF.
--- A table between the marks is zoomed by the width factor.
+-- A table between the marks is zoomed by the width factor, less the zoom
+-- of the tables around it, and a picture in such a table is zoomed back,
+-- so that the factors scale it once. (Safari sets text no smaller than
+-- 9px, so the em of a table zoomed below 0.5625 is larger than its zoom
+-- makes it, and a picture's width, in ems, would be too.)
 function M.pictures(document, context)
-  local scales, marks, depths, flipped = {{1, 1}}, {}, {}, {}
+  local scales, marks, depths, flipped, zooms = {{1, 1}}, {}, {}, {}, {}
   local sign = function(v) return v < 0 and -1 or 1 end
+  -- (the zoom of the tables around el)
+  local function zoomed(el)
+    local z, up = 1, el:get_parent()
+    while up and up:is_element() do
+      z = z * (zooms[up] or 1)
+      up = up:get_parent()
+    end
+    return z
+  end
   document:traverse_elements(function(el)
     if dom.has_class(el, "rotatebox") then depths[el] = #scales end
     if dom.has_class(el, "tex8web-scale") then
@@ -900,14 +913,20 @@ function M.pictures(document, context)
     -- (a table between the marks, as in \resizebox{\textwidth}{!}{...}:
     -- with its l, c, and r cells on one line, it is as wide as in the PDF
     -- before the box scales it, so it is scaled too, by the box's width
-    -- factor, and fits the column as in the PDF. A table in it scales
-    -- with it.)
-    if el:get_element_name() == "table" and #scales > 1 and math.abs(scales[#scales][1]) ~= 1
-        and not dom.closest(el:get_parent(), function(t) return t:get_element_name() == "table" end) then
-      dom.add_style(el, string.format("zoom: %.4f", math.abs(scales[#scales][1])))
+    -- factor, and fits the column as in the PDF. A table in a zoomed table
+    -- scales with it, so it is zoomed only by what the boxes between them
+    -- add, whether or not the outer table is in a box.)
+    if el:get_element_name() == "table" then
+      local z = math.abs(scales[#scales][1]) / zoomed(el)
+      if math.abs(z - 1) > 1e-4 then
+        dom.add_style(el, string.format("zoom: %.4f", z))
+        zooms[el] = z
+      end
     end
     if el:get_element_name() ~= "img" then return end
     for level = 2, #scales do table.insert(scales[level].imgs, el) end
+    local zoom = zoomed(el)
+    if zoom ~= 1 then dom.add_style(el, string.format("zoom: %.4f", 1 / zoom)) end
     local x, y = math.abs(scales[#scales][1]), math.abs(scales[#scales][2])
     local src = el:get_attribute("src") or ""
     if src:sub(1, #context.input) == context.input and src:sub(#context.input + 1):match("^%d+x%.svg$") then

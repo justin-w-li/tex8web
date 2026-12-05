@@ -2519,7 +2519,8 @@ const cellLines = `(specs => {
   document.body.append(probe);
   const column = probe.getBoundingClientRect().width;
   probe.style.width = 'var(--tex8web-textwidth)';
-  const narrow = column < probe.getBoundingClientRect().width - 0.5;
+  const textwidth = probe.getBoundingClientRect().width;
+  const narrow = column < textwidth - 0.5;
   probe.remove();
   const used = new Set();
   const cells = [...document.querySelectorAll('td')].flatMap(td => {
@@ -2576,6 +2577,10 @@ const cellLines = `(specs => {
     if (spec.least && inner.right - inner.left < spec.least * column - 1) {
       problems.push(\`\${(inner.right - inner.left).toFixed(1)}px wide inside, less than \${(spec.least * column).toFixed(1)}px\`);
     }
+    const img = [...td.querySelectorAll('img')].find(i => i.closest('td') === td);
+    if (spec.picture && Math.abs(img.getBoundingClientRect().width - spec.picture * textwidth) > 1) {
+      problems.push(\`its picture \${img.getBoundingClientRect().width.toFixed(1)}px wide, not \${(spec.picture * textwidth).toFixed(1)}px\`);
+    }
     if (spec.short && innerWidth >= spec.short && table > column / 2) {
       problems.push(\`its table \${table.toFixed(1)}px wide, more than half the column\`);
     }
@@ -2594,8 +2599,10 @@ const cellLines = `(specs => {
 // that is 68.5pt, 0.1985 of the line, also on a phone. A tabulary with
 // short cells has its natural width, 109pt in the PDF, and a V column is
 // as narrow as its text, and a long one wraps at its width, 3cm. A
-// \multirow with a width wraps at that width.
-const cellWraps = { 'test-cellwrap': { cells: 182, specs: {
+// \multirow with a width wraps at that width. picture is the share of
+// the text width that the cell's picture has in the PDF: a 4cm picture in
+// a table scaled by .5, and by .5 again.
+const cellWraps = { 'test-cellwrap': { cells: 192, specs: {
   'Groups of columns': { width: 0.3299, lines: [2, 20] },
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
@@ -2629,6 +2636,9 @@ const cellWraps = { 'test-cellwrap': { cells: 182, specs: {
   'In an xltabular’s X column': { lines: [2, 20] },
   'In a tabu’s X column': { lines: [2, 20] },
   'Store by month by category fixed effects in a resized': { fits: 1400 },
+  'Store by quarter by category fixed effects in a resized': { fits: 1400 },
+  'A picture in a scaled table': { picture: 0.1649 },
+  'A picture in a table scaled twice': { picture: 0.0825 },
 } },
 // cellspace's S columns of paragraphs, at their 3cm
 'test-cellwrap-cellspace': { cells: 17, specs: {
