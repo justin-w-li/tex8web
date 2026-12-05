@@ -2532,9 +2532,15 @@ const cellLines = `(specs => {
       const node = walk.currentNode;
       if (!node.data.trim() || node.parentElement.closest('td') !== td) continue;
       texts.push(node.data);
+      if (node.parentElement.closest('mjx-container')) continue;
       const range = document.createRange();
       range.selectNodeContents(node);
       rects.push(...[...range.getClientRects()].filter(r => r.width));
+    }
+    // (a formula's lines are its container's boxes, as MathJax draws its
+    // characters from CSS)
+    for (const math of td.querySelectorAll('mjx-container')) {
+      if (math.parentElement.closest('td') === td) rects.push(...[...math.getClientRects()].filter(r => r.width));
     }
     return rects.length ? [[td, texts.join(' ').trim().replace(/\\s+/g, ' '), rects]] : [];
   });
@@ -2606,7 +2612,7 @@ const cellLines = `(specs => {
 // \multirow with a width wraps at that width. picture is the share of
 // the text width that the cell's picture has in the PDF: a 4cm picture in
 // a table scaled by .5, and by .5 again.
-const cellWraps = { 'test-cellwrap': { cells: 215, specs: {
+const cellWraps = { 'test-cellwrap': { cells: 222, specs: {
   'Groups of columns': { width: 0.3299, lines: [2, 20] },
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
@@ -2639,6 +2645,8 @@ const cellWraps = { 'test-cellwrap': { cells: 215, specs: {
   'Beside a long label in an X': { lines: [2, 20] },
   'In an xltabular’s X column': { lines: [2, 20] },
   'In a tabu’s X column': { lines: [2, 20] },
+  'In a tabu’s X column beside a formula': { lines: [2, 20], fits: 1400 },
+  'Nested in L': { short: 1400 },
   'Store by month by category fixed effects in a resized': { fits: 1400, fills: 1400 },
   'Store by quarter by category fixed effects in a resized': { fits: 1400, fills: 1400 },
   'Store by week by category fixed effects in a resized': { fits: 1400, fills: 1400 },

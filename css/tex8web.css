@@ -794,6 +794,11 @@ td.td01 { padding-right: var(--tex8web-tabcolsep); }
 /* a minipage in a cell of one line (tex8web-text.tex) wraps at its width,
    as a share of the column. A \parbox's box sets this itself (below). */
 td :is(div.tex8web-minipages, div.minipage) { white-space: normal; }
+/* a formula in a cell of one line stays on it: MathJax's CSS lets a line
+   break at each mjx-break, even inside nowrap */
+td[style*="white-space:nowrap"] mjx-container[jax] mjx-break { white-space: nowrap; }
+td :is(.tex8web-parbox, .tex8web-varwidth, div.tex8web-minipages, div.minipage) mjx-container[jax] mjx-break {
+    white-space: normal; }
 /* a p, m, or b cell, or its \multicolumn (tex8web-text.tex): its share
    of the column, also in a table wider than the column, which would
    shrink it. A tabulary's L, C, R, or J cell has the width that

@@ -219,6 +219,15 @@ Paragraph cells centered and at the bottom, beside a tall cell.
     In a tabu's X column, a note long enough to wrap onto several lines \\
 \end{tabu}
 
+\noindent\begin{tabu} to \linewidth {lX}
+    $\hat\beta = (X^\top X)^{-1}X^\top y + \varepsilon_i$ &
+    In a tabu's X column beside a formula, a note long enough to wrap onto several lines \\
+\end{tabu}
+
+\noindent\begin{tabulary}{\linewidth}{lL}
+    Nested in L & \begin{tabular}{llll} a & b & c & d \\ \end{tabular} \\
+\end{tabulary}
+
 \noindent\resizebox{\textwidth}{!}{\begin{tabular}{lcccccc}
     Store by month by category fixed effects in a resized table & Yes & Yes & Yes & No & Yes & Yes \\
 \end{tabular}}
