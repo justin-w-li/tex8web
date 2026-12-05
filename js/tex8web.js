@@ -70,9 +70,11 @@ function tex8web(config, tex, sizes) {
     tex.rulethickness, tex.scriptrulethickness, tex.scriptscriptrulethickness, tex.xheight, tex.exscale]);
   const formulaSizes = new WeakMap();
   const mathSizes = math => {
-    if (!math?.start?.node) return bodySizes;
-    if (formulaSizes.has(math)) return formulaSizes.get(math);
     const adaptor = MathJax.startup.adaptor;
+    // (a formula of tex2mml or another conversion has the body as its start
+    // node, internal: MathDocument's convert)
+    if (!math?.start?.node || adaptor.kind(math.start.node) === 'body') return bodySizes;
+    if (formulaSizes.has(math)) return formulaSizes.get(math);
     let data = null;
     for (let node = adaptor.parent(math.start.node); node && !data && adaptor.kind(node) !== 'body';
       node = adaptor.parent(node)) {
@@ -215,8 +217,8 @@ function tex8web(config, tex, sizes) {
     Mo.getSpace = function () {
       getSpace.call(this);
       if (!this.exscaled) return;
-      this.bbox.L /= exscale;
-      this.bbox.R /= exscale;
+      this.bbox.L /= exscaleOf(this);
+      this.bbox.R /= exscaleOf(this);
     };
     Mo.getCenterOffset = function (bbox) {
       const offset = getCenterOffset.call(this, bbox);
@@ -1522,7 +1524,7 @@ function tex8web(config, tex, sizes) {
       // (a name of one letter, as \operatorname{f}, is marked by
       // addAmsPackages; \mathop{\rm f} is one character in TeX)
       const letter = node.isKind('mi') && node.getProperty('tex8web-opname');
-      if (!name || !/^normal(-s[12])?$/.test(token.variant) || chars.length < 2 && !letter) return null;
+      if (!name || !/^normal(-s[5-8])?$/.test(token.variant) || chars.length < 2 && !letter) return null;
       // (the variants of scripts hold lmr's or cmr's letters at 5 to 8pt,
       // with the italic corrections TeX takes there)
       if (token.variant !== 'normal') return 0;
