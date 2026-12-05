@@ -316,8 +316,10 @@
       // A multicols block from the window's top to the line may change its
       // number of columns with the width (css/tex8web.css), and a column
       // after the first then moves below the first. The line is then the
-      // block's first text below the window's top, which stays as far from
-      // the text above the block.
+      // block's first line of text below the window's top, which stays as
+      // far from the text above the block. A text that starts above the top
+      // may run on into the next column, so its first line below the top is
+      // found by its line boxes, and the line is its character there.
       const block = [...document.querySelectorAll('div.tex8web-multicols')].find(block => {
         const box = block.getBoundingClientRect();
         return box.bottom > 0 && box.top < y;
@@ -329,8 +331,13 @@
         for (let text; (text = walk.nextNode());) {
           const range = document.createRange();
           range.selectNodeContents(text);
-          const box = range.getBoundingClientRect();
-          if (box.height && box.top >= 0) {
+          const box = [...range.getClientRects()].find(box => box.height && box.top >= 0);
+          if (box) {
+            const caret = document.caretRangeFromPoint(box.left + 1, box.top + box.height / 2);
+            if (caret?.startContainer === text && caret.startOffset < text.length) {
+              range.setStart(text, caret.startOffset);
+              range.setEnd(text, caret.startOffset + 1);
+            }
             at = range;
             break;
           }

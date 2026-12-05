@@ -386,17 +386,27 @@ async function hiding(chrome, file) {
 // marked by the first character of the text that starts below the top,
 // outside the controls, the table of contents, and the footnotes, which
 // move between the layouts. place, if given, is where the page is scrolled
-// first, in place of 40% down.
-async function narrowing(chrome, file, doc, setup, place) {
+// first, in place of 40% down. With inside, a text that starts above the
+// top is marked too, at the first of its lines below the top.
+async function narrowing(chrome, file, doc, setup, place, inside = false) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600, height: 900, before: setup }, async page => {
     const mark = `(() => {
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: text =>
         /\\S/.test(text.data) && !text.parentElement.closest('.tex8web-controls, #tex8web-toc, .tex8web-sidenote, .footnotes, .tex8web-permalink, mjx-container')
           ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
       for (let text; (text = walk.nextNode());) {
-        const at = text.data.search(/\\S/), range = document.createRange();
+        let at = text.data.search(/\\S/);
+        const range = document.createRange();
         range.setStart(text, at);
         range.setEnd(text, at + 1);
+        if (${inside} && range.getBoundingClientRect().top < 0) {
+          range.selectNodeContents(text);
+          const line = [...range.getClientRects()].find(line => line.height && line.top >= 0);
+          const caret = line && document.caretRangeFromPoint(line.left + 1, line.top + line.height / 2);
+          if (caret?.startContainer === text && caret.startOffset < text.length) at = caret.startOffset;
+          range.setStart(text, at);
+          range.setEnd(text, at + 1);
+        }
         const box = range.getBoundingClientRect();
         if (box.height && box.top >= 0) {
           window.__mark = range;
@@ -447,6 +457,16 @@ const anchorless = `{
   sheet.replaceSync('html { overflow-anchor: none }');
   document.adoptedStyleSheets = [sheet];
 }`;
+
+// a place for narrowing where the window's top is a third of the way
+// down the first column of the first multicols block, inside a paragraph
+// that runs on into the second column
+const columns = `(() => {
+  const block = document.querySelector('div.tex8web-multicols');
+  if (!block) return 'no multicols block';
+  const box = block.getBoundingClientRect();
+  return box.top + scrollY + box.height / 3;
+})()`;
 
 // a place for narrowing where the window's top quarter, across the middle
 // of the text, is in the space above a display below 40% of the page,
@@ -1926,6 +1946,8 @@ async function uninverting(chrome, file) {
 // - hang: author-year bibliographies, with entries that wrap
 // - mirror: mirrored pictures in figures, around and inside rotations
 // - graphic: a TikZ picture that holds an \includegraphics, in a figure
+// - anchorlessColumns: a multicols block in two columns, with a paragraph
+//   that runs from the first column into the second
 const each = check => async (chrome, docs) => {
   const problems = [];
   for (const doc of docs) problems.push(...(await check(chrome, pageFile(doc), doc)).map(p => `${doc.name}: ${p}`));
@@ -1941,6 +1963,7 @@ const checks = {
   anchorless: [['test', 'examples/complex'], each(async (chrome, file, doc) => [
     ...await narrowing(chrome, file, doc, anchorless),
     ...(await narrowing(chrome, file, doc, anchorless, gap)).map(problem => `above a display: ${problem}`)])],
+  anchorlessColumns: [['test-multicols-place'], each((chrome, file, doc) => narrowing(chrome, file, doc, anchorless, columns, true))],
   reload: [['test', 'examples/complex'], each(reloading)],
   fade: [['test'], each(fading)],
   theme: [['test-generic'], each(themed)],

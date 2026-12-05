@@ -1,0 +1,26 @@
+% A long paragraph of plain text that a two-column multicols block breaks
+% across its columns, with a short paragraph after it. On a phone the
+% block is one column, so the second column moves below the first. The
+% reader's place inside the long paragraph is kept as the window narrows
+% and widens again (test/page.mjs).
+\documentclass{article}
+\usepackage{multicol}
+\newcounter{sentence}
+\newcommand\sentences[1]{\setcounter{sentence}{0}%
+  \loop\stepcounter{sentence}Sentence \arabic{sentence} of #1 runs on
+  with words that fill the line.
+  \ifnum\value{sentence}<60 \repeat}
+\begin{document}
+\section{Before}
+\sentences{the first text}
+
+\section{Columns}
+\begin{multicols}{2}
+\sentences{the long paragraph}
+
+A short paragraph ends the block.
+\end{multicols}
+
+\section{After}
+\sentences{the last text}
+\end{document}
