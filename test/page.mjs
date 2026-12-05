@@ -386,9 +386,12 @@ async function hiding(chrome, file) {
 // marked by the first character of the text that starts below the top,
 // outside the controls, the table of contents, and the footnotes, which
 // move between the layouts. place, if given, is where the page is scrolled
-// first, in place of 40% down. With inside, a text that starts above the
-// top is marked too, at the first of its lines below the top.
-async function narrowing(chrome, file, doc, setup, place, inside = false) {
+// first, in place of 40% down. again, if given, is where the narrow window
+// is scrolled before its line is marked, and it is then scrolled up a
+// little, which shows the bar over the line. With again, a text that
+// starts above the top is marked too, at the first of its lines below it.
+async function narrowing(chrome, file, doc, setup, place, again) {
+  const inside = Boolean(again);
   return chrome.withPage(pathToFileURL(file).href, { width: 1600, height: 900, before: setup }, async page => {
     const mark = `(() => {
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: text =>
@@ -399,11 +402,26 @@ async function narrowing(chrome, file, doc, setup, place, inside = false) {
         const range = document.createRange();
         range.setStart(text, at);
         range.setEnd(text, at + 1);
+        // the first character on the row by a search over the characters'
+        // boxes, as in tex8web-page.js: the bar may cover the row
         if (${inside} && range.getBoundingClientRect().top < 0) {
           range.selectNodeContents(text);
-          const line = [...range.getClientRects()].find(line => line.height && line.top >= 0);
-          const caret = line && document.caretRangeFromPoint(line.left + 1, line.top + line.height / 2);
-          if (caret?.startContainer === text && caret.startOffset < text.length) at = caret.startOffset;
+          const row = [...range.getClientRects()].find(box => box.height && box.top >= 0);
+          const after = k => {
+            const i = text.data.slice(k).search(/\\S/);
+            if (i < 0) return true;
+            range.setStart(text, k + i);
+            range.setEnd(text, k + i + 1);
+            const box = range.getBoundingClientRect();
+            return box.top >= row.top - 0.5 || box.left >= row.right;
+          };
+          let low = 0, high = row ? text.length : 0;
+          while (low < high) {
+            const mid = (low + high) >> 1;
+            if (after(mid)) high = mid;
+            else low = mid + 1;
+          }
+          if (row) at = low + text.data.slice(low).search(/\\S/);
           range.setStart(text, at);
           range.setEnd(text, at + 1);
         }
@@ -433,6 +451,11 @@ async function narrowing(chrome, file, doc, setup, place, inside = false) {
     await page.evaluate(`scrollTo({ top: ${top}, behavior: 'instant' })`);
     await page.frame();
     for (const [from, to, size] of [['wide', 'narrow', [400, 800]], ['narrow', 'wide', [1600, 900]]]) {
+      if (again && from === 'narrow') {
+        await page.evaluate(`scrollTo({ top: ${again}, behavior: 'instant' })`);
+        await page.frame();
+        await page.evaluate(`scrollBy({ top: -20, behavior: 'instant' })`);
+      }
       // (without scroll anchoring, the line is read 150ms after the
       // scrolling stops: tex8web-page.js)
       if (setup) await page.evaluate('new Promise(done => setTimeout(done, 200))');
@@ -458,14 +481,15 @@ const anchorless = `{
   document.adoptedStyleSheets = [sheet];
 }`;
 
-// a place for narrowing where the window's top is a third of the way
-// down the first column of the first multicols block, inside a paragraph
-// that runs on into the second column
-const columns = `(() => {
+// places for narrowing where the window's top is a share of the way down
+// the first multicols block, inside a paragraph that runs from its first
+// column into its second: a third in two columns, in the first, and
+// three quarters in one, which is in the second once there are two
+const columns = share => `(() => {
   const block = document.querySelector('div.tex8web-multicols');
   if (!block) return 'no multicols block';
   const box = block.getBoundingClientRect();
-  return box.top + scrollY + box.height / 3;
+  return box.top + scrollY + box.height * ${share};
 })()`;
 
 // a place for narrowing where the window's top quarter, across the middle
@@ -1963,7 +1987,7 @@ const checks = {
   anchorless: [['test', 'examples/complex'], each(async (chrome, file, doc) => [
     ...await narrowing(chrome, file, doc, anchorless),
     ...(await narrowing(chrome, file, doc, anchorless, gap)).map(problem => `above a display: ${problem}`)])],
-  anchorlessColumns: [['test-multicols-place'], each((chrome, file, doc) => narrowing(chrome, file, doc, anchorless, columns, true))],
+  anchorlessColumns: [['test-multicols-place'], each((chrome, file, doc) => narrowing(chrome, file, doc, anchorless, columns(1 / 3), columns(3 / 4)))],
   reload: [['test', 'examples/complex'], each(reloading)],
   fade: [['test'], each(fading)],
   theme: [['test-generic'], each(themed)],

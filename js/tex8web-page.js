@@ -316,10 +316,12 @@
       // A multicols block from the window's top to the line may change its
       // number of columns with the width (css/tex8web.css), and a column
       // after the first then moves below the first. The line is then the
-      // block's first line of text below the window's top, which stays as
-      // far from the text above the block. A text that starts above the top
-      // may run on into the next column, so its first line below the top is
-      // found by its line boxes, and the line is its character there.
+      // block's first line of text at the window's top or below it, which
+      // stays as far from the text above the block. A text that starts
+      // above the top may run on into the next column, so the line is
+      // found by the text's line boxes, and the place is the first
+      // character on it. The character is found by the characters' boxes:
+      // the bar may cover the line, and a point there gives no character.
       const block = [...document.querySelectorAll('div.tex8web-multicols')].find(block => {
         const box = block.getBoundingClientRect();
         return box.bottom > 0 && box.top < y;
@@ -331,16 +333,28 @@
         for (let text; (text = walk.nextNode());) {
           const range = document.createRange();
           range.selectNodeContents(text);
-          const box = [...range.getClientRects()].find(box => box.height && box.top >= 0);
-          if (box) {
-            const caret = document.caretRangeFromPoint(box.left + 1, box.top + box.height / 2);
-            if (caret?.startContainer === text && caret.startOffset < text.length) {
-              range.setStart(text, caret.startOffset);
-              range.setEnd(text, caret.startOffset + 1);
-            }
-            at = range;
-            break;
+          const row = [...range.getClientRects()].find(box => box.height && box.bottom > 0);
+          if (!row) continue;
+          // whether the first character from k on that is not blank is on
+          // the row or after it (columns run left to right), with the range
+          // set to that character
+          const after = k => {
+            const i = text.data.slice(k).search(/\S/);
+            if (i < 0) return true;
+            range.setStart(text, k + i);
+            range.setEnd(text, k + i + 1);
+            const box = range.getBoundingClientRect();
+            return box.top >= row.top - 0.5 || box.left >= row.right;
+          };
+          let low = 0, high = text.length;
+          while (low < high) {
+            const mid = (low + high) >> 1;
+            if (after(mid)) high = mid;
+            else low = mid + 1;
           }
+          after(low);
+          at = range;
+          break;
         }
       }
       if (at) line = { at, top: at.getBoundingClientRect().top };
