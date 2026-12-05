@@ -2337,15 +2337,23 @@ const explorerStart = `(async () => {
   const gap = math => Math.max(0, ...[...math.querySelectorAll('mjx-wide-part')].map(p => p.scrollWidth - p.clientWidth));
   const math = [...document.querySelectorAll('mjx-container')].filter(m => !m.closest('#tex8web-toc') && m.getClientRects().length)
     .sort((a, b) => gap(b) - gap(a))[0];
-  if (!math || !gap(math)) return false;
+  if (!math || !gap(math)) return 'no formula with a part that scrolls, explored';
   window.tex8webExplored = math;
   math.scrollIntoView({ block: 'center' });
-  math.focus();
-  for (let t = 0; !math.classList.contains('mjx-explorer-active'); t += 100) {
-    if (t > 10000) return false;
+  // (focused before MathJax 4.1.3 attaches its speech, the formula keeps
+  // the explorer's class while the explorer ignores the arrow keys, even
+  // after the speech is attached, until the formula is focused again:
+  // a11y/explorer.js, Start)
+  for (let t = 0; !math.hasAttribute('data-speech-attached'); t += 100) {
+    if (t > 10000) return 'no speech attached to the explored formula in 10s';
     await pause(100);
   }
-  return true;
+  math.focus();
+  for (let t = 0; !math.classList.contains('mjx-explorer-active'); t += 100) {
+    if (t > 10000) return 'no explorer on the focused formula in 10s';
+    await pause(100);
+  }
+  return null;
 })()`;
 // a reader's choice of SVG in MathJax's menu, which the menu keeps in
 // localStorage, as read by the page
@@ -4055,7 +4063,8 @@ async function compare(chrome, doc, ok) {
       const explored = await chrome.withPage(pathToFileURL(join(browser, html)).href, { width: 390, height: 844, before: speechChosen },
         async page => {
           await page.evaluate(lazyScrolled);
-          if (!await page.evaluate(explorerStart)) return 'no formula with a part that scrolls, explored';
+          const start = await page.evaluate(explorerStart);
+          if (start) return start;
           await page.press('ArrowDown', 40);
           for (let i = 0; i < 60; i++) {
             await new Promise(resolve => setTimeout(resolve, 100));
