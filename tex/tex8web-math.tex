@@ -288,6 +288,8 @@
     \AddToHook { begindocument/end } {
         \cs_set_eq:NN \__web_si_auxii:n \__siunitx_print_math_auxii:n
         \cs_gset_protected:Npn \__siunitx_print_math_auxii:n #1 {
+            % (a number in text, in a box that is measured: \web@measuremath)
+            \bool_if:NT \l__web_measure_bool { \__web_saved:n { \__siunitx_print_math_auxii:n {#1} } }
             \str_set:Nn \l_tmpa_str {#1}
             \str_replace_all:Nee \l_tmpa_str { \c_backslash_str \c_percent_str } { \c_percent_str }
             \exp_args:NNV \str_replace_all:Nnn \l_tmpa_str \c_percent_str { \% }
@@ -1377,6 +1379,7 @@
 % changes globally. (\ht:special and \m:op, tex4ht.sty; \nested:math,
 % html4-math.4ht)
 \bool_new:N \l__web_saved_bool
+\bool_new:N \l__web_measure_bool
 \int_new:N \l__web_saved_int
 \tl_new:N \l__web_saved_tl
 \tl_new:N \l__web_saved_qed_tl
@@ -1590,7 +1593,8 @@
 % #1: the formula as LaTeX source. tex4ht reads & in \(, \[, and $ as a
 % letter (\:HandleMathjaxCatcodes, html4-math.4ht)
 \cs_new_protected:Npn \__web_saved:n #1 {
-    \bool_if:NT \l__web_saved_bool {
+    \bool_lazy_or:nnT { \l__web_saved_bool }
+        { \bool_lazy_and_p:nn { \l__web_measure_bool } { \cs_if_eq_p:NN \EndPicture \:UnDef } } {
         \int_set:Nn \l__web_saved_int { \value{equation} }
         \cs_if_exist:NT \QED@stack { \tl_set_eq:NN \l__web_saved_qed_tl \QED@stack }
         \use:c {ht:special} {t4ht@[}
@@ -1598,6 +1602,7 @@
             \cs_set_eq:cN {ht:special} \use_none:n
             \@fileswfalse
             \bool_set_false:N \l__web_saved_bool
+            \bool_set_false:N \l__web_measure_bool
             \cs_set:cpn {EndPicture} {}
             \use:c {nested:math}
             \RestoreMathJaxEnvironments
@@ -1644,8 +1649,11 @@
 \cs_set:Npn \AltMathOne #1 $ { \__web_saved:n {#1} \__web_saved_AltMathOne:w #1 $ }
 \cs_set:Npn \AltlMath #1 \) { \__web_saved:n { \(#1\) } \__web_saved_AltlMath:w #1 \) }
 % Each formula typeset as in a saved box, in a box that is measured: a
-% tabulary's cell (tex8web-text.tex). Local to the box's group.
-\cs_new_protected:Npn \web@measuremath { \bool_set_true:N \l__web_saved_bool }
+% tabulary's cell, and the box that \resizebox or adjustbox scales
+% (tex8web-text.tex). Only the formulas: the box's pictures and saved
+% boxes already have their size, and a picture in it draws its own
+% formulas. Local to the box's group.
+\cs_new_protected:Npn \web@measuremath { \bool_set_true:N \l__web_measure_bool }
 \ExplSyntaxOff
 
 \makeatother

@@ -18,9 +18,10 @@
 % supertabular, a supertabular*, and an mpsupertabular, each scrolling
 % sideways on a phone inside itself, so that the page does not widen; and
 % a table in \resizebox{\textwidth}{!}, scaled to fit the column, also in
-% another table's cell, with its pictures at their size in the PDF.
+% another table's cell, with formulas, with siunitx's numbers, and in an
+% adjustbox's max width, with its pictures at their size in the PDF.
 \documentclass{article}
-\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow,supertabular,xltabular,tabu,graphicx}
+\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow,supertabular,xltabular,tabu,graphicx,xcolor,siunitx,adjustbox}
 \newtheorem{theorem}{Theorem}
 \begin{document}
 A paragraph multicolumn over l and c columns, before any table with a
@@ -220,6 +221,20 @@ Paragraph cells centered and at the bottom, beside a tall cell.
 
 \noindent\resizebox{\textwidth}{!}{\begin{tabular}{lcccccc}
     Store by month by category fixed effects in a resized table & Yes & Yes & Yes & No & Yes & Yes \\
+\end{tabular}}
+
+\noindent\resizebox{\textwidth}{!}{\begin{tabular}{lcccc}
+    Store by week by category fixed effects in a resized table of estimates & $0.412^{***}$ & $0.388^{***}$ & $0.521^{**}$ & $0.473^{***}$ \\
+    & $(0.031)$ & $(0.042)$ & $(0.051)$ & $(0.047)$ \\
+\end{tabular}}
+
+\noindent\resizebox{\textwidth}{!}{\begin{tabular}{lcccc}
+    Store by day by category fixed effects in a resized table of numbers & \num{0.41241} & \num{0.38812} & \num{0.52143} & \num{0.47324} \\
+\end{tabular}}
+
+\noindent\adjustbox{max width=\textwidth}{\begin{tabular}{lcccc}
+    Store by hour by category fixed effects in an adjustbox & $0.412^{***}$ & $0.388^{***}$ & $0.521^{**}$ & $0.473^{***}$ \\
+    & $(0.031)$ & $(0.042)$ & $(0.051)$ & $(0.047)$ \\
 \end{tabular}}
 
 \noindent\begin{tabular}{@{}c@{}}

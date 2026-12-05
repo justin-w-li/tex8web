@@ -2119,6 +2119,30 @@
 % defined only after the content.
 \tl_new:N \g__web_target_tl
 \tl_new:N \g__web_target_kind_tl
+% The box's factor comes from its width in the DVI, where tex4ht writes
+% a formula as its source, with no width. So each formula in it is also
+% typeset as in the PDF (\web@measuremath, tex8web-math.tex). A table
+% cell's class (td11, from \ColMargins, html4.4ht) is typewriter text in
+% the DVI, which is set in a box of no width there. The box is then as
+% wide as in the PDF. A picture draws its formulas and tables itself.
+\web@needs{ColMargins}
+\cs_set_eq:NN \__web_colmargins: \ColMargins
+\cs_new_protected:Npn \__web_measure:
+  {
+    \cs_if_eq:NNT \EndPicture \:UnDef
+      {
+        \web@measuremath
+        \cs_set:Npn \ColMargins { \hbox_overlap_right:n { \__web_colmargins: } }
+      }
+  }
+% adjustbox's max width and max height compare the box that collectbox
+% collects (adjustbox.sty)
+\@ifpackageloaded { collectbox }
+  {
+    \web@needs{collectbox@setgroup}
+    \tl_put_right:Nn \collectbox@setgroup { \__web_measure: }
+  }
+  { }
 \cs_new_protected:Npn \__web_target:n #1
   { \tl_gset:Nn \g__web_target_kind_tl {#1} }
 \cs_if_exist:NT \Gscale@box@dd
@@ -2129,11 +2153,11 @@
     \cs_set:Npn \Gscale@box@dd #1#2#3
       {
         \tl_if_eq:nnTF {#2} { \width }
-          { \__web_resize_dd:nnn {#1} {#2} { #3 \__web_target:n { w } } }
-          { \__web_resize_dd:nnn {#1} {#2} { #3 \__web_target:n { h } } }
+          { \__web_resize_dd:nnn {#1} {#2} { \__web_measure: #3 \__web_target:n { w } } }
+          { \__web_resize_dd:nnn {#1} {#2} { \__web_measure: #3 \__web_target:n { h } } }
       }
     \cs_set:Npn \Gscale@box@dddd #1#2#3#4#5
-      { \__web_resize_dddd:nnnnn {#1} {#2} {#3} {#4} { #5 \__web_target:n { w } } }
+      { \__web_resize_dddd:nnnnn {#1} {#2} {#3} {#4} { \__web_measure: #5 \__web_target:n { w } } }
     \cs_set_protected:Npn \Gscale@div #1#2#3
       {
         \tl_if_empty:NF \g__web_target_kind_tl
