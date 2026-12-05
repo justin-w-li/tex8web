@@ -217,8 +217,9 @@ function tex8web(config, tex, sizes) {
     Mo.getSpace = function () {
       getSpace.call(this);
       if (!this.exscaled) return;
-      this.bbox.L /= exscaleOf(this);
-      this.bbox.R /= exscaleOf(this);
+      const exscale = exscaleOf(this);
+      this.bbox.L /= exscale;
+      this.bbox.R /= exscale;
     };
     Mo.getCenterOffset = function (bbox) {
       const offset = getCenterOffset.call(this, bbox);
