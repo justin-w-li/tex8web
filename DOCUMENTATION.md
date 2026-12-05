@@ -159,7 +159,7 @@ Your document's measurements are CSS custom properties. To change them, set them
 | `--tex8web-mdf-rules`, `-padding`, `-margin` | the lines of an mdframed box, and the space inside and around it, on the box element |
 | `--tex8web-float-rule`, `-midrule`, `-endrule`, `-sep`, `-bodysep` | the rules of a float with the `ruled` style, as used by algorithm, and their space from the caption and the body. algorithm2e algorithms have these properties on their element |
 | `--tex8web-a2e-*` | the margins, indents, and lines of an algorithm2e algorithm, on its element |
-| `--tex8web-multicols-count`, `-gap`, `-share`, `-less` | the number of columns of a multicols block, the space between them, and the room of its columns in the PDF, as a share of the text width less a length that does not change with the text width, such as a list's indent, on the block |
+| `--tex8web-multicols-count`, `-gap`, `-share`, `-less`, `-descs` | the number of columns of a multicols block, the space between them, and the room of its columns in the PDF, as a share of the text width less a length that does not change with the text width, such as a list's indent, and less a number of description indents (`--tex8web-leftmargin`), on the block |
 
 Inside `\Css`, use `@media (--tex8web-wide)` for a wide screen, and `@media not (--tex8web-wide)` for a narrow screen.
 

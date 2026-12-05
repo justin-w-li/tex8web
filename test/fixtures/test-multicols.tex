@@ -15,8 +15,9 @@
 % columns, with a \columnbreak, in a block in three, and another in a
 % list in it, which keep their columns in the outer block's column, with
 % none past its edge; and blocks with a \columnbreak in a quote and a
-% quotation in a list, and in a description in a description, which the
-% web page indents more than the PDF does. With hyperref.
+% quotation in a list, in a description in a description, and in the
+% generic list and trivlist environments, which the web page indents more
+% than the PDF does. With hyperref.
 \documentclass{article}
 \usepackage{amsmath,amsthm,graphicx,multicol,quantikz,tcolorbox}
 \usepackage{hyperref}
@@ -219,4 +220,23 @@ The description's second column.
 \end{multicols}
 \end{description}
 \end{description}
+\begin{list}{}{\setlength\leftmargin{1em}}
+\item A generic list:
+\begin{multicols}{2}
+The list's first column.
+\columnbreak
+
+The list's second column.
+\end{multicols}
+\end{list}
+
+\begin{trivlist}
+\item
+\begin{multicols}{2}
+The trivlist's first column.
+\columnbreak
+
+The trivlist's second column.
+\end{multicols}
+\end{trivlist}
 \end{document}

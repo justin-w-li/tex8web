@@ -461,7 +461,9 @@ figure { margin-inline: 0; }
 /* a multicols block (tex8web-text.tex) in the PDF's columns, with the
    PDF's gap, while each column is as wide as in the PDF: its share of the
    text (--tex8web-textwidth, which a config may set), less the absolute
-   lengths of the block's room (--tex8web-multicols-less), and always
+   lengths of the block's room (--tex8web-multicols-less) and its
+   descriptions' indents (--tex8web-multicols-descs times
+   --tex8web-leftmargin, which a config may set), and always
    in print (@media print, below). On a screen narrower than the text and
    a scrollbar beside it (--tex8web-phone, assets.lua), one column,
    without the column breaks, which would set text in a column beside the
@@ -471,6 +473,7 @@ div.tex8web-multicols { column-count: var(--tex8web-multicols-count);
     column-gap: var(--tex8web-multicols-gap);
     column-width: calc((var(--tex8web-textwidth) * var(--tex8web-multicols-share)
         - var(--tex8web-multicols-less, 0em)
+        - var(--tex8web-multicols-descs, 0) * var(--tex8web-leftmargin)
         - (var(--tex8web-multicols-count) - 1) * var(--tex8web-multicols-gap))
         / var(--tex8web-multicols-count) - 1px); }
 @media screen and (--tex8web-phone) {

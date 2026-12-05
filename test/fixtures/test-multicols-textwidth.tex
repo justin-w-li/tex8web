@@ -4,8 +4,11 @@
 % are read as one column. Blocks in a list, whose indent on the web page
 % does not narrow with the text, one with a \columnbreak, and a block with
 % a \columnbreak in a block with a wide \columnsep, whose gaps do not
-% narrow either. Blocks in a quote and in a description, which the web
-% page indents by fixed lengths that do not narrow with the text either.
+% narrow either. Blocks in a quote, in a description, and in the generic
+% list and trivlist environments, which the web page indents by fixed
+% lengths that do not narrow with the text either, the description's
+% wider than the PDF's, as the config sets it, and a block in a block
+% in a description, which lacks its share of the outer block's indent.
 \documentclass{article}
 \usepackage{multicol}
 \begin{document}
@@ -88,4 +91,37 @@ The quote's second column.
 \end{multicols}
 \end{quote}
 \end{itemize}
+\begin{list}{}{\setlength\leftmargin{1em}}
+\item A generic list:
+\begin{multicols}{2}
+The list's first column.
+\columnbreak
+
+The list's second column.
+\end{multicols}
+\end{list}
+
+\begin{trivlist}
+\item
+\begin{multicols}{2}
+The trivlist's first column.
+\columnbreak
+
+The trivlist's second column.
+\end{multicols}
+\end{trivlist}
+\begin{description}
+\item[Outer] A block in a block:
+\begin{multicols}{2}
+The outer block's text before the inner block.
+\begin{multicols}{2}
+Inner A.
+\columnbreak
+
+Inner B.
+\end{multicols}
+\columnbreak
+The outer block's second column.
+\end{multicols}
+\end{description}
 \end{document}

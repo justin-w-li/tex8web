@@ -292,13 +292,17 @@
 % --- multicols --------------------------------------------------------------
 
 % each multicols block with its column count, its gap, and its room in
-% the PDF, which multicol takes from \linewidth, in two parts: a share of
-% the text width, which the stylesheet takes of --tex8web-textwidth, which
-% a config may set narrower, and an absolute length that the block's room
-% lacks, in body ems (--tex8web-multicols-less), which does not narrow with
-% the text: the indent of the lists, descriptions, and quotes the block is
-% in on the web page (\web@listindent), and in a block in another block,
-% its share of the outer block's gaps and absolute length.
+% the PDF, which multicol takes from \linewidth, in three parts: a share
+% of the text width, which the stylesheet takes of --tex8web-textwidth,
+% which a config may set narrower; an absolute length that the block's
+% room lacks, in body ems (--tex8web-multicols-less), which does not
+% narrow with the text: the indent of the lists and quotes the block is
+% in on the web page (\web@listindent); and the number of description
+% indents it lacks (--tex8web-multicols-descs), which the stylesheet
+% takes of --tex8web-leftmargin, which a config may set wider: one for
+% each description it is in (\web@descs). In a block in another block,
+% the last two add its share of the outer block's gaps, absolute length,
+% and description indents.
 % Where \linewidth is wider than the room the web page gives the block,
 % the room is cut to it, so that the columns fit the page: after a
 % \newgeometry, \linewidth loses how much wider the text is than the web
@@ -312,14 +316,22 @@
 % \web@multicols@less: how much wider \linewidth is in the outer block
 % than its column. In the outer block, \web@multicols@most is the share
 % its column takes (as a length of the PDF's text), \web@multicols@abs
-% the absolute length its column lacks, and \web@multicols@indent the
-% list indent at its start.
+% the absolute length its column lacks, \web@multicols@descw the number
+% of description indents it lacks (in pt), and \web@multicols@indent and
+% \web@multicols@descs the list indent and the number of descriptions at
+% its start. The room the block lacks is taken here as the PDF's
+% \leftmargin for each description indent (\web@multicols@pdfless).
 \@ifpackageloaded{multicol}{%
     \newdimen\web@multicols@less \newdimen\web@multicols@most \newdimen\web@multicols@abs
-    \def\web@multicols@indent{0pt}%
+    \newdimen\web@multicols@descw \newdimen\web@multicols@w \newdimen\web@multicols@pdfless
+    \def\web@multicols@indent{0pt}\def\web@multicols@descs{0}%
     \Configure{multicolscolumn}
         {\ifvmode\IgnorePar\fi\EndP
             \dimen@ii\dimexpr\web@multicols@abs+\web@listindent-\web@multicols@indent\relax
+            \web@multicols@w\dimexpr\web@multicols@descw
+                +\numexpr\web@descs-\web@multicols@descs\relax pt\relax
+            \web@multicols@pdfless\dimexpr\dimen@ii
+                +\web@descindent*\number\web@multicols@w/65536\relax
             \dimen@\dimexpr\linewidth-\web@multicols@less\relax
             \ifdim\web@multicols@most=\z@
                 \web@multicols@most\web@textwidth
@@ -327,20 +339,23 @@
                     \advance\dimen@\dimexpr\web@textwidth-\textwidth\relax
                 \fi
             \fi
-            \ifdim\dimen@>\dimexpr\web@multicols@most-\dimen@ii\relax
-                \dimen@\dimexpr\web@multicols@most-\dimen@ii\relax
+            \ifdim\dimen@>\dimexpr\web@multicols@most-\web@multicols@pdfless\relax
+                \dimen@\dimexpr\web@multicols@most-\web@multicols@pdfless\relax
             \fi
             \web@multicols@less\dimexpr\linewidth
                 -(\dimen@-\numexpr\mcolnum-1\relax\columnsep)/\mcolnum\relax
-            \advance\dimen@\dimen@ii
+            \advance\dimen@\web@multicols@pdfless
             \web@multicols@most\dimexpr\dimen@/\mcolnum\relax
             \web@multicols@abs\dimexpr(\dimen@ii+\numexpr\mcolnum-1\relax\columnsep)/\mcolnum\relax
+            \web@multicols@descw\dimexpr\web@multicols@w/\mcolnum\relax
             \edef\web@multicols@indent{\web@listindent}%
+            \edef\web@multicols@descs{\web@descs}%
             \HCode{<div class="\csname a:multicols\endcsname-\mcolnum\space tex8web-multicols"
             style="--tex8web-multicols-count: \mcolnum;
             --tex8web-multicols-gap: \web@bodyem\columnsep;
             --tex8web-multicols-share: \web@over\dimen@\web@textwidth;
-            --tex8web-multicols-less: \web@bodyem\dimen@ii">}}
+            --tex8web-multicols-less: \web@bodyem\dimen@ii;
+            --tex8web-multicols-descs: \strip@pt\web@multicols@w">}}
         {\ifvmode\IgnorePar\fi\EndP\HCode{</div>}}%
 }{}
 
@@ -1170,13 +1185,17 @@
 \let\web@ownlabel\empty
 % \web@listindent is how much the web page indents the text by in the
 % lists open (multicols blocks above): the sum of the \leftmargin of each
-% list, and of the indents of a description and a quote below, which do
-% not follow the PDF's. \web@pushindent adds a length to it, until
-% \web@popindent.
+% list, and of the indents of a quote and of a generic list and trivlist
+% below, which do not follow the PDF's. \web@pushindent adds a length to
+% it, until \web@popindent. \web@descs is the number of descriptions
+% open, each indented by --tex8web-leftmargin, until \web@popdesc.
 \def\web@listindent{0pt}
 \def\web@pushindent#1{\PushMacro\web@listindent
     \xdef\web@listindent{\the\dimexpr\web@listindent+#1}}
 \def\web@popindent{\PopMacro\web@listindent \global\let\web@listindent\web@listindent}
+\def\web@descs{0}
+\def\web@pushdesc{\PushMacro\web@descs \xdef\web@descs{\the\numexpr\web@descs+1}}
+\def\web@popdesc{\PopMacro\web@descs \global\let\web@descs\web@descs}
 \let\web@item\@item
 \def\@item{\global\let\web@ownlabel\empty
     \if@noitemarg\web@bullet{i}\web@bullet{ii}\web@bullet{iii}\web@bullet{iv}\fi
@@ -1242,18 +1261,20 @@
 % which \@item takes back, so the label starts at the margin. tex4ht drops
 % the negative space and writes the \hspace as a no-break space per em
 % (\hsp:c, latex.4ht), so these are left out. Those in the label's text
-% are kept. The web page indents a description by the first level's
-% \leftmargin (css/tex8web.css), and a quote and a quotation by a
-% blockquote's margins in the browsers' stylesheets, 40px on each side, or
-% 2.5rem (html4.4ht; tex8web.css has no rule for them), at any level
+% are kept. The web page indents a description by --tex8web-leftmargin,
+% the first level's \leftmargin unless a config sets it (css/tex8web.css),
+% at any level (\web@descs), a quote and a quotation by a blockquote's
+% margins in the browsers' stylesheets, 40px on each side, or 2.5rem, and
+% the items of a generic list and a trivlist by a <dd>'s, 40px at the
+% start (html4.4ht; tex8web.css has no rule for them), at any level
 % (\web@listindent).
 \ConfigureList{description}
     {\EndP\HCode{<dl \a:LRdir class="description"
          style="--tex8web-list-labelsep: \web@bodyem\labelsep">}%
-     \web@pushindent\web@descindent
+     \web@pushdesc
      \PushMacro\end:itm \global\let\end:itm=\empty}
     {\PopMacro\end:itm \global\let\end:itm \end:itm
-     \EndP\HCode{</dd></dl>}\web@popindent\ShowPar}
+     \EndP\HCode{</dd></dl>}\web@popdesc\ShowPar}
     {\end:itm \global\def\end:itm{\EndP\Tg</dd>}%
      \HCode{<dt class="description">}\AnchorLabel\bgroup}
     {\egroup\EndP\HCode{</dt><dd\Hnewline class="description">}\par\ShowPar}
@@ -1261,6 +1282,10 @@
 \AddToHook{env/quote/end}{\web@popindent}
 \AddToHook{env/quotation/begin}{\web@pushindent{5\web@rem}}
 \AddToHook{env/quotation/end}{\web@popindent}
+\AddToHook{env/list/begin}{\web@pushindent{2.5\web@rem}}
+\AddToHook{env/list/end}{\web@popindent}
+\AddToHook{env/trivlist/begin}{\web@pushindent{2.5\web@rem}}
+\AddToHook{env/trivlist/end}{\web@popindent}
 \ifdefined\descriptionlabel
     \let\web@descriptionlabel\descriptionlabel
     % (protected, so that a label made with \MakeUppercase{#1} keeps it)
