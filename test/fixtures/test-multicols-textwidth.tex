@@ -4,7 +4,8 @@
 % are read as one column. Blocks in a list, whose indent on the web page
 % does not narrow with the text, one with a \columnbreak, and a block with
 % a \columnbreak in a block with a wide \columnsep, whose gaps do not
-% narrow either.
+% narrow either. Blocks in a quote and in a description, which the web
+% page indents by fixed lengths that do not narrow with the text either.
 \documentclass{article}
 \usepackage{multicol}
 \begin{document}
@@ -57,4 +58,34 @@ Inner B.
 \columnbreak
 The outer block's second column.
 \end{multicols}}
+\begin{quote}
+\begin{multicols}{2}
+A quote's first column.
+\columnbreak
+
+A quote's second column.
+\end{multicols}
+\end{quote}
+
+\begin{description}
+\item[Term] Two columns:
+\begin{multicols}{2}
+A description's first column.
+\columnbreak
+
+A description's second column.
+\end{multicols}
+\end{description}
+
+\begin{itemize}
+\item A quote in an item:
+\begin{quote}
+\begin{multicols}{2}
+The quote's first column.
+\columnbreak
+
+The quote's second column.
+\end{multicols}
+\end{quote}
+\end{itemize}
 \end{document}

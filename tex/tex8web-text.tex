@@ -296,9 +296,9 @@
 % the text width, which the stylesheet takes of --tex8web-textwidth, which
 % a config may set narrower, and an absolute length that the block's room
 % lacks, in body ems (--tex8web-multicols-less), which does not narrow with
-% the text: the indent of the lists the block is in, which the web page
-% indents by their \leftmargin (\web@listindent), and in a block in
-% another block, its share of the outer block's gaps and absolute length.
+% the text: the indent of the lists, descriptions, and quotes the block is
+% in on the web page (\web@listindent), and in a block in another block,
+% its share of the outer block's gaps and absolute length.
 % Where \linewidth is wider than the room the web page gives the block,
 % the room is cut to it, so that the columns fit the page: after a
 % \newgeometry, \linewidth loses how much wider the text is than the web
@@ -1124,6 +1124,7 @@
     \web@Css{:root { --tex8web-list-sep: \web@em\topsep;
         --tex8web-item-sep: \web@em{\dimexpr\itemsep+\parsep\relax};
         --tex8web-leftmargin: \web@em\leftmargin; }}
+    \xdef\web@descindent{\the\leftmargin}
 \endgroup
 
 % itemize, enumerate, and enumitem's lists made with \newlist, as LaTeX sets
@@ -1167,17 +1168,22 @@
     \csname web@labelitem#1\expandafter\endcsname\csname labelitem#1\endcsname}
 \web@keepbullet{i}\web@keepbullet{ii}\web@keepbullet{iii}\web@keepbullet{iv}
 \let\web@ownlabel\empty
-% \web@listindent is the sum of the \leftmargin of the lists open, which
-% the web page indents each list by (multicols blocks above).
+% \web@listindent is how much the web page indents the text by in the
+% lists open (multicols blocks above): the sum of the \leftmargin of each
+% list, and of the indents of a description and a quote below, which do
+% not follow the PDF's. \web@pushindent adds a length to it, until
+% \web@popindent.
 \def\web@listindent{0pt}
+\def\web@pushindent#1{\PushMacro\web@listindent
+    \xdef\web@listindent{\the\dimexpr\web@listindent+#1}}
+\def\web@popindent{\PopMacro\web@listindent \global\let\web@listindent\web@listindent}
 \let\web@item\@item
 \def\@item{\global\let\web@ownlabel\empty
     \if@noitemarg\web@bullet{i}\web@bullet{ii}\web@bullet{iii}\web@bullet{iv}\fi
     \web@item}
 \def\web@configurelist#1#2#3{%
     \ConfigureList{#1}
-        {\EndP\PushMacro\web@listindent
-         \xdef\web@listindent{\the\dimexpr\web@listindent+\leftmargin}%
+        {\EndP\web@pushindent\leftmargin
          \PushMacro\web@listtag \xdef\web@listtag{#3}%
          \edef\web@list{\noexpand\HCode{<\web@listtag\space\noexpand\a:LRdir
              class="tex8web-list #2"\csname web@role@\web@listtag\endcsname
@@ -1188,8 +1194,7 @@
          \PushMacro\end:itm \global\let\end:itm=\empty}
         {\PopMacro\end:itm \global\let\end:itm \end:itm
          \EndP\HCode{\csname web@end@\web@listtag\endcsname</\web@listtag>}%
-         \PopMacro\web@listtag \global\let\web@listtag\web@listtag
-         \PopMacro\web@listindent \global\let\web@listindent\web@listindent \ShowPar}
+         \PopMacro\web@listtag \global\let\web@listtag\web@listtag \web@popindent \ShowPar}
         {\end:itm \global\def\end:itm{\EndP\HCode{\csname web@end@\web@listtag\endcsname}}%
          \HCode{\csname web@item@\web@listtag\endcsname}\bgroup}
         {\egroup\EndP\HCode{\csname web@label@\web@listtag\endcsname}\par\ShowPar}}
@@ -1237,16 +1242,25 @@
 % which \@item takes back, so the label starts at the margin. tex4ht drops
 % the negative space and writes the \hspace as a no-break space per em
 % (\hsp:c, latex.4ht), so these are left out. Those in the label's text
-% are kept.
+% are kept. The web page indents a description by the first level's
+% \leftmargin (css/tex8web.css), and a quote and a quotation by a
+% blockquote's margins in the browsers' stylesheets, 40px on each side, or
+% 2.5rem (html4.4ht; tex8web.css has no rule for them), at any level
+% (\web@listindent).
 \ConfigureList{description}
     {\EndP\HCode{<dl \a:LRdir class="description"
          style="--tex8web-list-labelsep: \web@bodyem\labelsep">}%
+     \web@pushindent\web@descindent
      \PushMacro\end:itm \global\let\end:itm=\empty}
     {\PopMacro\end:itm \global\let\end:itm \end:itm
-     \EndP\HCode{</dd></dl>}\ShowPar}
+     \EndP\HCode{</dd></dl>}\web@popindent\ShowPar}
     {\end:itm \global\def\end:itm{\EndP\Tg</dd>}%
      \HCode{<dt class="description">}\AnchorLabel\bgroup}
     {\egroup\EndP\HCode{</dt><dd\Hnewline class="description">}\par\ShowPar}
+\AddToHook{env/quote/begin}{\web@pushindent{5\web@rem}}
+\AddToHook{env/quote/end}{\web@popindent}
+\AddToHook{env/quotation/begin}{\web@pushindent{5\web@rem}}
+\AddToHook{env/quotation/end}{\web@popindent}
 \ifdefined\descriptionlabel
     \let\web@descriptionlabel\descriptionlabel
     % (protected, so that a label made with \MakeUppercase{#1} keeps it)

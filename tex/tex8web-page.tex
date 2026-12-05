@@ -847,6 +847,7 @@
 % defaults. A config runs it as the document starts, at the normal size.
 % The size is given over 12pt, the text size of the web defaults
 \newcommand\WebLikePDF{%
+    \global\web@rem\dimexpr\web@bodysize*786432/\dimexpr\f@size pt\relax\relax
     \web@Css{:root { --tex8web-pdf-scale: \fpeval{\f@size/12};
         --tex8web-pdf-leading: \web@ratio\baselineskip;
         --tex8web-parindent: \web@em\parindent; --tex8web-parskip: \web@em\parskip; }}%

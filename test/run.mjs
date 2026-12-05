@@ -66,6 +66,7 @@ const switched = {
   'test': 'tex8web-plain-links', 'test-hidelinks': 'tex8web-plain-links',
   'test-declared': 'tex8web-plain-links', 'examples/basic': 'tex8web-plain-links',
   'examples/complex': 'tex8web-plain-links', 'test-likepdf': 'tex8web-like-pdf',
+  'test-multicols-likepdf': 'tex8web-like-pdf',
   'test-pdftex': 'tex8web-plain-links', 'test-pdftex-class': 'tex8web-plain-links',
   'test-pdftex-sty': 'tex8web-plain-links',
   'test-pdfoutput': 'tex8web-plain-links', 'test-pdfoutput-sty': 'tex8web-plain-links',

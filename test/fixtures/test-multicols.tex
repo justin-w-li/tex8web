@@ -14,7 +14,9 @@
 % beside the text leave no column past the edge; and a block in two
 % columns, with a \columnbreak, in a block in three, and another in a
 % list in it, which keep their columns in the outer block's column, with
-% none past its edge. With hyperref.
+% none past its edge; and blocks with a \columnbreak in a quote and a
+% quotation in a list, and in a description in a description, which the
+% web page indents more than the PDF does. With hyperref.
 \documentclass{article}
 \usepackage{amsmath,amsthm,graphicx,multicol,quantikz,tcolorbox}
 \usepackage{hyperref}
@@ -182,4 +184,39 @@ lines of an outer column in the PDF and on a wide screen.
 More text of the outer block, so that its columns are balanced in the
 PDF and on a wide screen, and a last sentence to fill them.
 \end{multicols}
+\section{Blocks in quotes and descriptions}
+
+\begin{itemize}
+\item A quote in an item:
+\begin{quote}
+\begin{multicols}{2}
+The quote's first column.
+\columnbreak
+
+The quote's second column.
+\end{multicols}
+\end{quote}
+\item A quotation in an item:
+\begin{quotation}
+\begin{multicols}{2}
+The quotation's first column.
+\columnbreak
+
+The quotation's second column.
+\end{multicols}
+\end{quotation}
+\end{itemize}
+
+\begin{description}
+\item[Outer] A description in a description:
+\begin{description}
+\item[Inner] Two columns:
+\begin{multicols}{2}
+The description's first column.
+\columnbreak
+
+The description's second column.
+\end{multicols}
+\end{description}
+\end{description}
 \end{document}

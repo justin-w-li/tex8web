@@ -1,0 +1,39 @@
+% multicols blocks with \WebLikePDF, whose text is smaller than a rem,
+% keep the PDF's column count while the column is as wide as the PDF's
+% text, and on a phone are read as one column: blocks with a \columnbreak
+% in a quote, in a quotation in a list, and in a description, which the
+% web page indents by lengths in px or in ems of the text.
+\documentclass{article}
+\usepackage{multicol}
+\begin{document}
+\begin{quote}
+\begin{multicols}{2}
+A quote's first column.
+\columnbreak
+
+A quote's second column.
+\end{multicols}
+\end{quote}
+
+\begin{itemize}
+\item A quotation in an item:
+\begin{quotation}
+\begin{multicols}{2}
+The quotation's first column.
+\columnbreak
+
+The quotation's second column.
+\end{multicols}
+\end{quotation}
+\end{itemize}
+
+\begin{description}
+\item[Term] Two columns:
+\begin{multicols}{2}
+A description's first column.
+\columnbreak
+
+A description's second column.
+\end{multicols}
+\end{description}
+\end{document}

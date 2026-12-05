@@ -2453,12 +2453,14 @@ const multicolSet = want => `(() => {
   return { counts, wrong };
 })()`;
 const multicolColumns = {
-  'test-multicols': { 1400: [3, 2, 2, 2, 2, 2, 4, 2, 3, 3, 3, 2, 2], 700: [3, 2, 2, 2, 2, 2, 4, 2, 3, 3, 3, 2, 2],
-    390: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  'test-multicols': { 1400: [3, 2, 2, 2, 2, 2, 4, 2, 3, 3, 3, 2, 2, 2, 2, 2],
+    700: [3, 2, 2, 2, 2, 2, 4, 2, 3, 3, 3, 2, 2, 2, 2, 2], 390: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
   'test-multicols-columnsep': { 1400: [3, 2, 3], 700: [3, 2, 3], 390: [1, 1, 1] },
   'test-multicols-print': { '740 print': [3] },
   'test-multicols-geometry': { 1400: [3, 3, 2, 3, 2], 1000: [3, 3, 2, 3, 2], 390: [1, 1, 1, 1, 1] },
-  'test-multicols-textwidth': { 1400: [3, 2, 2, 2, 2, 2], 700: [3, 2, 2, 2, 2, 2], 390: [1, 1, 1, 1, 1, 1] },
+  'test-multicols-likepdf': { 1400: [2, 2, 2], 700: [2, 2, 2], 390: [1, 1, 1] },
+  'test-multicols-textwidth': { 1400: [3, 2, 2, 2, 2, 2, 2, 2, 2], 700: [3, 2, 2, 2, 2, 2, 2, 2, 2],
+    390: [1, 1, 1, 1, 1, 1, 1, 1, 1] },
 };
 // The narrowest screen on which multicols blocks are not one column (the
 // rule for a phone, assets.lua), in ems, read from the page's stylesheet,

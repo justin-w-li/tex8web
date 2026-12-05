@@ -29,6 +29,11 @@
 % list in a footnote stays at the body size
 \edef\web@bodysize{\f@size pt}
 \newcommand\web@bodyem[1]{\web@over{#1}\web@bodysize em}
+% a rem, the browser's default font size, as a length of the PDF: an em
+% of the body, or with \WebLikePDF (tex8web-page.tex), which sets the
+% body's size to the text's over 12pt, 12pt of the text
+\newdimen\web@rem
+\web@rem\web@bodysize
 % the text width as the document begins (the config runs after every
 % \begin{document} hook, geometry's included)
 \newdimen\web@textwidth
