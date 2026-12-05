@@ -17,7 +17,8 @@
 % none past its edge; and blocks with a \columnbreak in a quote and a
 % quotation in a list, in a description in a description, and in the
 % generic list and trivlist environments, which the web page indents more
-% than the PDF does. With hyperref.
+% than the PDF does; and a block right after a description's label, which
+% starts below the label, as in the PDF. With hyperref.
 \documentclass{article}
 \usepackage{amsmath,amsthm,graphicx,multicol,quantikz,tcolorbox}
 \usepackage{hyperref}
@@ -239,4 +240,14 @@ The trivlist's first column.
 The trivlist's second column.
 \end{multicols}
 \end{trivlist}
+
+\begin{description}
+\item[Derivatives]
+\begin{multicols}{2}
+The first column after the label.
+\columnbreak
+
+The second column after the label.
+\end{multicols}
+\end{description}
 \end{document}

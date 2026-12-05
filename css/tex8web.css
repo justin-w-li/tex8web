@@ -467,9 +467,10 @@ figure { margin-inline: 0; }
    in print (@media print, below). On a screen narrower than the text and
    a scrollbar beside it (--tex8web-phone, assets.lua), one column,
    without the column breaks, which would set text in a column beside the
-   screen. (div. outweighs tex4ht's .columns-N and .columnbreak rules,
-   which come later) */
-div.tex8web-multicols { column-count: var(--tex8web-multicols-count);
+   screen. Below a description's label, which floats (dl.description),
+   as in the PDF: beside it the block would lose a column. (div. outweighs
+   tex4ht's .columns-N and .columnbreak rules, which come later) */
+div.tex8web-multicols { clear: left; column-count: var(--tex8web-multicols-count);
     column-gap: var(--tex8web-multicols-gap);
     column-width: calc((var(--tex8web-textwidth) * var(--tex8web-multicols-share)
         - var(--tex8web-multicols-less, 0em)
