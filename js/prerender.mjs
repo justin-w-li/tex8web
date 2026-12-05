@@ -24,9 +24,12 @@ const html = readFileSync(file, 'utf8');
 const data = JSON.parse(html.match(/<script[^>]*id=["']tex8web-config["'][^>]*>([^]*?)<\/script>/)[1]);
 runInThisContext(readFileSync(new URL('tex8web.js', import.meta.url), 'utf8'));
 // the page's font sizes, as --tex8web-section-size, for the room of wide
-// inline math (tex8web.js, room)
-const sizes = Object.fromEntries([...readFileSync(file.replace(/\.html$/, '.css'), 'utf8')
-  .matchAll(/--tex8web-([a-z-]+)-size:\s*([^;}]+)/g)].map(([, name, value]) => [name, value]));
+// inline math (tex8web.js, room). A page without its stylesheet, built by
+// an older tex8web or copied alone, gets tex8web.css's defaults.
+const pageCss = file.replace(/\.html$/, '.css');
+const sizes = Object.fromEntries(existsSync(pageCss)
+  ? [...readFileSync(pageCss, 'utf8').matchAll(/--tex8web-([a-z-]+)-size:\s*([^;}]+)/g)].map(([, name, value]) => [name, value])
+  : []);
 const config = globalThis.tex8web(data.mathjax, data.tex, sizes);
 // all math at once (no ui/lazy) and no menu, which needs a browser. No
 // assistive MathML unless TEX8WEB_MATHML is set, as in the tests, which
