@@ -7,8 +7,9 @@
 % its own. The bar's thickness sets how close the numerator and
 % denominator come to it, and the default rule thickness sets how close a
 % \binom's parts come to each other (TeXbook, appendix G, rule 15). The
-% fractions at 30pt and 25pt have bars 1.92px and 1.6px thick at 16px,
-% and the \above has a bar 1.6px thick.
+% fractions at 30pt and 25pt keep lmex10's 0.4pt, which omxlmex.fd loads
+% at 10pt for every size: 0.0133em and 0.016em, 4px at the check's root
+% size of 100px. The \above has a bar 1.6px thick at 16px.
 \documentclass{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}

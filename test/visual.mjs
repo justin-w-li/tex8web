@@ -1332,36 +1332,12 @@ const ruleBars = {
   // drawn as one whole pixel. Chrome draws a background between one and
   // 1.5 pixels thick as one pixel)
   'test-math-radical': [[0, 'mjx-sqrt > mjx-box', 0.0625], [3, 'mjx-sqrt > mjx-box', 0.04]],
-  // (TeX's rule, 0.04em, at 16px at least one pixel, at 30pt 1.92px, and
-  // at 25pt in display style 1.6px; a \genfrac's rule of 2.5pt, 4px; and
-  // an \above's rule of 1pt, 1.6px)
-  'test-math-frac-bar': [[0, 'mjx-line', 0.0625], [6, 'mjx-line', 0.25], [7, 'mjx-line', 0.04], [8, 'mjx-line', 0.04],
-    [10, 'mjx-line', 0.1]],
-  // (the default rule thickness of the extension font of each level, in
-  // ems of the formula: lmex10's 0.4pt at every level, 0.04em of 10pt and
-  // 0.0365em of 10.95pt; and amsmath's cmex7 at 7pt and at 5pt, 0.034em
-  // and 0.0243em of 10pt, and cmex8 at 8pt and cmex7 at 6pt, 0.03em and
-  // 0.0243em of 12pt; cmex10's 0.4pt at every level without amsmath.
-  // Then the rules at the text level, of a \cfrac's parts, of fractions
-  // in display style in a script, and of \genfrac's 0.6pt and 2.5pt and
-  // an \above's 1.25pt, also in a script, which do not change)
-  'test-math-script-rule': [[0, 'mjx-line', 0.04], [1, 'mjx-line', 0.04], [2, 'mjx-line', 0.04], [3, 'mjx-line', 0.04],
-    [5, 'mjx-line', 0.04], [6, 'mjx-line', 0.04], [7, 'mjx-sqrt > mjx-box', 0.04], [8, 'mjx-sqrt > mjx-box', 0.04],
-    [9, 'mjx-sqrt > mjx-box', 0.04], [13, 'mjx-line', 0.04],
-    [4, 'mjx-line', 0.04], [9, 'mjx-line', 0.04], [10, 'mjx-line', 0.04], [10, 'mjx-den mjx-line', 0.04],
-    [11, 'mjx-line', 0.04], [12, 'mjx-sqrt > mjx-box', 0.04], [15, 'mjx-line', 0.06], [16, 'mjx-line', 0.25],
-    [17, 'mjx-line', 0.06], [18, 'mjx-line', 0.125], [19, 'mjx-line', 0.04], [20, 'mjx-sqrt > mjx-box', 0.04]],
-  'test-math-script-rule-cm': [[0, 'mjx-line', 0.034], [1, 'mjx-line', 0.0243], [2, 'mjx-sqrt > mjx-box', 0.034],
-    [3, 'mjx-sqrt > mjx-box', 0.0243], [5, 'mjx-line', 0.04], [6, 'mjx-line', 0.04], [7, 'mjx-line', 0.034],
-    [8, 'mjx-line', 0.034]],
-  'test-math-script-rule-cmex10': [[0, 'mjx-line', 0.04], [1, 'mjx-sqrt > mjx-box', 0.04], [2, 'mjx-line', 0.04]],
-  'test-math-script-rule-11pt': [[0, 'mjx-line', 0.0365], [1, 'mjx-line', 0.0365], [2, 'mjx-sqrt > mjx-box', 0.0365],
-    [3, 'mjx-line', 0.0365], [4, 'mjx-line', 0.0365], [5, 'mjx-sqrt > mjx-box', 0.0365]],
-  'test-math-script-rule-12pt': [[0, 'mjx-line', 0.03], [1, 'mjx-line', 0.0243], [2, 'mjx-sqrt > mjx-box', 0.03],
-    [3, 'mjx-line', 0.04]],
+  // (TeX's rule, 0.04em, at 16px at least one pixel; a \genfrac's rule of
+  // 2.5pt, 4px; and an \above's rule of 1pt, 1.6px)
+  'test-math-frac-bar': [[0, 'mjx-line', 0.0625], [6, 'mjx-line', 0.25], [10, 'mjx-line', 0.1]],
 };
 // The bars of radicals and fractions as ruleBars measures them, with the
-// root's font size about six times the default, as a bar of under a pixel
+// root's font size six to ten times the default, as a bar of under a pixel
 // at 16px is drawn a device pixel thick: each document's root size in px,
 // and each [formula, selector, thickness], in ems of the formula. Chrome
 // draws a bar whose fraction of a pixel is under one half as the whole
@@ -1374,6 +1350,31 @@ async function largeRuleBar(page, [root, want]) {
   return wrong;
 }
 const largeRuleBars = {
+  // (the default rule thickness of the extension font of each level, in
+  // ems of the formula: lmex10's 0.4pt at every level, 0.04em of 10pt and
+  // 0.0365em of 10.95pt; and amsmath's cmex7 at 7pt and at 5pt, 0.034em
+  // and 0.0243em of 10pt, and cmex8 at 8pt and cmex7 at 6pt, 0.03em and
+  // 0.0243em of 12pt; cmex10's 0.4pt at every level without amsmath.
+  // Then the rules at the text level, of a \cfrac's parts, of fractions
+  // in display style in a script, and of \genfrac's 0.6pt and 2.5pt and
+  // an \above's 1.25pt, also in a script, which do not change)
+  'test-math-script-rule': [96, [[0, 'mjx-line', 0.04], [1, 'mjx-line', 0.04], [2, 'mjx-line', 0.04], [3, 'mjx-line', 0.04],
+    [5, 'mjx-line', 0.04], [6, 'mjx-line', 0.04], [7, 'mjx-sqrt > mjx-box', 0.04], [8, 'mjx-sqrt > mjx-box', 0.04],
+    [9, 'mjx-sqrt > mjx-box', 0.04], [13, 'mjx-line', 0.04],
+    [4, 'mjx-line', 0.04], [9, 'mjx-line', 0.04], [10, 'mjx-line', 0.04], [10, 'mjx-den mjx-line', 0.04],
+    [11, 'mjx-line', 0.04], [12, 'mjx-sqrt > mjx-box', 0.04], [15, 'mjx-line', 0.06], [16, 'mjx-line', 0.25],
+    [17, 'mjx-line', 0.06], [18, 'mjx-line', 0.125], [19, 'mjx-line', 0.04], [20, 'mjx-sqrt > mjx-box', 0.04]]],
+  'test-math-script-rule-cm': [115, [[0, 'mjx-line', 0.034], [1, 'mjx-line', 0.0243], [2, 'mjx-sqrt > mjx-box', 0.034],
+    [3, 'mjx-sqrt > mjx-box', 0.0243], [5, 'mjx-line', 0.04], [6, 'mjx-line', 0.04], [7, 'mjx-line', 0.034],
+    [8, 'mjx-line', 0.034]]],
+  'test-math-script-rule-cmex10': [100, [[0, 'mjx-line', 0.04], [1, 'mjx-sqrt > mjx-box', 0.04], [2, 'mjx-line', 0.04]]],
+  'test-math-script-rule-11pt': [100, [[0, 'mjx-line', 0.0365], [1, 'mjx-line', 0.0365], [2, 'mjx-sqrt > mjx-box', 0.0365],
+    [3, 'mjx-line', 0.0365], [4, 'mjx-line', 0.0365], [5, 'mjx-sqrt > mjx-box', 0.0365]]],
+  'test-math-script-rule-12pt': [165, [[0, 'mjx-line', 0.03], [1, 'mjx-line', 0.0243], [2, 'mjx-sqrt > mjx-box', 0.03],
+    [3, 'mjx-line', 0.04]]],
+  // (lmex10's 0.4pt at 30pt, 0.0133em, and at 25pt in display style,
+  // 0.016em: omxlmex.fd loads it at 10pt for every size)
+  'test-math-frac-bar': [100, [[7, 'mjx-line', 0.0133], [8, 'mjx-line', 0.016]]],
   // (lmex10's 0.4pt at every size, in a \section at 14.4pt, 0.0278em, in
   // the body at 10.95pt, 0.0365em, in a footnote and \footnotesize at 9pt,
   // 0.0444em, in \small at 10pt, 0.04em, also in a tabular, and in

@@ -3,17 +3,17 @@
 % extension font of its level, \fontdimen8 of \scriptfont3 or
 % \scriptscriptfont3. With Latin Modern, lmex10 is loaded at 10pt at
 % every level, so the rule is 0.4pt in a script as in the text: 0.04em
-% of a 10pt formula. The formulas are at 30pt, where 0.04em is 1.92px at
-% 16px, and a rule drawn at the script's size, 0.04em of 0.7 of the
-% formula, is 1.34px. Fractions and radicals at the text level, a
-% \cfrac, whose parts are in display style, a \binom, which has no bar,
-% and \genfrac's and an \above with a thickness of their own, also in a
-% script, keep their rules. A \binom's parts are placed by the rule of
+% of a 10pt formula. At the check's root size of 96px, 0.04em is 3.84px,
+% and a rule drawn at the script's size, 0.04em of 0.7 of the formula, is
+% 2.69px. Fractions and radicals at the text level, a \cfrac, whose parts
+% are in display style, a \binom, which has no bar, and \genfrac's and an
+% \above with a thickness of their own, also in a script, keep their
+% rules. A \binom's parts are placed by the rule of
 % its level. The next two formulas hold a fraction and a radical in the
 % limits of large operators. The last four have a \genfrac's thickness
 % in mm and an \above's in px, in the text and in a script, where the bar
-% is as thick as in the text. They are at 10pt, as a prerendered page
-% reads mm and px in ems of a formula at 10pt.
+% is as thick as in the text. The theorem starts with its formula, as a
+% prerendered page sets the space after italic text in the upright font.
 \documentclass{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
@@ -21,7 +21,6 @@
 \newtheorem{theorem}{Theorem}
 \begin{document}
 \raggedright
-\fontsize{30}{36}\selectfont
 $x_{\frac{(x)}{(a)}}$
 
 $e^{\frac{(x)}{(a)}}$
@@ -49,7 +48,7 @@ $\frac{(x)}{(a)}$
 $\sqrt{x}$
 
 \begin{theorem}
-If $e^{\frac{(x)}{(a)}}$ holds, then so does this.
+$e^{\frac{(x)}{(a)}}$ holds, and so does this.
 \end{theorem}
 
 $e^{\binom{(x)}{(a)}}$
@@ -66,7 +65,6 @@ $x^{(x)\above 1.25pt (a)}$
 
 \[ \int_0^{\sqrt{x}} \]
 
-\normalsize
 $\genfrac{}{}{1mm}{}{(x)}{(a)}$
 
 $e^{\genfrac{}{}{1mm}{}{(x)}{(a)}}$
