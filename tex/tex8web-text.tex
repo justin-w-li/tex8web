@@ -291,39 +291,56 @@
 
 % --- multicols --------------------------------------------------------------
 
-% each multicols block with its column count, its gap, and the share of
-% the text width that its columns and gaps take in the PDF, which multicol
-% takes from \linewidth. Where \linewidth is wider than the room the web
-% page gives the block, the share is that room, so that the columns fit
-% the page: after a \newgeometry, \linewidth loses how much wider the text
-% is than the web page's text width (\web@textwidth), and in an
-% adjustwidth or another block that the web page does not widen, the room
-% is \web@textwidth less the indent of the lists that the web page
-% indents (\web@listindent). The stylesheet takes the share of
-% --tex8web-textwidth, which a config may set narrower. tex4ht
-% (multicol.4ht, \mult:cols) writes the gap once for each column count, at
-% its first use. tex4ht leaves \linewidth as it was outside the block, where
-% multicol sets it to the column's width, so a block in another block, or
-% in a list in one, takes its width from \linewidth less
-% \web@multicols@less: how much wider \linewidth is in the outer block than
-% its column.
+% each multicols block with its column count, its gap, and its room in
+% the PDF, which multicol takes from \linewidth, in two parts: a share of
+% the text width, which the stylesheet takes of --tex8web-textwidth, which
+% a config may set narrower, and an absolute length that the block's room
+% lacks, in body ems (--tex8web-multicols-less), which does not narrow with
+% the text: the indent of the lists the block is in, which the web page
+% indents by their \leftmargin (\web@listindent), and in a block in
+% another block, its share of the outer block's gaps and absolute length.
+% Where \linewidth is wider than the room the web page gives the block,
+% the room is cut to it, so that the columns fit the page: after a
+% \newgeometry, \linewidth loses how much wider the text is than the web
+% page's text width (\web@textwidth), and in an adjustwidth or another
+% block that the web page does not widen, the share is at most the whole
+% text, or the outer block's share over its column count. tex4ht
+% (multicol.4ht, \mult:cols) writes the gap once for each column count,
+% at its first use. tex4ht leaves \linewidth as it was outside the block,
+% where multicol sets it to the column's width, so a block in another
+% block, or in a list in one, takes its width from \linewidth less
+% \web@multicols@less: how much wider \linewidth is in the outer block
+% than its column. In the outer block, \web@multicols@most is the share
+% its column takes (as a length of the PDF's text), \web@multicols@abs
+% the absolute length its column lacks, and \web@multicols@indent the
+% list indent at its start.
 \@ifpackageloaded{multicol}{%
-    \newdimen\web@multicols@less
+    \newdimen\web@multicols@less \newdimen\web@multicols@most \newdimen\web@multicols@abs
+    \def\web@multicols@indent{0pt}%
     \Configure{multicolscolumn}
         {\ifvmode\IgnorePar\fi\EndP
+            \dimen@ii\dimexpr\web@multicols@abs+\web@listindent-\web@multicols@indent\relax
             \dimen@\dimexpr\linewidth-\web@multicols@less\relax
-            \ifdim\web@multicols@less=\z@ \ifdim\textwidth>\web@textwidth
-                \advance\dimen@\dimexpr\web@textwidth-\textwidth\relax
-            \fi\fi
-            \ifdim\dimen@>\dimexpr\web@textwidth-\web@listindent\relax
-                \dimen@\dimexpr\web@textwidth-\web@listindent\relax
+            \ifdim\web@multicols@most=\z@
+                \web@multicols@most\web@textwidth
+                \ifdim\textwidth>\web@textwidth
+                    \advance\dimen@\dimexpr\web@textwidth-\textwidth\relax
+                \fi
+            \fi
+            \ifdim\dimen@>\dimexpr\web@multicols@most-\dimen@ii\relax
+                \dimen@\dimexpr\web@multicols@most-\dimen@ii\relax
             \fi
             \web@multicols@less\dimexpr\linewidth
                 -(\dimen@-\numexpr\mcolnum-1\relax\columnsep)/\mcolnum\relax
+            \advance\dimen@\dimen@ii
+            \web@multicols@most\dimexpr\dimen@/\mcolnum\relax
+            \web@multicols@abs\dimexpr(\dimen@ii+\numexpr\mcolnum-1\relax\columnsep)/\mcolnum\relax
+            \edef\web@multicols@indent{\web@listindent}%
             \HCode{<div class="\csname a:multicols\endcsname-\mcolnum\space tex8web-multicols"
             style="--tex8web-multicols-count: \mcolnum;
             --tex8web-multicols-gap: \web@bodyem\columnsep;
-            --tex8web-multicols-share: \web@over\dimen@\web@textwidth">}}
+            --tex8web-multicols-share: \web@over\dimen@\web@textwidth;
+            --tex8web-multicols-less: \web@bodyem\dimen@ii">}}
         {\ifvmode\IgnorePar\fi\EndP\HCode{</div>}}%
 }{}
 

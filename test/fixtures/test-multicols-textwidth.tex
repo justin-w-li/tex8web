@@ -1,7 +1,10 @@
 % multicols blocks in a document whose config sets the web page's text
 % column narrower than the PDF's text: the blocks keep the PDF's column
 % count while the column is as wide as that narrower text, and on a phone
-% are read as one column.
+% are read as one column. Blocks in a list, whose indent on the web page
+% does not narrow with the text, one with a \columnbreak, and a block with
+% a \columnbreak in a block with a wide \columnsep, whose gaps do not
+% narrow either.
 \documentclass{article}
 \usepackage{multicol}
 \begin{document}
@@ -19,4 +22,39 @@ The third column.
 Two columns with text long enough to fill several lines of each column
 in the PDF, so that both columns hold text on a wide screen.
 \end{multicols}
+
+\begin{itemize}
+\item Choose one:
+\begin{multicols}{2}
+\begin{enumerate}
+\item $a$
+\item $b$
+\item $c$
+\item $d$
+\end{enumerate}
+\end{multicols}
+\item An item with two columns:
+\begin{multicols}{2}
+A first column in the item.
+\columnbreak
+
+A second column.
+\end{multicols}
+\end{itemize}
+
+{\setlength{\columnsep}{30pt}
+\begin{multicols}{2}
+Text of the outer block before the inner one.
+
+{\setlength{\columnsep}{10pt}
+\begin{multicols}{2}
+Inner A.
+\columnbreak
+
+Inner B.
+\end{multicols}}
+
+\columnbreak
+The outer block's second column.
+\end{multicols}}
 \end{document}
