@@ -1,26 +1,35 @@
-% A long paragraph of plain text that a two-column multicols block breaks
-% across its columns, with a short paragraph after it. On a phone the
-% block is one column, so the second column moves below the first. The
-% reader's place inside the long paragraph is kept as the window narrows
-% and widens again (test/page.mjs).
+% A two-column multicols block with a long paragraph of plain text that
+% runs from the first column into the second, then a paragraph in which
+% emphasis ends runs of plain text, and a short paragraph. On a phone the block is one column, so the second column
+% moves below the first. The reader's place inside either paragraph is
+% kept as the window narrows and widens again (test/page.mjs).
 \documentclass{article}
 \usepackage{multicol}
 \newcounter{sentence}
-\newcommand\sentences[1]{\setcounter{sentence}{0}%
+\newcommand\sentences[2]{\setcounter{sentence}{0}%
   \loop\stepcounter{sentence}Sentence \arabic{sentence} of #1 runs on
   with words that fill the line.
-  \ifnum\value{sentence}<60 \repeat}
+  \ifnum\value{sentence}<#2 \repeat}
 \begin{document}
 \section{Before}
-\sentences{the first text}
+\sentences{the first text}{40}
 
 \section{Columns}
 \begin{multicols}{2}
-\sentences{the long paragraph}
+\sentences{the long paragraph}{40}
+
+\sentences{the next paragraph}{6} \emph{A text ends here.}
+\sentences{the next paragraph}{6} \emph{A text ends here.}
+\sentences{the next paragraph}{6} \emph{A text ends here.}
+\sentences{the next paragraph}{6} \emph{A text ends here.}
+\sentences{the next paragraph}{6} \emph{A text ends here.}
+\sentences{the next paragraph}{6} \emph{A text ends here.}
+\sentences{the next paragraph}{6} \emph{A text ends here.}
+\sentences{the next paragraph}{6} \emph{A text ends here.}
 
 A short paragraph ends the block.
 \end{multicols}
 
 \section{After}
-\sentences{the last text}
+\sentences{the last text}{40}
 \end{document}

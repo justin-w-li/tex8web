@@ -318,10 +318,10 @@
       // after the first then moves below the first. The line is then the
       // block's first line of text at the window's top or below it, which
       // stays as far from the text above the block. A text that starts
-      // above the top may run on into the next column, so the line is
-      // found by the text's line boxes, and the place is the first
-      // character on it. The character is found by the characters' boxes:
-      // the bar may cover the line, and a point there gives no character.
+      // above the top may run on into the next column, so the place is the
+      // first character of its first line box at the top or below it,
+      // found by a search over the characters' boxes (a point on the line
+      // may be under the bar).
       const block = [...document.querySelectorAll('div.tex8web-multicols')].find(block => {
         const box = block.getBoundingClientRect();
         return box.bottom > 0 && box.top < y;
@@ -333,18 +333,19 @@
         for (let text; (text = walk.nextNode());) {
           const range = document.createRange();
           range.selectNodeContents(text);
-          const row = [...range.getClientRects()].find(box => box.height && box.bottom > 0);
-          if (!row) continue;
+          const rows = [...range.getClientRects()];
+          const row = rows.findIndex(box => box.height && box.bottom > 0);
+          if (row < 0) continue;
           // whether the first character from k on that is not blank is on
-          // the row or after it (columns run left to right), with the range
-          // set to that character
+          // that line box or a later one, with the range set to it
           const after = k => {
             const i = text.data.slice(k).search(/\S/);
             if (i < 0) return true;
             range.setStart(text, k + i);
             range.setEnd(text, k + i + 1);
-            const box = range.getBoundingClientRect();
-            return box.top >= row.top - 0.5 || box.left >= row.right;
+            const box = range.getBoundingClientRect(), x = (box.left + box.right) / 2, y = (box.top + box.bottom) / 2;
+            return rows.findIndex(part => x >= part.left - 0.5 && x <= part.right + 0.5
+              && y >= part.top - 0.5 && y <= part.bottom + 0.5) >= row;
           };
           let low = 0, high = text.length;
           while (low < high) {

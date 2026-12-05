@@ -391,7 +391,6 @@ async function hiding(chrome, file) {
 // little, which shows the bar over the line. With again, a text that
 // starts above the top is marked too, at the first of its lines below it.
 async function narrowing(chrome, file, doc, setup, place, again) {
-  const inside = Boolean(again);
   return chrome.withPage(pathToFileURL(file).href, { width: 1600, height: 900, before: setup }, async page => {
     const mark = `(() => {
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: text =>
@@ -402,26 +401,10 @@ async function narrowing(chrome, file, doc, setup, place, again) {
         const range = document.createRange();
         range.setStart(text, at);
         range.setEnd(text, at + 1);
-        // the first character on the row by a search over the characters'
-        // boxes, as in tex8web-page.js: the bar may cover the row
-        if (${inside} && range.getBoundingClientRect().top < 0) {
-          range.selectNodeContents(text);
-          const row = [...range.getClientRects()].find(box => box.height && box.top >= 0);
-          const after = k => {
-            const i = text.data.slice(k).search(/\\S/);
-            if (i < 0) return true;
-            range.setStart(text, k + i);
-            range.setEnd(text, k + i + 1);
-            const box = range.getBoundingClientRect();
-            return box.top >= row.top - 0.5 || box.left >= row.right;
-          };
-          let low = 0, high = row ? text.length : 0;
-          while (low < high) {
-            const mid = (low + high) >> 1;
-            if (after(mid)) high = mid;
-            else low = mid + 1;
-          }
-          if (row) at = low + text.data.slice(low).search(/\\S/);
+        // the first character below the top that is not blank, by a scan
+        while (${Boolean(again)} && at + 1 < text.length
+          && (/\\s/.test(text.data[at]) || range.getBoundingClientRect().top < 0)) {
+          at++;
           range.setStart(text, at);
           range.setEnd(text, at + 1);
         }
@@ -452,9 +435,16 @@ async function narrowing(chrome, file, doc, setup, place, again) {
     await page.frame();
     for (const [from, to, size] of [['wide', 'narrow', [400, 800]], ['narrow', 'wide', [1600, 900]]]) {
       if (again && from === 'narrow') {
-        await page.evaluate(`scrollTo({ top: ${again}, behavior: 'instant' })`);
+        const top = await page.evaluate(again);
+        if (typeof top !== 'number') return [top];
+        await page.evaluate(`scrollTo({ top: ${top}, behavior: 'instant' })`);
         await page.frame();
         await page.evaluate(`scrollBy({ top: -20, behavior: 'instant' })`);
+        await page.frame();
+        await finished(page);
+        if (!await page.evaluate(`document.elementFromPoint(innerWidth / 2, 10)?.closest('.tex8web-controls') !== null`)) {
+          return [`narrow: no bar over the window's top after scrolling up`];
+        }
       }
       // (without scroll anchoring, the line is read 150ms after the
       // scrolling stops: tex8web-page.js)
@@ -463,7 +453,8 @@ async function narrowing(chrome, file, doc, setup, place, again) {
       if (!before) return [`${from}: no text below the window's top`];
       await page.resize(...size);
       const [after, y] = await page.evaluate(settled);
-      if (after < -2 * before[3] || after > size[1] / 4) {
+      // (with again, at most two lines below, as the line is kept exactly)
+      if (after < -2 * before[3] || after > (again ? before[0] + 2 * before[3] : size[1] / 4)) {
         problems.push(`"${before[1]}", ${before[0]}px down a ${from} window, ${after}px down once ${to} (scrolled ${before[2]}px, then ${y}px)`);
       }
     }
@@ -481,15 +472,19 @@ const anchorless = `{
   document.adoptedStyleSheets = [sheet];
 }`;
 
-// places for narrowing where the window's top is a share of the way down
-// the first multicols block, inside a paragraph that runs from its first
-// column into its second: a third in two columns, in the first, and
-// three quarters in one, which is in the second once there are two
+// places for narrowing in the first multicols block, at a share of its
+// height: in two columns, a third down, inside a paragraph that runs from
+// the first column into the second; in one, the line of the first
+// emphasis past the share (tex4ht writes \emph as a span), which is in
+// the second column once there are two. That line is put 3px below the
+// window's top once the window is scrolled up 20px (narrowing).
 const columns = share => `(() => {
   const block = document.querySelector('div.tex8web-multicols');
   if (!block) return 'no multicols block';
-  const box = block.getBoundingClientRect();
-  return box.top + scrollY + box.height * ${share};
+  const box = block.getBoundingClientRect(), below = box.top + box.height * ${share};
+  if (${share} < 1 / 2) return below + scrollY;
+  const em = [...block.querySelectorAll('p > span')].map(em => em.getClientRects()[0]).find(em => em.top > below);
+  return em ? em.top + scrollY + 20 - 3 : 'no emphasis below ${share} of the multicols block';
 })()`;
 
 // a place for narrowing where the window's top quarter, across the middle
@@ -1987,7 +1982,7 @@ const checks = {
   anchorless: [['test', 'examples/complex'], each(async (chrome, file, doc) => [
     ...await narrowing(chrome, file, doc, anchorless),
     ...(await narrowing(chrome, file, doc, anchorless, gap)).map(problem => `above a display: ${problem}`)])],
-  anchorlessColumns: [['test-multicols-place'], each((chrome, file, doc) => narrowing(chrome, file, doc, anchorless, columns(1 / 3), columns(3 / 4)))],
+  anchorlessColumns: [['test-multicols-place'], each((chrome, file, doc) => narrowing(chrome, file, doc, anchorless, columns(1 / 3), columns(0.55)))],
   reload: [['test', 'examples/complex'], each(reloading)],
   fade: [['test'], each(fading)],
   theme: [['test-generic'], each(themed)],
