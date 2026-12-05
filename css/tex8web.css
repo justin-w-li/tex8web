@@ -813,6 +813,8 @@ table.tabulary { border-collapse: collapse; border-spacing: 0; }
 /* a tabulary no wider than its width, as a share of the column
    (tex8web-text.tex): with short cells, it has its natural width */
 table[style*="--tex8web-table-share"] { max-width: calc(var(--tex8web-column) * var(--tex8web-table-share)); }
+/* a \parbox in a cell, or a \multirow with a width (tex8web-text.tex), as a
+   box of its share of the column. A \parbox writes its own vertical-align. */
 .tex8web-parbox { display: inline-block; vertical-align: top; white-space: normal;
     width: calc(var(--tex8web-column) * var(--tex8web-share)); }
 /* a varwidth box in a cell (tex8web-text.tex): its text's width, at most

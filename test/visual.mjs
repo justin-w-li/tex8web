@@ -2517,6 +2517,11 @@ const multicolScrollbar = "document.documentElement.style.paddingInlineEnd = '17
 // - short: the least screen width at which the table is at most half the
 //   column
 // - picture: the share of the text width that the cell's picture has
+// - inside: on a phone, each line of the text lies inside the minipage,
+//   parbox, or varwidth box that holds it. On a wide screen a long \verb
+//   sticks out of it, as in the PDF.
+// - centered: the cell's \parbox has its middle within 0.3em of the
+//   middle of the cell's text outside it, as [c] centers it on the line
 // cellWraps[document].cells is the number of cells with text.
 // Failures: [the cell's first words, what is wrong]
 const cellLines = `(specs => {
@@ -2596,6 +2601,25 @@ const cellLines = `(specs => {
     if (spec.picture && Math.abs(img.getBoundingClientRect().width - spec.picture * textwidth) > 1) {
       problems.push(\`its picture \${img.getBoundingClientRect().width.toFixed(1)}px wide, not \${(spec.picture * textwidth).toFixed(1)}px\`);
     }
+    if (spec.inside && narrow) {
+      const boxes = '.tex8web-parbox, .tex8web-varwidth, div.minipage, div.tex8web-minipages';
+      for (const el of td.querySelectorAll('code, span')) {
+        const box = el.closest(boxes);
+        if (!box || box.closest('td') !== td) continue;
+        const outer = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+        if (r.right > outer.right + 0.5) problems.push(\`its \${el.textContent.slice(0, 20)} \${(r.right - outer.right).toFixed(1)}px past its box\`);
+      }
+    }
+    if (spec.centered) {
+      const box = td.querySelector('.tex8web-parbox');
+      const range = document.createRange();
+      range.setStartBefore(td.firstChild);
+      range.setEndBefore(box);
+      const line = [...range.getClientRects()].filter(r => r.width).at(-1);
+      const em = parseFloat(getComputedStyle(td).fontSize), b = box.getBoundingClientRect();
+      const off = (b.top + b.bottom) / 2 - (line.top + line.bottom) / 2;
+      if (Math.abs(off) > 0.3 * em) problems.push(\`its parbox's middle \${off.toFixed(1)}px from its line's\`);
+    }
     if (spec.short && innerWidth >= spec.short && table > column / 2) {
       problems.push(\`its table \${table.toFixed(1)}px wide, more than half the column\`);
     }
@@ -2617,7 +2641,7 @@ const cellLines = `(specs => {
 // \multirow with a width wraps at that width. picture is the share of
 // the text width that the cell's picture has in the PDF: a 4cm picture in
 // a table scaled by .5, and by .5 again.
-const cellWraps = { 'test-cellwrap': { cells: 233, specs: {
+const cellWraps = { 'test-cellwrap': { cells: 235, specs: {
   'Groups of columns': { width: 0.3299, lines: [2, 20] },
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
@@ -2654,9 +2678,10 @@ const cellWraps = { 'test-cellwrap': { cells: 233, specs: {
   'Nested in L': { short: 1400 },
   'In an X column of a table eight': { width: 0.4932, cell: true, lines: [2, 20] },
   'A formula in a nested paragraph': { width: 0.2474, cell: true, lines: [2, 20] },
-  'A minipage with': { lines: [2, 20] },
-  'A centered parbox': { width: 0.2474, lines: [2, 20] },
+  'A minipage with': { lines: [2, 20], inside: true },
+  'Label:': { lines: [2, 20], centered: true },
   'In a landscape page': { fits: 1400, fills: 1400 },
+  'In a resized table’s p column': { lines: [1, 20], fits: 1400, fills: 1400 },
   'Store by month by category fixed effects in a resized': { fits: 1400, fills: 1400 },
   'Store by quarter by category fixed effects in a resized': { fits: 1400, fills: 1400 },
   'Store by week by category fixed effects in a resized': { fits: 1400, fills: 1400 },

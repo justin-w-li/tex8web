@@ -233,14 +233,18 @@ Paragraph cells centered and at the bottom, beside a tall cell.
     \multicolumn{2}{c}{$\hat\beta = (X^\top X)^{-1}X^\top y + \varepsilon_i + \eta_t$} & A formula in a multicolumn of one line \\
     \begin{tabular}{p{3cm}}A formula in a nested paragraph cell, $a + b + c + d + e + f + g + h + i + j$\end{tabular} & & \\
     \begin{minipage}[t]{3cm}A minipage with \verb|a_long_literal_of_thirty_chars| in it\end{minipage} & & \\
-    Beside a centered parbox & \parbox{3cm}{A centered parbox, which wraps at its width of three centimeters} & \\
+    Beside a centered parbox & Label: \parbox{3cm}{A centered parbox, which wraps at its width of three centimeters} & \\
 \end{tabular}
 
 \begin{landscape}
 \noindent\resizebox{\linewidth}{!}{\begin{tabular}{lcc}
-    In a landscape page's resized table & 0.412 & 0.388 \\
+    In a landscape page's resized table \includegraphics[width=1cm]{test-bare.png} & 0.412 & 0.388 \\
 \end{tabular}}
 \end{landscape}
+
+\noindent\resizebox{\textwidth}{!}{\begin{tabular}{p{0.3\hsize}l}
+    In a resized table's p column of a share of hsize & 0.412 \\
+\end{tabular}}
 
 \noindent\begin{tabulary}{\linewidth}{lL}
     Nested in L & \begin{tabular}{llll} a & b & c & d \\ \end{tabular} \\

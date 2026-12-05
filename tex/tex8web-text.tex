@@ -2130,9 +2130,11 @@
 % typeset as in the PDF (\web@measuremath, tex8web-math.tex). A table
 % cell's class (td11, from \ColMargins, html4.4ht) is typewriter text in
 % the DVI, which is set in a box of no width there. A table ends with a
-% paragraph that holds its </tr> and </table> (html4.4ht), as wide as
-% \hsize, which the box sets to zero. The box is then as wide as in the
-% PDF. A picture draws its formulas and tables itself.
+% paragraph that holds its </tr> and </table> (\Configure{tabular},
+% html4.4ht), which would be as wide as \hsize: its \hsize is zero from
+% the </table> on, to the paragraph's end at the end of the table's box.
+% The box is then as wide as in the PDF. A picture draws its formulas and
+% tables itself.
 \web@needs{ColMargins}
 \cs_set_eq:NN \__web_colmargins: \ColMargins
 \cs_new_protected:Npn \__web_measure:
@@ -2141,7 +2143,8 @@
       {
         \web@measuremath
         \cs_set_eq:NN \web@tablespace \unskip
-        \dim_zero:N \hsize
+        \tl_put_left:Nn \b:tabular { \dim_zero:N \hsize }
+        \cs_if_exist:NT \b:tabulary { \tl_put_left:Nn \b:tabulary { \dim_zero:N \hsize } }
         \cs_set:Npn \ColMargins { \hbox_overlap_right:n { \__web_colmargins: } }
       }
   }

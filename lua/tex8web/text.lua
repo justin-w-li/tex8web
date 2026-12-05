@@ -894,8 +894,13 @@ function M.pictures(document, context)
     if dom.has_class(el, "rotatebox") then depths[el] = #scales end
     if dom.has_class(el, "tex8web-scale") then
       local x, y = scales[#scales][1], scales[#scales][2]
-      scales[#scales + 1] = {x * tonumber(el:get_attribute("data-x")), y * tonumber(el:get_attribute("data-y")),
-        w = tonumber(el:get_attribute("data-w")), h = tonumber(el:get_attribute("data-h")), imgs = {}}
+      local w = tonumber(el:get_attribute("data-w"))
+      -- (a box asked wider than the text, as one of \linewidth on a
+      -- landscape page, which the page does not turn, at the text width)
+      local fit = w and w * math.abs(x) > context.textwidth and context.textwidth / (w * math.abs(x)) or 1
+      scales[#scales + 1] = {x * tonumber(el:get_attribute("data-x")) * fit,
+        y * tonumber(el:get_attribute("data-y")) * fit,
+        w = w, h = tonumber(el:get_attribute("data-h")), imgs = {}}
       marks[#marks + 1] = el
     elseif dom.has_class(el, "tex8web-scale-end") then
       -- (a \resizebox that holds one converted picture whose bounding box
@@ -918,11 +923,7 @@ function M.pictures(document, context)
     -- scales with it, so it is zoomed only by what the boxes between them
     -- add, whether or not the outer table is in a box.)
     if el:get_element_name() == "table" then
-      local box = scales[#scales]
-      local z = math.abs(box[1]) / zoomed(el)
-      -- (a box asked wider than the text, as one of \linewidth on a
-      -- landscape page, which the page does not turn, at the text width)
-      if box.w and box.w > context.textwidth then z = z * context.textwidth / box.w end
+      local z = math.abs(scales[#scales][1]) / zoomed(el)
       if math.abs(z - 1) > 1e-4 then
         dom.add_style(el, string.format("zoom: %.4f", z))
         zooms[el] = z
