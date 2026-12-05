@@ -19,7 +19,10 @@
 % sideways on a phone inside itself, so that the page does not widen; and
 % a table in \resizebox{\textwidth}{!}, scaled to fit the column, also in
 % another table's cell, with formulas, with siunitx's numbers, and in an
-% adjustbox's max width, with its pictures at their size in the PDF.
+% adjustbox's max width, with its pictures at their size in the PDF; a
+% formula in a tabu's l column on one line, a tabularx narrower than the
+% line with its X column at its width, and a tabular in a tabulary's L
+% column at its width.
 \documentclass{article}
 \usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow,supertabular,xltabular,tabu,graphicx,xcolor,siunitx,adjustbox}
 \newtheorem{theorem}{Theorem}
@@ -223,6 +226,10 @@ Paragraph cells centered and at the bottom, beside a tall cell.
     $\hat\beta = (X^\top X)^{-1}X^\top y + \varepsilon_i$ &
     In a tabu's X column beside a formula, a note long enough to wrap onto several lines \\
 \end{tabu}
+
+\noindent\begin{tabularx}{8cm}{|l|X|}
+    Narrow & In an X column of a table eight centimeters wide, long enough to wrap \\
+\end{tabularx}
 
 \noindent\begin{tabulary}{\linewidth}{lL}
     Nested in L & \begin{tabular}{llll} a & b & c & d \\ \end{tabular} \\

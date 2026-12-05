@@ -2604,7 +2604,8 @@ const cellLines = `(specs => {
 // has its share; tex4ht drops the width of one outside a cell.)
 // A \multicolumn's own width (4cm) is its text's, not its cell's: the
 // cell spans the columns. The X columns' widths are .5 and 1.5 of half
-// of the line's 345pt less four \tabcolsep. tabulary's L column takes what the l
+// of the line's 345pt less four \tabcolsep, and an 8cm tabularx's X
+// column is 170.1pt, 0.4932 of the line. tabulary's L column takes what the l
 // columns leave of the line, so its table fits the line, and in the PDF
 // that is 68.5pt, 0.1985 of the line, also on a phone. A tabulary with
 // short cells has its natural width, 109pt in the PDF, and a V column is
@@ -2612,7 +2613,7 @@ const cellLines = `(specs => {
 // \multirow with a width wraps at that width. picture is the share of
 // the text width that the cell's picture has in the PDF: a 4cm picture in
 // a table scaled by .5, and by .5 again.
-const cellWraps = { 'test-cellwrap': { cells: 222, specs: {
+const cellWraps = { 'test-cellwrap': { cells: 224, specs: {
   'Groups of columns': { width: 0.3299, lines: [2, 20] },
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
@@ -2647,6 +2648,7 @@ const cellWraps = { 'test-cellwrap': { cells: 222, specs: {
   'In a tabu’s X column': { lines: [2, 20] },
   'In a tabu’s X column beside a formula': { lines: [2, 20], fits: 1400 },
   'Nested in L': { short: 1400 },
+  'In an X column of a table eight': { width: 0.4932, cell: true, lines: [2, 20] },
   'Store by month by category fixed effects in a resized': { fits: 1400, fills: 1400 },
   'Store by quarter by category fixed effects in a resized': { fits: 1400, fills: 1400 },
   'Store by week by category fixed effects in a resized': { fits: 1400, fills: 1400 },

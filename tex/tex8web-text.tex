@@ -805,9 +805,8 @@
 % line for a column at its natural width, or else a share of the text
 % width. The table has its width as its most, as a table with short cells
 % has its natural width in the PDF. The box is measured as a resized
-% box is (\__web_measure: below), so that each formula is typeset as TeX
-% sets it. A table in the cell ends with a paragraph of \hsize, which
-% holds html4.4ht's </table>, so the box has no \hsize.
+% box is (\__web_measure: below), with its formulas and tables at their
+% widths in the PDF.
 \newbox\web@tybox
 \def\web@tycell{ --tex8web-tabulary: 1;}
 \Configure{halignTD} {}{}
@@ -844,7 +843,7 @@
             --tex8web-tymin: \web@over\tymin\web@textwidth;
             --tex8web-tymax: \web@over\tymax\web@textwidth}%
         \def\insert@column{\setbox\web@tybox\hbox\bgroup\web@tyrestore
-            \web@measure\hsize\z@\web@insertcolumn\egroup\web@tymark\unhbox\web@tybox}%
+            \web@measure\web@insertcolumn\egroup\web@tymark\unhbox\web@tybox}%
         \def\insert@pcolumn{\web@tyrestore\web@insertpcolumn}%
         \web@TY@tabular{#1}}}{}
 
@@ -2128,8 +2127,10 @@
 % a formula as its source, with no width. So each formula in it is also
 % typeset as in the PDF (\web@measuremath, tex8web-math.tex). A table
 % cell's class (td11, from \ColMargins, html4.4ht) is typewriter text in
-% the DVI, which is set in a box of no width there. The box is then as
-% wide as in the PDF. A picture draws its formulas and tables itself.
+% the DVI, which is set in a box of no width there. A table ends with a
+% paragraph that holds its </tr> and </table> (html4.4ht), as wide as
+% \hsize, which the box sets to zero. The box is then as wide as in the
+% PDF. A picture draws its formulas and tables itself.
 \web@needs{ColMargins}
 \cs_set_eq:NN \__web_colmargins: \ColMargins
 \cs_new_protected:Npn \__web_measure:
@@ -2138,6 +2139,7 @@
       {
         \web@measuremath
         \cs_set_eq:NN \web@tablespace \unskip
+        \dim_zero:N \hsize
         \cs_set:Npn \ColMargins { \hbox_overlap_right:n { \__web_colmargins: } }
       }
   }
