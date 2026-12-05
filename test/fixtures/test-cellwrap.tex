@@ -13,9 +13,11 @@
 % \multirow label on one line and one with a width wrapping at it, a
 % tabulary's l column of math at its formula's width, a tabulary's L
 % column wider than \tymax at \tymax, a \parbox in a tabulary's cell,
-% and a tabular in a tabulary's p cell with its paragraphs and a list.
+% a tabular in a tabulary's p cell with its paragraphs and a list, and a
+% tabularx with a long l cell and a supertabular, each scrolling sideways
+% on a phone inside itself, so that the page does not widen.
 \documentclass{article}
-\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow}
+\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow,supertabular}
 \newtheorem{theorem}{Theorem}
 \begin{document}
 A paragraph multicolumn over l and c columns, before any table with a
@@ -184,6 +186,16 @@ Paragraph cells centered and at the bottom, beside a tall cell.
 \noindent\begin{tabulary}{\linewidth}{lL}
     \parbox[t]{3cm}{A parbox in a tabulary cell, long enough to wrap at three centimeters} & x \\
 \end{tabulary}
+
+\noindent\begin{tabularx}{\linewidth}{lX}
+    Store by week by department fixed effects &
+    Beside a long label in an X column, a note long enough to wrap onto several lines \\
+\end{tabularx}
+
+\begin{supertabular}{lcccc}
+    Advertising spending by store and week (log) & 0.0213 & 0.0198 & 0.0187 & 0.0201 \\
+    Region by month by category fixed effects & Yes & Yes & No & Yes \\
+\end{supertabular}
 
 \begin{theorem}
 In a theorem's italic text:

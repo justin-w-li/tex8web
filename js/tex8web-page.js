@@ -463,7 +463,7 @@
   // on each side. The marks are updated when the layout changes, and by a
   // scroll listener on each element, so scrolling the page runs none of
   // these listeners.
-  const scrolling = 'mjx-container[display], mjx-container[tex8web-wide], mjx-wide-part, div.tabular, div.longtable, pre, div.alltt, div.verbatiminput, div.listing, div.listinginput, div.verbatimtabinput, .tex8web-boxed-listing > code';
+  const scrolling = 'mjx-container[display], mjx-container[tex8web-wide], mjx-wide-part, div.tabular, div.longtable, div.supertabular, pre, div.alltt, div.verbatiminput, div.listing, div.listinginput, div.verbatimtabinput, .tex8web-boxed-listing > code';
   const listening = new WeakSet(), stops = new WeakSet();
   function fade(elements) {
     // All measured, then all marked: a mark between two measures would make

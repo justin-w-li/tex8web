@@ -587,8 +587,8 @@ tr.tex8web-rowskip td { padding: 0; line-height: 0; }
    MathJax character is in MathJax's ZERO font (output/chtml.ts), taller
    than the character. In a last row, these line boxes hang a few px below
    the block */
-div.tabular, div.longtable, pre, div.alltt, div.verbatiminput, div.listing, div.listinginput,
-div.verbatimtabinput { overflow: auto clip; }
+div.tabular, div.longtable, div.supertabular, pre, div.alltt, div.verbatiminput, div.listing,
+div.listinginput, div.verbatimtabinput { overflow: auto clip; }
 /* An auto table grows to fit its pre, leaving nothing to scroll.
    html4.4ht centers the lines of a boxed verbatim, which the PDF sets
    flush left. */
@@ -1424,8 +1424,9 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
        text, as its column breaks would set text past the page's edge */
     div.tex8web-multicols { column-width: auto; }
     .tex8web-sidenote { top: auto !important; --tex8web-sidenote-room: 0px !important; }
-    mjx-container, mjx-wide-part, div.tabular, div.longtable, pre, div.alltt, div.verbatiminput, div.listing,
-    div.listinginput, div.verbatimtabinput, .tex8web-boxed-listing > code { overflow: visible !important; }
+    mjx-container, mjx-wide-part, div.tabular, div.longtable, div.supertabular, pre, div.alltt,
+    div.verbatiminput, div.listing, div.listinginput, div.verbatimtabinput,
+    .tex8web-boxed-listing > code { overflow: visible !important; }
     table.boxedverbatim { table-layout: auto; }
     .tex8web-boxed-listing,
     :is(span.fbox, span.colorbox, .framebox-c, .framebox-l, .framebox-r):has(.tex8web-boxed-listing) {
