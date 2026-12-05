@@ -343,9 +343,10 @@
             if (i < 0) return true;
             range.setStart(text, k + i);
             range.setEnd(text, k + i + 1);
-            const box = range.getBoundingClientRect(), x = (box.left + box.right) / 2, y = (box.top + box.bottom) / 2;
-            return rows.findIndex(part => x >= part.left - 0.5 && x <= part.right + 0.5
-              && y >= part.top - 0.5 && y <= part.bottom + 0.5) >= row;
+            const box = range.getBoundingClientRect();
+            const across = (box.left + box.right) / 2, down = (box.top + box.bottom) / 2;
+            return rows.findIndex(part => across >= part.left - 0.5 && across <= part.right + 0.5
+              && down >= part.top - 0.5 && down <= part.bottom + 0.5) >= row;
           };
           let low = 0, high = text.length;
           while (low < high) {

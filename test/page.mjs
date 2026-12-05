@@ -387,9 +387,11 @@ async function hiding(chrome, file) {
 // outside the controls, the table of contents, and the footnotes, which
 // move between the layouts. place, if given, is where the page is scrolled
 // first, in place of 40% down. again, if given, is where the narrow window
-// is scrolled before its line is marked, and it is then scrolled up a
-// little, which shows the bar over the line. With again, a text that
-// starts above the top is marked too, at the first of its lines below it.
+// is scrolled before its line is marked, and it is then scrolled up 20px,
+// which shows the bar over the line. With again, the line is the first
+// line box that ends below the top, as tex8web-page.js keeps it in a
+// multicols block, even inside a text that starts above the top, and it
+// must stay within 1px of where it was.
 async function narrowing(chrome, file, doc, setup, place, again) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600, height: 900, before: setup }, async page => {
     const mark = `(() => {
@@ -401,15 +403,15 @@ async function narrowing(chrome, file, doc, setup, place, again) {
         const range = document.createRange();
         range.setStart(text, at);
         range.setEnd(text, at + 1);
-        // the first character below the top that is not blank, by a scan
+        // the first character that is not blank and ends below the top
         while (${Boolean(again)} && at + 1 < text.length
-          && (/\\s/.test(text.data[at]) || range.getBoundingClientRect().top < 0)) {
+          && (/\\s/.test(text.data[at]) || range.getBoundingClientRect().bottom <= 0)) {
           at++;
           range.setStart(text, at);
           range.setEnd(text, at + 1);
         }
         const box = range.getBoundingClientRect();
-        if (box.height && box.top >= 0) {
+        if (box.height && (${Boolean(again)} ? box.bottom > 0 : box.top >= 0)) {
           window.__mark = range;
           return [Math.round(box.top), text.data.slice(at, at + 30), Math.round(scrollY), box.height];
         }
@@ -442,7 +444,7 @@ async function narrowing(chrome, file, doc, setup, place, again) {
         await page.evaluate(`scrollBy({ top: -20, behavior: 'instant' })`);
         await page.frame();
         await finished(page);
-        if (!await page.evaluate(`document.elementFromPoint(innerWidth / 2, 10)?.closest('.tex8web-controls') !== null`)) {
+        if (!await page.evaluate(`document.elementFromPoint(innerWidth / 2, 10)?.closest('.tex8web-controls') != null`)) {
           return [`narrow: no bar over the window's top after scrolling up`];
         }
       }
@@ -453,8 +455,7 @@ async function narrowing(chrome, file, doc, setup, place, again) {
       if (!before) return [`${from}: no text below the window's top`];
       await page.resize(...size);
       const [after, y] = await page.evaluate(settled);
-      // (with again, at most two lines below, as the line is kept exactly)
-      if (after < -2 * before[3] || after > (again ? before[0] + 2 * before[3] : size[1] / 4)) {
+      if (again ? Math.abs(after - before[0]) > 1 : after < -2 * before[3] || after > size[1] / 4) {
         problems.push(`"${before[1]}", ${before[0]}px down a ${from} window, ${after}px down once ${to} (scrolled ${before[2]}px, then ${y}px)`);
       }
     }
@@ -472,19 +473,29 @@ const anchorless = `{
   document.adoptedStyleSheets = [sheet];
 }`;
 
-// places for narrowing in the first multicols block, at a share of its
-// height: in two columns, a third down, inside a paragraph that runs from
-// the first column into the second; in one, the line of the first
-// emphasis past the share (tex4ht writes \emph as a span), which is in
-// the second column once there are two. That line is put 3px below the
-// window's top once the window is scrolled up 20px (narrowing).
-const columns = share => `(() => {
+// a place for narrowing a third down the first multicols block, inside
+// a paragraph that runs from its first column into its second
+const columnsThird = `(() => {
   const block = document.querySelector('div.tex8web-multicols');
   if (!block) return 'no multicols block';
-  const box = block.getBoundingClientRect(), below = box.top + box.height * ${share};
-  if (${share} < 1 / 2) return below + scrollY;
-  const em = [...block.querySelectorAll('p > span')].map(em => em.getClientRects()[0]).find(em => em.top > below);
-  return em ? em.top + scrollY + 20 - 3 : 'no emphasis below ${share} of the multicols block';
+  const box = block.getBoundingClientRect();
+  return box.top + scrollY + box.height / 3;
+})()`;
+
+// a place for narrowing's again in the first multicols block, in one
+// column: the line of the first emphasis past half the block that starts
+// in the first third of its line (tex4ht writes \emph as a span). That
+// line is in the second column once there are two, and the text before
+// the emphasis ends on it, so the text's earlier lines run further right.
+// The window's top is put 5px into the line, below the line before it,
+// once the window is scrolled up 20px (narrowing).
+const columnsEnd = `(() => {
+  const block = document.querySelector('div.tex8web-multicols');
+  if (!block) return 'no multicols block';
+  const box = block.getBoundingClientRect();
+  const em = [...block.querySelectorAll('p > span')].map(em => em.getClientRects()[0])
+    .find(em => em.top > box.top + box.height / 2 && em.left < box.left + box.width / 3);
+  return em ? em.top + scrollY + 20 + 5 : 'no emphasis past half the multicols block in the first third of its line';
 })()`;
 
 // a place for narrowing where the window's top quarter, across the middle
@@ -1966,7 +1977,8 @@ async function uninverting(chrome, file) {
 // - mirror: mirrored pictures in figures, around and inside rotations
 // - graphic: a TikZ picture that holds an \includegraphics, in a figure
 // - anchorlessColumns: a multicols block in two columns, with a paragraph
-//   that runs from the first column into the second
+//   that runs from the first column into the second, and a paragraph in
+//   which emphasis ends a text early on a line in the second column
 const each = check => async (chrome, docs) => {
   const problems = [];
   for (const doc of docs) problems.push(...(await check(chrome, pageFile(doc), doc)).map(p => `${doc.name}: ${p}`));
@@ -1982,7 +1994,7 @@ const checks = {
   anchorless: [['test', 'examples/complex'], each(async (chrome, file, doc) => [
     ...await narrowing(chrome, file, doc, anchorless),
     ...(await narrowing(chrome, file, doc, anchorless, gap)).map(problem => `above a display: ${problem}`)])],
-  anchorlessColumns: [['test-multicols-place'], each((chrome, file, doc) => narrowing(chrome, file, doc, anchorless, columns(1 / 3), columns(0.55)))],
+  anchorlessColumns: [['test-multicols-place'], each((chrome, file, doc) => narrowing(chrome, file, doc, anchorless, columnsThird, columnsEnd))],
   reload: [['test', 'examples/complex'], each(reloading)],
   fade: [['test'], each(fading)],
   theme: [['test-generic'], each(themed)],

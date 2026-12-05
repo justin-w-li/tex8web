@@ -1,8 +1,10 @@
 % A two-column multicols block with a long paragraph of plain text that
 % runs from the first column into the second, then a paragraph in which
-% emphasis ends runs of plain text, and a short paragraph. On a phone the block is one column, so the second column
-% moves below the first. The reader's place inside either paragraph is
-% kept as the window narrows and widens again (test/page.mjs).
+% emphasis ends runs of plain text at different places along a line, and
+% a short paragraph. On a phone the block is one column, so the second
+% column moves below the first. The reader's place inside either
+% paragraph is kept as the window narrows and widens again
+% (test/page.mjs).
 \documentclass{article}
 \usepackage{multicol}
 \newcounter{sentence}
@@ -18,14 +20,14 @@
 \begin{multicols}{2}
 \sentences{the long paragraph}{40}
 
-\sentences{the next paragraph}{6} \emph{A text ends here.}
-\sentences{the next paragraph}{6} \emph{A text ends here.}
-\sentences{the next paragraph}{6} \emph{A text ends here.}
-\sentences{the next paragraph}{6} \emph{A text ends here.}
-\sentences{the next paragraph}{6} \emph{A text ends here.}
-\sentences{the next paragraph}{6} \emph{A text ends here.}
-\sentences{the next paragraph}{6} \emph{A text ends here.}
-\sentences{the next paragraph}{6} \emph{A text ends here.}
+\sentences{the next paragraph}{5} One. \emph{Emphasis.}
+\sentences{the next paragraph}{5} One two. \emph{Emphasis.}
+\sentences{the next paragraph}{5} One two three. \emph{Emphasis.}
+\sentences{the next paragraph}{5} One two three four. \emph{Emphasis.}
+\sentences{the next paragraph}{5} One two three four five. \emph{Emphasis.}
+\sentences{the next paragraph}{5} One two three four five six. \emph{Emphasis.}
+\sentences{the next paragraph}{5} One two three four five six seven. \emph{Emphasis.}
+\sentences{the next paragraph}{5} One two three four five six seven eight. \emph{Emphasis.}
 
 A short paragraph ends the block.
 \end{multicols}
