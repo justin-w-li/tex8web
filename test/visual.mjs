@@ -2023,6 +2023,13 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {}, f
       }
       // and, with JavaScript, fades out at the edge where it is cut
       if (${javascript} && !boxes.some(el => el.classList.contains('tex8web-scrolls'))) problems.push('no fade at its hidden edge');
+      // and each part that scrolls keeps at least 40% of its block, also
+      // beside a long word kept on its line
+      for (const part of math.querySelectorAll('mjx-wide-part')) {
+        if (part.scrollWidth > part.clientWidth && part.clientWidth < 0.4 * (right - left)) {
+          problems.push(\`a part that scrolls \${part.clientWidth}px wide, in a column \${(right - left).toFixed(1)}px wide\`);
+        }
+      }
       // and parts of it that scroll, in its hidden output, scroll with the
       // arrow keys on the formula
       const parts = [...math.querySelectorAll('mjx-wide-part')].filter(part => part.scrollWidth > part.clientWidth);
@@ -2086,7 +2093,7 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {}, f
 const reaction = '2 times C sub 8', styled = '2 C sub 8 H of sub 18', control = '2 C sub 8 H sub 18', equilibrium = 'Fe of super 3',
   oxidized = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH \uE429 sign with heat`, dehydrated = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH \uE429 with heat below`,
   salt = 'open bracket Co', molecule = `CH sub 3 ${'CH sub 2 '.repeat(8)}`, water = 'H of sub 2 O', after = 'K equals CH',
-  soap = 'NaOH plus', scripted = 'M plus N equals CH', hexanol = `CH sub 3 ${'CH sub 2 '.repeat(5)}OH`, ester = 'CH sub 3 CH sub 2 CH sub 2 COOCH', inOther = 'Delta H of open paren 2 times', alcohol = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH`, integral = 'the integral from', colored = 'x equals', burning = 'C sub 8 H of sub 18 plus';
+  soap = 'NaOH plus', glued = 'KOH plus', scripted = 'M plus N equals CH', hexanol = `CH sub 3 ${'CH sub 2 '.repeat(5)}OH`, ester = 'CH sub 3 CH sub 2 CH sub 2 COOCH', inOther = 'Delta H of open paren 2 times', alcohol = `CH sub 3 ${'CH sub 2 '.repeat(6)}OH`, integral = 'the integral from', colored = 'x equals', burning = 'C sub 8 H of sub 18 plus';
 // The fixture holds:
 // - the reaction in a line, in parentheses, in math mode, in a table
 //   cell, and in display style, where it is spoken without "times";
@@ -2098,7 +2105,8 @@ const reaction = '2 times C sub 8', styled = '2 C sub 8 H of sub 18', control = 
 //   section in view;
 // - the molecule after other math, then with a period kept on its line,
 //   and then in display style; and the molecule before a raised note;
-// - the soap's reaction in parentheses;
+// - the soap's reaction in parentheses, and with a long word kept on
+//   its line;
 // - the alcohol in a nested list, a quote in a list, and a footnote,
 //   beside the text on a wide screen, and a shorter one in a list in a
 //   footnote;
@@ -2109,11 +2117,11 @@ const reaction = '2 times C sub 8', styled = '2 C sub 8 H of sub 18', control = 
 //   no part of scrolls.
 const chemLines = { 'test-mhchem-wide': {
   1400: { breaking: { [reaction]: [2, 1, 1, 1], [styled]: [1], [control]: [2], [equilibrium]: [1], [oxidized]: [1], [dehydrated]: [1], [inOther]: [1], [salt]: [1, 1], [burning]: [1, 1] },
-    scrolling: { [molecule]: 6, [after]: 3, [soap]: 1 }, short: { [water]: [4, 4] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1, [ester]: 1 } },
+    scrolling: { [molecule]: 6, [after]: 3, [soap]: 1, [glued]: 1 }, short: { [water]: [4, 4] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1, [ester]: 1 } },
   390: { breaking: { [reaction]: [1, 1, 1, 1], [styled]: [1], [control]: [1], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [inOther]: [2], [salt]: [2, 2] },
-    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1, [burning]: 1 }, short: { [water]: [4, 3] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1 } },
+    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [glued]: 1, [ester]: 1, [burning]: 1 }, short: { [water]: [4, 3] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1 } },
   320: { breaking: { [reaction]: [2, 2, 2, 2], [styled]: [2], [control]: [2], [equilibrium]: [2], [oxidized]: [2], [dehydrated]: [2], [inOther]: [2], [salt]: [2, 2] },
-    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [ester]: 1, [burning]: 1 }, short: { [water]: [4, 3] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1 } },
+    scrolling: { [molecule]: 5, [after]: 3, [soap]: 1, [glued]: 1, [ester]: 1, [burning]: 1 }, short: { [water]: [4, 3] }, fitting: { [scripted]: 1 }, other: { [hexanol]: 1, [alcohol]: 3, [integral]: 1, [colored]: 1 } },
 } };
 // The table of contents opened as a drawer on a phone: each formula of
 // its entries that is cut at the drawer's edge fades out there. The

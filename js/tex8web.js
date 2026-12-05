@@ -780,9 +780,11 @@ function tex8web(config, tex, sizes) {
           // stop when a part scrolls, and scrolls the parts with the arrow
           // keys.
           const box = adaptor.node('mjx-wide-part', {tabindex: '-1'});
-          // less the room of the text kept on its line
+          // less the room of the text kept on its line, but at least half
+          // the line, so that a long word kept there (as in
+          // $\ce{...}$-functionalization) leaves the part room to show
           const spare = (start ? before : 0) + (end ? after : 0);
-          if (spare) adaptor.setStyle(box, 'max-width', `calc(100% - ${spare}em)`);
+          if (spare) adaptor.setStyle(box, 'max-width', `max(50%, calc(100% - ${spare}em))`);
           adaptor.insert(box, part[0][0]);
           for (const [node] of part) adaptor.append(box, node);
         });

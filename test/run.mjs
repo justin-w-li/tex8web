@@ -360,8 +360,8 @@ const typeset = {
     /aria-label='x equals a sub 1 [^']*'[^>]*><mjx-math [^>]*>(?:(?!<\/mjx-container>|<mjx-mstyle)[^])*<mjx-break[^>]*> <\/mjx-break><mjx-wide-part[^>]*><mjx-mstyle/,
     // (a last part that leaves room for the text kept after it, and no
     // part a stop for the keyboard)
-    /aria-label='K equals [^']*'(?:(?!<\/mjx-container>)[^])*<mjx-wide-part style='max-width: calc\(100% - 1em\);'/,
-    /aria-label='NaOH plus [^']*'(?:(?!<\/mjx-container>)[^])*<mjx-wide-part style='max-width: calc\(100% - 1em\);'/,
+    /aria-label='K equals [^']*'(?:(?!<\/mjx-container>)[^])*<mjx-wide-part style='max-width: max\(50%, calc\(100% - 1em\)\);'/,
+    /aria-label='NaOH plus [^']*'(?:(?!<\/mjx-container>)[^])*<mjx-wide-part style='max-width: max\(50%, calc\(100% - 1em\)\);'/,
     /^(?![^]*<mjx-wide-part(?![^>]*tabindex='-1'))/,
     // (no formula a stop for the keyboard before tex8web-page.js finds a
     // part that scrolls; and the molecule after = in \displaystyle a part
