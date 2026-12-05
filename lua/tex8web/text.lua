@@ -734,7 +734,8 @@ local function in_line_cell(node)
   local el = node:get_parent()
   while el and el:is_element() do
     if el:get_element_name() == "p" or dom.has_class(el, "tex8web-parbox")
-        or dom.has_class(el, "tex8web-varwidth") then
+        or dom.has_class(el, "tex8web-varwidth") or dom.has_class(el, "minipage")
+        or dom.has_class(el, "tex8web-minipages") then
       return false
     end
     local space = (el:get_attribute("style") or ""):match("white%-space:(%a+)")
@@ -917,7 +918,11 @@ function M.pictures(document, context)
     -- scales with it, so it is zoomed only by what the boxes between them
     -- add, whether or not the outer table is in a box.)
     if el:get_element_name() == "table" then
-      local z = math.abs(scales[#scales][1]) / zoomed(el)
+      local box = scales[#scales]
+      local z = math.abs(box[1]) / zoomed(el)
+      -- (a box asked wider than the text, as one of \linewidth on a
+      -- landscape page, which the page does not turn, at the text width)
+      if box.w and box.w > context.textwidth then z = z * context.textwidth / box.w end
       if math.abs(z - 1) > 1e-4 then
         dom.add_style(el, string.format("zoom: %.4f", z))
         zooms[el] = z
@@ -1354,7 +1359,7 @@ local function in_scroll(el)
 end
 
 function M.scroll_tables(document)
-  for _, table in ipairs(document:query_selector("table.tabular, table.tabulary, table.longtable")) do
+  for _, table in ipairs(document:query_selector("table.tabular, table.longtable")) do
     if not in_scroll(table) then
       local parent = table:get_parent()
       local box = parent:create_element("div", {class = "tabular"})
@@ -1396,9 +1401,9 @@ end
 -- column wider than its widest cell and none less than \tymin unless its
 -- widest cell is. A column at its widest cell's width is one line, as in
 -- the PDF (the table is then narrower than its width); a narrower one,
--- or one that \tymax caps, has its share of the text width. Each cell has a mark with its natural
--- width; a p, m, or b cell has its share. A cell that spans columns is
--- left out, and so are the rules.
+-- or one that \tymax caps, has its share of the text width. Each cell
+-- has a mark with its natural width; a p, m, or b cell has its share. A
+-- cell that spans columns is left out, and so are the rules.
 function M.tabulary(document)
   local naturals, marks = {}, {}
   document:traverse(function(node)

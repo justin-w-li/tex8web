@@ -882,7 +882,9 @@
 \long\def\@iiiparbox#1#2[#3]#4#5{%
     \ifweb@parbox \web@parboxfalse \ifweb@cell
         \leavevmode\setlength\@tempdima{#4}%
-        \HCode{<span class="tex8web-parbox" style="--tex8web-share: \web@over\@tempdima\web@textwidth">}%
+        \HCode{<span class="tex8web-parbox" style="vertical-align:
+            \if t#1top\else\if b#1baseline\else middle\fi\fi;
+            --tex8web-share: \web@over\@tempdima\web@textwidth">}%
         \web@iiiparbox{#1}{#2}[#3]{#4}{#5}\HCode{</span>}%
     \else \web@iiiparbox{#1}{#2}[#3]{#4}{#5}\fi
     \else \web@iiiparbox{#1}{#2}[#3]{#4}{#5}\fi}
@@ -928,7 +930,7 @@
     \fi}
 \let\web@finalstrut\@finalstrut
 \def\@finalstrut#1{\ifx#1\@arstrutbox \web@cellmarks\fi \web@finalstrut#1}
-\@ifpackageloaded{cellspace}{%
+\@ifpackageloaded{cellspace}{\web@needs{ifcellspace@}\web@needs{@endpbox}%
     \let\web@cellspace@endpbox\@endpbox
     \def\@endpbox{\ifcellspace@ \web@cellmarks\fi \web@cellspace@endpbox}}{}
 

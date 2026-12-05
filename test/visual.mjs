@@ -2497,24 +2497,28 @@ const multicolEm = `(() => {
 })()`;
 const multicolScrollbar = "document.documentElement.style.paddingInlineEnd = '17px'";
 // Table cells as in the PDF, with JavaScript off, on a wide screen, on a
-// phone, and in print: the text of each cell on one line, so that a table wider than
-// the column scrolls, except in the cells that cellWraps names by their
-// first words. Of these, lines has the least and most lines of the text.
-// width is the share of the text width that a p, m, or b column, or a
-// minipage, has in the PDF: that share of the column holds
-// the text, or the column alone does for a box in a column narrower than
-// the text, where a minipage grows to the column's width. cell says that
-// the cell is that wide itself, as a p, m, or b cell. align is where the
-// cell's contents sit in a cell taller than them, and fits the least
-// screen width at which the table is no wider than the column, and fills
-// the least at which it is at least 0.97 of the column, as a table scaled
-// to the text width is. least is
-// the least share of the column that the cell is wide inside, at every
-// width, and short the least screen width at which the table is at most
-// half the column. The text of
-// a nested table is that table's cells'. cellWraps[document].cells is the
-// number of cells with text. Failures: [the cell's first words, what is
-// wrong]
+// phone, and in print. The text of each cell is on one line, so that a
+// table wider than the column scrolls, except in the cells that cellWraps
+// names by their first words. The text of a nested table is that table's
+// cells', and a formula's lines are its boxes. Each spec may give:
+// - lines: the least and most lines of the text
+// - width: the share of the text width that a p, m, or b column, or a
+//   minipage, has in the PDF. That share of the column holds the text, or
+//   the column does for a box in a column narrower than the text, where a
+//   minipage grows to the column's width.
+// - cell: the cell is that wide itself, as a p, m, or b cell is
+// - align: where the cell's contents sit in a cell taller than them
+// - fits: the least screen width at which the table is no wider than the
+//   column
+// - fills: the least screen width at which the table is at least 0.97 of
+//   the column, as a table scaled to the text width is
+// - least: the least share of the column that the cell is wide inside, at
+//   every width
+// - short: the least screen width at which the table is at most half the
+//   column
+// - picture: the share of the text width that the cell's picture has
+// cellWraps[document].cells is the number of cells with text.
+// Failures: [the cell's first words, what is wrong]
 const cellLines = `(specs => {
   const probe = document.createElement('div');
   probe.style.width = 'var(--tex8web-column)';
@@ -2613,7 +2617,7 @@ const cellLines = `(specs => {
 // \multirow with a width wraps at that width. picture is the share of
 // the text width that the cell's picture has in the PDF: a 4cm picture in
 // a table scaled by .5, and by .5 again.
-const cellWraps = { 'test-cellwrap': { cells: 224, specs: {
+const cellWraps = { 'test-cellwrap': { cells: 233, specs: {
   'Groups of columns': { width: 0.3299, lines: [2, 20] },
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
@@ -2649,6 +2653,10 @@ const cellWraps = { 'test-cellwrap': { cells: 224, specs: {
   'In a tabu’s X column beside a formula': { lines: [2, 20], fits: 1400 },
   'Nested in L': { short: 1400 },
   'In an X column of a table eight': { width: 0.4932, cell: true, lines: [2, 20] },
+  'A formula in a nested paragraph': { width: 0.2474, cell: true, lines: [2, 20] },
+  'A minipage with': { lines: [2, 20] },
+  'A centered parbox': { width: 0.2474, lines: [2, 20] },
+  'In a landscape page': { fits: 1400, fills: 1400 },
   'Store by month by category fixed effects in a resized': { fits: 1400, fills: 1400 },
   'Store by quarter by category fixed effects in a resized': { fits: 1400, fills: 1400 },
   'Store by week by category fixed effects in a resized': { fits: 1400, fills: 1400 },

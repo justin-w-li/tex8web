@@ -1,30 +1,28 @@
-% Table cells as in the PDF at every width: each l, c, and r cell on one
-% line, so that a table wider than the column scrolls sideways; each p, m,
-% and b cell at its share of the text width, wrapping inside it and in its
-% vertical place; a tabularx at the line's width, its X cell wrapping; a
-% \parbox or minipage in a cell wrapping at its width; and the line
-% breaks inside one cell (makecell, a nested tabular, \newline) kept;
-% a \multicolumn's paragraph column at its own width, a tabularx's X
-% columns at the widths that \hsize gives them, a long \verb on its
-% cell's line, tabulary's L column in the width that its l columns leave
-% in the line, also on a phone, a tabulary with short cells at its
-% natural width, varwidth's V column as narrow as its text, and a long
-% one, or a varwidth in an l cell, wrapping at its width, a
-% \multirow label on one line and one with a width wrapping at it, a
-% tabulary's l column of math at its formula's width, a tabulary's L
-% column wider than \tymax at \tymax, a \parbox in a tabulary's cell,
-% a tabular in a tabulary's p cell with its paragraphs and a list, and a
-% tabularx, an xltabular, and a tabu with a long l cell, and a
-% supertabular, a supertabular*, and an mpsupertabular, each scrolling
-% sideways on a phone inside itself, so that the page does not widen; and
-% a table in \resizebox{\textwidth}{!}, scaled to fit the column, also in
-% another table's cell, with formulas, with siunitx's numbers, and in an
-% adjustbox's max width, with its pictures at their size in the PDF; a
-% formula in a tabu's l column on one line, a tabularx narrower than the
-% line with its X column at its width, and a tabular in a tabulary's L
-% column at its width.
+% Table cells as in the PDF at every width:
+% - each l, c, and r cell on one line, its formulas too, so that a table
+%   wider than the column scrolls sideways inside itself, and the page
+%   does not widen. This holds for a tabularx, an xltabular, a tabu, a
+%   supertabular, a supertabular*, and an mpsupertabular too.
+% - each p, m, and b cell at its share of the text width, wrapping inside
+%   it and in its vertical place, also as a \multicolumn or in a nested
+%   tabular
+% - the line breaks inside one cell kept: makecell, a nested tabular, and
+%   \newline
+% - a \parbox, a minipage, or a varwidth box in a cell wrapping at its
+%   width, and a long \verb on its cell's line
+% - a tabularx's X columns at the widths that \hsize gives them, also in
+%   a tabularx narrower than the line
+% - tabulary's L column in the width that its l columns leave of the
+%   line, also on a phone, and at most \tymax. A tabulary with short
+%   cells, or a tabular in its L cell, has its natural width, and its l
+%   column of math the formula's width.
+% - a \multirow label on one line, and one with a width wrapping at it
+% - a table in \resizebox{\textwidth}{!}, scaled to fit the column, also
+%   in another table's cell, with formulas, with siunitx's numbers, in an
+%   adjustbox's max width, and on a landscape page, with its pictures at
+%   their size in the PDF
 \documentclass{article}
-\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow,supertabular,xltabular,tabu,graphicx,xcolor,siunitx,adjustbox}
+\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow,supertabular,xltabular,tabu,graphicx,xcolor,siunitx,adjustbox,lscape}
 \newtheorem{theorem}{Theorem}
 \begin{document}
 A paragraph multicolumn over l and c columns, before any table with a
@@ -230,6 +228,19 @@ Paragraph cells centered and at the bottom, beside a tall cell.
 \noindent\begin{tabularx}{8cm}{|l|X|}
     Narrow & In an X column of a table eight centimeters wide, long enough to wrap \\
 \end{tabularx}
+
+\begin{tabular}{lcc}
+    \multicolumn{2}{c}{$\hat\beta = (X^\top X)^{-1}X^\top y + \varepsilon_i + \eta_t$} & A formula in a multicolumn of one line \\
+    \begin{tabular}{p{3cm}}A formula in a nested paragraph cell, $a + b + c + d + e + f + g + h + i + j$\end{tabular} & & \\
+    \begin{minipage}[t]{3cm}A minipage with \verb|a_long_literal_of_thirty_chars| in it\end{minipage} & & \\
+    Beside a centered parbox & \parbox{3cm}{A centered parbox, which wraps at its width of three centimeters} & \\
+\end{tabular}
+
+\begin{landscape}
+\noindent\resizebox{\linewidth}{!}{\begin{tabular}{lcc}
+    In a landscape page's resized table & 0.412 & 0.388 \\
+\end{tabular}}
+\end{landscape}
 
 \noindent\begin{tabulary}{\linewidth}{lL}
     Nested in L & \begin{tabular}{llll} a & b & c & d \\ \end{tabular} \\
