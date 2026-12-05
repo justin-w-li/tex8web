@@ -343,8 +343,8 @@
             if (i < 0) return true;
             range.setStart(text, k + i);
             range.setEnd(text, k + i + 1);
-            const box = range.getBoundingClientRect();
-            const across = (box.left + box.right) / 2, down = (box.top + box.bottom) / 2;
+            const glyph = range.getBoundingClientRect();
+            const across = (glyph.left + glyph.right) / 2, down = (glyph.top + glyph.bottom) / 2;
             return rows.findIndex(part => across >= part.left - 0.5 && across <= part.right + 0.5
               && down >= part.top - 0.5 && down <= part.bottom + 0.5) >= row;
           };

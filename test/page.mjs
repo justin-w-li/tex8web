@@ -382,16 +382,17 @@ async function hiding(chrome, file) {
 // phone's width, then widened again: the line of text at the window's top
 // stays near the top each time: at most a quarter of the window below it,
 // or two lines above it, as Chrome keeps the place of a block, and a line
-// inside a paragraph that wraps again may move a little. The line is
-// marked by the first character of the text that starts below the top,
-// outside the controls, the table of contents, and the footnotes, which
-// move between the layouts. place, if given, is where the page is scrolled
+// inside a paragraph that wraps again may move a little. Without again,
+// the line is marked by the first character of the text that starts
+// below the top, outside the controls, the table of contents, and the
+// footnotes, which move between the layouts. place, if given, is where the page is scrolled
 // first, in place of 40% down. again, if given, is where the narrow window
 // is scrolled before its line is marked, and it is then scrolled up 20px,
 // which shows the bar over the line. With again, the line is the first
 // line box that ends below the top, as tex8web-page.js keeps it in a
 // multicols block, even inside a text that starts above the top, and it
-// must stay within 1px of where it was.
+// must stay within 1px of where it was; once wide again, it must be in
+// the second column of the first multicols block.
 async function narrowing(chrome, file, doc, setup, place, again) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600, height: 900, before: setup }, async page => {
     const mark = `(() => {
@@ -458,6 +459,10 @@ async function narrowing(chrome, file, doc, setup, place, again) {
       if (again ? Math.abs(after - before[0]) > 1 : after < -2 * before[3] || after > size[1] / 4) {
         problems.push(`"${before[1]}", ${before[0]}px down a ${from} window, ${after}px down once ${to} (scrolled ${before[2]}px, then ${y}px)`);
       }
+      if (again && to === 'wide' && !await page.evaluate(`(() => {
+        const box = document.querySelector('div.tex8web-multicols').getBoundingClientRect();
+        return __mark.getBoundingClientRect().left > (box.left + box.right) / 2;
+      })()`)) problems.push(`"${before[1]}": not in the second column of the multicols block once wide`);
     }
     return problems;
   });
@@ -484,18 +489,23 @@ const columnsThird = `(() => {
 
 // a place for narrowing's again in the first multicols block, in one
 // column: the line of the first emphasis past half the block that starts
-// in the first third of its line (tex4ht writes \emph as a span). That
-// line is in the second column once there are two, and the text before
-// the emphasis ends on it, so the text's earlier lines run further right.
+// in the first third of its line, after the end of the text before it
+// (tex4ht writes \emph as a span). That line is in the second column once
+// there are two (narrowing), and the text's earlier lines run further
+// right than its end.
 // The window's top is put 5px into the line, below the line before it,
 // once the window is scrolled up 20px (narrowing).
 const columnsEnd = `(() => {
   const block = document.querySelector('div.tex8web-multicols');
   if (!block) return 'no multicols block';
   const box = block.getBoundingClientRect();
-  const em = [...block.querySelectorAll('p > span')].map(em => em.getClientRects()[0])
-    .find(em => em.top > box.top + box.height / 2 && em.left < box.left + box.width / 3);
-  return em ? em.top + scrollY + 20 + 5 : 'no emphasis past half the multicols block in the first third of its line';
+  const range = document.createRange();
+  const em = [...block.querySelectorAll('p > span')]
+    .map(em => (range.selectNodeContents(em.previousSibling), [em.getClientRects()[0], [...range.getClientRects()].at(-1)]))
+    .find(([em, end]) => em.top > box.top + box.height / 2 && em.left < box.left + box.width / 3
+      && Math.abs(end.top - em.top) < 1)?.[0];
+  return em ? em.top + scrollY + 20 + 5
+    : 'no emphasis past half the multicols block in the first third of its line, after the end of a text';
 })()`;
 
 // a place for narrowing where the window's top quarter, across the middle
