@@ -18,11 +18,11 @@
 %   column of math the formula's width.
 % - a \multirow label on one line, and one with a width wrapping at it
 % - a table in \resizebox{\textwidth}{!}, scaled to fit the column, also
-%   in another table's cell, with formulas, with siunitx's numbers, in an
-%   adjustbox's max width, and on a landscape page, with its pictures at
-%   their size in the PDF
+%   in another table's cell, with formulas, with siunitx's numbers, with
+%   a p column of a share of \hsize, and in an adjustbox's max width, with
+%   its pictures at their size in the PDF
 \documentclass{article}
-\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow,supertabular,xltabular,tabu,graphicx,xcolor,siunitx,adjustbox,lscape}
+\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow,supertabular,xltabular,tabu,graphicx,xcolor,siunitx,adjustbox}
 \newtheorem{theorem}{Theorem}
 \begin{document}
 A paragraph multicolumn over l and c columns, before any table with a
@@ -235,12 +235,6 @@ Paragraph cells centered and at the bottom, beside a tall cell.
     \begin{minipage}[t]{3cm}A minipage with \verb|a_long_literal_of_thirty_chars| in it\end{minipage} & & \\
     Beside a centered parbox & Label: \parbox{3cm}{A centered parbox, which wraps at its width of three centimeters} & \\
 \end{tabular}
-
-\begin{landscape}
-\noindent\resizebox{\linewidth}{!}{\begin{tabular}{lcc}
-    In a landscape page's resized table \includegraphics[width=1cm]{test-bare.png} & 0.412 & 0.388 \\
-\end{tabular}}
-\end{landscape}
 
 \noindent\resizebox{\textwidth}{!}{\begin{tabular}{p{0.3\hsize}l}
     In a resized table's p column of a share of hsize & 0.412 \\

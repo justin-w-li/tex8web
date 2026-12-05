@@ -2641,7 +2641,7 @@ const cellLines = `(specs => {
 // \multirow with a width wraps at that width. picture is the share of
 // the text width that the cell's picture has in the PDF: a 4cm picture in
 // a table scaled by .5, and by .5 again.
-const cellWraps = { 'test-cellwrap': { cells: 235, specs: {
+const cellWraps = { 'test-cellwrap': { cells: 232, specs: {
   'Groups of columns': { width: 0.3299, lines: [2, 20] },
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
@@ -2680,7 +2680,6 @@ const cellWraps = { 'test-cellwrap': { cells: 235, specs: {
   'A formula in a nested paragraph': { width: 0.2474, cell: true, lines: [2, 20] },
   'A minipage with': { lines: [2, 20], inside: true },
   'Label:': { lines: [2, 20], centered: true },
-  'In a landscape page': { fits: 1400, fills: 1400 },
   'In a resized table’s p column': { lines: [1, 20], fits: 1400, fills: 1400 },
   'Store by month by category fixed effects in a resized': { fits: 1400, fills: 1400 },
   'Store by quarter by category fixed effects in a resized': { fits: 1400, fills: 1400 },

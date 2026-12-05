@@ -894,13 +894,8 @@ function M.pictures(document, context)
     if dom.has_class(el, "rotatebox") then depths[el] = #scales end
     if dom.has_class(el, "tex8web-scale") then
       local x, y = scales[#scales][1], scales[#scales][2]
-      local w = tonumber(el:get_attribute("data-w"))
-      -- (a box asked wider than the text, as one of \linewidth on a
-      -- landscape page, which the page does not turn, at the text width)
-      local fit = w and w * math.abs(x) > context.textwidth and context.textwidth / (w * math.abs(x)) or 1
-      scales[#scales + 1] = {x * tonumber(el:get_attribute("data-x")) * fit,
-        y * tonumber(el:get_attribute("data-y")) * fit,
-        w = w, h = tonumber(el:get_attribute("data-h")), imgs = {}}
+      scales[#scales + 1] = {x * tonumber(el:get_attribute("data-x")), y * tonumber(el:get_attribute("data-y")),
+        w = tonumber(el:get_attribute("data-w")), h = tonumber(el:get_attribute("data-h")), imgs = {}}
       marks[#marks + 1] = el
     elseif dom.has_class(el, "tex8web-scale-end") then
       -- (a \resizebox that holds one converted picture whose bounding box
