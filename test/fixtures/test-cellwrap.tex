@@ -14,10 +14,12 @@
 % tabulary's l column of math at its formula's width, a tabulary's L
 % column wider than \tymax at \tymax, a \parbox in a tabulary's cell,
 % a tabular in a tabulary's p cell with its paragraphs and a list, and a
-% tabularx with a long l cell and a supertabular, each scrolling sideways
-% on a phone inside itself, so that the page does not widen.
+% tabularx, an xltabular, and a tabu with a long l cell, and a
+% supertabular, a supertabular*, and an mpsupertabular, each scrolling
+% sideways on a phone inside itself, so that the page does not widen; and
+% a table in \resizebox{\textwidth}{!}, scaled to fit the column.
 \documentclass{article}
-\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow,supertabular}
+\usepackage{array,booktabs,longtable,tabularx,makecell,dcolumn,amsthm,tabulary,varwidth,multirow,supertabular,xltabular,tabu,graphicx}
 \newtheorem{theorem}{Theorem}
 \begin{document}
 A paragraph multicolumn over l and c columns, before any table with a
@@ -196,6 +198,28 @@ Paragraph cells centered and at the bottom, beside a tall cell.
     Advertising spending by store and week (log) & 0.0213 & 0.0198 & 0.0187 & 0.0201 \\
     Region by month by category fixed effects & Yes & Yes & No & Yes \\
 \end{supertabular}
+
+\begin{xltabular}{\linewidth}{lX}
+    Store by week by department fixed effects in an xltabular &
+    In an xltabular's X column, a note long enough to wrap onto several lines \\
+\end{xltabular}
+
+\begin{supertabular*}{\linewidth}{lcccc}
+    Advertising spending by store and week (log) in a supertabular* & 0.0213 & 0.0198 & 0.0187 & 0.0201 \\
+\end{supertabular*}
+
+\begin{mpsupertabular}{lcccc}
+    Advertising spending by store and week (log) in an mpsupertabular & 0.0213 & 0.0198 & 0.0187 & 0.0201 \\
+\end{mpsupertabular}
+
+\noindent\begin{tabu} to \linewidth {lX}
+    Store by week by department fixed effects in a tabu &
+    In a tabu's X column, a note long enough to wrap onto several lines \\
+\end{tabu}
+
+\noindent\resizebox{\textwidth}{!}{\begin{tabular}{lcccccc}
+    Store by month by category fixed effects in a resized table & Yes & Yes & Yes & No & Yes & Yes \\
+\end{tabular}}
 
 \begin{theorem}
 In a theorem's italic text:

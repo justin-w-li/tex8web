@@ -965,14 +965,6 @@
     \else \edef\web@tabular@class{ tex8web-\web@cellalign}\fi\fi
     \web@tabular@before}
 \AddToHook{env/tabularx/before}{\def\web@tabular@class{ tex8web-center}}
-% tabularx starts its table with \tabular, without \begin, so html4.4ht's
-% \ConfigureEnv{tabular} writes no <div class="tabular"> around it, and
-% its \ConfigureEnv{tabularx} writes no div of its own. Here the div is
-% written as for a tabular, so that a tabularx wider than the column
-% scrolls sideways inside it (css/tex8web.css) and the page does not widen.
-\ConfigureEnv{tabularx}
-    {\ifvmode\IgnorePar\fi\EndP\HCode{<div class="tabular">}}
-    {\HCode{</div>}\ShowPar}{}{}
 \let\web@tabular@class\empty
 \Configure{halignTB<>}{tabular}{\HCode{id="TBL-\TableNo" class="tabular\web@tabular@class"\Hnewline
     \GROUPS\Hnewline}<>\HAlign}

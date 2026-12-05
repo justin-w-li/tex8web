@@ -2595,7 +2595,7 @@ const cellLines = `(specs => {
 // short cells has its natural width, 109pt in the PDF, and a V column is
 // as narrow as its text, and a long one wraps at its width, 3cm. A
 // \multirow with a width wraps at that width.
-const cellWraps = { 'test-cellwrap': { cells: 161, specs: {
+const cellWraps = { 'test-cellwrap': { cells: 182, specs: {
   'Groups of columns': { width: 0.3299, lines: [2, 20] },
   'A multicolumn heading': { width: 0.3299, lines: [2, 20] },
   'Below the heading': { width: 0.2474, cell: true, lines: [1, 3] },
@@ -2626,6 +2626,9 @@ const cellWraps = { 'test-cellwrap': { cells: 161, specs: {
   'Panel C: the stores': { width: 0.2474, cell: true, lines: [2, 20] },
   'First paragraph in a nested': { width: 0.3299, cell: true, lines: [3, 20] },
   'Beside a long label in an X': { lines: [2, 20] },
+  'In an xltabular’s X column': { lines: [2, 20] },
+  'In a tabu’s X column': { lines: [2, 20] },
+  'Store by month by category fixed effects in a resized': { fits: 1400 },
 } },
 // cellspace's S columns of paragraphs, at their 3cm
 'test-cellwrap-cellspace': { cells: 17, specs: {

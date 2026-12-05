@@ -872,6 +872,7 @@ end
 -- factor mirrors or turns over any picture, drawn or not, with a transform.
 -- tex4ht rotates a box in a span.rotatebox, so a box's mirror goes on the
 -- outermost such span inside the box, before its rotation, as in the PDF.
+-- A table between the marks is zoomed by the width factor.
 function M.pictures(document, context)
   local scales, marks, depths, flipped = {{1, 1}}, {}, {}, {}
   local sign = function(v) return v < 0 and -1 or 1 end
@@ -895,6 +896,15 @@ function M.pictures(document, context)
       end
       scales[#scales] = nil
       marks[#marks + 1] = el
+    end
+    -- (a table between the marks, as in \resizebox{\textwidth}{!}{...}:
+    -- with its l, c, and r cells on one line, it is as wide as in the PDF
+    -- before the box scales it, so it is scaled too, by the box's width
+    -- factor, and fits the column as in the PDF. A table in it scales
+    -- with it.)
+    if el:get_element_name() == "table" and #scales > 1 and math.abs(scales[#scales][1]) ~= 1
+        and not dom.closest(el:get_parent(), function(t) return t:get_element_name() == "table" end) then
+      dom.add_style(el, string.format("zoom: %.4f", math.abs(scales[#scales][1])))
     end
     if el:get_element_name() ~= "img" then return end
     for level = 2, #scales do table.insert(scales[level].imgs, el) end
@@ -1296,6 +1306,46 @@ function M.cell_align(document)
     end
     cell:set_attribute("style", style)
     mark:remove_node()
+  end
+end
+
+-- A table that tex4ht writes without a <div class="tabular"> around it
+-- (tabularx, xltabular, supertabular* and mpsupertabular, tabu: each
+-- starts its table with \tabular, without the \begin that html4.4ht's
+-- \ConfigureEnv{tabular} writes the div in) gets one here, so that,
+-- wider than the column, it scrolls sideways inside the div
+-- (css/tex8web.css) and the page does not widen. A table in another
+-- table, or in a div.longtable or div.supertabular, which scroll too, is
+-- left as it is.
+local scrolls = {tabular = true, longtable = true, supertabular = true}
+
+local function in_scroll(el)
+  el = el:get_parent()
+  while el and el:is_element() do
+    local name = el:get_element_name()
+    if name == "table" then return true end
+    if name == "div" then
+      for class in (el:get_attribute("class") or ""):gmatch("%S+") do
+        if scrolls[class] then return true end
+      end
+    end
+    el = el:get_parent()
+  end
+  return false
+end
+
+function M.scroll_tables(document)
+  for _, table in ipairs(document:query_selector("table.tabular, table.tabulary, table.longtable")) do
+    if not in_scroll(table) then
+      local parent = table:get_parent()
+      local box = parent:create_element("div", {class = "tabular"})
+      local children = parent:get_children()
+      for i, child in ipairs(children) do
+        if child == table then children[i] = box end
+      end
+      dom.set_children(parent, children)
+      box:add_child_node(table)
+    end
   end
 end
 

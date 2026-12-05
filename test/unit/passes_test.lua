@@ -229,6 +229,18 @@ return {
       .. "<td style='text-align:left;'><div class='multicolumn' style='text-align:left; --tex8web-share: 0.5;'>b</div></td>")
   end,
 
+  ["text.scroll_tables: a table with no scrolling div around it gets one"] = function()
+    local d = parse([[<p>a</p><table class="tabular" id="A"><tr><td><table class="tabular" id="B"></table></td></tr></table>]]
+      .. [[<div class="tabular"><table class="tabular" id="C"></table></div>]]
+      .. [[<div class="supertabular"><table class="tabular" id="D"></table></div>]]
+      .. [[<table class="boxedverbatim" id="E"></table>]])
+    text.scroll_tables(d)
+    equal(body(d), [[<p>a</p><div class='tabular'><table class='tabular' id='A'><tr><td><table class='tabular' id='B'></table></td></tr></table></div>]]
+      .. [[<div class='tabular'><table class='tabular' id='C'></table></div>]]
+      .. [[<div class='supertabular'><table class='tabular' id='D'></table></div>]]
+      .. [[<table class='boxedverbatim' id='E'></table>]])
+  end,
+
   ["text.tabulary: L columns share what the l columns leave, none below \\tymin; short ones are one line"] = function()
     local function cell(natural, flexible)
       return "<td style='white-space:" .. (flexible and "normal" or "nowrap") .. "; text-align:left;"

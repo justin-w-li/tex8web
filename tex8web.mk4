@@ -688,6 +688,7 @@ local passes = {
   text.hfill,
   text.cell_align,
   text.tabulary,
+  text.scroll_tables,
   text.no_break_spaces,
   text.long_literals,
   text.literal_blocks,
