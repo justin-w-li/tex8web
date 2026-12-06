@@ -1347,6 +1347,18 @@
         }{}
     }
 }
+% amsmath's subequations, which tex4ht's mathjax option gives MathJax as
+% source (mathjax-latex-4ht.4ht), where it is an unknown environment.
+% Restored, its displays are set as outside it, with amsmath's numbers.
+% An empheq display stops tex4ht (\AltlDisplayDollars, the same file), so
+% in subequations it is given to MathJax as source, as the whole group was
+\cs_if_exist:cT {mathjax-subequations} {
+    \RestoreMathJaxEnvironment{subequations}
+    \cs_if_exist:NT \empheq {
+        \tl_put_right:Nn \subequations
+            { \RenewDocumentEnvironment{empheq}{+!b}{ \__web_mathjax:nn {#1} {empheq} }{} }
+    }
+}
 \RenewDocumentEnvironment{displaymath}{+!b}{
     \__web_if_bare_picture:nTF {#1}
         { \__web_picture_display:nn {displaymath} {#1} }
