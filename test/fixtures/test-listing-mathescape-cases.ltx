@@ -4,11 +4,15 @@
 % text of the listing stays as it is.
 \newtheorem{theorem}{Theorem}
 \lstnewenvironment{mathlisting}{\lstset{mathescape}}{}
+\lstdefinestyle{mathstyle}{mathescape}
+\newsavebox{\lstbox}
 \begin{document}
 \section{Inline listings}
 A formula of the text $w^2$.
 
 In a paragraph \lstinline[mathescape]|para$x^2$| ends.
+
+In text \lstinline[mathescape]|f$x$| and then $y$ here.
 
 Brace form \lstinline[mathescape]{brace$y_1$} ends.
 
@@ -38,6 +42,7 @@ Text after the heading.
 top = $\alpha_i + x^2$;
 \end{lstlisting}
 
+In an l cell:
 \begin{tabular}{l}
 \begin{lstlisting}[mathescape]
 lcell = $\theta^3$;
@@ -49,6 +54,37 @@ lcell = $\theta^3$;
 pcell = $\phi_0$;
 \end{lstlisting}
 \end{tabular}
+
+\begin{lstlisting}[mathescape]
+sum = $\sum_{i=1}^{n} a_i$; cmp = $a \leq b$, $\mathit{fib}(n)$;
+\end{lstlisting}
+
+\begin{lstlisting}[mathescape]
+two = $a$ + $b$;
+\end{lstlisting}
+
+\begin{lrbox}{\lstbox}\begin{lstlisting}[mathescape]
+saved = $\psi$;
+\end{lstlisting}\end{lrbox}\fbox{\usebox{\lstbox}}
+
+\begin{minipage}{.5\linewidth}
+\begin{lstlisting}[mathescape]
+mini = $\omega$;
+\end{lstlisting}
+\end{minipage}
+
+{\lstset{basicstyle=\small\ttfamily}
+\begin{lstlisting}[mathescape]
+sm = $s^2$;
+\end{lstlisting}}
+
+\begin{lstlisting}[mathescape,numbers=left,frame=single,caption={Cost $O(n)$}]
+num = $\kappa$;
+\end{lstlisting}
+
+\begin{lstlisting}[style=mathstyle]
+styled = $\nu$;
+\end{lstlisting}
 
 \lstinputlisting[mathescape]{test-listing-mathescape-code.txt}
 
@@ -73,9 +109,3 @@ char = !$\beta$!;
 \begin{lstlisting}[language=C++,texcl]
 cmt = 1; // ratio $\frac{1}{2}$ here
 \end{lstlisting}
-
-\begin{lstlisting}[numbers=left,escapeinside={(*}{*)}]
-first = 1;
-second = 2;(*\label{line:second}*)
-\end{lstlisting}
-Line \ref{line:second} is the second line.

@@ -1051,20 +1051,29 @@ const mathSize = want => `(() => {
   return wrong;
 })()`;
 // The number of formulas escaped in a document's listings outside its
-// headings and footnotes, which the PDF sets in the size of the text:
-// each is typeset inside its listing, in the size of the document's first
-// formula, which is in the text. Failures: [what, got, want]
-const listingMath = { 'test-listing-mathescape': 17, 'test-listing-mathescape-hyperref': 17, 'test-listing-escape-math': 5 };
-const listingMathSize = count => `(() => {
-  const wrong = [], text = document.querySelector('main mjx-container');
+// headings and footnotes, and the size of each, which the PDF sets in the
+// size of the listing's text: each is typeset inside its listing, in the
+// size of the document's first formula, which is in the text, or in a
+// given fraction of it, by its listing's first word (sm: a \small
+// basicstyle at 10pt, 9pt).
+// Failures: [what, got, want]
+const listingMath = {
+  'test-listing-mathescape': [28, { sm: 0.9 }],
+  'test-listing-mathescape-hyperref': [28, { sm: 0.9 }],
+  'test-listing-escape-math': [5, {}],
+};
+const listingMathSize = ([count, sizes]) => `(() => {
+  const wrong = [], text = document.querySelector('main mjx-container'), sizes = ${JSON.stringify(sizes)};
   const formulas = [...document.querySelectorAll(':is(pre, code) mjx-container')]
     .filter(math => !math.closest('h1, h2, h3, h4, h5, h6, .footnotes, .tex8web-sidenote'));
   if (formulas.length !== ${count}) wrong.push(['formulas in listings', formulas.length, ${count}]);
   if (!text || text.closest('pre, code')) return [...wrong, ['the first formula', 'none in the text', 'one']];
-  const want = parseFloat(getComputedStyle(text).fontSize);
+  const base = parseFloat(getComputedStyle(text).fontSize);
   for (const math of formulas) {
+    const label = math.getAttribute('aria-label');
+    const want = base * (sizes[math.closest('pre, code').textContent.match(/\\w+/)?.[0]] ?? 1);
     const got = parseFloat(getComputedStyle(math).fontSize);
-    if (Math.abs(got - want) > 0.01) wrong.push([\`the font size of "\${math.getAttribute('aria-label')}"\`, got, want]);
+    if (Math.abs(got - want) > 0.01) wrong.push([\`the font size of "\${label}"\`, got, want]);
   }
   return wrong;
 })()`;

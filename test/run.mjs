@@ -4074,28 +4074,41 @@ const mdframed = {
 const usedVerb = (before, text, after, font) => new RegExp(`${before}\\s*(?:<\\/?span[^>]*>\\s*)*` +
   `<code class='verb'><span class='${font}'>${text}<\\/span><\\/code>\\s*(?:<\\/?span[^>]*>\\s*)*${after}`);
 
-// Spaces in verbatim, alltt, and \verbatiminput keep the font's width. Only
-// the ~ in the text is written as a space in a span.
 // Math escaped in a listing (mathescape, escapeinside, escapechar, and
-// texcl), each case by the code word right before its formula in the
-// listing: the formula's speech, as MathJax typesets it inside the code,
-// with a pattern the listing must also match; or null, and the listing's
-// whole text, where listings leaves the escape as text (in \lstinline)
-const escapedCases = [['para', 'x squared'], ['brace', 'y sub 1'], ['boxed', 'y squared'],
+// texcl): each listing's whole text, found by its first word, with each
+// formula typeset inside the code, as in the PDF, and given here as its
+// speech in brackets. The other text of the listing stays as it is. A
+// third entry is a pattern the listing must also match. Inline escapes
+// are off in \lstinline, as in the PDF (lit). Line numbers are left out.
+const escapedCases = [['para', 'para[x squared]'], ['f', 'f[x]'], ['brace', 'brace[y sub 1]'],
+  ['boxed', 'boxed[y squared]'],
   // (a footnote's formula in the footnote's size)
-  ['note', 'n sub k', /style='--tex8web-math-size: 0\.8'/],
-  ['cell', 'z squared'], ['ital', 'x sub i'], ['thm', 'tau squared'], ['short', 'mu'], ['lit', null, 'lit!$x$!'],
-  ['head', 'sigma'], ['top', 'alpha sub i plus x squared'], ['lcell', 'theta cubed'], ['pcell', 'phi sub 0'],
-  ['file', 'delta squared'], ['env', 'epsilon sub 1'], ['set', 'lamda'], ['esc', 'a is less than b ampersand c'],
+  ['note', 'note[n sub k]', /style='--tex8web-math-size: 0\.8'/],
+  ['cell', 'cell[z squared]'], ['ital', 'ital[x sub i]'], ['thm', 'thm[tau squared]'], ['short', 'short[mu]'],
+  ['lit', 'lit!$x$!'], ['head', 'head[sigma]'], ['top', 'top = [alpha sub i plus x squared];'],
+  ['lcell', 'lcell = [theta cubed];'], ['pcell', 'pcell = [phi sub 0];'],
+  ['sum', 'sum = [the sum from i equals 1 to n of a sub i]; cmp = [a is less than or equal to b], [italic fib of n];'],
+  ['two', 'two = [a] + [b];'], ['saved', 'saved = [psi];'], ['mini', 'mini = [omega];'], ['sm', 'sm = [s squared];'],
+  ['num', 'num = [kappa];'], ['styled', 'styled = [nu];'], ['file', 'file = [delta squared];'],
+  ['env', 'env = [epsilon sub 1];'], ['set', 'set = [lamda];'],
   // (the escape's text after its formula kept, in italic)
-  ['escit', 'p is less than q', /aria-label='p is less than q'(?:(?!<\/mjx-container>)[^])*<\/mjx-container>(?:<[^>]*>| )*and (?:<[^>]*>)*<span class='[^']*(?:ti|ri)-\d+'>it</],
-  ['char', 'beta'], ['ratio', 'one half']];
+  ['esc', 'esc = [a is less than b ampersand c]; escit = [p is less than q] and it;',
+    /aria-label='p is less than q'(?:(?!<\/mjx-container>)[^])*<\/mjx-container>(?:<[^>]*>| )*and (?:<[^>]*>)*<span class='[^']*(?:ti|ri)-\d+'>it</],
+  ['char', 'char = [beta];'], ['cmt', 'cmt = 1; // ratio [one half] here']];
+const inEscapeMath = ['boxed', 'lit', 'esc', 'char', 'cmt'];
+// (and the page's formulas: those of the listings, $w^2$, the $y$ after
+// the f listing, and the caption's $O(n)$; and the \label escaped in a
+// numbered listing, whose \ref gives its line's number and links into
+// the listing)
 const escapedMath = {
-  'test-listing-mathescape': escapedCases,
-  'test-listing-mathescape-hyperref': escapedCases,
-  'test-listing-escape-math': escapedCases.filter(([word]) => ['boxed', 'lit', 'esc', 'escit', 'char', 'ratio'].includes(word)),
+  'test-listing-mathescape': [escapedCases, 3],
+  'test-listing-mathescape-hyperref': [escapedCases, 3],
+  'test-listing-escape-math': [[...escapedCases.filter(([word]) => inEscapeMath.includes(word)),
+    ['first', 'first = 1; second = 2;']], 1, true],
 };
 
+// Spaces in verbatim, alltt, and \verbatiminput keep the font's width. Only
+// the ~ in the text is written as a space in a span.
 const verbatim = {
   'test-verbatim': [/^(?:(?!tex8web-nbsp)[^])*Plain<span class='tex8web-nbsp'>(?:(?!tex8web-nbsp)[^])*$/,
     /<div class='alltt'>/, /<div class='verbatiminput'>/, /<pre class='verbatim'/],
@@ -5002,34 +5015,30 @@ function check(doc, result, out, aux) {
     if (html.includes('tex8web-long-literal')) problems.push('a short inline listing in a long-literal box');
   }
   if (escapedMath[doc.name]) {
+    const [cases, outside, linked] = escapedMath[doc.name];
     const flat = html.replace(/\s+/g, ' ');
-    const listings = [...flat.matchAll(/<(pre|code) class='(?:lst(?:input)?listing|lstinline)'[^>]*>((?:(?!<\/\1>)[^])*)<\/\1>/g)].map(([, , body]) => body);
-    // (a listing's text without its line numbers and formulas)
-    const text = body => plain(body.replace(/<span class='label'>(?:(?!<\/span>)[^])*<\/span>/g, '')
-      .replace(/<mjx-container(?:(?!<\/mjx-container>)[^])*<\/mjx-container>/g, ' '));
-    for (const [word, label, also] of escapedMath[doc.name]) {
-      const body = listings.find(body => new RegExp(`(?<!\\w)${word}(?!\\w)`).test(text(body)));
-      if (body === undefined) {
-        problems.push(`no listing reads ${word}`);
-        continue;
-      }
-      if (label === null) {
-        if (text(body) !== also || body.includes('<mjx-container')) problems.push(`the listing ${word} reads '${text(body)}', not '${also}'`);
-        continue;
-      }
-      if (!new RegExp(`(?<!\\w)${word}(?:<[^>]*>|[ =])*<mjx-container aria-label='${label}'`).test(body)) {
-        problems.push(`no formula '${label}' typeset after ${word} in its listing: ${text(body)}`);
-      }
-      if (also && !also.test(body)) problems.push(`the listing ${word} does not match ${also.source.slice(0, 60)}`);
-      if (/[$\\]/.test(text(body))) problems.push(`TeX source in the listing ${word}: ${text(body)}`);
+    const listings = [...flat.matchAll(/<(pre|code) class='(?:lst(?:input)?listing|listings|lstinline)'[^>]*>((?:(?!<\/\1>)[^])*)<\/\1>/g)].map(([, , body]) => body);
+    // (a listing's text without its line numbers, each formula as its
+    // speech in brackets)
+    const text = body => plain(body.replace(/<span class='(?:label|tex8web-listing-number)'>(?:(?!<\/span>)[^])*<\/span>/g, '')
+      .replace(/<mjx-container([^>]*)>(?:(?!<\/mjx-container>)[^])*<\/mjx-container>/g,
+        (_, attributes) => `[${attributes.match(/ aria-label='([^']*)'/)?.[1] ?? ''}]`));
+    for (const [word, want, also] of cases) {
+      const body = listings.find(body => text(body).startsWith(word) && !/\w/.test(text(body)[word.length] ?? ''));
+      if (body === undefined) problems.push(`no listing reads ${word}`);
+      else if (text(body) !== want) problems.push(`the listing ${word} reads '${text(body)}', not '${want}'`);
+      else if (also && !also.test(body)) problems.push(`the listing ${word} does not match ${also.source.slice(0, 60)}`);
     }
-    const count = listings.join('').split('<mjx-container').length - 1;
-    const want = escapedMath[doc.name].filter(([, label]) => label).length;
-    if (count !== want) problems.push(`${count} formulas in the listings, not ${want}`);
-    // (a \label escaped in a numbered listing: \ref gives its line's
-    // number and links into the listing)
-    const ref = flat.match(/Line <a href='#([^']+)'>2<\/a> is the second line/);
-    if (!ref || !listings.some(body => body.includes(`id='${ref[1]}'`))) problems.push('the \\ref of the line does not link into its listing');
+    const inListings = listings.join('').split('<mjx-container').length - 1;
+    const want = cases.map(([, text]) => text.match(/\[[^\]]*\]/g)?.length ?? 0).reduce((a, b) => a + b);
+    if (inListings !== want) problems.push(`${inListings} formulas in the listings, not ${want}`);
+    const count = flat.split('<mjx-container').length - 1;
+    if (count !== want + outside) problems.push(`${count} formulas in the page, not ${want + outside}`);
+    if (outside === 3 && !/and then (?:<span class='mathjax-inline'[^>]*>)?<mjx-container[^>]* aria-label='y'/.test(flat)) {
+      problems.push('the text formula $y$ after the f listing is not typeset');
+    }
+    const ref = flat.match(/Line <a href='#([^']+)'>2(?:<!--(?:(?!-->)[^])*-->)?<\/a> is the second line/);
+    if (linked && (!ref || !listings.some(body => body.includes(`id='${ref[1]}'`)))) problems.push('the \\ref of the line does not link into its listing');
   }
   // (each displayed listing in a box: its text in a <pre>, in its table
   // cell where it has one, and each formula after one typeset, with
