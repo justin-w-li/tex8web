@@ -4,7 +4,6 @@
 #   tex8web --version
 # The page goes to out (default: build/html beside the document), and
 # tex4ht's files to aux, relative to the document (default: build/tex4ht).
-# make4ht reads -B as a Lua pattern, so a - in an absolute path breaks it.
 # -p links the page to the PDF, as \WebPDF does, and -u to the page above,
 # as \WebUp does, through TEX8WEB_PDF and TEX8WEB_UP. make4ht runs in the
 # document's directory, where pictures, \WebPDF, and the bibliography are
