@@ -630,9 +630,9 @@
 % and \web@komaref, the name for \nameref, by KOMA-Script's default of
 % \scr@sect and \scr@@startpart unless the keys give reference=
 \def\web@komaarg#1#2#3{%
-    \global\let\web@komaref\relax
     \begingroup
-        % (the key reference= names the heading for \nameref)
+        % (the key reference= names the heading for \nameref: the
+        % local \NR@gettitle takes it whether or not nameref is loaded)
         \def\NR@gettitle##1{\gdef\web@komaref{##1}}%
         \ifnum\scr@osectarg=\z@ \@scr@tempswafalse\else\scr@istest#1=\@nil\fi
         \@currentusenumbertrue
@@ -655,8 +655,7 @@
 % after a heading: \web@komaref for \nameref, in place of the optional
 % argument, which nameref.4ht's wrappers of \@chapter, \no@part, and
 % \@sect take
-\def\web@komanameref{\ifx\web@komaref\relax\else
-    \expandafter\web@komanrtitle\expandafter{\web@komaref}\fi}
+\def\web@komanameref{\expandafter\web@komanrtitle\expandafter{\web@komaref}}
 \def\web@komanrtitle#1{\gdef\NR:Title{\a:newlabel{#1}}}
 \def\web@komachapnum{\Ifnumbered{chapter}{}{\@currentusenumberfalse}%
     \expandafter\ifx\csname if@mainmatter\endcsname\iffalse\@currentusenumberfalse\fi}
@@ -725,7 +724,7 @@
 \let\web@komastartsection\@startsection
 \def\@startsection#1#2#3#4#5#6{\@ifstar
     {\web@komastartsection{#1}{#2}{#3}{#4}{#5}{#6}*}%
-    {\ifx\@sect\web@komasect\else\let\web@komasect@sect\@sect\let\@sect\web@komasect\fi
+    {\let\web@komasect@sect\@sect\let\@sect\web@komasect
      \web@komastartsection{#1}{#2}{#3}{#4}{#5}{#6}}}
 % (LaTeX's \@dblarg gives a heading without an optional argument its title
 % as one, where KOMA-Script's \scr@section@xdblarg sets \scr@osectarg to 0;

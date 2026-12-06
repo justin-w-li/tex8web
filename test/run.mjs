@@ -1603,15 +1603,14 @@ const contents = {
     // under optiontoheadandtoc)
     /Names: <a href='#(?:short-part|long-part)'>Long part<!--[^>]*--><\/a>, <a href='#(?:short-title|a-long-title)'>A long title<!--[^>]*--><\/a>, <a href='#[^']*'>Starred chapter<!--[^>]*--><\/a>, and <a href='#(?:plain-short|plain-long-section)'>Plain short<!--/],
   // (under optiontohead, the contents show the title of a heading with a
-  // plain optional argument; under optiontotoc, the argument)
+  // plain optional argument; under optiontotoc, the argument; the level
+  // of the document's own is 4, below scrartcl's tocdepth of 3, so the
+  // contents leave it out)
   'test-komaopt-article': [
     komaDrawer([['1', 'Plain long section'], ['2', 'Keyed short'], ['2.1', 'Subsection with head only'], ['2.1.1', 'Subsub short'],
       ['', 'Nonum section'], ['', 'Added short'], ['3', 'Case x equals 1'], ['4', 'Toc short'], ['4.1', 'Sub case y equals 2'],
       ['A', 'App sec'], ['', 'List of Figures'], ['', 'Added part'], ['I', 'Second part'], ['B', 'After own'],
-      ['C', 'After starred own']],
-    // (tex4ht's table of contents leaves out a level of the document's
-    // own, a separate gap)
-    ['Own first', 'Own second', 'Own third']),
+      ['C', 'After starred own']]),
     // (a level of the document's own, after a section as before one: a
     // paragraph in bold, without a number)
     ...['first', 'second', 'third'].map(word => new RegExp(`<p class='noindent' id='own-${word}'>\\s*<span class='[^']*'>Own\\s+${word}</span>`)),
