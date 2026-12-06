@@ -50,7 +50,7 @@ const excerpt = (text, at) => JSON.stringify(text.slice(Math.max(0, at - 50), at
 function diffPage(a, b) {
   const lines = [];
   const total = formulas(b).length, changed = changedFormulas(a, b);
-  if (total || changed.length) {
+  if (changed.length) {
     const said = changed.map(speech).filter(Boolean).slice(0, 3).map(s => JSON.stringify(s.length > 40 ? `${s.slice(0, 40)}...` : s));
     lines.push(`  ${changed.length} of ${total} formulas changed${said.length ? `: ${said.join(', ')}` : ''}`);
   }

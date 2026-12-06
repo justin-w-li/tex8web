@@ -310,28 +310,35 @@ describe('compare.mjs', { concurrency: true }, () => {
       assert.match(result.stdout, /^test-chapterstyle: unchanged$/m);
       assert.match(result.stdout, /^test-graphics-only: (changed|looks different): /m);
       const found = outcomes(tree);
-      assert.deepEqual([...found.changed, ...found.looksDifferent], ['test-graphics-only']);
-      assert.deepEqual({ ...found, changed: [], looksDifferent: [], again: {} }, { base: commit, ...none, unchanged: ['test-chapterstyle'] });
+      // (unstable if its base page differs from itself under load)
+      assert.deepEqual([...found.changed, ...found.looksDifferent, ...found.unstable], ['test-graphics-only']);
+      assert.deepEqual({ ...found, changed: [], looksDifferent: [], unstable: [], again: {} }, { base: commit, ...none, unchanged: ['test-chapterstyle'] });
     } finally {
       rmSync(dir, { recursive: true });
     }
   });
 
   // A stand-in for shots.mjs, for screens that differ once: test-flaky's
-  // differ in the first comparison only, test-real's in every one, and
-  // test-wobbly's in the screen in which its base page differs from itself
+  // differ in the first comparison only, test-crash's first comparison
+  // fails, test-real's screen 0 differs in every one while its base page
+  // differs from itself in screen 1, and test-wobbly's screen 1 differs
+  // where its base page differs from itself
   const shots = `import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
 const args = process.argv.slice(2).filter((arg, i, all) => arg !== '--cache' && all[i - 1] !== '--cache');
 const [, old, now] = args, name = basename(dirname(old)), calls = old + '.calls';
 const n = existsSync(calls) ? Number(readFileSync(calls, 'utf8')) + 1 : 1;
 writeFileSync(calls, String(n));
-const screen = old === now ? name === 'test_wobbly' && 1 : { test_flaky: n === 1 && 0, test_real: 0, test_wobbly: 1 }[name];
+if (name === 'test_crash' && n === 1) {
+  console.error('Chrome did not start');
+  process.exit(2);
+}
+const screen = old === now ? ['test_real', 'test_wobbly'].includes(name) && 1 : { test_flaky: n === 1 && 0, test_real: 0, test_wobbly: 1 }[name];
 console.log(screen === false || screen === undefined ? 'main-1400-light: identical' : 'main-1400-light: screens ' + screen + ' of 2 differ, 844px each');
 process.exitCode = screen === false || screen === undefined ? 0 : 1;
 `;
-  test('compare.mjs compares a page that looks different once more, and lists one whose base differs from itself as unstable', { skip: !hasGit }, async () => {
-    const pages = ['test-flaky', 'test-real', 'test-wobbly'];
+  test('compare.mjs compares a page that looks different or failed once more, and lists one whose base differs from itself as unstable', { skip: !hasGit }, async () => {
+    const pages = ['test-crash', 'test-flaky', 'test-real', 'test-wobbly'];
     const { dir, tree, commit } = repository({ 'test/shots.mjs': shots, ...Object.fromEntries(pages.map(name => [`test/fixtures/${name}.tex`, article('Before')])) });
     try {
       for (const name of pages) writeFileSync(join(tree, `test/fixtures/${name}.tex`), article('After'));
@@ -339,9 +346,10 @@ process.exitCode = screen === false || screen === undefined ? 0 : 1;
       assert.equal(result.status, 3, result.stderr + result.stdout);
       assert.match(result.stdout, /^test-flaky: changed: test-flaky\.html.* \(first: looks different: main-1400-light \(screens 0\)\)$/m);
       assert.match(result.stdout, /^test-real: looks different: main-1400-light \(screens 0\) \(first: looks different/m);
-      assert.match(result.stdout, new RegExp(`^test-wobbly: unstable, as at ${commit}: main-1400-light \\(screens 1\\) \\(first: looks different`, 'm'));
+      assert.match(result.stdout, new RegExp(`^test-wobbly: unstable \\(as is the page at ${commit}\\): main-1400-light \\(screens 1\\) \\(first: looks different`, 'm'));
+      assert.match(result.stdout, /^test-crash: changed: .* \(first: changed: .*; could not compare the screens: Chrome did not start/m);
       const found = outcomes(tree);
-      assert.deepEqual({ ...found, again: {} }, { base: commit, ...none, changed: ['test-flaky'], looksDifferent: ['test-real'], unstable: ['test-wobbly'], again: {} });
+      assert.deepEqual({ ...found, again: {} }, { base: commit, ...none, changed: ['test-crash', 'test-flaky'], looksDifferent: ['test-real'], unstable: ['test-wobbly'], again: {} });
       assert.deepEqual(Object.keys(found.again), pages);
       assert.match(found.again['test-flaky'].first, /^looks different/);
       assert.match(found.again['test-flaky'].second, /^changed/);

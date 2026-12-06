@@ -336,7 +336,7 @@ Each argument is a document directory, meaning its `main.tex` or its only `.tex`
 The documents are built in parallel, and each page is checked as in `npm test` and compared with its baseline. One line is printed for each document:
 
 - `unchanged`: the page is the same as its baseline
-- `changed: <files>`: the HTML or other files differ, but every screen looks the same. For a page, the number of changed formulas is given, with the speech of the first three.
+- `changed: <files>`: the HTML or other files differ, but every screen looks the same. For a page whose formulas changed, their number is given, with the speech of the first three.
 - `looks different: <screens>`: these screens differ in a browser. The number of changed formulas follows, as for `changed`.
 - `no baseline to compare with`: no page accepted for this document yet
 - `failed to build`, or `problem:` lines under the document's line: see `logs/<name>.html.log`

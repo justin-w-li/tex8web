@@ -171,11 +171,11 @@ const differing = log => new Set([...log.matchAll(/^(.+): (?:screens ([\d, ]+) o
   .flatMap(([, label, screens]) => screens ? screens.split(', ').map(n => `${label} ${n}`) : [`${label} only`]));
 
 // Whether the base page, shot twice, differs in every screen in which this
-// checkout's page differs from it. Without --cache, as the cache holds one
-// shot of the base
+// checkout's page differs from it. With the cache, a strip whose cached hash
+// differs from the new shot is shot again and compared screen by screen
 async function unstable(result) {
-  const shots = await run(process.execPath, [join(here, 'shots.mjs'), join(out, 'compare', safe(result.name), 'base'),
-    result.old, result.old], { slot: true, total: 3600 });
+  const shots = await run(process.execPath, [join(here, 'shots.mjs'), '--cache', join(bases, 'shots-cache'),
+    join(out, 'compare', safe(result.name), 'base'), result.old, result.old], { slot: true, total: 3600 });
   writeFileSync(join(logs, `${safe(result.name)}.base.shots.log`), shots.log);
   if (shots.code !== 1) return false;
   const base = differing(shots.log);
@@ -192,21 +192,21 @@ const results = await pool(order, workers, async name => {
 await Promise.all(results.map(result => result.shots));
 
 // A second comparison of each page that looked different or failed, once
-// the other documents are done. Under load, a screen can differ from one
-// shot to the next, and Chrome or a build can fail to start. A build that
-// passed is reused, and the base's cached screens too, so a second shot of
-// the base is taken only for strips that differ again
+// the other documents are done, two at a time. Under load, a screen can
+// differ from one shot to the next, and Chrome or a build can fail to
+// start. A build that passed is reused, and the base's cached screens too,
+// so a second shot of the base is taken only for strips that differ again
 const again = {};
-await pool(results.filter(result => result.kind === 'looks' || result.kind === 'failed'), workers, async result => {
-  console.error(`${result.name}: comparing again`);
-  const first = result.outcome;
-  Object.assign(result, await compare(result.name));
+await pool(results.filter(result => result.kind === 'looks' || result.kind === 'failed'), 2, async first => {
+  console.error(`${first.name}: comparing again`);
+  const result = await compare(first.name);
   if (result.kind === 'changed') await screens(result);
   if (result.kind === 'looks' && await unstable(result)) {
     result.kind = 'unstable';
-    result.outcome = result.outcome.replace(/^looks different/, `unstable, as at ${commit}`);
+    result.outcome = result.outcome.replace(/^looks different/, `unstable (as is the page at ${commit})`);
   }
-  again[result.name] = { first, second: result.outcome };
+  results[results.indexOf(first)] = result;
+  again[result.name] = { first: first.outcome, second: result.outcome };
 });
 
 const byName = new Map(results.map(result => [result.name, result]));
