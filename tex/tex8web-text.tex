@@ -606,6 +606,137 @@
     \expandafter\web@getsecanchor\expandafter{\web@unit}}
 \catcode58 12
 
+% KOMA-Script reads a heading's optional argument as keys (tocentry=,
+% head=, nonumber=) under headings=optiontohead, optiontotoc, or
+% optiontoheadandtoc, and its starred forms, lists, and \addpart pass
+% keys such as [nonumber=true,nohead=true,tocentry={}]. Without keys,
+% the argument is the contents text, except under optiontohead, where
+% the title is. tex4ht's scrbook.4ht, scrreprt.4ht, and article.4ht pass
+% the argument on as the contents text, and number every \chapter and
+% \part. Here the contents text and the number are those of KOMA-Script's
+% \scr@@startchapter and \scr@sect: a heading without a number is drawn
+% as its starred form, with an entry when its contents text is not empty.
+% (other classes skip the code up to \web@komaend as an argument, since
+% TeX would not skip KOMA-Script's undefined conditionals in balance)
+\long\def\web@komaskip#1\web@komaend{}
+\let\web@komaend\relax
+\ifdefined\scr@osectarg\else\expandafter\web@komaskip\fi
+\catcode58 11
+\web@needs{Toc:Title}
+\let\web@toctitle\Toc:Title
+\newif\ifweb@komanum
+% [#1] the optional argument, #2 the title, #3 a test that can clear
+% \if@currentusenumber: \web@komatoc, the contents text, and \ifweb@komanum
+\def\web@komaarg#1#2#3{%
+    \global\let\web@komaref\relax
+    \begingroup
+        % (the key reference= names the heading for \nameref)
+        \def\NR@gettitle##1{\gdef\web@komaref{##1}}%
+        \ifnum\scr@osectarg=\z@ \@scr@tempswafalse\else\scr@istest#1=\@nil\fi
+        \@currentusenumbertrue
+        \if@scr@tempswa
+            \setkeys{KOMAarg.section}{tocentry={#2},#1}%
+        \else\ifnum\scr@osectarg=\@ne
+            \def\@currenttocentry{#2}%
+        \else
+            \def\@currenttocentry{#1}%
+        \fi\fi
+        #3%
+        \edef\web@komatoc{\endgroup
+            \def\noexpand\web@komatoc{\unexpanded\expandafter{\@currenttocentry}}%
+            \if@currentusenumber\noexpand\web@komanumtrue\else\noexpand\web@komanumfalse\fi}%
+    \web@komatoc
+    % (\Toc:Title once with the contents text; latex.4ht leaves the
+    % heading's title for an empty one)
+    \def\Toc:Title##1{\let\Toc:Title\web@toctitle
+        \expandafter\web@toctitle\expandafter{\web@komatoc}}}
+% after a heading: the name of the key reference= for \nameref
+% (nameref.4ht)
+\def\web@komanameref{\ifx\web@komaref\relax\else
+    \expandafter\web@komanrtitle\expandafter{\web@komaref}\fi}
+\def\web@komanrtitle#1{\gdef\NR:Title{\a:newlabel{#1}}}
+\def\web@komachapnum{\Ifnumbered{chapter}{}{\@currentusenumberfalse}%
+    \expandafter\ifx\csname if@mainmatter\endcsname\iffalse\@currentusenumberfalse\fi}
+% #1 tex4ht's command, which ends with \:#2{<title>}, #3 the test for a
+% number, #4 the starred form, #5 the form for a heading without a number
+% but with an entry, #6 the entry's unit in tex4ht's table of contents
+% (toToc:..., tex4ht.sty), [#7] the optional argument, #8 the title. A
+% numbered heading without an entry writes its entry as one of the starred
+% form, which tex4ht's table of contents leaves out.
+\def\web@komahead#1#2#3#4#5#6[#7]#8{%
+    \web@komaarg{#7}{#8}{#3}%
+    \expandafter\let\expandafter\web@komaunit\csname :#2\endcsname
+    \expandafter\let\expandafter\web@komatotoc\csname toToc:#2\endcsname
+    \ifweb@komanum
+        \ifx\web@komatoc\@empty\expandafter\def\csname toToc:#2\endcsname{#4}\fi
+    \else\ifx\web@komatoc\@empty
+        \expandafter\let\csname :#2\expandafter\endcsname\csname :#4\endcsname
+    \else
+        \expandafter\let\csname :#2\expandafter\endcsname\csname :#5\endcsname
+        \expandafter\def\csname toToc:#5\endcsname{#6}%
+    \fi\fi
+    #1[{#7}]{#8}%
+    \expandafter\let\csname :#2\endcsname\web@komaunit
+    \expandafter\let\csname toToc:#2\endcsname\web@komatotoc
+    \expandafter\let\csname toToc:#5\endcsname\relax
+    \web@komanameref}
+\ifdefined\c@chapter
+    \let\web@komachapter\@chapter
+    \def\@chapter{\web@komahead\web@komachapter{chapter}\web@komachapnum
+        {likechapter}{likechapter}{chapter}}
+    \let\web@komaaddchap\@addchap
+    \def\@addchap{\web@komahead\web@komaaddchap{addchap}{}{likechapter}{likechapter}{addchap}}
+    % (tex4ht's \appendix defines its \@chapter, which draws the unit
+    % appendix)
+    \let\web@komaappendix\appendix
+    \def\appendix{\web@komaappendix
+        \let\web@komaappchapter\@chapter
+        \def\@chapter{\web@komahead\web@komaappchapter{appendix}\web@komachapnum
+            {likechapter}{likechapter}{chapter}}}
+\fi
+\ifdefined\c@part
+    \let\web@komapart\@part
+    \def\@part{\web@komahead\web@komapart{part}{\Ifnumbered{part}{}{\@currentusenumberfalse}}
+        {likepart}{likepart}{part}}
+\fi
+% Sections go through LaTeX's \@sect (tex4ht's scrbook.4ht replaces
+% \scr@startsection with \@startsection), which tex4ht numbers by
+% secnumdepth. A section without a number, by its keys or by secnumdepth
+% as for \addsec, is drawn as its starred form, steps no counter, and
+% resets the counters within it, as \scr@sect does. tex4ht's numbered
+% form of such a section in scrbook.4ht starts with a no-break space.
+% The arguments of latex.4ht's hook cmd/@sect/before are macro parameters
+% under its \Configure{@sec @ssect}, which defines \@sect anew for each
+% heading, before \@startsection. So \@sect is wrapped at \@startsection.
+\let\web@komastartsection\@startsection
+\def\@startsection{%
+    \ifx\@sect\web@komasect\else\let\web@komasect@sect\@sect\let\@sect\web@komasect\fi
+    \web@komastartsection}
+\def\web@komasect#1#2#3#4#5#6[#7]#8{%
+    \web@komaarg{#7}{#8}{\ifcsname :like#1\endcsname\Ifnumbered{#1}{}{\@currentusenumberfalse}\fi}%
+    \expandafter\let\expandafter\web@komaunit\csname no:#1\endcsname
+    \expandafter\let\expandafter\web@komatotoc\csname toToc:#1\endcsname
+    \edef\web@komadepth{\the\c@secnumdepth}%
+    \ifweb@komanum
+        \ifx\web@komatoc\@empty\expandafter\def\csname toToc:#1\endcsname{like#1}\fi
+    \else
+        \c@secnumdepth-\@M
+        {\let\@elt\@stpelt\csname cl@#1\endcsname}%
+        \ifcsname :like#1\endcsname
+            \expandafter\let\csname no:#1\expandafter\endcsname\csname :like#1\endcsname
+            \ifx\web@komatoc\@empty\else\expandafter\def\csname toToc:like#1\endcsname{#1}\fi
+        \fi
+    \fi
+    \web@komasect@sect{#1}{#2}{#3}{#4}{#5}{#6}[{#7}]{#8}%
+    \expandafter\let\csname no:#1\endcsname\web@komaunit
+    \expandafter\let\csname toToc:#1\endcsname\web@komatotoc
+    \expandafter\let\csname toToc:like#1\endcsname\relax
+    \c@secnumdepth\web@komadepth\relax
+    \let\Toc:Title\web@toctitle
+    \web@komanameref}
+\catcode58 12
+\web@komaend
+
 % --- theorems ---------------------------------------------------------------
 
 % theorems spaced as in the PDF, in place of tex4ht's 2em: the space above
