@@ -839,8 +839,43 @@ function tex8web(config, tex, sizes) {
     }
   }
 
+  // The marks of \hfil, \hfill, and \hfilll outside a cell (addHidewidth).
+  // A fraction's part narrower than the other is centered by TeX's rebox
+  // with \hss, which is fil glue, so fill or filll glue at the part's
+  // start, and not at its end at the same order, sets it flush right, and
+  // at its end flush left. Glue in a group inside the part is in a box of
+  // natural width. Fil glue in the part shares the stretch with \hss,
+  // which moves the part toward its other side, by a sixth of the room for
+  // one \hfil at its start: the part stays centered.
+  // Each mark is then taken out of its row, where its order of atoms is
+  // that of TeX, which skips glue when it spaces atoms; one that is a
+  // whole argument, as in x_{\hfil}, stays as an empty mspace.
+  function placeFills(root) {
+    const marks = [];
+    const order = node => node.getProperty('tex8webFill') || 0;
+    root.walkTree(node => {
+      if (order(node)) marks.push(node);
+      if (!node.isKind('mfrac')) return;
+      node.childNodes.forEach((part, i) => {
+        if (!part || !part.isKind('mrow')) return;
+        const kids = part.childNodes;
+        const top = Math.max(...kids.map(order));
+        const content = kids.findIndex(kid => !order(kid));
+        if (top < 2 || content < 0) return;
+        const end = kids.length - 1 - [...kids].reverse().findIndex(kid => !order(kid));
+        const start = kids.slice(0, content).some(kid => order(kid) === top);
+        const after = kids.slice(end + 1).some(kid => order(kid) === top);
+        if (start !== after) node.attributes.set(i ? 'denomalign' : 'numalign', start ? 'right' : 'left');
+      });
+    });
+    for (const mark of marks) {
+      if (mark.parent?.isKind('mrow')) mark.parent.removeChild(mark);
+    }
+  }
+
   function adjust({math, data}) {
     parsedSizes = mathSizes(math);
+    placeFills(data.root);
     if (math.display) unclap(data.root);
     const factory = data.nodeFactory;
     unwrapCe(math, data.root, factory);
@@ -1020,28 +1055,47 @@ function tex8web(config, tex, sizes) {
   // at the cell's start when they and the cell are empty, and at its end
   // when nothing follows it in them: each item notes, when it closes,
   // whether \hidewidth ends it, for the item below.
+  //
+  // \hfil, \hfill, and \hfilll: in a cell, as MathJax's \hfill, also under
+  // a style command, as \hidewidth. Elsewhere MathJax's \hfill is an
+  // error, while in TeX the glue does nothing in a box of natural width,
+  // such as a display, a subscript, or a fraction's wider part. There each
+  // is an empty mspace marked with its order (1 for fil), which
+  // placeFills takes out after reading it in the parts of fractions.
   const packages = texOptions.packages = texOptions.packages || {};
   (packages['[+]'] = packages['[+]'] || []).push('tex8web-hidewidth', 'tex8web-amsopn');
   function addHidewidth() {
     const {Configuration} = MathJax._.input.tex.Configuration;
     const {CommandMap} = MathJax._.input.tex.TokenMap;
     const {ArrayItem, StyleItem} = MathJax._.input.tex.base.BaseItems;
-    new CommandMap('tex8web-hidewidth', {hidewidth(parser) {
+    // (false outside a cell; a macro that returns false is passed on to
+    // the next map)
+    const cellFill = parser => {
       const styles = [];
       let item = parser.stack.Top();
       while (item instanceof StyleItem) {
         styles.push(item);
         item = parser.stack.Top(styles.length + 1);
       }
-      if (!(item instanceof ArrayItem)) return;
+      if (!(item instanceof ArrayItem)) return false;
       if (!styles.length) {
         item.hfill.push(item.Size());
-        return;
+        return true;
       }
       if (!item.Size() && styles.every(style => !style.Size())) item.hfill.push(0);
       styles.forEach((style, i) => style.hidewidthBelow = styles[i + 1] || item);
       styles[0].hidewidthEnd = styles[0].Size();
-    }});
+      return true;
+    };
+    const fill = (parser, name, order) => {
+      if (cellFill(parser)) return;
+      const node = parser.create('node', 'mspace');
+      node.setProperty('tex8webFill', order);
+      parser.Push(node);
+    };
+    new CommandMap('tex8web-hidewidth', {
+      hidewidth(parser) { cellFill(parser); }, hfil: [fill, 1], hfill: [fill, 2], hfilll: [fill, 3],
+    });
     const checkItem = StyleItem.prototype.checkItem;
     StyleItem.prototype.checkItem = function (item) {
       const below = this.hidewidthBelow;
