@@ -3,7 +3,9 @@
 % and a flalign in one subequations; an align with \qedhere in a proof;
 % paragraph text with inline math between two equations; an equation
 % holding a split; unnumbered displays before an equation; \theequation
-% redefined to roman sub-numbers; a group in a list item; and last, after
+% redefined to roman sub-numbers; a group in a list item; an empheq align
+% with a brace on its left, an empheq alignat with no options, then an
+% equation; and last, after
 % the references, the command form \subequations ... \endsubequations,
 % with the equation after it, whose numbers stay odd as in the PDF. A
 % \label on each subequations, and \ref, \eqref, and \cref to it and to
@@ -11,6 +13,7 @@
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{amsthm}
+\usepackage{empheq}
 \usepackage{cleveref}
 \begin{document}
 Before gather.
@@ -99,9 +102,23 @@ After roman.
 After item.
 \end{itemize}
 
+Before empheq.
+\begin{subequations}\label{emgroup}
+\begin{empheq}[left=\empheqlbrace]{align}
+a &= b \label{ema} \\
+c &= d
+\end{empheq}
+\begin{empheq}{alignat=2}
+g &= h &\quad i &= j \label{emc}
+\end{empheq}
+\begin{equation}\label{emb} e = f \end{equation}
+\end{subequations}
+After empheq.
+
 Refs: \ref{gagroup}, \eqref{gaa}, \eqref{gab}, \ref{mixgroup}, \ref{mula}, \ref{alta}, \ref{eqna},
 \ref{fla}, \ref{prgroup}, \eqref{pra}, \ref{txgroup}, \ref{txa}, \ref{txb}, \ref{spgroup}, \eqref{spa}, \ref{spb},
-\ref{ungroup}, \ref{una}, \ref{rogroup}, \ref{roa}, \ref{itgroup}, \eqref{ita}.
+\ref{ungroup}, \ref{una}, \ref{rogroup}, \ref{roa}, \ref{itgroup}, \eqref{ita},
+\ref{emgroup}, \eqref{ema}, \eqref{emc}, \ref{emb}.
 Cref: \cref{gaa}; \cref{gagroup}.
 
 Before command.

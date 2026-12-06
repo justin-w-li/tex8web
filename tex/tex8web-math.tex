@@ -1350,13 +1350,36 @@
 % amsmath's subequations, which tex4ht's mathjax option gives MathJax as
 % source (mathjax-latex-4ht.4ht), where it is an unknown environment.
 % Restored, its displays are set as outside it, with amsmath's numbers.
-% An empheq display stops tex4ht (\AltlDisplayDollars, the same file), so
-% in subequations it is given to MathJax as source, as the whole group was
+% An empheq display stops tex4ht (\AltlDisplayDollars, the same file). In
+% subequations, its rows are walked as those of the environment it names,
+% to number them and run their labels, and it is given to MathJax's empheq
+% extension with its options. The renewal comes before amsmath's
+% \ignorespaces, which ends \subequations
+\tl_new:N \l__web_empheq_tl
+\tl_new:N \l__web_empheq_env_tl
+\cs_new_protected:Npn \__web_empheq:n #1 {
+    \tl_set:Nn \l__web_empheq_tl {#1}
+    \tl_trim_spaces:N \l__web_empheq_tl
+    \exp_args:No \tl_if_head_eq_charcode:nNTF {\l__web_empheq_tl} [
+        { \exp_after:wN \__web_empheq:w \l__web_empheq_tl \q_stop }
+        { \exp_after:wN \__web_empheq:w \exp_after:wN [ \exp_after:wN ] \l__web_empheq_tl \q_stop }
+}
+% (#2, the environment, with its number of columns after = for alignat)
+\cs_new:Npn \__web_empheq_env:w #1 = #2 \q_stop {#1}
+\cs_new_protected:Npn \__web_empheq:w [#1] #2#3 \q_stop {
+    \tl_set:Ne \l__web_empheq_env_tl { \__web_empheq_env:w #2 = \q_stop }
+    \tl_clear:N \l__web_alignment_tl
+    \exp_args:NV \__web_rows:nn \l__web_empheq_env_tl {#3}
+    \tl_set:Nn \l__web_empheq_tl { {#2} }
+    \tl_if_blank:nF {#1} { \tl_put_left:Nn \l__web_empheq_tl { [#1] } }
+    \tl_put_right:NV \l__web_empheq_tl \l__web_body_tl
+    \exp_args:No \__web_mathjax:nn {\l__web_empheq_tl} {empheq}
+}
 \cs_if_exist:cT {mathjax-subequations} {
     \RestoreMathJaxEnvironment{subequations}
     \cs_if_exist:NT \empheq {
-        \tl_put_right:Nn \subequations
-            { \RenewDocumentEnvironment{empheq}{+!b}{ \__web_mathjax:nn {#1} {empheq} }{} }
+        \tl_put_left:Nn \subequations
+            { \RenewDocumentEnvironment{empheq}{+!b}{ \__web_empheq:n {#1} }{} }
     }
 }
 \RenewDocumentEnvironment{displaymath}{+!b}{

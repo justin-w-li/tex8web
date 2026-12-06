@@ -3532,6 +3532,14 @@ const dupPlainRefs = name => new RegExp(`Before ${name}\\.(?:(?!After ${name}\\.
 // <name>.")
 const subRef = number => `<a href='#[^']+'>${number}(?:<!--[^>]*-->)?<\\/a>`;
 const subPictureTag = tag => `<span class='tex8web-picture-tag'>(?:<(?![^>]*\\bti-)[^>]+>|\\s)*${tag.replace(/[().]/g, '\\$&')}`;
+// (an empheq display: MathJax's empheq extension draws its table again in
+// phantoms, to measure it, so its MathML holds each number more than once.
+// The numbers drawn are those of each display's last label column, here
+// rows, one array per display, between "Before <name>." and "After <name>.")
+const subLabel = tag => `(?:<[^>]*>|\\s)*\\(${[...tag].map(c => `(?:<[^>]*>|\\s)*${c.replace(/[.]/g, '\\$&')}`).join('')}(?:<[^>]*>|\\s)*\\)`;
+const subLabels = (name, ...displays) => new RegExp(`Before ${name}\\.${displays.map(tags =>
+  `(?:(?!After ${name}\\.)(?!<mjx-merror)[^])*<mjx-labels[^>]*>${tags.map(subLabel).join('')}(?:<[^>]*>|\\s)*<\\/mjx-labels>(?:(?!<mjx-labels|<\\/mjx-container>)[^])*<\\/mjx-container>`).join('')}` +
+  `(?:(?!After ${name}\\.)(?!<mjx-labels|<mjx-merror)[^])*After ${name}\\.`);
 const subLeads = (name, number) => new RegExp(`Before ${name}\\.(?:(?!After ${name}\\.)[^])*<a (?:class='[^']*' )?id='(?<id>[^']+)'><\\/a>(?:(?!After ${name}\\.)[^])*After ${name}\\.[^]*Refs[^:]*:(?:(?!<\\/p>)[^])*<a href='#\\k<id>'>${number}(?:<!--[^>]*-->)?<\\/a>`);
 const duplabelNumbers = [
   dupDrawn('two', 1, 2), dupRefs('two', 1, `\\(${dupLink(1, 2)}\\) and ${dupLink(1, 2)}`),
@@ -3627,8 +3635,9 @@ const numbers = {
   // row's tag and no number, and no other box; text with inline math
   // between two equations; an equation holding a split; unnumbered displays
   // before an equation, which alone takes a letter; roman sub-numbers; a
-  // group in a list item; and last, the command form, and the number after
-  // it, 9j as in the PDF. Each \ref, \eqref, and \cref reads the PDF's
+  // group in a list item; an empheq align, its rows numbered and its \label
+  // read, an empheq alignat, then an equation; and last, the command form, and the number
+  // after it, 10k as in the PDF. Each \ref, \eqref, and \cref reads the PDF's
   // number, each \cref leads where \ref and \eqref lead, and each \ref
   // and \eqref leads into its case)
   'test-subequations-plain': [
@@ -3637,21 +3646,22 @@ const numbers = {
     /Before proof\.(?:(?!After proof\.)[^])*<mjx-labels(?:(?!<\/mjx-container>)[^])*mjx-c25FB/,
     /^(?:(?!mjx-c25FB)[^])*mjx-c25FB(?:(?!mjx-c25FB)[^])*$/,
     dupDrawn('text', '4a', '4b'), dupDrawn('split', '5a', '5b'), dupDrawn('unnumbered', '6a'), dupDrawn('roman', '7\\.i'),
-    dupDrawn('item', '8a'), dupDrawn('command', '9a'), dupDrawn('next', '9j'),
+    dupDrawn('item', '8a'), subLabels('empheq', ['9a', '9b'], ['9c'], ['9d']), dupDrawn('command', '10a'), dupDrawn('next', '10k'),
     // (the text between two displays of a group stays text, with its
     // inline math, between the displays)
     /Before text\.(?:(?!After text\.)[^])*<\/mjx-container><\/span> where <mjx-container(?:(?!<\/mjx-container>)(?!display='true')[^])*<\/mjx-container> is given, and (?:<a [^>]*><\/a>)?<span class='mathjax-env/,
     new RegExp(`Refs: <a href='#(?<p>[^']+)'>1(?:<!--[^>]*-->)?<\\/a>, \\(<a href='#(?<a>[^']+)'>1a(?:<!--[^>]*-->)?<\\/a>\\), \\(${subRef('1b')}\\), ` +
       `${subRef('2')}, ${subRef('2a')}, ${subRef('2b')}, ${subRef('2c')}, ${subRef('2d')}, ${subRef('3')}, \\(${subRef('3a')}\\), ` +
       `${subRef('4')}, ${subRef('4a')}, ${subRef('4b')}, ${subRef('5')}, \\(${subRef('5a')}\\), ${subRef('5b')}, ${subRef('6')}, ${subRef('6a')}, ` +
-      `${subRef('7')}, ${subRef('7\\.i')},\\s*${subRef('8')}, \\(${subRef('8a')}\\)\\. ` +
+      `${subRef('7')}, ${subRef('7\\.i')},\\s*${subRef('8')}, \\(${subRef('8a')}\\),\\s*${subRef('9')}, \\(${subRef('9a')}\\), \\(${subRef('9c')}\\), ${subRef('9d')}\\. ` +
       `Cref: eq\\.(?:${dupSpace}|\\s)\\(<a href='#\\k<a>'>1a(?:<!--[^>]*-->)?<\\/a>\\); ` +
       `eq\\.(?:${dupSpace}|\\s)\\(<a href='#\\k<p>'>1(?:<!--[^>]*-->)?<\\/a>\\)\\.`),
-    new RegExp(`Refs command: ${subRef('9')}, \\(${subRef('9a')}\\), ${subRef('9j')}\\.`),
+    new RegExp(`Refs command: ${subRef('10')}, \\(${subRef('10a')}\\), ${subRef('10k')}\\.`),
     ...[['gather', '1'], ['gather', '1a'], ['gather', '1b'], ['mixed', '2'], ['mixed', '2a'], ['mixed', '2b'],
       ['mixed', '2c'], ['mixed', '2d'], ['proof', '3'], ['proof', '3a'], ['text', '4'], ['text', '4a'], ['text', '4b'],
       ['split', '5'], ['split', '5a'], ['split', '5b'], ['unnumbered', '6'], ['unnumbered', '6a'], ['roman', '7'],
-      ['roman', '7\\.i'], ['item', '8'], ['item', '8a'], ['command', '9'], ['command', '9a'], ['next', '9j'],
+      ['roman', '7\\.i'], ['item', '8'], ['item', '8a'], ['empheq', '9'], ['empheq', '9a'], ['empheq', '9c'], ['empheq', '9d'],
+      ['command', '10'], ['command', '10a'], ['next', '10k'],
     ].map(([name, number]) => subLeads(name, number)),
   ],
 };
