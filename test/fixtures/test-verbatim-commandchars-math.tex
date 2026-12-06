@@ -1,0 +1,16 @@
+% Math in fancyvrb's Verbatim, with commandchars and $ as math shift: the
+% formula is typeset inside the code, as in the PDF, in the size of the
+% code's text, and the rest of the code stays as it is.
+\documentclass{article}
+\usepackage{fancyvrb}
+\begin{document}
+A formula of the text $w^2$.
+
+\begin{Verbatim}[commandchars=\\\{\},codes={\catcode`\$=3}]
+fv = $\alpha$ + x;
+\end{Verbatim}
+
+\begin{Verbatim}[commandchars=\\\{\},codes={\catcode`\$=3\catcode`\^=7\catcode`\_=8}]
+fvsub = $y_1^2$;
+\end{Verbatim}
+\end{document}

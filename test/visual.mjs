@@ -1060,7 +1060,8 @@ const mathSize = want => `(() => {
 const listingMath = {
   'test-listing-mathescape': [28, { sm: 0.9 }],
   'test-listing-mathescape-hyperref': [28, { sm: 0.9 }],
-  'test-listing-escape-math': [5, {}],
+  'test-listing-escape-math': [10, {}],
+  'test-verbatim-commandchars-math': [2, {}],
 };
 const listingMathSize = ([count, sizes]) => `(() => {
   const wrong = [], text = document.querySelector('main mjx-container'), sizes = ${JSON.stringify(sizes)};

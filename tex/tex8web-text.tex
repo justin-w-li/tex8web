@@ -108,8 +108,9 @@
 % inline listing has no \par, so it is set without the box, in listings'
 % TextStyle hook, where a document's own \Configure{lstinline} leaves it.
 % A displayed listing keeps the box, with an empty \everymath from its
-% BoxUnsafe hook, just before the $; its caption keeps the document's
-% \everymath. lstmisc.sty defines \lst@frameInit again when it loads the
+% BoxUnsafe hook, just before the $. Its caption, and its text from its
+% PreInit hook on, after the $, keep the document's \everymath, so that
+% math escaped in the listing is typeset, as outside a box. lstmisc.sty defines \lst@frameInit again when it loads the
 % frame aspect, after listings.4ht's \HLet, and the frame's \par in the
 % box would close the paragraph around the box. lstmisc.sty's fancyvrb
 % aspect runs the BoxUnsafe hook outside a box too, hence \lst@ifbox.
@@ -169,7 +170,7 @@
             \web@lstMakeCaption{##1}\everymath{}}%
         \let\lst@frameInit\relax\let\lst@frameExit\relax
         \let\EndP\relax\HtmlParOff\fi}%
-    \lst@AddToHook{PreInit}{%
+    \lst@AddToHook{PreInit}{\lst@ifbox\everymath\web@lsteverymath\fi
         \ifcsname lst@frame\endcsname\ifx\lst@frame\@empty\else
             \let\web@lstisframe\@firstoftwo
             \expandafter\web@lstletter\lst@frame\relax
@@ -242,8 +243,7 @@
     % mathescape opens its math with a $ and ends it at listings' active $
     % (lstmisc.sty), and \AltMathOne would read past it to the next $ of
     % the math's catcode. The escape is read here up to the active $ and
-    % set between two $, with the document's \everymath also in a box
-    % (BoxUnsafe above). The begin and end code of escapes stay outside
+    % set between two $. The begin and end code of escapes stay outside
     % the math, where \AltMathOne would write them as TeX source. This
     % also holds for an \lstinline in an argument, whose tokens are read
     % already (\lst@InsideConvert@ey, listings.sty). \lst@Escape's \fi
@@ -254,8 +254,7 @@
             {\setbox\@tempboxa=\hbox\bgroup\lsthk@OutputBox\web@lstmath}%
             {\egroup\lst@CalcLostSpaceAndOutput}\fi}%
         \begingroup\lccode`\~=`\$\lowercase{\endgroup
-        \def\web@lstmath#1\fi#2~{\fi#1\lst@ifbox\everymath\web@lsteverymath\fi
-            $#2$~}}%
+        \def\web@lstmath#1\fi#2~{\fi#1$#2$~}}%
         \web@needs{lst@InsideConvert@ey}%
         \def\lst@InsideConvert@ey#1$#2$#3\@nil{%
             \lst@InsideConvert@#1 \@empty

@@ -4104,7 +4104,12 @@ const escapedMath = {
   'test-listing-mathescape': [escapedCases, 3],
   'test-listing-mathescape-hyperref': [escapedCases, 3],
   'test-listing-escape-math': [[...escapedCases.filter(([word]) => inEscapeMath.includes(word)),
-    ['first', 'first = 1; second = 2;']], 1, true],
+    ['first', 'first = 1; second = 2;'], ['leq', 'leq = a [is less than or equal to] b;'],
+    // (in a box, as outside one)
+    ['boxesc', 'boxesc = [alpha sub 2];'], ['boxchar', 'boxchar = [gamma];'],
+    ['boxcmt', 'boxcmt = 2; // half [one third] here'], ['boxlit', 'boxlit = c [is less than or equal to] d;']], 1, true],
+  // (fancyvrb's Verbatim with commandchars and $ as math shift)
+  'test-verbatim-commandchars-math': [[['fv', 'fv = [alpha] + x;'], ['fvsub', 'fvsub = [y sub 1 squared];']], 1],
 };
 
 // Spaces in verbatim, alltt, and \verbatiminput keep the font's width. Only
@@ -5020,7 +5025,7 @@ function check(doc, result, out, aux) {
   if (escapedMath[doc.name]) {
     const [cases, outside, linked] = escapedMath[doc.name];
     const flat = html.replace(/\s+/g, ' ');
-    const listings = [...flat.matchAll(/<(pre|code) class='(?:lst(?:input)?listing|listings|lstinline)'[^>]*>((?:(?!<\/\1>)[^])*)<\/\1>/g)].map(([, , body]) => body);
+    const listings = [...flat.matchAll(/<(pre|code) class='(?:lst(?:input)?listing|listings|lstinline|fancyvrb)'[^>]*>((?:(?!<\/\1>)[^])*)<\/\1>/g)].map(([, , body]) => body);
     // (a listing's text without its line numbers, each formula as its
     // speech in brackets)
     const text = body => plain(body.replace(/<span class='(?:label|tex8web-listing-number)'>(?:(?!<\/span>)[^])*<\/span>/g, '')
@@ -5049,21 +5054,29 @@ function check(doc, result, out, aux) {
   if (doc.name.startsWith('test-listing-hmode')) {
     const flat = html.replace(/\s+/g, ' ');
     const pres = [...flat.matchAll(/<(pre|code) class='(?:lst(?:input)?listing|listings)'[^>]*>((?:(?!<\/\1>)[^])*)<\/\1>/g)];
+    // (a formula in a listing as its speech in brackets)
+    const typeset = /<mjx-container([^>]*)>(?:(?!<\/mjx-container>)[^])*<\/mjx-container>/g;
     const texts = pres.map(([, , body]) => body.replace(/<(figcaption|span) class='caption'(?:(?!<!-- tex4ht:label)[^])*<!-- tex4ht:label[^>]*>/g, '').replace(/<span class='label'>(?:(?!<\/span>)[^])*<\/span>/g, '')
+      .replace(typeset, (_, attributes) => `[${attributes.match(/ aria-label='([^']*)'/)?.[1] ?? ''}]`)
       .replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim());
     const lines = name => `${name}();`;
+    // (the escaped $\alpha$ typeset in its listing, as in the PDF:
+    // pdftotext -bbox of the fixture's PDF from pdflatex reads the line
+    // 'esc = α;' with the α a word of its own, and pdffonts lists cmmi10,
+    // the font of math italic)
+    const escaped = 'esc = [alpha];';
     const caption = doc.name.includes('-caption');
     const hyperref = doc.name.endsWith('-hyperref');
     const expected = caption ? ['topenv', 'cellenv', 'cellL', 'minienv', 'boxenv', 'fbox'].map(lines)
       : [...['topenv', 'topfile', 'mbox_esc'].map(lines), ...['cellL', 'cellC', 'cellR', 'lrbox', 'fbox', 'mbox_esc'].map(lines),
-        ...['cbox', 'fcbox', 'framecell'].map(lines), 'esc = α;', ...['makebox', 'minicell', 'pcol', 'parbox', 'multi', 'long',
+        ...['cbox', 'fcbox', 'framecell'].map(lines), escaped, ...['makebox', 'minicell', 'pcol', 'parbox', 'multi', 'long',
         'label', 'thm', 'note', 'raise', 'sbox', 'savebox', 'boxpos', 'hbox', 'italic', 'sans', 'inbox', 'cellmid', 'item',
         'twoA', 'twoB', 'cellfbox', 'resize', 'newenv', 'saved', 'hboxed', 'hboxnew', 'shape', 'shapelow', 'rule', 'topframe', 'shadowbox', 'delims', ...(hyperref ? ['link', 'utf'] : [])].map(lines),
         ...(hyperref ? ['int x;'] : [])];
     if (texts.join('|') !== expected.join('|')) problems.push(`the displayed listings read '${texts.join('|')}'`);
     const celled = caption ? ['cellenv();', 'cellL();', 'minienv();']
       : [...['cellL', 'cellC', 'cellR', 'cbox', 'framecell', 'minicell', 'pcol', 'multi', 'long', 'thm', 'boxpos', 'cellmid',
-        'cellfbox', 'newenv', 'shape', 'shapelow', 'rule', 'shadowbox'].map(lines), 'esc = α;', ...(hyperref ? ['int x;'] : [])];
+        'cellfbox', 'newenv', 'shape', 'shapelow', 'rule', 'shadowbox'].map(lines), escaped, ...(hyperref ? ['int x;'] : [])];
     for (const text of celled) {
       const pre = pres[texts.indexOf(text)];
       const before = pre ? flat.slice(0, pre.index) : '';
@@ -5076,7 +5089,7 @@ function check(doc, result, out, aux) {
       const label = pres[texts.indexOf(text)]?.[2].match(/<span class='label'>((?:(?!<\/span>)[^])*)<\/span>/)?.[1];
       if (label?.replace(/<[^>]*>/g, '').trim() !== '1') problems.push(`the listing '${text}' has no line number 1`);
     }
-    if (pres.some(([body]) => /<mjx-container|mathjax/.test(body))) problems.push('math in a displayed listing');
+    if (pres.some(([body], i) => texts[i] !== escaped && /<mjx-container|mathjax/.test(body))) problems.push('math in a displayed listing');
     // (each listing's frame=, as its <pre>'s border in the page's CSS:
     // styles, widths, and padding in ems of the 10pt body, from top to
     // left; no border for frameshape=; and the paragraph around a box
@@ -5121,7 +5134,8 @@ function check(doc, result, out, aux) {
     const captionMath = [...flat.matchAll(captionTags)]
       .map(([, , , body]) => (body.match(/<mjx-container/g) ?? []).length).join('|');
     if (caption && captionMath !== '0|1|1|0|0|0') problems.push(`the captions hold '${captionMath}' formulas, not '0|1|1|0|0|0'`);
-    const outside = flat.replace(captionTags, '');
+    const outside = flat.replace(captionTags, '').replace(/<(pre|code) class='(?:lst(?:input)?listing|listings)'[^>]*>(?:(?!<\/\1>)[^])*<\/\1>/g,
+      listing => listing.replace(typeset, ''));
     const formulas = [...outside.matchAll(/(\S*) (?:<\/span>)?(?:<span class='[^']*'>)?(?:<span class='tex8web-nowrap'>)?(?:<span class='mathjax-inline'[^>]*>)?<mjx-container aria-label='([^']*)'/g)]
       .map(([, before, label]) => `${before.replace(/^.*>/, '')} ${label}`);
     const wanted = caption ? [...'ABCDEF'].map(letter => `then script ${letter}`)

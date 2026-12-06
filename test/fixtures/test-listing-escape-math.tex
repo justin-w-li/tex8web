@@ -29,4 +29,34 @@ first = 1;
 second = 2;(*\label{line:second}*)
 \end{lstlisting}
 Line \ref{line:second} is the second line.
+\begin{lstlisting}[literate={<=}{{$\leq$}}1]
+leq = a <= b;
+\end{lstlisting}
+
+% (in a box: an l cell, where listings sets a displayed listing between
+% two $)
+In l cells:
+\begin{tabular}{l}
+\begin{lstlisting}[escapeinside={(*}{*)}]
+boxesc = (*$\alpha_2$*);
+\end{lstlisting}
+\end{tabular}
+
+\begin{tabular}{l}
+\begin{lstlisting}[escapechar=!]
+boxchar = !$\gamma$!;
+\end{lstlisting}
+\end{tabular}
+
+\begin{tabular}{l}
+\begin{lstlisting}[language=C++,texcl]
+boxcmt = 2; // half $\frac{1}{3}$ here
+\end{lstlisting}
+\end{tabular}
+
+\begin{tabular}{l}
+\begin{lstlisting}[literate={<=}{{$\leq$}}1]
+boxlit = c <= d;
+\end{lstlisting}
+\end{tabular}
 \end{document}
