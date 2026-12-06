@@ -7942,7 +7942,7 @@ if (builddirspace) {
     problems.push(...placed(join(dir, 'out'), name, aux));
     if (key !== 'brackets' && leftBuild(dir)) problems.push(leftBuild(dir));
     for (const path of links(top)) problems.push(`a link is left: ${path}`);
-    report(`${doc.name} (make4ht -e tex8web.mk4 -B ${aux} -d out)`, problems);
+    report(`${doc.name} (make4ht -e tex8web.mk4 -B ${given ?? 'an absolute path to build-x'} -d out)`, problems);
   });
   // guard: a failed build into build-y leaves no link
   jobs.push(async () => {
