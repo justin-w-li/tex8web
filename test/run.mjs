@@ -5010,8 +5010,11 @@ function check(doc, result, out, aux) {
       ...(hyperref ? ['then script O'] : []), 'then script P'];
     if (formulas.join('|') !== wanted.join('|')) problems.push(`the formulas after the inline listings read '${formulas.join('|')}'`);
     if (!/then <span class='mathjax-block'><mjx-container aria-label='z plus 1'/.test(flat)) problems.push('no display z+1 after the inline listings');
+    // (and the \leq of each literate listing, which the PDF sets as math
+    // in the code: pdftotext of the fixture's PDF from pdflatex reads
+    // e≤1 twice, the ≤ in LMMathSymbols10 or cmsy10)
     const count = (flat.match(/<mjx-container/g) ?? []).length;
-    if (count !== wanted.length + 1) problems.push(`${count} formulas, not ${wanted.length + 1}`);
+    if (count !== wanted.length + 3) problems.push(`${count} formulas, not ${wanted.length + 3}`);
     if (html.includes('tex8web-long-literal')) problems.push('a short inline listing in a long-literal box');
   }
   if (escapedMath[doc.name]) {
