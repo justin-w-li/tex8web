@@ -1600,8 +1600,8 @@ const contents = {
   // plain optional argument; under optiontotoc, the argument)
   'test-komaopt-article': [
     komaDrawer([['1', 'Plain long section'], ['2', 'Keyed short'], ['2.1', 'Subsection with head only'], ['2.1.1', 'Subsub short'],
-      ['', 'Nonum section'], ['', 'Added short'], ['3', 'Toc short'], ['A', 'App sec'], ['', 'List of Figures'],
-      ['', 'Added part']]),
+      ['', 'Nonum section'], ['', 'Added short'], ['3', 'Case x equals 1'], ['4', 'Toc short'], ['4.1', 'Sub case y equals 2'],
+      ['A', 'App sec'], ['', 'List of Figures'], ['', 'Added part']]),
     komaNoKeys, komaHead('h3', 'list-of-figures', null, 'List of Figures'),
     komaHead('h1', 'starred-part', null, 'Starred part'), komaHead('h1', 'added-part', null, 'Added part'),
     komaHead('h3', 'plain-long-section', '1', 'Plain long section'),
@@ -1611,7 +1611,10 @@ const contents = {
     komaHead('h3', 'starred-section', null, 'Starred section'), komaHead('h3', 'nonum-section', null, 'Nonum section'),
     komaHead('h3', 'added-short|added-section', null, 'Added section'),
     komaHead('h3', 'starred-added-section', null, 'Starred added section'),
-    komaHead('h3', 'toc-short|toc-long-section', '3', 'Toc long section'),
+    komaHead('h3', 'toc-short|toc-long-section', '4', 'Toc long section'),
+    // (a title with an = and no optional argument: not keys)
+    komaHead('h3', 'case-x1', '3', "Case <mjx-container aria-label='x equals 1'(?:(?!</h3>)[^])*"),
+    komaHead('h4', 'sub-case-y2', '4\\.1', "Sub case <mjx-container aria-label='y equals 2'(?:(?!</h4>)[^])*"),
     komaHead('h3', 'app-sec|appendix-section', 'A', 'Appendix section'),
     /after section<span class='tex8web-nbsp'> <\/span><a href='#(?:keyed-short|keyed-long-section)'>2<!--/],
   // (default headings: keys are the contents' text, and the starred forms
@@ -1623,6 +1626,11 @@ const contents = {
     komaHead('h3', 'tocentryliteral|literal-long', '1\\.1', 'Literal long'),
     komaHead('h2', 'appendix-chapter', 'A', 'Appendix chapter'),
     komaHead('h2', 'list-of-figures', null, 'List of Figures')],
+  // (tex4ht's \Configure{toToc} for starred headings, kept after numbered
+  // ones)
+  'test-komaopt-liketoc': [
+    komaDrawer([['', 'Starred first'], ['1', 'Numbered chapter'], ['', 'Starred before'], ['1.1', 'Numbered section'],
+      ['', 'Starred after'], ['', 'Added chapter'], ['', 'Starred last']])],
   // (toc=listofnumbered: each list is a numbered chapter, also after
   // \appendix)
   'test-komaopt-listnum': [

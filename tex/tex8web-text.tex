@@ -658,46 +658,46 @@
 \def\web@komachapnum{\Ifnumbered{chapter}{}{\@currentusenumberfalse}%
     \expandafter\ifx\csname if@mainmatter\endcsname\iffalse\@currentusenumberfalse\fi}
 % #1 tex4ht's command, which ends with \:#2{<title>}, #3 the test for a
-% number, #4 the starred form, #5 the form for a heading without a number
-% but with an entry, #6 the entry's unit in tex4ht's table of contents
-% (toToc:..., tex4ht.sty), [#7] the optional argument, #8 the title. A
+% number, #4 the starred form, also drawn for a heading without a number
+% but with an entry, #5 the entry's unit in tex4ht's table of contents
+% (toToc:..., tex4ht.sty), [#6] the optional argument, #7 the title. A
 % numbered heading without an entry writes its entry as one of the starred
-% form, which tex4ht's table of contents leaves out.
-\def\web@komahead#1#2#3#4#5#6[#7]#8{%
-    \web@komaarg{#7}{#8}{#3}%
+% form, which tex4ht's table of contents leaves out. The units' toToc:...
+% are restored afterward, so a document's \Configure{toToc} stays.
+\def\web@komahead#1#2#3#4#5[#6]#7{%
+    \web@komaarg{#6}{#7}{#3}%
     \expandafter\let\expandafter\web@komaunit\csname :#2\endcsname
     \expandafter\let\expandafter\web@komatotoc\csname toToc:#2\endcsname
+    \expandafter\let\expandafter\web@komatotoclike\csname toToc:#4\endcsname
     \ifweb@komanum
         \ifx\web@komatoc\@empty\expandafter\def\csname toToc:#2\endcsname{#4}\fi
-    \else\ifx\web@komatoc\@empty
-        \expandafter\let\csname :#2\expandafter\endcsname\csname :#4\endcsname
     \else
-        \expandafter\let\csname :#2\expandafter\endcsname\csname :#5\endcsname
-        \expandafter\def\csname toToc:#5\endcsname{#6}%
-    \fi\fi
-    #1[{#7}]{#8}%
+        \expandafter\let\csname :#2\expandafter\endcsname\csname :#4\endcsname
+        \ifx\web@komatoc\@empty\else\expandafter\def\csname toToc:#4\endcsname{#5}\fi
+    \fi
+    #1[{#6}]{#7}%
     \expandafter\let\csname :#2\endcsname\web@komaunit
     \expandafter\let\csname toToc:#2\endcsname\web@komatotoc
-    \expandafter\let\csname toToc:#5\endcsname\relax
+    \expandafter\let\csname toToc:#4\endcsname\web@komatotoclike
     \web@komanameref}
 \ifdefined\c@chapter
     \let\web@komachapter\@chapter
     \def\@chapter{\web@komahead\web@komachapter{chapter}\web@komachapnum
-        {likechapter}{likechapter}{chapter}}
+        {likechapter}{chapter}}
     \let\web@komaaddchap\@addchap
-    \def\@addchap{\web@komahead\web@komaaddchap{addchap}{}{likechapter}{likechapter}{addchap}}
+    \def\@addchap{\web@komahead\web@komaaddchap{addchap}{}{likechapter}{addchap}}
     % (tex4ht's \appendix defines its \@chapter, which draws the unit
     % appendix)
     \let\web@komaappendix\appendix
     \def\appendix{\web@komaappendix
         \let\web@komaappchapter\@chapter
         \def\@chapter{\web@komahead\web@komaappchapter{appendix}\web@komachapnum
-            {likechapter}{likechapter}{chapter}}}
+            {likechapter}{chapter}}}
 \fi
 \ifdefined\c@part
     \let\web@komapart\@part
     \def\@part{\web@komahead\web@komapart{part}{\Ifnumbered{part}{}{\@currentusenumberfalse}}
-        {likepart}{likepart}{part}}
+        {likepart}{part}}
 \fi
 % Sections go through LaTeX's \@sect (tex4ht's scrbook.4ht replaces
 % \scr@startsection with \@startsection), which tex4ht numbers by
@@ -712,10 +712,21 @@
 \def\@startsection{%
     \ifx\@sect\web@komasect\else\let\web@komasect@sect\@sect\let\@sect\web@komasect\fi
     \web@komastartsection}
+% (LaTeX's \@dblarg gives a heading without an optional argument its title
+% as one, where KOMA-Script's \scr@section@xdblarg sets \scr@osectarg to 0;
+% so a title with an = is not read as keys)
 \def\web@komasect#1#2#3#4#5#6[#7]#8{%
+    \def\web@komaopt{#7}\def\web@komatitle{#8}%
+    \ifx\web@komaopt\web@komatitle
+        \let\web@komaosectarg\scr@osectarg\let\scr@osectarg\z@
+    \else
+        \let\web@komaosectarg\relax
+    \fi
     \web@komaarg{#7}{#8}{\ifcsname :like#1\endcsname\Ifnumbered{#1}{}{\@currentusenumberfalse}\fi}%
+    \ifx\web@komaosectarg\relax\else\let\scr@osectarg\web@komaosectarg\fi
     \expandafter\let\expandafter\web@komaunit\csname no:#1\endcsname
     \expandafter\let\expandafter\web@komatotoc\csname toToc:#1\endcsname
+    \expandafter\let\expandafter\web@komatotoclike\csname toToc:like#1\endcsname
     \edef\web@komadepth{\the\c@secnumdepth}%
     \ifweb@komanum
         \ifx\web@komatoc\@empty\expandafter\def\csname toToc:#1\endcsname{like#1}\fi
@@ -730,7 +741,7 @@
     \web@komasect@sect{#1}{#2}{#3}{#4}{#5}{#6}[{#7}]{#8}%
     \expandafter\let\csname no:#1\endcsname\web@komaunit
     \expandafter\let\csname toToc:#1\endcsname\web@komatotoc
-    \expandafter\let\csname toToc:like#1\endcsname\relax
+    \expandafter\let\csname toToc:like#1\endcsname\web@komatotoclike
     \c@secnumdepth\web@komadepth\relax
     \let\Toc:Title\web@toctitle
     \web@komanameref}

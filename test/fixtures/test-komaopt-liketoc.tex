@@ -1,0 +1,26 @@
+% KOMA-Script's starred headings listed in the contents by tex4ht's
+% \Configure{toToc}, given after \tableofcontents, before and after
+% numbered headings, which leave the config as it was. The PDF lists none
+% of them.
+\documentclass{scrbook}
+\begin{document}
+\tableofcontents
+\ifdefined\HCode
+  \Configure{toToc}{likechapter}{chapter}
+  \Configure{toToc}{likesection}{section}
+\fi
+\chapter*{Starred first}
+Text of the first starred chapter.
+\chapter{Numbered chapter}
+Text of the numbered chapter.
+\section*{Starred before}
+Text of the first starred section.
+\section{Numbered section}
+Text of the numbered section.
+\section*{Starred after}
+Text of the second starred section.
+\addchap{Added chapter}
+Text of the added chapter.
+\chapter*{Starred last}
+Text of the last starred chapter.
+\end{document}
