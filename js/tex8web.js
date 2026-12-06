@@ -420,7 +420,10 @@ function tex8web(config, tex, sizes) {
     cmy: {count: 3, valid: decimal(1), rgb: ([c, m, y]) => [1 - c, 1 - m, 1 - y]},
     cmyk: {count: 4, valid: decimal(1), rgb: ([c, m, y, k]) => [c, m, y].map(x => 1 - Math.min(1, +x + +k))},
   };
-  loader['[tex]/color'] = {...loader['[tex]/color'], ready: addColorModels};
+  loader['[tex]/color'] = {...loader['[tex]/color'], ready: () => {
+    addColorModels();
+    markTextColor();
+  }};
   function addColorModels() {
     const {ColorModel} = MathJax._.input.tex.color.ColorUtil;
     const TexError = MathJax._.input.tex.TexError.default;
@@ -644,6 +647,27 @@ function tex8web(config, tex, sizes) {
       parser.Push(atom);
     };
   }
+  // \textcolor, once the color extension has loaded: its mstyle marked,
+  // as placeFills sets fill glue in it otherwise than after \color
+  function markTextColor() {
+    const map = MathJax._.input.tex.MapHandler.MapHandler.getMap('color');
+    const textcolor = map && map.lookup('textcolor');
+    if (!textcolor) return;
+    const method = textcolor._func;
+    textcolor._func = function (parser, ...args) {
+      const create = parser.create;
+      parser.create = function (kind, type, ...rest) {
+        const node = create.call(this, kind, type, ...rest);
+        if (type === 'mstyle') node.setProperty('tex8webTextColor', true);
+        return node;
+      };
+      try {
+        return method.call(this, parser, ...args);
+      } finally {
+        delete parser.create;
+      }
+    };
+  }
   function unwrapCe(math, root, factory) {
     if (!math.display) unwrapRow(root.childNodes[0], factory);
   }
@@ -839,34 +863,36 @@ function tex8web(config, tex, sizes) {
     }
   }
 
-  // The marks of \hfil, \hfill, and \hfilll outside a cell (addHidewidth).
-  // TeX sets each part of a fraction, and an operator and its limits, in
-  // the width of the widest by rebox, which puts the part's list between
-  // two \hss, fil glue. So fill or filll glue at the part's start, and not
-  // at its end at the same order, sets it flush right, and at its end
-  // flush left: numalign or denomalign of a fraction, and
-  // data-tex8web-fill of an munder, mover, or munderover, one alignment a
-  // child, which alignLimits reads. Glue in the middle of the part takes
-  // all the room in TeX, which the page leaves out: the part stays
-  // centered, or is set at the side of the glue at its start or end. Fil
-  // glue in the part shares the room with \hss, which the page leaves out
-  // too: the part stays centered. A part that is one group, as {\hfill a},
-  // or begins with a style change, as \displaystyle or \color, has its
-  // glue in the part's list: clean_box keeps a lone box, whose list rebox
-  // opens, and a style change makes no box. A color change in a group
-  // adds a special after the group's box, which keeps its glue inside.
-  // Each mark is then taken out of its row, where its order of atoms is
-  // that of TeX, which skips glue when it spaces atoms; one that is a
-  // whole argument, as in x_{\hfil}, stays as an empty mspace.
+  // The marks of \hfil, \hfill, and \hfilll outside a cell (addHidewidth),
+  // read as TeX's rebox reads them (CONTRIBUTING.md, "Macros in math"):
+  // fill glue at a part's start or end, and not at its other end, sets the
+  // part flush right or left, and other glue leaves it centered. Then
+  // each mark is taken out of its row, where its atoms are spaced as in
+  // TeX; one that is a whole argument, as in x_{\hfil}, stays as an empty
+  // mspace.
   function placeFills(root) {
     const marks = [];
     const order = node => node.getProperty('tex8webFill') || 0;
+    // The items of the list that rebox opens, or [] for glue in a box
+    // inside it, at its natural width. clean_box keeps a box alone in the
+    // part, as a group {...} or one after a style change, and TeX merges a
+    // group that holds one group. A color change adds a special beside the
+    // group's box, and so does \textcolor, which xcolor sets as a group
+    // with \color inside.
     const atoms = part => {
-      let grouped = false;
+      let grouped = false, colored = false, prev = null;
       for (let node = part; node;) {
-        if (node.isKind('TeXAtom')) grouped = true;
-        else if (node.isKind('mstyle')) {
-          if (grouped && node.attributes.getExplicit('mathcolor')) return [];
+        if (node.isKind('TeXAtom')) {
+          if (colored || grouped && prev !== 'TeXAtom') return [];
+          grouped = true;
+          prev = 'TeXAtom';
+        } else if (node.isKind('mstyle')) {
+          if (node.getProperty('tex8webTextColor')) return [];
+          if (node.attributes.getExplicit('mathcolor')) {
+            if (grouped) return [];
+            colored = true;
+          }
+          prev = 'mstyle';
         } else if (!node.isKind('mrow')) return [];
         const kids = node.childNodes;
         if (node.isKind('mrow') && (kids.length !== 1 || order(kids[0]))) return kids;
@@ -1085,13 +1111,9 @@ function tex8web(config, tex, sizes) {
   // when nothing follows it in them: each item notes, when it closes,
   // whether \hidewidth ends it, for the item below.
   //
-  // \hfil, \hfill, and \hfilll: in a cell, as MathJax's \hfill, also under
-  // a style command, as \hidewidth. Elsewhere MathJax's \hfill is an
-  // error, while in TeX the glue does nothing in a box of natural width,
-  // such as a display, a subscript, or a fraction's wider part. There each
-  // is an empty mspace marked with its order (1 for fil), which
-  // placeFills takes out after reading it in the parts of fractions and
-  // limits.
+  // \hfil, \hfill, and \hfilll: in a cell, as \hidewidth; elsewhere, where
+  // MathJax's \hfill is an error, an empty mspace marked with the glue's
+  // order (1 for fil), for placeFills.
   const packages = texOptions.packages = texOptions.packages || {};
   (packages['[+]'] = packages['[+]'] || []).push('tex8web-hidewidth', 'tex8web-amsopn');
   function addHidewidth() {

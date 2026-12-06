@@ -438,9 +438,11 @@ const typeset = {
   // fraction part that starts or ends with fill glue flush right or left,
   // as TeX's rebox sets it, also in \dfrac, \tfrac, \genfrac, \binom, a
   // denominator, a macro, after \hfil on the other side, in a group that
-  // is the whole part, and after \displaystyle or \color; centered with
-  // fill on both sides or in the middle, after \color in a group, and
-  // with \hfil alone. Limits and an operator flush right, through
+  // is the whole part, in a group in a group, and after \displaystyle or
+  // \color, also before a group; centered with fill on both sides or in
+  // the middle, after \color in a group, in a group after \color, in
+  // \textcolor, in a group after \displaystyle in a group, and with \hfil
+  // alone. Limits and an operator flush right, through
   // data-tex8web-fill. A + after glue a binary operator, with no mark left
   // before it. A caption and its list of figures entry, and an inline QED
   // square after \hfill, set as without the glue. In a cell, \hfil after
@@ -488,6 +490,16 @@ const typeset = {
     hfrac(numRight, `<mstyle mathcolor='[^']*'>${fil}<mi>ν<\\/mi><\\/mstyle>`, "<mi mathvariant='italic'>𝜉𝜉𝜉𝜉𝜉𝜉<\\/mi>"),
     hfrac(centered, `<mrow data-mjx-texclass='ORD'><mstyle mathcolor='[^']*'>${fil}<mi>π<\\/mi><\\/mstyle><\\/mrow>`,
       "<mi mathvariant='italic'>𝜌𝜌𝜌𝜌𝜌𝜌<\\/mi>"),
+    hfrac(numRight, `<mrow data-mjx-texclass='ORD'><mrow data-mjx-texclass='ORD'>${fil}<mi>θ<\\/mi><\\/mrow><\\/mrow>`,
+      "<mi mathvariant='italic'>𝜅𝜅𝜅𝜅𝜅𝜅<\\/mi>"),
+    hfrac(numRight, `<mstyle displaystyle='true'[^>]*><mrow data-mjx-texclass='ORD'>${fil}<mi>ζ<\\/mi><\\/mrow><\\/mstyle>`,
+      "<mi mathvariant='italic'>𝜖𝜖𝜖𝜖𝜖𝜖<\\/mi>"),
+    hfrac(centered, `<mstyle mathcolor='[^']*'><mrow data-mjx-texclass='ORD'>${fil}<mi>ι<\\/mi><\\/mrow><\\/mstyle>`,
+      "<mi mathvariant='italic'>𝜔𝜔𝜔𝜔𝜔𝜔<\\/mi>"),
+    hfrac(centered, `<mstyle mathcolor='[^']*'>${fil}<mi>ψ<\\/mi><\\/mstyle>`,
+      "<mi mathvariant='italic'>𝜔𝜔𝜔𝜔𝜔𝜔<\\/mi>"),
+    hfrac(centered, `<mrow data-mjx-texclass='ORD'><mstyle displaystyle='true'[^>]*><mrow data-mjx-texclass='ORD'>${fil}<mi>ϑ<\\/mi>`
+      + `<\\/mrow><\\/mstyle><\\/mrow>`, "<mi mathvariant='italic'>𝜔𝜔𝜔𝜔𝜔𝜔<\\/mi>"),
     /<mi>a<\/mi><mo linebreakstyle='after'>\+<\/mo><mi>b<\/mi>/,
     new RegExp(`<mover data-tex8web-fill='center right'>(?:(?!<\\/mover>)[^])*${part('<mi>σ<\\/mi>')}<\\/mover>`),
     new RegExp(`<munder data-tex8web-fill='center right'>(?:(?!<\\/munder>)[^])*${part('<mi>τ<\\/mi>')}<\\/munder>`),

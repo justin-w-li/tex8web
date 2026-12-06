@@ -15,16 +15,20 @@
 % is stronger than the fil-order \hss of TeX's rebox: in \frac, \dfrac,
 % \tfrac, \genfrac, and \binom, in a numerator and in a denominator,
 % through a macro of the document, after \hfil on the other side, inside
-% a group that is the whole part, and after \displaystyle or \color. So
-% is a limit, or an operator under or over a wider limit, in \overset,
-% \underset, \sum\limits, and \mathop. Fill on both sides, or in a group
-% with \color, leaves the part centered. Fill in the middle takes all the
+% a group that is the whole part, in a group in a group, which TeX merges
+% into one, and after \displaystyle or \color, also before such a group.
+% So is a limit, or an operator under or over a wider limit, in \overset,
+% \underset, \sum\limits, and \mathop. Fill on both sides leaves the
+% part centered, and so does fill in a box inside the part's list: in a
+% group with \color, in a group after \color, in \textcolor, and in a
+% group after \displaystyle in a group. Fill in the middle takes all the
 % room in the PDF, which puts F at the left and G at the right; the page
 % sets FG centered. \hfil shares the stretch with rebox's \hss, which
 % moves the part a little in the PDF; the page leaves it centered. Glue
-% between a and + leaves + a binary operator. In a table cell, \hfil after \displaystyle, \scriptstyle,
-% or \color sets the cell as \hfil alone does. Guards: \hfil at a cell's
-% start or end in an array, cases, and aligned, and \cfrac's [l] and [r].
+% between a and + leaves + a binary operator. In a table cell, \hfil
+% after \displaystyle, \scriptstyle, or \color sets the cell as \hfil
+% alone does. Guards: \hfil at a cell's start or end in an array, cases,
+% and aligned, and \cfrac's [l] and [r].
 % LaTeX has no \hfilll, an undefined command in the PDF, and a definition
 % of the document's is given to MathJax: the inputs check MathJax's own
 % \hfilll, as filll glue.
@@ -73,20 +77,32 @@ $\frac{c\hfill}{dddddd}$, $\tfrac{\hfilll m}{nnnnnn}$, a right
 denominator $\frac{eeeeee}{\hfill g}$, a left denominator
 $\frac{hhhhhh}{k\hfill}$, $\genfrac{}{}{0pt}{}{\hfill o}{qqqqqq}$,
 $\binom{\hfill r}{ssssss}$, through a macro $\rnum{t}{uuuuuu}$, and
-after \verb|\hfil| on the other side $\frac{\hfil v\hfill}{wwwwww}$.
-Centered $\frac{\hfill A\hfill}{BBBBBB}$ and $\frac{{\hfill
-C}}{DDDDDD}$, fill in the middle $\frac{F\hfill G}{IIIIII}$, and
-\verb|\hfil| alone $\frac{\hfil J}{KKKKKK}$. Under a style change
+after \verb|\hfil| on the other side $\frac{\hfil v\hfill}{wwwwww}$,
+in a group $\frac{{\hfill C}}{DDDDDD}$, and in a group in a group
+$\frac{{{\hfill\theta}}}{\kappa\kappa\kappa\kappa\kappa\kappa}$.
+Centered $\frac{\hfill A\hfill}{BBBBBB}$, fill in the middle
+$\frac{F\hfill G}{IIIIII}$, and \verb|\hfil| alone
+$\frac{\hfil J}{KKKKKK}$. Under a style change
 $\frac{\displaystyle\hfill\lambda}{\mu\mu\mu\mu\mu\mu}$ and
-$\frac{\color{blue}\hfill\nu}{\xi\xi\xi\xi\xi\xi}$, and a color in a group
-$\frac{{\color{blue}\hfill\pi}}{\rho\rho\rho\rho\rho\rho}$.
+$\frac{\color{blue}\hfill\nu}{\xi\xi\xi\xi\xi\xi}$, and before a group
+$\frac{\displaystyle{\hfill\zeta}}
+{\epsilon\epsilon\epsilon\epsilon\epsilon\epsilon}$.
+Centered: a color in a group
+$\frac{{\color{blue}\hfill\pi}}{\rho\rho\rho\rho\rho\rho}$, a group after a
+color $\frac{\color{blue}{\hfill\iota}}{\omega\omega\omega\omega\omega\omega}$,
+\verb|\textcolor|
+$\frac{\textcolor{blue}{\hfill\psi}}{\omega\omega\omega\omega\omega\omega}$, and
+a group after a style change in a group
+$\frac{{\displaystyle{\hfill\vartheta}}}{\omega\omega\omega\omega\omega\omega}$.
 
 \section{Cells}
 \[\begin{array}{c|c|c|c|c|c}
-\hfil E & L\hfil & \displaystyle\hfil M & \scriptstyle\hfil N & \displaystyle P\hfil & \color{blue}\hfil O \\
+\hfil E & L\hfil & \displaystyle\hfil M & \scriptstyle\hfil N
+  & \displaystyle P\hfil & \color{blue}\hfil O \\
 QQQQQQ & RRRRRR & SSSSSS & TTTTTT & UUUUUU & ZZZZZZ
 \end{array}\]
 \[\begin{cases}\hfil V & W\hfil \\ XXXXXX & YYYYYY\end{cases}\quad
-\begin{aligned}\hfil Z &= \alpha\hfil \\ \beta\beta\beta &= \gamma\gamma\gamma\end{aligned}\]
+\begin{aligned}\hfil Z &= \alpha\hfil \\
+  \beta\beta\beta &= \gamma\gamma\gamma\end{aligned}\]
 \[\cfrac[l]{1}{\delta\delta\delta\delta} + \cfrac[r]{2}{\eta\eta\eta\eta}\]
 \end{document}

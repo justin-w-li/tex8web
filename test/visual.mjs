@@ -1032,6 +1032,15 @@ const mathScripts = {
     // the letter's width, without its italic correction)
     [53, '𝑥', 'center', 0.153, 'f'], [54, '𝑎', 'center', 0.232, 'f'], [55, '𝑥', 'start', 0.306, 'f'],
     [56, '𝑥', 'start', 0.75, 'V'], [57, '𝑥', 'center', 0.153, 'f'], [57, '𝑎', 'center', 0.232, 'f']],
+  // (limits and an operator flush right under or over a wider part, as
+  // \hfill at their start sets them: each from the origin of the last
+  // glyph of the wider part, measured in a copy of the fixture's formulas
+  // with \pdfsavepos at the ends, with the widths and italic corrections
+  // of cmr10, cmmi10, and cmmi7 from tftopl. σ ends at the right of
+  // ======, τ at the right of lim, ϕ at the right of nnnn, and χ at the
+  // right of wwwwww, each with its italic correction)
+  'test-mathhfil': [[28, '𝜎', 'start', 0.289, '='], [29, '𝜏', 'start', 0.384, 'm'],
+    [30, '𝜙', 'start', 0.014, '𝑛'], [31, '𝜒', 'start', -0.028, '𝑤']],
 };
 // The glyphs of delimiters, radicals, and large operators, as tall and as
 // wide as in the PDF, in ems of the formula: each [formula, selector,
