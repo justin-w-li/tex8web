@@ -7538,8 +7538,11 @@ if (builddirspace) {
     }],
     // build folders whose path has a character of a Lua pattern, which
     // make4ht strips from the start of each file's name to place it in -d
-    // (make4ht:135): a -, ( ), %, [ ], +, or ?, with no space, so not
-    // through tex8web's link for a space. The page is written to -d
+    // (make4ht:135): a -, ( ), %, [ ], +, ?, *, or $, with no space.
+    // bin/tex8web reaches each through its link for a pattern character;
+    // the make4ht* and dashconfig jobs check tex8web.mk4's link. (A ^
+    // matches itself there, after the ^ that starts make4ht's pattern.)
+    // The page is written to -d
     ['dash', 'build-x, with -d out', top => {
       copy(join(top, 'doc'));
       return { cwd: join(top, 'doc'), builds: [['-B', 'build-x', '-d', 'out']], page: join(top, 'doc/out', `${name}.html`) };
@@ -7574,9 +7577,7 @@ if (builddirspace) {
       copy(join(top, 'doc'));
       return { cwd: join(top, 'doc'), builds: [['-B', 'build/aux$']], page: join(top, 'doc/build/html', `${name}.html`) };
     }],
-    // (with no space as long as the checkout's path has none, as in CI and
-    // the author's checkouts; in a checkout with a space, tex8web's link
-    // for a space takes this build)
+    // (the - in my-doc sends this build through bin/tex8web's link)
     ['dashabsolute', 'an absolute path through a folder my-doc, with no space', top => {
       copy(join(top, 'my-doc'));
       return { cwd: join(top, 'my-doc'), builds: [['-B', join(top, 'my-doc/build/aux'), '-d', join(top, 'html')]],
