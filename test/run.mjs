@@ -3526,6 +3526,13 @@ const dupLink = (anchor, number) => `<a href='#\\${anchor}'>${number}(?:<!--[^>]
 const dupRefs = (name, count, refs) => new RegExp(`${dupAnchors(name, count)}(?:(?!Before )[^])*Refs ${name}: ${refs}\\.`);
 // (a display with no number: its \label's anchor, the last of the case)
 const dupPlainRefs = name => new RegExp(`Before ${name}\\.(?:(?!After ${name}\\.)[^])*<a id='([^']+)'><\\/a>(?:(?!After ${name}\\.)(?!<a id=)[^])*After ${name}\\.(?:(?!Before )[^])*Refs ${name}: ${dupLink(1, 1)}\\.`);
+// (subequations: a link reading the number; the number in a picture
+// display's tag, upright; and a link of the "Refs:" paragraph reading the number
+// whose target, an anchor, lies between "Before <name>." and "After
+// <name>.")
+const subRef = number => `<a href='#[^']+'>${number}(?:<!--[^>]*-->)?<\\/a>`;
+const subPictureTag = tag => `<span class='tex8web-picture-tag'>(?:<(?![^>]*\\bti-)[^>]+>|\\s)*${tag.replace(/[().]/g, '\\$&')}`;
+const subLeads = (name, number) => new RegExp(`Before ${name}\\.(?:(?!After ${name}\\.)[^])*<a (?:class='[^']*' )?id='(?<id>[^']+)'><\\/a>(?:(?!After ${name}\\.)[^])*After ${name}\\.[^]*Refs[^:]*:(?:(?!<\\/p>)[^])*<a href='#\\k<id>'>${number}(?:<!--[^>]*-->)?<\\/a>`);
 const duplabelNumbers = [
   dupDrawn('two', 1, 2), dupRefs('two', 1, `\\(${dupLink(1, 2)}\\) and ${dupLink(1, 2)}`),
   dupDrawn('alignat', 3, 4, 5), dupRefs('alignat', 1, `\\(${dupLink(1, 5)}\\)`),
@@ -3607,26 +3614,44 @@ const numbers = {
     ...[['equations', '1\\.2'], ['equations', '1\\.2a'], ['equations', '1\\.2b'], ['picture', '1\\.3'], ['picture', '1\\.3a'],
       ['picture', '1\\.3b'], ['align', '1\\.4'], ['align', '1\\.4a'], ['align', '1\\.4b'], ['align', '1\\.4c'],
       ['theorem', '1\\.6'], ['theorem', '1\\.6a'], ['section', '2\\.1a']].map(([name, number]) => subLeads(name, number)),
+    // (a picture as an equation's body in a theorem, its number upright;
+    // \eqref of a subequations' \label and \autoref of a display, leading
+    // where \ref leads)
+    new RegExp(`Before thpic\\.(?:(?!After thpic\\.)(?!<mjx-merror)[^])*<img alt='theorem graphics'(?:(?!After thpic\\.)[^])*${subPictureTag('(3.1a)')}`),
+    new RegExp(`Refs: ${subRef('1\\.1')}, <a href='#(?<p>[^']+)'>1\\.2(?:<!--[^>]*-->)?<\\/a>, \\(<a href='#(?<a>[^']+)'>1\\.2a(?:<!--[^>]*-->)?<\\/a>\\)[^]*` +
+      `Refs further: \\(<a href='#\\k<p>'>1\\.2(?:<!--[^>]*-->)?<\\/a>\\) and <a href='#\\k<a>'>Equation${dupSpace}1\\.2a(?:<!--[^>]*-->)?<\\/a>\\.`),
   ],
   // (without hyperref, with cleveref: a gather with a \tag row; a multline,
   // an alignat, eqnarray with a \nonumber row, and a flalign in one group;
   // an align in a proof whose last row has \qedhere, with the box in that
-  // row's tag and no number, and no other box; the command form, and the
-  // number after it, 4e as in the PDF. Each \ref, \eqref, and \cref reads
-  // the PDF's number, and each \ref and \eqref leads into its case)
+  // row's tag and no number, and no other box; text with inline math
+  // between two equations; an equation holding a split; unnumbered displays
+  // before an equation, which alone takes a letter; roman sub-numbers; a
+  // group in a list item; and last, the command form, and the number after
+  // it, 9j as in the PDF. Each \ref, \eqref, and \cref reads the PDF's
+  // number, each \cref leads where \ref and \eqref lead, and each \ref
+  // and \eqref leads into its case)
   'test-subequations-plain': [
     /^(?![^]*mathcolor='light-dark\(red)/,
     dupDrawn('gather', '1a', 'T', '1b'), dupDrawn('mixed', '2a', '2b', '2c', '2d'), dupDrawn('proof', '3a'),
     /Before proof\.(?:(?!After proof\.)[^])*<mjx-labels(?:(?!<\/mjx-container>)[^])*mjx-c25FB/,
     /^(?:(?!mjx-c25FB)[^])*mjx-c25FB(?:(?!mjx-c25FB)[^])*$/,
-    dupDrawn('command', '4a'), dupDrawn('next', '4e'),
-    new RegExp(`Refs: ${subRef('1')}, \\(${subRef('1a')}\\), ${subRef('T')}, \\(${subRef('1b')}\\), ${subRef('2')}, ` +
-      `${subRef('2a')}, ${subRef('2b')}, ${subRef('2c')}, ${subRef('2d')}, ${subRef('3')}, \\(${subRef('3a')}\\), ` +
-      `${subRef('4')}, \\(${subRef('4a')}\\), ${subRef('4e')}\\.`),
-    new RegExp(`Cref: eq\\.(?:${dupSpace}|\\s)\\((?:<a [^>]*>)?1a(?:<!--[^>]*-->)?(?:<\\/a>)?\\); ` +
-      `eq\\.(?:${dupSpace}|\\s)\\((?:<a [^>]*>)?1(?:<!--[^>]*-->)?(?:<\\/a>)?\\)\\.`),
-    ...[['gather', '1'], ['gather', '1a'], ['gather', 'T'], ['gather', '1b'], ['mixed', '2'], ['mixed', '2a'], ['mixed', '2b'],
-      ['mixed', '2c'], ['mixed', '2d'], ['proof', '3'], ['proof', '3a'], ['command', '4'], ['command', '4a'], ['next', '4e'],
+    dupDrawn('text', '4a', '4b'), dupDrawn('split', '5a', '5b'), dupDrawn('unnumbered', '6a'), dupDrawn('roman', '7\\.i'),
+    dupDrawn('item', '8a'), dupDrawn('command', '9a'), dupDrawn('next', '9j'),
+    // (the text between two displays of a group stays text, with its
+    // inline math, between the displays)
+    /Before text\.(?:(?!After text\.)[^])*<\/mjx-container><\/span> where <mjx-container(?:(?!<\/mjx-container>)(?!display='true')[^])*<\/mjx-container> is given, and (?:<a [^>]*><\/a>)?<span class='mathjax-env/,
+    new RegExp(`Refs: <a href='#(?<p>[^']+)'>1(?:<!--[^>]*-->)?<\\/a>, \\(<a href='#(?<a>[^']+)'>1a(?:<!--[^>]*-->)?<\\/a>\\), \\(${subRef('1b')}\\), ` +
+      `${subRef('2')}, ${subRef('2a')}, ${subRef('2b')}, ${subRef('2c')}, ${subRef('2d')}, ${subRef('3')}, \\(${subRef('3a')}\\), ` +
+      `${subRef('4')}, ${subRef('4a')}, ${subRef('4b')}, ${subRef('5')}, \\(${subRef('5a')}\\), ${subRef('5b')}, ${subRef('6')}, ${subRef('6a')}, ` +
+      `${subRef('7')}, ${subRef('7\\.i')},\\s*${subRef('8')}, \\(${subRef('8a')}\\)\\. ` +
+      `Cref: eq\\.(?:${dupSpace}|\\s)\\(<a href='#\\k<a>'>1a(?:<!--[^>]*-->)?<\\/a>\\); ` +
+      `eq\\.(?:${dupSpace}|\\s)\\(<a href='#\\k<p>'>1(?:<!--[^>]*-->)?<\\/a>\\)\\.`),
+    new RegExp(`Refs command: ${subRef('9')}, \\(${subRef('9a')}\\), ${subRef('9j')}\\.`),
+    ...[['gather', '1'], ['gather', '1a'], ['gather', '1b'], ['mixed', '2'], ['mixed', '2a'], ['mixed', '2b'],
+      ['mixed', '2c'], ['mixed', '2d'], ['proof', '3'], ['proof', '3a'], ['text', '4'], ['text', '4a'], ['text', '4b'],
+      ['split', '5'], ['split', '5a'], ['split', '5b'], ['unnumbered', '6'], ['unnumbered', '6a'], ['roman', '7'],
+      ['roman', '7\\.i'], ['item', '8'], ['item', '8a'], ['command', '9'], ['command', '9a'], ['next', '9j'],
     ].map(([name, number]) => subLeads(name, number)),
   ],
 };

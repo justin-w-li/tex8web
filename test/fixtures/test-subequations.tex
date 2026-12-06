@@ -5,7 +5,9 @@
 % a \notag row, \hidewidth, and \intertext; one in a theorem; and one in a
 % second section. A \label on each subequations, and \ref and \eqref to it
 % and to its displays, also as \ref{...}.b, at the end; and the equation
-% after the groups. Each case follows a paragraph that names it.
+% after the groups. Then a picture as an equation's body in a theorem, in
+% a third section, and \eqref of a subequations' \label and \autoref of
+% a display in one. Each case follows a paragraph that names it.
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{amsthm}
@@ -68,4 +70,17 @@ After section.
 
 Refs: \ref{first}, \ref{eqgroup}, \eqref{eqa}, \ref{eqb}.b and on, \ref{picgroup}, \eqref{pica}, \ref{picb},
 \ref{algroup}, \eqref{ala}, \ref{alb}, \ref{alc}, \eqref{next}, \ref{thgroup}, \eqref{tha}, \ref{secb}.
+
+\section{Further}
+\begin{theorem}
+Before thpic.
+\begin{subequations}
+\begin{equation}\label{thpica}
+\includegraphics[alt={theorem graphics},width=2cm]{test-picture.png}
+\end{equation}
+\end{subequations}
+After thpic.
+\end{theorem}
+
+Refs further: \eqref{eqgroup} and \autoref{eqa}.
 \end{document}

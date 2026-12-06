@@ -1,10 +1,13 @@
 % amsmath's subequations without hyperref, with cleveref: a gather with a
 % \tag row; a multline, an alignat, LaTeX's eqnarray with a \nonumber row,
 % and a flalign in one subequations; an align with \qedhere in a proof;
-% and the command form \subequations ... \endsubequations, with the
-% equation after it. A \label on each subequations, and \ref, \eqref, and
-% \cref to it and to its displays, at the end. Each case follows a
-% paragraph that names it.
+% paragraph text with inline math between two equations; an equation
+% holding a split; unnumbered displays before an equation; \theequation
+% redefined to roman sub-numbers; a group in a list item; and last, after
+% the references, the command form \subequations ... \endsubequations,
+% with the equation after it, whose numbers stay odd as in the PDF. A
+% \label on each subequations, and \ref, \eqref, and \cref to it and to
+% its displays. Each case follows a paragraph that names it.
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{amsthm}
@@ -14,7 +17,7 @@ Before gather.
 \begin{subequations}\label{gagroup}
 \begin{gather}
 a = b \label{gaa} \\
-c = d \tag{T} \label{gat} \\
+c = d \tag{T} \\
 e = f \label{gab}
 \end{gather}
 \end{subequations}
@@ -50,6 +53,57 @@ y &= z \qedhere
 \end{proof}
 After proof.
 
+Before text.
+\begin{subequations}\label{txgroup}
+\begin{equation}\label{txa} a = b \end{equation}
+where $b$ is given, and
+\begin{equation}\label{txb} c = d \end{equation}
+\end{subequations}
+After text.
+
+Before split.
+\begin{subequations}\label{spgroup}
+\begin{equation}
+\begin{split}
+a &= b \\
+&= c
+\end{split}
+\label{spa}
+\end{equation}
+\begin{equation}\label{spb} d = e \end{equation}
+\end{subequations}
+After split.
+
+Before unnumbered.
+\begin{subequations}\label{ungroup}
+\begin{align*}
+u &= v
+\end{align*}
+\[ w = x \]
+\begin{equation}\label{una} y = z \end{equation}
+\end{subequations}
+After unnumbered.
+
+Before roman.
+\begin{subequations}\label{rogroup}
+\renewcommand{\theequation}{\theparentequation.\roman{equation}}
+\begin{equation}\label{roa} a = b \end{equation}
+\end{subequations}
+After roman.
+
+\begin{itemize}
+\item Before item.
+\begin{subequations}\label{itgroup}
+\begin{equation}\label{ita} a = b \end{equation}
+\end{subequations}
+After item.
+\end{itemize}
+
+Refs: \ref{gagroup}, \eqref{gaa}, \eqref{gab}, \ref{mixgroup}, \ref{mula}, \ref{alta}, \ref{eqna},
+\ref{fla}, \ref{prgroup}, \eqref{pra}, \ref{txgroup}, \ref{txa}, \ref{txb}, \ref{spgroup}, \eqref{spa}, \ref{spb},
+\ref{ungroup}, \ref{una}, \ref{rogroup}, \ref{roa}, \ref{itgroup}, \eqref{ita}.
+Cref: \cref{gaa}; \cref{gagroup}.
+
 Before command.
 \subequations\label{cmdgroup}
 \begin{equation}\label{cmda} w = 1 \end{equation}
@@ -60,7 +114,5 @@ Before next.
 \begin{equation}\label{next} w = 2 \end{equation}
 After next.
 
-Refs: \ref{gagroup}, \eqref{gaa}, \ref{gat}, \eqref{gab}, \ref{mixgroup}, \ref{mula}, \ref{alta}, \ref{eqna},
-\ref{fla}, \ref{prgroup}, \eqref{pra}, \ref{cmdgroup}, \eqref{cmda}, \ref{next}.
-Cref: \cref{gaa}; \cref{gagroup}.
+Refs command: \ref{cmdgroup}, \eqref{cmda}, \ref{next}.
 \end{document}
