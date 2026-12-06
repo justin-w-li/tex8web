@@ -230,7 +230,8 @@ async function regress(doc) {
   writeFileSync(join(logs, `${doc.name}.diff`), diff.log);
   if (diff.code === 0) return { ...found, kind: 'unchanged', outcome: 'unchanged' };
   if (diff.code !== 1) return { ...found, failed: true, outcome: `couldn't compare: ${diff.log.trim().split('\n').pop()}` };
-  const files = [...diff.log.matchAll(/^(changed|added|removed) (.+)$/gm)].map(([, verb, file]) => verb === 'changed' ? file : `${file} (${verb})`);
+  const files = [...diff.log.matchAll(/^(changed|added|removed) (.+)$(?:\n  (\d+ of \d+ formulas changed.*))?/gm)]
+    .map(([, verb, file, math]) => verb !== 'changed' ? `${file} (${verb})` : math ? `${file} (${math})` : file);
   return { ...found, kind: 'changed', files, outcome: `changed: ${files.slice(0, 6).join(', ')}${files.length > 6 ? ` and ${files.length - 6} more` : ''}` };
 }
 
@@ -247,7 +248,8 @@ async function screens(result) {
   if (shots.code === 1) {
     result.kind = 'looks';
     result.outcome = `looks different: ${shots.log.trim().split('\n').filter(line => /: (screens .* differ|differs from screen|only in )/.test(line))
-      .map(line => line.replace(/: screens (.*?) of \d+ differ.*$/, ' (screens $1)').replace(/: differs from screen (\d+) of .*$/, ' (from screen $1)')).join('; ')}`;
+      .map(line => line.replace(/: screens (.*?) of \d+ differ.*$/, ' (screens $1)').replace(/: differs from screen (\d+) of .*$/, ' (from screen $1)')).join('; ')}`
+      + result.files.filter(file => / formulas changed/.test(file)).map(file => `; ${file}`).join('');
   } else if (shots.code !== 0) {
     result.failed = true;
     result.outcome += `; couldn't compare the screens: ${shots.log.trim().split('\n').pop()}`;

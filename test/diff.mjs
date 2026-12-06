@@ -1,5 +1,6 @@
 // What changed in the HTML between two builds: the files added, removed,
-// or changed; for a page, each section that differs, with its number of
+// or changed; for a page, how many of its formulas changed, with the speech
+// of the first three, and each section that differs, with its number of
 // changed formulas and its first difference; for a stylesheet, the changed
 // lines. Sections with the same first difference are listed together. PDFs
 // are skipped, as their dates differ in every build. Fonts are compared as
@@ -33,10 +34,26 @@ function sections(html) {
 }
 
 const formulas = html => html.match(/<mjx-container[^]*?<\/mjx-container>/g) || [];
+// (counted as a multiset, so one inserted formula does not count every
+// later one)
+function changedFormulas(x, y) {
+  const left = formulas(x), added = [];
+  for (const f of formulas(y)) {
+    const i = left.indexOf(f);
+    if (i < 0) added.push(f); else left.splice(i, 1);
+  }
+  return added.length >= left.length ? added : left;
+}
+const speech = f => f.match(/^<mjx-container[^>]*\saria-label=(?:'([^']*)'|"([^"]*)")/)?.slice(1).find(s => s !== undefined);
 const excerpt = (text, at) => JSON.stringify(text.slice(Math.max(0, at - 50), at + 50).replace(/\s+/g, ' '));
 
 function diffPage(a, b) {
   const lines = [];
+  const total = formulas(b).length, changed = changedFormulas(a, b);
+  if (total || changed.length) {
+    const said = changed.map(speech).filter(Boolean).slice(0, 3).map(s => JSON.stringify(s.length > 40 ? `${s.slice(0, 40)}...` : s));
+    lines.push(`  ${changed.length} of ${total} formulas changed${said.length ? `: ${said.join(', ')}` : ''}`);
+  }
   const groups = new Map();
   const [old, now] = [sections(a), sections(b)];
   // (a renamed section: a name only in the old page and a name only in the
@@ -53,15 +70,7 @@ function diffPage(a, b) {
       lines.push(`  ${x === undefined ? 'added' : 'removed'}: ${name}`);
       continue;
     }
-    // (changed formulas counted as a multiset, so one inserted formula does
-    // not count every later one)
-    const left = formulas(x);
-    let changed = 0;
-    for (const f of formulas(y)) {
-      const i = left.indexOf(f);
-      if (i < 0) changed++; else left.splice(i, 1);
-    }
-    changed = Math.max(changed, left.length);
+    const changed = changedFormulas(x, y).length;
     let at = 0;
     while (x[at] === y[at]) at++;
     // (sections grouped by the text at their first difference)

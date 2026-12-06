@@ -11,17 +11,24 @@
 // and built with its own test/lib/build.mjs, so with its own documents,
 // configs, and tex8web. A run holds <bases>/<commit>.lock, and
 // first removes each other base that no worktree's branch left main at,
-// unless another run holds its lock. Exits 1 if a build or comparison
-// failed, 3 if a page changed, looks different, is new, or was removed, 2
-// on a usage error, without a merge base, or if the merge base has another
+// unless another run holds its lock. Each page that looks different or
+// failed is compared once more after the other documents, and its outcome
+// is the second one. A page that still looks different is unstable if its
+// base page, shot twice, differs in every screen that differs from this
+// checkout's. Exits 1 if a build or comparison failed, 3 if a page
+// changed, looks different, is unstable, new, or removed, 2 on a usage
+// error, without a merge base, or if the merge base has another
 // package-lock.json, as it is built with this checkout's node_modules, else
 // 0.
 //   --bases <dir>   default build/base, holding <commit>/tex8web and
 //                   shots-cache, which shots.mjs keeps as --cache
 //   --out <dir>     default build/compare, holding compare/<name>
-//                   (differing screens), logs/, and compare.json, which
+//                   (differing screens, and in base/ those of an
+//                   unstable page's base), logs/, and compare.json, which
 //                   lists the names by outcome: { base, unchanged, changed,
-//                   looksDifferent, new, removed, failed }
+//                   looksDifferent, unstable, new, removed, failed,
+//                   again }, where again holds each page compared twice,
+//                   with its first and second outcomes
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -131,8 +138,9 @@ async function compare(name) {
   writeFileSync(log, diff.log);
   if (diff.code === 0) return { name, kind: 'unchanged', outcome: 'unchanged' };
   if (diff.code !== 1) return { name, kind: 'failed', outcome: `could not compare the HTML: ${diff.log.trim().split('\n').pop()} (log: ${log})` };
-  const files = [...diff.log.matchAll(/^(changed|added|removed) (.+)$/gm)].map(([, verb, file]) => verb === 'changed' ? file : `${file} (${verb})`);
-  return { name, kind: 'changed', old: old.html, now: now.html,
+  const files = [...diff.log.matchAll(/^(changed|added|removed) (.+)$(?:\n  (\d+ of \d+ formulas changed.*))?/gm)]
+    .map(([, verb, file, math]) => verb !== 'changed' ? `${file} (${verb})` : math ? `${file} (${math})` : file);
+  return { name, kind: 'changed', old: old.html, now: now.html, files,
     outcome: `changed: ${files.slice(0, 6).join(', ')}${files.length > 6 ? ` and ${files.length - 6} more` : ''}` };
 }
 
@@ -145,14 +153,33 @@ async function screens(result) {
     join(out, 'compare', safe(result.name)), result.old, result.now], { slot: true, total: 3600 });
   const log = join(logs, `${safe(result.name)}.shots.log`);
   writeFileSync(log, shots.log);
+  result.shotsLog = shots.log;
   if (shots.code === 1) {
     result.kind = 'looks';
     result.outcome = `looks different: ${shots.log.trim().split('\n').filter(line => /: (screens .* differ|differs from screen|only in )/.test(line))
-      .map(line => line.replace(/: screens (.*?) of \d+ differ.*$/, ' (screens $1)').replace(/: differs from screen (\d+) of .*$/, ' (from screen $1)')).join('; ')}`;
+      .map(line => line.replace(/: screens (.*?) of \d+ differ.*$/, ' (screens $1)').replace(/: differs from screen (\d+) of .*$/, ' (from screen $1)')).join('; ')}`
+      + result.files.filter(file => / formulas changed/.test(file)).map(file => `; ${file}`).join('');
   } else if (shots.code !== 0) {
     result.kind = 'failed';
     result.outcome += `; could not compare the screens: ${shots.log.trim().split('\n').pop()} (log: ${log})`;
   }
+}
+
+// the screens a shots.mjs comparison lists as differing, as "<label> <n>",
+// and a page in one build only as "<page> only"
+const differing = log => new Set([...log.matchAll(/^(.+): (?:screens ([\d, ]+) of \d+ differ|only in )/gm)]
+  .flatMap(([, label, screens]) => screens ? screens.split(', ').map(n => `${label} ${n}`) : [`${label} only`]));
+
+// Whether the base page, shot twice, differs in every screen in which this
+// checkout's page differs from it. Without --cache, as the cache holds one
+// shot of the base
+async function unstable(result) {
+  const shots = await run(process.execPath, [join(here, 'shots.mjs'), join(out, 'compare', safe(result.name), 'base'),
+    result.old, result.old], { slot: true, total: 3600 });
+  writeFileSync(join(logs, `${safe(result.name)}.base.shots.log`), shots.log);
+  if (shots.code !== 1) return false;
+  const base = differing(shots.log);
+  return [...differing(result.shotsLog)].every(screen => base.has(screen));
 }
 
 const order = largestFirst(names.map(name => sides.branch.get(name) ?? sides.base.get(name))).map(doc => doc.name);
@@ -164,13 +191,35 @@ const results = await pool(order, workers, async name => {
 });
 await Promise.all(results.map(result => result.shots));
 
+// A second comparison of each page that looked different or failed, once
+// the other documents are done. Under load, a screen can differ from one
+// shot to the next, and Chrome or a build can fail to start. A build that
+// passed is reused, and the base's cached screens too, so a second shot of
+// the base is taken only for strips that differ again
+const again = {};
+await pool(results.filter(result => result.kind === 'looks' || result.kind === 'failed'), workers, async result => {
+  console.error(`${result.name}: comparing again`);
+  const first = result.outcome;
+  Object.assign(result, await compare(result.name));
+  if (result.kind === 'changed') await screens(result);
+  if (result.kind === 'looks' && await unstable(result)) {
+    result.kind = 'unstable';
+    result.outcome = result.outcome.replace(/^looks different/, `unstable, as at ${commit}`);
+  }
+  again[result.name] = { first, second: result.outcome };
+});
+
 const byName = new Map(results.map(result => [result.name, result]));
-for (const name of names) console.log(`${name}: ${byName.get(name).outcome}`);
-const kinds = { unchanged: 'unchanged', changed: 'changed', looksDifferent: 'looks', new: 'new', removed: 'removed', failed: 'failed' };
+for (const name of names) {
+  console.log(`${name}: ${byName.get(name).outcome}${again[name] ? ` (first: ${again[name].first})` : ''}`);
+}
+const kinds = { unchanged: 'unchanged', changed: 'changed', looksDifferent: 'looks', unstable: 'unstable', new: 'new', removed: 'removed', failed: 'failed' };
 const listed = Object.fromEntries(Object.entries(kinds).map(([key, kind]) => [key, results.filter(r => r.kind === kind).map(r => r.name).sort()]));
-writeFileSync(join(out, 'compare.json'), `${JSON.stringify({ base: commit, ...listed }, null, 2)}\n`);
+const sorted = Object.fromEntries(Object.keys(again).sort().map(name => [name, again[name]]));
+writeFileSync(join(out, 'compare.json'), `${JSON.stringify({ base: commit, ...listed, again: sorted }, null, 2)}\n`);
 console.log(`${results.length} document(s): ${listed.unchanged.length} unchanged, ${listed.changed.length} changed, `
-  + `${listed.looksDifferent.length} look different, ${listed.new.length} new, ${listed.removed.length} removed, ${listed.failed.length} failed`);
+  + `${listed.looksDifferent.length} look different, ${listed.unstable.length} unstable, ${listed.new.length} new, `
+  + `${listed.removed.length} removed, ${listed.failed.length} failed; ${Object.keys(again).length} compared twice`);
 console.log(`pages at ${commit} in ${join(tree, 'build/test')}, on this checkout in ${join(root, 'build/test')}`);
 console.log(`differing screens in ${join(out, 'compare')}, logs in ${logs}, outcomes in ${join(out, 'compare.json')}`);
 console.log(`done in ${Math.round((Date.now() - started) / 1000)}s`);

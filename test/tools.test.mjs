@@ -62,6 +62,24 @@ test('diff.mjs compares the fonts', () => {
   }
 });
 
+test('diff.mjs counts the changed formulas of a page, and gives the speech of the first three', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tex8webdiff'));
+  const formula = (speech, body = speech) => `<mjx-container aria-label='${speech}' class='MathJax'><mjx-mi>${body}</mjx-mi></mjx-container>`;
+  const page = formulas => `<body><h2 id='a'>A</h2><p>${formulas.join(' ')}</p></body>`;
+  const same = ['a', 'b', 'c', 'd'].map(speech => formula(speech));
+  try {
+    for (const [name, formulas] of [['old', [...same, formula('x squared', 'x2'), formula('y', 'y')]], ['new', [...same, formula('x squared', 'x²'), formula('y', 'Y')]]]) {
+      mkdirSync(join(dir, name));
+      writeFileSync(join(dir, name, 'main.html'), page(formulas));
+    }
+    const result = node('test/diff.mjs', join(dir, 'old'), join(dir, 'new'));
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /^changed main\.html\n {2}2 of 6 formulas changed: "x squared", "y"\n {2}A \(2 formula\(s\)\)$/m);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
 test('png.mjs reads every filter a PNG row can have, and writes rows of a picture', () => {
   const [width, height, channels] = [7, 5, 3], stride = width * channels;
   const rows = Buffer.from(Array.from({ length: height * stride }, (_, i) => (i * 37 + (i >> 3) * 11) & 255));
