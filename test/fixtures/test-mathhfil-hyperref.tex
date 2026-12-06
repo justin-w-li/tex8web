@@ -1,0 +1,17 @@
+% test-mathhfil's derivative macro with hyperref: in a heading, its table
+% of contents entry, and its bookmark, in a theorem, in a footnote, and
+% next to a reference, with a fraction whose numerator starts with \hfill.
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\newcommand{\diff}[2]{\frac{\mathrm{d}\hfil#1\hfil}{\mathrm{d}#2}}
+\begin{document}
+\tableofcontents
+\section{The derivative $\diff{u}{v}$}\label{sec:d}
+\begin{theorem}
+If $\diff{F}{y}=0$ on an interval, $F$ is constant there.
+\end{theorem}
+A footnote\footnote{With $\diff{G}{z}$ in it.} and section~\ref{sec:d}
+with $\diff{f}{h}$ and $\dfrac{\hfill a}{bbbbbb}$.
+\end{document}

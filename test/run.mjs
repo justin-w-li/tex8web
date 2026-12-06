@@ -300,6 +300,17 @@ const spaced = (before, width, after) => new RegExp(`${before}<mspace (?:linebre
 const sub = (letter, n) => `<msub><mi>${letter}<\\/mi><mrow[^>]*><mn>${n}<\\/mn><\\/mrow><\\/msub>`;
 // a right-hand column of an alignment, which starts with {} before its =
 const rhs = "<mtd><mstyle indentshift='2em'><mi><\\/mi><mrow data-mjx-texclass='ORD'><\\/mrow><mo linebreakstyle='after'>=<\\/mo>";
+// test-mathhfil: a fraction with the alignment attributes that `align`
+// asserts or excludes, and its two parts, each in an optional mrow with
+// optional empty space or rows around it where \hfil was. A derivative
+// \frac{\mathrm{d}\hfil num\hfil}{\mathrm{d}den}, as dd(num, den).
+const fil = "(?:<mspace[^>]*><\\/mspace>|<mrow[^>]*><\\/mrow>)*";
+const part = p => `(?:<mrow[^>]*>)?${fil}${p}${fil}(?:<\\/mrow>)?`;
+const hfrac = (align, num, den) => new RegExp(`<mfrac${align}[^>]*>${part(num)}${part(den)}<\\/mfrac>`);
+const upd = "<mrow data-mjx-texclass='ORD'><mi mathvariant='normal'>d<\\/mi><\\/mrow>";
+const dd = (num, den) => `<mfrac>(?:<mrow>)?${fil}${upd}${fil}${num}${fil}(?:<\\/mrow>)?<mrow>${upd}${den}<\\/mrow><\\/mfrac>`;
+const centered = "(?![^>]*align=)", numRight = "(?=[^>]*numalign='right')(?![^>]*denomalign)";
+const numLeft = "(?=[^>]*numalign='left')(?![^>]*denomalign)";
 const typeset = {
   // (in align*, each right-hand column after a macro pair's matrix starts
   // with {}, and none is put in a matrix's cells; a \label on a row with
@@ -418,6 +429,69 @@ const typeset = {
     /<mtd columnalign='right'>(?:<mspace[^>]*><\/mspace>)?<mstyle displaystyle='true'><mi>γ<\/mi><\/mstyle><\/mtd>/,
     /<mi>a<\/mi><mrow data-mjx-texclass='REL'><mpadded[^>]*><mtext[^>]*>:<\/mtext><\/mpadded><mo[^>]*>=<\/mo><\/mrow><mi>b<\/mi>/,
     /<mpadded lspace='-\.5width' width='0'><mi>x<\/mi><\/mpadded>/],
+  // (\hfil, \hfill, and \hfilll in math outside a cell as nothing, with no
+  // error or red: a derivative macro inline, in a display, on each row of
+  // an align, in a heading and its table of contents entry, in a theorem,
+  // a footnote, italic and sans-serif text, a pmatrix cell, \boldsymbol,
+  // and with \vec; the glue alone, mid-formula, in a display, under \sqrt,
+  // in a subscript, in \left( and \right), and in operator limits. A
+  // fraction part that starts or ends with fill glue flush right or left,
+  // as TeX's rebox sets it, also in \dfrac, \tfrac, \genfrac, \binom, a
+  // denominator, a macro, and after \hfil on the other side; centered with
+  // fill on both sides or inside a group. In a cell, \hfil after
+  // \displaystyle or \scriptstyle sets it as \hfil alone. Guards: \hfil in
+  // cases and aligned cells, and \cfrac's [l] and [r])
+  'test-mathhfil': [/^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
+    new RegExp(`class='sectionToc'(?:(?!<\\/a>)[^])*${dd('<mi>u<\\/mi>', '<mi>v<\\/mi>')}`),
+    new RegExp(`<h3 class='sectionHead'(?:(?!<\\/h3>)[^])*${dd('<mi>u<\\/mi>', '<mi>v<\\/mi>')}`),
+    new RegExp(`<math xmlns='[^']*'>${dd('<mi>f<\\/mi>', '<mi>h<\\/mi>')}<\\/math>`),
+    new RegExp(`<math display='block'[^>]*><mrow><mfrac>(?:<mrow>)?${fil}${upd}${fil}(?:<\\/mrow>)?<mrow>${upd}<mi>t<\\/mi><\\/mrow><\\/mfrac><msup><mi>e<\\/mi>`),
+    new RegExp(`<mtd>(?:<mspace[^>]*><\\/mspace>)?${dd('<mi>x<\\/mi>', '<mi>t<\\/mi>')}<\\/mtd>`),
+    new RegExp(`<mtd>(?:<mspace[^>]*><\\/mspace>)?<mfrac>(?:<mrow>)?${fil}<msup>${upd}<mn>2<\\/mn><\\/msup>${fil}<mi>x<\\/mi>`),
+    new RegExp(`<mo linebreakstyle='after'>=<\\/mo>${dd('<mi>v<\\/mi>', '<mi>t<\\/mi>')}<mo linebreakstyle='after'>=<\\/mo><mi>a<\\/mi>`),
+    new RegExp(`<mo data-mjx-texclass='OPEN'>\\(<\\/mo>${dd('<mi>y<\\/mi>', '<mi>t<\\/mi>')}<mo data-mjx-texclass='CLOSE'>\\)<\\/mo>`),
+    new RegExp(`${dd('<mi>F<\\/mi>', '<mi>y<\\/mi>')}<mo linebreakstyle='after'>=<\\/mo><mn>0<\\/mn>`),
+    new RegExp(dd('<mi>G<\\/mi>', '<mi>z<\\/mi>')), new RegExp(dd('<mi>H<\\/mi>', '<mi>w<\\/mi>')),
+    new RegExp(dd('<mi>K<\\/mi>', '<mi>q<\\/mi>')),
+    new RegExp(`data-tex8web-env='pmatrix'[^>]*><mtr><mtd>(?:<mspace[^>]*><\\/mspace>)?${dd('<mi>g<\\/mi>', '<mi>s<\\/mi>')}`),
+    /<mfrac>(?:<mrow>)?(?:(?!<\/mfrac>)[^])*<mi mathvariant='bold'>𝐝<\/mi>(?:(?!<\/mfrac>)[^])*<mi mathvariant='bold-italic'>𝒇<\/mi>(?:(?!<\/mfrac>)[^])*<mi mathvariant='bold-italic'>𝒌<\/mi><\/mrow><\/mfrac>/,
+    new RegExp(dd("<mrow data-mjx-texclass='ORD'><mover><mi>r<\\/mi><mo[^>]*>→<\\/mo><\\/mover><\\/mrow>", '<mi>t<\\/mi>')),
+    ...['x', 'y', 'z'].map(c => new RegExp(`<math xmlns='[^']*'>${part(`<mi>${c}<\\/mi>`)}<\\/math>`)),
+    new RegExp(`<math xmlns='[^']*'>${part(`(?:<mi>a<\\/mi>${fil}<mi>b<\\/mi>|<mi mathvariant='italic'>𝑎𝑏<\\/mi>)`)}<\\/math>`),
+    new RegExp(`<math display='block'[^>]*>${part(`<mi>w<\\/mi><mo linebreakstyle='after'>=<\\/mo>${fil}<mn>1<\\/mn>`)}<\\/math>`),
+    new RegExp(`<msqrt>${part('<mi>s<\\/mi>')}<\\/msqrt>`), new RegExp(`<msub><mi>x<\\/mi>${part('<mi>i<\\/mi>')}<\\/msub>`),
+    new RegExp(`<mo data-mjx-texclass='OPEN'>\\(<\\/mo>${fil}<mi>p<\\/mi><mo data-mjx-texclass='CLOSE'>\\)<\\/mo>`),
+    new RegExp(`<mover><mo linebreakstyle='after'>=<\\/mo>${part('<mi>a<\\/mi>')}<\\/mover>`),
+    new RegExp(`<munder><mo linebreakstyle='after'>=<\\/mo>${part('<mi>b<\\/mi>')}<\\/munder>`),
+    new RegExp(`<mover><mrow data-mjx-texclass='OP'><mtext linebreakstyle='after'>=<\\/mtext><\\/mrow>${part('<mi>c<\\/mi>')}<\\/mover>`),
+    new RegExp(`<mstyle displaystyle='true'>${hfrac(numRight, '<mi>a<\\/mi>', "<mi mathvariant='italic'>𝑏𝑏𝑏𝑏𝑏𝑏<\\/mi>").source}`),
+    hfrac(numLeft, '<mi>c<\\/mi>', "<mi mathvariant='italic'>𝑑𝑑𝑑𝑑𝑑𝑑<\\/mi>"),
+    hfrac(numRight, '<mi>m<\\/mi>', "<mi mathvariant='italic'>𝑛𝑛𝑛𝑛𝑛𝑛<\\/mi>"),
+    hfrac("(?=[^>]*denomalign='right')(?![^>]*numalign)", "<mi mathvariant='italic'>𝑒𝑒𝑒𝑒𝑒𝑒<\\/mi>", '<mi>g<\\/mi>'),
+    hfrac("(?=[^>]*denomalign='left')(?![^>]*numalign)", "<mi mathvariant='italic'>hhhhhh<\\/mi>", '<mi>k<\\/mi>'),
+    hfrac(`(?=[^>]*linethickness='0pt')${numRight}`, '<mi>o<\\/mi>', "<mi mathvariant='italic'>𝑞𝑞𝑞𝑞𝑞𝑞<\\/mi>"),
+    hfrac(`(?=[^>]*linethickness='0')${numRight}`, '<mi>r<\\/mi>', "<mi mathvariant='italic'>𝑠𝑠𝑠𝑠𝑠𝑠<\\/mi>"),
+    hfrac(numRight, '<mi>t<\\/mi>', "<mi mathvariant='italic'>𝑢𝑢𝑢𝑢𝑢𝑢<\\/mi>"),
+    hfrac(numLeft, '<mi>v<\\/mi>', "<mi mathvariant='italic'>𝑤𝑤𝑤𝑤𝑤𝑤<\\/mi>"),
+    hfrac(centered, '<mi>A<\\/mi>', "<mi mathvariant='italic'>𝐵𝐵𝐵𝐵𝐵𝐵<\\/mi>"),
+    hfrac(centered, `<mrow data-mjx-texclass='ORD'>${fil}<mi>C<\\/mi>${fil}<\\/mrow>`, "<mi mathvariant='italic'>𝐷𝐷𝐷𝐷𝐷𝐷<\\/mi>"),
+    /<mtd columnalign='right'>(?:<mspace[^>]*><\/mspace>)?<mi>E<\/mi><\/mtd><mtd columnalign='left'><mi>L<\/mi><\/mtd>/,
+    /<mtd columnalign='right'><mstyle displaystyle='true'><mi>M<\/mi><\/mstyle><\/mtd>/,
+    /<mtd columnalign='right'><mstyle scriptlevel='1'><mi>N<\/mi><\/mstyle><\/mtd>/,
+    /<mtd columnalign='left'><mstyle displaystyle='true'><mi>P<\/mi><\/mstyle><\/mtd>/,
+    /data-tex8web-env='cases'[^>]*><mtr><mtd[^>]*>(?:<mspace[^>]*><\/mspace>)?<mi>V<\/mi><\/mtd><mtd[^>]*><mi>W<\/mi>/,
+    /data-tex8web-env='aligned'[^>]*><mtr><mtd[^>]*>(?:<mspace[^>]*><\/mspace>)?<mi>Z<\/mi><\/mtd>/,
+    /<mfrac denomalign='left' numalign='left'>(?:(?!<\/mfrac>)[^])*<mn>1<\/mn>/,
+    /<mfrac denomalign='right' numalign='right'>(?:(?!<\/mfrac>)[^])*<mn>2<\/mn>/],
+  // (test-mathhfil's derivative with hyperref: in a heading and its table
+  // of contents entry, a theorem, a footnote, and text with a reference;
+  // a numerator that starts with \hfill flush right)
+  'test-mathhfil-hyperref': [/^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
+    new RegExp(`class='sectionToc'(?:(?!<\\/a>)[^])*${dd('<mi>u<\\/mi>', '<mi>v<\\/mi>')}`),
+    new RegExp(`<h3 class='sectionHead'(?:(?!<\\/h3>)[^])*${dd('<mi>u<\\/mi>', '<mi>v<\\/mi>')}`),
+    new RegExp(`${dd('<mi>F<\\/mi>', '<mi>y<\\/mi>')}<mo linebreakstyle='after'>=<\\/mo><mn>0<\\/mn>`),
+    new RegExp(dd('<mi>G<\\/mi>', '<mi>z<\\/mi>')), new RegExp(dd('<mi>f<\\/mi>', '<mi>h<\\/mi>')),
+    new RegExp(`<mstyle displaystyle='true'>${hfrac(numRight, '<mi>a<\\/mi>', "<mi mathvariant='italic'>𝑏𝑏𝑏𝑏𝑏𝑏<\\/mi>").source}`)],
   // eqnarray's rows \jot apart, as an align's
   'test-eqnarray': [
     /<mtable [^>]*data-tex8web-env='eqnarray'[^>]*rowspacing='0.274em'/,
