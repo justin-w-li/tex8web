@@ -840,33 +840,62 @@ function tex8web(config, tex, sizes) {
   }
 
   // The marks of \hfil, \hfill, and \hfilll outside a cell (addHidewidth).
-  // A fraction's part narrower than the other is centered by TeX's rebox
-  // with \hss, which is fil glue, so fill or filll glue at the part's
-  // start, and not at its end at the same order, sets it flush right, and
-  // at its end flush left. Glue in a group inside the part is in a box of
-  // natural width. Fil glue in the part shares the stretch with \hss,
-  // which moves the part toward its other side, by a sixth of the room for
-  // one \hfil at its start: the part stays centered.
+  // TeX sets each part of a fraction, and an operator and its limits, in
+  // the width of the widest by rebox, which puts the part's list between
+  // two \hss, fil glue. So fill or filll glue at the part's start, and not
+  // at its end at the same order, sets it flush right, and at its end
+  // flush left: numalign or denomalign of a fraction, and
+  // data-tex8web-fill of an munder, mover, or munderover, one alignment a
+  // child, which alignLimits reads. Glue in the middle of the part takes
+  // all the room in TeX, which the page leaves out: the part stays
+  // centered, or is set at the side of the glue at its start or end. Fil
+  // glue in the part shares the room with \hss, which the page leaves out
+  // too: the part stays centered. A part that is one group, as {\hfill a},
+  // or begins with a style change, as \displaystyle or \color, has its
+  // glue in the part's list: clean_box keeps a lone box, whose list rebox
+  // opens, and a style change makes no box. A color change in a group
+  // adds a special after the group's box, which keeps its glue inside.
   // Each mark is then taken out of its row, where its order of atoms is
   // that of TeX, which skips glue when it spaces atoms; one that is a
   // whole argument, as in x_{\hfil}, stays as an empty mspace.
   function placeFills(root) {
     const marks = [];
     const order = node => node.getProperty('tex8webFill') || 0;
+    const atoms = part => {
+      let grouped = false;
+      for (let node = part; node;) {
+        if (node.isKind('TeXAtom')) grouped = true;
+        else if (node.isKind('mstyle')) {
+          if (grouped && node.attributes.getExplicit('mathcolor')) return [];
+        } else if (!node.isKind('mrow')) return [];
+        const kids = node.childNodes;
+        if (node.isKind('mrow') && (kids.length !== 1 || order(kids[0]))) return kids;
+        node = kids[0];
+      }
+      return [];
+    };
+    const align = part => {
+      const kids = atoms(part);
+      const top = Math.max(0, ...kids.map(order));
+      const content = kids.findIndex(kid => !order(kid));
+      if (top < 2 || content < 0) return;
+      const end = kids.length - 1 - [...kids].reverse().findIndex(kid => !order(kid));
+      const start = kids.slice(0, content).some(kid => order(kid) === top);
+      const after = kids.slice(end + 1).some(kid => order(kid) === top);
+      if (start !== after) return start ? 'right' : 'left';
+    };
     root.walkTree(node => {
       if (order(node)) marks.push(node);
-      if (!node.isKind('mfrac')) return;
-      node.childNodes.forEach((part, i) => {
-        if (!part || !part.isKind('mrow')) return;
-        const kids = part.childNodes;
-        const top = Math.max(...kids.map(order));
-        const content = kids.findIndex(kid => !order(kid));
-        if (top < 2 || content < 0) return;
-        const end = kids.length - 1 - [...kids].reverse().findIndex(kid => !order(kid));
-        const start = kids.slice(0, content).some(kid => order(kid) === top);
-        const after = kids.slice(end + 1).some(kid => order(kid) === top);
-        if (start !== after) node.attributes.set(i ? 'denomalign' : 'numalign', start ? 'right' : 'left');
-      });
+      if (node.isKind('mfrac')) {
+        node.childNodes.forEach((part, i) => {
+          const side = part && align(part);
+          if (side) node.attributes.set(i ? 'denomalign' : 'numalign', side);
+        });
+      } else if (['munder', 'mover', 'munderover'].some(kind => node.isKind(kind))
+        && !node.attributes.get('accent') && !node.attributes.get('accentunder')) {
+        const sides = node.childNodes.map(part => part && align(part) || 'center');
+        if (sides.some(side => side !== 'center')) node.attributes.set('data-tex8web-fill', sides.join(' '));
+      }
     });
     for (const mark of marks) {
       if (mark.parent?.isKind('mrow')) mark.parent.removeChild(mark);
@@ -1061,15 +1090,15 @@ function tex8web(config, tex, sizes) {
   // error, while in TeX the glue does nothing in a box of natural width,
   // such as a display, a subscript, or a fraction's wider part. There each
   // is an empty mspace marked with its order (1 for fil), which
-  // placeFills takes out after reading it in the parts of fractions.
+  // placeFills takes out after reading it in the parts of fractions and
+  // limits.
   const packages = texOptions.packages = texOptions.packages || {};
   (packages['[+]'] = packages['[+]'] || []).push('tex8web-hidewidth', 'tex8web-amsopn');
   function addHidewidth() {
     const {Configuration} = MathJax._.input.tex.Configuration;
     const {CommandMap} = MathJax._.input.tex.TokenMap;
     const {ArrayItem, StyleItem} = MathJax._.input.tex.base.BaseItems;
-    // (false outside a cell; a macro that returns false is passed on to
-    // the next map)
+    // (false outside a cell)
     const cellFill = parser => {
       const styles = [];
       let item = parser.stack.Top();
@@ -2183,6 +2212,30 @@ function tex8web(config, tex, sizes) {
     Font.defaultStyles['mjx-mtext mjx-c[class=mjx-c221A]'] = {'vertical-align': `${raise}em`};
   }
 
+  // Limits with fill glue at a start or end (placeFills): each child of
+  // an munder, mover, or munderover set at its own side of the widest
+  // one's width, where MathJax's align attribute sets every child at one
+  // side, the operator too (internal: the script base's getDeltaW, here
+  // with the same steps).
+  function alignLimits() {
+    const Scriptbase = MathJax._.output.chtml.Wrappers.scriptbase.ChtmlScriptbase.prototype;
+    const getDeltaW = Scriptbase.getDeltaW;
+    Scriptbase.getDeltaW = function (boxes, delta = [0, 0, 0]) {
+      const sides = this.node.attributes.get('data-tex8web-fill')?.split(' ');
+      if (!sides) return getDeltaW.call(this, boxes, delta);
+      const widths = boxes.map(box => box.w * box.rscale);
+      if (this.baseRemoveIc && !this.baseCore.node.attributes.get('largeop')) widths[0] -= this.baseIc;
+      const w = Math.max(...widths);
+      const dw = widths.map((width, i) =>
+        (sides[i] === 'right' ? w - width : sides[i] === 'left' ? 0 : (w - width) / 2) + delta[i]);
+      let shift = 0;
+      for (const d of dw) if (d < shift) shift = -d;
+      const result = dw.map(d => d + shift);
+      for (const i of [1, 2]) result[i] += boxes[i] ? boxes[i].dx * boxes[0].rscale : 0;
+      return result;
+    };
+  }
+
   const ready = startup.ready;
   startup.ready = function () {
     addTextInText();
@@ -2193,6 +2246,7 @@ function tex8web(config, tex, sizes) {
     sizeScripts();
     fitRadicals();
     scaleExtensionGlyphs();
+    alignLimits();
     fixRowHeights();
     fitFractionBars();
     clearNumbers();

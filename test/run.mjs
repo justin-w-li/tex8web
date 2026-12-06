@@ -437,9 +437,12 @@ const typeset = {
   // in a subscript, in \left( and \right), and in operator limits. A
   // fraction part that starts or ends with fill glue flush right or left,
   // as TeX's rebox sets it, also in \dfrac, \tfrac, \genfrac, \binom, a
-  // denominator, a macro, and after \hfil on the other side; centered with
-  // fill on both sides, in the middle, or inside a group, and with \hfil
-  // alone. A caption and its list of figures entry, and an inline QED
+  // denominator, a macro, after \hfil on the other side, in a group that
+  // is the whole part, and after \displaystyle or \color; centered with
+  // fill on both sides or in the middle, after \color in a group, and
+  // with \hfil alone. Limits and an operator flush right, through
+  // data-tex8web-fill. A + after glue a binary operator, with no mark left
+  // before it. A caption and its list of figures entry, and an inline QED
   // square after \hfill, set as without the glue. In a cell, \hfil after
   // \displaystyle, \scriptstyle, or \color sets it as \hfil alone.
   // Guards: \hfil in cases and aligned cells, and \cfrac's [l] and [r])
@@ -480,7 +483,16 @@ const typeset = {
     hfrac(numRight, '<mi>t<\\/mi>', "<mi mathvariant='italic'>𝑢𝑢𝑢𝑢𝑢𝑢<\\/mi>"),
     hfrac(numLeft, '<mi>v<\\/mi>', "<mi mathvariant='italic'>𝑤𝑤𝑤𝑤𝑤𝑤<\\/mi>"),
     hfrac(centered, '<mi>A<\\/mi>', "<mi mathvariant='italic'>𝐵𝐵𝐵𝐵𝐵𝐵<\\/mi>"),
-    hfrac(centered, `<mrow data-mjx-texclass='ORD'>${fil}<mi>C<\\/mi>${fil}<\\/mrow>`, "<mi mathvariant='italic'>𝐷𝐷𝐷𝐷𝐷𝐷<\\/mi>"),
+    hfrac(numRight, `<mrow data-mjx-texclass='ORD'>${fil}<mi>C<\\/mi>${fil}<\\/mrow>`, "<mi mathvariant='italic'>𝐷𝐷𝐷𝐷𝐷𝐷<\\/mi>"),
+    hfrac(numRight, `<mstyle displaystyle='true'[^>]*>${fil}<mi>λ<\\/mi><\\/mstyle>`, "<mi mathvariant='italic'>𝜇𝜇𝜇𝜇𝜇𝜇<\\/mi>"),
+    hfrac(numRight, `<mstyle mathcolor='[^']*'>${fil}<mi>ν<\\/mi><\\/mstyle>`, "<mi mathvariant='italic'>𝜉𝜉𝜉𝜉𝜉𝜉<\\/mi>"),
+    hfrac(centered, `<mrow data-mjx-texclass='ORD'><mstyle mathcolor='[^']*'>${fil}<mi>π<\\/mi><\\/mstyle><\\/mrow>`,
+      "<mi mathvariant='italic'>𝜌𝜌𝜌𝜌𝜌𝜌<\\/mi>"),
+    /<mi>a<\/mi><mo linebreakstyle='after'>\+<\/mo><mi>b<\/mi>/,
+    new RegExp(`<mover data-tex8web-fill='center right'>(?:(?!<\\/mover>)[^])*${part('<mi>σ<\\/mi>')}<\\/mover>`),
+    new RegExp(`<munder data-tex8web-fill='center right'>(?:(?!<\\/munder>)[^])*${part('<mi>τ<\\/mi>')}<\\/munder>`),
+    new RegExp(`<munderover data-tex8web-fill='center right center'>(?:(?!<\\/munderover>)[^])*${part('<mi>ϕ<\\/mi>')}`),
+    new RegExp(`<mover data-tex8web-fill='right center'>(?:(?!<\\/mover>)[^])*<mi>χ<\\/mi>`),
     hfrac(centered, `(?:<mi>F<\\/mi>${fil}<mi>G<\\/mi>|<mi mathvariant='italic'>𝐹𝐺<\\/mi>)`, "<mi mathvariant='italic'>𝐼𝐼𝐼𝐼𝐼𝐼<\\/mi>"),
     hfrac(centered, '<mi>J<\\/mi>', "<mi mathvariant='italic'>𝐾𝐾𝐾𝐾𝐾𝐾<\\/mi>"),
     /<mtd columnalign='right'>(?:<mspace[^>]*><\/mspace>)?<mi>E<\/mi><\/mtd><mtd columnalign='left'><mi>L<\/mi><\/mtd>/,

@@ -14,11 +14,15 @@
 % with \hfill or \hfilll is set flush right or flush left, as fill glue
 % is stronger than the fil-order \hss of TeX's rebox: in \frac, \dfrac,
 % \tfrac, \genfrac, and \binom, in a numerator and in a denominator,
-% through a macro of the document, and after \hfil on the other side.
-% Fill on both sides, fill in the middle, or fill inside a group, leaves
-% the part centered, and so does \hfil, which shares the stretch with
-% rebox's \hss (a shift of the part, by a sixth of the room for one
-% \hfil, that the page leaves out). In a table cell, \hfil after \displaystyle, \scriptstyle,
+% through a macro of the document, after \hfil on the other side, inside
+% a group that is the whole part, and after \displaystyle or \color. So
+% is a limit, or an operator under or over a wider limit, in \overset,
+% \underset, \sum\limits, and \mathop. Fill on both sides, or in a group
+% with \color, leaves the part centered. Fill in the middle takes all the
+% room in the PDF, which puts F at the left and G at the right; the page
+% sets FG centered. \hfil shares the stretch with rebox's \hss, which
+% moves the part a little in the PDF; the page leaves it centered. Glue
+% between a and + leaves + a binary operator. In a table cell, \hfil after \displaystyle, \scriptstyle,
 % or \color sets the cell as \hfil alone does. Guards: \hfil at a cell's
 % start or end in an array, cases, and aligned, and \cfrac's [l] and [r].
 % LaTeX has no \hfilll, an undefined command in the PDF, and a definition
@@ -58,7 +62,10 @@ in a display
 Text ends here.$\hfill\square$
 Under a root $\sqrt{\hfil s}$, in a subscript $x_{\hfil i}$, in
 delimiters $\left(\hfil p\right)$, and in limits $\overset{\hfil
-a}{=}$, $\underset{\hfil b}{=}$, $\stackrel{\hfil c}{=}$.
+a}{=}$, $\underset{\hfil b}{=}$, $\stackrel{\hfil c}{=}$, and
+$a\hfil+b$. Limits flush right $\overset{\hfill\sigma}{======}$,
+$\underset{\hfill\tau}{\lim}$, $\displaystyle\sum\limits_{\hfill\phi}^{nnnn}$,
+and an operator $\displaystyle\mathop{\hfill\chi}\limits^{wwwwww}$.
 
 \section{Fraction parts}
 Flush right $\dfrac{\hfill a}{bbbbbb}$, flush left
@@ -69,7 +76,10 @@ $\binom{\hfill r}{ssssss}$, through a macro $\rnum{t}{uuuuuu}$, and
 after \verb|\hfil| on the other side $\frac{\hfil v\hfill}{wwwwww}$.
 Centered $\frac{\hfill A\hfill}{BBBBBB}$ and $\frac{{\hfill
 C}}{DDDDDD}$, fill in the middle $\frac{F\hfill G}{IIIIII}$, and
-\verb|\hfil| alone $\frac{\hfil J}{KKKKKK}$.
+\verb|\hfil| alone $\frac{\hfil J}{KKKKKK}$. Under a style change
+$\frac{\displaystyle\hfill\lambda}{\mu\mu\mu\mu\mu\mu}$ and
+$\frac{\color{blue}\hfill\nu}{\xi\xi\xi\xi\xi\xi}$, and a color in a group
+$\frac{{\color{blue}\hfill\pi}}{\rho\rho\rho\rho\rho\rho}$.
 
 \section{Cells}
 \[\begin{array}{c|c|c|c|c|c}
