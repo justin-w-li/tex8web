@@ -302,9 +302,9 @@ const sub = (letter, n) => `<msub><mi>${letter}<\\/mi><mrow[^>]*><mn>${n}<\\/mn>
 const rhs = "<mtd><mstyle indentshift='2em'><mi><\\/mi><mrow data-mjx-texclass='ORD'><\\/mrow><mo linebreakstyle='after'>=<\\/mo>";
 // test-mathhfil: a fraction with the alignment attributes that `align`
 // asserts or excludes, and its two parts, each in an optional mrow with
-// optional empty space or rows around it where \hfil was. A derivative
-// \frac{\mathrm{d}\hfil num\hfil}{\mathrm{d}den}, as dd(num, den).
-const fil = "(?:<mspace[^>]*><\\/mspace>|<mrow[^>]*><\\/mrow>)*";
+// optional empty space without a width around it where \hfil was. A
+// derivative \frac{\mathrm{d}\hfil num\hfil}{\mathrm{d}den}, as dd(num, den).
+const fil = "(?:<mspace><\\/mspace>)*";
 const part = p => `(?:<mrow[^>]*>)?${fil}${p}${fil}(?:<\\/mrow>)?`;
 const hfrac = (align, num, den) => new RegExp(`<mfrac${align}[^>]*>${part(num)}${part(den)}<\\/mfrac>`);
 const upd = "<mrow data-mjx-texclass='ORD'><mi mathvariant='normal'>d<\\/mi><\\/mrow>";
@@ -438,9 +438,11 @@ const typeset = {
   // fraction part that starts or ends with fill glue flush right or left,
   // as TeX's rebox sets it, also in \dfrac, \tfrac, \genfrac, \binom, a
   // denominator, a macro, and after \hfil on the other side; centered with
-  // fill on both sides or inside a group. In a cell, \hfil after
-  // \displaystyle or \scriptstyle sets it as \hfil alone. Guards: \hfil in
-  // cases and aligned cells, and \cfrac's [l] and [r])
+  // fill on both sides, in the middle, or inside a group, and with \hfil
+  // alone. A caption and its list of figures entry, and an inline QED
+  // square after \hfill, set as without the glue. In a cell, \hfil after
+  // \displaystyle, \scriptstyle, or \color sets it as \hfil alone.
+  // Guards: \hfil in cases and aligned cells, and \cfrac's [l] and [r])
   'test-mathhfil': [/^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
     new RegExp(`class='sectionToc'(?:(?!<\\/a>)[^])*${dd('<mi>u<\\/mi>', '<mi>v<\\/mi>')}`),
     new RegExp(`<h3 class='sectionHead'(?:(?!<\\/h3>)[^])*${dd('<mi>u<\\/mi>', '<mi>v<\\/mi>')}`),
@@ -454,11 +456,15 @@ const typeset = {
     new RegExp(dd('<mi>G<\\/mi>', '<mi>z<\\/mi>')), new RegExp(dd('<mi>H<\\/mi>', '<mi>w<\\/mi>')),
     new RegExp(dd('<mi>K<\\/mi>', '<mi>q<\\/mi>')),
     new RegExp(`data-tex8web-env='pmatrix'[^>]*><mtr><mtd>(?:<mspace[^>]*><\\/mspace>)?${dd('<mi>g<\\/mi>', '<mi>s<\\/mi>')}`),
-    /<mfrac>(?:<mrow>)?(?:(?!<\/mfrac>)[^])*<mi mathvariant='bold'>𝐝<\/mi>(?:(?!<\/mfrac>)[^])*<mi mathvariant='bold-italic'>𝒇<\/mi>(?:(?!<\/mfrac>)[^])*<mi mathvariant='bold-italic'>𝒌<\/mi><\/mrow><\/mfrac>/,
+    new RegExp(dd("<mi mathvariant='bold-italic'>𝒇<\\/mi>", "<mi mathvariant='bold-italic'>𝒌<\\/mi>")
+      .split(upd).join("<mrow data-mjx-texclass='ORD'><mi mathvariant='bold'>𝐝<\\/mi><\\/mrow>")),
     new RegExp(dd("<mrow data-mjx-texclass='ORD'><mover><mi>r<\\/mi><mo[^>]*>→<\\/mo><\\/mover><\\/mrow>", '<mi>t<\\/mi>')),
     ...['x', 'y', 'z'].map(c => new RegExp(`<math xmlns='[^']*'>${part(`<mi>${c}<\\/mi>`)}<\\/math>`)),
     new RegExp(`<math xmlns='[^']*'>${part(`(?:<mi>a<\\/mi>${fil}<mi>b<\\/mi>|<mi mathvariant='italic'>𝑎𝑏<\\/mi>)`)}<\\/math>`),
     new RegExp(`<math display='block'[^>]*>${part(`<mi>w<\\/mi><mo linebreakstyle='after'>=<\\/mo>${fil}<mn>1<\\/mn>`)}<\\/math>`),
+    new RegExp(`here\\.<mjx-container[^>]*>(?:(?!<\\/mjx-container>)[^])*<math xmlns='[^']*'>${part('<mi>◻<\\/mi>')}<\\/math>`),
+    new RegExp(`class='lofToc'(?:(?!<\\/a>)[^])*${dd('<mi>f<\\/mi>', '<mi>x<\\/mi>')}`),
+    new RegExp(`<span class='content'>Plot of <mjx-container(?:(?!<\\/mjx-container>)[^])*${dd('<mi>f<\\/mi>', '<mi>x<\\/mi>')}`),
     new RegExp(`<msqrt>${part('<mi>s<\\/mi>')}<\\/msqrt>`), new RegExp(`<msub><mi>x<\\/mi>${part('<mi>i<\\/mi>')}<\\/msub>`),
     new RegExp(`<mo data-mjx-texclass='OPEN'>\\(<\\/mo>${fil}<mi>p<\\/mi><mo data-mjx-texclass='CLOSE'>\\)<\\/mo>`),
     new RegExp(`<mover><mo linebreakstyle='after'>=<\\/mo>${part('<mi>a<\\/mi>')}<\\/mover>`),
@@ -475,10 +481,13 @@ const typeset = {
     hfrac(numLeft, '<mi>v<\\/mi>', "<mi mathvariant='italic'>𝑤𝑤𝑤𝑤𝑤𝑤<\\/mi>"),
     hfrac(centered, '<mi>A<\\/mi>', "<mi mathvariant='italic'>𝐵𝐵𝐵𝐵𝐵𝐵<\\/mi>"),
     hfrac(centered, `<mrow data-mjx-texclass='ORD'>${fil}<mi>C<\\/mi>${fil}<\\/mrow>`, "<mi mathvariant='italic'>𝐷𝐷𝐷𝐷𝐷𝐷<\\/mi>"),
+    hfrac(centered, `(?:<mi>F<\\/mi>${fil}<mi>G<\\/mi>|<mi mathvariant='italic'>𝐹𝐺<\\/mi>)`, "<mi mathvariant='italic'>𝐼𝐼𝐼𝐼𝐼𝐼<\\/mi>"),
+    hfrac(centered, '<mi>J<\\/mi>', "<mi mathvariant='italic'>𝐾𝐾𝐾𝐾𝐾𝐾<\\/mi>"),
     /<mtd columnalign='right'>(?:<mspace[^>]*><\/mspace>)?<mi>E<\/mi><\/mtd><mtd columnalign='left'><mi>L<\/mi><\/mtd>/,
     /<mtd columnalign='right'><mstyle displaystyle='true'><mi>M<\/mi><\/mstyle><\/mtd>/,
     /<mtd columnalign='right'><mstyle scriptlevel='1'><mi>N<\/mi><\/mstyle><\/mtd>/,
     /<mtd columnalign='left'><mstyle displaystyle='true'><mi>P<\/mi><\/mstyle><\/mtd>/,
+    /<mtd columnalign='right'><mstyle mathcolor='[^']*'><mi>O<\/mi><\/mstyle><\/mtd>/,
     /data-tex8web-env='cases'[^>]*><mtr><mtd[^>]*>(?:<mspace[^>]*><\/mspace>)?<mi>V<\/mi><\/mtd><mtd[^>]*><mi>W<\/mi>/,
     /data-tex8web-env='aligned'[^>]*><mtr><mtd[^>]*>(?:<mspace[^>]*><\/mspace>)?<mi>Z<\/mi><\/mtd>/,
     /<mfrac denomalign='left' numalign='left'>(?:(?!<\/mfrac>)[^])*<mn>1<\/mn>/,

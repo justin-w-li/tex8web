@@ -1,28 +1,35 @@
 % \hfil, \hfill, and \hfilll in math outside a table cell, which MathJax
 % rejects as an error. In TeX they do nothing in a box of natural width,
-% so a formula is set as without them. A derivative macro with \hfil
-% around its numerator: inline, in a display, on several rows of an
-% align, in a heading and its table of contents entry, in a theorem, in a
-% footnote, in italic and sans-serif text, in a pmatrix cell, under
-% \boldsymbol, and with \vec in its argument. The glue alone, mid-formula,
-% in a display, under \sqrt, in a subscript, between \left and \right, and
-% in operator limits. A fraction part that starts or ends with \hfill or
-% \hfilll is set flush right or flush left, as TeX's rebox lets fill glue
-% beat its \hss: in \frac, \dfrac, \tfrac, \genfrac, and \binom, in a
-% numerator and in a denominator, through a macro of the document, and
-% after \hfil on the other side. Fill on both sides, or fill inside a
-% group, leaves the part centered. In a table cell, \hfil after
-% \displaystyle or \scriptstyle sets the cell as \hfil alone does. Guards:
-% \hfil at a cell's start or end in an array, cases, and aligned, and
-% \cfrac's [l] and [r].
+% such as a display, a fraction's wider part, or a subscript, so a
+% formula is set as without them. A derivative macro with \hfil around
+% its numerator: inline, in a display, on several rows of an align, in a
+% heading and its table of contents entry, in a theorem, in a footnote,
+% in a caption and its list of figures entry, in italic and sans-serif
+% text, in a pmatrix cell, under \boldsymbol, and with \vec in its
+% argument. The glue alone, mid-formula, in a display, under \sqrt, in a
+% subscript, between \left and \right, and in operator limits. Glue at
+% the outer level of an inline formula goes to the paragraph's line in
+% TeX, which it stretches (a QED square at the right margin); the page
+% sets the formula as without it. A fraction part that starts or ends
+% with \hfill or \hfilll is set flush right or flush left, as fill glue
+% is stronger than the fil-order \hss of TeX's rebox: in \frac, \dfrac,
+% \tfrac, \genfrac, and \binom, in a numerator and in a denominator,
+% through a macro of the document, and after \hfil on the other side.
+% Fill on both sides, fill in the middle, or fill inside a group, leaves
+% the part centered, and so does \hfil, which shares the stretch with
+% rebox's \hss (a shift of a part, by a third of the room, that the page
+% leaves out). In a table cell, \hfil after \displaystyle, \scriptstyle,
+% or \color sets the cell as \hfil alone does. Guards: \hfil at a cell's
+% start or end in an array, cases, and aligned, and \cfrac's [l] and [r].
 \documentclass{article}
-\usepackage{amsmath,amsthm}
+\usepackage{amsmath,amsthm,xcolor}
 \newtheorem{theorem}{Theorem}
 \newcommand{\diff}[2]{\frac{\mathrm{d}\hfil#1\hfil}{\mathrm{d}#2}}
 \newcommand{\difftwo}[2]{\frac{\mathrm{d}^2\hfil#1\hfil}{\mathrm{d}#2^2}}
 \newcommand{\rnum}[2]{\frac{\hfill#1}{#2}}
 \begin{document}
 \tableofcontents
+\listoffigures
 \section{The derivative $\diff{u}{v}$}
 Inline $\diff{f}{h}$ and in a display
 \[\diff{}{t}e^{ct}=ce^{ct}\]
@@ -37,6 +44,7 @@ If $\diff{F}{y}=0$ on an interval, $F$ is constant there.
 \end{theorem}
 A footnote\footnote{With $\diff{G}{z}$ in it.} and italic \textit{text
 with $\diff{H}{w}$} and sans-serif \textsf{text with $\diff{K}{q}$}.
+\begin{figure}[h]\centering A plot.\caption{Plot of $\diff{f}{x}$}\end{figure}
 A matrix $\begin{pmatrix}\diff{g}{s} & 1\end{pmatrix}$, bold
 $\boldsymbol{\diff{f}{k}}$, and a vector $\diff{\vec r}{t}$.
 
@@ -44,6 +52,7 @@ $\boldsymbol{\diff{f}{k}}$, and a vector $\diff{\vec r}{t}$.
 Alone $\hfil x$, $\hfill y$, $\hfilll z$, and between $a\hfil b$, and
 in a display
 \[\hfil w = \hfill 1\]
+Text ends here.$\hfill\square$
 Under a root $\sqrt{\hfil s}$, in a subscript $x_{\hfil i}$, in
 delimiters $\left(\hfil p\right)$, and in limits $\overset{\hfil
 a}{=}$, $\underset{\hfil b}{=}$, $\stackrel{\hfil c}{=}$.
@@ -56,12 +65,13 @@ $\frac{hhhhhh}{k\hfill}$, $\genfrac{}{}{0pt}{}{\hfill o}{qqqqqq}$,
 $\binom{\hfill r}{ssssss}$, through a macro $\rnum{t}{uuuuuu}$, and
 after \verb|\hfil| on the other side $\frac{\hfil v\hfill}{wwwwww}$.
 Centered $\frac{\hfill A\hfill}{BBBBBB}$ and $\frac{{\hfill
-C}}{DDDDDD}$.
+C}}{DDDDDD}$, fill in the middle $\frac{F\hfill G}{IIIIII}$, and
+\verb|\hfil| alone $\frac{\hfil J}{KKKKKK}$.
 
 \section{Cells}
-\[\begin{array}{c|c|c|c|c}
-\hfil E & L\hfil & \displaystyle\hfil M & \scriptstyle\hfil N & \displaystyle P\hfil \\
-QQQQQQ & RRRRRR & SSSSSS & TTTTTT & UUUUUU
+\[\begin{array}{c|c|c|c|c|c}
+\hfil E & L\hfil & \displaystyle\hfil M & \scriptstyle\hfil N & \displaystyle P\hfil & \color{blue}\hfil O \\
+QQQQQQ & RRRRRR & SSSSSS & TTTTTT & UUUUUU & ZZZZZZ
 \end{array}\]
 \[\begin{cases}\hfil V & W\hfil \\ XXXXXX & YYYYYY\end{cases}\quad
 \begin{aligned}\hfil Z &= \alpha\hfil \\ \beta\beta\beta &= \gamma\gamma\gamma\end{aligned}\]
