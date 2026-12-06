@@ -1,0 +1,21 @@
+% KOMA-Script's starred forms in scrreprt with its default headings,
+% where an optional argument is the contents entry and keys in it are
+% text: \tableofcontents, \chapter*, and the lists after \appendix with
+% toc=listof, which KOMA-Script sends through [nonumber=true,nohead=true,
+% tocentry={}].
+\documentclass[toc=listof]{scrreprt}
+\usepackage{hyperref}
+\begin{document}
+\tableofcontents
+\chapter*{Starred chapter}
+Text of the starred chapter.
+\chapter{First chapter}
+Text of the first chapter.
+\section[tocentry=Literal]{Literal long}
+Text of the literal section.
+\begin{figure}[h]\centering\rule{2em}{1em}\caption{A box}\end{figure}
+\appendix
+\chapter{Appendix chapter}
+Text of the appendix chapter.
+\listoffigures
+\end{document}

@@ -1462,6 +1462,27 @@ const shown = (text, before = '', after = '', between = '(?:<[^>]*>)*') => {
   const pattern = new RegExp(before + [...text].map(c => references[c] ?? c.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')).join(between) + after);
   return { source: before || after ? `${text} in ${before}...${after}` : text, test: html => pattern.test(html) };
 };
+// The drawer of a KOMA-Script page (test-komaopt-*): each entry's number
+// and text, in order, as the PDF's contents show them, and none for a
+// heading the PDF leaves out. An entry whose text is among optional is
+// skipped: KOMA-Script's \addpart* has one only since version 3.49.3.
+const komaDrawer = (wanted, optional = []) => ({
+  source: `the drawer's entries ${wanted.map(([num, text]) => `${num} ${text}`.trim()).join('; ')}`,
+  test: html => {
+    const nav = html.match(/<nav [^>]*id='tex8web-toc'[^>]*>([^]*?)<\/nav>/)?.[1] ?? '';
+    const shown = [...nav.matchAll(/<span class='\w+Toc'>((?:(?!<a )[^])*)<a href='#[^']*'[^>]*>((?:(?!<\/a>)[^])*)<\/a>/g)]
+      .map(([, num, text]) => [num, text].map(part => part.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()))
+      .filter(([, text]) => !optional.includes(text));
+    return JSON.stringify(shown) === JSON.stringify(wanted);
+  },
+});
+// A heading of test-komaopt-*: its tag, its id (one of ids, from the title
+// the page shows, never from the keys of its optional argument), its
+// number, or null for none, and its title
+const komaHead = (tag, ids, num, title) => new RegExp(`<${tag} class='[^']*' id='(?:${ids})'>` +
+  (num === null ? `(?:(?!</${tag}>|titlemark)[^])*` : `(?:(?!</${tag}>)[^])*<span class='titlemark'>${num}</span>(?:(?!</${tag}>)[^])*`) +
+  `${title}</${tag}>`);
+const komaPart = num => `Part<span class='tex8web-nbsp'> </span>${num}<br />`;
 const contents = {
   // (subfig: the references read as in the PDF. A subtable's reads 1a
   // in the PDF, where the table's \caption first sets subfig's position,
@@ -1524,6 +1545,60 @@ const contents = {
   'test-sectpart-nopart': [/<p[^>]*>\s*Text of a book without headings\./],
   // (the article guard has no chapters: a part, a section, and a starred part)
   'test-sectpart-article': [...sectpartText.slice(1), sectpartNumbered, sectpartStarred],
+  // (KOMA-Script's keyed optional argument under optiontoheadandtoc: the
+  // contents from tocentry, head ignored, and nonumber=true unnumbered;
+  // its starred forms, lists, \addchap, \addsec, and parts; references)
+  'test-komaopt-book': [
+    komaDrawer([['I', 'Short part'], ['1', 'Short title'], ['1.1', 'Short sec'], ['1.2', 'Section with head only'],
+      ['1.3', 'Short, with comma'], ['1.4', 'Short italic and mono'], ['1.4.1', 'Sub short'], ['1.5', 'Plain short'],
+      ['', 'Nonum section'], ['', 'Nonum chapter'], ['', 'Added chapter'], ['', 'Added short'], ['', 'Added part'],
+      ['2', 'Plain chapter'], ['A', 'App short'], ['A.1', 'App sec'], ['', 'List of Figures'], ['', 'List of Tables']],
+    ['Starred added part']),
+    komaHead('h2', 'contents', null, 'Contents'), komaHead('h2', 'starred-chapter', null, 'Starred chapter'),
+    komaHead('h1', 'short-part|long-part', komaPart('I'), 'Long part'),
+    komaHead('h2', 'short-title|a-long-title', '1', 'A long title'),
+    komaHead('h3', 'short-sec|long-section', '1\\.1', 'Long section'),
+    komaHead('h3', 'section-with-head-only', '1\\.2', 'Section with head only'),
+    komaHead('h3', 'short-with-comma|comma-section', '1\\.3', 'Comma section'),
+    komaHead('h3', 'short-italic-and-mono|styled-section', '1\\.4', 'Styled section'),
+    komaHead('h4', 'sub-short|long-subsection', '1\\.4\\.1', 'Long subsection'),
+    komaHead('h3', 'starred-section', null, 'Starred section'),
+    komaHead('h3', 'plain-short|plain-long-section', '1\\.5', 'Plain long section'),
+    komaHead('h3', 'nonum-section', null, 'Nonum section'), komaHead('h2', 'nonum-chapter', null, 'Nonum chapter'),
+    komaHead('h2', 'added-chapter', null, 'Added chapter'), komaHead('h3', 'added-short|added-section', null, 'Added section'),
+    komaHead('h3', 'starred-added-section', null, 'Starred added section'),
+    komaHead('h2', 'starred-added-chapter', null, 'Starred added chapter'),
+    komaHead('h1', 'starred-part', null, 'Starred part'), komaHead('h1', 'added-part', null, 'Added part'),
+    komaHead('h1', 'starred-added-part', null, 'Starred added part'),
+    komaHead('h2', 'plain-chapter', '2', 'Plain chapter'),
+    komaHead('h2', 'app-short|appendix-chapter', 'A', 'Appendix chapter'),
+    komaHead('h3', 'app-sec|appendix-section', 'A\\.1', 'Appendix section'),
+    komaHead('h2', 'list-of-figures', null, 'List of Figures'), komaHead('h2', 'list-of-tables', null, 'List of Tables'),
+    /See chapter<span class='tex8web-nbsp'> <\/span><a href='#(?:short-title|a-long-title)'>1<!--[^>]*--><\/a> and section<span class='tex8web-nbsp'> <\/span><a href='#(?:short-sec|long-section)'>1\.1<!--/],
+  // (under optiontohead, the contents show the title of a heading with a
+  // plain optional argument; under optiontotoc, the argument)
+  'test-komaopt-article': [
+    komaDrawer([['1', 'Plain long section'], ['2', 'Keyed short'], ['2.1', 'Subsection with head only'], ['2.1.1', 'Subsub short'],
+      ['', 'Nonum section'], ['', 'Added short'], ['3', 'Toc short'], ['A', 'App sec']]),
+    komaHead('h3', 'plain-long-section', '1', 'Plain long section'),
+    komaHead('h3', 'keyed-short|keyed-long-section', '2', 'Keyed long section'),
+    komaHead('h4', 'subsection-with-head-only', '2\\.1', 'Subsection with head only'),
+    komaHead('h5', 'subsub-short|long-subsubsection', '2\\.1\\.1', 'Long subsubsection'),
+    komaHead('h3', 'starred-section', null, 'Starred section'), komaHead('h3', 'nonum-section', null, 'Nonum section'),
+    komaHead('h3', 'added-short|added-section', null, 'Added section'),
+    komaHead('h3', 'starred-added-section', null, 'Starred added section'),
+    komaHead('h3', 'toc-short|toc-long-section', '3', 'Toc long section'),
+    komaHead('h3', 'app-sec|appendix-section', 'A', 'Appendix section'),
+    /after section<span class='tex8web-nbsp'> <\/span><a href='#(?:keyed-short|keyed-long-section)'>2<!--/],
+  // (default headings: keys are the contents' text, and the starred forms
+  // and a list after \appendix are unnumbered)
+  'test-komaopt-report': [
+    komaDrawer([['1', 'First chapter'], ['1.1', 'tocentry=Literal'], ['A', 'Appendix chapter'], ['', 'List of Figures']]),
+    komaHead('h2', 'contents', null, 'Contents'), komaHead('h2', 'starred-chapter', null, 'Starred chapter'),
+    komaHead('h2', 'first-chapter', '1', 'First chapter'),
+    komaHead('h3', 'tocentryliteral|literal-long', '1\\.1', 'Literal long'),
+    komaHead('h2', 'appendix-chapter', 'A', 'Appendix chapter'),
+    komaHead('h2', 'list-of-figures', null, 'List of Figures')],
   // (also test.cfg's \WebUp: the first control, with a # and an & in its URL)
   'test': [/<div class='tex8web-controls'><a aria-label='Up' class='tex8web-control tex8web-up' href='https:\/\/example\.com\/notes\/\?a=1&amp;b=2#top'/],
   'test-russian': titled('Содержание'),

@@ -1,0 +1,56 @@
+% KOMA-Script's keyed optional argument of a heading, under
+% headings=optiontoheadandtoc: tocentry= is the contents entry, head= the
+% running head, and nonumber=true an unnumbered heading. KOMA's starred
+% forms, \tableofcontents, and its lists pass [nonumber=true,nohead=true,
+% tocentry={}]. Lists after \appendix with toc=listof, parts, \addchap,
+% \addsec, and references to keyed headings, with hyperref.
+\documentclass[headings=optiontoheadandtoc,toc=listof]{scrbook}
+\usepackage{hyperref}
+\begin{document}
+\tableofcontents
+\chapter*{Starred chapter}
+Text of the starred chapter.
+\part[tocentry={Short part}, head={Run part}]{Long part}
+\chapter[tocentry={Short title}, head={Running}]{A long title}\label{ch:long}
+Text of the long chapter.
+\section[tocentry=Short sec, head=Run sec]{Long section}\label{sec:long}
+Text of the long section.
+\section[head={Run only}]{Section with head only}
+Text of the section with head only.
+\section[tocentry={Short, with comma}]{Comma section}
+Text of the comma section.
+\section[tocentry={Short \emph{italic} and \texttt{mono}}]{Styled section}
+Text of the styled section.
+\subsection[tocentry=Sub short]{Long subsection}
+Text of the long subsection.
+\section*{Starred section}
+Text of the starred section.
+\section[Plain short]{Plain long section}
+Text of the plain section.
+\section[nonumber=true]{Nonum section}
+Text of the nonum section.
+\chapter[nonumber=true]{Nonum chapter}
+Text of the nonum chapter.
+\addchap{Added chapter}
+Text of the added chapter.
+\addsec[tocentry=Added short]{Added section}
+Text of the added section.
+\addsec*{Starred added section}
+Text of the starred added section.
+\addchap*{Starred added chapter}
+Text of the starred added chapter.
+\part*{Starred part}
+\addpart{Added part}
+\addpart*{Starred added part}
+\chapter{Plain chapter}
+See chapter~\ref{ch:long} and section~\ref{sec:long}.
+\begin{figure}[h]\centering\rule{2em}{1em}\caption{A box}\end{figure}
+\begin{table}[h]\centering\rule{2em}{1em}\caption{A table}\end{table}
+\appendix
+\chapter[tocentry={App short}, head={App run}]{Appendix chapter}
+Text of the appendix chapter.
+\section[tocentry=App sec]{Appendix section}
+Text of the appendix section.
+\listoffigures
+\listoftables
+\end{document}
