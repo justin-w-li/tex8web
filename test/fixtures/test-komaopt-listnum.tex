@@ -1,0 +1,16 @@
+% KOMA-Script's lists with toc=listofnumbered, before and after
+% \appendix: each list is a numbered chapter, as in the PDF. A guard for
+% the unnumbered lists of toc=listof.
+\documentclass[toc=listofnumbered]{scrreprt}
+\usepackage{hyperref}
+\begin{document}
+\tableofcontents
+\chapter{First chapter}
+Text of the first chapter.
+\begin{figure}[h]\centering\rule{2em}{1em}\caption{A box}\end{figure}
+\listoffigures
+\appendix
+\chapter{Appendix chapter}
+Text of the appendix chapter.
+\listoffigures
+\end{document}

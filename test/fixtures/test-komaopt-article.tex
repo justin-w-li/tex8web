@@ -2,8 +2,9 @@
 % headings=optiontohead, where a plain one is the running head only and
 % the contents show the title, and then under headings=optiontotoc, where
 % it is the contents entry only. Keyed arguments, \addsec, nonumber=true,
-% and starred sections, without hyperref.
-\documentclass[headings=optiontohead]{scrartcl}
+% and starred sections, without hyperref. Parts, and a list after \appendix
+% with toc=listof, which are at part and section level in scrartcl.
+\documentclass[headings=optiontohead,toc=listof]{scrartcl}
 \begin{document}
 \tableofcontents
 \section[Plain short]{Plain long section}
@@ -28,4 +29,8 @@ Text of the toc section, after section~\ref{sec:keyed}.
 \appendix
 \section[tocentry=App sec, head=App run]{Appendix section}
 Text of the appendix section.
+\begin{figure}[h]\centering\rule{2em}{1em}\caption{A box}\end{figure}
+\listoffigures
+\part*{Starred part}
+\addpart{Added part}
 \end{document}

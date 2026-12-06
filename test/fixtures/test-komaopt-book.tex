@@ -3,11 +3,20 @@
 % running head, and nonumber=true an unnumbered heading. KOMA's starred
 % forms, \tableofcontents, and its lists pass [nonumber=true,nohead=true,
 % tocentry={}]. Lists after \appendix with toc=listof, parts, \addchap,
-% \addsec, and references to keyed headings, with hyperref.
-\documentclass[headings=optiontoheadandtoc,toc=listof]{scrbook}
+% \addsec, and references to keyed headings, with hyperref. Chapters in
+% \frontmatter and \backmatter are unnumbered without nonumber=true, and
+% the bibliography and the index after \appendix take the starred path.
+\documentclass[headings=optiontoheadandtoc,toc=listof,bibliography=totoc,
+  index=totoc]{scrbook}
+\usepackage{makeidx}
+\makeindex
 \usepackage{hyperref}
 \begin{document}
 \tableofcontents
+\frontmatter
+\chapter[tocentry={Short preface}]{Preface}
+Text of the preface.
+\mainmatter
 \chapter*{Starred chapter}
 Text of the starred chapter.
 \part[tocentry={Short part}, head={Run part}]{Long part}
@@ -29,6 +38,16 @@ Text of the starred section.
 Text of the plain section.
 \section[nonumber=true]{Nonum section}
 Text of the nonum section.
+\section[tocentry={Roots of $x^2=1$}, head=Roots]{Roots}
+Text of the roots section.
+\section[tocentry={}]{Numbered, no entry}
+Text of the section without an entry.
+\subsection[tocentry=Sub two]{Second subsection}
+\subsubsection[tocentry=Deep short, head=Deep run]{Deep}
+Text of the deep section.
+\paragraph[tocentry=Para short]{Para} Text of the paragraph\index{paragraph}.
+\section[reference=Ref text]{Refd}\label{sec:refd}
+Text of the referenced section, as in \nameref{sec:long} and \nameref{sec:refd}.
 \chapter[nonumber=true]{Nonum chapter}
 Text of the nonum chapter.
 \addchap{Added chapter}
@@ -53,4 +72,9 @@ Text of the appendix chapter.
 Text of the appendix section.
 \listoffigures
 \listoftables
+\begin{thebibliography}{9}\bibitem{k} An entry.\end{thebibliography}
+\printindex
+\backmatter
+\chapter[tocentry=After]{Afterword}
+Text of the afterword.
 \end{document}
