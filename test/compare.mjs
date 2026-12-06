@@ -23,8 +23,9 @@
 //   --bases <dir>   default build/base, holding <commit>/tex8web and
 //                   shots-cache, which shots.mjs keeps as --cache
 //   --out <dir>     default build/compare, holding compare/<name>
-//                   (differing screens, and in base/ those of an
-//                   unstable page's base), logs/, and compare.json, which
+//                   (differing screens; for a page compared twice, those
+//                   of the first comparison in first/, and those of its
+//                   base shot twice in base/), logs/, and compare.json, which
 //                   lists the names by outcome: { base, unchanged, changed,
 //                   looksDifferent, unstable, new, removed, failed,
 //                   again }, where again holds each page compared twice,
@@ -199,7 +200,12 @@ await Promise.all(results.map(result => result.shots));
 const again = {};
 await pool(results.filter(result => result.kind === 'looks' || result.kind === 'failed'), 2, async first => {
   console.error(`${first.name}: comparing again`);
+  const screensDir = join(out, 'compare', safe(first.name)), kept = `${screensDir}.first`;
+  rmSync(kept, { recursive: true, force: true });
+  if (existsSync(screensDir)) renameSync(screensDir, kept);
   const result = await compare(first.name);
+  mkdirSync(screensDir, { recursive: true });
+  if (existsSync(kept)) renameSync(kept, join(screensDir, 'first'));
   if (result.kind === 'changed') await screens(result);
   if (result.kind === 'looks' && await unstable(result)) {
     result.kind = 'unstable';

@@ -323,12 +323,14 @@ describe('compare.mjs', { concurrency: true }, () => {
   // fails, test-real's screen 0 differs in every one while its base page
   // differs from itself in screen 1, and test-wobbly's screen 1 differs
   // where its base page differs from itself
-  const shots = `import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { basename, dirname } from 'node:path';
+  const shots = `import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
 const args = process.argv.slice(2).filter((arg, i, all) => arg !== '--cache' && all[i - 1] !== '--cache');
-const [, old, now] = args, name = basename(dirname(old)), calls = old + '.calls';
+const [out, old, now] = args, name = basename(dirname(old)), calls = old + '.calls';
 const n = existsSync(calls) ? Number(readFileSync(calls, 'utf8')) + 1 : 1;
 writeFileSync(calls, String(n));
+mkdirSync(out, { recursive: true });
+writeFileSync(join(out, 'call-' + n), '');
 if (name === 'test_crash' && n === 1) {
   console.error('Chrome did not start');
   process.exit(2);
@@ -353,6 +355,9 @@ process.exitCode = screen === false || screen === undefined ? 0 : 1;
       assert.deepEqual(Object.keys(found.again), pages);
       assert.match(found.again['test-flaky'].first, /^looks different/);
       assert.match(found.again['test-flaky'].second, /^changed/);
+      // (the screens of the first comparison are kept)
+      assert.ok(existsSync(join(tree, 'build/compare/compare/test_flaky/first/call-1')));
+      assert.ok(existsSync(join(tree, 'build/compare/compare/test_flaky/call-2')));
     } finally {
       rmSync(dir, { recursive: true });
     }
