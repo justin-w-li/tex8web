@@ -21,8 +21,11 @@
 % \hfil, that the page leaves out). In a table cell, \hfil after \displaystyle, \scriptstyle,
 % or \color sets the cell as \hfil alone does. Guards: \hfil at a cell's
 % start or end in an array, cases, and aligned, and \cfrac's [l] and [r].
+% LaTeX has no \hfilll, an undefined command in the PDF, and a definition
+% of the document's is given to MathJax: the inputs check MathJax's own
+% \hfilll, as filll glue.
 \documentclass{article}
-\usepackage{amsmath,amsthm,xcolor}
+\usepackage{amsmath,amssymb,amsthm,xcolor}
 \newtheorem{theorem}{Theorem}
 \newcommand{\diff}[2]{\frac{\mathrm{d}\hfil#1\hfil}{\mathrm{d}#2}}
 \newcommand{\difftwo}[2]{\frac{\mathrm{d}^2\hfil#1\hfil}{\mathrm{d}#2^2}}
