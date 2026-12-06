@@ -19,13 +19,15 @@ end)
 -- line takes the folder unquoted. So a build folder whose path has a
 -- character of a Lua pattern other than a dot, which matches itself, is
 -- reached through a link with a safe name, made for this run in build/
--- beside the document. Its name has the host's name and texlua's process
--- ID, as bin/tex8web names its links for a space. A link that a killed run
--- on this host left is removed once its process is gone. The link is
--- removed when make4ht calls os.exit, at the end of each build, and build/
--- then too if it is empty and held nothing but such links before. A Lua
--- error ends make4ht without os.exit, and texlua runs no finalizers then,
--- so the link stays until the next build on this host.
+-- beside the document. bin/tex8web makes such a link for its -B, and
+-- removes it also when a signal stops the build, so this one serves make4ht
+-- run without bin/tex8web and a build folder that a .make4ht sets. Its name
+-- has the host's name and texlua's process ID, as bin/tex8web names its
+-- links. The link is removed when make4ht calls os.exit, at the end of each
+-- build, and build/ then too if it is empty and held nothing but such links
+-- before. A Lua error ends make4ht without os.exit, and texlua runs no
+-- finalizers then, so the link stays. A later build on this host that makes
+-- such a link removes each link whose process is gone.
 if (settings.builddir or ""):find("[%^%$%(%)%%%[%]%*%+%-%?]") then
   local here = lfs.currentdir()
   local pipe = io.popen('echo "$PPID"; uname -n')

@@ -90,19 +90,26 @@ if printf '%s\n' "$config" | LC_ALL=C grep -q '[^A-Za-z0-9/._+-]'; then
 fi
 # (make4ht and its LaTeX command line take the build folder unquoted, in
 # make4ht-htlatex.lua (--output-directory=${builddir}) and mkutils.lua
-# (-auxdir=${builddir}), so a build folder whose path has a space is
-# reached through a link without one, made for this run in build/ beside
-# the document and removed when it ends. The link's name has the host's
-# name and the process ID, as builds in containers that share build/ have
-# the same process IDs. A link that a killed run on this host left is
-# removed once its process is gone, and a name already taken stops the
-# build. A build/ that holds nothing but such links at this point, or
-# that is missing, is removed when the run ends if it is empty then, so
-# that a build folder outside build/ leaves no empty build/ beside the
-# document when builds overlap. A run that started at the same time makes
-# it again before its link. A build/ that holds the config's copy stays.)
+# (-auxdir=${builddir}), and make4ht strips the build folder from the name
+# of each file that it puts in the output folder as a Lua pattern
+# (make4ht:135). So a build folder whose path has a space or a character
+# of a Lua pattern other than a dot, which matches itself, is reached
+# through a link with a safe name, made for this run in build/ beside the
+# document and removed when it ends, also when a signal stops it.
+# tex8web.mk4 makes such a link for a pattern character too, when make4ht
+# runs without tex8web, but removes it only when make4ht calls os.exit.
+# The link's name has the host's name and the process ID, as builds in
+# containers that share build/ have the same process IDs. A link that a
+# killed run on this host left is removed once its process is gone, and a
+# name already taken stops the build. A build/ that holds nothing but such
+# links at this point, or that is missing, is removed when the run ends if
+# it is empty then, so that a build folder outside build/ leaves no empty
+# build/ beside the document when builds overlap. A run that started at
+# the same time makes it again before its link. A build/ that holds the
+# config's copy stays. The pattern lists the characters of a Lua pattern
+# and a space, escaped for sh, with ] first and - last in the brackets.)
 link= made=
-case $aux in *" "*)
+case $aux in *[][\ \^\$\(\)%*+?-]*)
   made=1
   for entry in build/* build/.[!.]* build/..?*; do
     [ -e "$entry" ] || [ -L "$entry" ] || continue

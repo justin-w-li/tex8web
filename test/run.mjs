@@ -7455,8 +7455,8 @@ if (pathspace) {
 //   folder with a space
 // - failed guard: a document that stops LaTeX
 // (the space sends the absolute and paren cases through tex8web's link,
-// so they check the space; a -B with parentheses or an absolute path and
-// no space still has the Known limitation of DOCUMENTATION.md)
+// so they check the space; the cases below them check a -B with a
+// character of a Lua pattern and no space)
 // Each build makes the page, with the SVG it shows. The build folder keeps
 // the document's .aux, .log, .dvi, and .bbl, and the included part's .aux
 // (each document's, for the three at once), and holds no folder of its own
@@ -7627,8 +7627,9 @@ if (builddirspace) {
   // Lua pattern: make4ht places each file of the .lg there, so the page's
   // stylesheet is beside it, and -d holds no folder named after the first
   // part of the build folder's path, where make4ht puts the files whose
-  // names it does not strip
-  const patterned = new Set(['dash', 'dashlast', 'parens', 'percent', 'brackets', 'plus', 'star', 'dollar', 'dashabsolute', 'dashsaved', 'dashconfig', 'dot', 'spacedash']);
+  // names it does not strip. patterned tells a build folder that gets
+  // these checks: one with a character of a Lua pattern, or a dot
+  const patterned = folder => /[-^$()%[\]*+?.]/.test(folder);
   const placed = (out, tex, aux) => {
     const first = aux.split('/').find(part => part), problems = [];
     if (!existsSync(join(out, `${tex}.css`))) problems.push(`${tex}.css is not beside the page`);
@@ -7639,7 +7640,7 @@ if (builddirspace) {
     const top = join(testDir(doc), `space${key}`);
     rmSync(top, { recursive: true, force: true });
     const { cwd, builds, page, cfgDir, env = [], between, saved, noBuild, ...rest } = setup(top);
-    const aux = resolve(cwd, rest.aux ?? builds[0][builds[0].indexOf('-B') + 1]);
+    const given = rest.aux ?? builds[0][builds[0].indexOf('-B') + 1], aux = resolve(cwd, given);
     const before = cfgDir && readdirSync(cfgDir).sort().join(', ');
     const problems = [];
     for (const [i, args] of builds.entries()) {
@@ -7656,7 +7657,7 @@ if (builddirspace) {
       }
     }
     problems.push(...pageProblems(page, name, true), ...kept(aux, name));
-    if (patterned.has(key)) problems.push(...placed(dirname(page), name, rest.aux ?? builds[0][builds[0].indexOf('-B') + 1]));
+    if (patterned(given)) problems.push(...placed(dirname(page), name, given));
     for (const path of nested(aux)) problems.push(`the build folder holds ${path}`);
     for (const path of links(top)) problems.push(`a link is left: ${path}`);
     if (noBuild && leftBuild(cwd)) problems.push(leftBuild(cwd));
@@ -7769,7 +7770,7 @@ if (builddirspace) {
   ];
   // a job that builds one of these into the build folder named by folder,
   // given to -B as folder or, with absolute, as its absolute path, and
-  // reports under label. A folder with a - also gets placed's checks
+  // reports under label. A patterned folder also gets placed's checks
   const buildMore = (job, folder, absolute, setup, label) => async () => {
     const top = join(testDir(doc), job);
     rmSync(top, { recursive: true, force: true });
@@ -7785,13 +7786,14 @@ if (builddirspace) {
     for (const words of ['space word', ...shows]) if (seen && !seen.includes(words)) problems.push(`the page does not show ${words}`);
     for (const words of hides) if (seen && seen.includes(words)) problems.push(`the page shows ${words}`);
     for (const file of files) if (!existsSync(join(aux, file))) problems.push(`the build folder has no ${file}`);
-    if (folder.includes('-')) problems.push(...placed(join(dir, 'build/html'), tex, given));
+    if (patterned(folder)) problems.push(...placed(join(dir, 'build/html'), tex, given));
     for (const path of nested(aux)) problems.push(`the build folder holds ${path}`);
     for (const path of links(top)) problems.push(`a link is left: ${path}`);
     report(`${doc.name} (${label})`, problems);
   };
   for (const [key, label, setup] of more) jobs.push(buildMore(`space${key}`, 'build/my aux', false, setup, `-B build/my aux, ${label}`));
-  // a build into build/my aux that hangs, stopped once LaTeX has started:
+  // a build into build/my aux, and one into build-x, whose - is a
+  // character of a Lua pattern, that hangs, stopped once LaTeX has started:
   // - term: SIGTERM to its process group, as a terminal or timeout sends it
   // - termpid: SIGTERM to tex8web alone, as an editor's stop button or
   //   Node's child.kill() sends it; tex8web ends within 20 s
@@ -7818,16 +7820,16 @@ if (builddirspace) {
     ['int', 'SIGINT to its process group', 'SIGINT', true],
     ['kill', 'SIGKILL to its process group', 'SIGKILL', true],
   ];
-  for (const [key, label, signal, group] of stops) jobs.push(async () => {
-    const top = join(testDir(doc), `spacehang${key}`), dir = join(top, 'doc');
+  for (const [job, folder] of [['spacehang', 'build/my aux'], ['dashhang', 'build-x']]) for (const [key, label, signal, group] of stops) jobs.push(async () => {
+    const top = join(testDir(doc), `${job}${key}`), dir = join(top, 'doc');
     rmSync(top, { recursive: true, force: true });
     copy(dir, name, fixture.replace('\\begin{document}\n', '\\begin{document}\n\\def\\x{\\x}\\x\n'));
     const problems = [];
-    const child = spawn(join(root, 'bin/tex8web'), ['-c', doc.cfg, '-B', 'build/my aux', `${name}.tex`],
+    const child = spawn(join(root, 'bin/tex8web'), ['-c', doc.cfg, '-B', folder, `${name}.tex`],
       { cwd: dir, detached: true, stdio: 'ignore', env: { ...process.env, ...doc.env } });
     hung.add(child.pid);
     const ended = new Promise(done => child.on('exit', done));
-    const texLog = join(dir, 'build/my aux', `${name}.log`);
+    const texLog = join(dir, folder, `${name}.log`);
     for (let waited = 0; !existsSync(texLog) && waited < 120000; waited += 100) await pause(100);
     if (!existsSync(texLog)) problems.push('LaTeX did not start in 120 s');
     // (and has reached \x's loop: a SIGINT that comes earlier stops LaTeX
@@ -7848,12 +7850,13 @@ if (builddirspace) {
     for (let waited = 0; groupRuns(child.pid) && waited < 20000; waited += 200) await pause(200);
     hung.delete(child.pid);
     copy(dir);
-    const result = await run8(dir, ['-B', 'build/my aux'], `${name}.tex`);
+    const result = await run8(dir, ['-B', folder], `${name}.tex`);
     writeFileSync(join(top, 'build.log'), result.log);
     if (result.code !== 0) problems.push(`the build after the ${signal}: tex8web exited with ${result.code}`);
-    problems.push(...pageProblems(join(dir, 'build/html', `${name}.html`), name, true), ...kept(join(dir, 'build/my aux'), name));
+    problems.push(...pageProblems(join(dir, 'build/html', `${name}.html`), name, true), ...kept(join(dir, folder), name));
+    if (patterned(folder)) problems.push(...placed(join(dir, 'build/html'), name, folder));
     for (const path of links(top)) problems.push(`a link is left: ${path}`);
-    report(`${doc.name} (a hung build into build/my aux, stopped by ${label}, then built again)`, problems);
+    report(`${doc.name} (a hung build into ${folder}, stopped by ${label}, then built again)`, problems);
   });
   // two builds that overlap, into my aux beside the document, outside
   // build/, with -d ../html: the first, of first.tex, makes build/ for its
@@ -7930,35 +7933,6 @@ if (builddirspace) {
     if (result.log.includes('cannot open log file')) problems.push('LaTeX could not open its log file');
     for (const path of links(top)) problems.push(`a link is left: ${path}`);
     report(`${doc.name} (guard: a failed build into build-y)`, problems);
-  });
-  // a build into build-x that hangs, stopped by a SIGKILL to its process
-  // group once LaTeX has started, then the document, fixed, built again:
-  // that build makes the page, and no link is left after it
-  jobs.push(async () => {
-    const top = join(testDir(doc), 'dashkill'), dir = join(top, 'doc');
-    rmSync(top, { recursive: true, force: true });
-    copy(dir, name, fixture.replace('\\begin{document}\n', '\\begin{document}\n\\def\\x{\\x}\\x\n'));
-    const problems = [];
-    const child = spawn(join(root, 'bin/tex8web'), ['-c', doc.cfg, '-B', 'build-x', `${name}.tex`],
-      { cwd: dir, detached: true, stdio: 'ignore', env: { ...process.env, ...doc.env } });
-    hung.add(child.pid);
-    const ended = new Promise(done => child.on('exit', done));
-    const texLog = join(dir, 'build-x', `${name}.log`);
-    for (let waited = 0; !existsSync(texLog) && waited < 120000; waited += 100) await pause(100);
-    if (!existsSync(texLog)) problems.push('LaTeX did not start in 120 s');
-    await pause(3000);
-    try { process.kill(-child.pid, 'SIGKILL'); } catch {}
-    await within(ended, 20000);
-    for (let waited = 0; groupRuns(child.pid) && waited < 20000; waited += 200) await pause(200);
-    hung.delete(child.pid);
-    copy(dir);
-    const result = await run8(dir, ['-B', 'build-x'], `${name}.tex`);
-    writeFileSync(join(top, 'build.log'), result.log);
-    if (result.code !== 0) problems.push(`the build after the SIGKILL: tex8web exited with ${result.code}`);
-    problems.push(...pageProblems(join(dir, 'build/html', `${name}.html`), name, true), ...kept(join(dir, 'build-x'), name));
-    problems.push(...placed(join(dir, 'build/html'), name, 'build-x'));
-    for (const path of links(top)) problems.push(`a link is left: ${path}`);
-    report(`${doc.name} (a hung build into build-x, stopped by SIGKILL to its process group, then built again)`, problems);
   });
 }
 
