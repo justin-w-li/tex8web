@@ -657,47 +657,54 @@
 \def\web@komanrtitle#1{\gdef\NR:Title{\a:newlabel{#1}}}
 \def\web@komachapnum{\Ifnumbered{chapter}{}{\@currentusenumberfalse}%
     \expandafter\ifx\csname if@mainmatter\endcsname\iffalse\@currentusenumberfalse\fi}
-% #1 tex4ht's command, which ends with \:#2{<title>}, #3 the test for a
-% number, #4 the starred form, also drawn for a heading without a number
-% but with an entry, #5 the entry's unit in tex4ht's table of contents
-% (toToc:..., tex4ht.sty), [#6] the optional argument, #7 the title. A
-% numbered heading without an entry writes its entry as one of the starred
-% form, which tex4ht's table of contents leaves out. The units' toToc:...
-% are restored afterward, so a document's \Configure{toToc} stays.
-\def\web@komahead#1#2#3#4#5[#6]#7{%
-    \web@komaarg{#6}{#7}{#3}%
+% #1 tex4ht's command, which ends with \:#2{<title>}, #2 the unit, also
+% the entry's in tex4ht's table of contents (toToc:..., tex4ht.sty), #3
+% the test for a number, #4 the starred form, also drawn for a heading
+% without a number but with an entry, [#5] the optional argument, #6 the
+% title (#4, delimited by the bracket, comes with no space before it). A
+% numbered heading without an entry writes its entry as one of the
+% starred form, which tex4ht's table of contents leaves out. The units'
+% toToc:... are restored afterward, so a document's \Configure{toToc}
+% stays. A heading without a number steps no counter: tex4ht's \@part in
+% scrbook.4ht, scrreprt.4ht, and article.4ht steps the part's whenever
+% secnumdepth is above -2.
+\def\web@komahead#1#2#3#4[#5]#6{%
+    \web@komaarg{#5}{#6}{#3}%
     \expandafter\let\expandafter\web@komaunit\csname :#2\endcsname
     \expandafter\let\expandafter\web@komatotoc\csname toToc:#2\endcsname
     \expandafter\let\expandafter\web@komatotoclike\csname toToc:#4\endcsname
+    \edef\web@komadepth{\the\c@secnumdepth}%
     \ifweb@komanum
         \ifx\web@komatoc\@empty\expandafter\def\csname toToc:#2\endcsname{#4}\fi
     \else
+        \c@secnumdepth-\@M
         \expandafter\let\csname :#2\expandafter\endcsname\csname :#4\endcsname
-        \ifx\web@komatoc\@empty\else\expandafter\def\csname toToc:#4\endcsname{#5}\fi
+        \ifx\web@komatoc\@empty\else\expandafter\def\csname toToc:#4\endcsname{#2}\fi
     \fi
-    #1[{#6}]{#7}%
+    #1[{#5}]{#6}%
+    \c@secnumdepth\web@komadepth\relax
     \expandafter\let\csname :#2\endcsname\web@komaunit
     \expandafter\let\csname toToc:#2\endcsname\web@komatotoc
     \expandafter\let\csname toToc:#4\endcsname\web@komatotoclike
     \web@komanameref}
 \ifdefined\c@chapter
     \let\web@komachapter\@chapter
-    \def\@chapter{\web@komahead\web@komachapter{chapter}\web@komachapnum
-        {likechapter}{chapter}}
+    \def\@chapter{\web@komahead\web@komachapter{chapter}\web@komachapnum%
+        {likechapter}}
     \let\web@komaaddchap\@addchap
-    \def\@addchap{\web@komahead\web@komaaddchap{addchap}{}{likechapter}{addchap}}
+    \def\@addchap{\web@komahead\web@komaaddchap{addchap}{}{likechapter}}
     % (tex4ht's \appendix defines its \@chapter, which draws the unit
     % appendix)
     \let\web@komaappendix\appendix
     \def\appendix{\web@komaappendix
         \let\web@komaappchapter\@chapter
-        \def\@chapter{\web@komahead\web@komaappchapter{appendix}\web@komachapnum
-            {likechapter}{chapter}}}
+        \def\@chapter{\web@komahead\web@komaappchapter{appendix}\web@komachapnum%
+            {likechapter}}}
 \fi
 \ifdefined\c@part
     \let\web@komapart\@part
-    \def\@part{\web@komahead\web@komapart{part}{\Ifnumbered{part}{}{\@currentusenumberfalse}}
-        {likepart}{part}}
+    \def\@part{\web@komahead\web@komapart{part}{\Ifnumbered{part}{}{\@currentusenumberfalse}}%
+        {likepart}}
 \fi
 % Sections go through LaTeX's \@sect (tex4ht's scrbook.4ht replaces
 % \scr@startsection with \@startsection), which tex4ht numbers by

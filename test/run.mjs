@@ -1562,7 +1562,7 @@ const contents = {
       ['1.2', 'Section with head only'], ['1.3', 'Short, with comma'], ['1.4', 'Short italic and mono'], ['1.4.1', 'Sub short'],
       ['1.5', 'Plain short'], ['', 'Nonum section'], ['1.6', 'Roots of x squared equals 1'], ['1.7.1', 'Sub two'], ['1.8', 'Refd'],
       ['', 'Nonum chapter'], ['', 'Added chapter'], ['', 'Added short'], ['', 'Added part'],
-      ['2', 'Plain chapter'], ['A', 'App short'], ['A.1', 'App sec'], ['', 'List of Figures'], ['', 'List of Tables'],
+      ['', 'Nonum part'], ['II', 'Second part'], ['2', 'Plain chapter'], ['A', 'App short'], ['A.1', 'App sec'], ['', 'List of Figures'], ['', 'List of Tables'],
       ['', 'Bibliography'], ['', 'After']],
     // (the index's entry: tex4ht's scrbook.4ht replaces theindex without
     // KOMA-Script's heading, a separate gap)
@@ -1591,6 +1591,8 @@ const contents = {
     komaHead('h2', 'starred-added-chapter', null, 'Starred added chapter'),
     komaHead('h1', 'starred-part', null, 'Starred part'), komaHead('h1', 'added-part', null, 'Added part'),
     komaHead('h1', 'starred-added-part', null, 'Starred added part'),
+    // (an unnumbered part steps no counter: the next numbered one reads II)
+    komaHead('h1', 'nonum-part', null, 'Nonum part'), komaHead('h1', 'second-part', komaPart('II'), 'Second part'),
     komaHead('h2', 'plain-chapter', '2', 'Plain chapter'),
     komaHead('h2', 'app-short|appendix-chapter', 'A', 'Appendix chapter'),
     komaHead('h3', 'app-sec|appendix-section', 'A\\.1', 'Appendix section'),
@@ -1601,9 +1603,10 @@ const contents = {
   'test-komaopt-article': [
     komaDrawer([['1', 'Plain long section'], ['2', 'Keyed short'], ['2.1', 'Subsection with head only'], ['2.1.1', 'Subsub short'],
       ['', 'Nonum section'], ['', 'Added short'], ['3', 'Case x equals 1'], ['4', 'Toc short'], ['4.1', 'Sub case y equals 2'],
-      ['A', 'App sec'], ['', 'List of Figures'], ['', 'Added part']]),
+      ['A', 'App sec'], ['', 'List of Figures'], ['', 'Added part'], ['I', 'Second part']]),
     komaNoKeys, komaHead('h3', 'list-of-figures', null, 'List of Figures'),
     komaHead('h1', 'starred-part', null, 'Starred part'), komaHead('h1', 'added-part', null, 'Added part'),
+    komaHead('h1', 'second-part', komaPart('I'), 'Second part'),
     komaHead('h3', 'plain-long-section', '1', 'Plain long section'),
     komaHead('h3', 'keyed-short|keyed-long-section', '2', 'Keyed long section'),
     komaHead('h4', 'subsection-with-head-only', '2\\.1', 'Subsection with head only'),
