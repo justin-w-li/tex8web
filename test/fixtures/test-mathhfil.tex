@@ -16,7 +16,9 @@
 % \tfrac, \genfrac, and \binom, in a numerator and in a denominator,
 % through a macro of the document, after \hfil on the other side, inside
 % a group that is the whole part, in a group in a group, which TeX merges
-% into one, and after \displaystyle or \color, also before such a group.
+% into one, and after \displaystyle or \color, also before such a group,
+% and at the part's end after \color or \displaystyle in its middle,
+% which TeX sets as items of the part's list.
 % So is a limit, or an operator under or over a wider limit, in \overset,
 % \underset, \sum\limits, and \mathop. Fill on both sides leaves the
 % part centered, and so does fill in a box inside the part's list: in a
@@ -91,6 +93,10 @@ $\frac{\displaystyle\hfill\lambda}{\mu\mu\mu\mu\mu\mu}$ and
 $\frac{\color{blue}\hfill\nu}{\xi\xi\xi\xi\xi\xi}$, and before a group
 $\frac{\displaystyle{\hfill\zeta}}
 {\epsilon\epsilon\epsilon\epsilon\epsilon\epsilon}$.
+Flush left after a change in the part's middle
+$\frac{\Gamma\color{blue}\hfill}{\omega\omega\omega\omega\omega\omega}$,
+$\frac{\Delta\displaystyle\hfill}{\omega\omega\omega\omega\omega\omega}$, and
+$\frac{\Lambda\color{blue}\displaystyle\hfill}{\omega\omega\omega\omega\omega\omega}$.
 Centered: a color in a group
 $\frac{{\color{blue}\hfill\pi}}{\rho\rho\rho\rho\rho\rho}$, a group after a
 color $\frac{\color{blue}{\hfill\iota}}{\omega\omega\omega\omega\omega\omega}$,

@@ -935,8 +935,13 @@ function tex8web(config, tex, sizes) {
       }
       return [];
     };
+    // A style or color change in the list's middle is an item of the list
+    // in TeX, not a box, and MathJax sets the rest of the group in an
+    // mstyle: its items are the list's own. \textcolor is a group.
+    const items = node => node.isKind('mstyle') && !node.getProperty('tex8webTextColor')
+      || node.isInferred ? node.childNodes.flatMap(items) : [node];
     const align = (part, nucleus) => {
-      const kids = atoms(part, nucleus);
+      const kids = atoms(part, nucleus).flatMap(items);
       const top = Math.max(0, ...kids.map(order));
       const content = kids.findIndex(kid => !order(kid));
       if (top < 2 || content < 0) return;

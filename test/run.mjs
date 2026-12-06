@@ -439,7 +439,8 @@ const typeset = {
   // as TeX's rebox sets it, also in \dfrac, \tfrac, \genfrac, \binom, a
   // denominator, a macro, after \hfil on the other side, in a group that
   // is the whole part, in a group in a group, and after \displaystyle or
-  // \color, also before a group; centered with fill on both sides or in
+  // \color, also before a group, and at the end after \color or
+  // \displaystyle in the part's middle; centered with fill on both sides or in
   // the middle, after \color in a group, in a group after \color, in
   // \textcolor, in a group after \displaystyle in a group, in \mathop in a
   // group, in \boldsymbol, in \mathop after \displaystyle or with \limits,
@@ -497,6 +498,8 @@ const typeset = {
       "<mi mathvariant='italic'>𝜅𝜅𝜅𝜅𝜅𝜅<\\/mi>"),
     hfrac(numRight, `<mstyle displaystyle='true'[^>]*><mrow data-mjx-texclass='ORD'>${fil}<mi>ζ<\\/mi><\\/mrow><\\/mstyle>`,
       "<mi mathvariant='italic'>𝜖𝜖𝜖𝜖𝜖𝜖<\\/mi>"),
+    ...['Γ', 'Δ', 'Λ'].map(c => hfrac(numLeft, `<mi mathvariant='normal'>${c}<\\/mi><mstyle[^>]*>(?:<mstyle[^>]*>)?${fil}`
+      + `(?:<\\/mstyle>){1,2}`, "<mi mathvariant='italic'>𝜔𝜔𝜔𝜔𝜔𝜔<\\/mi>")),
     hfrac(centered, `<mstyle mathcolor='[^']*'><mrow data-mjx-texclass='ORD'>${fil}<mi>ι<\\/mi><\\/mrow><\\/mstyle>`,
       "<mi mathvariant='italic'>𝜔𝜔𝜔𝜔𝜔𝜔<\\/mi>"),
     hfrac(centered, `<mstyle mathcolor='[^']*'>${fil}<mi>ψ<\\/mi><\\/mstyle>`,
