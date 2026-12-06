@@ -3586,6 +3586,49 @@ const numbers = {
     new RegExp(`${dupAnchors('two', 1)}[^]*${dupAnchors('three', 1).replace("id='(", "id='(?<three>")}[^]*${dupAnchors('multline', 1).replace("id='(", "id='(?<multline>")}[^]*Refs cref: eq\\.${dupSpace}\\(${dupLink(1, 2)}\\), eq\\.${dupSpace}\\(<a href='#\\k<three>'>10(?:<!--[^>]*-->)?<\\/a>\\), and eq\\.${dupSpace}\\(<a href='#\\k<multline>'>25(?:<!--[^>]*-->)?<\\/a>\\)\\.`),
     /Refs autoref: <a href='#[^']+'>Equation<span class='tex8web-nbsp'>[^<]*<\/span>1(?:<!--[^>]*-->)?<\/a>\./,
   ],
+  // amsmath's subequations, numbered within sections, under hyperref: no
+  // MathJax error and no command in red; an equation; a picture as an
+  // equation's body, then an equation; an align with a \notag row, a row
+  // with \hidewidth, and \intertext, set as text between the rows; one in a
+  // theorem, and one in the next section; the equation after the groups
+  // keeps the PDF's number. Each \ref and \eqref reads the PDF's number,
+  // also that of a subequations' \label, and leads into its case
+  'test-subequations': [
+    /^(?![^]*mathcolor='light-dark\(red)/,
+    dupDrawn('first', '1\\.1'), dupDrawn('equations', '1\\.2a', '1\\.2b'),
+    /Before picture\.(?:(?!After picture\.)[^])*<img alt='grouped graphics'/,
+    new RegExp(`Before picture\\.(?:(?!After picture\\.)(?!<mjx-merror)[^])*${subPictureTag('(1.3a)')}`),
+    dupDrawn('picture', '1\\.3b'), dupDrawn('align', '1\\.4a', '1\\.4b', '1\\.4c'),
+    /Before align\.(?:(?!After align\.)[^])*<\/mjx-container>(?:(?!<mjx-container|After align\.)[^])*and also(?:(?!<mjx-container|After align\.)[^])*<mjx-container/,
+    dupDrawn('next', '1\\.5'), dupDrawn('theorem', '1\\.6a'), dupDrawn('section', '2\\.1a'),
+    new RegExp(`Refs: ${subRef('1\\.1')}, ${subRef('1\\.2')}, \\(${subRef('1\\.2a')}\\), ${subRef('1\\.2b')}\\.b and on, ` +
+      `${subRef('1\\.3')}, \\(${subRef('1\\.3a')}\\), ${subRef('1\\.3b')}, ${subRef('1\\.4')}, \\(${subRef('1\\.4a')}\\), ` +
+      `${subRef('1\\.4b')}, ${subRef('1\\.4c')}, \\(${subRef('1\\.5')}\\), ${subRef('1\\.6')}, \\(${subRef('1\\.6a')}\\), ${subRef('2\\.1a')}\\.`),
+    ...[['equations', '1\\.2'], ['equations', '1\\.2a'], ['equations', '1\\.2b'], ['picture', '1\\.3'], ['picture', '1\\.3a'],
+      ['picture', '1\\.3b'], ['align', '1\\.4'], ['align', '1\\.4a'], ['align', '1\\.4b'], ['align', '1\\.4c'],
+      ['theorem', '1\\.6'], ['theorem', '1\\.6a'], ['section', '2\\.1a']].map(([name, number]) => subLeads(name, number)),
+  ],
+  // (without hyperref, with cleveref: a gather with a \tag row; a multline,
+  // an alignat, eqnarray with a \nonumber row, and a flalign in one group;
+  // an align in a proof whose last row has \qedhere, with the box in that
+  // row's tag and no number, and no other box; the command form, and the
+  // number after it, 4e as in the PDF. Each \ref, \eqref, and \cref reads
+  // the PDF's number, and each \ref and \eqref leads into its case)
+  'test-subequations-plain': [
+    /^(?![^]*mathcolor='light-dark\(red)/,
+    dupDrawn('gather', '1a', 'T', '1b'), dupDrawn('mixed', '2a', '2b', '2c', '2d'), dupDrawn('proof', '3a'),
+    /Before proof\.(?:(?!After proof\.)[^])*<mjx-labels(?:(?!<\/mjx-container>)[^])*mjx-c25FB/,
+    /^(?:(?!mjx-c25FB)[^])*mjx-c25FB(?:(?!mjx-c25FB)[^])*$/,
+    dupDrawn('command', '4a'), dupDrawn('next', '4e'),
+    new RegExp(`Refs: ${subRef('1')}, \\(${subRef('1a')}\\), ${subRef('T')}, \\(${subRef('1b')}\\), ${subRef('2')}, ` +
+      `${subRef('2a')}, ${subRef('2b')}, ${subRef('2c')}, ${subRef('2d')}, ${subRef('3')}, \\(${subRef('3a')}\\), ` +
+      `${subRef('4')}, \\(${subRef('4a')}\\), ${subRef('4e')}\\.`),
+    new RegExp(`Cref: eq\\.(?:${dupSpace}|\\s)\\((?:<a [^>]*>)?1a(?:<!--[^>]*-->)?(?:<\\/a>)?\\); ` +
+      `eq\\.(?:${dupSpace}|\\s)\\((?:<a [^>]*>)?1(?:<!--[^>]*-->)?(?:<\\/a>)?\\)\\.`),
+    ...[['gather', '1'], ['gather', '1a'], ['gather', 'T'], ['gather', '1b'], ['mixed', '2'], ['mixed', '2a'], ['mixed', '2b'],
+      ['mixed', '2c'], ['mixed', '2d'], ['proof', '3'], ['proof', '3a'], ['command', '4'], ['command', '4a'], ['next', '4e'],
+    ].map(([name, number]) => subLeads(name, number)),
+  ],
 };
 
 // References to labels of another document, with xr and xr-hyper, from an

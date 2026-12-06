@@ -1,0 +1,71 @@
+% amsmath's subequations, under hyperref, with equations numbered within
+% sections: each display inside is typeset as outside subequations, with
+% the PDF's numbers (1.2a, 1.2b) and references. Two equations; a picture
+% as an equation's body, then an equation; an align with a \label on rows,
+% a \notag row, \hidewidth, and \intertext; one in a theorem; and one in a
+% second section. A \label on each subequations, and \ref and \eqref to it
+% and to its displays, also as \ref{...}.b, at the end; and the equation
+% after the groups. Each case follows a paragraph that names it.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\numberwithin{equation}{section}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\section{Groups}
+Before first.
+\begin{equation}\label{first} y = 0 \end{equation}
+After first.
+
+Before equations.
+\begin{subequations}\label{eqgroup}
+\begin{equation}\label{eqa} x = 1 \end{equation}
+\begin{equation}\label{eqb} x = 2 \end{equation}
+\end{subequations}
+After equations.
+
+Before picture.
+\begin{subequations}\label{picgroup}
+\begin{equation}\label{pica}
+\includegraphics[alt={grouped graphics},width=2cm]{test-picture.png}
+\end{equation}
+\begin{equation}\label{picb} q = 4 \end{equation}
+\end{subequations}
+After picture.
+
+Before align.
+\begin{subequations}\label{algroup}
+\begin{align}
+a &= b \label{ala} \\
+c &= d \notag \\
+p &= q + r \hidewidth \label{alb} \\
+\intertext{and also}
+s &= t \label{alc}
+\end{align}
+\end{subequations}
+After align.
+
+Before next.
+\begin{equation}\label{next} z = 3 \end{equation}
+After next.
+
+\begin{theorem}
+Before theorem.
+\begin{subequations}\label{thgroup}
+\begin{equation}\label{tha} u = v \end{equation}
+\end{subequations}
+After theorem.
+\end{theorem}
+
+\section{More}
+Before section.
+\begin{subequations}
+\begin{equation}\label{secb} w = 5 \end{equation}
+\end{subequations}
+After section.
+
+Refs: \ref{first}, \ref{eqgroup}, \eqref{eqa}, \ref{eqb}.b and on, \ref{picgroup}, \eqref{pica}, \ref{picb},
+\ref{algroup}, \eqref{ala}, \ref{alb}, \ref{alc}, \eqref{next}, \ref{thgroup}, \eqref{tha}, \ref{secb}.
+\end{document}

@@ -1,0 +1,66 @@
+% amsmath's subequations without hyperref, with cleveref: a gather with a
+% \tag row; a multline, an alignat, LaTeX's eqnarray with a \nonumber row,
+% and a flalign in one subequations; an align with \qedhere in a proof;
+% and the command form \subequations ... \endsubequations, with the
+% equation after it. A \label on each subequations, and \ref, \eqref, and
+% \cref to it and to its displays, at the end. Each case follows a
+% paragraph that names it.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{cleveref}
+\begin{document}
+Before gather.
+\begin{subequations}\label{gagroup}
+\begin{gather}
+a = b \label{gaa} \\
+c = d \tag{T} \label{gat} \\
+e = f \label{gab}
+\end{gather}
+\end{subequations}
+After gather.
+
+Before mixed.
+\begin{subequations}\label{mixgroup}
+\begin{multline}\label{mula}
+p + q + r \\
+= s
+\end{multline}
+\begin{alignat}{2}
+g &= h &\quad i &= j \label{alta}
+\end{alignat}
+\begin{eqnarray}
+k &=& l \nonumber \\
+m &=& n \label{eqna}
+\end{eqnarray}
+\begin{flalign}
+o &= t \label{fla}
+\end{flalign}
+\end{subequations}
+After mixed.
+
+\begin{proof}
+Before proof.
+\begin{subequations}\label{prgroup}
+\begin{align}
+x &= y \label{pra} \\
+y &= z \qedhere
+\end{align}
+\end{subequations}
+\end{proof}
+After proof.
+
+Before command.
+\subequations\label{cmdgroup}
+\begin{equation}\label{cmda} w = 1 \end{equation}
+\endsubequations
+After command.
+
+Before next.
+\begin{equation}\label{next} w = 2 \end{equation}
+After next.
+
+Refs: \ref{gagroup}, \eqref{gaa}, \ref{gat}, \eqref{gab}, \ref{mixgroup}, \ref{mula}, \ref{alta}, \ref{eqna},
+\ref{fla}, \ref{prgroup}, \eqref{pra}, \ref{cmdgroup}, \eqref{cmda}, \ref{next}.
+Cref: \cref{gaa}; \cref{gagroup}.
+\end{document}
