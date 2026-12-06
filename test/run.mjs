@@ -3526,10 +3526,8 @@ const dupLink = (anchor, number) => `<a href='#\\${anchor}'>${number}(?:<!--[^>]
 const dupRefs = (name, count, refs) => new RegExp(`${dupAnchors(name, count)}(?:(?!Before )[^])*Refs ${name}: ${refs}\\.`);
 // (a display with no number: its \label's anchor, the last of the case)
 const dupPlainRefs = name => new RegExp(`Before ${name}\\.(?:(?!After ${name}\\.)[^])*<a id='([^']+)'><\\/a>(?:(?!After ${name}\\.)(?!<a id=)[^])*After ${name}\\.(?:(?!Before )[^])*Refs ${name}: ${dupLink(1, 1)}\\.`);
-// (subequations: a link reading the number; the number in a picture
-// display's tag, upright; and a link of the "Refs:" paragraph reading the number
-// whose target, an anchor, lies between "Before <name>." and "After
-// <name>.")
+// (subequations: a link reading the number; and the number in a picture
+// display's tag, upright)
 const subRef = number => `<a href='#[^']+'>${number}(?:<!--[^>]*-->)?<\\/a>`;
 const subPictureTag = tag => `<span class='tex8web-picture-tag'>(?:<(?![^>]*\\bti-)[^>]+>|\\s)*${tag.replace(/[().]/g, '\\$&')}`;
 // (an empheq display: MathJax's empheq extension draws its table again in
@@ -3540,6 +3538,8 @@ const subLabel = tag => `(?:<[^>]*>|\\s)*\\(${[...tag].map(c => `(?:<[^>]*>|\\s)
 const subLabels = (name, ...displays) => new RegExp(`Before ${name}\\.${displays.map(tags =>
   `(?:(?!After ${name}\\.)(?!<mjx-merror)[^])*<mjx-labels[^>]*>${tags.map(subLabel).join('')}(?:<[^>]*>|\\s)*<\\/mjx-labels>(?:(?!<mjx-labels|<\\/mjx-container>)[^])*<\\/mjx-container>`).join('')}` +
   `(?:(?!After ${name}\\.)(?!<mjx-labels|<mjx-merror)[^])*After ${name}\\.`);
+// (a link of the "Refs" paragraph reading the number, whose target, an
+// anchor, lies between "Before <name>." and "After <name>.")
 const subLeads = (name, number) => new RegExp(`Before ${name}\\.(?:(?!After ${name}\\.)[^])*<a (?:class='[^']*' )?id='(?<id>[^']+)'><\\/a>(?:(?!After ${name}\\.)[^])*After ${name}\\.[^]*Refs[^:]*:(?:(?!<\\/p>)[^])*<a href='#\\k<id>'>${number}(?:<!--[^>]*-->)?<\\/a>`);
 const duplabelNumbers = [
   dupDrawn('two', 1, 2), dupRefs('two', 1, `\\(${dupLink(1, 2)}\\) and ${dupLink(1, 2)}`),
@@ -3657,11 +3657,16 @@ const numbers = {
       `Cref: eq\\.(?:${dupSpace}|\\s)\\(<a href='#\\k<a>'>1a(?:<!--[^>]*-->)?<\\/a>\\); ` +
       `eq\\.(?:${dupSpace}|\\s)\\(<a href='#\\k<p>'>1(?:<!--[^>]*-->)?<\\/a>\\)\\.`),
     new RegExp(`Refs command: ${subRef('10')}, \\(${subRef('10a')}\\), ${subRef('10k')}\\.`),
+    // (an empheq align with \intertext and \shortintertext, which empheq
+    // refuses with an error, dropping their text: the rows numbered, and no
+    // text between them)
+    subLabels('empint', ['10la', '10lb', '10lc']), /Before empint\.(?:(?!After empint\.)(?!tex8web-intertext|>and<|>or<)[^])*After empint\./,
+    new RegExp(`Refs empint: ${subRef('10l')}, \\(${subRef('10la')}\\), \\(${subRef('10lb')}\\)\\.`),
     ...[['gather', '1'], ['gather', '1a'], ['gather', '1b'], ['mixed', '2'], ['mixed', '2a'], ['mixed', '2b'],
       ['mixed', '2c'], ['mixed', '2d'], ['proof', '3'], ['proof', '3a'], ['text', '4'], ['text', '4a'], ['text', '4b'],
       ['split', '5'], ['split', '5a'], ['split', '5b'], ['unnumbered', '6'], ['unnumbered', '6a'], ['roman', '7'],
       ['roman', '7\\.i'], ['item', '8'], ['item', '8a'], ['empheq', '9'], ['empheq', '9a'], ['empheq', '9c'], ['empheq', '9d'],
-      ['command', '10'], ['command', '10a'], ['next', '10k'],
+      ['command', '10'], ['command', '10a'], ['next', '10k'], ['empint', '10l'], ['empint', '10la'], ['empint', '10lb'],
     ].map(([name, number]) => subLeads(name, number)),
   ],
 };

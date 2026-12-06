@@ -1353,10 +1353,26 @@
 % An empheq display stops tex4ht (\AltlDisplayDollars, the same file). In
 % subequations, its rows are walked as those of the environment it names,
 % to number them and run their labels, and it is given to MathJax's empheq
-% extension with its options. The renewal comes before amsmath's
-% \ignorespaces, which ends \subequations
+% extension with its options. empheq refuses \intertext and
+% \shortintertext with an error, and drops their text (empheq.sty), so
+% here they are dropped with their text, with a line in the log. The
+% renewal is put before the environment's own code
 \tl_new:N \l__web_empheq_tl
 \tl_new:N \l__web_empheq_env_tl
+\tl_new:N \l__web_empheq_body_tl
+\cs_new_protected:Npn \__web_empheq_drop:w #1 \intertext #2#3 \q_stop {
+    \tl_put_right:No \l__web_empheq_body_tl { \use_none:n #1 }
+    \quark_if_nil:nF {#2} { \__web_empheq_dropped: \__web_empheq_drop:w \q_mark #3 \q_stop }
+}
+\cs_new_protected:Npn \__web_empheq_drop_short:w #1 \shortintertext #2#3 \q_stop {
+    \tl_put_right:No \l__web_empheq_body_tl { \use_none:n #1 }
+    \quark_if_nil:nF {#2} { \__web_empheq_dropped: \__web_empheq_drop_short:w \q_mark #3 \q_stop }
+}
+\cs_new_protected:Npn \__web_empheq_dropped: {
+    \iow_log:e { tex8web:~empheq~refuses~\token_to_str:N \intertext \c_space_tl
+        and~\token_to_str:N \shortintertext,~so~their~text~is~left~out,~as~in~
+        the~PDF,~on~line~\int_use:N \inputlineno }
+}
 \cs_new_protected:Npn \__web_empheq:n #1 {
     \tl_set:Nn \l__web_empheq_tl {#1}
     \tl_trim_spaces:N \l__web_empheq_tl
@@ -1364,12 +1380,19 @@
         { \exp_after:wN \__web_empheq:w \l__web_empheq_tl \q_stop }
         { \exp_after:wN \__web_empheq:w \exp_after:wN [ \exp_after:wN ] \l__web_empheq_tl \q_stop }
 }
-% (#2, the environment, with its number of columns after = for alignat)
+% (#1, the options; #2, the environment, with its number of columns after
+% = for alignat; #3, the body)
 \cs_new:Npn \__web_empheq_env:w #1 = #2 \q_stop {#1}
 \cs_new_protected:Npn \__web_empheq:w [#1] #2#3 \q_stop {
     \tl_set:Ne \l__web_empheq_env_tl { \__web_empheq_env:w #2 = \q_stop }
+    \tl_clear:N \l__web_empheq_body_tl
+    \__web_empheq_drop:w \q_mark #3 \intertext \q_nil \q_stop
+    \tl_set_eq:NN \l__web_empheq_tl \l__web_empheq_body_tl
+    \tl_clear:N \l__web_empheq_body_tl
+    \exp_after:wN \__web_empheq_drop_short:w \exp_after:wN \q_mark
+        \l__web_empheq_tl \shortintertext \q_nil \q_stop
     \tl_clear:N \l__web_alignment_tl
-    \exp_args:NV \__web_rows:nn \l__web_empheq_env_tl {#3}
+    \exp_args:NVV \__web_rows:nn \l__web_empheq_env_tl \l__web_empheq_body_tl
     \tl_set:Nn \l__web_empheq_tl { {#2} }
     \tl_if_blank:nF {#1} { \tl_put_left:Nn \l__web_empheq_tl { [#1] } }
     \tl_put_right:NV \l__web_empheq_tl \l__web_body_tl

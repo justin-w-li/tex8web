@@ -7,9 +7,10 @@
 % with a brace on its left, an empheq alignat with no options, then an
 % equation; and last, after the references, the command form \subequations
 % ... \endsubequations, with the equation after it, whose numbers stay odd
-% as in the PDF. A \label on each subequations, and \ref, \eqref, and
-% \cref to it and to its displays. Each case follows a paragraph that
-% names it.
+% as in the PDF; then an empheq align with a brace, \intertext, and
+% \shortintertext, which empheq refuses with an error. A \label on each
+% subequations, and \ref, \eqref, and \cref to it and to its displays.
+% Each case follows a paragraph that names it.
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{amsthm}
@@ -132,4 +133,18 @@ Before next.
 After next.
 
 Refs command: \ref{cmdgroup}, \eqref{cmda}, \ref{next}.
+
+Before empint.
+\begin{subequations}\label{eigroup}
+\begin{empheq}[left=\empheqlbrace]{align}
+a &= b \label{eia} \\
+\intertext{and}
+c &= d \label{eib} \\
+\shortintertext{or ${x}^{2}$}
+e &= f
+\end{empheq}
+\end{subequations}
+After empint.
+
+Refs empint: \ref{eigroup}, \eqref{eia}, \eqref{eib}.
 \end{document}
