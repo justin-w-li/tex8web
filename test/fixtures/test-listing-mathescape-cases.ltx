@@ -1,0 +1,81 @@
+% Math escaped in a listing: mathescape's $...$, and math in escapeinside,
+% escapechar, and texcl. Each listing has a code word before its formula,
+% and the formula is typeset inside the code, as in the PDF. The other
+% text of the listing stays as it is.
+\newtheorem{theorem}{Theorem}
+\lstnewenvironment{mathlisting}{\lstset{mathescape}}{}
+\begin{document}
+\section{Inline listings}
+A formula of the text $w^2$.
+
+In a paragraph \lstinline[mathescape]|para$x^2$| ends.
+
+Brace form \lstinline[mathescape]{brace$y_1$} ends.
+
+In a box \mbox{\lstinline[mathescape]|boxed$y^2$|} ends.
+
+A footnote\footnote{Its listing \lstinline[mathescape]|note$n_k$| ends.} ends.
+
+\begin{tabular}{l} \lstinline[mathescape]|cell$z^2$| \end{tabular} in a cell.
+
+\textit{In italic \lstinline[mathescape]|ital$x_i$| ends.}
+
+\begin{theorem}
+In a theorem \lstinline[mathescape]|thm$\tau^2$| ends.
+\end{theorem}
+
+\lstMakeShortInline[mathescape]"
+Short form "short$\mu$" ends.
+\lstDeleteShortInline"
+
+Inline escapes are off, as in the PDF: \lstinline[escapechar=!]|lit!$x$!| ends.
+
+\section[Heading]{Heading \lstinline[mathescape]|head$\sigma$|}
+Text after the heading.
+
+\section{Displayed listings}
+\begin{lstlisting}[mathescape]
+top = $\alpha_i + x^2$;
+\end{lstlisting}
+
+\begin{tabular}{l}
+\begin{lstlisting}[mathescape]
+lcell = $\theta^3$;
+\end{lstlisting}
+\end{tabular}
+
+\begin{tabular}{p{6cm}}
+\begin{lstlisting}[mathescape]
+pcell = $\phi_0$;
+\end{lstlisting}
+\end{tabular}
+
+\lstinputlisting[mathescape]{test-listing-mathescape-code.txt}
+
+\begin{mathlisting}
+env = $\epsilon_1$;
+\end{mathlisting}
+
+{\lstset{mathescape}
+\begin{lstlisting}
+set = $\lambda$;
+\end{lstlisting}}
+
+\begin{lstlisting}[escapeinside={(*}{*)}]
+esc = (*$a<b \& c$*);
+escit = (*$p<q$ and \textit{it}*);
+\end{lstlisting}
+
+\begin{lstlisting}[escapechar=!]
+char = !$\beta$!;
+\end{lstlisting}
+
+\begin{lstlisting}[language=C++,texcl]
+cmt = 1; // ratio $\frac{1}{2}$ here
+\end{lstlisting}
+
+\begin{lstlisting}[numbers=left,escapeinside={(*}{*)}]
+first = 1;
+second = 2;(*\label{line:second}*)
+\end{lstlisting}
+Line \ref{line:second} is the second line.

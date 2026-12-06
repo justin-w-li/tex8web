@@ -1,0 +1,32 @@
+% Math escaped in a listing, in the forms that build without the reading
+% of mathescape's $ as tex4ht's math: \lstinline in an argument, where
+% listings reads the argument's tokens, and escapeinside, escapechar, and
+% texcl. Each formula is typeset inside the code, as in the PDF.
+\documentclass{article}
+\usepackage{listings,color}
+\begin{document}
+A formula of the text $w^2$.
+
+In a box \mbox{\lstinline[mathescape]|boxed$y^2$|} ends.
+
+Inline escapes are off, as in the PDF: \lstinline[escapechar=!]|lit!$x$!| ends.
+
+\begin{lstlisting}[escapeinside={(*}{*)}]
+esc = (*$a<b \& c$*);
+escit = (*$p<q$ and \textit{it}*);
+\end{lstlisting}
+
+\begin{lstlisting}[escapechar=!]
+char = !$\beta$!;
+\end{lstlisting}
+
+\begin{lstlisting}[language=C++,texcl]
+cmt = 1; // ratio $\frac{1}{2}$ here
+\end{lstlisting}
+
+\begin{lstlisting}[numbers=left,escapeinside={(*}{*)}]
+first = 1;
+second = 2;(*\label{line:second}*)
+\end{lstlisting}
+Line \ref{line:second} is the second line.
+\end{document}

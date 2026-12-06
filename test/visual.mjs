@@ -1050,6 +1050,24 @@ const mathSize = want => `(() => {
   }
   return wrong;
 })()`;
+// The number of formulas escaped in a document's listings outside its
+// headings and footnotes, which the PDF sets in the size of the text:
+// each is typeset inside its listing, in the size of the document's first
+// formula, which is in the text. Failures: [what, got, want]
+const listingMath = { 'test-listing-mathescape': 17, 'test-listing-mathescape-hyperref': 17, 'test-listing-escape-math': 5 };
+const listingMathSize = count => `(() => {
+  const wrong = [], text = document.querySelector('main mjx-container');
+  const formulas = [...document.querySelectorAll(':is(pre, code) mjx-container')]
+    .filter(math => !math.closest('h1, h2, h3, h4, h5, h6, .footnotes, .tex8web-sidenote'));
+  if (formulas.length !== ${count}) wrong.push(['formulas in listings', formulas.length, ${count}]);
+  if (!text || text.closest('pre, code')) return [...wrong, ['the first formula', 'none in the text', 'one']];
+  const want = parseFloat(getComputedStyle(text).fontSize);
+  for (const math of formulas) {
+    const got = parseFloat(getComputedStyle(math).fontSize);
+    if (Math.abs(got - want) > 0.01) wrong.push([\`the font size of "\${math.getAttribute('aria-label')}"\`, got, want]);
+  }
+  return wrong;
+})()`;
 const mathSizes = {
   // (lmex10 at 10pt in an 11pt document: TeX's boxes, but for the built
   // parenthesis's height, the radical's width, and the bar's height,
@@ -3988,6 +4006,11 @@ async function compare(chrome, doc, ok) {
         }
         if (doc.name in sameBars) {
           for (const [what, got, want] of await page.evaluate(sameBar(sameBars[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
+        if (doc.name in listingMath) {
+          for (const [what, got, want] of await page.evaluate(listingMathSize(listingMath[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
