@@ -987,6 +987,7 @@ function tex8web(config, tex, sizes) {
     const [macros] = doc.adaptor.getElements(['#tex8web-macros'], doc.document);
     const mml = macros ? await MathJax.tex2mmlPromise(doc.adaptor.textContent(macros)) : '';
     if (mml.includes('<merror')) console.warn('tex8web: a TeX error in a macro definition:', mml);
+    MathJax.config.startup.elements = tex8web.mathElements(doc.adaptor, doc.document);
     return pageReady ? pageReady() : MathJax.startup.defaultPageReady();
   };
 
@@ -2150,6 +2151,17 @@ function tex8web(config, tex, sizes) {
   };
   return config;
 }
+
+// The elements MathJax searches for math: the body, and each formula in
+// a pre or code, where MathJax searches nothing (skipHtmlTags), so that
+// the rest of the code stays as it is: math escaped in a listing
+// (tex8web-text.tex)
+tex8web.mathElements = (adaptor, document) => {
+  const body = adaptor.body(document);
+  const inCode = ['pre', 'code'].flatMap(tag => adaptor.tags(body, tag))
+    .flatMap(node => adaptor.tags(node, 'span')).filter(span => adaptor.hasClass(span, 'mathjax-inline'));
+  return [body, ...new Set(inCode)];
+};
 
 if (typeof document !== 'undefined') {
   const data = JSON.parse(document.getElementById('tex8web-config').textContent);

@@ -239,6 +239,35 @@
     \def\web@lstadd#1#2#3{\edef\web@lststyle{\web@lststyle\space#1}%
         \edef\web@lstwidth{\web@lstwidth\space\web@bodyem{\dimexpr#2\relax}}%
         \edef\web@lstpad{\web@lstpad\space\web@bodyem{\dimexpr#3\relax}}}%
+    % mathescape opens its math with a $ and ends it at listings' active $
+    % (lstmisc.sty), and \AltMathOne would read past it to the next $ of
+    % the math's catcode. The escape is read here up to the active $ and
+    % set between two $, with the document's \everymath also in a box
+    % (BoxUnsafe above). The begin and end code of escapes stay outside
+    % the math, where \AltMathOne would write them as TeX source. This
+    % also holds for an \lstinline in an argument, whose tokens are read
+    % already (\lst@InsideConvert@ey, listings.sty). \lst@Escape's \fi
+    % follows its begin code. The box is output as a token, whose
+    % PostOutput hook closes the span its OutputBox hook opens (html4.4ht).
+    \ifdefined\lst@ifmathescape
+        \lst@AddToHook{SelectCharTable}{\lst@ifmathescape\lst@Escape{\$}{\$}%
+            {\setbox\@tempboxa=\hbox\bgroup\lsthk@OutputBox\web@lstmath}%
+            {\egroup\lst@CalcLostSpaceAndOutput}\fi}%
+        \begingroup\lccode`\~=`\$\lowercase{\endgroup
+        \def\web@lstmath#1\fi#2~{\fi#1\lst@ifbox\everymath\web@lsteverymath\fi
+            $#2$~}}%
+        \web@needs{lst@InsideConvert@ey}%
+        \def\lst@InsideConvert@ey#1$#2$#3\@nil{%
+            \lst@InsideConvert@#1 \@empty
+            \lst@lAddTo\lst@arg{%
+                \lst@ifdropinput\else
+                    \lst@TrackNewLines\lst@OutputLostSpace \lst@XPrintToken
+                    \setbox\@tempboxa=\hbox\bgroup\lsthk@OutputBox\lst@escapebegin
+                    $#2$\lst@escapeend\egroup \lst@CalcLostSpaceAndOutput
+                    \lst@whitespacefalse
+                \fi}%
+            \def\lst@next{\lst@InsideConvert{#3}}}%
+    \fi
     \let\web@lstinputlisting\lst@InputListing
     \def\lst@InputListing#1{\begingroup\ifinner\ifhmode\let\EndP\relax\fi\fi
         \web@lstinputlisting{#1}\endgroup}%

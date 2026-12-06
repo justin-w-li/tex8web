@@ -186,10 +186,14 @@ for (const math of flat ? adaptor.tags(root, 'mjx-math') : []) {
   for (const child of adaptor.childNodes(math)) if (isElement(child)) flatten(child);
 }
 // tex4ht's span around inline math: used by the earlier passes, and after
-// this one only when it gives the math a size (tex8web-math.tex)
+// this one only when it gives the math a size (tex8web-math.tex), or in
+// code. There make4ht's joincharacters, a later pass, moves a space
+// before the math into the span of the code's font, as on a page that is
+// not prerendered, only when a span follows the space.
+const formulasInCode = new Set(globalThis.tex8web.mathElements(adaptor, document).slice(1));
 for (const span of adaptor.tags(root, 'span')) {
   const [container, ...rest] = adaptor.childNodes(span);
-  if (!rest.length && container && adaptor.kind(container) === 'mjx-container'
+  if (!rest.length && container && adaptor.kind(container) === 'mjx-container' && !formulasInCode.has(span)
       && only(span, ['class']) && adaptor.getAttribute(span, 'class') === 'mathjax-inline') {
     adaptor.replace(container, span);
   }
@@ -296,6 +300,7 @@ WorkerHandler.prototype.Speech = async function (mml, options, item) {
 Object.assign(MathJax.config.options, { enableEnrichment: true, enableSpeech: true },
   mathml && { enableAssistiveMml: false });
 const spoken = MathJax.startup.getDocument(html);
+spoken.options.elements = globalThis.tex8web.mathElements(adaptor, spoken.document);
 await spoken.renderPromise();
 tex.postFilters.remove(forSpeech);
 data.tex.amsint = amsint;
