@@ -7536,6 +7536,66 @@ if (builddirspace) {
       copy(join(top, 'doc'));
       return { cwd: join(top, 'doc'), builds: [['-B', 'build/aux (1)']], page: join(top, 'doc/build/html', `${name}.html`) };
     }],
+    // build folders whose path has a character of a Lua pattern, which
+    // make4ht strips from the start of each file's name to place it in -d
+    // (make4ht:135): a -, ( ), %, [ ], +, or ?, with no space, so not
+    // through tex8web's link for a space. The page is written to -d
+    ['dash', 'build-x, with -d out', top => {
+      copy(join(top, 'doc'));
+      return { cwd: join(top, 'doc'), builds: [['-B', 'build-x', '-d', 'out']], page: join(top, 'doc/out', `${name}.html`) };
+    }],
+    ['dashlast', 'build/tex4ht-x', top => {
+      copy(join(top, 'doc'));
+      return { cwd: join(top, 'doc'), builds: [['-B', 'build/tex4ht-x']], page: join(top, 'doc/build/html', `${name}.html`) };
+    }],
+    ['parens', 'build/aux(1)', top => {
+      copy(join(top, 'doc'));
+      return { cwd: join(top, 'doc'), builds: [['-B', 'build/aux(1)']], page: join(top, 'doc/build/html', `${name}.html`) };
+    }],
+    ['percent', 'build/aux%1', top => {
+      copy(join(top, 'doc'));
+      return { cwd: join(top, 'doc'), builds: [['-B', 'build/aux%1']], page: join(top, 'doc/build/html', `${name}.html`) };
+    }],
+    ['brackets', 'build/aux[1]', top => {
+      copy(join(top, 'doc'));
+      return { cwd: join(top, 'doc'), builds: [['-B', 'build/aux[1]']], page: join(top, 'doc/build/html', `${name}.html`) };
+    }],
+    ['plus', 'build/aux+1?', top => {
+      copy(join(top, 'doc'));
+      return { cwd: join(top, 'doc'), builds: [['-B', 'build/aux+1?']], page: join(top, 'doc/build/html', `${name}.html`) };
+    }],
+    ['dashabsolute', 'an absolute path through a folder my-doc, with no space', top => {
+      copy(join(top, 'my-doc'));
+      return { cwd: join(top, 'my-doc'), builds: [['-B', join(top, 'my-doc/build/aux'), '-d', join(top, 'html')]],
+        page: join(top, 'html', `${name}.html`) };
+    }],
+    ['dashsaved', 'build-x, saved, then reused', top => {
+      copy(join(top, 'doc'));
+      mkdirSync(join(top, 'saved'));
+      const build = ['-B', 'build-x', '-d', '../html'];
+      return { cwd: join(top, 'doc'), builds: [build, build], page: join(top, 'html', `${name}.html`),
+        env: [{ TEX8WEB_LATEX_SAVE: join(top, 'saved') }, { TEX8WEB_LATEX_REUSE: join(top, 'saved') }],
+        between: () => { for (const dir of ['doc/build', 'doc/build-x', 'html']) rmSync(join(top, dir), { recursive: true, force: true }); },
+        saved: join(top, 'saved') };
+    }],
+    ['spacedash', 'my build-z, a space and a dash', top => {
+      copy(join(top, 'doc'));
+      return { cwd: join(top, 'doc'), builds: [['-B', 'my build-z']], page: join(top, 'doc/build/html', `${name}.html`) };
+    }],
+    // (a build folder that a .make4ht beside the document sets, which
+    // make4ht reads after -B; make4ht makes only the -B folder, so this
+    // one is made first)
+    ['dashconfig', 'build-x, set by a .make4ht beside the document', top => {
+      copy(join(top, 'doc'));
+      place(join(top, 'doc'), '.make4ht', 'settings.builddir = "build-x"\n');
+      mkdirSync(join(top, 'doc/build-x'));
+      return { cwd: join(top, 'doc'), builds: [[]], aux: 'build-x', page: join(top, 'doc/build/html', `${name}.html`) };
+    }],
+    // guard: a dot, which matches itself in a Lua pattern
+    ['dot', 'build/aux.x', top => {
+      copy(join(top, 'doc'));
+      return { cwd: join(top, 'doc'), builds: [['-B', 'build/aux.x']], page: join(top, 'doc/build/html', `${name}.html`) };
+    }],
   ];
   // (a -c in args comes after the fixture's config, and so replaces it)
   const run8 = (cwd, args, tex, env = {}, slot = true) => run(join(root, 'bin/tex8web'), ['-c', doc.cfg, ...args, '-a', 'info', tex],
@@ -7800,6 +7860,83 @@ if (builddirspace) {
     if (leftBuild(dir)) problems.push(leftBuild(dir));
     for (const path of links(top)) problems.push(`a link is left: ${path}`);
     report(`${doc.name} (two overlapping builds into my aux beside the documents, with -d ../html)`, problems);
+  });
+  // biblatex with biber, an index and a glossary, and XCharter, built into
+  // build/my-aux, whose - is a character of a Lua pattern
+  for (const [key, label, setup] of more.filter(([key]) => key !== 'docname')) jobs.push(async () => {
+    const top = join(testDir(doc), `dash${key}`), dir = join(top, 'doc'), aux = join(dir, 'build/my-aux');
+    rmSync(top, { recursive: true, force: true });
+    const { text, shows, hides, files } = setup();
+    copy(dir, name, text);
+    const result = await run8(dir, ['-B', 'build/my-aux'], `${name}.tex`);
+    writeFileSync(join(top, 'build.log'), result.log);
+    const problems = result.code !== 0 ? [`tex8web exited with ${result.code}`,
+      ...result.log.split('\n').filter(line => /\[(ERROR|FATAL)\]|^! |^tex8web: |cannot open/.test(line)).slice(0, 3)] : [];
+    const seen = visible(join(dir, 'build/html', `${name}.html`));
+    if (!seen) problems.push('no page');
+    for (const words of ['space word', ...shows]) if (seen && !seen.includes(words)) problems.push(`the page does not show ${words}`);
+    for (const words of hides) if (seen.includes(words)) problems.push(`the page shows ${words}`);
+    for (const file of files) if (!existsSync(join(aux, file))) problems.push(`the build folder has no ${file}`);
+    for (const path of nested(aux)) problems.push(`the build folder holds ${path}`);
+    for (const path of links(top)) problems.push(`a link is left: ${path}`);
+    report(`${doc.name} (-B build/my-aux, ${label})`, problems);
+  });
+  // make4ht with tex8web.mk4 and no bin/tex8web, into build-x and
+  // build/x[1], with -d out. The page is in out/, and no link, and no
+  // build/ beside the document for build-x, is left
+  for (const [key, aux] of [['dash', 'build-x'], ['brackets', 'build/x[1]']]) jobs.push(async () => {
+    const top = join(testDir(doc), `make4ht${key}`), dir = join(top, 'doc');
+    rmSync(top, { recursive: true, force: true });
+    copy(dir);
+    const result = await run('make4ht', ['-u', '-c', doc.cfg, '-e', join(root, 'tex8web.mk4'), '-B', aux, '-d', 'out', '-a', 'info', `${name}.tex`],
+      { cwd: dir, slot: true, env: { ...process.env, ...doc.env } });
+    writeFileSync(join(top, 'build.log'), result.log);
+    const problems = result.code !== 0 ? [`make4ht exited with ${result.code}`] : [];
+    problems.push(...pageProblems(join(dir, 'out', `${name}.html`), name, true), ...kept(join(dir, aux), name));
+    if (aux === 'build-x' && leftBuild(dir)) problems.push(leftBuild(dir));
+    for (const path of links(top)) problems.push(`a link is left: ${path}`);
+    report(`${doc.name} (make4ht -e tex8web.mk4 -B ${aux} -d out)`, problems);
+  });
+  // guard: a failed build into build-y leaves no link
+  jobs.push(async () => {
+    const top = join(testDir(doc), 'dashfailed'), dir = join(top, 'doc');
+    rmSync(top, { recursive: true, force: true });
+    copy(dir, name, fixture.replace('\\end{document}', '\\begin{tabular}{l}\n\\end{document}'));
+    const result = await run8(dir, ['-B', 'build-y'], `${name}.tex`);
+    writeFileSync(join(top, 'build.log'), result.log);
+    const problems = result.code === 0 ? ['tex8web exited with 0 for a document that stops LaTeX'] : [];
+    const texLog = join(dir, 'build-y', `${name}.log`);
+    if (!existsSync(texLog) || !readFileSync(texLog, 'utf8').includes('\\begin{tabular} on input line')) problems.push("LaTeX's log does not name the unclosed tabular");
+    for (const path of links(top)) problems.push(`a link is left: ${path}`);
+    report(`${doc.name} (guard: a failed build into build-y)`, problems);
+  });
+  // a build into build-x that hangs, stopped by a SIGKILL to its process
+  // group once LaTeX has started, then the document, fixed, built again:
+  // that build makes the page, and no link is left after it
+  jobs.push(async () => {
+    const top = join(testDir(doc), 'dashkill'), dir = join(top, 'doc');
+    rmSync(top, { recursive: true, force: true });
+    copy(dir, name, fixture.replace('\\begin{document}\n', '\\begin{document}\n\\def\\x{\\x}\\x\n'));
+    const problems = [];
+    const child = spawn(join(root, 'bin/tex8web'), ['-c', doc.cfg, '-B', 'build-x', `${name}.tex`],
+      { cwd: dir, detached: true, stdio: 'ignore', env: { ...process.env, ...doc.env } });
+    hung.add(child.pid);
+    const ended = new Promise(done => child.on('exit', done));
+    const texLog = join(dir, 'build-x', `${name}.log`);
+    for (let waited = 0; !existsSync(texLog) && waited < 120000; waited += 100) await pause(100);
+    if (!existsSync(texLog)) problems.push('LaTeX did not start in 120 s');
+    await pause(3000);
+    try { process.kill(-child.pid, 'SIGKILL'); } catch {}
+    await within(ended, 20000);
+    for (let waited = 0; groupRuns(child.pid) && waited < 20000; waited += 200) await pause(200);
+    hung.delete(child.pid);
+    copy(dir);
+    const result = await run8(dir, ['-B', 'build-x'], `${name}.tex`);
+    writeFileSync(join(top, 'build.log'), result.log);
+    if (result.code !== 0) problems.push(`the build after the SIGKILL: tex8web exited with ${result.code}`);
+    problems.push(...pageProblems(join(dir, 'build/html', `${name}.html`), name, true), ...kept(join(dir, 'build-x'), name));
+    for (const path of links(top)) problems.push(`a link is left: ${path}`);
+    report(`${doc.name} (a hung build into build-x, stopped by SIGKILL to its process group, then built again)`, problems);
   });
 }
 
