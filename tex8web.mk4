@@ -22,8 +22,10 @@ end)
 -- beside the document. Its name has the host's name and texlua's process
 -- ID, as bin/tex8web names its links for a space. A link that a killed run
 -- on this host left is removed once its process is gone. The link is
--- removed when make4ht exits, and build/ then too if it is empty and held
--- nothing but such links before.
+-- removed when make4ht calls os.exit, at the end of each build, and build/
+-- then too if it is empty and held nothing but such links before. A Lua
+-- error ends make4ht without os.exit, and texlua runs no finalizers then,
+-- so the link stays until the next build on this host.
 if (settings.builddir or ""):find("[%^%$%(%)%%%[%]%*%+%-%?]") then
   local here = lfs.currentdir()
   local pipe = io.popen('echo "$PPID"; uname -n')

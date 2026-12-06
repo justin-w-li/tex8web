@@ -21,7 +21,7 @@ The options:
 
 - **`-c config`**: Build with `config` instead of `tex8web.cfg`. See [Your own config](#your-own-config).
 - **`-d out`**: Write the page to `out/` instead of `build/html/`. The path is relative to the directory you run tex8web from.
-- **`-B aux`**: Write tex4ht's working files to `aux/` instead of `build/tex4ht/`. The path is relative to your document. Keep `-` out of the path. See [Known limitations](#known-limitations).
+- **`-B aux`**: Write tex4ht's working files to `aux/` instead of `build/tex4ht/`. The path is relative to your document.
 - **`-p pdf`**: Add a PDF button that links to `pdf`, and copy `pdf` next to the page. The path is relative to the directory you run tex8web from. Build the PDF first, for example with `latexmk -pdf -outdir=build/pdf document.tex`. With both `-p` and `\WebPDF`, the page links to the PDF given with `-p`.
 - **`-u url`**: Add an up button that links to the page above this one on your site, such as a list of your documents. The URL is relative to the page, for example `../index.html`. With both `-u` and `\WebUp`, the up button links to the URL given with `-u`.
 - **`-m draft`**: Run LaTeX once, and skip the bibliography, the index, and the glossaries. Draft builds are quicker, but references and citations can show as ??. The first draft build has no title, so the browser tab, the link preview, and the link to the top of the table of contents are empty until a later build. Its table of contents and its lists, such as the list of figures or one from KOMA-Script's `\DeclareNewTOC` or thmtools' `\listoftheorems`, are empty until a later build too.

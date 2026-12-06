@@ -7767,25 +7767,30 @@ if (builddirspace) {
       shows: ['A Book Built in a Folder with a Space', 'Text of the included part'], hides: [], files: [`${name}/part.aux`],
     })],
   ];
-  for (const [key, label, setup] of more) jobs.push(async () => {
-    const top = join(testDir(doc), `space${key}`);
+  // a job that builds one of these into the build folder named by folder,
+  // given to -B as folder or, with absolute, as its absolute path, and
+  // reports under label. A folder with a - also gets placed's checks
+  const buildMore = (job, folder, absolute, setup, label) => async () => {
+    const top = join(testDir(doc), job);
     rmSync(top, { recursive: true, force: true });
-    const { text, folder = 'doc', tex = name, page = `${name}.html`, shows, hides, files } = setup();
-    const dir = join(top, folder), aux = join(dir, 'build/my aux');
+    const { text, folder: docFolder = 'doc', tex = name, page = `${name}.html`, shows, hides, files } = setup();
+    const dir = join(top, docFolder), aux = join(dir, folder), given = absolute ? aux : folder;
     copy(dir, tex, text);
-    const result = await run8(dir, ['-B', 'build/my aux'], `${tex}.tex`);
+    const result = await run8(dir, ['-B', given], `${tex}.tex`);
     writeFileSync(join(top, 'build.log'), result.log);
     const problems = result.code !== 0 ? [`tex8web exited with ${result.code}`,
       ...result.log.split('\n').filter(line => /\[(ERROR|FATAL)\]|^! |^tex8web: |cannot open/.test(line)).slice(0, 3)] : [];
     const seen = visible(join(dir, 'build/html', page));
     if (!seen) problems.push('no page');
     for (const words of ['space word', ...shows]) if (seen && !seen.includes(words)) problems.push(`the page does not show ${words}`);
-    for (const words of hides) if (seen.includes(words)) problems.push(`the page shows ${words}`);
+    for (const words of hides) if (seen && seen.includes(words)) problems.push(`the page shows ${words}`);
     for (const file of files) if (!existsSync(join(aux, file))) problems.push(`the build folder has no ${file}`);
+    if (folder.includes('-')) problems.push(...placed(join(dir, 'build/html'), tex, given));
     for (const path of nested(aux)) problems.push(`the build folder holds ${path}`);
     for (const path of links(top)) problems.push(`a link is left: ${path}`);
-    report(`${doc.name} (-B build/my aux, ${label})`, problems);
-  });
+    report(`${doc.name} (${label})`, problems);
+  };
+  for (const [key, label, setup] of more) jobs.push(buildMore(`space${key}`, 'build/my aux', false, setup, `-B build/my aux, ${label}`));
   // a build into build/my aux that hangs, stopped once LaTeX has started:
   // - term: SIGTERM to its process group, as a terminal or timeout sends it
   // - termpid: SIGTERM to tex8web alone, as an editor's stop button or
@@ -7888,45 +7893,13 @@ if (builddirspace) {
     report(`${doc.name} (two overlapping builds into my aux beside the documents, with -d ../html)`, problems);
   });
   // biblatex with biber, an index and a glossary, and XCharter, built into
-  // build/my-aux, whose - is a character of a Lua pattern
-  for (const [key, label, setup] of more.filter(([key]) => key !== 'docname')) jobs.push(async () => {
-    const top = join(testDir(doc), `dash${key}`), dir = join(top, 'doc'), aux = join(dir, 'build/my-aux');
-    rmSync(top, { recursive: true, force: true });
-    const { text, shows, hides, files } = setup();
-    copy(dir, name, text);
-    const result = await run8(dir, ['-B', 'build/my-aux'], `${name}.tex`);
-    writeFileSync(join(top, 'build.log'), result.log);
-    const problems = result.code !== 0 ? [`tex8web exited with ${result.code}`,
-      ...result.log.split('\n').filter(line => /\[(ERROR|FATAL)\]|^! |^tex8web: |cannot open/.test(line)).slice(0, 3)] : [];
-    const seen = visible(join(dir, 'build/html', `${name}.html`));
-    if (!seen) problems.push('no page');
-    for (const words of ['space word', ...shows]) if (seen && !seen.includes(words)) problems.push(`the page does not show ${words}`);
-    for (const words of hides) if (seen.includes(words)) problems.push(`the page shows ${words}`);
-    for (const file of files) if (!existsSync(join(aux, file))) problems.push(`the build folder has no ${file}`);
-    problems.push(...placed(join(dir, 'build/html'), name, 'build/my-aux'));
-    for (const path of nested(aux)) problems.push(`the build folder holds ${path}`);
-    for (const path of links(top)) problems.push(`a link is left: ${path}`);
-    report(`${doc.name} (-B build/my-aux, ${label})`, problems);
-  });
-  // XCharter built into build/my-aux by its absolute path, whose - is a
-  // character of a Lua pattern
-  jobs.push(async () => {
-    const top = join(testDir(doc), 'dashxcharterabsolute'), dir = join(top, 'doc'), aux = join(dir, 'build/my-aux');
-    rmSync(top, { recursive: true, force: true });
-    const { text, shows, files } = more.find(([key]) => key === 'xcharter')[2]();
-    copy(dir, name, text);
-    const result = await run8(dir, ['-B', aux], `${name}.tex`);
-    writeFileSync(join(top, 'build.log'), result.log);
-    const problems = result.code !== 0 ? [`tex8web exited with ${result.code}`,
-      ...result.log.split('\n').filter(line => /\[(ERROR|FATAL)\]|^! |^tex8web: |cannot open/.test(line)).slice(0, 3)] : [];
-    const seen = visible(join(dir, 'build/html', `${name}.html`));
-    if (!seen) problems.push('no page');
-    for (const words of ['space word', ...shows]) if (seen && !seen.includes(words)) problems.push(`the page does not show ${words}`);
-    for (const file of files) if (!existsSync(join(aux, file))) problems.push(`the build folder has no ${file}`);
-    problems.push(...placed(join(dir, 'build/html'), name, aux));
-    for (const path of links(top)) problems.push(`a link is left: ${path}`);
-    report(`${doc.name} (-B an absolute path to build/my-aux, XCharter)`, problems);
-  });
+  // build/my-aux, whose - is a character of a Lua pattern, and XCharter
+  // into build/my-aux by its absolute path
+  for (const [key, label, setup] of more.filter(([key]) => key !== 'docname')) {
+    jobs.push(buildMore(`dash${key}`, 'build/my-aux', false, setup, `-B build/my-aux, ${label}`));
+  }
+  jobs.push(buildMore('dashxcharterabsolute', 'build/my-aux', true, more.find(([key]) => key === 'xcharter')[2],
+    '-B an absolute path to build/my-aux, XCharter'));
   // make4ht with tex8web.mk4 and no bin/tex8web, into build-x and
   // build/x[1], with -d out. The page is in out/, and no link, and no
   // build/ beside the document for build-x, is left
