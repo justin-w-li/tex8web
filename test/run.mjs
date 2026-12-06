@@ -3636,10 +3636,10 @@ const numbers = {
   // between two equations; an equation holding a split; unnumbered displays
   // before an equation, which alone takes a letter; roman sub-numbers; a
   // group in a list item; an empheq align, its rows numbered and its \label
-  // read, an empheq alignat, then an equation; and last, the command form, and the number
-  // after it, 10k as in the PDF. Each \ref, \eqref, and \cref reads the PDF's
-  // number, each \cref leads where \ref and \eqref lead, and each \ref
-  // and \eqref leads into its case)
+  // read, an empheq alignat, then an equation; and last, the command form,
+  // and the number after it, 10k as in the PDF. Each \ref, \eqref, and
+  // \cref reads the PDF's number, each \cref leads where \ref and \eqref
+  // lead, and each \ref and \eqref leads into its case)
   'test-subequations-plain': [
     /^(?![^]*mathcolor='light-dark\(red)/,
     dupDrawn('gather', '1a', 'T', '1b'), dupDrawn('mixed', '2a', '2b', '2c', '2d'), dupDrawn('proof', '3a'),
