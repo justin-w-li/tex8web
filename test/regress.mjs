@@ -161,14 +161,9 @@ for (const doc of docs) {
   const same = docs.filter(other => other.name.replace(/[^A-Za-z0-9]/g, '_') === doc.name.replace(/[^A-Za-z0-9]/g, '_'));
   if (same.length > 1) refuse(`documents with the same name ${doc.name}, as each is named by its directory: ${same.map(d => d.dir).join(', ')}`);
 }
-// make4ht reads -B as a Lua pattern (see build.mjs), and tex4ht's files are
-// named without punctuation for that
+// (each document's tex4ht files, in a folder named after it without
+// punctuation, as the names checked above are)
 const auxFor = doc => join(out, 'tex4ht', doc.name.replace(/[^A-Za-z0-9]/g, '_'));
-for (const doc of docs) {
-  if (/[-^$()%[\]*+?]/.test(relative(doc.dir, auxFor(doc)))) {
-    refuse(`make4ht can't read a Lua pattern character (one of - ^ $ ( ) % [ ] * + ?) in the path of tex4ht's files, ${relative(doc.dir, auxFor(doc))}; use an --out without one`);
-  }
-}
 
 mkdirSync(logs, { recursive: true });
 console.error(`building ${docs.length} document(s) into ${out}`);

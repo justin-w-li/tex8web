@@ -65,12 +65,13 @@ describe('regress.mjs', { concurrency: true }, () => {
       assert.ok(readdirSync(join(out, 'compare/two')).some(file => file.endsWith('-new.png')));
       assert.ok(readdirSync(join(out, 'shots-cache')).length > 0, 'no cache');
 
-      // another baseline, another output directory, and a config
+      // another baseline, another output directory, whose - is a character
+      // of a Lua pattern, and a config
       copyFileSync(join(root, 'tex8web.cfg'), join(dir, 'my.cfg'));
-      result = await regress(dir, '--out', 'elsewhere', '--baseline', join(out, 'accepted'), '-c', 'my.cfg', 'one');
+      result = await regress(dir, '--out', 'my-out', '--baseline', join(out, 'accepted'), '-c', 'my.cfg', 'one');
       assert.equal(result.status, 0, result.stderr + result.stdout);
       assert.match(result.stdout, /^one: unchanged/m);
-      assert.ok(existsSync(join(dir, 'elsewhere/html/one/main.html')));
+      assert.ok(existsSync(join(dir, 'my-out/html/one/main.html')));
 
       result = await regress(dir, '--draft', '--out', 'drafts', 'one');
       assert.equal(result.status, 0, result.stderr + result.stdout);
@@ -197,7 +198,6 @@ describe('regress.mjs', { concurrency: true }, () => {
       await refused(/main\.tex/, 'empty');
       await refused(/main\.tex/, 'two');
       await refused(/same name.*dup/, 'a/dup', 'b/dup');
-      await refused(/make4ht/, '--out', 'my-out', 'one');
       await refused(/--root is for --contain only/, '--root', 'one', 'one');
       await refused(/--texinputs is for --contain only/, '--texinputs', 'one', 'one');
       await refused(/--shell-escape is for a source you trust/, '--contain', '--shell-escape', 'one');

@@ -348,7 +348,7 @@ The options:
 - **`-c config`**: Build every document with `config`.
 - **`--accept`**: Make this run's pages the baselines. Screens are not compared, so a changed page is reported as `changed`. Nothing is accepted when any document failed. `--accept` cannot be used with `--draft`.
 - **`--baseline dir`**: Compare with the pages in `dir/<name>` instead, for example the `html` directory of another tex8web checkout.
-- **`--out dir`**: Write everything to `dir`, by default `build/regress` in the directory you run the command from. `dir` contains `html/<name>` for the pages, `compare/<name>`, `logs/`, `tex4ht/`, and `accepted/<name>`. Keep `-` and the characters `^ $ ( ) % [ ] * + ?` out of the path. See [Known limitations](#known-limitations).
+- **`--out dir`**: Write everything to `dir`, by default `build/regress` in the directory you run the command from. `dir` contains `html/<name>` for the pages, `compare/<name>`, `logs/`, `tex4ht/`, and `accepted/<name>`.
 - **`--draft`**: Build in draft mode, as with `-m draft`. Draft builds are quicker, but their pages are not reliable.
 - **`--shots-cache dir`**: Cache the baselines' screenshots in `dir`, so each baseline is shot once for all runs that use `dir`. The default is `shots-cache` in the `--out` directory.
 - **`--latexmk`**: Build each document's PDF first, with `latexmk` in the document's directory. A document whose PDF fails to build is not built.

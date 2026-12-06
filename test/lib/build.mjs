@@ -300,9 +300,7 @@ function stamps(doc, args, env, pdf) {
 }
 
 // Runs bin/tex8web on a document, with the page in out and tex4ht's files
-// in aux (both absolute). make4ht reads the -B directory as a Lua pattern
-// when it copies to -d, so -B is passed relative to the document, where a
-// character such as - in the path above cannot break the pattern.
+// in aux (both absolute), each passed relative to the document.
 // A successful build is saved with its stamp (out.stamp) and log (out.log).
 // A later build with the same stamp is not run, and resolves to
 // { code: 0, log, reused: true }. One build at a time for each out, so that
