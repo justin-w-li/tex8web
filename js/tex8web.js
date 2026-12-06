@@ -424,7 +424,7 @@ function tex8web(config, tex, sizes) {
     addColorModels();
     markTextColor();
   }};
-  loader['[tex]/boldsymbol'] = {...loader['[tex]/boldsymbol'], ready: () => markBoldsymbol()};
+  loader['[tex]/boldsymbol'] = {...loader['[tex]/boldsymbol'], ready: markBoldsymbol};
   function addColorModels() {
     const {ColorModel} = MathJax._.input.tex.color.ColorUtil;
     const TexError = MathJax._.input.tex.TexError.default;
@@ -651,9 +651,7 @@ function tex8web(config, tex, sizes) {
   // \textcolor, once the color extension has loaded: its mstyle marked,
   // as placeFills sets fill glue in it otherwise than after \color
   function markTextColor() {
-    const map = MathJax._.input.tex.MapHandler.MapHandler.getMap('color');
-    const textcolor = map && map.lookup('textcolor');
-    if (!textcolor) return;
+    const textcolor = MathJax._.input.tex.MapHandler.MapHandler.getMap('color').lookup('textcolor');
     const method = textcolor._func;
     textcolor._func = function (parser, ...args) {
       const create = parser.create;
@@ -670,13 +668,14 @@ function tex8web(config, tex, sizes) {
     };
   }
   // \boldsymbol, once its extension has loaded: the marks of fill glue in
-  // its argument made inert, as amsbsy sets the argument in an \hbox of
-  // natural width, except in a fraction or limits inside it, which TeX's
-  // rebox sets as outside (placeFills)
+  // its argument made inert, except in a fraction or limits inside it,
+  // which TeX's rebox sets as outside (placeFills). amsbsy sets the
+  // argument in an \hbox inside a group, a box in the box that rebox
+  // opens: \math@atom gives an Ord argument as {\mathchoice...}, and a Bin
+  // or Rel one in \mathbin or \mathrel (amsbsy.sty, \boldsymbol and
+  // \math@atom; amsmath, \binrel@)
   function markBoldsymbol() {
-    const map = MathJax._.input.tex.MapHandler.MapHandler.getMap('boldsymbol');
-    const boldsymbol = map && map.lookup('boldsymbol');
-    if (!boldsymbol) return;
+    const boldsymbol = MathJax._.input.tex.MapHandler.MapHandler.getMap('boldsymbol').lookup('boldsymbol');
     const boxed = node => {
       if (node.getProperty('tex8webFill')) node.setProperty('tex8webBoxed', true);
       if (node.isToken || ['mfrac', 'munder', 'mover', 'munderover'].some(kind => node.isKind(kind))) return;

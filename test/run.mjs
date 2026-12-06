@@ -449,7 +449,8 @@ const typeset = {
   // after glue a binary operator, with no mark left before it. A caption
   // and its list of figures entry, and an inline QED square after \hfill,
   // set as without the glue. In a cell, \hfil after \displaystyle,
-  // \scriptstyle, or \color sets it as \hfil alone. Guards: \hfil in cases and aligned cells, and \cfrac's [l] and [r])
+  // \scriptstyle, or \color sets it as \hfil alone. Guards: \hfil in
+  // cases and aligned cells, and \cfrac's [l] and [r])
   'test-mathhfil': [/^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
     new RegExp(`class='sectionToc'(?:(?!<\\/a>)[^])*${dd('<mi>u<\\/mi>', '<mi>v<\\/mi>')}`),
     new RegExp(`<h3 class='sectionHead'(?:(?!<\\/h3>)[^])*${dd('<mi>u<\\/mi>', '<mi>v<\\/mi>')}`),
