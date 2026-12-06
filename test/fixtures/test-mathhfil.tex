@@ -20,8 +20,12 @@
 % So is a limit, or an operator under or over a wider limit, in \overset,
 % \underset, \sum\limits, and \mathop. Fill on both sides leaves the
 % part centered, and so does fill in a box inside the part's list: in a
-% group with \color, in a group after \color, in \textcolor, and in a
-% group after \displaystyle in a group. Fill in the middle takes all the
+% group with \color, in a group after \color, in \textcolor, in a
+% group after \displaystyle in a group, in \mathop in a group, which TeX
+% does not merge, in \boldsymbol, whose argument amsbsy sets in an \hbox,
+% and in \mathop with limits, after \displaystyle or with \limits, which
+% TeX sets in a vbox. \mathop alone, or with \nolimits, is flush right,
+% and so is a fraction in \boldsymbol. Fill in the middle takes all the
 % room in the PDF, which puts F at the left and G at the right; the page
 % sets FG centered. \hfil shares the stretch with rebox's \hss, which
 % moves the part a little in the PDF; the page leaves it centered. Glue
@@ -94,6 +98,20 @@ color $\frac{\color{blue}{\hfill\iota}}{\omega\omega\omega\omega\omega\omega}$,
 $\frac{\textcolor{blue}{\hfill\psi}}{\omega\omega\omega\omega\omega\omega}$, and
 a group after a style change in a group
 $\frac{{\displaystyle{\hfill\vartheta}}}{\omega\omega\omega\omega\omega\omega}$.
+Centered: an operator in a group
+$\frac{{\mathop{\hfill\varrho}}}{\omega\omega\omega\omega\omega\omega}$,
+\verb|\boldsymbol|
+$\frac{\boldsymbol{\hfill\varsigma}}{\omega\omega\omega\omega\omega\omega}$,
+an operator with limits after \verb|\displaystyle|
+$\frac{\displaystyle\mathop{\hfill\upsilon}}{\omega\omega\omega\omega\omega\omega}$,
+and one with \verb|\limits|
+$\frac{\mathop{\hfill\varepsilon}\limits}{\omega\omega\omega\omega\omega\omega}$.
+Flush right: an operator
+$\frac{\mathop{\hfill\varphi}}{\omega\omega\omega\omega\omega\omega}$, one
+with \verb|\nolimits| after \verb|\displaystyle|
+$\frac{\displaystyle\mathop{\hfill\varpi}\nolimits}{\omega\omega\omega\omega\omega\omega}$,
+and a fraction in \verb|\boldsymbol|
+$\boldsymbol{\frac{\hfill\eta}{\omega\omega\omega\omega\omega\omega}}$.
 
 \section{Cells}
 \[\begin{array}{c|c|c|c|c|c}

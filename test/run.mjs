@@ -441,13 +441,15 @@ const typeset = {
   // is the whole part, in a group in a group, and after \displaystyle or
   // \color, also before a group; centered with fill on both sides or in
   // the middle, after \color in a group, in a group after \color, in
-  // \textcolor, in a group after \displaystyle in a group, and with \hfil
-  // alone. Limits and an operator flush right, through
-  // data-tex8web-fill. A + after glue a binary operator, with no mark left
-  // before it. A caption and its list of figures entry, and an inline QED
-  // square after \hfill, set as without the glue. In a cell, \hfil after
-  // \displaystyle, \scriptstyle, or \color sets it as \hfil alone.
-  // Guards: \hfil in cases and aligned cells, and \cfrac's [l] and [r])
+  // \textcolor, in a group after \displaystyle in a group, in \mathop in a
+  // group, in \boldsymbol, in \mathop after \displaystyle or with \limits,
+  // and with \hfil alone; flush right in \mathop, in \mathop with
+  // \nolimits after \displaystyle, and in a fraction in \boldsymbol.
+  // Limits and an operator flush right, through data-tex8web-fill. A +
+  // after glue a binary operator, with no mark left before it. A caption
+  // and its list of figures entry, and an inline QED square after \hfill,
+  // set as without the glue. In a cell, \hfil after \displaystyle,
+  // \scriptstyle, or \color sets it as \hfil alone. Guards: \hfil in cases and aligned cells, and \cfrac's [l] and [r])
   'test-mathhfil': [/^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
     new RegExp(`class='sectionToc'(?:(?!<\\/a>)[^])*${dd('<mi>u<\\/mi>', '<mi>v<\\/mi>')}`),
     new RegExp(`<h3 class='sectionHead'(?:(?!<\\/h3>)[^])*${dd('<mi>u<\\/mi>', '<mi>v<\\/mi>')}`),
@@ -500,6 +502,14 @@ const typeset = {
       "<mi mathvariant='italic'>𝜔𝜔𝜔𝜔𝜔𝜔<\\/mi>"),
     hfrac(centered, `<mrow data-mjx-texclass='ORD'><mstyle displaystyle='true'[^>]*><mrow data-mjx-texclass='ORD'>${fil}<mi>ϑ<\\/mi>`
       + `<\\/mrow><\\/mstyle><\\/mrow>`, "<mi mathvariant='italic'>𝜔𝜔𝜔𝜔𝜔𝜔<\\/mi>"),
+    hfrac(centered, `<mrow data-mjx-texclass='ORD'><mrow data-mjx-texclass='OP'>${fil}<mi>ϱ<\\/mi>${fil}<\\/mrow><\\/mrow>`,
+      "<mi mathvariant='italic'>𝜔𝜔𝜔𝜔𝜔𝜔<\\/mi>"),
+    hfrac(centered, "<mi mathvariant='bold-italic'>ς<\\/mi>", "<mi mathvariant='italic'>𝜔𝜔𝜔𝜔𝜔𝜔<\\/mi>"),
+    ...[[centered, 'υ', true], [centered, 'ε', false], [numRight, 'φ', false], [numRight, 'ϖ', true]].map(([align, c, display]) => {
+      const op = `<mrow data-mjx-texclass='OP'>${fil}<mi>${c}<\\/mi>${fil}<\\/mrow>`;
+      return hfrac(align, display ? `<mstyle displaystyle='true'[^>]*>${op}<\\/mstyle>` : op, "<mi mathvariant='italic'>𝜔𝜔𝜔𝜔𝜔𝜔<\\/mi>");
+    }),
+    hfrac(numRight, "<mi mathvariant='bold-italic'>𝜼<\\/mi>", "(?:<mi mathvariant='bold-italic'>𝝎<\\/mi>){6}"),
     /<mi>a<\/mi><mo linebreakstyle='after'>\+<\/mo><mi>b<\/mi>/,
     new RegExp(`<mover data-tex8web-fill='center right'>(?:(?!<\\/mover>)[^])*${part('<mi>σ<\\/mi>')}<\\/mover>`),
     new RegExp(`<munder data-tex8web-fill='center right'>(?:(?!<\\/munder>)[^])*${part('<mi>τ<\\/mi>')}<\\/munder>`),

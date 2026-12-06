@@ -424,6 +424,7 @@ function tex8web(config, tex, sizes) {
     addColorModels();
     markTextColor();
   }};
+  loader['[tex]/boldsymbol'] = {...loader['[tex]/boldsymbol'], ready: () => markBoldsymbol()};
   function addColorModels() {
     const {ColorModel} = MathJax._.input.tex.color.ColorUtil;
     const TexError = MathJax._.input.tex.TexError.default;
@@ -668,6 +669,34 @@ function tex8web(config, tex, sizes) {
       }
     };
   }
+  // \boldsymbol, once its extension has loaded: the marks of fill glue in
+  // its argument made inert, as amsbsy sets the argument in an \hbox of
+  // natural width, except in a fraction or limits inside it, which TeX's
+  // rebox sets as outside (placeFills)
+  function markBoldsymbol() {
+    const map = MathJax._.input.tex.MapHandler.MapHandler.getMap('boldsymbol');
+    const boldsymbol = map && map.lookup('boldsymbol');
+    if (!boldsymbol) return;
+    const boxed = node => {
+      if (node.getProperty('tex8webFill')) node.setProperty('tex8webBoxed', true);
+      if (node.isToken || ['mfrac', 'munder', 'mover', 'munderover'].some(kind => node.isKind(kind))) return;
+      for (const kid of node.childNodes) if (kid) boxed(kid);
+    };
+    const method = boldsymbol._func;
+    boldsymbol._func = function (parser, ...args) {
+      const parseArg = parser.ParseArg;
+      parser.ParseArg = function (...rest) {
+        const node = parseArg.apply(this, rest);
+        boxed(node);
+        return node;
+      };
+      try {
+        return method.call(this, parser, ...args);
+      } finally {
+        delete parser.ParseArg;
+      }
+    };
+  }
   function unwrapCe(math, root, factory) {
     if (!math.display) unwrapRow(root.childNodes[0], factory);
   }
@@ -872,18 +901,23 @@ function tex8web(config, tex, sizes) {
   // mspace.
   function placeFills(root) {
     const marks = [];
-    const order = node => node.getProperty('tex8webFill') || 0;
+    const order = node => !node.getProperty('tex8webBoxed') && node.getProperty('tex8webFill') || 0;
     // The items of the list that rebox opens, or [] for glue in a box
     // inside it, at its natural width. clean_box keeps a box alone in the
-    // part, as a group {...} or one after a style change, and TeX merges a
-    // group that holds one group. A color change adds a special beside the
-    // group's box, and so does \textcolor, which xcolor sets as a group
-    // with \color inside.
-    const atoms = part => {
-      let grouped = false, colored = false, prev = null;
+    // part: an atom, as {...} or \mathop{...}, also after a style change.
+    // TeX merges a group that holds one Ord atom, as {{...}}, and keeps
+    // any other atom in a group a box of its own (tex.web, section 1186).
+    // An operator with limits, after \displaystyle or with \limits, is a
+    // vbox, unless it is the nucleus whose limits are the other parts. A
+    // color change adds a special beside the group's box, and so does
+    // \textcolor, which xcolor sets as a group with \color inside.
+    const atoms = (part, nucleus) => {
+      let grouped = false, colored = false, display = false, prev = null;
       for (let node = part; node;) {
         if (node.isKind('TeXAtom')) {
-          if (colored || grouped && prev !== 'TeXAtom') return [];
+          if (colored || grouped && (prev !== 'TeXAtom' || node.texClass !== TEXCLASS.ORD)) return [];
+          if (node.texClass === TEXCLASS.OP && !(nucleus && node === part) && node.getProperty('movesupsub')
+            && (display || !node.getProperty('movablelimits'))) return [];
           grouped = true;
           prev = 'TeXAtom';
         } else if (node.isKind('mstyle')) {
@@ -892,6 +926,8 @@ function tex8web(config, tex, sizes) {
             if (grouped) return [];
             colored = true;
           }
+          const style = node.attributes.getExplicit('displaystyle');
+          if (style !== undefined) display = style === true || style === 'true';
           prev = 'mstyle';
         } else if (!node.isKind('mrow')) return [];
         const kids = node.childNodes;
@@ -900,8 +936,8 @@ function tex8web(config, tex, sizes) {
       }
       return [];
     };
-    const align = part => {
-      const kids = atoms(part);
+    const align = (part, nucleus) => {
+      const kids = atoms(part, nucleus);
       const top = Math.max(0, ...kids.map(order));
       const content = kids.findIndex(kid => !order(kid));
       if (top < 2 || content < 0) return;
@@ -911,7 +947,7 @@ function tex8web(config, tex, sizes) {
       if (start !== after) return start ? 'right' : 'left';
     };
     root.walkTree(node => {
-      if (order(node)) marks.push(node);
+      if (node.getProperty('tex8webFill')) marks.push(node);
       if (node.isKind('mfrac')) {
         node.childNodes.forEach((part, i) => {
           const side = part && align(part);
@@ -919,7 +955,7 @@ function tex8web(config, tex, sizes) {
         });
       } else if (['munder', 'mover', 'munderover'].some(kind => node.isKind(kind))
         && !node.attributes.get('accent') && !node.attributes.get('accentunder')) {
-        const sides = node.childNodes.map(part => part && align(part) || 'center');
+        const sides = node.childNodes.map((part, i) => part && align(part, i === 0) || 'center');
         if (sides.some(side => side !== 'center')) node.attributes.set('data-tex8web-fill', sides.join(' '));
       }
     });
