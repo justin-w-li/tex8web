@@ -3,9 +3,11 @@
 % running head, and nonumber=true an unnumbered heading. KOMA's starred
 % forms, \tableofcontents, and its lists pass [nonumber=true,nohead=true,
 % tocentry={}]. Lists after \appendix with toc=listof, parts, \addchap,
-% \addsec, and references to keyed headings, with hyperref. Chapters in
-% \frontmatter and \backmatter are unnumbered without nonumber=true, and
-% the bibliography and the index after \appendix take the starred path.
+% \addsec, and references to keyed headings, with hyperref, among them
+% \nameref to a keyed part and chapter, a plain argument, and \chapter*.
+% Chapters in \frontmatter and \backmatter are unnumbered without
+% nonumber=true, and the bibliography and the index after \appendix take
+% the starred path.
 \documentclass[headings=optiontoheadandtoc,toc=listof,bibliography=totoc,
   index=totoc]{scrbook}
 \usepackage{makeidx}
@@ -18,8 +20,10 @@
 Text of the preface.
 \mainmatter
 \chapter*{Starred chapter}
+\label{ch:star}
 Text of the starred chapter.
 \part[tocentry={Short part}, head={Run part}]{Long part}
+\label{pt:long}
 \chapter[tocentry={Short title}, head={Running}]{A long title}\label{ch:long}
 Text of the long chapter.
 \section[tocentry=Short sec, head=Run sec]{Long section}\label{sec:long}
@@ -35,6 +39,7 @@ Text of the long subsection.
 \section*{Starred section}
 Text of the starred section.
 \section[Plain short]{Plain long section}
+\label{sec:plain}
 Text of the plain section.
 \section[nonumber=true]{Nonum section}
 Text of the nonum section.
@@ -65,6 +70,7 @@ Text of the starred added chapter.
 \part{Second part}
 \chapter{Plain chapter}
 See chapter~\ref{ch:long} and section~\ref{sec:long}.
+Names: \nameref{pt:long}, \nameref{ch:long}, \nameref{ch:star}, and \nameref{sec:plain}.
 \begin{figure}[h]\centering\rule{2em}{1em}\caption{A box}\end{figure}
 \begin{table}[h]\centering\rule{2em}{1em}\caption{A table}\end{table}
 \appendix

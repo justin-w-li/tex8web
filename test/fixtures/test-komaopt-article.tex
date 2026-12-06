@@ -3,8 +3,11 @@
 % the contents show the title, and then under headings=optiontotoc, where
 % it is the contents entry only. Keyed arguments, \addsec, nonumber=true,
 % and starred sections, without hyperref. Sections without an optional
-% argument and with an = in their titles, which are not keys. Parts, and a list after \appendix
-% with toc=listof, which are at part and section level in scrartcl.
+% argument and with an = in their titles, which are not keys. Parts, and
+% a list after \appendix with toc=listof, which are at part and section
+% level in scrartcl. A level of the document's own, made with
+% \DeclareNewSectionCommand and without a number, before and after sections, also
+% in its starred form.
 \documentclass[headings=optiontohead,toc=listof]{scrartcl}
 \begin{document}
 \tableofcontents
@@ -40,4 +43,12 @@ Text of the appendix section.
 \addpart{Added part}
 \part{Second part}
 Text of the second part.
+\DeclareNewSectionCommand[style=section,level=4,indent=0pt,beforeskip=1ex,
+  afterskip=1ex,font=\bfseries,tocindent=0pt,tocnumwidth=0pt]{mysec}
+\mysec{Own first}
+\section{After own}
+\mysec{Own second}
+\mysec*{Own starred}
+\section{After starred own}
+\mysec{Own third}
 \end{document}

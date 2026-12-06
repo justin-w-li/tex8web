@@ -625,8 +625,10 @@
 \web@needs{Toc:Title}
 \let\web@toctitle\Toc:Title
 \newif\ifweb@komanum
-% [#1] the optional argument, #2 the title, #3 a test that can clear
-% \if@currentusenumber: \web@komatoc, the contents text, and \ifweb@komanum
+% #1 the optional argument, #2 the title, #3 a test that can clear
+% \if@currentusenumber: \web@komatoc, the contents text, \ifweb@komanum,
+% and \web@komaref, the name for \nameref, by KOMA-Script's default of
+% \scr@sect and \scr@@startpart unless the keys give reference=
 \def\web@komaarg#1#2#3{%
     \global\let\web@komaref\relax
     \begingroup
@@ -635,11 +637,11 @@
         \ifnum\scr@osectarg=\z@ \@scr@tempswafalse\else\scr@istest#1=\@nil\fi
         \@currentusenumbertrue
         \if@scr@tempswa
-            \setkeys{KOMAarg.section}{tocentry={#2},#1}%
+            \setkeys{KOMAarg.section}{tocentry={#2},reference={#2},#1}%
         \else\ifnum\scr@osectarg=\@ne
-            \def\@currenttocentry{#2}%
+            \def\@currenttocentry{#2}\gdef\web@komaref{#2}%
         \else
-            \def\@currenttocentry{#1}%
+            \def\@currenttocentry{#1}\gdef\web@komaref{#1}%
         \fi\fi
         #3%
         \edef\web@komatoc{\endgroup
@@ -650,8 +652,9 @@
     % heading's title for an empty one)
     \def\Toc:Title##1{\let\Toc:Title\web@toctitle
         \expandafter\web@toctitle\expandafter{\web@komatoc}}}
-% after a heading: the name of the key reference= for \nameref
-% (nameref.4ht)
+% after a heading: \web@komaref for \nameref, in place of the optional
+% argument, which nameref.4ht's wrappers of \@chapter, \no@part, and
+% \@sect take
 \def\web@komanameref{\ifx\web@komaref\relax\else
     \expandafter\web@komanrtitle\expandafter{\web@komaref}\fi}
 \def\web@komanrtitle#1{\gdef\NR:Title{\a:newlabel{#1}}}
@@ -660,8 +663,8 @@
 % #1 tex4ht's command, which ends with \:#2{<title>}, #2 the unit, also
 % the entry's in tex4ht's table of contents (toToc:..., tex4ht.sty), #3
 % the test for a number, #4 the starred form, also drawn for a heading
-% without a number but with an entry, [#5] the optional argument, #6 the
-% title (#4, delimited by the bracket, comes with no space before it). A
+% without a number but with an entry, #5 the optional argument, whose
+% bracket must follow #4 with no space, #6 the title. A
 % numbered heading without an entry writes its entry as one of the
 % starred form, which tex4ht's table of contents leaves out. The units'
 % toToc:... are restored afterward, so a document's \Configure{toToc}
@@ -714,15 +717,21 @@
 % form of such a section in scrbook.4ht starts with a no-break space.
 % The arguments of latex.4ht's hook cmd/@sect/before are macro parameters
 % under its \Configure{@sec @ssect}, which defines \@sect anew for each
-% heading, before \@startsection. So \@sect is wrapped at \@startsection.
+% heading, before \@startsection. So \@sect is wrapped at \@startsection,
+% for the form without a star only, and the wrapper puts \@sect back
+% first: latex.4ht restores \@sect after a heading it has a
+% configuration for, but not after a level of the document's own, which
+% would leave the wrapper and that heading's \@sect in place.
 \let\web@komastartsection\@startsection
-\def\@startsection{%
-    \ifx\@sect\web@komasect\else\let\web@komasect@sect\@sect\let\@sect\web@komasect\fi
-    \web@komastartsection}
+\def\@startsection#1#2#3#4#5#6{\@ifstar
+    {\web@komastartsection{#1}{#2}{#3}{#4}{#5}{#6}*}%
+    {\ifx\@sect\web@komasect\else\let\web@komasect@sect\@sect\let\@sect\web@komasect\fi
+     \web@komastartsection{#1}{#2}{#3}{#4}{#5}{#6}}}
 % (LaTeX's \@dblarg gives a heading without an optional argument its title
 % as one, where KOMA-Script's \scr@section@xdblarg sets \scr@osectarg to 0;
 % so a title with an = is not read as keys)
 \def\web@komasect#1#2#3#4#5#6[#7]#8{%
+    \let\@sect\web@komasect@sect
     \def\web@komaopt{#7}\def\web@komatitle{#8}%
     \ifx\web@komaopt\web@komatitle
         \let\web@komaosectarg\scr@osectarg\let\scr@osectarg\z@
