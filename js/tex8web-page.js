@@ -1268,6 +1268,8 @@
       img.classList.add('tex8web-zoomable');
       img.tabIndex = 0;
       img.setAttribute('role', 'button');
+      // (a name for the button: TikZ pictures have an empty alt)
+      if (!img.alt) img.setAttribute('aria-label', 'Open picture');
       img.addEventListener('click', () => open(img));
       img.addEventListener('keydown', event => {
         // not Space after a click, which pages down, nor with a modifier

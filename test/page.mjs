@@ -60,6 +60,9 @@ async function viewing(chrome, file) {
         : img.classList.contains('tex8web-zoomable') && img.offsetHeight <= 1.5 * parseFloat(getComputedStyle(img).fontSize))
       .map(img => img.getAttribute('src'))`);
     if (wrong.length) problems.push(`opening the viewer or not, wrongly: ${wrong.join(', ')}`);
+    const unnamed = await page.evaluate(`[...document.querySelectorAll('.tex8web-zoomable')]
+      .filter(img => !img.alt && !img.getAttribute('aria-label')).map(img => img.getAttribute('src'))`);
+    if (unnamed.length) problems.push(`a picture that opens the viewer without a name: ${unnamed.join(', ')}`);
     const at = await page.evaluate(zoomableAt);
     if (!at) return [...problems, 'no picture that opens the viewer'];
     // (opened with the picture not yet loaded in the viewer, which then has
