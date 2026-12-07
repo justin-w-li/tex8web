@@ -1128,17 +1128,34 @@ function tex8web(config, tex, sizes) {
   // are "only supported in math mode". tex8web-text gives them there as
   // groups (internal: textmacros' Macro method, and the Configuration and
   // CommandMap of a package).
+  //
+  // -- and --- in text: an en dash and an em dash, as the ligatures of
+  // TeX's text fonts set them, with \textendash and \textemdash.
+  // textmacros makes curly quotes of `` and '' but keeps the hyphens
+  // (TextMacrosMethods' OpenQuote and CloseQuote).
   const texOptions = config.tex = config.tex || {};
   const textmacros = texOptions.textmacros = texOptions.textmacros || {};
   textmacros.packages = {'[+]': ['tex8web-text']};
   function addTextInText() {
     const {Configuration} = MathJax._.input.tex.Configuration;
-    const {CommandMap} = MathJax._.input.tex.TokenMap;
+    const {CommandMap, CharacterMap} = MathJax._.input.tex.TokenMap;
     const {TextMacrosMethods} = MathJax._.input.tex.textmacros.TextMacrosMethods;
     const group = [TextMacrosMethods.Macro, '{#1}', 1];
-    new CommandMap('tex8web-text', {text: group, mbox: group, hbox: group});
-    Configuration.create('tex8web-text', {parser: 'text', handler: {macro: ['tex8web-text']}});
+    new CommandMap('tex8web-text', {
+      text: group, mbox: group, hbox: group,
+      textendash: [TextMacrosMethods.Insert, '–'], textemdash: [TextMacrosMethods.Insert, '—'],
+    });
+    new CharacterMap('tex8web-text-dash', parser => { parser.text += dashes(parser); }, {'-': '-'});
+    Configuration.create('tex8web-text', {
+      parser: 'text', handler: {macro: ['tex8web-text'], character: ['tex8web-text-dash']},
+    });
   }
+  // the dash that a - and the hyphens right after it make, moving past them
+  const dashes = parser => {
+    let n = 1;
+    while (n < 3 && parser.string.charAt(parser.i) === '-') { parser.i++; n++; }
+    return ['-', '–', '—'][n - 1];
+  };
 
   // \hidewidth: a cell narrower than its column goes to the side away from
   // it, as in the PDF, where its fill glue is stronger than the column's
@@ -1220,7 +1237,10 @@ function tex8web(config, tex, sizes) {
   // the operators of \DeclareMathOperator, sets them as in \operatorname,
   // with - and * as letters (internal: the env of \operatorname's parser,
   // and MathJax's operatorLetter). \operatorname and \DeclareMathOperator
-  // need amsopn in LaTeX.
+  // need amsopn in LaTeX. The letter - is in the operator font there, so --
+  // and --- are dashes, as in text: a letter of their own, or in the mi of
+  // the name that \operatorname makes from letters, digits, -, and * (ams's
+  // operatornamePattern).
   //
   // tex8web-mleftright: mleftright's \left and \right make an empty open
   // atom and a close atom of the delimited formula (mleftright.sty,
@@ -1233,6 +1253,7 @@ function tex8web(config, tex, sizes) {
     const {Configuration} = MathJax._.input.tex.Configuration;
     const {CommandMap, CharacterMap} = MathJax._.input.tex.TokenMap;
     const {MapHandler} = MathJax._.input.tex.MapHandler;
+    const {ParseUtil} = MathJax._.input.tex.ParseUtil;
     const rightDelimiter = /^(?:[)\]]|\\(?:\}|(?:rbrack|rbrace|rangle|rceil|rfloor|rgroup|rmoustache|right|bigr|Bigr|biggr|Biggr)(?![a-zA-Z])))/;
     // (the punctuation each takes the space before)
     const dots = {cdots: ',;.', dotsb: ',;.', dotsm: ',;.', dotso: ',;.', dotsc: ';.', dots: ''};
@@ -1285,7 +1306,14 @@ function tex8web(config, tex, sizes) {
     methods.operatorname = parser => {
       const factory = parser.itemFactory, create = factory.create;
       factory.create = function (kind, ...args) {
-        if (kind === 'fn') args[0]?.setProperty('tex8web-opname', true);
+        if (kind === 'fn' && args[0]) {
+          args[0].setProperty('tex8web-opname', true);
+          args[0].walkTree(node => {
+            if (!node.isKind('mi')) return;
+            const text = node.childNodes[0];
+            text.setText(text.getText().replace(/---?/g, run => run.length === 3 ? '—' : '–'));
+          });
+        }
         return create.call(this, kind, ...args);
       };
       try {
@@ -1299,8 +1327,14 @@ function tex8web(config, tex, sizes) {
 
     new CharacterMap('tex8web-amsopn', (parser, char) => {
       if (!parser.stack.env.operatorLetters) return false;
+      if (char.char === '-') {
+        const dash = dashes(parser);
+        if (dash === '-') return false;
+        parser.Push(parser.create('token', 'mi', ParseUtil.getFontDef(parser), dash));
+        return;
+      }
       parser.Push(parser.create('token', 'mo', {texClass: TEXCLASS.PUNCT}, char.char));
-    }, {'.': '.', ':': ':'});
+    }, {'.': '.', ':': ':', '-': '-'});
     new CommandMap('tex8web-amsopn-macros', {webmcodes(parser) { parser.stack.env.operatorLetters = true; }});
     Configuration.create('tex8web-amsopn', {handler: {character: ['tex8web-amsopn'], macro: ['tex8web-amsopn-macros']}});
 

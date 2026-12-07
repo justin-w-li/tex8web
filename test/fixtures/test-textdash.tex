@@ -1,0 +1,16 @@
+% -- and --- in text in math, which the PDF sets as an en dash and an em
+% dash: in \text, in a subscript, in \mbox and \textrm, in \operatorname,
+% also after a space in the name, and in an operator of
+% \DeclareMathOperator; \textendash and \textemdash in \text. A hyphen,
+% -{}-, and a minus stay as they are.
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\DeclareMathOperator{\Lip}{i--j}
+\begin{document}
+Loss $\ell_{0\text{--}1}(\alpha)$ and $\text{a---b}$.
+\[ \mbox{c--d} + \textrm{e--f} \]
+Names $\operatorname{g--h}(x)$, $\operatorname{o\,--p}$, and $\Lip(f)$.
+Commands $\text{\textendash{} and \textemdash}$.
+Kept $\text{x-y}$, $\text{u-{}-v}$, and $m - n$.
+\end{document}

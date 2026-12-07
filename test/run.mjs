@@ -653,6 +653,22 @@ const typeset = {
     /<math xmlns='[^']*'>(?:<mstyle[^>]*>)?<mtext>V<\/mtext>(?:<\/mstyle>)?<\/math>/,
     /<math xmlns='[^']*'>(?:<mrow>)?<mtext>min s\.t\. <\/mtext><mtext>x<\/mtext>(?:<\/mrow>)?<\/math>/,
   ],
+  // -- and --- in text in math as an en dash and an em dash, as in the
+  // PDF: in \text in a subscript, \mbox, \textrm, \operatorname (also
+  // after a space in the name), and \DeclareMathOperator, and \textendash
+  // and \textemdash in \text; a hyphen, -{}-, and a minus as before
+  'test-textdash': [
+    /<mn>0<\/mn><mtext>–<\/mtext><mn>1<\/mn>/,
+    /<math xmlns='[^']*'><mtext>a—b<\/mtext><\/math>/,
+    /<mtext>c–d<\/mtext>(?:<\/mstyle>)?<mo[^>]*>\+<\/mo><mtext>e–f<\/mtext>/,
+    /<mi data-mjx-texclass='OP'>g–h<\/mi>/,
+    /<mi mathvariant='normal'>o<\/mi><mspace[^>]*><\/mspace><mi mathvariant='normal'>–<\/mi><mi mathvariant='normal'>p<\/mi>/,
+    /<mi mathvariant='normal'>i<\/mi><mi mathvariant='normal'>–<\/mi><mi mathvariant='normal'>j<\/mi>/,
+    /<mtext>–<\/mtext><mtext> and —<\/mtext>/,
+    /<math xmlns='[^']*'><mtext>x-y<\/mtext><\/math>/,
+    /<mtext>u-<\/mtext><mtext>-v<\/mtext>/,
+    /<mi>m<\/mi><mo[^>]*>−<\/mo><mi>n<\/mi>/,
+  ],
   // \hspace*, \text, \mathrm, and \textbf in math in \thanks, on the title
   // and on an author, as in the PDF, with no \protect; the same in a
   // footnote as before
