@@ -287,6 +287,7 @@ These do not work:
 
 - the search field
 - preview cards
+- opening a picture over the page
 - the mark on the section being read
 - saving the theme or the column's state for other pages
 - the fades at the edges of a part that scrolls
