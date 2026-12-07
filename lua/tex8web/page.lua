@@ -136,10 +136,13 @@ end
 -- a control for a page without tex8web-page.js: a checkbox in a label,
 -- which css/tex8web.css reads with :has(). It is hidden with the script,
 -- whose button does the same.
-local function switch(parent, name, class, label)
-  local el = parent:create_element("label", {class = "tex8web-control " .. class, title = label})
-  dom.set_children(el, el:create_template('<input type="checkbox" aria-label="' .. label .. '"/>'
-    .. icon(name)):get_children())
+local function switch(parent, name, class, title, label)
+  local el = parent:create_element("label", {class = "tex8web-control " .. class, title = title})
+  -- (autocomplete="off": a box ticked without the script is not restored
+  -- on a reload with it, where the switch is hidden)
+  el:add_child_node(el:create_element("input", {type = "checkbox", autocomplete = "off",
+    ["aria-label"] = label}))
+  for _, node in ipairs(el:create_template(icon(name)):get_children()) do el:add_child_node(node) end
   parent:add_child_node(el)
 end
 
@@ -218,7 +221,7 @@ function M.controls(document, context)
   if toc then
     control(controls, "contents", {class = "tex8web-control tex8web-contents", type = "button",
       popovertarget = "tex8web-toc", title = title, ["aria-label"] = title})
-    switch(controls, "contents", "tex8web-column", "Hide contents")
+    switch(controls, "contents", "tex8web-toc-switch", "Hide or show contents", "Hide contents")
   end
   if context.pdf then
     if lfs.attributes(context.pdf) == nil then
@@ -231,7 +234,7 @@ function M.controls(document, context)
   end
   control(controls, "theme", {class = "tex8web-control tex8web-theme", type = "button",
     title = "Theme", ["aria-label"] = "Theme"})
-  switch(controls, "theme", "tex8web-flip", "Switch theme")
+  switch(controls, "theme", "tex8web-theme-switch", "Switch theme", "Switch theme")
   control(controls, "github", {class = "tex8web-control", href = "https://github.com/justin-w-li/tex8web",
     target = "_blank", title = "Made with tex8web", ["aria-label"] = "Made with tex8web"})
   if toc then

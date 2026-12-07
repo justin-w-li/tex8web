@@ -2326,13 +2326,13 @@ const scriptless = new Set(['test-tocsub']);
 async function controlsWithout(chrome, url) {
   const problems = [];
   await chrome.withPage(url, { javascript: false, width: 1400 }, async page => {
-    const seen = await page.evaluate(displays('.tex8web-contents, .tex8web-column, #tex8web-toc'));
+    const seen = await page.evaluate(displays('.tex8web-contents, .tex8web-toc-switch, #tex8web-toc'));
     if (seen !== 'none,flex,block') {
       problems.push(`at 1400px, the contents button, the column's switch, and the column displayed as ${seen}`);
       return;
     }
     for (const want of ['none', 'block']) {
-      await clickOn(page, '.tex8web-column');
+      await clickOn(page, '.tex8web-toc-switch');
       const got = await page.evaluate(displays('#tex8web-toc'));
       if (got !== want) problems.push(`at 1400px, the column displayed as ${got} after a click on its switch, not ${want}`);
     }
@@ -2340,7 +2340,7 @@ async function controlsWithout(chrome, url) {
   for (const reducedMotion of [false, true]) {
     const where = `at 390px${reducedMotion ? ' with reduced motion' : ''}`;
     await chrome.withPage(url, { javascript: false, width: 390, reducedMotion }, async page => {
-      const seen = await page.evaluate(displays('.tex8web-contents, .tex8web-column'));
+      const seen = await page.evaluate(displays('.tex8web-contents, .tex8web-toc-switch'));
       if (seen !== 'flex,none') problems.push(`${where}, the contents button and the column's switch displayed as ${seen}`);
       if (!await clickOn(page, '.tex8web-contents')
           || !await page.evaluate(`document.getElementById('tex8web-toc').matches(':popover-open')`)) {
@@ -2357,7 +2357,7 @@ async function controlsWithout(chrome, url) {
     });
   }
   for (const width of [1400, 390]) {
-    const seen = await chrome.withPage(url, { width }, page => page.evaluate(displays('.tex8web-column, .tex8web-flip')));
+    const seen = await chrome.withPage(url, { width }, page => page.evaluate(displays('.tex8web-toc-switch, .tex8web-theme-switch')));
     if (seen !== 'none,none') problems.push(`at ${width}px with JavaScript, the switches displayed as ${seen}`);
   }
   return problems;
@@ -4266,19 +4266,24 @@ async function compare(chrome, doc, ok) {
       const plain = light.filter(([graphic, filter, background]) => graphic && filter === 'none' && background === 'rgba(0, 0, 0, 0)');
       if (plain.length !== graphics) problems.push(`${html}: in light mode, ${plain.length} pictures with a graphic shown without a background, not ${graphics}`);
       // the theme switch, without JavaScript, shows each mode's pictures as
-      // the other mode does
-      for (const [colorScheme, other, want] of [['light', 'dark', seen], ['dark', 'light', light]]) {
+      // the other mode does, also from a site's default theme (data-theme)
+      for (const [colorScheme, theme, other, want] of [['light', '', 'dark', seen], ['dark', '', 'light', light],
+          ['light', 'dark', 'light', light], ['dark', 'light', 'dark', seen]]) {
+        const where = `${html}: in ${colorScheme} mode${theme ? ` with data-theme="${theme}"` : ''}`;
         const flipped = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme },
-          async page => await clickOn(page, '.tex8web-flip') && {
-            scheme: await page.evaluate('getComputedStyle(document.documentElement).colorScheme'),
-            pictures: await page.evaluate(darkSeen) });
+          async page => {
+            if (theme) await page.evaluate(`document.documentElement.dataset.theme = '${theme}'`);
+            return await clickOn(page, '.tex8web-theme-switch') && {
+              scheme: await page.evaluate('getComputedStyle(document.documentElement).colorScheme'),
+              pictures: await page.evaluate(darkSeen) };
+          });
         if (!flipped) {
-          problems.push(`${html}: in ${colorScheme} mode without JavaScript, no theme switch`);
+          problems.push(`${where} without JavaScript, no theme switch`);
           continue;
         }
-        if (flipped.scheme !== other) problems.push(`${html}: in ${colorScheme} mode, the theme switch sets the color scheme ${flipped.scheme}, not ${other}`);
+        if (flipped.scheme !== other) problems.push(`${where}, the theme switch sets the color scheme ${flipped.scheme}, not ${other}`);
         if (JSON.stringify(flipped.pictures) !== JSON.stringify(want)) {
-          problems.push(`${html}: in ${colorScheme} mode, the theme switch does not show the pictures as in ${other} mode`);
+          problems.push(`${where}, the theme switch does not show the pictures as in ${other} mode`);
         }
       }
     }

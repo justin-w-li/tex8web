@@ -62,20 +62,25 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
    max(l, 1 - l) does, so yellow shows dark */
 /* A picture that holds an \includegraphics (text.pictures) is shown as it
    is, and on white in dark mode, as a PDF picture is on the PDF's page. */
-/* Without tex8web-page.js, the theme switch's checkbox (page.lua) flips
-   the reader's setting. */
+/* The page is dark when data-theme, or else the reader's setting, says
+   so. Without tex8web-page.js, the theme switch's checkbox (page.lua)
+   flips that. */
 @media (prefers-color-scheme: dark) {
-    :root:has(.tex8web-flip input:checked) { color-scheme: light; }
-    :root:not([data-theme="light"], :has(.tex8web-flip input:checked)) {
+    :root:not([data-theme="light"]):has(.tex8web-theme-switch input:checked) { color-scheme: light; }
+    :root[data-theme="light"]:has(.tex8web-theme-switch input:checked) { color-scheme: dark; }
+    :root:is(:not([data-theme="light"]):not(:has(.tex8web-theme-switch input:checked)),
+        [data-theme="light"]:has(.tex8web-theme-switch input:checked)) {
         --tex8web-picture-filter: invert(1) hue-rotate(180deg) saturate(1.5) contrast(0.8); }
-    :root:not([data-theme="light"], :has(.tex8web-flip input:checked)) img.tex8web-graphic {
-        background-color: white; } }
+    :root:is(:not([data-theme="light"]):not(:has(.tex8web-theme-switch input:checked)),
+        [data-theme="light"]:has(.tex8web-theme-switch input:checked)) img.tex8web-graphic { background-color: white; } }
 @media (prefers-color-scheme: light) {
-    :root:has(.tex8web-flip input:checked) { color-scheme: dark; }
-    :root:is([data-theme="dark"], :has(.tex8web-flip input:checked)) {
+    :root[data-theme="dark"]:has(.tex8web-theme-switch input:checked) { color-scheme: light; }
+    :root:not([data-theme="dark"]):has(.tex8web-theme-switch input:checked) { color-scheme: dark; }
+    :root:is([data-theme="dark"]:not(:has(.tex8web-theme-switch input:checked)),
+        :not([data-theme="dark"]):has(.tex8web-theme-switch input:checked)) {
         --tex8web-picture-filter: invert(1) hue-rotate(180deg) saturate(1.5) contrast(0.8); }
-    :root:is([data-theme="dark"], :has(.tex8web-flip input:checked)) img.tex8web-graphic {
-        background-color: white; } }
+    :root:is([data-theme="dark"]:not(:has(.tex8web-theme-switch input:checked)),
+        :not([data-theme="dark"]):has(.tex8web-theme-switch input:checked)) img.tex8web-graphic { background-color: white; } }
 img.tex8web-graphic { --tex8web-picture-filter: none; }
 
 /* --- fonts ------------------------------------------------------------- */
@@ -1143,7 +1148,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
    shows it: a long page is drawn well before the deferred tex8web-page.js
    runs. Without the class, a switch in its place flips the theme; on a
    wide screen, another hides the column) */
-:root:not(.tex8web-js) .tex8web-theme, .tex8web-js .tex8web-flip, .tex8web-column { display: none; }
+:root:not(.tex8web-js) .tex8web-theme, .tex8web-js .tex8web-theme-switch, .tex8web-toc-switch { display: none; }
 /* (a switch's checkbox, kept out of sight and of the layout: its label
    shows the icon and takes the click) */
 .tex8web-control input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0;
@@ -1239,11 +1244,14 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 @media (prefers-reduced-motion: no-preference) {
     /* (display and overlay keep a closing drawer drawn, and in the top
        layer, until it has slid out. Firefox and Safari have no overlay,
-       so there the drawer leaves the top layer as it starts to close) */
+       so there the drawer leaves the top layer as it starts to close.
+       Safari on iPhone ignores the transition of display. There,
+       tex8web-page.js's class keeps the drawer drawn) */
     .tex8web-toc { translate: -100% 0; transition: translate var(--tex8web-fade) var(--tex8web-leave),
         outline-color var(--tex8web-fade) var(--tex8web-leave),
         display var(--tex8web-fade) var(--tex8web-leave) allow-discrete,
         overlay var(--tex8web-fade) var(--tex8web-leave) allow-discrete; }
+    .tex8web-toc.tex8web-closing { display: block; }
     .tex8web-toc:popover-open { translate: 0; transition-duration: calc(1.5 * var(--tex8web-fade));
         transition-timing-function: ease; }
     @starting-style { .tex8web-toc:popover-open { translate: -100% 0;
@@ -1335,7 +1343,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
        controls and their siblings, as a toggle read by :root:has() would
        restyle the whole page) */
     :root:not(.tex8web-js) .tex8web-contents { display: none; }
-    :root:not(.tex8web-js) .tex8web-column { display: inline-flex; }
+    :root:not(.tex8web-js) .tex8web-toc-switch { display: inline-flex; }
     /* (its text 1.25rem in, where the drawer's text and the icons are.
        Scrolled to the end, its last entry ends near the text's last line
        at the page's end, 4em above the window's bottom with body's margin,
@@ -1345,7 +1353,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
         --tex8web-toc-pad: 0.5rem; --tex8web-toc-top: 0px; --tex8web-toc-end: 3rem; border: 0; background: none; translate: none; transition: none;
         outline: none; }
     .tex8web-toc-hidden .tex8web-toc { display: none; opacity: 0; }
-    .tex8web-controls:has(.tex8web-column input:checked) ~ .tex8web-toc { display: none; }
+    .tex8web-controls:has(.tex8web-toc-switch input:checked) ~ .tex8web-toc { display: none; }
     /* (only on a button press, not on page load or when the window
        widens) */
     @media (prefers-reduced-motion: no-preference) {
