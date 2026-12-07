@@ -859,9 +859,8 @@
     // all entries fit is measured first: the closed drawer's empty box fits
     // them all, and the ResizeObserver measures the open drawer only after
     // the frame's callbacks.
-    // A closing drawer is drawn until it has slid out by its transition of
-    // display (css/tex8web.css). Safari on iPhone ignores that transition
-    // (seen in iOS 26), so a class keeps the drawer drawn there.
+    // A class keeps a closing drawer drawn until it has slid out
+    // (css/tex8web.css says why a transition of display does not).
     toc.addEventListener('beforetoggle', event => {
       if (event.newState === 'open') requestAnimationFrame(() => { fit(); place(true); });
       else if (getComputedStyle(toc).transitionDuration !== '0s') toc.classList.add('tex8web-closing');

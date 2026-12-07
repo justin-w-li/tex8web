@@ -30,7 +30,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { build, largestFirst, pool, root, select, strayKeys, testDir, workers } from './lib/build.mjs';
-import { launch } from './lib/chrome.mjs';
+import { launch, until } from './lib/chrome.mjs';
 import { decode } from './lib/png.mjs';
 
 const only = process.argv.slice(2);
@@ -2318,10 +2318,12 @@ async function clickOn(page, selector) {
 }
 // The controls without JavaScript. At 1400px, the contents button is
 // hidden, and a click on the column's switch hides the table of contents,
-// and a second click shows it. At 390px, the switch is hidden, and the
-// button opens the drawer. The closed drawer is still displayed as it
-// starts to slide out, unless the reader prefers reduced motion. With
-// JavaScript, the two switches are hidden.
+// and a second click shows it. At 390px, the switch is hidden, the button
+// opens the drawer, and the bar has no transition, as it never moves. With
+// JavaScript, the two switches are hidden, and at 390px tex8web-page.js
+// keeps a closing drawer drawn until it has slid out, unless the reader
+// prefers reduced motion. With or without JavaScript, the column is not
+// drawn as a drawer as the window narrows to 390px.
 const scriptless = new Set(['test-tocsub']);
 async function controlsWithout(chrome, url) {
   const problems = [];
@@ -2337,28 +2339,52 @@ async function controlsWithout(chrome, url) {
       if (got !== want) problems.push(`at 1400px, the column displayed as ${got} after a click on its switch, not ${want}`);
     }
   });
+  await chrome.withPage(url, { javascript: false, width: 390 }, async page => {
+    const seen = await page.evaluate(displays('.tex8web-contents, .tex8web-toc-switch'));
+    if (seen !== 'flex,none') problems.push(`at 390px, the contents button and the column's switch displayed as ${seen}`);
+    const fade = await page.evaluate(`getComputedStyle(document.querySelector('.tex8web-controls')).transitionDuration`);
+    if (fade !== '0s') problems.push(`at 390px, the bar has a transition of ${fade}`);
+    if (!await clickOn(page, '.tex8web-contents')
+        || !await page.evaluate(`document.getElementById('tex8web-toc').matches(':popover-open')`)) {
+      problems.push('at 390px, the drawer not opened by the contents button');
+    }
+  });
+  for (const width of [1400, 390]) {
+    const seen = await chrome.withPage(url, { width }, page => page.evaluate(displays('.tex8web-toc-switch, .tex8web-theme-switch')));
+    if (seen !== 'none,none') problems.push(`at ${width}px with JavaScript, the switches displayed as ${seen}`);
+  }
   for (const reducedMotion of [false, true]) {
-    const where = `at 390px${reducedMotion ? ' with reduced motion' : ''}`;
-    await chrome.withPage(url, { javascript: false, width: 390, reducedMotion }, async page => {
-      const seen = await page.evaluate(displays('.tex8web-contents, .tex8web-toc-switch'));
-      if (seen !== 'flex,none') problems.push(`${where}, the contents button and the column's switch displayed as ${seen}`);
+    const where = `at 390px with JavaScript${reducedMotion ? ' and reduced motion' : ''}`;
+    await chrome.withPage(url, { width: 390, reducedMotion }, async page => {
       if (!await clickOn(page, '.tex8web-contents')
           || !await page.evaluate(`document.getElementById('tex8web-toc').matches(':popover-open')`)) {
         problems.push(`${where}, the drawer not opened by the contents button`);
         return;
       }
-      const closing = await page.evaluate(`(() => {
+      // (once the drawer has slid in, so that the close does not cancel it)
+      const closing = await page.evaluate(`(async () => {
         const toc = document.getElementById('tex8web-toc');
+        await Promise.all(toc.getAnimations().map(a => a.finished.catch(() => {})));
         toc.hidePopover();
         return getComputedStyle(toc).display;
       })()`);
       const want = reducedMotion ? 'none' : 'block';
-      if (closing !== want) problems.push(`${where}, the drawer displayed as ${closing} as it closes, not ${want}`);
+      if (closing !== want) problems.push(`${where}, the drawer displayed as ${closing} as it starts to close, not ${want}`);
+      if (!await until(() => page.evaluate(displays('#tex8web-toc')), d => d === 'none')) {
+        problems.push(`${where}, the closed drawer still displayed`);
+      }
     });
   }
-  for (const width of [1400, 390]) {
-    const seen = await chrome.withPage(url, { width }, page => page.evaluate(displays('.tex8web-toc-switch, .tex8web-theme-switch')));
-    if (seen !== 'none,none') problems.push(`at ${width}px with JavaScript, the switches displayed as ${seen}`);
+  for (const javascript of [false, true]) {
+    const seen = await chrome.withPage(url, { javascript, width: 1400 }, async page => {
+      const before = await page.evaluate(displays('#tex8web-toc'));
+      await page.resize(390, 900);
+      return `${before} ${await page.evaluate(`(() => {
+        const toc = document.getElementById('tex8web-toc');
+        return getComputedStyle(toc).display + ',' + toc.getAnimations().length;
+      })()`)}`;
+    });
+    if (seen !== 'block none,0') problems.push(`from 1400px to 390px${javascript ? '' : ' without JavaScript'}, the table of contents displayed, with its animations, as ${seen}`);
   }
   return problems;
 }
