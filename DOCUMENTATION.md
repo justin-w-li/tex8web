@@ -229,7 +229,7 @@ List labels, indents, and spacing are as in the PDF.
 
 ### `\hfill`
 
-After `\hfill` in a paragraph, a heading, or a caption, the rest of the line is at the right, as in the PDF. If the rest does not fit, it is at the right of the next line.
+After `\hfill` in a paragraph, a heading, or a caption, the rest of the line is at the right, as in the PDF. So is the rest after `\hspace{\fill}`, `\hspace*{\fill}`, or another `\hspace` that stretches without limit, such as `\hspace{\stretch{1}}`. If the rest does not fit, it is at the right of the next line.
 
 ### Line breaks
 

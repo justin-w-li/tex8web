@@ -4077,6 +4077,20 @@ const hfill = {
     /^(?:(?!tex8web-hfill')[^])*(?:tex8web-hfill'(?:(?!tex8web-hfill')[^])*){22}$/,
     /^(?![^]*tex8web-(?:hfill-mark|break))/,
   ],
+  // (\hspace and \hspace* with fil or fill stretch; a finite stretch, a box,
+  // and a break leave no mark)
+  'test-hspacefill': [
+    /<\/mjx-container>\.<\/span><span class='tex8web-hfill-gap'> <\/span><span class='tex8web-hfill'>\s*\(an\s+axiom\)/,
+    /Name<span class='tex8web-hfill-gap'> <\/span><span class='tex8web-hfill'>\s*Date/,
+    /<p class='indent'><span class='tex8web-hfill-line'><span class='tex8web-hfill-gap'> <\/span><span class='tex8web-hfill'>— A\./,
+    /Left<span class='tex8web-hfill-gap'> <\/span><span class='tex8web-hfill'>\s*right/,
+    /One<span class='tex8web-hfill-gap'> <\/span><span class='tex8web-hfill'>\s*two/,
+    /<p class='indent'>\s*A finite (?:(?!tex8web-hfill|<\/p>)[^])*fixed space\./,
+    /Boxed: in\s+an mbox\./,
+    /Before a break\s*<br class='newline' \/>\s*after the break/,
+    /^(?:(?!tex8web-hfill')[^])*(?:tex8web-hfill'(?:(?!tex8web-hfill')[^])*){5}$/,
+    /^(?![^]*tex8web-(?:hfill-mark|break))/,
+  ],
   'examples/complex': [/^(?:(?!\(not differentiable)[^])*(?:<span class='tex8web-hfill-gap'> <\/span><span class='tex8web-hfill'>\(not differentiable(?:(?!\(not differentiable)[^])*){2}$/],
   // (tcolorbox's after upper, from tex/tex8web-boxes.tex)
   'examples/custom': [/<span class='tex8web-hfill-gap'><\/span><span class='tex8web-hfill'><mjx-container/],

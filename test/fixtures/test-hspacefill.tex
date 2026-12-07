@@ -1,0 +1,23 @@
+% What follows \hspace{\fill} or \hspace*{\fill} in a paragraph is at the
+% right of its line, as after \hfill. Also glue with a finite stretch, and
+% the places where the glue does nothing on the page.
+\documentclass{article}
+\begin{document}
+\begin{enumerate}
+    \item $P(A)=1$. \hspace*{\fill} (an axiom)
+\end{enumerate}
+
+Name \hspace{\fill} Date
+
+\hspace*{\fill}--- A. Author
+
+Left \hspace{\stretch{1}} right
+
+One \hspace{0pt plus 1fil} two
+
+A finite \hspace{2em plus 1em} stretch and a \hspace{1cm} fixed space.
+
+Boxed: \mbox{in \hspace{\fill} an mbox}.
+
+Before a break \hspace*{\fill}\break after the break.
+\end{document}
