@@ -4085,7 +4085,7 @@ const hfill = {
     /<p class='indent'><span class='tex8web-hfill-line'><span class='tex8web-hfill-gap'> <\/span><span class='tex8web-hfill'>— A\./,
     /Left<span class='tex8web-hfill-gap'> <\/span><span class='tex8web-hfill'>\s*right/,
     /<p class='indent'>\s*One\s+two\s*<\/p>/,
-    /<p class='indent'>\s*A finite (?:(?!tex8web-hfill|<\/p>)[^])*fixed space\./,
+    /<p class='indent'>\s*A finite\s+stretch\./,
     /Boxed: in\s+an mbox\./,
     /<p class='indent'>\s*Before a penalty\s*<br class='newline' \/>\s*after the penalty/,
     /^(?:(?!tex8web-hfill')[^])*(?:tex8web-hfill'(?:(?!tex8web-hfill')[^])*){4}$/,
