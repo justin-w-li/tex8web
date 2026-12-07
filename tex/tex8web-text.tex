@@ -933,18 +933,19 @@
 \def\dotfill{{\let\hfill\web@hfill\web@dotfill}}
 \let\web@hrulefill\hrulefill
 \def\hrulefill{{\let\hfill\web@hfill\web@hrulefill}}
-% \hspace and \hspace* with a stretch of fil order or more, such as
-% \hspace*{\fill} or \hspace{\stretch{1}}, leave the mark of an \hfill.
-% They do \hskip in \@hspace and \@hspacer (latex.4ht), not \hfill.
-\web@needs{@hspacer}
+% \hspace and \hspace* with fill or filll stretch, such as \hspace*{\fill}
+% or \hspace{\stretch{1}}, leave the mark of an \hfill. They do \hskip in
+% \@hspace and \@hspacer (latex.4ht), not \hfill. Fil stretch is left out,
+% as for \hfil: it shares the line with \parfillskip.
+\newskip\web@hspace@skip
 \let\web@hspace@do\@hspace
 \def\@hspace#1{\web@hspace@do{#1}\web@hspace@fill{#1}}
 \let\web@hspacer@do\@hspacer
 \def\@hspacer#1{\web@hspacer@do{#1}\web@hspace@fill{#1}}
-\def\web@hspace@fill#1{\@tempskipa#1\relax
+\def\web@hspace@fill#1{\web@hspace@skip#1\relax
     \let\web@hspace@next\relax
-    \ifhmode\ifinner\else\ifnum\gluestretchorder\@tempskipa>\z@
-        \ifdim\gluestretch\@tempskipa>\z@ \let\web@hspace@next\web@hfill@peek \fi
+    \ifhmode\ifinner\else\ifnum\gluestretchorder\web@hspace@skip>\@ne
+        \ifdim\gluestretch\web@hspace@skip>\z@ \let\web@hspace@next\web@hfill@peek \fi
     \fi\fi\fi
     \web@hspace@next}
 

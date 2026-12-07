@@ -1,6 +1,6 @@
 % What follows \hspace{\fill} or \hspace*{\fill} in a paragraph is at the
-% right of its line, as after \hfill. Also glue with a finite stretch, and
-% the places where the glue does nothing on the page.
+% right of its line, as after \hfill. Glue with fil or finite stretch, and
+% glue in a box, moves nothing on the web page.
 \documentclass{article}
 \begin{document}
 \begin{enumerate}
@@ -19,5 +19,5 @@ A finite \hspace{2em plus 1em} stretch and a \hspace{1cm} fixed space.
 
 Boxed: \mbox{in \hspace{\fill} an mbox}.
 
-Before a break \hspace*{\fill}\break after the break.
+Before a penalty \hspace*{\fill}\penalty-10000 after the penalty.
 \end{document}

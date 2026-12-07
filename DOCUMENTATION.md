@@ -229,7 +229,7 @@ List labels, indents, and spacing are as in the PDF.
 
 ### `\hfill`
 
-After `\hfill` in a paragraph, a heading, or a caption, the rest of the line is at the right, as in the PDF. So is the rest after `\hspace{\fill}`, `\hspace*{\fill}`, or another `\hspace` that stretches without limit, such as `\hspace{\stretch{1}}`. If the rest does not fit, it is at the right of the next line.
+After `\hfill` in a paragraph, a heading, or a caption, the rest of the line is at the right, as in the PDF. So is the rest after `\hspace{\fill}`, `\hspace*{\fill}`, or another `\hspace` with fill stretch, such as `\hspace{\stretch{1}}`. If the rest does not fit, it is at the right of the next line.
 
 ### Line breaks
 
@@ -392,7 +392,7 @@ Smaller differences in the math are listed in [CONTRIBUTING.md](CONTRIBUTING.md#
 
 ### Text and layout
 
-- **`\hfill`.** With several `\hfill` on a line, only the text after the last one is at the right, and the parts before it stay together at the left. Text after `\hfill` that is longer than a line starts at the left of the next line, where in the PDF it fills the rest of the line first. In a centered paragraph with an `\hfill` inside a link or a color, the paragraph's other lines are at the left too. In a caption that fits on a line, the text after `\hfill` is a quad from the text before it, where in the PDF `\hfill` adds no space.
+- **`\hfill`.** With several `\hfill` or `\hspace{\fill}` on a line, only the text after the last one is at the right, and the parts before it stay together at the left. So `\hspace*{\fill}Title\hspace*{\fill}` leaves the title at the left, where the PDF centers it. Text after `\hfill` that is longer than a line starts at the left of the next line, where in the PDF it fills the rest of the line first. In a centered paragraph with an `\hfill` inside a link or a color, the paragraph's other lines are at the left too. In a caption that fits on a line, the text after `\hfill` is a quad from the text before it, where in the PDF `\hfill` adds no space.
 - **Line breaks.** A line ended by `\break` or `\linebreak` is not stretched to the full width in a justified paragraph, as it is in the PDF. `\hfil\break` does not end the line: use `\\`, `\break`, or `\hfill\break`.
 - **Paragraph cells.** All of a cell's paragraphs are aligned as its last one, for example all centered after a `\centering` between them.
 - **Tables in a line.** A paragraph with a tabular inside its text is broken around the tabular.
