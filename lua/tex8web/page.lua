@@ -123,10 +123,23 @@ local icons = {
     .. 'A3.37 3.37 0 0 0 9 18.13V22"/></g>',
 }
 
+local function icon(name)
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' .. icons[name] .. '</svg>'
+end
+
 local function control(parent, name, attributes)
   local el = parent:create_element(attributes.href and "a" or "button", attributes)
-  dom.set_children(el, el:create_template('<svg viewBox="0 0 24 24" aria-hidden="true">'
-    .. icons[name] .. '</svg>'):get_children())
+  dom.set_children(el, el:create_template(icon(name)):get_children())
+  parent:add_child_node(el)
+end
+
+-- a control for a page without tex8web-page.js: a checkbox in a label,
+-- which css/tex8web.css reads with :has(). It is hidden with the script,
+-- whose button does the same.
+local function switch(parent, name, class, label)
+  local el = parent:create_element("label", {class = "tex8web-control " .. class, title = label})
+  dom.set_children(el, el:create_template('<input type="checkbox" aria-label="' .. label .. '"/>'
+    .. icon(name)):get_children())
   parent:add_child_node(el)
 end
 
@@ -188,11 +201,12 @@ end
 
 -- the controls at the top left: the page above (-u, \WebUp), the table of
 -- contents (a drawer on a narrow screen; hidden or shown on a wide one),
--- the PDF (-p, \WebPDF, copied next to the page), the theme (needs
--- tex8web-page.js), tex8web's repository, and, on a narrow screen, the
--- section being read, which tex8web-page.js fills in and which also opens
--- the table of contents. Then the table of contents, and the text in a
--- <main>, which screen readers can jump to.
+-- the PDF (-p, \WebPDF, copied next to the page), the theme, tex8web's
+-- repository, and, on a narrow screen, the section being read, which
+-- tex8web-page.js fills in and which also opens the table of contents.
+-- Without tex8web-page.js, a switch hides the column, and another flips
+-- the theme. Then the table of contents, and the text in a <main>, which
+-- screen readers can jump to.
 function M.controls(document, context)
   local body = document:query_selector("body")[1]
   local controls = body:create_element("div", {class = "tex8web-controls"})
@@ -204,6 +218,7 @@ function M.controls(document, context)
   if toc then
     control(controls, "contents", {class = "tex8web-control tex8web-contents", type = "button",
       popovertarget = "tex8web-toc", title = title, ["aria-label"] = title})
+    switch(controls, "contents", "tex8web-column", "Hide contents")
   end
   if context.pdf then
     if lfs.attributes(context.pdf) == nil then
@@ -216,6 +231,7 @@ function M.controls(document, context)
   end
   control(controls, "theme", {class = "tex8web-control tex8web-theme", type = "button",
     title = "Theme", ["aria-label"] = "Theme"})
+  switch(controls, "theme", "tex8web-flip", "Switch theme")
   control(controls, "github", {class = "tex8web-control", href = "https://github.com/justin-w-li/tex8web",
     target = "_blank", title = "Made with tex8web", ["aria-label"] = "Made with tex8web"})
   if toc then

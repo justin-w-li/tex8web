@@ -172,12 +172,14 @@ export async function launch({ fontSize, offline, netLog } = {}) {
     }
   };
 
-  async function attach(targetId, url, { javascript = true, width = 1000, height = 900, colorScheme = 'light', before, touch = false, fontSize }) {
+  async function attach(targetId, url, { javascript = true, width = 1000, height = 900, colorScheme = 'light', reducedMotion = false, before, touch = false, fontSize }) {
     const page = await connect(`ws://127.0.0.1:${port}/devtools/page/${targetId}`);
     await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     // (a touch screen, without a mouse: hover: none, pointer: coarse)
     if (touch) await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-    await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: colorScheme }] });
+    const features = [{ name: 'prefers-color-scheme', value: colorScheme },
+      ...reducedMotion ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : []];
+    await page.send('Emulation.setEmulatedMedia', { features });
     if (!javascript) await page.send('Emulation.setScriptExecutionDisabled', { value: true });
     // (offline, every other request is aborted, so that a navigation away
     // leaves the page in place, not an error page)
@@ -280,8 +282,7 @@ export async function launch({ fontSize, offline, netLog } = {}) {
       },
       // the page on another medium ('print')
       async media(type) {
-        await page.send('Emulation.setEmulatedMedia', { media: type,
-          features: [{ name: 'prefers-color-scheme', value: colorScheme }] });
+        await page.send('Emulation.setEmulatedMedia', { media: type, features });
       },
       async close() {
         page.close();

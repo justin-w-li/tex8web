@@ -62,11 +62,20 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
    max(l, 1 - l) does, so yellow shows dark */
 /* A picture that holds an \includegraphics (text.pictures) is shown as it
    is, and on white in dark mode, as a PDF picture is on the PDF's page. */
+/* Without tex8web-page.js, the theme switch's checkbox (page.lua) flips
+   the reader's setting. */
 @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { --tex8web-picture-filter: invert(1) hue-rotate(180deg) saturate(1.5) contrast(0.8); }
-    :root:not([data-theme="light"]) img.tex8web-graphic { background-color: white; } }
-:root[data-theme="dark"] { --tex8web-picture-filter: invert(1) hue-rotate(180deg) saturate(1.5) contrast(0.8); }
-:root[data-theme="dark"] img.tex8web-graphic { background-color: white; }
+    :root:has(.tex8web-flip input:checked) { color-scheme: light; }
+    :root:not([data-theme="light"], :has(.tex8web-flip input:checked)) {
+        --tex8web-picture-filter: invert(1) hue-rotate(180deg) saturate(1.5) contrast(0.8); }
+    :root:not([data-theme="light"], :has(.tex8web-flip input:checked)) img.tex8web-graphic {
+        background-color: white; } }
+@media (prefers-color-scheme: light) {
+    :root:has(.tex8web-flip input:checked) { color-scheme: dark; }
+    :root:is([data-theme="dark"], :has(.tex8web-flip input:checked)) {
+        --tex8web-picture-filter: invert(1) hue-rotate(180deg) saturate(1.5) contrast(0.8); }
+    :root:is([data-theme="dark"], :has(.tex8web-flip input:checked)) img.tex8web-graphic {
+        background-color: white; } }
 img.tex8web-graphic { --tex8web-picture-filter: none; }
 
 /* --- fonts ------------------------------------------------------------- */
@@ -1128,19 +1137,24 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 .tex8web-control { display: inline-flex; padding: 0.375rem; border: 0;
     border-radius: 0.375rem; color: inherit; background: none; cursor: pointer;
     opacity: 0.45; }
-.tex8web-control:hover, .tex8web-control:focus-visible { opacity: 1;
-    background-color: var(--tex8web-hover); }
+.tex8web-control:hover, .tex8web-control:focus-visible, .tex8web-control:has(:focus-visible) {
+    opacity: 1; background-color: var(--tex8web-hover); }
 /* (the theme button needs tex8web-page.js, but tex8web-head.js's class
    shows it: a long page is drawn well before the deferred tex8web-page.js
-   runs) */
-:root:not(.tex8web-js) .tex8web-theme { display: none; }
+   runs. Without the class, a switch in its place flips the theme; on a
+   wide screen, another hides the column) */
+:root:not(.tex8web-js) .tex8web-theme, .tex8web-js .tex8web-flip, .tex8web-column { display: none; }
+/* (a switch's checkbox, kept out of sight and of the layout: its label
+   shows the icon and takes the click) */
+.tex8web-control input { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0;
+    pointer-events: none; }
 /* (the section being read, on a narrow screen, from tex8web-page.js) */
 .tex8web-where { display: none; opacity: 0.6; }
 .tex8web-control svg { width: 1.25rem; height: 1.25rem; fill: none;
     stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 @media not (--tex8web-wide) {
-    /* (above the bar and positioned headings as it closes, as the
-       closing drawer leaves the top layer at once) */
+    /* (above the bar and positioned headings as it closes, as in Firefox
+       and Safari the closing drawer leaves the top layer at once) */
     .tex8web-toc { z-index: 11; }
     /* (room for the bar, 3.25rem and its line, above the keyboard focus,
        and above a link's target without JavaScript. With it, the bar is
@@ -1223,13 +1237,17 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
    with the closing drawer's top layer at once) */
 .tex8web-toc:popover-open { outline-color: rgb(0 0 0 / 0.3); }
 @media (prefers-reduced-motion: no-preference) {
+    /* (display and overlay keep a closing drawer drawn, and in the top
+       layer, until it has slid out. Firefox and Safari have no overlay,
+       so there the drawer leaves the top layer as it starts to close) */
     .tex8web-toc { translate: -100% 0; transition: translate var(--tex8web-fade) var(--tex8web-leave),
-        outline-color var(--tex8web-fade) var(--tex8web-leave); }
+        outline-color var(--tex8web-fade) var(--tex8web-leave),
+        display var(--tex8web-fade) var(--tex8web-leave) allow-discrete,
+        overlay var(--tex8web-fade) var(--tex8web-leave) allow-discrete; }
     .tex8web-toc:popover-open { translate: 0; transition-duration: calc(1.5 * var(--tex8web-fade));
         transition-timing-function: ease; }
     @starting-style { .tex8web-toc:popover-open { translate: -100% 0;
         outline-color: transparent; } }
-    .tex8web-toc.tex8web-closing { display: block; }
 }
 /* (the document's title above, not bold, with lines as close as the
    entries'. The space below it is set on the table of contents heading,
@@ -1312,8 +1330,12 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     /* (the icons where they are in the narrow screen's bar) */
     .tex8web-controls { inset: var(--tex8web-icons-inset); padding: 0.125rem; border: 0;
         border-radius: 0.5rem; }
-    /* (the contents button needs tex8web-page.js on a wide screen) */
+    /* (the contents button needs tex8web-page.js on a wide screen; without
+       the script, a switch hides the column. Its rule stays inside the
+       controls and their siblings, as a toggle read by :root:has() would
+       restyle the whole page) */
     :root:not(.tex8web-js) .tex8web-contents { display: none; }
+    :root:not(.tex8web-js) .tex8web-column { display: inline-flex; }
     /* (its text 1.25rem in, where the drawer's text and the icons are.
        Scrolled to the end, its last entry ends near the text's last line
        at the page's end, 4em above the window's bottom with body's margin,
@@ -1323,6 +1345,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
         --tex8web-toc-pad: 0.5rem; --tex8web-toc-top: 0px; --tex8web-toc-end: 3rem; border: 0; background: none; translate: none; transition: none;
         outline: none; }
     .tex8web-toc-hidden .tex8web-toc { display: none; opacity: 0; }
+    .tex8web-controls:has(.tex8web-column input:checked) ~ .tex8web-toc { display: none; }
     /* (only on a button press, not on page load or when the window
        widens) */
     @media (prefers-reduced-motion: no-preference) {

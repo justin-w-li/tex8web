@@ -277,7 +277,23 @@ A printed page contains the document alone, in light mode colors, without the co
 
 ### Without JavaScript
 
-With JavaScript off, the page is still readable, every entry of the table of contents is shown, and the theme is the system setting.
+With JavaScript off, the page is still readable. These controls work for the page being read:
+
+- the table of contents, as a column on a wide screen and a drawer on a narrow one, with every entry shown
+- the theme button, starting from the system setting
+- on a wide screen, the table of contents button, which hides or shows the column
+
+These do not work:
+
+- the search field
+- preview cards
+- the mark on the section being read
+- saving the theme or the column's state for other pages
+- the fades at the edges of a part that scrolls
+- closing the drawer when readers follow one of its entries
+- lining up each footnote with its mark on a wide screen
+
+The drawer and long footnotes are described in [Reading in a browser](#reading-in-a-browser).
 
 ### Screen readers
 
@@ -438,6 +454,7 @@ Smaller differences in the math are listed in [CONTRIBUTING.md](CONTRIBUTING.md#
 
 - **The controls are in English**, whatever the document language, and so is the speech for math. In the speech, `|` is "divides", or "given" with [`\WebSpeechGiven`](#your-own-config). In a document that uses `|` in both ways, one of them is spoken wrongly, for example `P(A | B)` as "P of open paren A divides B close paren". Two bars in one formula, as in `a \mid b, b \mid c`, are spoken as an absolute value.
 - **Find in page.** Readers can find single characters of a formula with the browser's find-in-page command, but not a run of characters such as `Δ(S)`.
+- **The drawer, with JavaScript off.** On a narrow screen, the table of contents stays open after readers follow one of its entries. Readers close it with Escape, a tap beside it, or the table of contents button.
 - **Long footnotes, with JavaScript off.** On a wide screen, after long footnotes, the labels of a description list can be below their text. So can the text after an `\hfill` and a proof's QED box.
 - **A page opened from disk, or read with JavaScript off.** Fonts are not preloaded. On a phone, the layout of a long page can take a moment longer to settle.
 - **Safari after a swipe back.** After a swipe back to a page in Safari, the pages no longer slide when the reader returns to that page from history with the up or back button. The reader still returns to the same place.

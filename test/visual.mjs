@@ -2300,6 +2300,68 @@ const drawerFormulas = `(async () => {
   return { cut, wrong };
 })()`;
 const drawerCut = { 'test-mhchem-wide': 2 };
+
+// how each element a selector finds is displayed
+const displays = selector => `[...document.querySelectorAll(${JSON.stringify(selector)})]
+  .map(el => getComputedStyle(el).display).join()`;
+// a click at the middle of the first element a selector finds; false when
+// the element is not displayed
+async function clickOn(page, selector) {
+  const at = await page.evaluate(`(() => {
+    const box = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect();
+    return box?.width ? [box.left + box.width / 2, box.top + box.height / 2] : null;
+  })()`);
+  if (!at) return false;
+  await page.mouse('pressed', ...at);
+  await page.mouse('released', ...at);
+  return true;
+}
+// The controls without JavaScript. At 1400px, the contents button is
+// hidden, and a click on the column's switch hides the table of contents,
+// and a second click shows it. At 390px, the switch is hidden, and the
+// button opens the drawer. The closed drawer is still displayed as it
+// starts to slide out, unless the reader prefers reduced motion. With
+// JavaScript, the two switches are hidden.
+const scriptless = new Set(['test-tocsub']);
+async function controlsWithout(chrome, url) {
+  const problems = [];
+  await chrome.withPage(url, { javascript: false, width: 1400 }, async page => {
+    const seen = await page.evaluate(displays('.tex8web-contents, .tex8web-column, #tex8web-toc'));
+    if (seen !== 'none,flex,block') {
+      problems.push(`at 1400px, the contents button, the column's switch, and the column displayed as ${seen}`);
+      return;
+    }
+    for (const want of ['none', 'block']) {
+      await clickOn(page, '.tex8web-column');
+      const got = await page.evaluate(displays('#tex8web-toc'));
+      if (got !== want) problems.push(`at 1400px, the column displayed as ${got} after a click on its switch, not ${want}`);
+    }
+  });
+  for (const reducedMotion of [false, true]) {
+    const where = `at 390px${reducedMotion ? ' with reduced motion' : ''}`;
+    await chrome.withPage(url, { javascript: false, width: 390, reducedMotion }, async page => {
+      const seen = await page.evaluate(displays('.tex8web-contents, .tex8web-column'));
+      if (seen !== 'flex,none') problems.push(`${where}, the contents button and the column's switch displayed as ${seen}`);
+      if (!await clickOn(page, '.tex8web-contents')
+          || !await page.evaluate(`document.getElementById('tex8web-toc').matches(':popover-open')`)) {
+        problems.push(`${where}, the drawer not opened by the contents button`);
+        return;
+      }
+      const closing = await page.evaluate(`(() => {
+        const toc = document.getElementById('tex8web-toc');
+        toc.hidePopover();
+        return getComputedStyle(toc).display;
+      })()`);
+      const want = reducedMotion ? 'none' : 'block';
+      if (closing !== want) problems.push(`${where}, the drawer displayed as ${closing} as it closes, not ${want}`);
+    });
+  }
+  for (const width of [1400, 390]) {
+    const seen = await chrome.withPage(url, { width }, page => page.evaluate(displays('.tex8web-column, .tex8web-flip')));
+    if (seen !== 'none,none') problems.push(`at ${width}px with JavaScript, the switches displayed as ${seen}`);
+  }
+  return problems;
+}
 // On a phone, the copies of an entry with a formula too wide for the
 // column: in the bar, for each heading with such a formula, followed to
 // by its link in the opened drawer, and in the search results for the
@@ -4203,6 +4265,22 @@ async function compare(chrome, doc, ok) {
         page => page.evaluate(darkSeen));
       const plain = light.filter(([graphic, filter, background]) => graphic && filter === 'none' && background === 'rgba(0, 0, 0, 0)');
       if (plain.length !== graphics) problems.push(`${html}: in light mode, ${plain.length} pictures with a graphic shown without a background, not ${graphics}`);
+      // the theme switch, without JavaScript, shows each mode's pictures as
+      // the other mode does
+      for (const [colorScheme, other, want] of [['light', 'dark', seen], ['dark', 'light', light]]) {
+        const flipped = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme },
+          async page => await clickOn(page, '.tex8web-flip') && {
+            scheme: await page.evaluate('getComputedStyle(document.documentElement).colorScheme'),
+            pictures: await page.evaluate(darkSeen) });
+        if (!flipped) {
+          problems.push(`${html}: in ${colorScheme} mode without JavaScript, no theme switch`);
+          continue;
+        }
+        if (flipped.scheme !== other) problems.push(`${html}: in ${colorScheme} mode, the theme switch sets the color scheme ${flipped.scheme}, not ${other}`);
+        if (JSON.stringify(flipped.pictures) !== JSON.stringify(want)) {
+          problems.push(`${html}: in ${colorScheme} mode, the theme switch does not show the pictures as in ${other} mode`);
+        }
+      }
     }
     if (doc.name in itemCenters) {
       for (const width of [undefined, 390]) {
@@ -4327,6 +4405,9 @@ async function compare(chrome, doc, ok) {
           svg: document.querySelectorAll('mjx-container[jax="SVG"]').length }))`));
       if (!svg.svg || svg.svg !== svg.all) problems.push(`${html}: typeset in the browser as SVG, ${svg.svg} of ${svg.all} formulas in SVG`);
       if (svg.left) problems.push(`${html}: typeset in the browser as SVG at 390px, ${svg.left} of ${svg.all} formulas not typeset after scrolling to the end`);
+    }
+    if (scriptless.has(doc.name)) {
+      for (const what of await controlsWithout(chrome, pathToFileURL(join(pre, html)).href)) problems.push(`${html}: ${what}`);
     }
     if (doc.name in drawerCut) {
       const { cut, wrong } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { width: 390, height: 844 },
