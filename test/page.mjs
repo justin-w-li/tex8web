@@ -62,6 +62,9 @@ async function viewing(chrome, file) {
     if (wrong.length) problems.push(`opening the viewer or not, wrongly: ${wrong.join(', ')}`);
     const at = await page.evaluate(zoomableAt);
     if (!at) return [...problems, 'no picture that opens the viewer'];
+    // (opened with the picture not yet loaded in the viewer, which then has
+    // no size of its own when it is placed)
+    await page.clearCache();
     await click(...at);
     // as large as the screen allows (zoom 1), or a raster picture at its
     // natural size if that is smaller (home)

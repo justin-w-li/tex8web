@@ -273,6 +273,11 @@ export async function launch({ fontSize, offline, netLog } = {}) {
       async resize(w, h) {
         await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
       },
+      // the browser's caches emptied, the page's memory cache included, so
+      // that a picture already on the page loads again in a new img
+      async clearCache() {
+        await page.send('Network.clearBrowserCache');
+      },
       // the page on another medium ('print')
       async media(type) {
         await page.send('Emulation.setEmulatedMedia', { media: type,

@@ -668,7 +668,11 @@ mjx-container :is(mjx-mo, mjx-mi, mjx-mn, mjx-ms, mjx-mtext) > mjx-c { clip-path
         (100dvh - var(--tex8web-room)) * var(--tex8web-ratio));
     position: absolute; top: 0; left: 0; padding: calc(0.5rem * var(--tex8web-zoom, 1));
     background-color: var(--tex8web-bg); transform-origin: 0 0; }
+/* (the picture's ratio on the page, until the picture has loaded in the
+   viewer: tex8web-page.js measures the plate as it opens, and a picture
+   not in Chrome's memory cache would have no height then) */
 .tex8web-plate img { display: block; width: calc(var(--tex8web-fit) * var(--tex8web-zoom, 1));
+    aspect-ratio: auto var(--tex8web-ratio);
     max-width: none; cursor: grab; -webkit-touch-callout: none; }
 .tex8web-viewer.tex8web-dragging img { cursor: grabbing; }
 /* (the page does not scroll behind the viewer, and keeps its scroll bar's
