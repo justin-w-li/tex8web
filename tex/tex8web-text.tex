@@ -396,7 +396,10 @@
 % where it is at the foot of the first page: an aside, which text.lua
 % moves after the title block, linked to and from its mark. The note's
 % text is in \footnotesize, which the class's \maketitle may change, as
-% article's titlepage option does to \small. The ids are html4.4ht's.
+% article's titlepage option does to \small. The note's mark is raised
+% as a body footnote's is (html4.4ht's \Configure{footnotetext}), in a
+% sup with no font span, and so has that mark's size and leading. The ids
+% are html4.4ht's.
 % revtex4-2.4ht sets revtex4-2's \thanks, which adds a note to the title
 % block, as \email does, and is kept.
 \let\web@thanks\thanks
@@ -410,8 +413,8 @@
     {\csname b:thank-mark\endcsname\EndLink}
     {\HCode{<aside class="footnotetext" role="doc-footnote"><p class="noindent"><span
         class="footnote-mark">}\protect\Link{kt-\the\c@footnote}{tk-\the\c@footnote}%
-        \csname a:thank-mark\endcsname}
-    {\csname b:thank-mark\endcsname\protect\EndLink\HCode{</span>}\begingroup\footnotesize}
+        \HCode{<sup class="textsuperscript">}\NoFonts}
+    {\EndNoFonts\HCode{</sup>}\protect\EndLink\HCode{</span>}\begingroup\footnotesize}
     {\endgroup\HCode{</p></aside>}}
 
 % \web@testtitle sets \ifweb@untitled when the document has no title:

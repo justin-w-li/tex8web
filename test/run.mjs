@@ -1514,8 +1514,10 @@ const komaNoKeys = { source: 'no tocentry=, head=, nonumber=, or reference= on t
 // back and whose mark and text are the note's. thanksPlaced: the notes, in
 // order, are footnote asides right after the title block, which ends with
 // `last`, and before the first paragraph, `body`, with no div.thanks on
-// the page. thanksSize: the
-// note's text has the font of a footnote's text in the body, `bodyNote`.
+// the page. thanksSize: the note's text has the font of a footnote's text
+// in the body, `bodyNote`. thanksNoteMark: the mark that starts the note
+// is raised as a body footnote's is, in a sup with no font span, so it has
+// that mark's size and leading.
 const thanksMark = mark => `(?:<sup[^>]*>|<span class='thank-mark'>)(?:\\s|<[^>]*>)*${mark}`;
 const thanksNote = (before, mark, text) => new RegExp(`<h1 class='titleHead'>(?:(?!<aside)[^])*${before}(?:(?!<\\/h1>|<\\/div>)[^])*`
   + `<a href='#([^']+)' id='([^']+)'>${thanksMark(mark)}[^]*<aside class='footnotetext[^']*'[^>]*>\\s*<p[^>]*>(?:<a id='[^']*'><\\/a>)?`
@@ -1538,6 +1540,8 @@ const thanksPlaced = (last, texts, body) => ({
       && texts.every((text, i) => thanksText(asides[i]).includes(text));
   },
 });
+const thanksNoteMark = mark => new RegExp(`<aside class='footnotetext[^']*'[^>]*>\\s*<p[^>]*>(?:<a id='[^']*'><\\/a>)?`
+  + `<span class='footnote-mark'>\\s*<a href='#[^']+' id='[^']+'><sup class='textsuperscript'>${mark}<\\/sup><\\/a><\\/span>`);
 const thanksSize = (text, bodyNote) =>
   new RegExp(`<aside class='footnotetext[^']*'(?:(?!<\\/aside>)[^])*<span class='([a-z]+-\\d+)'>${text}[^]*<span class='\\1'>${bodyNote}`);
 const contents = {
@@ -2405,7 +2409,7 @@ const contents = {
     noteWords(9, 'I say this in sans.'), noteWords(10, 'I type this in mono.'), noteWords(11, 'I.e. the same again.'),
     noteWords('a', 'I note this in a box.'), noteWords(1000, 'I am a fan of it.'), noteWords(12, 'I thank a reader here.'),
     noteWords(13, 'We are so in it.'),
-    /<span class='thank-mark'>(?:<[^>]*>)*\*(?:<[^>]*>)*<\/span>(?:<[^>]*>)*I\s+thank\s+a\s+funder\s+of\s+this\s+work\./,
+    /<(?:span class='thank-mark'|sup class='textsuperscript')>(?:<[^>]*>)*\*(?:<[^>]*>)*<\/(?:span|sup)>(?:<[^>]*>)*I\s+thank\s+a\s+funder\s+of\s+this\s+work\./,
   ],
   'test-fnspace-scrreprt': [
     noteWords(1, 'I thank a reader for this.'), noteWords(2, 'A measure is finite there.'), noteWords(3, 'We thank the printer too.'),
@@ -2550,6 +2554,7 @@ const contents = {
     thanksSize('A second note on the first\\s+author\\.', 'A footnote in the body\\.'),
     // (the \emph text and the formula at the size of the note)
     /<aside class='footnotetext[^']*'[^>]*><p[^>]*><span class='footnote-mark'>(?:(?!<\/aside>)[^])*§(?:(?!<\/aside>)[^])*<span class='cmti-8'>second <\/span>(?:(?!<\/aside>)[^])*--tex8web-math-size: 0\.8'><mjx-container/,
+    thanksNoteMark('∗'), thanksNoteMark('†'), thanksNoteMark('‡'), thanksNoteMark('§'), thanksNoteMark('¶'),
     thanksIds, bodyMark('Body text of the paper\\.'),
     /Body text of the paper\.<span class='footnote-mark'><a href='#([^']+)'[^]*<aside class='footnotetext tex8web-sidenote'(?:(?!<\/aside>)[^])*id='\1'(?:(?!<\/aside>)[^])*A footnote in the body\./,
     /Italic text with a later footnote\.(?:<[^>]*>)*<span class='footnote-mark'><a href='#([^']+)'[^]*<aside class='footnotetext tex8web-sidenote'(?:(?!<\/aside>)[^])*id='\1'(?:(?!<\/aside>)[^])*A footnote in italic text\./,
@@ -2562,6 +2567,7 @@ const contents = {
     thanksSize('A note on the KOMA title\\.', 'A footnote in the KOMA body\\.'),
     thanksSize('A note on the KOMA author\\.', 'A footnote in the KOMA body\\.'),
     thanksSize('A note on the KOMA\\s+date\\.', 'A footnote in the KOMA body\\.'),
+    thanksNoteMark('∗'), thanksNoteMark('†'), thanksNoteMark('‡'),
     thanksIds, bodyMark('Body text of the KOMA paper\\.'),
     /Body text of the KOMA paper\.<span class='footnote-mark'><a href='#([^']+)'[^]*<aside class='footnotetext tex8web-sidenote'(?:(?!<\/aside>)[^])*id='\1'(?:(?!<\/aside>)[^])*A footnote in the KOMA body\./,
   ],
@@ -2573,6 +2579,7 @@ const contents = {
     thanksNote('Other Author', '‡', 'A linked note on the\\s+other author\\.'),
     thanksSize('A linked note on the title\\.', 'A linked footnote in the body\\.'),
     thanksSize('A linked note on the author\\.', 'A linked footnote in the body\\.'),
+    thanksNoteMark('∗'), thanksNoteMark('†'), thanksNoteMark('‡'),
     thanksIds, bodyMark('Body text of the linked paper\\.'),
     /Body text of the linked paper\.<span class='footnote-mark'><a href='#([^']+)'[^]*<aside class='footnotetext tex8web-sidenote'(?:(?!<\/aside>)[^])*id='\1'(?:(?!<\/aside>)[^])*A linked footnote in the body\./,
   ],
@@ -2585,6 +2592,7 @@ const contents = {
     /<\/div>\s*<\/div>(?:<aside class='footnotetext tex8web-sidenote'(?:(?!<\/aside>)[^])*<\/aside>){2}<section class='abstract'/,
     /<aside class='footnotetext[^']*'[^>]*><p[^>]*><span class='footnote-mark'>(?:(?!<\/aside>)[^])*<span class='cmr-9'>A note on the paged title\./,
     { source: 'three footnote asides', test: html => html.match(/<aside class='footnotetext/g)?.length === 3 },
+    thanksNoteMark('∗'), thanksNoteMark('†'),
     thanksIds, bodyMark('Body text of the paged paper\\.'),
   ],
   // (titling's \maketitle: the note after the title block, before the
@@ -2594,6 +2602,7 @@ const contents = {
     /<\/div>\s*<\/div><aside class='footnotetext tex8web-sidenote'(?:(?!<\/aside>)[^])*A note on the titling date\.(?:(?!<\/aside>)[^])*<\/aside>\s*<h3 class='sectionHead'/,
     thanksSize('A note on the titling date\\.', 'A footnote in the titling body\\.'),
     { source: 'no div.thanks', test: html => !/class='thanks'/.test(html) },
+    thanksNoteMark('∗'),
     thanksIds, bodyMark('Body text of the titling paper\\.'),
   ],
 };
