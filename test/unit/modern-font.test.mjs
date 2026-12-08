@@ -1,20 +1,21 @@
 // Unit test for the tables in js/tex8web.js that give mathjax-modern the
 // PDF's \mathbb, \mathcal, \widehat, \widetilde, delimiters, large
 // operators, bars, braces, accents over the letters of its dynamic files,
-// the italic corrections of math italic letters, the kerns of cmmi, cmr,
-// and lmr, and the data of the script fonts, run by npm test:
+// the italic corrections of math italic and bold italic letters, the kerns
+// of cmmi, cmr, and lmr, and the data of the script fonts, run by npm test:
 //   node --test test/unit/modern-font.test.mjs
 // Each table is made again from MathJax's fonts in node_modules: New
 // Computer Modern's double-struck capitals, the TeX font's calligraphic
 // and bold calligraphic capitals, the glyphs of its sizes of wide accents,
 // delimiters, and large operators, and its pieces of bars and braces, the
 // delimiters of both fonts, and the skews of the letters New Computer
-// Modern has only in its dynamic files, cmmi10's italic corrections and
-// kerns, and the kerns and italic corrections of cmr10 and lmr10, from
-// their TFM files. When MathJax's fonts change, the test fails and prints
-// the table to paste into tex8web.js. The script fonts' widths, italic
-// corrections, skews, and kerns are checked against the TFM files of 5 to
-// 8pt, and fonts/make-math-fonts.py writes them again.
+// Modern has only in its dynamic files, cmmi10's and cmmib10's italic
+// corrections, cmmi10's kerns, and the kerns and italic corrections of
+// cmr10 and lmr10, from their TFM files. When MathJax's fonts change, the
+// test fails and prints the table to paste into tex8web.js. The script
+// fonts' widths, italic corrections, skews, and kerns are checked against
+// the TFM files of 5 to 8pt, and fonts/make-math-fonts.py writes them
+// again.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -249,6 +250,35 @@ test("the math italic letters have cmmi's italic corrections", () => {
     .filter(([position, code]) => (normal[code][3]?.ic ?? 0) !== ics[position])
     .map(([position, code]) => `0x${code.toString(16).toUpperCase()}: ${number(ics[position])}`);
   check(call('    const italicCorrections = {', entries, ',').replace(/,\n$/, ',\n    };\n'));
+});
+
+// cmmib's letters and ∂, by position, as Unicode's bold italic letters
+// (\bm and \boldsymbol set the capital Greek upright, from cmbx)
+function cmmibLetters() {
+  const letters = {};
+  capitals.forEach((letter, i) => { letters[letter.charCodeAt(0)] = 0x1D468 + i; });
+  [...'abcdefghijklmnopqrstuvwxyz'].forEach((letter, i) => { letters[letter.charCodeAt(0)] = 0x1D482 + i; });
+  const variants = { 'ϵ': 0x1D750, 'ϑ': 0x1D751, 'ϕ': 0x1D753, 'ϱ': 0x1D754, 'ϖ': 0x1D755 };
+  [...'αβγδϵζηθικλμνξπρστυϕχψωεϑϖϱςφ'].forEach((letter, i) => {
+    letters[0o13 + i] = variants[letter] ?? 0x1D736 + letter.codePointAt(0) - 0x3B1;
+  });
+  letters[0o100] = 0x1D74F;  // ∂
+  return letters;
+}
+
+test("the bold italic letters have cmmib's italic corrections", () => {
+  const tfm = execFileSync('kpsewhich', ['cmmib10.tfm'], { encoding: 'utf8' }).trim();
+  const ics = {};
+  for (const [, char, octal, body] of execFileSync('tftopl', [tfm], { encoding: 'utf8' })
+    .matchAll(/\(CHARACTER (?:C (\S)|O (\d+))\n((?:   .*\n)*?)   \)/g)) {
+    ics[char ? char.codePointAt(0) : parseInt(octal, 8)] = Math.round(1000 * (/CHARIC R (\S+)\)/.exec(body)?.[1] ?? 0)) / 1000;
+  }
+  const letters = cmmibLetters();
+  const normal = literal(read('@mathjax/mathjax-modern-font/cjs/chtml/normal.js'), 'exports.normal =');
+  const entries = Object.entries(letters).sort(([, a], [, b]) => a - b)
+    .filter(([position, code]) => (normal[code][3]?.ic ?? 0) !== ics[position])
+    .map(([position, code]) => `0x${code.toString(16).toUpperCase()}: ${number(ics[position])}`);
+  check(call('    const boldItalicCorrections = {', entries, ',').replace(/,\n$/, ',\n    };\n'));
 });
 
 test("the math italic letters and the slash have cmmi's kerns", () => {

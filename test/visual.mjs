@@ -828,17 +828,18 @@ const mathPitches = {
   // cmbx10's widths for \mathbf and \bm's capital Greek; the fixture's PDF
   // from pdflatex, measured with pdftotext -bbox, gives X to ⊤ 1.025, Y to
   // Y 0.930, V to V 0.933, B to B 0.914 (tftopl 0.915), X to = 1.303, X to i
-  // 0.947, and X to ⊤ and to ′ beside a subscript and as a prime 1.025)
+  // 0.947, X to ⊤ and to ′ beside a subscript and as a prime 1.025, and X̂
+  // to β 1.025, as X to β: an accent's box keeps the correction)
   'test-math-bold-italic-ic': [[0, '𝑿', 1.025], [1, '𝑿', 1.025], [2, '𝒀', 0.930], [3, '𝑽', 0.933], [4, '𝑩', 0.915],
     [5, '𝜼', 0.637], [6, '𝜷', 0.694], [7, '𝒇', 0.678], [8, '𝑿', 1.025], [9, '𝑿', 1.303], [10, '𝑿', 0.947],
     [11, '𝑿', 1.025], [12, '𝑿', 1.025], [13, '𝑭', 0.849], [14, '𝑻', 0.796], [15, '𝑾', 1.253], [16, '𝜸', 0.654],
     [17, '𝝉', 0.656], [18, '𝝂', 0.646], [19, '𝝕', 1.007], [20, '𝝇', 0.503], [21, '𝒖', 0.681], [22, '𝝁', 0.708],
-    [23, '𝚪', 0.692], [24, '𝐗', 0.869], [25, '𝜷', 0.660], [26, '𝑿', 0.947], [27, '𝑿', 1.025], [28, '𝑿', 1.025],
+    [23, '𝚪', 0.692], [24, '𝐗', 0.869], [25, '𝜷', 0.694], [26, '𝑿', 1.025], [27, '𝑿', 1.025], [28, '𝑿', 1.025],
     [30, '𝑿', 1.025]],
   // (as above: amsbsy's box holds the italic correction, so the PDF has X
   // to i at 1.025, where it has X to ⊤)
   'test-math-boldsymbol-ic': [[0, '𝑿', 1.025], [1, '𝑿', 1.025], [2, '𝑿', 1.025], [3, '𝒀', 0.930], [4, '𝑽', 0.933],
-    [5, '𝑩', 0.915], [6, '𝜼', 0.637]],
+    [5, '𝑩', 0.915], [6, '𝜼', 0.637], [7, '𝑿', 1.025]],
   // (cmmi10's widths, italic corrections, and kerns, and lmr's widths and kerns)
   'test-math-font-kerns': [[0, 'f', 0.306], [1, '𝑃', 0.670], [1, ',', 0.444], [2, '𝑊', 0.917], [3, '𝑌', 0.636],
     [4, '𝑑', 0.354], [5, '𝑃', 0.726], [6, '/', 0.444], [7, 'V', 0.667], [8, 'A', 0.639],

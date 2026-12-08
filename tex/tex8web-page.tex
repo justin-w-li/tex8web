@@ -25,6 +25,8 @@
 % as amsmath does. esint, txfonts, and pxfonts draw all four as single
 % glyphs. When tex4ht wraps a command (amsmath.4ht), its meaning is in
 % \o:iint: and the like
+% boldsymbol: box when \boldsymbol is amsbsy's, which sets its argument in
+% an \hbox, and not bm's, which bm lets \boldsymbol be
 % script and scriptscript: the sizes of scripts, which math sets up as
 % \sf@size and \ssf@size (\check@mathfonts)
 % scriptfont and scriptscriptfont: the design size of the fonts of scripts
@@ -109,7 +111,8 @@
     ~"heads":~{\web@heads},
     ~"baselineskip":~\web@ratio\baselineskip,~"jot":~\web@ratio\jot,
     ~"arraycolsep":~\web@ratio\arraycolsep,~"pt":~\web@ratio{1pt},
-    ~"mathrm":~"\web@mathrm",~"textrm":~"\web@textrm",~"amsint":~"\web@amsint"}}</script>\Hnewline}}
+    ~"mathrm":~"\web@mathrm",~"textrm":~"\web@textrm",~"amsint":~"\web@amsint",
+    ~"boldsymbol":~"\@ifl@aded{sty}{bm}{}{\@ifl@aded{sty}{amsbsy}{box}{}}"}}</script>\Hnewline}}
 \Configure{@HEAD}{\__web_build_element:}
 \ExplSyntaxOff
 

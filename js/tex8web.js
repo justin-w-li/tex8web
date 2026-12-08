@@ -22,6 +22,8 @@
 //     in its text, kern as Latin Modern's, else cmr
 //   amsint: which of \iint, \iiint, \iiiint, and \idotsint are
 //     amsmath's, as the digits 2, 3, 4, and 0
+//   boldsymbol: box when \boldsymbol is amsbsy's, which sets its argument
+//     in a box, and not bm's
 // In a page, this file configures MathJax from the page's tex8web-config
 // (at the end); prerender.mjs calls tex8web() itself, with sizes: the
 // page's --tex8web-<name>-size values by name, which a page reads from its
@@ -687,6 +689,14 @@ function tex8web(config, tex, sizes) {
       parser.ParseArg = function (...rest) {
         const node = parseArg.apply(this, rest);
         boxed(node);
+        // (amsbsy's box holds a letter's italic correction, so a subscript
+        // starts after it, where bm's \boldsymbol, which is \bm, sets the
+        // letter alone; tex.boldsymbol is box under amsbsy without bm)
+        if (tex.boldsymbol === 'box' && node.isKind('mi')) {
+          const box = parser.create('node', 'TeXAtom', [node], {texClass: TEXCLASS.ORD});
+          box.setProperty('tex8web-box', true);
+          return box;
+        }
         return node;
       };
       try {
@@ -1532,7 +1542,19 @@ function tex8web(config, tex, sizes) {
       0x1D703: .028, 0x1D708: .064, 0x1D709: .046, 0x1D70B: .036, 0x1D70D: .08, 0x1D70E: .036, 0x1D70F: .113,
       0x1D710: .036, 0x1D713: .036, 0x1D714: .036, 0x1D715: .056, 0x1D71B: .028,
     };
-    for (const [n, ic] of Object.entries(italicCorrections)) {
+    // The bold italic letters, of \bm and \boldsymbol, take cmmib10's,
+    // which lmmib10 shares, as 0.078em for X, where mathjax-modern has
+    // 0.006em. \bm's capital Greek is upright, from cmbx10, and keeps its own.
+    const boldItalicCorrections = {0x1D469: .048, 0x1D46A: .07, 0x1D46B: .032, 0x1D46C: .055, 0x1D46D: .16,
+      0x1D46F: .082, 0x1D470: .078, 0x1D471: .101, 0x1D472: .07, 0x1D474: .114, 0x1D475: .114, 0x1D476: .032,
+      0x1D477: .16, 0x1D479: .004, 0x1D47A: .054, 0x1D47B: .16, 0x1D47C: .114, 0x1D47D: .256, 0x1D47E: .16,
+      0x1D47F: .078, 0x1D480: .256, 0x1D481: .07, 0x1D487: .11, 0x1D488: .037, 0x1D48B: .062, 0x1D48C: .019,
+      0x1D48D: .009, 0x1D492: .037, 0x1D493: .032, 0x1D497: .037, 0x1D498: .028, 0x1D49A: .037, 0x1D49B: .042,
+      0x1D737: .034, 0x1D738: .064, 0x1D739: .038, 0x1D73B: .062, 0x1D73C: .037, 0x1D73D: .032, 0x1D742: .069,
+      0x1D743: .03, 0x1D745: .037, 0x1D747: .079, 0x1D748: .037, 0x1D749: .135, 0x1D74A: .037, 0x1D74D: .037,
+      0x1D74E: .037, 0x1D74F: .064, 0x1D755: .032,
+    };
+    for (const [n, ic] of Object.entries({...italicCorrections, ...boldItalicCorrections})) {
       const char = skews.normal[n] ?? Font.defaultChars.normal[n];
       skews.normal[n] = [...char.slice(0, 3), {...char[3], ic}];
     }
@@ -1550,6 +1572,13 @@ function tex8web(config, tex, sizes) {
     const Scriptbase = MathJax._.output.chtml.Wrappers.scriptbase.ChtmlScriptbase.prototype;
     Scriptbase.getAdjustedIc = function () {
       return this.baseIc;
+    };
+    // (a box, as amsbsy's \boldsymbol of a letter, holds the letter's
+    // italic correction, and TeX starts its scripts after the box;
+    // markBoldsymbol)
+    const {isCharBase: isCharCore} = Scriptbase;
+    Scriptbase.isCharBase = function () {
+      return !this.baseChild?.node.getProperty('tex8web-box') && isCharCore.call(this);
     };
     // Limits: TeX centers them half an operator's italic correction right
     // and left of the operator's center, where MathJax shifts them by 0.75
