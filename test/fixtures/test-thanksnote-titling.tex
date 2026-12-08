@@ -1,0 +1,12 @@
+% \thanks notes with titling, which sets its own \maketitle and marks: on
+% the date. A section follows the title with no paragraph between.
+\documentclass{article}
+\usepackage{titling}
+\title{Titling Thanks Title}
+\author{Titling Author}
+\date{A titling day\thanks{A note on the titling date.}}
+\begin{document}
+\maketitle
+\section{Introduction}
+Body text of the titling paper.\footnote{A footnote in the titling body.}
+\end{document}

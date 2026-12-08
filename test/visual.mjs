@@ -3040,7 +3040,10 @@ const descLabeled = `(async () => {
   });
   return { checked: [lists.reduce((n, dl) => n + dl.querySelectorAll(':scope > dt').length, 0), notes.length, floats.length], wrong };
 })()`;
-const descLabels = { 'test-desclabel': [66, 35, 2], 'test-desclabel-report': [63, 33, 1], 'test-desclabel-amsart': [66, 35, 2] };
+const descLabels = { 'test-desclabel': [66, 35, 2], 'test-desclabel-report': [63, 33, 1], 'test-desclabel-amsart': [66, 35, 2],
+  // (\thanks notes beside the title block, each level with its mark)
+  'test-thanksnote': [0, 7, 0], 'test-thanksnote-koma': [0, 4, 0], 'test-thanksnote-hyperref': [0, 4, 0],
+  'test-thanksnote-titlepage': [0, 3, 0], 'test-thanksnote-titling': [0, 2, 0] };
 // The pages of a PDF included with pdfpages, each a page of its own in the
 // PDF: each picture centered in the column within 0.5px, inside it, and
 // below the picture before it in its block, with a space between them.

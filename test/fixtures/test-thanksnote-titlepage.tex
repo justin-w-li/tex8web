@@ -1,0 +1,16 @@
+% \thanks notes with the titlepage option, where \maketitle runs in the
+% titlepage environment: on the title, and on an author whose mark a
+% second author shares with \footnotemark[2]. An abstract and a section
+% follow the title. A \footnote in the body stays a footnote of its
+% paragraph, numbered from 1.
+\documentclass[titlepage]{article}
+\title{Paged Thanks Title\thanks{A note on the paged title.}}
+\author{Paged Author\thanks{A shared affiliation.} \and Sharing Author\footnotemark[2]}
+\begin{document}
+\maketitle
+\begin{abstract}
+An abstract of the paged paper.
+\end{abstract}
+\section{Introduction}
+Body text of the paged paper.\footnote{A footnote in the paged body.}
+\end{document}
