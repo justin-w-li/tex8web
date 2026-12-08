@@ -1034,8 +1034,8 @@ end
 -- footnotes, which fn-in (tex8web.mk4) puts at the end of the page, each
 -- moved after the paragraph, list, or theorem that holds its mark, in
 -- order; css/tex8web.css sets them beside the text on a wide screen. A
--- footnote in a table, a figure, a box, or math stays. \thanks, which fn-in
--- also puts there, goes back under the title.
+-- footnote in a table, a figure, a box, or math stays. A \thanks note
+-- (tex8web-text.tex) goes after the title block, which holds its mark.
 local function stays(el)
   local name = el:get_element_name()
   return name == "table" or name == "figure" or dom.class_starts(el, "tcolorbox") or is_math(el)
@@ -1068,15 +1068,6 @@ function M.sidenotes(document)
       note:set_attribute("class", note:get_attribute("class") .. " tex8web-sidenote")
       before:get_parent():add_child_node(note, before:find_element_pos() + 1)
       last[block] = note
-    end
-  end
-  local title = document:query_selector("div.maketitle")[1]
-  for _, el in ipairs(dom.elements(list)) do
-    if title and el:get_element_name() ~= "aside" then
-      el:remove_node()
-      local thanks = title:create_element("div", {class = "thanks"})
-      dom.set_children(thanks, el:get_children())
-      title:add_child_node(thanks)
     end
   end
   if #dom.elements(list) == 0 then list:remove_node() end

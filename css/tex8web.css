@@ -38,12 +38,12 @@ html body { background-color: var(--tex8web-bg); color: var(--tex8web-text); }
    the text's color, with a faint underline where the PDF draws boxes, and
    none with hidelinks (.tex8web-plain-links). No underline in the table of
    contents, the controls, or the # links, which belong to the page, nor
-   under a footnote's raised mark, where an underline looks like a stray
-   rule */
+   under a footnote's raised mark or a \thanks mark, where an underline
+   looks like a stray rule */
 a { color: var(--tex8web-link, inherit); text-decoration: none; }
 a[href] { text-decoration: underline; text-decoration-thickness: 1px;
     text-underline-offset: 0.15em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-:is(.tex8web-toc, .tex8web-controls, .footnote-mark, .tex8web-plain-links) a, a.tex8web-permalink {
+:is(.tex8web-toc, .tex8web-controls, .footnote-mark, .tex8web-plain-links) a, a.tex8web-permalink, a:has(> .thank-mark) {
     text-decoration: none; }
 a[href^="#X"] { color: var(--tex8web-cite, inherit); }
 /* (hyperref's urlcolor also colors \href to another site, but not the
