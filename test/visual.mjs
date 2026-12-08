@@ -1451,8 +1451,10 @@ const dotRuns = {
 // and || adds \doublerulesep. Each [formula, row, gaps, edges, base]
 // counts only formulas with a table. gaps are the spaces between the
 // glyphs of neighboring cells in the row, in ems of the formula, each a
-// width or [width, rule]: rule is the distance from the left glyph to the
-// middle of the rules between, or 'middle' for the middle of the space.
+// width or [width, rule, count]: rule is the distance from the left glyph
+// to the middle of the rules between, or 'middle' for the middle of the
+// space, and count the number of rules (1 if not given). The cells are
+// those of the innermost table, as an array in an alignment.
 // edges, if given, are [left, right]: from the middle of the array's left
 // rule to the first glyph, and from the last glyph to the right rule.
 // base, if given, is a formula without rules whose spaces in the same row
@@ -1462,7 +1464,8 @@ const arrayRule = want => `(() => {
   const wrong = [], formulas = [...document.querySelectorAll('mjx-container')].filter(m => m.querySelector('mjx-mtable'));
   const em = m => parseFloat(getComputedStyle(m).fontSize);
   // each cell's glyphs, [left, right, top, bottom], skipping empty cells
-  const cells = (m, row) => [...m.querySelectorAll('mjx-mtr')[row]?.children ?? []].flatMap(td => {
+  const table = m => [...m.querySelectorAll('mjx-mtable')].findLast(t => !t.querySelector('mjx-mtable'));
+  const cells = (m, row) => [...table(m)?.querySelectorAll('mjx-mtr')[row]?.children ?? []].flatMap(td => {
     const cs = [...td.querySelectorAll('mjx-c')].map(c => c.getBoundingClientRect());
     return cs.length ? [[Math.min(...cs.map(r => r.left)), Math.max(...cs.map(r => r.right)),
       Math.min(...cs.map(r => r.top)), Math.max(...cs.map(r => r.bottom))]] : [];
@@ -1483,14 +1486,17 @@ const arrayRule = want => `(() => {
     const size = em(m), top = Math.min(...glyphs.map(g => g[2])), bottom = Math.max(...glyphs.map(g => g[3]));
     const found = rules(m, top, bottom), from = base === undefined ? null : cells(formulas[base], row);
     gaps.forEach((gap, k) => {
-      const [width, rule] = Array.isArray(gap) ? gap : [gap], a = glyphs[k][1], b = glyphs[k + 1][0];
+      const [width, rule, count = 1] = Array.isArray(gap) ? gap : [gap], a = glyphs[k][1], b = glyphs[k + 1][0];
       const got = (b - a - (from ? from[k + 1][0] - from[k][1] : 0)) / size;
       if (Math.abs(got - width) > 0.01) wrong.push([\`\${what}: the space after column \${k + 1}\`, got.toFixed(4), width]);
-      const between = found.filter(r => r[0] + r[1] > 2 * a && r[0] + r[1] < 2 * b);
-      if (!rule) {
+      // a rule may stand at a glyph's edge, as beside an @{} column
+      const between = found.filter(r => r[0] + r[1] >= 2 * a - 1 && r[0] + r[1] <= 2 * b + 1);
+      if (rule === undefined) {
         if (between.length) wrong.push([\`\${what}: after column \${k + 1}\`, 'a rule', 'none']);
       } else if (!between.length) {
         wrong.push([\`\${what}: after column \${k + 1}\`, 'no rule', 'a rule']);
+      } else if (between.length !== count) {
+        wrong.push([\`\${what}: the rules after column \${k + 1}\`, between.length, count]);
       } else {
         const at = (middle(between) - a) / size, place = rule === 'middle' ? (b - a) / 2 / size : rule;
         if (Math.abs(at - place) > 0.01) wrong.push([\`\${what}: the rule after column \${k + 1}, from its glyph\`, at.toFixed(4), place.toFixed(4)]);
@@ -1513,14 +1519,26 @@ const arrayRule = want => `(() => {
 // rules, in bp of 72.27/72 pt, over 10.95pt, or over 9pt in the footnote)
 const arrayRules = {
   'test-array-rule': [[0, 1, [[2.2275, 1.3525], 1.332]], [1, 0, [0.913, 0.914]], [2, 0, [[0.9133, 'middle'], 0.913]],
-    [3, 0, [0.913, [0.9135, 'middle']]], [4, 0, [0.913, [0.9135, 'middle']]], [5, 0, [[1.0959, 'middle'], 0.913]],
+    [3, 0, [0.913, [0.9135, 'middle']]], [4, 0, [0.913, [0.9135, 'middle']]], [5, 0, [[1.0959, 'middle', 2], 0.913]],
     [6, 0, [[0.9132, 'middle']], [0.4564, 0.4566]], [7, 0, [[0.9132, 'middle']]], [8, 0, [0.913]],
-    [9, 0, [[0, 'middle']], null, 10], [11, 0, [[0.9132, 'middle']]]],
+    [9, 0, [[0, 'middle']], null, 10], [11, 0, [[0.9132, 'middle']]],
+    // a partial frame, drawn by menclose, where the 1 is centered in a
+    // column as wide as the a above it; r@{\,}|@{\,}l, where an @ after
+    // the rule adds half its width (latex.ltx, \@classii); c@{}|c; an
+    // array in align*; l|l
+    [12, 0, [[0.9132, 'middle']], [0.4564, 0.4566]], [13, 1, [[0.9275, 0.4711]], [0.4709, 0.4566]],
+    [14, 1, [[0.3516, 0.1667]]], [15, 0, [[0.4565, 0]]], [16, 0, [0.913, [0.9135, 'middle']]],
+    [17, 0, [[0.9132, 'middle']]]],
   // (array.sty's | adds \arrayrulewidth, 0.4pt)
   'test-array-rule-array': [[0, 1, [[2.2641, 1.3707], 1.332]], [1, 0, [0.913, 0.914]], [2, 0, [[0.9498, 'middle'], 0.913]],
-    [3, 0, [0.913, [0.95, 'middle']]], [4, 0, [0.913, [0.95, 'middle']]], [5, 0, [[1.1689, 'middle'], 0.913]],
+    [3, 0, [0.913, [0.95, 'middle']]], [4, 0, [0.913, [0.95, 'middle']]], [5, 0, [[1.1689, 'middle', 2], 0.913]],
     [6, 0, [[0.9497, 'middle']], [0.4751, 0.4749]], [7, 0, [[0.9497, 'middle']]], [8, 0, [0.913]],
-    [9, 0, [[0.0445, 'middle']], null, 10], [11, 0, [[0.9497, 'middle']]]],
+    [9, 0, [[0.0445, 'middle']], null, 10], [11, 0, [[0.9497, 'middle']]],
+    [12, 0, [[0.9497, 'middle']], [0.4751, 0.4749]], [13, 1, [[0.964, 0.4894]], [0.4892, 0.4749]],
+    [14, 1, [[0.3698, 0.1849]]], [15, 0, [[0.4932, 0.0183]]], [16, 0, [0.913, [0.95, 'middle']]],
+    [17, 0, [[0.9497, 'middle']]]],
+  // (arydshln's : adds \arrayrulewidth as array.sty's | does, here 1pt)
+  'test-array-rule-dash': [[0, 0, [[1.005, 'middle']]], [1, 0, [0.913, [1.005, 'middle']]], [2, 0, [0.913]]],
 };
 // The scripts of large operators, and what follows them, placed as TeX
 // places them by the operator's width and italic correction, in ems of

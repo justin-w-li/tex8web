@@ -1,12 +1,14 @@
-% A vertical rule in an array adds no width, as LaTeX sets | between two
-% negative half-widths of the rule: the columns beside a rule are as far
-% apart as columns without one, and the rule is at the middle of the
-% space between them. || adds \doublerulesep. The cells hold digits, all
+% With the array package, a vertical rule in an array adds its width,
+% \arrayrulewidth, to the space between the columns beside it, and the
+% rule is at the middle of that space. || adds \doublerulesep and two
+% rule widths. The cells hold digits, all
 % as wide, so that each gap is the space between two columns. Cases: no
 % rule, a rule after a centered and a right-aligned column, the rule of an
 % augmented matrix inside \left( and \right), a double rule, rules at the
 % array's edges with \hline, an array in inline math, one in a footnote
-% beside one without a rule, and one in a theorem.
+% beside one without a rule, one in a theorem, rules at the edges without
+% the bottom \hline (a partial frame), rules beside @{} columns, an
+% augmented matrix in align*, and a rule after a left-aligned column.
 \documentclass[11pt]{article}
 \usepackage{lmodern}
 \usepackage{amsmath}
@@ -28,4 +30,10 @@ and $\begin{array}{cc} 1 & 0 \\ 2 & 1 \end{array}$.}
 In a theorem,
 \[ \begin{array}{c|c} 1 & 0 \\ 2 & 1 \end{array} \]
 \end{theorem}
+\[ \begin{array}{|c|c|} 1 & 0 \\ 2 & 1 \end{array} \]
+\[ \begin{array}{|c|c|} \hline a & b \\ \hline 1 & 0 \end{array} \]
+\[ \begin{array}{r@{\,}|@{\,}l} 3 & 1 \\ 12 & 4 \end{array} \]
+\[ \begin{array}{c@{}|c} 1 & 0 \\ 2 & 1 \end{array} \]
+\begin{align*} A &\sim \left(\begin{array}{cc|c} 1&0&2\\0&1&3 \end{array}\right) \end{align*}
+\[ \begin{array}{l|l} 1 & 0 \\ 2 & 1 \end{array} \]
 \end{document}
