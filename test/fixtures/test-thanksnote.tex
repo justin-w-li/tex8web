@@ -1,0 +1,16 @@
+% \thanks notes, each a footnote of the title block, as the PDF sets them
+% at the foot of the first page: on the title, on two authors joined by
+% \and, two on one author, one on the date, one in italic text, and one
+% with a formula. A \footnote in the body stays a footnote of its
+% paragraph.
+\documentclass{article}
+\title{Thanks Title\thanks{A note on the title.}}
+\author{First Author\thanks{A note on the first author.}\thanks{A second note on the first author.}
+  \and Second Author\thanks{A note on the \emph{second} author, with $x^2$.}}
+\date{Thanks Date\thanks{A note on the date.}}
+\begin{document}
+\maketitle
+Body text of the paper.\footnote{A footnote in the body.}
+
+\textit{Italic text with a later footnote.\footnote{A footnote in italic text.}}
+\end{document}

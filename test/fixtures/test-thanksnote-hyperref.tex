@@ -1,0 +1,12 @@
+% \thanks notes with hyperref, each a footnote of the title block, as the
+% PDF sets them at the foot of the first page, with its mark linked to its
+% text: on the title and on two authors. A \footnote in the body stays a
+% footnote of its paragraph.
+\documentclass{article}
+\usepackage{hyperref}
+\title{Linked Thanks Title\thanks{A linked note on the title.}}
+\author{Linked Author\thanks{A linked note on the author.} \and Other Author\thanks{A linked note on the other author.}}
+\begin{document}
+\maketitle
+Body text of the linked paper.\footnote{A linked footnote in the body.}
+\end{document}

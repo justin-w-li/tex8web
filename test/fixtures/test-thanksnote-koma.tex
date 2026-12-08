@@ -1,0 +1,12 @@
+% \thanks notes in a KOMA-Script article, each a footnote of the title
+% block, as the PDF sets them at the foot of the first page: on the
+% title, on an author, and on the date. A \footnote in the body stays a
+% footnote of its paragraph.
+\documentclass{scrartcl}
+\title{Koma Thanks Title\thanks{A note on the KOMA title.}}
+\author{Koma Author\thanks{A note on the KOMA author.}}
+\date{Koma Date\thanks{A note on the KOMA date.}}
+\begin{document}
+\maketitle
+Body text of the KOMA paper.\footnote{A footnote in the KOMA body.}
+\end{document}

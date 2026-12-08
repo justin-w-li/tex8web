@@ -1508,6 +1508,28 @@ const komaContents = /<p class='tex8web-toc-title' id='tex8web-toc-title'>Conten
 // no text of a heading's keys anywhere on a KOMA-Script page
 const komaNoKeys = { source: 'no tocentry=, head=, nonumber=, or reference= on the page',
   test: html => !/tocentry=|head=|nonumber=|reference=/.test(html) };
+// \thanks notes, each a footnote of the title block, as the PDF sets them
+// at the foot of the first page. thanksNote: the note's mark, after the
+// text `before` in the title block, links to an aside whose mark and text
+// are the note's. thanksPlaced: the notes, in order, are footnote asides
+// right after the title block, which ends with `last`, and before the
+// first paragraph, `body`, with no div.thanks on the page. thanksSize: the
+// note's text has the font of a footnote's text in the body, `bodyNote`.
+const thanksNote = (before, mark, text) => new RegExp(`${before}(?:(?!<\\/h1>|<\\/div>)[^])*<a href='#([^']+)'(?:(?!<\\/a>)[^])*${mark}`
+  + `[^]*<aside class='footnotetext[^']*'(?:(?!<\\/aside>)[^])*id='\\1'(?:(?!<\\/aside>)[^])*${mark}(?:(?!<\\/aside>)[^])*${text}`);
+const thanksText = html => html.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
+const thanksPlaced = (last, texts, body) => ({
+  source: `no div.thanks, and the notes ${texts.join(', ')} in footnote asides after the title block, in order`,
+  test: html => {
+    const between = html.match(new RegExp(`${last}[^]*?<\\/div>\\s*<\\/div>([^]*?)<p[^>]*>${body}`))?.[1] ?? '';
+    const asides = between.match(/<aside class='footnotetext tex8web-sidenote'(?:(?!<\/aside>)[^])*<\/aside>/g) ?? [];
+    return !/class='thanks'/.test(html) && asides.length === texts.length
+      && between.replace(/<aside[^]*?<\/aside>|<a id='[^']*'><\/a>|\s/g, '') === ''
+      && texts.every((text, i) => thanksText(asides[i]).includes(text));
+  },
+});
+const thanksSize = (text, bodyNote) =>
+  new RegExp(`<aside class='footnotetext[^']*'(?:(?!<\\/aside>)[^])*<span class='([a-z]+-\\d+)'>${text}[^]*<span class='\\1'>${bodyNote}`);
 const contents = {
   // (subfig: the references read as in the PDF. A subtable's reads 1a
   // in the PDF, where the table's \caption first sets subfig's position,
@@ -2503,6 +2525,38 @@ const contents = {
     /<a href='#problems'>Problems<\/a>[^]*<h3 class='likesectionHead' id='problems'>(?:(?!<\/h3>)[^])*Problems<a id='likesection\.3'><\/a>(?:<a id='[^']+'><\/a>)*<\/h3>\s*<ol /,
     /<a href='#t'>the target<\/a>[^]*Before the target\.<a id='t'><\/a>\s*<\/p><ol /,
     /<a href='#([^']+)'>References<\/a>[^]*<h3 class='likesectionHead' id='\1'>(?:(?!<\/h3>)[^])*References<\/h3>\s*<p class='noindent'[^>]*><a id='likesection\.4'><\/a>(?:\s*<a id='[^']+'><\/a>)*\s*<\/p><section class='thebibliography'/,
+  ],
+  'test-thanksnote': [
+    thanksPlaced('Thanks Date', ['A note on the title.', 'A note on the first author.', 'A second note on the first author.',
+      'A note on the second author, with', 'A note on the date.'], 'Body text'),
+    thanksNote('Thanks Title', '∗', 'A note on the title\\.'),
+    thanksNote('First Author', '†', 'A note on the first author\\.'),
+    thanksNote('First Author', '‡', 'A second note on the first\\s+author\\.'),
+    thanksNote('Second Author', '§', 'A note on the'),
+    thanksNote('Thanks Date', '¶', 'A note on the date\\.'),
+    thanksSize('A note on the title\\.', 'A footnote in the body\\.'),
+    thanksSize('A note on the first author\\.', 'A footnote in the body\\.'),
+    thanksSize('A note on the date\\.', 'A footnote in the body\\.'),
+    /Body text of the paper\.<span class='footnote-mark'><a href='#([^']+)'[^]*<aside class='footnotetext tex8web-sidenote'(?:(?!<\/aside>)[^])*id='\1'(?:(?!<\/aside>)[^])*A footnote in the body\./,
+    /Italic text with a later footnote\.(?:<[^>]*>)*<span class='footnote-mark'><a href='#([^']+)'[^]*<aside class='footnotetext tex8web-sidenote'(?:(?!<\/aside>)[^])*id='\1'(?:(?!<\/aside>)[^])*A footnote in italic text\./,
+  ],
+  'test-thanksnote-koma': [
+    thanksPlaced('Koma Date', ['A note on the KOMA title.', 'A note on the KOMA author.', 'A note on the KOMA date.'], 'Body text'),
+    thanksNote('Koma Thanks Title', '∗', 'A note on the KOMA title\\.'),
+    thanksNote('Koma Author', '†', 'A note on the KOMA author\\.'),
+    thanksNote('Koma Date', '‡', 'A note on the KOMA\\s+date\\.'),
+    thanksSize('A note on the KOMA title\\.', 'A footnote in the KOMA body\\.'),
+    thanksSize('A note on the KOMA author\\.', 'A footnote in the KOMA body\\.'),
+    /Body text of the KOMA paper\.<span class='footnote-mark'><a href='#([^']+)'[^]*<aside class='footnotetext tex8web-sidenote'(?:(?!<\/aside>)[^])*id='\1'(?:(?!<\/aside>)[^])*A footnote in the KOMA body\./,
+  ],
+  'test-thanksnote-hyperref': [
+    thanksPlaced('January 1, 2000', ['A linked note on the title.', 'A linked note on the author.', 'A linked note on the other author.'],
+      'Body text'),
+    thanksNote('Linked Thanks Title', '∗', 'A linked note on the title\\.'),
+    thanksNote('Linked Author', '†', 'A linked note on the author\\.'),
+    thanksNote('Other Author', '‡', 'A linked note on the\\s+other author\\.'),
+    thanksSize('A linked note on the title\\.', 'A linked footnote in the body\\.'),
+    /Body text of the linked paper\.<span class='footnote-mark'><a href='#([^']+)'[^]*<aside class='footnotetext tex8web-sidenote'(?:(?!<\/aside>)[^])*id='\1'(?:(?!<\/aside>)[^])*A linked footnote in the body\./,
   ],
 };
 
