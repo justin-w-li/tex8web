@@ -1457,9 +1457,13 @@ const dotRuns = {
 // those of the innermost table, as an array in an alignment.
 // edges, if given, are [left, right]: from the middle of the array's left
 // rule to the first glyph, and from the last glyph to the right rule.
+// A side of edges that is null is not measured.
 // base, if given, is a formula without rules whose spaces in the same row
 // are subtracted, as the space between columns in footnotes is short for
-// another reason. Failures: [what, got, want]
+// another reason. outer, if given, is [left, right]: from the nearest
+// glyph of the formula outside the table, as a delimiter, to the middle
+// of the array's left rule, and from the right rule to the nearest glyph
+// after it, or null for a side not measured. Failures: [what, got, want]
 const arrayRule = want => `(() => {
   const wrong = [], formulas = [...document.querySelectorAll('mjx-container')].filter(m => m.querySelector('mjx-mtable'));
   const em = m => parseFloat(getComputedStyle(m).fontSize);
@@ -1484,11 +1488,11 @@ const arrayRule = want => `(() => {
     });
   });
   const middle = list => (Math.min(...list.map(r => r[0])) + Math.max(...list.map(r => r[1]))) / 2;
-  for (const [i, row, gaps, edges, base] of ${JSON.stringify(want)}) {
+  for (const [i, row, gaps, edges, base, outer] of ${JSON.stringify(want)}) {
     const m = formulas[i], glyphs = m ? cells(m, row) : [], what = \`formula \${i + 1}, row \${row + 1}\`;
     if (glyphs.length !== gaps.length + 1) { wrong.push([what, glyphs.length + ' cells', gaps.length + 1]); continue; }
     const size = em(m), top = Math.min(...glyphs.map(g => g[2])), bottom = Math.max(...glyphs.map(g => g[3]));
-    const found = rules(m, top, bottom), from = base === undefined ? null : cells(formulas[base], row);
+    const found = rules(m, top, bottom), from = base == null ? null : cells(formulas[base], row);
     gaps.forEach((gap, k) => {
       const [width, rule, count = 1] = Array.isArray(gap) ? gap : [gap], a = glyphs[k][1], b = glyphs[k + 1][0];
       // a rule may stand at a glyph's edge, as beside an @{} column
@@ -1509,16 +1513,29 @@ const arrayRule = want => `(() => {
         if (Math.abs(at - place) > 0.01) wrong.push([\`\${what}: the rule after column \${k + 1}, from its glyph\`, at.toFixed(4), place.toFixed(4)]);
       }
     });
-    if (edges) {
+    if (edges || outer) {
       // a rule may be centered on the glyph's edge, as inside @{}
       const left = found.filter(r => r[0] + r[1] <= 2 * glyphs[0][0] + 1);
       const right = found.filter(r => r[0] + r[1] >= 2 * glyphs.at(-1)[1] - 1);
-      const sides = [left.length ? glyphs[0][0] - Math.max(...left.map(r => (r[0] + r[1]) / 2)) : null,
-        right.length ? Math.min(...right.map(r => (r[0] + r[1]) / 2)) - glyphs.at(-1)[1] : null];
-      sides.forEach((got, k) => {
+      const middles = [left.length ? Math.max(...left.map(r => (r[0] + r[1]) / 2)) : null,
+        right.length ? Math.min(...right.map(r => (r[0] + r[1]) / 2)) : null];
+      // the glyphs of the formula outside the table
+      const inside = table(m), others = [...m.querySelectorAll('mjx-c')].filter(c => !inside.contains(c))
+        .map(c => c.getBoundingClientRect());
+      middles.forEach((x, k) => {
         const side = k ? 'right' : 'left';
-        if (got === null) wrong.push([\`\${what}: the \${side} rule\`, 'none', 'a rule']);
-        else if (Math.abs(got / size - edges[k]) > 0.01) wrong.push([\`\${what}: from the \${side} rule to the glyph\`, (got / size).toFixed(4), edges[k]]);
+        if ((edges?.[k] ?? null) === null && (outer?.[k] ?? null) === null) return;
+        if (x === null) { wrong.push([\`\${what}: the \${side} rule\`, 'none', 'a rule']); return; }
+        if ((edges?.[k] ?? null) !== null) {
+          const got = (k ? x - glyphs.at(-1)[1] : glyphs[0][0] - x) / size;
+          if (Math.abs(got - edges[k]) > 0.01) wrong.push([\`\${what}: from the \${side} rule to the glyph\`, got.toFixed(4), edges[k]]);
+        }
+        if ((outer?.[k] ?? null) !== null) {
+          const near = k ? others.filter(r => r.left >= x - 1).map(r => r.left) : others.filter(r => r.right <= x + 1).map(r => r.right);
+          if (!near.length) { wrong.push([\`\${what}: a glyph outside the \${side} rule\`, 'none', 'a glyph']); return; }
+          const got = (k ? Math.min(...near) - x : x - Math.max(...near)) / size;
+          if (Math.abs(got - outer[k]) > 0.01) wrong.push([\`\${what}: from the glyph outside to the \${side} rule\`, got.toFixed(4), outer[k]]);
+        }
       });
     }
   }
@@ -1540,7 +1557,14 @@ const arrayRules = {
     [17, 0, [[0.9132, 'middle']]],
     // c|@{}c, where the @ after the rule adds half its width; |@{}c@{}|,
     // where it does at the left edge only
-    [18, 0, [[0.4749, 0.4565]]], [19, 0, [], [0.0181, 0.0001]]],
+    [18, 0, [[0.4749, 0.4565]]], [19, 0, [], [0.0181, 0.0001]],
+    // the delimiters of a matrix with rules at its edges, and letters
+    // beside a full frame, beside @{}|c|@{}, and beside c|@{}, where the
+    // @ after the rule adds half its width; c@{ }|c
+    [20, 0, [], [0.4566, 0.4567], undefined, [0.0001, -0.0002]],
+    [21, 0, [[0.9132, 'middle']], [0.4564, 0.4566], undefined, [0.0002, 0]],
+    [22, 0, [], [0.4567, 0.4566], undefined, [-0.0001, 0.0183]],
+    [23, 0, [], [null, 0.4566], undefined, [null, 0.0183]], [24, 0, [[0.4565, 0]]]],
   // (array.sty's | adds \arrayrulewidth, 0.4pt)
   'test-array-rule-array': [[0, 1, [[2.2641, 1.3707], 1.332]], [1, 0, [0.913, 0.914]], [2, 0, [[0.9498, 'middle'], 0.913]],
     [3, 0, [0.913, [0.95, 'middle']]], [4, 0, [0.913, [0.95, 'middle']]], [5, 0, [[1.1689, 'middle', 2], 0.913]],
@@ -1548,7 +1572,11 @@ const arrayRules = {
     [9, 0, [[0.0445, 'middle']], null, 10], [11, 0, [[0.9497, 'middle']]],
     [12, 0, [[0.9497, 'middle']], [0.4751, 0.4749]], [13, 1, [[0.964, 0.4894]], [0.4892, 0.4749]],
     [14, 1, [[0.3698, 0.1849]]], [15, 0, [[0.4932, 0.0183]]], [16, 0, [0.913, [0.95, 'middle']]],
-    [17, 0, [[0.9497, 'middle']]], [18, 0, [[0.4932, 0.475]]], [19, 0, [], [0.0183, 0.0181]]],
+    [17, 0, [[0.9497, 'middle']]], [18, 0, [[0.4932, 0.475]]], [19, 0, [], [0.0183, 0.0181]],
+    [20, 0, [], [0.4749, 0.475], undefined, [0.0183, 0.0181]],
+    [21, 0, [[0.9497, 'middle']], [0.4751, 0.4749], undefined, [0.0182, 0.0183]],
+    [22, 0, [], [0.4749, 0.475], undefined, [0.0184, 0.0181]],
+    [23, 0, [], [null, 0.475], undefined, [null, 0.0182]], [24, 0, [[0.4932, 0.0184]]]],
   // (arydshln's : adds \arrayrulewidth as array.sty's | does, here 1pt)
   'test-array-rule-dash': [[0, 0, [[1.005, 'middle']]], [1, 0, [0.913, [1.005, 'middle']]], [2, 0, [0.913]]],
   // (arydshln's \ADLnullwide: | and : add no width, with the array

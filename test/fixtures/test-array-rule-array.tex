@@ -9,7 +9,9 @@
 % beside one without a rule, one in a theorem, rules at the edges without
 % the bottom \hline (a partial frame), rules beside @{} columns, an
 % augmented matrix in align*, a rule after a left-aligned column, an
-% empty @{} after a rule, and @{} inside rules at both edges.
+% empty @{} after a rule, @{} inside rules at both edges, and what is
+% outside rules at the edges: a delimiter, and a letter beside a full
+% frame, beside rules after and before an empty @{}, and beside c|@{}.
 \documentclass[11pt]{article}
 \usepackage{lmodern}
 \usepackage{amsmath}
@@ -39,4 +41,9 @@ In a theorem,
 \[ \begin{array}{l|l} 1 & 0 \\ 2 & 1 \end{array} \]
 \[ \begin{array}{c|@{}c} 1 & 0 \\ 2 & 1 \end{array} \]
 \[ \begin{array}{|@{}c@{}|} 1 \\ 2 \end{array} \]
+\[ \left(\begin{array}{|c|} 1 \\ 2 \end{array}\right) \]
+\[ x\begin{array}{|c|c|} \hline 1 & 0 \\ \hline \end{array}x \]
+\[ x\begin{array}{@{}|c|@{}} 1 \\ 2 \end{array}x \]
+\[ x\begin{array}{c|@{}} 1 \\ 2 \end{array}x \]
+\[ \begin{array}{c@{ }|c} 1 & 0 \\ 2 & 1 \end{array} \]
 \end{document}

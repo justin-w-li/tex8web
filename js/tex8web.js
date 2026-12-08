@@ -589,7 +589,7 @@ function tex8web(config, tex, sizes) {
     const spacing = String(mtable.attributes.get('columnspacing')).split(/\s+/);
     const columns = Array.from({length: Math.max(lines.length, spacing.length)}, (_, i) => {
       const s = spacing[i] ?? spacing.at(-1);
-      return s === '1em' && (lines[i] ?? lines.at(-1)) !== 'none' ? emLength(sep[s] + 2 * ruleSide()) : s;
+      return s === '1em' && (lines[i] ?? lines.at(-1)) !== 'none' ? emLength(sep[s] + 2 * ruleSide) : s;
     });
     mtable.attributes.set('columnspacing', space(columns.join(' ')));
     if (env.edges) {
@@ -611,22 +611,29 @@ function tex8web(config, tex, sizes) {
   // ColumnParser's addRule, addAt, and setPadding). || has
   // \doublerulesep between its rules, and an @ right after a rule adds
   // half its width in LaTeX without the array package (latex.ltx,
-  // \@classi and \@classii; tex.arrayruleatspace).
-  const ruleSide = () => (tex.arrayrulespace - 0.07) / 2;
+  // \@classi and \@classii; tex.arrayruleatspace). Outside a rule at an
+  // array's edge, the space is a margin of the table, or of the menclose
+  // that draws its frame (data-tex8web-margin, addRuleMargins), as no cell
+  // takes a negative width.
+  const ruleSide = (tex.arrayrulespace - 0.07) / 2;
   const emLength = width => width.toFixed(4) + 'em', hspace = width => `\\hspace{${emLength(width)}}`;
+  // an @ column that sets nothing, as @{} or @{ }: it has no width, so a
+  // negative space in it is lost
+  const emptyAt = (state, j) => state.cextra[j] && !state.cstart[j]?.trim();
   function spaceRules() {
     const {ColumnParser} = MathJax._.input.tex.ColumnParser;
     const parser = ColumnParser.prototype, setPadding = parser.setPadding;
     parser.addRule = function (state, style) {
       if (state.clines[state.j]) this.addAt(state, hspace(tex.doublerulesep), true);
       if (state.cspace[state.j] === '0') {
-        // a column of no width cannot take a negative space: after @{},
-        // the column before it takes it, so that its glyph reaches into
-        // the rule, as in the PDF
-        const j = state.j - (state.cstart[state.j - 1] === '' && state.j > 1 ? 2 : 1);
-        if (j === state.j - 1) state.cstart[j] += hspace(ruleSide());
-        else state.cend[j] = (state.cend[j] || '') + hspace(ruleSide());
-        state.cstart[state.j] = hspace(tex.arraycolsep + ruleSide());
+        // a column of no width cannot take a negative space: after an
+        // empty @, the column before it takes it, so that its glyph
+        // reaches into the rule, as in the PDF, and at the array's left
+        // edge its margin does (setPadding)
+        const j = state.j - 1;
+        if (!emptyAt(state, j)) state.cstart[j] += hspace(ruleSide);
+        else if (j) state.cend[j - 1] = (state.cend[j - 1] || '') + hspace(ruleSide);
+        state.cstart[state.j] = hspace(tex.arraycolsep + ruleSide);
       }
       state.clines[state.j] = style;
     };
@@ -635,8 +642,8 @@ function tex8web(config, tex, sizes) {
       state.cextra[j] = true;
       state.calign[j] = 'center';
       if (rule && cspace[j] === '.5em') cstart[j - 1] += '\\hspace{.25em}';
-      else if (rule && !cspace[j] && j) state.cend[j - 1] = (state.cend[j - 1] || '') + hspace(tex.arraycolsep + ruleSide());
-      const space = rule ? hspace(ruleSide() + (double ? 0 : tex.arrayruleatspace)) : '';
+      else if (rule && !cspace[j] && j) state.cend[j - 1] = (state.cend[j - 1] || '') + hspace(tex.arraycolsep + ruleSide);
+      const space = rule ? hspace(ruleSide + (double ? 0 : tex.arrayruleatspace)) : '';
       // an empty @ column has no width and loses a negative space: the
       // column after it takes the space
       if (space && !content.trim()) cstart[j + 1] = space + (cstart[j + 1] ?? '');
@@ -648,14 +655,55 @@ function tex8web(config, tex, sizes) {
       setPadding.call(this, state, array);
       const last = state.calign.length - 1;
       const padding = String(array.arraydef['data-array-padding'] ?? '.5em .5em').split(' ');
-      const edge = emLength(tex.arraycolsep + ruleSide());
+      const edge = emLength(tex.arraycolsep + ruleSide);
       if (state.clines[0] && !state.cextra[0]) padding[0] = edge;
       if (state.clines[last + 1] && !state.cextra[last]) padding[1] = edge;
       if (padding.includes(edge)) array.arraydef['data-array-padding'] = padding.join(' ');
+      // a rule at an edge, or after or before an empty @ there: in the
+      // PDF its middle is tex.arrayrulespace / 2 inside the array, and an
+      // empty @ after it adds tex.arrayruleatspace
+      const margins = [
+        state.clines[0] || (emptyAt(state, 0) && state.clines[1]) ? ruleSide : 0,
+        state.clines[last + 1] ? ruleSide
+          : emptyAt(state, last) && state.clines[last] ? ruleSide + tex.arrayruleatspace : 0];
+      if (margins.some(Boolean)) array.arraydef['data-tex8web-margin'] = margins.map(emLength).join(' ');
       // addRule and addAt give the column after a rule or an @ its space
       // before that column is read: past the last column, no cell takes it
       state.cstart.length = Math.min(state.cstart.length, last + 1);
     };
+  }
+
+  // The margins of an array with a rule at an edge (data-tex8web-margin,
+  // spaceRules), added to the space beside the table or the menclose that
+  // draws its frame, so that they are in its width as MathJax lays out
+  // the formula. Internal: computeBBox of the CHTML mtable and menclose,
+  // whose L and R are the margins that handleSpace sets.
+  function addRuleMargins() {
+    const {ChtmlMtable} = MathJax._.output.chtml.Wrappers.mtable;
+    const {ChtmlMenclose} = MathJax._.output.chtml.Wrappers.menclose;
+    for (const Wrapper of [ChtmlMtable, ChtmlMenclose]) {
+      const computeBBox = Wrapper.prototype.computeBBox;
+      Wrapper.prototype.computeBBox = function (bbox, recompute) {
+        computeBBox.call(this, bbox, recompute);
+        const margin = this.node.attributes.getExplicit('data-tex8web-margin');
+        if (!margin) return;
+        // (the space before a margin was added, as the table's L is kept
+        // from one computation to the next)
+        this.tex8webSpace ??= [bbox.L, bbox.R];
+        const [left, right] = margin.split(' ').map(parseFloat);
+        bbox.L = this.tex8webSpace[0] + left;
+        bbox.R = this.tex8webSpace[1] + right;
+      };
+    }
+  }
+  // the margins of a table whose frame a menclose draws (MathJax's
+  // ArrayItem, handleFrame, which gives it no padding) go on the menclose
+  function moveRuleMargins(mtable) {
+    const margin = mtable.attributes.getExplicit('data-tex8web-margin');
+    const parent = mtable.parent?.isInferred ? mtable.parent.parent : mtable.parent;
+    if (!margin || !parent?.isKind('menclose') || parent.attributes.getExplicit('data-padding') !== 0) return;
+    mtable.attributes.unset('data-tex8web-margin');
+    parent.attributes.set('data-tex8web-margin', margin);
   }
 
   // colors (\color, \colorbox, \fcolorbox: mathcolor, mathbackground, and a
@@ -1112,6 +1160,7 @@ function tex8web(config, tex, sizes) {
         const env = environment(node);
         if (env) spaceRows(node, env, factory);
         if (env?.colsep) spaceColumns(node, env);
+        moveRuleMargins(node);
       } else if (node.isKind('mspace') && !math.display && node.attributes.getExplicit('width')
           && !node.attributes.getExplicit('linebreak')) {
         // inline math never breaks at a space, such as the \, between a
@@ -2758,6 +2807,7 @@ function tex8web(config, tex, sizes) {
     alignLimits();
     fixRowHeights();
     spaceRules();
+    addRuleMargins();
     fitFractionBars();
     classifyFractions();
     clearNumbers();
