@@ -1176,7 +1176,9 @@ function tex8web(config, tex, sizes) {
   // is set inside that padding. The parts of an alignment
   // split by an \intertext get one spread, from all their rows. The gap
   // and the left margin go in custom properties, set on the output table
-  // by spreadOutput. Each numbered row is tested against the spread
+  // by spreadOutput. The numbers are at the line's right edge, or 0.5em
+  // after a row that leaves no room for its number, where amsmath puts
+  // the number on a line of its own. Each numbered row is tested against the spread
   // without numbers, where amsmath tests it against the spread the rows
   // above it left.
   const spreads = ['align', 'align*'], line = '(100cqi + 4px)';
@@ -1211,7 +1213,7 @@ function tex8web(config, tex, sizes) {
       if (pairs < 2 || rows.some(row => row.labeled) && tables.some(({node}) => node.attributes.get('side') === 'left')) continue;
       const sum = n => widths.slice(0, n).reduce((a, b) => a + b, 0);
       const g0 = 'var(--tex8web-g0)', l0 = 'var(--tex8web-l0)';
-      const gaps = [g0], lefts = [l0];
+      const gaps = [g0], lefts = [l0], ends = [];
       for (const row of rows.filter(row => row.labeled)) {
         const number = row.childNodes[0].getBBox().w, cells = row.tableCells;
         const last = cells.findLastIndex(cell => cell.getBBox().w > 0);
@@ -1223,12 +1225,14 @@ function tex8web(config, tex, sizes) {
         const step = `clamp(0px, min(${fits}, ${near}) * 1e7, 1e6px)`;
         const d = `(${line} - ${em(extent + number)}) / ${n + 1}`;
         const centered = `(${line} - ${em(extent + number + 2 * (n - 1))}) / 2`;
+        ends.push(`${em(extent + number + 0.5)} + ${n - 1} * var(--tex8web-gap)`);
         gaps.push(`max(2em, min(${g0}, ${d}), ${g0} - ${step})`);
         lefts.push(`min(max(0px, min(${l0}, ${d}, ${centered}), ${l0} - ${step}), ${l0} + ${step})`);
       }
       const spread = `--tex8web-g0: max(2em, (${line} - ${em(sum(widths.length))}) / ${pairs + 1});`
         + ` --tex8web-l0: (${line} - ${em(sum(widths.length))} - ${pairs - 1} * ${g0}) / 2;`
-        + ` --tex8web-gap: min(${gaps.join(', ')}); --tex8web-left: max(0px, min(${lefts.join(', ')}) - 2px);`;
+        + ` --tex8web-gap: min(${gaps.join(', ')}); --tex8web-left: max(0px, min(${lefts.join(', ')}) - 2px);`
+        + (ends.length ? ` --tex8web-labels: max(100%, var(--tex8web-left) + max(${ends.join(', ')}));` : '');
       parts.forEach(math => { math.tex8webSpread = spread; });
     }
   }

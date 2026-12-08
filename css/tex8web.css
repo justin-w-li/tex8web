@@ -416,13 +416,14 @@ html body { max-width: var(--tex8web-textwidth); --tex8web-gutter: 1.25rem;
 .tex8web-intertext { display: block; margin-block: 0; }
 /* align with two or more column pairs, spread over the display's width
    (tex8web.js, spreadPairs): the gap before each pair after the first,
-   and the left margin. !important because MathJax sets the padding and
-   margins in style attributes */
+   the left margin, and the numbers' box. !important because MathJax
+   sets these in style attributes */
 mjx-container[display]:has(> mjx-math > mjx-mtable[data-tex8web-spread]) {
     container-type: inline-size; text-align: left; }
-mjx-mtable[data-tex8web-spread] { text-align: left !important; }
+mjx-mtable[data-tex8web-spread] { text-align: left !important; min-width: 0 !important; }
 mjx-mtable[data-tex8web-spread] > mjx-table { margin-left: var(--tex8web-left) !important;
     margin-right: 0 !important; }
+mjx-mtable[data-tex8web-spread] > mjx-labels { width: var(--tex8web-labels) !important; }
 mjx-mtable[data-tex8web-spread] > mjx-table > mjx-itable > * > mjx-mtd:nth-child(2n+2) {
     padding-right: 0 !important; }
 mjx-mtable[data-tex8web-spread] > mjx-table > mjx-itable > * > mjx-mtd:nth-child(2n+3) {
