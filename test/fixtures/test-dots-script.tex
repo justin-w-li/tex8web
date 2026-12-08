@@ -5,8 +5,10 @@
 % limits of a display sum, a numerator of an inline fraction, and a
 % subscript in a footnote, a theorem, and a heading. In the next input,
 % \ldots in \text in a subscript, the dots stay apart, as \textellipsis
-% kerns them. The last two inputs, dots outside scripts inline and
-% displayed, must not change.
+% kerns them. In the next, \dots in math in \text in a subscript, amstext
+% sets the math in text style, so its dots stay apart, and in the one
+% after, in a subscript of that math, they touch. The last two inputs,
+% dots outside scripts inline and displayed, must not change.
 \documentclass{article}
 \usepackage{amsmath}
 \newtheorem{theorem}{Theorem}
@@ -41,6 +43,10 @@ In a theorem, $x_{a,\dots,b}$.
 \end{theorem}
 
 $x_{\text{a\ldots b}}$
+
+$x_{\text{$a,\dots,b$}}$
+
+$x_{\text{$y_{a,\dots,b}$}}$
 
 $a,\dots,b$ and $a+\cdots+b$
 

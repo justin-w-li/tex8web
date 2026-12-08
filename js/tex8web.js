@@ -1321,6 +1321,16 @@ function tex8web(config, tex, sizes) {
     Configuration.create('tex8web-text', {
       parser: 'text', handler: {macro: ['tex8web-text'], character: ['tex8web-text-dash']},
     });
+    // (math in \text is marked tex8web-text-math, as amstext sets it in
+    // text style at the size of the text around it, so that a script
+    // level counts from there: tex8web-dots. Internal: textmacros'
+    // PushMath, which adds the math as a TeXAtom)
+    const {TextParser} = MathJax._.input.tex.textmacros.TextParser;
+    const pushMath = TextParser.prototype.PushMath;
+    TextParser.prototype.PushMath = function (mml) {
+      pushMath.call(this, mml);
+      this.nodes[this.nodes.length - 1].setProperty('tex8web-text-math', true);
+    };
   }
   // the dash that a - and the hyphens right after it make, moving past them
   const dashes = parser => {
@@ -2495,7 +2505,8 @@ function tex8web(config, tex, sizes) {
     // scriptscript style, where TeX drops the thin space, an mo's … or ⋯
     // takes the script font's dots with no space (-tex8web-tight-s7 and
     // the like, above), or, when there are no script fonts, these dots
-    // with no space, scaled. Text in a script keeps the dots apart.
+    // with no space, scaled. Text in a script keeps the dots apart, as
+    // does math in \text in a script, outside the math's own scripts.
     // For ⋮ and ⋱, which go up, one dot is drawn with two text shadows,
     // kept in forced colors.
     Font.addExtension({name: 'tex8web-dots', variants: {'[+]': [['-tex8web-tight', 'normal']]},
@@ -2510,12 +2521,20 @@ function tex8web(config, tex, sizes) {
       }}});
     // (internal: an mo's getVariant, after that of the script fonts. The
     // tight dots have a class of their own, ff, as a character's padding
-    // is set by its class)
+    // is set by its class. In math in \text, which amstext sets in text
+    // style, the dots are tight only in a script of that math: textLevel
+    // is the level of the math, tex8web-text-math, around the mo)
+    const textLevel = wrapper => {
+      let node = wrapper.node;
+      while (node && !node.getProperty('tex8web-text-math')) node = node.parent;
+      return node ? Math.min(node.attributes.get('scriptlevel'), 2) : 0;
+    };
     {
       const {ChtmlMo} = MathJax._.output.chtml.Wrappers.mo, getVariant = ChtmlMo.prototype.getVariant;
       ChtmlMo.prototype.getVariant = function () {
         getVariant.call(this);
-        if (/^normal(-s[5-8])?$/.test(this.variant) && scriptLevel(this) && /^[\u2026\u22EF]$/.test(this.node.getText())) {
+        if (/^normal(-s[5-8])?$/.test(this.variant) && scriptLevel(this) > textLevel(this)
+          && /^[\u2026\u22EF]$/.test(this.node.getText())) {
           const tight = `-tex8web-tight-s${sizesOf(this).fonts[scriptLevel(this)]}`;
           this.variant = this.font.variant[tight] ? tight : '-tex8web-tight';
         }
