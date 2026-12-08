@@ -1470,13 +1470,17 @@ const arrayRule = want => `(() => {
     return cs.length ? [[Math.min(...cs.map(r => r.left)), Math.max(...cs.map(r => r.right)),
       Math.min(...cs.map(r => r.top)), Math.max(...cs.map(r => r.bottom))]] : [];
   });
-  // the vertical rules beside a row: [left, right] of each border
+  // the vertical rules beside a row: [left, right] of each border. A
+  // cell's border in a table with collapsed borders is centered on the
+  // cell's edge (CSS 2.1, 17.6.2).
   const rules = (m, top, bottom) => [...m.querySelectorAll('*')].flatMap(el => {
     const s = getComputedStyle(el), r = el.getBoundingClientRect();
     if (r.bottom <= top || r.top >= bottom) return [];
+    const centered = s.display === 'table-cell' && s.borderCollapse === 'collapse';
     return [['Left', r.left, 1], ['Right', r.right, -1]].flatMap(([side, x, sign]) => {
       const width = parseFloat(s['border' + side + 'Width']);
-      return width && s['border' + side + 'Style'] !== 'none' ? [[Math.min(x, x + sign * width), Math.max(x, x + sign * width)]] : [];
+      if (!width || s['border' + side + 'Style'] === 'none') return [];
+      return [centered ? [x - width / 2, x + width / 2] : [Math.min(x, x + sign * width), Math.max(x, x + sign * width)]];
     });
   });
   const middle = list => (Math.min(...list.map(r => r[0])) + Math.max(...list.map(r => r[1]))) / 2;
@@ -1487,10 +1491,13 @@ const arrayRule = want => `(() => {
     const found = rules(m, top, bottom), from = base === undefined ? null : cells(formulas[base], row);
     gaps.forEach((gap, k) => {
       const [width, rule, count = 1] = Array.isArray(gap) ? gap : [gap], a = glyphs[k][1], b = glyphs[k + 1][0];
-      const got = (b - a - (from ? from[k + 1][0] - from[k][1] : 0)) / size;
-      if (Math.abs(got - width) > 0.01) wrong.push([\`\${what}: the space after column \${k + 1}\`, got.toFixed(4), width]);
       // a rule may stand at a glyph's edge, as beside an @{} column
       const between = found.filter(r => r[0] + r[1] >= 2 * a - 1 && r[0] + r[1] <= 2 * b + 1);
+      // a border of .07em is drawn a whole number of device pixels wide,
+      // which the page cannot change: each rule counts as .07em
+      const drawn = between.reduce((sum, r) => sum + 0.07 * size - (r[1] - r[0]), 0);
+      const got = (b - a + drawn - (from ? from[k + 1][0] - from[k][1] : 0)) / size;
+      if (Math.abs(got - width) > 0.01) wrong.push([\`\${what}: the space after column \${k + 1}\`, got.toFixed(4), width]);
       if (rule === undefined) {
         if (between.length) wrong.push([\`\${what}: after column \${k + 1}\`, 'a rule', 'none']);
       } else if (!between.length) {
