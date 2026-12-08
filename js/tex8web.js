@@ -320,13 +320,14 @@ function tex8web(config, tex, sizes) {
     };
   }
 
-  // A fraction is an ordinary atom, as in TeX (TeXbook, appendix G, rule
-  // 15e), so an operator name or a \left group after it has TeX's thin
-  // space. MathJax leaves an mfrac without a class, and the next node
-  // then takes no space from it, unless it is an mo (internal: the mfrac
-  // node's setTeXclass, and getPrevClass and texSpacing of MmlNode).
+  // A fraction is an ordinary atom, as in LaTeX, whose \frac, \genfrac,
+  // and \binom put the fraction in a group, so the atom after it has TeX's
+  // space: a thin one before an operator name or a \left group. MathJax
+  // leaves an mfrac without a class, and the next node then takes no
+  // space from it, unless it is an mo (internal: the mfrac node's
+  // setTeXclass, and getPrevClass and texSpacing of MmlNode). A bare
+  // \over fills its group in MathJax, so the class gives it the same space.
   function classifyFractions() {
-    const {TEXCLASS} = MathJax._.core.MmlTree.MmlNode;
     const Mfrac = MathJax._.core.MmlTree.MmlNodes.mfrac.MmlMfrac.prototype;
     const setTeXclass = Mfrac.setTeXclass;
     Mfrac.setTeXclass = function (prev) {
@@ -2409,8 +2410,8 @@ function tex8web(config, tex, sizes) {
     classifyFractions();
     clearNumbers();
     matchModernFont();
-    if (ready) ready(); else MathJax.startup.defaultReady();
     TEXCLASS = MathJax._.core.MmlTree.MmlNode.TEXCLASS;
+    if (ready) ready(); else MathJax.startup.defaultReady();
     const input = MathJax.startup.document.inputJax.find(jax => jax.name === 'TeX');
     markEnvironments(input.parseOptions);
     input.postFilters.add(adjust);
