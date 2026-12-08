@@ -1168,19 +1168,19 @@ function tex8web(config, tex, sizes) {
   // with 2em as the smallest gap. A numbered row that ends nearer its
   // number than twice the number's width makes the margin and the gaps
   // the line less the row and its number, over the row's pairs plus one,
-  // unless the row with gaps of 2em leaves no room for its number. The
-  // line's width is known only to the browser, so each rule is a CSS
-  // expression of the display's width, 100cqi (tex8web.css) and MathJax's
-  // padding of 2px on each side (output/chtml.js, mjx-container[display]),
-  // and each test a step: a length clamped to 0 or 1e6px. The left margin
-  // is set inside that padding. The parts of an alignment
-  // split by an \intertext get one spread, from all their rows. The gap
-  // and the left margin go in custom properties, set on the output table
-  // by spreadOutput. The numbers are at the line's right edge, or 0.5em
-  // after a row that leaves no room for its number, where amsmath puts
-  // the number on a line of its own. Each numbered row is tested against the spread
-  // without numbers, where amsmath tests it against the spread the rows
-  // above it left.
+  // unless the row with gaps of 2em leaves no room for its number. Each
+  // numbered row is tested against the spread without numbers, where
+  // amsmath tests it against the spread the rows above it left. The parts
+  // of an alignment split by an \intertext get one spread, from all their
+  // rows. The numbers are at the line's right edge, or 0.5em after a row
+  // that leaves no room for its number, which amsmath puts on a line of
+  // its own. The line's width is known only to the browser, so each rule
+  // is a CSS expression of the display's width, 100cqi (tex8web.css), and
+  // MathJax's padding of 2px on each side (output/chtml.js,
+  // mjx-container[display]), and each test is a step: a length clamped to
+  // 0 or 1e6px. The left margin is set inside that padding. The rules go
+  // in custom properties, set on the output table by spreadOutput. Numbers
+  // on the left (leqno) are left as MathJax sets them.
   const spreads = ['align', 'align*'], line = '(100cqi + 4px)';
   function topTable(node) {
     const nodes = [node];
