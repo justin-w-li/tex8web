@@ -406,19 +406,28 @@
 \ifx\thanks\frontmatter@thanks\else
     \def\thanks#1{{\let\footnote\thanks\web@thanks{#1}}}
 \fi
-% Each mark with its size, in ems of the text it follows: \textsuperscript
-% sets it in the script size of that text, and the note sets it in the
-% script size of \footnotesize. The script size is the one that
+% Each mark with its size, in ems of its block: \textsuperscript sets it
+% in the script size of the text at the \thanks, and the note sets it in
+% the script size of \footnotesize. The script size is the one that
 % \check@mathfonts would set (\S@<size>), which is not called here, as
 % it loads the math fonts (\__web_readmath_fonts:), and \footnotesize
 % selects no font, for the same reason. \S@<size> sets \sf@size
-% globally, so the sizes are put back. The font span in the mark is set
-% at the text's size (text.thank_marks).
-\protected\def\web@thankmark#1{{\let\selectfont\relax #1%
+% globally, so the sizes are put back. A block of the title is at the
+% body size, as tex4ht's font spans set the size of its text, except a
+% title heading without fonts (\ifweb@titlenofonts, below), which is at
+% the size of its text, as a note is. The mark's font span, from
+% tex4ht's rule for its class, would set the size again
+% (css/tex8web.css). The sizes are read as the mark is set: latex.4ht
+% writes the note's mark in an \xdef at the \thanks, which makes its
+% \footnotesize \protect\footnotesize.
+\newif\ifweb@titlenofonts
+\protected\def\web@thankmark#1{{\let\selectfont\relax
+    \edef\web@a{\ifweb@titlenofonts\f@size pt\else\web@bodysize\fi}%
+    #1\if\relax\detokenize{#1}\relax\else\edef\web@a{\f@size pt}\fi
     \let\web@tf\tf@size \let\web@sf\sf@size \let\web@ssf\ssf@size
     \expandafter\ifx\csname S@\f@size\endcsname\relax \calculate@math@sizes \fi
     \csname S@\f@size\endcsname
-    \xdef\web@thanksize{\web@ratio{\sf@size pt}em}%
+    \xdef\web@thanksize{\web@over{\sf@size pt}\web@a em}%
     \global\let\tf@size\web@tf \global\let\sf@size\web@sf \global\let\ssf@size\web@ssf}%
     \HCode{<span class="thank-mark" style="--tex8web-thank-mark: \web@thanksize">}}
 \Configure{thank}
@@ -463,6 +472,7 @@
             \begingroup\normalfont\LARGE\xdef\web@b{\f@family/\f@series/\f@shape/\f@size}\endgroup
             \ifx\web@a\web@b
                 \let\web@mathsize\@empty
+                \global\web@titlenofontstrue
             \else
                 \let\NoFonts\relax \let\EndNoFonts\relax
                 \web@Css{:root { --tex8web-title-size: 1em; }}%
@@ -472,7 +482,8 @@
             \fi
             \web@ttl
         \fi}
-    \expandafter\def\csname b:ttl\endcsname{\web@ttlend\web@allmathdatafalse}
+    \expandafter\def\csname b:ttl\endcsname{\web@ttlend\web@allmathdatafalse
+        \global\web@titlenofontsfalse}
 \fi
 
 % tex4ht writes a \Tag's text to the .xref and reads it back through

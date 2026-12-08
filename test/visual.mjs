@@ -2100,8 +2100,11 @@ const thankMark = want => `(() => {
     const beside = note ? outside.find(t => mark.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)
       : outside.findLast(t => mark.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_PRECEDING);
     if (!glyph || !beside) { wrong.push([\`mark \${i + 1}\`, 'no glyph or no text beside it', 'both']); return; }
+    // (within 2 percent: tex4ht's rule for the text's font class cuts its
+    // size to a whole percent of tex4ht's base size, 11pt for 10.95pt,
+    // and its design size to whole points, as 17 of 17.28 for cmr17)
     const got = size(glyph) / size(beside);
-    if (Math.abs(got - want[i]) > 0.01) wrong.push([\`mark \${i + 1} (\${glyph.data.trim()})'s size of "\${beside.data.trim()}"\`, got.toFixed(3), want[i]]);
+    if (Math.abs(got / want[i] - 1) > 0.02) wrong.push([\`mark \${i + 1} (\${glyph.data.trim()})'s size of "\${beside.data.trim()}"\`, got.toFixed(3), want[i]]);
     // (raised: the PDF raises it by 0.36 of the text's size, the shift of
     // a superscript in cmsy, and html4.4ht's vertical-align: super by
     // about a third of the block's size, from 0.21 to 0.49 of the text's)
@@ -2129,6 +2132,9 @@ const thankMarks = {
   // (14.4/20.74 in the title at \huge, 10/14.4 in the authors at \Large,
   // and 6/9 in the notes, at KOMA-Script's default 11pt)
   'test-thankmark-koma': [0.694, 0.694, 0.667, 0.667],
+  // (8/12 after the colored, linked, and math-ending authors and the date,
+  // at \large; 8/9 after the affiliation at \small; and 6/8 in the notes)
+  'test-thankmark-before': [0.667, 0.667, 0.667, 0.889, 0.667, ...Array(5).fill(0.75)],
 };
 // The bar of a radical or a fraction as thick as the PDF's rule, in ems
 // of the formula: each [formula, selector, thickness], for the selector's

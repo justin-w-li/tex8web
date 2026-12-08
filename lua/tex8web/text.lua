@@ -689,24 +689,18 @@ end
 -- inherit the box's size (css/tex8web.css), so its lines are as far apart
 -- as lines of that size: a block's own size sets the least height of each
 -- of its lines. The block keeps the text's size, which its margins use.
--- the size in percent of each font class with one in tex4ht's rules
-local function font_sizes(document, context, css)
+function M.literal_sizes(document, context, css)
   css = css or files.read(context.dir .. "/" .. context.input .. ".css") or ""
   local sizes = {}
   for class, rule in css:gmatch("%.([%w-]+)%s*(%b{})") do
     local size = rule:match("font%-size%s*:%s*([%d.]+)%%")
     if size then sizes[class] = tonumber(size) end
   end
-  -- (the size of a font span, or nil for another element)
-  return function(span)
+  local function size_of(span)
     for class in (span:get_attribute("class") or ""):gmatch("%S+") do
       if dom.is_font_class(class) then return sizes[class] or 100 end
     end
   end
-end
-
-function M.literal_sizes(document, context, css)
-  local size_of = font_sizes(document, context, css)
   local function is_label(el)
     return dom.has_class(el, "tex8web-listing-number") or dom.has_class(el, "tex8web-listing-label")
   end
@@ -1062,32 +1056,6 @@ function M.pictures(document, context)
     end
   end)
   for _, mark in ipairs(marks) do mark:remove_node() end
-end
-
--- the font span in each \thanks mark at the size of the text before the
--- mark, so the mark's size is a share of that text's (tex8web-text.tex).
--- tex4ht's class of the mark's font sets a size from the font's design
--- size cut to whole points, as 14pt for tcrm1440, where the text's class,
--- cmr-12x-x-120, sets 14.4pt. A mark that starts a note is at the note's
--- size, as is the note's text.
-function M.thank_marks(document, context, css)
-  local size_of = font_sizes(document, context, css)
-  for _, mark in ipairs(document:query_selector("span.thank-mark")) do
-    local font = dom.elements(mark)[1]
-    if font and size_of(font) then
-      local nodes, size = mark:get_parent():get_children(), 100
-      for i = mark:find_element_pos() - 1, 1, -1 do
-        local node = nodes[i]
-        if node:is_element() and not dom.has_class(node, "thank-mark") then
-          size = size_of(node) or 100
-          break
-        elseif node:is_text() and node:get_text():find("%S") then
-          break
-        end
-      end
-      dom.add_style(font, ("font-size: %g%%"):format(size))
-    end
-  end
 end
 
 -- footnotes, which fn-in (tex8web.mk4) puts at the end of the page, each

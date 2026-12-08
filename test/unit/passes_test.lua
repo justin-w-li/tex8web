@@ -774,25 +774,6 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     -- (two sizes, or the text's size: the spans keep theirs)
   end,
 
-  ["text.thank_marks: a mark's font span at the size of the text before it"] = function()
-    local css = ".cmr-12x-x-120{font-size:144%;}\n.tcrm-1440{font-size:140%;}\n.tcrm-1000{}\n"
-    local d = parse("<div class='author'><span class='cmr-12x-x-120'>A</span>"
-      .. "<span class='thank-mark'><span class='tcrm-1440'>a</span></span>"
-      .. "<span class='thank-mark'><span class='tcrm-1440'>b</span></span> B"
-      .. "<span class='thank-mark'><span class='tcrm-1440'>c</span></span></div>"
-      .. "<div class='thanks'><span class='thank-mark'> <span class='tcrm-1000'>a</span></span>N</div>"
-      .. "<h1 class='titleHead'>T<span class='thank-mark'>d</span></h1>")
-    text.thank_marks(d, {}, css)
-    local fonts = d:query_selector("span.thank-mark > span")
-    equal(#fonts, 4)
-    equal(fonts[1]:get_attribute("style"), "font-size: 144%")
-    -- (the text before two marks in a row)
-    equal(fonts[2]:get_attribute("style"), "font-size: 144%")
-    -- (bare text, at the block's size)
-    equal(fonts[3]:get_attribute("style"), "font-size: 100%")
-    equal(fonts[4]:get_attribute("style"), "font-size: 100%")
-  end,
-
   ["text.literal_sizes: a listing's line numbers keep their size"] = function()
     local css = ".cmr-9{font-size:90%;}\n.cmtt-8{font-size:80%;}\n"
     local d = parse("<div class='listing'><span class='tex8web-listing-number'><span class='cmr-9'>1</span></span>"

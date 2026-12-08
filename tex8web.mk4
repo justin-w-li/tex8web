@@ -746,7 +746,6 @@ local passes = {
   text.long_literals,
   text.literal_blocks,
   text.literal_sizes,
-  text.thank_marks,
   text.boxed_listings,
   text.url_breaks,
   text.minipages,

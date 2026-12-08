@@ -1,0 +1,18 @@
+% The mark of a \thanks, as large as in the PDF, as in test-thankmark,
+% after text that is not in a font span of the size at the \thanks: a
+% colored author, a linked author, an author that ends in math, and an
+% affiliation in a group at \small that ends before the \thanks, whose
+% mark is at the author's \large. A colored date.
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\title{A Title}
+\author{{\color{red}First Author}\thanks{A note on the first author.}
+    \and \href{https://example.com}{Second Author}\thanks{A note on the second author.}
+    \and Third Author$^1$\thanks{A note on the third author.}
+    \and Fourth Author\\{\small An Affiliation}\thanks{A note on the fourth author.}}
+\date{{\color{blue}A Date}\thanks{A note on the date.}}
+\begin{document}
+\maketitle
+Some text.
+\end{document}
