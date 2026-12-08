@@ -1,0 +1,79 @@
+% amsmath's thin space after dots before & in a matrix, an array, and
+% cases: after \cdots, \dots, \dotsb, \dotsc, \dotso, and \dotsm, inline
+% and displayed, numbered or not, and with a comment before the &. At the
+% &, TeX inserts the column's template, which starts with $ in these
+% environments, and amsmath adds the space before a $. The templates of
+% align, alignat, flalign, aligned, and split start with }, so none there.
+% None after \ldots, or after dots before \\ or \end.
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{equation*}
+\begin{pmatrix} a & \cdots & b \end{pmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix} a & \dots & b \end{pmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix} a & \dotsb & b \end{pmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix} a & \dotsc & b \end{pmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix} a & \dotso & b \end{pmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix} a & \dotsm & b \end{pmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix} a & \ldots & b \end{pmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{bmatrix} a & \cdots & b \end{bmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{matrix} a & \cdots & b \end{matrix}
+\end{equation*}
+\begin{equation*}
+\begin{vmatrix} a & \cdots & b \end{vmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{array}{ccc} a & \cdots & b \end{array}
+\end{equation*}
+\begin{equation*}
+\begin{cases} \cdots & b \end{cases}
+\end{equation*}
+\begin{equation*}
+\begin{cases} \dots & b \end{cases}
+\end{equation*}
+\begin{equation}
+\begin{pmatrix} a & \cdots & b \end{pmatrix}
+\end{equation}
+\begin{equation*}
+\begin{pmatrix} a & \cdots% a comment
+& b \end{pmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix} a & \cdots \end{pmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix} a & \cdots \\ a & b \end{pmatrix}
+\end{equation*}
+\begin{align*}
+a + \cdots &= b
+\end{align*}
+\begin{alignat*}{1}
+a + \cdots &= b
+\end{alignat*}
+\begin{flalign*}
+a + \cdots &= b
+\end{flalign*}
+\begin{equation*}
+\begin{aligned} a + \cdots &= b \end{aligned}
+\end{equation*}
+\begin{equation*}
+\begin{split} a + \cdots &= b \end{split}
+\end{equation*}
+In a line, $\begin{pmatrix} a & \cdots & b \end{pmatrix}$.
+\end{document}

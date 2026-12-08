@@ -971,6 +971,36 @@ const fracGaps = {
     [29, 'frac', 0], [30, 'frac', 0], [31, 'frac', 0.167], [32, 'frac', 0.167], [33, 'frac', 0.167],
     [34, 'frac', 0.278], [35, 'frac', 0.222], [36, 'frac', 0.167]],
 };
+// The space after a character in formulas, inline or displayed, in ems of
+// the formula: each [formula, character, space, to], for the formula's
+// first such character, measured to the next character's box, or to the
+// first box of the character to after it if given. Failures: [what, got,
+// want]
+const mathCellGap = want => `(() => {
+  const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
+  const glyphs = math => [...math.querySelectorAll('mjx-c')]
+    .filter(c => !c.closest('mjx-assistive-mml') && !c.parentElement.closest('mjx-c'));
+  const charOf = c => String.fromCodePoint(parseInt([...c.classList].find(n => /^mjx-c[0-9A-F]+$/.test(n)).slice(5), 16));
+  for (const [i, char, space, to] of ${JSON.stringify(want)}) {
+    const math = formulas[i], found = math ? glyphs(math) : [], k = found.findIndex(c => charOf(c) === char);
+    const next = k < 0 ? undefined : to ? found.slice(k + 1).find(c => charOf(c) === to) : found[k + 1];
+    if (!next) { wrong.push([\`formula \${i + 1}\`, \`no \${char} and \${to ?? 'a character'} after it\`, char]); continue; }
+    const got = (next.getBoundingClientRect().left - found[k].getBoundingClientRect().right) / parseFloat(getComputedStyle(math).fontSize);
+    if (Math.abs(got - space) > 0.01) wrong.push([\`formula \${i + 1}: the space after \${char}\`, got.toFixed(3), space]);
+  }
+  return wrong;
+})()`;
+// (measured in the fixture's PDF from pdflatex with pdftotext -bbox, from
+// the last dot's box to the next character's: in a matrix, an array, and
+// cases, the column space of 1em and the dots' thin space of 0.167; after
+// \ldots, before \end, and before \\, no thin space; and in align and its
+// relatives, TeX's thick space before the =)
+const mathCellGaps = {
+  'test-amsdots-amp': [[0, '⋯', 1.163], [1, '…', 1.163], [2, '⋯', 1.163], [3, '…', 1.163], [4, '…', 1.163],
+    [5, '⋯', 1.163], [6, '…', 0.996], [7, '⋯', 1.163], [8, '⋯', 1.163], [9, '⋯', 1.163], [10, '⋯', 1.163],
+    [11, '⋯', 1.163], [12, '…', 1.163], [13, '⋯', 1.163], [14, '⋯', 1.163], [15, '⋯', 0, ')'], [16, '⋯', 0, ')'],
+    [17, '⋯', 0.276], [18, '⋯', 0.276], [19, '⋯', 0.276], [20, '⋯', 0.276], [21, '⋯', 0.276], [22, '⋯', 1.163]],
+};
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within
 // 0.003em: each [text before it, width], measured over the character with
@@ -4572,6 +4602,11 @@ async function compare(chrome, doc, ok) {
           if (cards.cursorless) problems.push(`${name}: ${cards.cursorless} pictures that open the viewer without its cursor`);
           for (const what of cards.scrolled) problems.push(`${name}: a display in a preview card scrolled: ${what}`);
         }
+        if (doc.name in mathCellGaps) {
+          for (const [what, got, want] of await page.evaluate(mathCellGap(mathCellGaps[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (doc.name in thinSpaceWidths) {
           const want = thinSpaceWidths[doc.name], spaces = await page.evaluate(thinSpaces);
           if (spaces.length !== want.length) problems.push(`${name}: ${spaces.length} thin spaces in the text, not ${want.length}`);
@@ -5151,6 +5186,7 @@ stray.push(...strayKeys(laps).map(name => `no document ${name} for its \\lefteqn
 stray.push(...strayKeys(modernFonts).map(name => `no document ${name} for its math font`));
 stray.push(...strayKeys(mathGaps).map(name => `no document ${name} for its spaces in math`));
 stray.push(...strayKeys(fracGaps).map(name => `no document ${name} for its spaces after fractions`));
+stray.push(...strayKeys(mathCellGaps).map(name => `no document ${name} for its spaces in math cells`));
 stray.push(...strayKeys(thinSpaceWidths).map(name => `no document ${name} for its thin spaces`));
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its sizes in math`));
