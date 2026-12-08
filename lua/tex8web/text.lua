@@ -90,10 +90,16 @@ end
 
 -- removes the empty paragraph tex4ht opens under an abstract's heading when
 -- the abstract follows a paragraph. Through it, p + p would add a
--- paragraph's space to the heading's (css/tex8web.css).
+-- paragraph's space to the heading's (css/tex8web.css). (LuaXML's +
+-- combinator fails on the placeholders that earlier passes' remove_node
+-- leaves, luaxml-domobject.lua's get_siblings)
 function M.abstract_titles(document)
-  for _, p in ipairs(document:query_selector("h3.abstracttitle + p")) do
-    if dom.is_blank(p) then p:remove_node() end
+  for _, h in ipairs(document:query_selector("h3.abstracttitle")) do
+    local elements = dom.elements(h:get_parent())
+    for i, el in ipairs(elements) do
+      local p = elements[i + 1]
+      if el == h and p and p:get_element_name() == "p" and dom.is_blank(p) then p:remove_node() end
+    end
   end
 end
 
