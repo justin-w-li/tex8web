@@ -1,0 +1,21 @@
+% Dots in scripts in an 11pt document without amsmath, whose scripts are
+% set at 8pt and 6pt: \dots in a subscript, \cdots in a superscript, \ldots
+% and \cdots in a script of a script, \cdots under a display sum, and \dots
+% in a subscript in a footnote. The last input, dots outside scripts, must
+% not change.
+\documentclass[11pt]{article}
+\begin{document}
+$x_{a,\dots,b}$
+
+$x^{a+\cdots+b}$
+
+$x_{y_{a,\ldots,b}}$
+
+$x_{y^{a+\cdots+b}}$
+
+\[ \sum_{i=a+\cdots+b} x_i \]
+
+Text.\footnote{In a footnote, $x_{a,\dots,b}$.}
+
+$a,\dots,b$
+\end{document}

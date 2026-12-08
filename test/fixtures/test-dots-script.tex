@@ -1,0 +1,44 @@
+% Dots in scripts: TeX drops the thin space between the dots of \ldots and
+% \cdots in script and scriptscript style, so the dots touch. Each input
+% has its dots in a script: \dots before a comma, \ldots, \cdots, \dotsc,
+% and \dotsb in a subscript, a superscript, a script of a script, the
+% limits of a display sum, a numerator of an inline fraction, and a
+% subscript in a footnote, a theorem, and a heading. The last two inputs,
+% dots outside scripts inline and displayed, must not change.
+\documentclass{article}
+\usepackage{amsmath}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\section{Sums over $s_{1,\dots,n}$}
+$x_{a,\dots,b}$
+
+$x^{a,\dots,b}$
+
+$x_{a,\ldots,b}$
+
+$x_{a+\cdots+b}$
+
+$x^{a+\cdots+b}$
+
+$x_{a,\dotsc,b}$
+
+$x_{a+\dotsb+b}$
+
+$x_{y_{a,\dots,b}}$
+
+$x_{y^{a+\cdots+b}}$
+
+$\frac{1,\dots,n}{2}$
+
+\[ \sum_{s_0,a_0,\dots,s_h} x \qquad \sum_{a+\cdots+b} x \]
+
+Text.\footnote{In a footnote, $x_{a,\dots,b}$ and $x_{a+\cdots+b}$.}
+
+\begin{theorem}
+In a theorem, $x_{a,\dots,b}$.
+\end{theorem}
+
+$a,\dots,b$ and $a+\cdots+b$
+
+\[ a,\dots,b \qquad a+\cdots+b \]
+\end{document}

@@ -1160,6 +1160,54 @@ const mathPitches = {
   // and the N of \bm{\mathcal{NP}} has cmbsy10's 1.089em)
   'test-math-cal-ic-bm': [[0, 'E', 0.69], [1, 'T', 0.912], [3, 'N', 1.089]],
 };
+// The dots of … and ⋯ placed as TeX places those of \ldots and \cdots, in
+// ems of the formula: each [formula, glyph, width, span], for the
+// formula's glyph of that index among its dots, inline or displayed. The
+// width is the glyph's box. The span runs from the first dot's origin to
+// the last dot's, measured over the characters of the glyph's text, and
+// the first dot starts at the box's left edge. Failures: [what, got, want]
+const dotRun = want => `(() => {
+  const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
+  const off = (got, value) => Math.abs(got - value) > 0.01;
+  for (const [i, k, width, span] of ${JSON.stringify(want)}) {
+    const math = formulas[i], em = math && parseFloat(getComputedStyle(math).fontSize);
+    const glyph = math && [...math.querySelectorAll('mjx-c.mjx-c2026, mjx-c.mjx-c22EF')].filter(c => !c.closest('mjx-assistive-mml'))[k];
+    const node = glyph && document.createTreeWalker(glyph, NodeFilter.SHOW_TEXT).nextNode();
+    const dots = node ? [...node.data].flatMap((char, n) => /\\s/.test(char) ? [] : [n]) : [];
+    if (dots.length !== 3) { wrong.push([\`formula \${i + 1}, dots \${k + 1}\`, \`\${dots.length} dots\`, 3]); continue; }
+    const origin = n => {
+      const range = document.createRange();
+      range.setStart(node, n);
+      range.setEnd(node, n + 1);
+      return range.getBoundingClientRect().left;
+    };
+    const box = glyph.getBoundingClientRect();
+    const got = [box.width / em, (origin(dots[2]) - origin(dots[0])) / em, (origin(dots[0]) - box.left) / em];
+    [['width', width], ['span', span], ['start', 0]].forEach(([what, value], n) => {
+      if (off(got[n], value)) wrong.push([\`formula \${i + 1}, dots \${k + 1}: \${what}\`, got[n].toFixed(3), value]);
+    });
+  }
+  return wrong;
+})()`;
+// (TeX's widths of the boxes of \ldots and \cdots, three dots of cmmi or
+// cmsy at the script's size, with no space between them in a script,
+// and 1.167em with a thin space after each of the first two outside
+// scripts: from \showthe\wd of each in an hbox, in pdflatex. The span is
+// two thirds of the width in a script, and 0.889em outside)
+const dotRuns = {
+  // (at 10pt, the heading's scripts at 10pt in \Large at 14.4pt, 8.333pt;
+  // scripts at 7pt, 7.125pt; scripts of scripts at 5pt, 6.875pt; and the
+  // footnote's scripts at 6pt in \footnotesize at 8pt, 6.833pt)
+  'test-dots-script': [[0, 0, 0.579, 0.386], [1, 0, 0.713, 0.475], [2, 0, 0.713, 0.475], [3, 0, 0.713, 0.475],
+    [4, 0, 0.713, 0.475], [5, 0, 0.713, 0.475], [6, 0, 0.713, 0.475], [7, 0, 0.713, 0.475], [8, 0, 0.688, 0.458],
+    [9, 0, 0.688, 0.458], [10, 0, 0.713, 0.475], [11, 0, 0.713, 0.475], [11, 1, 0.713, 0.475], [12, 0, 0.854, 0.569],
+    [13, 0, 0.854, 0.569], [14, 0, 0.713, 0.475], [15, 0, 1.167, 0.889], [16, 0, 1.167, 0.889], [17, 0, 1.167, 0.889],
+    [17, 1, 1.167, 0.889]],
+  // (at 10.95pt: scripts at 8pt, 7.083pt; scripts of scripts at 6pt, and
+  // the footnote's scripts at 6pt in \footnotesize at 9pt, 6.833pt)
+  'test-dots-script-11pt': [[0, 0, 0.647, 0.431], [1, 0, 0.647, 0.431], [2, 0, 0.624, 0.416], [3, 0, 0.624, 0.416],
+    [4, 0, 0.647, 0.431], [5, 0, 0.759, 0.506], [6, 0, 1.167, 0.889]],
+};
 // The scripts of large operators, and what follows them, placed as TeX
 // places them by the operator's width and italic correction, in ems of
 // the formula: each [formula, character, place, distance], for the
@@ -4524,6 +4572,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in dotRuns) {
+          for (const [what, got, want] of await page.evaluate(dotRun(dotRuns[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (doc.name in mathScripts) {
           for (const [what, got, want] of await page.evaluate(mathScript(mathScripts[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -5086,6 +5139,7 @@ stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pi
 stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its sizes in math`));
 stray.push(...strayKeys(mathEnds).map(name => `no document ${name} for its ends of formulas`));
 stray.push(...strayKeys(mathScripts).map(name => `no document ${name} for its scripts in math`));
+stray.push(...strayKeys(dotRuns).map(name => `no document ${name} for its dots in math`));
 stray.push(...strayKeys(mathInks).map(name => `no document ${name} for its glyphs' ink`));
 stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars of radicals and fractions`));
 stray.push(...strayKeys(largeRuleBars).map(name => `no document ${name} for its bars at a large root size`));
