@@ -27,6 +27,9 @@
 //     amsmath
 //   arraypackage: true when \array sets its cells with array.sty's
 //     template
+//   amscases: false when the cases environment is not amsmath's
+//   scriptquad: the quad of the symbol font of scripts, \fontdimen6
+//     of \scriptfont2, which sets TeX's mu in script style
 // In a page, this file configures MathJax from the page's tex8web-config
 // (at the end); prerender.mjs calls tex8web() itself, with sizes: the
 // page's --tex8web-<name>-size values by name, which a page reads from its
@@ -1425,10 +1428,11 @@ function tex8web(config, tex, sizes) {
   // the page cannot tell apart. The space is also added before the & of
   // a cell whose template puts $ after it: in the innermost alignment, an
   // environment of smallmatrix's family or one of mathtools' dcases,
-  // rcases, drcases, and cases* (amsmath.sty, smallmatrix;
-  // mathtools.sty, \newcases), or one that \array sets (an array, a
-  // matrix, amsmath's cases), unless \array's cells are array.sty's
-  // (tex.arraypackage, \insert@column). Those of align and its relatives,
+  // rcases, drcases, dcases*, rcases*, drcases*, and cases* (amsmath.sty,
+  // smallmatrix; mathtools.sty, \newcases), or one that \array sets (an
+  // array, a matrix, and cases while it is amsmath's, tex.amscases),
+  // unless \array's cells are array.sty's (tex.arraypackage,
+  // \insert@column). Those of align and its relatives,
   // and of eqnarray, put } after the cell (internal: the begin item that
   // MathJax's Array and EqnArray push below the array item).
   //
@@ -1460,24 +1464,32 @@ function tex8web(config, tex, sizes) {
     const dots = {cdots: ',;.', dotsb: ',;.', dotsm: ',;.', dotso: ',;.', dotsc: ';.', dots: ''};
     const {ArrayItem} = MathJax._.input.tex.base.BaseItems;
     const dollarCells = /^(?:[pbBvV]?smallmatrix\*?|(?:d|r|dr)cases\*?|cases\*)$/;
-    const arrayCells = /^(?:array|[pbBvV]?matrix\*?|cases)$/;
-    // (true when the cell ends with $)
+    const arrayCells = /^(?:array|[pbBvV]?matrix\*?)$/;
+    const scriptCells = /^[pbBvV]?smallmatrix\*?$/;
+    // (the innermost alignment's name when its cells end with $, else '')
     const dollarCell = parser => {
       for (let n = 1, item; (item = parser.stack.Top(n)); n++) {
         if (!(item instanceof ArrayItem)) continue;
         const begin = parser.stack.Top(n + 1), name = begin?.isKind('begin') ? begin.getName() : '';
-        return dollarCells.test(name) || (arrayCells.test(name) && !tex.arraypackage);
+        const array = arrayCells.test(name) || (name === 'cases' && tex.amscases !== false);
+        return dollarCells.test(name) || (array && !tex.arraypackage) ? name : '';
       }
-      return false;
+      return '';
     };
+    // (the thin space: in smallmatrix's script style, 3mu of the script's
+    // symbol font, a sixth of its quad, as TeX's mu, where MathJax sets \,
+    // as wide as in the text; a \kern there is in ems of the script)
+    const thin = cell => scriptCells.test(cell) && tex.scriptquad && tex.script
+      ? `\\kern${(tex.scriptquad / 6 / tex.script).toFixed(4)}em ` : '\\,';
     const methods = {};
     for (const [name, punct] of Object.entries(dots)) {
       methods[name] = parser => {
         MapHandler.getMap(name === 'dots' ? 'macros' : 'mathchar0mo').parse([parser, name]);
         const next = parser.GetNext(), rest = parser.string.slice(parser.i);
         const end = !next && !parser.stack.global.isInner && !parser.stack.env.display;
-        if (rightDelimiter.test(rest) || end || (next && punct.includes(next)) || (next === '&' && dollarCell(parser))) {
-          parser.string = '\\,' + rest;
+        const cell = next === '&' ? dollarCell(parser) : '';
+        if (rightDelimiter.test(rest) || end || (next && punct.includes(next)) || cell) {
+          parser.string = thin(cell) + rest;
           parser.i = 0;
         }
       };

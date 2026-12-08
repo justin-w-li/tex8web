@@ -1,0 +1,19 @@
+% amsmath's thin space after dots before & with cases.sty's casesstyle
+% option, which redefines cases with cells that end with \m@th, not $, so
+% amsmath adds no space after dots before the & of cases. The second
+% column is text there, so it holds a digit, the same in text and math.
+% A matrix keeps the space.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[casesstyle]{cases}
+\begin{document}
+\begin{equation*}
+\begin{cases} \cdots & 1 \end{cases}
+\end{equation*}
+\begin{equation*}
+\begin{cases} \dots & 1 \end{cases}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix} a & \cdots & b \end{pmatrix}
+\end{equation*}
+\end{document}

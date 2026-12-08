@@ -32,11 +32,18 @@
 % template of array.sty, which classes such as revtex copy. It puts
 % \textonly@unskip after a cell, where LaTeX's own \array puts $, the
 % token after which amsmath sets a thin space after dots (tex8web.js)
+% amscases: false when the cases environment is not amsmath's, whose
+% \cases calls \env@cases. cases.sty's casesstyle option sets cells
+% that end with \m@th, not $. mathjax-latex-4ht.4ht keeps the meaning
+% in \mathjax-cases when it replaces the environment
 % script and scriptscript: the sizes of scripts, which math sets up as
 % \sf@size and \ssf@size (\check@mathfonts)
 % scriptfont and scriptscriptfont: the design size of the fonts of scripts
 % and of scripts in scripts, when their letters, digits, and symbols are
 % Latin Modern's or Computer Modern's at 5 to 8pt, else 0
+% scriptquad: the quad of the symbol font of scripts, which sets TeX's mu
+% in script style, for amsmath's thin space after dots in smallmatrix
+% (tex8web.js)
 % rulethickness and xheight: the extension font's default rule thickness
 % and the symbol font's x-height, which set a radical's rule and clearances
 % scriptrulethickness and scriptscriptrulethickness: the default rule
@@ -47,6 +54,7 @@
     \xdef\web@script{\web@ratio{\sf@size pt}}\xdef\web@scriptscript{\web@ratio{\ssf@size pt}}%
     \xdef\web@rulethickness{\web@ratio{\fontdimen8\textfont3}}\xdef\web@xheight{\web@ratio{\fontdimen5\textfont2}}%
     \xdef\web@scriptrulethickness{\web@ratio{\fontdimen8\scriptfont3}}%
+    \xdef\web@scriptquad{\web@ratio{\fontdimen6\scriptfont2}}%
     \xdef\web@scriptscriptrulethickness{\web@ratio{\fontdimen8\scriptscriptfont3}}%
     \xdef\web@mathrm{\fontname\textfont\z@}%
     \xdef\web@scriptfont{\fontname\scriptfont\z@\space\fontname\scriptfont\@ne\space\fontname\scriptfont\tw@}%
@@ -61,6 +69,8 @@
 \gdef\web@amsint{}
 \clist_map_inline:nn { {2}{iint}, {3}{iiint}, {4}{iiiint}, {0}{idotsint} } { \__web_amsint:nn #1 }
 \cs_if_exist:NTF \insert@column {\gdef\web@arraypackage{true}} {\gdef\web@arraypackage{false}}
+\str_set:Ne \l_tmpa_str { \cs_if_exist:cTF {mathjax-cases} {\cs_meaning:c {mathjax-cases}} {\cs_meaning:N \cases} }
+\str_if_in:NnTF \l_tmpa_str {env@cases} {\gdef\web@amscases{true}} {\gdef\web@amscases{false}}
 \__web_design_size:N \web@scriptfont
 \__web_design_size:N \web@scriptscriptfont
 % heads: \web@mathdata in each heading, by its name (\web@headsize)
@@ -112,14 +122,14 @@
     ~"script":~\web@script,~"scriptscript":~\web@scriptscript,
     ~"scriptfont":~\web@scriptfont,~"scriptscriptfont":~\web@scriptscriptfont,
     ~"rulethickness":~\web@rulethickness,~"xheight":~\web@xheight,
-    ~"scriptrulethickness":~\web@scriptrulethickness,
+    ~"scriptrulethickness":~\web@scriptrulethickness,~"scriptquad":~\web@scriptquad,
     ~"scriptscriptrulethickness":~\web@scriptscriptrulethickness,
     ~"heads":~{\web@heads},
     ~"baselineskip":~\web@ratio\baselineskip,~"jot":~\web@ratio\jot,
     ~"arraycolsep":~\web@ratio\arraycolsep,~"pt":~\web@ratio{1pt},
     ~"mathrm":~"\web@mathrm",~"textrm":~"\web@textrm",~"amsint":~"\web@amsint",
     ~"boldsymbol":~"\@ifl@aded{sty}{amsbsy}{\ifx\boldsymbol\bm\else box\fi}{}",
-    ~"arraypackage":~\web@arraypackage}}</script>\Hnewline}}
+    ~"arraypackage":~\web@arraypackage,~"amscases":~\web@amscases}}</script>\Hnewline}}
 \Configure{@HEAD}{\__web_build_element:}
 \ExplSyntaxOff
 

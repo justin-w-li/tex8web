@@ -8,7 +8,8 @@
 % cell, and so does eqnarray's, so none there. The innermost alignment
 % decides: a matrix in align gets the space. None after \ldots, or after
 % dots before \\ or \end. An m by n matrix has dots in two rows, and a
-% row may have dots in two cells.
+% row may have dots in two cells. The eqnarray's second row, with a plain
+% atom before the &, gives the space that the dots must match.
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{mathtools}
@@ -92,7 +93,8 @@ In a line, $\begin{smallmatrix} a & \cdots & b \end{smallmatrix}$.
 A &= \begin{pmatrix} a & \cdots & b \end{pmatrix}
 \end{align*}
 \begin{eqnarray*}
-a + \cdots &=& b
+a + \cdots &=& b \\
+a + 1 &=& b
 \end{eqnarray*}
 \begin{equation*}
 \begin{pmatrix} a_{11} & \cdots & a_{1n} \\ \vdots & \ddots & \vdots \\ a_{m1} & \cdots & a_{mn} \end{pmatrix}

@@ -915,7 +915,7 @@ const mathGaps = {
   'test-amsdots': [[0, '⋯', 0.167], [1, '…', 0.167], [2, '…', 0], [3, '⋯', 0.333], [4, '…', 0.167],
     [5, '⋯', 0.167], [6, '…', 0.167], [7, '⋯', 0.167], [8, '…', 0.333], [9, '…', 0.333], [10, '⋯', 0.167],
     [11, '⋯', 0.222], [12, '…', 0.167], [13, '…', 0.167], [14, '⋯', 0], [15, '⋯', 0.167]],
-  'test-amsdots-plain': [[0, '⋯', 0], [1, '…', 0], [2, '⋯', 0.167]],
+  'test-amsdots-plain': [[0, '⋯', 0], [1, '…', 0], [2, '⋯', 0.167], [3, '⋯', 1]],
   'test-opname-punct': [[0, '.', 0.167], [1, '.', 0.167], [2, 'a', 0], [2, ':', 0.167], [3, '.', 0], [4, '.', 0],
     [5, ':', 0.278]],
   // (after the g of \log, TeX's italic correction of cmr10's g: \showbox gives
@@ -971,13 +971,16 @@ const fracGaps = {
     [29, 'frac', 0], [30, 'frac', 0], [31, 'frac', 0.167], [32, 'frac', 0.167], [33, 'frac', 0.167],
     [34, 'frac', 0.278], [35, 'frac', 0.222], [36, 'frac', 0.167]],
 };
-// The space after a character in formulas, inline or displayed, in ems of
-// the formula: each [formula, character, space, to, nth], for the
+// The space after a character in every formula, inline or displayed,
+// counted together (where mathGaps counts inline formulas only), in ems of
+// the formula: each [formula, character, space, to, nth, than], for the
 // formula's nth such character (from 0, the first if not given), measured
 // to the next character's box, or to the first box of the character to
-// after it if given (null for the next character). Failures: [what, got,
-// want]
-const mathCellGap = want => `(() => {
+// after it if given (null for the next character). With than, a character
+// of the same formula, the space is the difference from the space after
+// the first than to the next character, which leaves out a column space
+// that two cells of a row share. Failures: [what, got, want]
+const everyFormulaGap = want => `(() => {
   const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
   const glyphs = math => [...math.querySelectorAll('mjx-c')]
     .filter(c => !c.closest('mjx-assistive-mml') && !c.parentElement.closest('mjx-c'));
@@ -985,13 +988,24 @@ const mathCellGap = want => `(() => {
     const name = [...c.classList].find(n => /^mjx-c[0-9A-F]+$/.test(n));
     return name ? String.fromCodePoint(parseInt(name.slice(5), 16)) : '';
   };
-  for (const [i, char, space, to, nth = 0] of ${JSON.stringify(want)}) {
-    const math = formulas[i], found = math ? glyphs(math) : [];
+  // (the space after found's nth char, in ems, or undefined)
+  const gap = (math, found, char, to, nth) => {
     const k = found.map((c, j) => charOf(c) === char ? j : -1).filter(j => j >= 0)[nth] ?? -1;
     const next = k < 0 ? undefined : to ? found.slice(k + 1).find(c => charOf(c) === to) : found[k + 1];
-    if (!next) { wrong.push([\`formula \${i + 1}\`, \`no \${char} number \${nth + 1} and \${to ?? 'a character'} after it\`, char]); continue; }
-    const got = (next.getBoundingClientRect().left - found[k].getBoundingClientRect().right) / parseFloat(getComputedStyle(math).fontSize);
-    if (Math.abs(got - space) > 0.01) wrong.push([\`formula \${i + 1}: the space after \${char} number \${nth + 1}\`, got.toFixed(3), space]);
+    if (!next) return undefined;
+    return (next.getBoundingClientRect().left - found[k].getBoundingClientRect().right) / parseFloat(getComputedStyle(math).fontSize);
+  };
+  for (const [i, char, space, to, nth = 0, than] of ${JSON.stringify(want)}) {
+    const math = formulas[i], found = math ? glyphs(math) : [];
+    const after = gap(math, found, char, to, nth), base = than ? gap(math, found, than, null, 0) : 0;
+    if (after === undefined || base === undefined) {
+      wrong.push([\`formula \${i + 1}\`, \`no \${char} number \${nth + 1} and \${to ?? 'a character'} after it\${than ? ', or no ' + than + ' and a character after it' : ''}\`, char]);
+      continue;
+    }
+    const got = after - base;
+    if (Math.abs(got - space) > 0.01) {
+      wrong.push([\`formula \${i + 1}: the space after \${char} number \${nth + 1}\${than ? ', less the space after ' + than : ''}\`, got.toFixed(3), space]);
+    }
   }
   return wrong;
 })()`;
@@ -999,26 +1013,31 @@ const mathCellGap = want => `(() => {
 // the last dot's box to the next character's, in bp, at 9.9626bp to the
 // em of 10pt: in a matrix, an array, and cases, the column space of 1em
 // and the dots' thin space of 0.167, with no thin space where array.sty
-// sets the cells (test-amsdots-array); after \ldots, before \end, and
-// before \\, no thin space; in align and its relatives, TeX's thick space
-// before the =. In an m by n matrix, a_{1n} is centered in a column as
-// wide as a_{mn}. In test-amsdots-amp, formula 14 has a comment between
-// \cdots and &, which tex4ht drops, so the source that MathJax gets is
-// that of formula 0: it guards only tex4ht's path. Not measured: the
-// smallmatrix and the eqnarray, whose column spaces differ from the PDF's
-// apart from the dots: 0.232em in smallmatrix where TeX has a \thickspace
-// of the text, and a thick space before the = of eqnarray where TeX has
-// 2\arraycolsep)
-const mathCellGaps = {
+// sets the cells (test-amsdots-array), or where cases.sty's casesstyle
+// sets cases (test-amsdots-cases, whose \quad before the second column
+// is 1em); after \ldots, before \end, and before \\, no thin space; in
+// align and its relatives, TeX's thick space before the =. In an m by n
+// matrix, a_{1n} is centered in a column as wide as a_{mn}. In
+// test-amsdots-amp, formula 14 has a comment between \cdots and &, which
+// tex4ht drops, so the source that MathJax gets is that of formula 0: it
+// guards only tex4ht's path. The smallmatrix and the eqnarray, whose
+// column spaces differ from the PDF's, are measured with than: in the
+// smallmatrix, the space after ⋯ less the space after a is the thin space
+// of script style, 3mu of cmsy7, whose quad is 1.170641 of 7pt (tftopl),
+// 0.137em (in the PDF, 2.769bp after a and 4.129bp after ⋯); in the
+// eqnarray, whose first column is right-aligned, the space after ⋯ equals
+// the space after 1 in the row below, both before the = (in the PDF, 1em
+// each))
+const everyFormulaGaps = {
   'test-amsdots-amp': [[0, '⋯', 1.167], [1, '…', 1.167], [2, '⋯', 1.167], [3, '…', 1.167], [4, '…', 1.167],
     [5, '⋯', 1.167], [6, '…', 1], [7, '⋯', 1.167], [8, '⋯', 1.167], [9, '⋯', 1.167], [10, '⋯', 1.167],
     [11, '⋯', 1.167], [12, '…', 1.167], [13, '⋯', 1.167], [14, '⋯', 1.167], [15, '⋯', 0, ')'], [16, '⋯', 0, ')'],
     [17, '⋯', 0.277], [18, '⋯', 0.277], [19, '⋯', 0.277], [20, '⋯', 0.277], [21, '⋯', 0.277], [22, '⋯', 1.167],
-    [24, '⋯', 1.167], [25, '⋯', 1.167], [26, '⋯', 1.167], [28, '⋯', 1.322],
-    [28, '⋯', 1.167, null, 1], [29, '⋯', 1.167], [29, '⋯', 1.167, null, 1]],
+    [23, '⋯', 0.137, null, 0, '𝑎'], [24, '⋯', 1.167], [25, '⋯', 1.167], [26, '⋯', 1.167], [27, '⋯', 0, null, 0, '1'],
+    [28, '⋯', 1.322], [28, '⋯', 1.167, null, 1], [29, '⋯', 1.167], [29, '⋯', 1.167, null, 1]],
   'test-amsdots-array': [[0, '⋯', 1], [1, '⋯', 1], [2, '⋯', 1], [3, '⋯', 1], [4, '⋯', 1], [5, '⋯', 1.167],
-    [6, '⋯', 1.156], [6, '⋯', 1, null, 1]],
-  'test-amsdots-plain': [[3, '⋯', 1]],
+    [6, '⋯', 1.156], [6, '⋯', 1, null, 1], [7, '⋯', 0.137, null, 0, '𝑎']],
+  'test-amsdots-cases': [[0, '⋯', 1], [1, '…', 1], [2, '⋯', 1.167]],
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within
@@ -4621,8 +4640,8 @@ async function compare(chrome, doc, ok) {
           if (cards.cursorless) problems.push(`${name}: ${cards.cursorless} pictures that open the viewer without its cursor`);
           for (const what of cards.scrolled) problems.push(`${name}: a display in a preview card scrolled: ${what}`);
         }
-        if (doc.name in mathCellGaps) {
-          for (const [what, got, want] of await page.evaluate(mathCellGap(mathCellGaps[doc.name]))) {
+        if (doc.name in everyFormulaGaps) {
+          for (const [what, got, want] of await page.evaluate(everyFormulaGap(everyFormulaGaps[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
@@ -5205,7 +5224,7 @@ stray.push(...strayKeys(laps).map(name => `no document ${name} for its \\lefteqn
 stray.push(...strayKeys(modernFonts).map(name => `no document ${name} for its math font`));
 stray.push(...strayKeys(mathGaps).map(name => `no document ${name} for its spaces in math`));
 stray.push(...strayKeys(fracGaps).map(name => `no document ${name} for its spaces after fractions`));
-stray.push(...strayKeys(mathCellGaps).map(name => `no document ${name} for its spaces in math cells`));
+stray.push(...strayKeys(everyFormulaGaps).map(name => `no document ${name} for its spaces in every formula`));
 stray.push(...strayKeys(thinSpaceWidths).map(name => `no document ${name} for its thin spaces`));
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its sizes in math`));
