@@ -1218,7 +1218,7 @@ function tex8web(config, tex, sizes) {
       const pairs = Math.ceil(widths.length / 2);
       if (pairs < 2) continue;
       const sum = n => widths.slice(0, n).reduce((a, b) => a + b, 0);
-      const g0 = 'var(--tex8web-g0)', l0 = 'var(--tex8web-l0)';
+      const g0 = 'var(--tex8web-pair-g0)', l0 = 'var(--tex8web-pair-l0)';
       const gaps = new Set([g0]), lefts = new Set([l0]), shifts = new Map();
       for (const {math, table} of tables) {
         shifts.set(math, []);
@@ -1238,13 +1238,13 @@ function tex8web(config, tex, sizes) {
           const centered = `(${line} - ${em(extent + number + 2 * (n - 1))}) / 2`;
           gaps.add(`max(2em, min(${g0}, ${d}), ${g0} - ${step})`);
           lefts.add(`min(max(0px, min(${l0}, ${d}, ${centered}), ${l0} - ${step}), ${l0} + ${step})`);
-          shifts.get(math).push(`max(0px, var(--tex8web-left) + ${em(extent + number + 0.5)}`
-            + ` + ${n - 1} * var(--tex8web-gap) - 100cqi)`);
+          shifts.get(math).push(`max(0px, var(--tex8web-pair-left) + ${em(extent + number + 0.5)}`
+            + ` + ${n - 1} * var(--tex8web-pair-gap) - 100cqi)`);
         }
       }
-      const spread = `--tex8web-g0: max(2em, (${line} - ${em(sum(widths.length))}) / ${pairs + 1});`
-        + ` --tex8web-l0: calc((${line} - ${em(sum(widths.length))} - ${pairs - 1} * ${g0}) / 2);`
-        + ` --tex8web-gap: min(${[...gaps].join(', ')}); --tex8web-left: max(0px, min(${[...lefts].join(', ')}) - 2px);`;
+      const spread = `--tex8web-pair-g0: max(2em, (${line} - ${em(sum(widths.length))}) / ${pairs + 1});`
+        + ` --tex8web-pair-l0: calc((${line} - ${em(sum(widths.length))} - ${pairs - 1} * ${g0}) / 2);`
+        + ` --tex8web-pair-gap: min(${[...gaps].join(', ')}); --tex8web-pair-left: max(0px, min(${[...lefts].join(', ')}) - 2px);`;
       for (const math of parts) math.tex8webSpread = {spread, shifts: shifts.get(math) || []};
     }
   }
@@ -1255,9 +1255,11 @@ function tex8web(config, tex, sizes) {
     adaptor.setAttribute(table, 'data-tex8web-spread', '');
     const style = node => adaptor.getAttribute(node, 'style') || '';
     adaptor.setAttribute(table, 'style', `${style(table)} ${math.tex8webSpread.spread}`);
-    // the numbers' cells, one for each numbered row, in order
-    const [labels] = adaptor.tags(table, 'mjx-labels');
-    const cells = labels ? adaptor.tags(labels, 'mjx-mtd') : [];
+    // the numbers' cells, one for each numbered row, in order: the cells
+    // of mjx-labels > mjx-itable > mjx-mtr, and none inside a number
+    const children = (node, kind) => adaptor.childNodes(node).filter(child => adaptor.kind(child) === kind);
+    const cells = children(table, 'mjx-labels').flatMap(labels => children(labels, 'mjx-itable'))
+      .flatMap(itable => children(itable, 'mjx-mtr')).flatMap(row => children(row, 'mjx-mtd'));
     math.tex8webSpread.shifts.forEach((shift, i) => {
       if (shift && cells[i]) adaptor.setAttribute(cells[i], 'style', `${style(cells[i])} left: ${shift};`);
     });

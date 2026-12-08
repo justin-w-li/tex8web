@@ -14,12 +14,14 @@
 % numbered row, which shifts both parts, a numbered row with fewer pairs
 % than its table, a display in a quote, which narrows the line on both
 % sides, one in a column of multicols, a theorem with a \label whose
-% \ref shows it in a preview card, and eighty numbered rows.
-% Last, four alignments the spread leaves as they are: align* with one
-% pair, alignat* with two pairs, aligned, and flalign*.
+% \ref shows it in a preview card, eighty numbered rows, and a number
+% with cells of its own, a small matrix, above a row too wide for its
+% number. Last, a display in a subfigure, whose width is its share of the
+% line, and four alignments the spread leaves as they are: align* with
+% one pair, alignat* with two pairs, aligned, and flalign*.
 \documentclass{article}
 \usepackage[letterpaper,margin=1in]{geometry}
-\usepackage{amsmath,amsthm,multicol}
+\usepackage{amsmath,amsthm,multicol,subcaption}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
 \begin{document}
@@ -205,6 +207,21 @@ x_{78} &= y_{78}, && \text{for } k \\
 x_{79} &= y_{79}, && \text{for } k \\
 x_{80} &= y_{80}, && \text{for } k
 \end{align}
+A number with cells of its own, above a row too wide for its number.
+\begin{align}
+a &= b, && \text{for } c \tag{$\begin{smallmatrix} 1 \\ 2 \end{smallmatrix}$} \\
+a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 &= b_1 + b_2 + b_3 + b_4 + b_5 + b_6 + b_7 + b_8, && \text{for every } i \text{ and every } j \text{ in the index set} \tag{by Lemma 8}
+\end{align}
+In a subfigure.
+\begin{figure}[h]
+\begin{subfigure}{0.45\linewidth}
+\begin{align*}
+f(x) &= x^2, && x > 0 \\
+g(x) &= -x, && x \le 0
+\end{align*}
+\caption{Cases}
+\end{subfigure}
+\end{figure}
 \section{Unchanged}
 One pair.
 \begin{align*}

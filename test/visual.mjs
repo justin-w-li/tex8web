@@ -728,7 +728,7 @@ const pairSpread = `(() => {
   }
   return { checked, wrong };
 })()`;
-const pairSpreads = { 'test-align-pair-spread': [21, 3] };
+const pairSpreads = { 'test-align-pair-spread': [23, 3] };
 
 // Latin Modern Math as in the PDF (js/tex8web.js, matchModernFont): the
 // font of the first character of each formula given, and none of

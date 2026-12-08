@@ -417,27 +417,39 @@ html body { max-width: var(--tex8web-textwidth); --tex8web-gutter: 1.25rem;
 /* align with two or more column pairs, spread over the display's width
    (tex8web.js, spreadPairs): the gap before each pair after the first,
    the left margin, and the shift of a number after a row that leaves no
-   room for it. The numbers flush right, as in the PDF. Registered as lengths, so that each is computed once, on
-   the table. Not in a preview card, which is as wide as its content and
-   keeps MathJax's spacing. !important because MathJax sets these in style
-   attributes */
-@property --tex8web-g0 { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --tex8web-l0 { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --tex8web-gap { syntax: '<length>'; inherits: true; initial-value: 0px; }
-@property --tex8web-left { syntax: '<length>'; inherits: true; initial-value: 0px; }
-mjx-container[display]:has(> mjx-math > mjx-mtable[data-tex8web-spread]):not(.tex8web-preview *) {
+   room for it. The numbers sit at the right edge, as in the PDF. The four
+   are registered as lengths, so that each is computed once, on the table.
+   Not in a preview card, a table cell, a subfloat, a varwidth box, or a
+   framed box, which are as wide as their content and keep MathJax's
+   spacing, as the subfloat row's container below does. !important because
+   MathJax sets these in style attributes */
+mjx-container[display]:has(> mjx-math > mjx-mtable[data-tex8web-spread]):not(:is(.tex8web-preview, td, th,
+        .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
+        .framebox-r, span.tcolorbox) *) {
     container-type: inline-size; text-align: left; }
-mjx-mtable[data-tex8web-spread]:not(.tex8web-preview *) { text-align: left !important;
+mjx-mtable[data-tex8web-spread]:not(:is(.tex8web-preview, td, th,
+        .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
+        .framebox-r, span.tcolorbox) *) { text-align: left !important;
     min-width: 0 !important; }
-mjx-mtable[data-tex8web-spread]:not(.tex8web-preview *) > mjx-table {
-    margin-left: var(--tex8web-left) !important; margin-right: 0 !important; }
-mjx-mtable[data-tex8web-spread]:not(.tex8web-preview *) > mjx-labels { width: 100% !important; }
-mjx-mtable[data-tex8web-spread]:not(.tex8web-preview *) > mjx-labels > mjx-itable > * > mjx-mtd {
+mjx-mtable[data-tex8web-spread]:not(:is(.tex8web-preview, td, th,
+        .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
+        .framebox-r, span.tcolorbox) *) > mjx-table {
+    margin-left: var(--tex8web-pair-left) !important; margin-right: 0 !important; }
+mjx-mtable[data-tex8web-spread]:not(:is(.tex8web-preview, td, th,
+        .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
+        .framebox-r, span.tcolorbox) *) > mjx-labels { width: 100% !important; }
+mjx-mtable[data-tex8web-spread]:not(:is(.tex8web-preview, td, th,
+        .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
+        .framebox-r, span.tcolorbox) *) > mjx-labels > mjx-itable > * > mjx-mtd {
     position: relative; text-align: right; }
-mjx-mtable[data-tex8web-spread]:not(.tex8web-preview *) > mjx-table > mjx-itable > * > mjx-mtd:nth-child(2n+2) {
+mjx-mtable[data-tex8web-spread]:not(:is(.tex8web-preview, td, th,
+        .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
+        .framebox-r, span.tcolorbox) *) > mjx-table > mjx-itable > * > mjx-mtd:nth-child(2n+2) {
     padding-right: 0 !important; }
-mjx-mtable[data-tex8web-spread]:not(.tex8web-preview *) > mjx-table > mjx-itable > * > mjx-mtd:nth-child(2n+3) {
-    padding-left: var(--tex8web-gap) !important; }
+mjx-mtable[data-tex8web-spread]:not(:is(.tex8web-preview, td, th,
+        .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
+        .framebox-r, span.tcolorbox) *) > mjx-table > mjx-itable > * > mjx-mtd:nth-child(2n+3) {
+    padding-left: var(--tex8web-pair-gap) !important; }
 /* pictures no wider than the column. A picture in display math
    (\[ \begin{tikzcd} .. \]) has the space of display math */
 img { max-width: 100%; height: auto; }
@@ -701,7 +713,9 @@ mjx-container :is(mjx-mo, mjx-mi, mjx-mn, mjx-ms, mjx-mtext) > mjx-c { clip-path
    picture, which TikZ and transparent pictures need, because on the img
    the dark mode filter for TikZ would invert it. A copy in a preview card
    does not open the viewer */
-.tex8web-zoomable:not(.tex8web-preview *) { cursor: zoom-in; }
+.tex8web-zoomable:not(:is(.tex8web-preview, td, th,
+        .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
+        .framebox-r, span.tcolorbox) *) { cursor: zoom-in; }
 .tex8web-viewer { inset: 0; width: auto; height: auto; margin: 0; padding: 0; border: 0;
     overflow: hidden; color: inherit; background-color: rgb(0 0 0 / 0.6);
     /* (the blur keeps the text behind the cover from being read through
