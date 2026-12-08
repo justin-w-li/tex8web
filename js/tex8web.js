@@ -1172,15 +1172,16 @@ function tex8web(config, tex, sizes) {
   // numbered row is tested against the spread without numbers, where
   // amsmath tests it against the spread the rows above it left. The parts
   // of an alignment split by an \intertext get one spread, from all their
-  // rows. The numbers are at the line's right edge, or 0.5em after a row
-  // that leaves no room for its number, which amsmath puts on a line of
-  // its own. The line's width is known only to the browser, so each rule
-  // is a CSS expression of the display's width, 100cqi (tex8web.css), and
+  // rows. A number is at the line's right edge, or 0.5em after a row that
+  // leaves no room for it, which amsmath puts on a line of its own. The
+  // line's width is known only to the browser, so each rule is a CSS
+  // expression of the display's width, 100cqi (tex8web.css), and
   // MathJax's padding of 2px on each side (output/chtml.js,
   // mjx-container[display]), and each test is a step: a length clamped to
   // 0 or 1e6px. The left margin is set inside that padding. The rules go
-  // in custom properties, set on the output table by spreadOutput. Numbers
-  // on the left (leqno) are left as MathJax sets them.
+  // in custom properties, set on the output table by spreadOutput, which
+  // the stylesheet registers as lengths, so that each is computed once;
+  // a number's shift goes on its cell.
   const spreads = ['align', 'align*'], line = '(100cqi + 4px)';
   function topTable(node) {
     const nodes = [node];
@@ -1190,6 +1191,9 @@ function tex8web(config, tex, sizes) {
       nodes.push(...(node.childNodes || []));
     }
   }
+  // the most cells in a row of a table, its number left out
+  const columnCount = node => Math.max(0, ...node.childNodes.map(row =>
+    row.childNodes.length - (row.isKind('mlabeledtr') ? 1 : 0)));
   function spreadPairs(doc) {
     const alignments = new Map();
     for (const math of doc.math) {
@@ -1197,43 +1201,51 @@ function tex8web(config, tex, sizes) {
       const node = topTable(math.root);
       if (!node || !spreads.includes(node.attributes.get('data-tex8web-env'))) continue;
       const key = math.tex8webAlignment || math;
-      alignments.set(key, [...alignments.get(key) || [], math]);
+      alignments.set(key, [...alignments.get(key) || [], {math, node}]);
     }
     const em = n => +n.toFixed(3) + 'em';
-    for (const parts of alignments.values()) {
+    for (const found of alignments.values()) {
+      const parts = found.map(({math}) => math);
       parts.forEach(math => {
         math.root.setProperty('tex8web-spread', true);
         math.tex8webSpread = null;
       });
-      const tables = parts.map(math => measure(math, doc)).filter(Boolean);
+      // (only a table of more than one pair is measured)
+      if (Math.max(...found.map(({node}) => columnCount(node))) <= 2) continue;
+      const tables = parts.map(math => ({math, ...measure(math, doc)})).filter(({table}) => table);
       const widths = [];
       for (const {widths: own} of tables) own.forEach((w, i) => { widths[i] = Math.max(widths[i] || 0, w); });
       const pairs = Math.ceil(widths.length / 2);
-      const rows = tables.flatMap(({table}) => table.tableRows);
-      if (pairs < 2 || rows.some(row => row.labeled) && tables.some(({node}) => node.attributes.get('side') === 'left')) continue;
+      if (pairs < 2) continue;
       const sum = n => widths.slice(0, n).reduce((a, b) => a + b, 0);
       const g0 = 'var(--tex8web-g0)', l0 = 'var(--tex8web-l0)';
-      const gaps = [g0], lefts = [l0], ends = [];
-      for (const row of rows.filter(row => row.labeled)) {
-        const number = row.childNodes[0].getBBox().w, cells = row.tableCells;
-        const last = cells.findLastIndex(cell => cell.getBBox().w > 0);
-        if (last < 0 || !number) continue;
-        const extent = sum(last) + (last % 2 ? cells[last].getBBox().w : widths[last]);
-        const n = Math.ceil((last + 1) / 2);
-        const fits = `${line} - ${em(2 * (n - 1) + 1 + extent + number)}`;
-        const near = `${l0} + ${n - 1} * ${g0} + ${em(extent + 2 * number)} - ${line}`;
-        const step = `clamp(0px, min(${fits}, ${near}) * 1e7, 1e6px)`;
-        const d = `(${line} - ${em(extent + number)}) / ${n + 1}`;
-        const centered = `(${line} - ${em(extent + number + 2 * (n - 1))}) / 2`;
-        ends.push(`${em(extent + number + 0.5)} + ${n - 1} * var(--tex8web-gap)`);
-        gaps.push(`max(2em, min(${g0}, ${d}), ${g0} - ${step})`);
-        lefts.push(`min(max(0px, min(${l0}, ${d}, ${centered}), ${l0} - ${step}), ${l0} + ${step})`);
+      const gaps = new Set([g0]), lefts = new Set([l0]), shifts = new Map();
+      for (const {math, table} of tables) {
+        shifts.set(math, []);
+        for (const row of table.tableRows.filter(row => row.labeled)) {
+          const number = row.childNodes[0].getBBox().w, cells = row.tableCells;
+          const last = cells.findLastIndex(cell => cell.getBBox().w > 0);
+          if (last < 0 || !number) {
+            shifts.get(math).push('');
+            continue;
+          }
+          const extent = sum(last) + (last % 2 ? cells[last].getBBox().w : widths[last]);
+          const n = Math.ceil((last + 1) / 2);
+          const fits = `${line} - ${em(2 * (n - 1) + 1 + extent + number)}`;
+          const near = `${l0} + ${n - 1} * ${g0} + ${em(extent + 2 * number)} - ${line}`;
+          const step = `clamp(0px, min(${fits}, ${near}) * 1e7, 1e6px)`;
+          const d = `(${line} - ${em(extent + number)}) / ${n + 1}`;
+          const centered = `(${line} - ${em(extent + number + 2 * (n - 1))}) / 2`;
+          gaps.add(`max(2em, min(${g0}, ${d}), ${g0} - ${step})`);
+          lefts.add(`min(max(0px, min(${l0}, ${d}, ${centered}), ${l0} - ${step}), ${l0} + ${step})`);
+          shifts.get(math).push(`max(0px, var(--tex8web-left) + ${em(extent + number + 0.5)}`
+            + ` + ${n - 1} * var(--tex8web-gap) - 100cqi)`);
+        }
       }
       const spread = `--tex8web-g0: max(2em, (${line} - ${em(sum(widths.length))}) / ${pairs + 1});`
-        + ` --tex8web-l0: (${line} - ${em(sum(widths.length))} - ${pairs - 1} * ${g0}) / 2;`
-        + ` --tex8web-gap: min(${gaps.join(', ')}); --tex8web-left: max(0px, min(${lefts.join(', ')}) - 2px);`
-        + (ends.length ? ` --tex8web-labels: max(100%, var(--tex8web-left) + max(${ends.join(', ')}));` : '');
-      parts.forEach(math => { math.tex8webSpread = spread; });
+        + ` --tex8web-l0: calc((${line} - ${em(sum(widths.length))} - ${pairs - 1} * ${g0}) / 2);`
+        + ` --tex8web-gap: min(${[...gaps].join(', ')}); --tex8web-left: max(0px, min(${[...lefts].join(', ')}) - 2px);`;
+      for (const math of parts) math.tex8webSpread = {spread, shifts: shifts.get(math) || []};
     }
   }
   function spreadOutput(math, doc) {
@@ -1241,7 +1253,14 @@ function tex8web(config, tex, sizes) {
     const adaptor = doc.adaptor, [table] = adaptor.tags(math.typesetRoot, 'mjx-mtable');
     if (!table || adaptor.hasAttribute(table, 'data-tex8web-spread')) return;
     adaptor.setAttribute(table, 'data-tex8web-spread', '');
-    adaptor.setAttribute(table, 'style', `${adaptor.getAttribute(table, 'style') || ''} ${math.tex8webSpread}`);
+    const style = node => adaptor.getAttribute(node, 'style') || '';
+    adaptor.setAttribute(table, 'style', `${style(table)} ${math.tex8webSpread.spread}`);
+    // the numbers' cells, one for each numbered row, in order
+    const [labels] = adaptor.tags(table, 'mjx-labels');
+    const cells = labels ? adaptor.tags(labels, 'mjx-mtd') : [];
+    math.tex8webSpread.shifts.forEach((shift, i) => {
+      if (shift && cells[i]) adaptor.setAttribute(cells[i], 'style', `${style(cells[i])} left: ${shift};`);
+    });
   }
 
   // in the options, as the menu may make the document anew: before compile

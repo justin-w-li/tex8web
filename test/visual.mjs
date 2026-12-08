@@ -622,11 +622,12 @@ const pairSpread = `(() => {
     const r = el.getBoundingClientRect(), style = getComputedStyle(el);
     return { left: r.left + parseFloat(style.paddingLeft), right: r.right - parseFloat(style.paddingRight) };
   };
-  const ink = el => {
+  const inkBox = el => {
     const range = document.createRange();
     range.selectNodeContents(el);
-    return range.getBoundingClientRect().width;
+    return range.getBoundingClientRect();
   };
+  const ink = el => inkBox(el).width;
   // (MathJax's cells added to fill a short row, mjx-mtd[extra], are left
   // out, as a spread made with such cells would change their count)
   const cells = row => [...row.children].filter(cell => cell.matches('mjx-mtd:not([extra])'));
@@ -668,8 +669,9 @@ const pairSpread = `(() => {
     // has a cell for each mlabeledtr only
     const labels = [...table.querySelectorAll(':scope > mjx-labels > mjx-itable > mjx-mtr > mjx-mtd')];
     const numbered = rows.filter(row => row.matches('mjx-mlabeledtr'));
-    (key.parts ||= []).push({ text, width, em, rows, columns, pairs, margin, gaps,
-      number: row => numbered.includes(row) && labels[numbered.indexOf(row)] ? ink(labels[numbered.indexOf(row)]) : 0 });
+    const label = row => numbered.includes(row) && labels[numbered.indexOf(row)];
+    (key.parts ||= []).push({ text, width, em, rows, columns, pairs, margin, gaps, line, label,
+      number: row => label(row) ? ink(label(row)) : 0 });
   }
   for (const key of new Set(groups.values())) {
     const parts = key.parts, { width, em } = parts[0], min = 2 * em;
@@ -705,6 +707,16 @@ const pairSpread = `(() => {
         }
       }
     }
+    // each number at the line's right edge, inside MathJax's padding of
+    // 2px, or 0.5em after a row that leaves no room for it
+    for (const { text, rows, line, label, number } of parts) {
+      for (const row of rows) {
+        if (!number(row)) continue;
+        const own = cells(row), end = inkBox(own[own.findLastIndex(cell => ink(cell) > 0)]).right;
+        const want = Math.max(line.right - 2, end + 0.5 * em + number(row)), got = inkBox(label(row)).right;
+        if (Math.abs(got - want) > 0.5) wrong.push([text, \`the number "\${label(row).textContent}" ending \${((got - want) / em).toFixed(3)}em from where it should\`]);
+      }
+    }
     for (const { text, margin, gaps } of parts) {
       for (const [p, got] of gaps()) {
         if (Math.abs(got - gap) > 0.5) wrong.push([text, \`the gap before pair \${p} \${(got / em).toFixed(3)}em, not \${(gap / em).toFixed(3)}em\`]);
@@ -716,7 +728,7 @@ const pairSpread = `(() => {
   }
   return { checked, wrong };
 })()`;
-const pairSpreads = { 'test-align-pair-spread': [19, 3] };
+const pairSpreads = { 'test-align-pair-spread': [21, 3] };
 
 // Latin Modern Math as in the PDF (js/tex8web.js, matchModernFont): the
 // font of the first character of each formula given, and none of
@@ -4458,6 +4470,25 @@ async function compare(chrome, doc, ok) {
             if (`${tables.checked}` !== `${pairSpreads[doc.name]}`) problems.push(`${where}: ${tables.checked} alignments spread and left as they are, not ${pairSpreads[doc.name]}`);
             for (const [text, what] of tables.wrong) problems.push(`${where}: the alignment "${text}": ${what}`);
           }
+          // a spread display copied deeper than an equation alone into a
+          // preview card, which is as wide as its content: the display as
+          // wide as its table, not scrolled inside the card (on the built
+          // page, which has the page script that makes the cards)
+          const cards = file === typeset ? { shown: 1, scrolled: [] } : await chrome.withPage(pathToFileURL(file).href, { width: 1000 }, at => at.evaluate(`(() => {
+            const scrolled = [];
+            let shown = 0;
+            for (const a of document.querySelectorAll('a[href*="#"]:not(.tex8web-permalink, #tex8web-toc a, .tex8web-preview a)')) {
+              a.focus({ focusVisible: true });
+              for (const d of document.querySelectorAll('.tex8web-preview mjx-container[display]')) {
+                shown++;
+                if (d.scrollWidth > d.clientWidth + 1) scrolled.push(\`\${d.textContent.slice(0, 20)}: \${d.scrollWidth - d.clientWidth}px\`);
+              }
+              a.blur();
+            }
+            return { shown, scrolled };
+          })()`));
+          if (!cards.shown) problems.push(`${name}: no display in a preview card`);
+          for (const what of cards.scrolled) problems.push(`${name}: a display in a preview card scrolled: ${what}`);
         }
         if (doc.name in thinSpaceWidths) {
           const want = thinSpaceWidths[doc.name], spaces = await page.evaluate(thinSpaces);
