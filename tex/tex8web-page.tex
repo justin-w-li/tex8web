@@ -28,6 +28,10 @@
 % boldsymbol: box when \boldsymbol is amsbsy's, which sets its argument in
 % an \hbox. bm lets \boldsymbol be \bm when it is loaded after amsmath,
 % and amsbsy defines \boldsymbol again when bm is loaded first
+% arraypackage: true when \array sets its cells with \insert@column, the
+% template of array.sty, which classes such as revtex copy. It puts
+% \textonly@unskip after a cell, where LaTeX's own \array puts $, the
+% token after which amsmath sets a thin space after dots (tex8web.js)
 % script and scriptscript: the sizes of scripts, which math sets up as
 % \sf@size and \ssf@size (\check@mathfonts)
 % scriptfont and scriptscriptfont: the design size of the fonts of scripts
@@ -56,6 +60,7 @@
 }
 \gdef\web@amsint{}
 \clist_map_inline:nn { {2}{iint}, {3}{iiint}, {4}{iiiint}, {0}{idotsint} } { \__web_amsint:nn #1 }
+\cs_if_exist:NTF \insert@column {\gdef\web@arraypackage{true}} {\gdef\web@arraypackage{false}}
 \__web_design_size:N \web@scriptfont
 \__web_design_size:N \web@scriptscriptfont
 % heads: \web@mathdata in each heading, by its name (\web@headsize)
@@ -113,7 +118,8 @@
     ~"baselineskip":~\web@ratio\baselineskip,~"jot":~\web@ratio\jot,
     ~"arraycolsep":~\web@ratio\arraycolsep,~"pt":~\web@ratio{1pt},
     ~"mathrm":~"\web@mathrm",~"textrm":~"\web@textrm",~"amsint":~"\web@amsint",
-    ~"boldsymbol":~"\@ifl@aded{sty}{amsbsy}{\ifx\boldsymbol\bm\else box\fi}{}"}}</script>\Hnewline}}
+    ~"boldsymbol":~"\@ifl@aded{sty}{amsbsy}{\ifx\boldsymbol\bm\else box\fi}{}",
+    ~"arraypackage":~\web@arraypackage}}</script>\Hnewline}}
 \Configure{@HEAD}{\__web_build_element:}
 \ExplSyntaxOff
 

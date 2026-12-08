@@ -25,6 +25,8 @@
 //   boldsymbol: box when \boldsymbol is amsbsy's, which sets its argument
 //     in a box, and not bm's \bm, which bm lets it be when loaded after
 //     amsmath
+//   arraypackage: true when \array sets its cells with array.sty's
+//     template
 // In a page, this file configures MathJax from the page's tex8web-config
 // (at the end); prerender.mjs calls tex8web() itself, with sizes: the
 // page's --tex8web-<name>-size values by name, which a page reads from its
@@ -1420,7 +1422,15 @@ function tex8web(config, tex, sizes) {
   // delimiters, as \ldots (internal: a parser's string and position, its
   // stack's global isInner, false only in a whole formula, and the base
   // maps). In the PDF, only a $ ends the formula for this, not \), which
-  // the page cannot tell apart.
+  // the page cannot tell apart. The space is also added before the & of
+  // a cell whose template puts $ after it: in the innermost alignment, an
+  // environment of smallmatrix's family or one of mathtools' dcases,
+  // rcases, drcases, and cases* (amsmath.sty, smallmatrix;
+  // mathtools.sty, \newcases), or one that \array sets (an array, a
+  // matrix, amsmath's cases), unless \array's cells are array.sty's
+  // (tex.arraypackage, \insert@column). Those of align and its relatives,
+  // and of eqnarray, put } after the cell (internal: the begin item that
+  // MathJax's Array and EqnArray push below the array item).
   //
   // tex8web-amsopn: in an operator name, amsopn makes . and : punctuation
   // (amsopn.sty, \newmcodes@), where MathJax sets . as an ordinary
@@ -1448,13 +1458,25 @@ function tex8web(config, tex, sizes) {
     const rightDelimiter = /^(?:[)\]]|\\(?:\}|(?:rbrack|rbrace|rangle|rceil|rfloor|rgroup|rmoustache|right|bigr|Bigr|biggr|Biggr)(?![a-zA-Z])))/;
     // (the punctuation each takes the space before)
     const dots = {cdots: ',;.', dotsb: ',;.', dotsm: ',;.', dotso: ',;.', dotsc: ';.', dots: ''};
+    const {ArrayItem} = MathJax._.input.tex.base.BaseItems;
+    const dollarCells = /^(?:[pbBvV]?smallmatrix\*?|(?:d|r|dr)cases\*?|cases\*)$/;
+    const arrayCells = /^(?:array|[pbBvV]?matrix\*?|cases)$/;
+    // (true when the cell ends with $)
+    const dollarCell = parser => {
+      for (let n = 1, item; (item = parser.stack.Top(n)); n++) {
+        if (!(item instanceof ArrayItem)) continue;
+        const begin = parser.stack.Top(n + 1), name = begin?.isKind('begin') ? begin.getName() : '';
+        return dollarCells.test(name) || (arrayCells.test(name) && !tex.arraypackage);
+      }
+      return false;
+    };
     const methods = {};
     for (const [name, punct] of Object.entries(dots)) {
       methods[name] = parser => {
         MapHandler.getMap(name === 'dots' ? 'macros' : 'mathchar0mo').parse([parser, name]);
         const next = parser.GetNext(), rest = parser.string.slice(parser.i);
         const end = !next && !parser.stack.global.isInner && !parser.stack.env.display;
-        if (rightDelimiter.test(rest) || end || (next && punct.includes(next))) {
+        if (rightDelimiter.test(rest) || end || (next && punct.includes(next)) || (next === '&' && dollarCell(parser))) {
           parser.string = '\\,' + rest;
           parser.i = 0;
         }
