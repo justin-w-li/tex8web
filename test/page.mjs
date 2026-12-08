@@ -1288,10 +1288,11 @@ async function placing(chrome, file) {
 //   with the entry above the band, or at its end with the entry below it.
 //   In a section taller than the column, the column does not move at two
 //   stops in a row. Read back up, the column is at its top once the
-//   first entry is marked, and at the page's top;
+//   first entry is marked, and at the page's top, also after the wheel
+//   over the column scrolled it;
 // - the same after a click on the third entry from the top;
-// - a click on an entry of the section being read leaves the column
-//   unmoved while the page scrolls and after;
+// - a click on an entry of the section being read, below the band, leaves
+//   the column unmoved while the page scrolls and after;
 // - after the wheel over the column leaves the entry at three quarters of
 //   its height, the column holds through the section's subsections, and
 //   the next section's entry is brought to a third;
@@ -1318,7 +1319,7 @@ async function banding(chrome, file) {
       const a = toc.querySelector('[aria-current]'), reading = toc.querySelector('.tex8web-reading > a');
       const row = (a.checkVisibility() ? a : reading).closest('.tableofcontents > span').getBoundingClientRect();
       const top = toc.getBoundingClientRect().top + toc.clientTop;
-      return { y: scrollY, max: document.documentElement.scrollHeight - innerHeight, entry: named(a),
+      return { y: scrollY, max: document.documentElement.scrollHeight - innerHeight, entry: named(a), hash: a.hash,
         section: named(reading), first: a === toc.querySelector('.tableofcontents a'),
         scroll: toc.scrollTop, end: toc.scrollHeight - toc.clientHeight, high: toc.clientHeight,
         top: row.top - top, bottom: row.bottom - top };
@@ -1333,7 +1334,11 @@ async function banding(chrome, file) {
     const heading = a => document.getElementById(decodeURIComponent(a.hash.slice(1)));
     // a heading 1px above the page script's line, a quarter down the window
     const reach = a => scrollTo({ top: scrollY + heading(a).getBoundingClientRect().top - innerHeight / 4 + 1, behavior: 'instant' });
-    const entry = text => [...toc.querySelectorAll('.tableofcontents a')].find(a => named(a) === text);`;
+    const entry = text => [...toc.querySelectorAll('.tableofcontents a')].find(a => named(a) === text);
+    const centre = el => {
+      const box = el.getBoundingClientRect();
+      return [box.left + box.width / 2, box.top + box.height / 2];
+    };`;
   const run = (page, body) => page.evaluate(`(async () => { ${setup} ${body} })()`);
   const banded = s => s.top >= s.high / 5 - 1 && s.top <= 3 * s.high / 5 + 1;
   const clamped = s => (s.scroll <= 0 && s.top < s.high / 5) || (s.scroll >= s.end - 1 && s.top > 3 * s.high / 5);
@@ -1380,12 +1385,12 @@ async function banding(chrome, file) {
     const top = await run(page, 'return still();');
     if (top.end > 0) problems.push(`at the top, 1400px tall, the column scrolls ${top.end}px, its entries do not fit`);
     if (await page.evaluate(`document.getElementById('tex8web-toc').matches('.tex8web-toc-all')`)) problems.push('every entry fits 1400px tall');
-    let [x, y] = await run(page, `const box = toc.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2];`);
+    let [x, y] = await run(page, 'return centre(toc);');
     await page.mouse('wheel', x, y, { deltaY: 200 });
     if (!((await run(page, 'return still();')).y > 0)) problems.push('the wheel over a column whose entries fit: the page not scrolled');
     await page.resize(1400, 900);
     await run(page, `scrollTo({ top: 0, behavior: 'instant' }); await still();`);
-    [x, y] = await run(page, `const box = toc.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2];`);
+    [x, y] = await run(page, 'return centre(toc);');
     const stops = await readDown(page);
     checkStops(stops, 'read down');
     // back up from the third section
@@ -1399,6 +1404,14 @@ async function banding(chrome, file) {
     }
     if (first) problems.push(`read up to ${first.y}px, the first entry marked, the column at ${first.scroll}px`);
     if (s.y > 0 || s.scroll !== 0) problems.push(`read up to ${s.y}px, the column at ${s.scroll}px`);
+    // the column scrolled by the wheel with the first entry marked, then
+    // the page scrolled to its top
+    await run(page, `reach(entry('Preface')); await still();`);
+    await page.mouse('wheel', x, y, { deltaY: 100 });
+    s = await run(page, 'return still();');
+    if (!(s.scroll > 0) || !s.first) problems.push(`the first entry marked, the wheel over the column: ${say(s)}`);
+    s = await run(page, `scrollTo({ top: 0, behavior: 'instant' }); return still();`);
+    if (s.scroll !== 0) problems.push(`the column scrolled, then the page to its top: the column at ${s.scroll}px`);
     // the wheel over the column scrolled to its end, in the tall section
     await run(page, `reach(entry('Part 10 of the long section')); await still(); toc.scrollTop = toc.scrollHeight; await still();`);
     const end = await run(page, 'return state();');
@@ -1406,23 +1419,27 @@ async function banding(chrome, file) {
     await page.mouse('wheel', x, y, { deltaY: 200 });
     const after = await run(page, 'return still();');
     if (after.y !== end.y) problems.push(`the wheel over the column at its end: the page scrolled from ${end.y}px to ${after.y}px`);
-    // a click on an entry of the section read, all in view
+    // a click on an entry of the section read, below the band
     await run(page, `reach(entry('Section 17')); await still();`);
     const click = await run(page, `const a = [...toc.querySelectorAll('.tex8web-reading ~ span a')].filter(a => a.checkVisibility())[3];
-      const box = a.getBoundingClientRect();
+      toc.scrollTop -= 0.7 * toc.clientHeight - (a.getBoundingClientRect().top - toc.getBoundingClientRect().top);
+      await still();
       window.tex8webScrolls = [];
       const record = () => {
         tex8webScrolls.push(toc.scrollTop);
         if (tex8webScrolls.length < 120) requestAnimationFrame(record);
       };
       requestAnimationFrame(record);
-      return [box.left + box.width / 2, box.top + box.height / 2, a.textContent.trim(), state()];`);
+      return [...centre(a), a.hash, state()];`);
     await page.mouse('pressed', click[0], click[1]);
     await page.mouse('released', click[0], click[1]);
-    s = await run(page, 'await still(); return state();');
     const scrolls = await until(() => page.evaluate('tex8webScrolls'), list => list.length >= 120);
-    if (s.entry !== click[2]) problems.push(`a click on ${click[2]}: ${s.entry} marked`);
-    if (scrolls?.some(n => Math.abs(n - click[3].scroll) >= 1)) problems.push(`a click on ${click[2]}: the column moved from ${click[3].scroll}px through ${[...new Set(scrolls)].join(', ')}px`);
+    s = await run(page, 'return still();');
+    if (s.hash !== click[2]) problems.push(`a click on ${click[2]}: ${s.hash} marked`);
+    if (!scrolls) problems.push(`a click on ${click[2]}: the column's frames not recorded`);
+    else if ([...scrolls, s.scroll].some(n => Math.abs(n - click[3].scroll) >= 1)) {
+      problems.push(`a click on ${click[2]} ${Math.round(click[3].top)}px down: the column moved from ${click[3].scroll}px through ${[...new Set(scrolls)].join(', ')}px to ${s.scroll}px`);
+    }
     // the wheel over the column leaves the entry at three quarters, in a
     // window short enough that the column can be scrolled so far and later
     // brought back to a third
@@ -1463,8 +1480,7 @@ async function banding(chrome, file) {
           if (tex8webRows.length < 120) requestAnimationFrame(record);
         };
         requestAnimationFrame(record);
-        const box = a.getBoundingClientRect();
-        return [box.left + box.width / 2, box.top + box.height / 2, a.textContent.trim()];`);
+        return [...centre(a), a.textContent.trim()];`);
       await page.mouse('pressed', lx, ly);
       await page.mouse('released', lx, ly);
       const rows = await until(() => page.evaluate('tex8webRows'), list => list.length >= 120);
@@ -1485,8 +1501,7 @@ async function banding(chrome, file) {
   // after a click on the third entry from the top
   await chrome.withPage(url, { width: 1400, height: 900, before }, async page => {
     const [x, y] = await run(page, `await still();
-      const box = [...toc.querySelectorAll('.tableofcontents a')].filter(a => a.checkVisibility())[2].getBoundingClientRect();
-      return [box.left + box.width / 2, box.top + box.height / 2];`);
+      return centre([...toc.querySelectorAll('.tableofcontents a')].filter(a => a.checkVisibility())[2]);`);
     await page.mouse('pressed', x, y);
     await page.mouse('released', x, y);
     checkStops(await readDown(page), 'read down after a click in the column');
@@ -1502,9 +1517,8 @@ async function banding(chrome, file) {
   });
   await chrome.withPage(url, { width: 400, height: 800, before }, async page => {
     await run(page, `reach(entry('Section 9')); await still();`);
-    const [x, y] = [200, 400];
-    await page.mouse('pressed', x, y);
-    await page.mouse('released', x, y);
+    await page.mouse('pressed', 200, 400);
+    await page.mouse('released', 200, 400);
     await page.evaluate(`document.getElementById('tex8web-toc').showPopover()`);
     await finished(page);
     const s = await run(page, 'return still();');

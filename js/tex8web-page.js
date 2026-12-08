@@ -623,11 +623,11 @@
     // then scrolled to show the section's entry, its open subsections, and
     // the entry, or the entry alone if they do not fit. Within those
     // bounds, the entry stays where it is between a fifth and three fifths
-    // of the way down, and is brought to a third from outside them. While a
-    // link scrolls the page, and after the reader scrolls the box or
-    // follows a link in it until the entry leaves its section or the box,
-    // the box moves only as the bounds require. At the page's top, the box
-    // is at its top. The scroll is measured with the sections as they end,
+    // of the way down, and is brought to a third from outside them. The box
+    // moves only as those bounds require while a link scrolls the page. It
+    // does so too after the reader scrolls the box or follows a link in it,
+    // until the entry leaves its section or the box. At the page's top, the
+    // box is at its top. The scroll is measured with the sections as they end,
     // and follows the rows' slides at their progress, so that the entries
     // in view move with them. A change while one moves waits for its end.
     const place = now => {
@@ -660,7 +660,9 @@
       const row = rowOf(entry.a).getClientRects().length ? rowOf(entry.a) : section, [first, last] = span(row);
       // the entry's top in the box, and the box's height
       const box = row.getBoundingClientRect(), at = box.top - origin - from, high = toc.clientHeight;
-      if (now || at < edge || at + box.height > high - edge || section !== browsed) browsed = null;
+      // (kept while a link scrolls the page: its entry may be out of view
+      // only as the section above it closes, and the box shows it below)
+      if (now || (!aimed && (at < edge || at + box.height > high - edge)) || section !== browsed) browsed = null;
       const want = browsed || aimed || (at >= high / 5 && at <= 3 * high / 5) ? from : from + at - high / 3;
       // (the title, at the box's top, for a link to the page's top. A
       // section taller than the box keeps its entry in view until the
@@ -670,12 +672,13 @@
         : bottom <= top ? Math.min(top, Math.max(want, bottom))
         : Math.min(first, Math.max(last, from + at - top <= 3 * high / 5 ? Math.min(want, top) : want));
       to = Math.max(0, Math.min(to, toc.scrollHeight - toc.clientHeight));
+      if (!slides.length && Math.abs(to - from) < 2) to = from;
       const moving = !now && !still && motion.matches && !toc.classList.contains('tex8web-toc-all');
       // longer for longer moves, so that they read as one motion
       const duration = faded() / 2 * Math.min(2, Math.max(1.25, Math.abs(to - from) / 100));
       if (moving) slides.forEach(slide => slide(duration));
       toc.scrollTop = moving ? from : to;
-      if (!moving || (!slides.length && Math.abs(to - from) < 2)) return;
+      if (!moving || (!slides.length && to === from)) return;
       // (the motion's own clock in its frames: clock is cleared as it
       // finishes, before the frame callbacks)
       const tick = clock = new Animation(new KeyframeEffect(null, null, { duration, easing: 'ease', fill: 'forwards' }));
@@ -876,9 +879,9 @@
       const below = toc.scrollHeight - toc.clientHeight - toc.scrollTop;
       toc.style.setProperty('--tex8web-hidden-top', `${Math.max(0, toc.scrollTop - pad[0])}px`);
       toc.style.setProperty('--tex8web-hidden-bottom', `${Math.max(0, below - pad[1])}px`);
-      // the wheel over the box scrolls only the box while it scrolls
-      // (css/tex8web.css)
-      toc.classList.toggle('tex8web-toc-scrolls', toc.scrollHeight > toc.clientHeight);
+      // whether entries are hidden past the box's end, its padding aside,
+      // as in fit() (css/tex8web.css)
+      toc.classList.toggle('tex8web-toc-scrolls', toc.scrollHeight - pad[1] > toc.clientHeight);
     };
     toc.addEventListener('scroll', ends, { passive: true });
     // The math that scrolls in the entries (edges()) is measured here too:
