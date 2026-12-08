@@ -4,6 +4,7 @@
 \usepackage{calc,amsthm,hyperref}
 \usepackage{xcolor}
 \newtheorem{theorem}{Theorem}
+\newcounter{blank}
 \newcommand{\blank}[1]{\makebox[\widthof{#1}][c]{\;\hrulefill\;..\;\hrulefill\;}}
 \begin{document}
 Alone: \makebox[4cm][c]{\hrulefill} end.
@@ -67,4 +68,13 @@ Centered: \makebox[6cm]{\hrulefill}\\ Signature
 Blanks: the first \blank{a first answer}, the second \blank{another answer},
 the third \blank{a third long answer}, and the fourth \blank{the last answer}
 end the paragraph.
+
+Counted: \makebox[4cm][l]{\stepcounter{blank}No.~\theblank\ \hrulefill} and
+\makebox[4cm][l]{\stepcounter{blank}No.~\theblank\ \hrulefill} end.
+
+Noted: \makebox[4cm]{\hrulefill\footnote{In ink.}} text.\footnote{Next.}
+
+Nested: \makebox[6cm][l]{Name: \parbox[b]{3cm}{\hrulefill}} end.
+
+Inner: \makebox[5cm][l]{x \mbox{\hrulefill} y} end.
 \end{document}

@@ -4283,12 +4283,24 @@ const rules = {
   // underscores, and the text beside it in the box stays; test/visual.mjs
   // measures each rule)
   'test-hrulefill-box': [
-    /^(?![^]*__)/,
+    // (but in a \parbox in the box, out of the box's count, as elsewhere)
+    /^(?![^]*__[^]*Nested:)/, /Inner:(?![^]*__)/,
     /Left:\s(?:<[^>]*>)*Name\s/, /signed(?:<[^>]*>|\s)+end\./, /Spread: (?:<[^>]*>)*a\s(?:(?!<\/p>)[^])*b(?:<[^>]*>|\s)+end\./,
     /Two:\s(?:(?!<\/p>)[^])*and\s(?:(?!<\/p>)[^])*end\./, /Blank:\s(?:(?!<\/p>)[^])*\.\.(?:(?!<\/p>)[^])*end\./,
     // (\dotfill in a box of fixed width stays dots)
     /Dots:\s(?:<[^>]*>|\s)*\.{20,}/, /Mixed:\s(?:(?!<\/p>)[^])*x\s+\.{10,}/,
+    // (the rule as thick as \hrule's 0.4pt, in rems of 10pt)
+    /--tex8web-fill-rule: 0\.04rem/,
+    // (a counter stepped in the box once, as in the PDF, and a footnote
+    // in the box numbered and written once)
+    /Counted:(?:(?!<\/p>)[^])*No\.(?:<[^>]*>|\s)*1(?:<[^>]*>|\s)*<span class='tex8web-hrulefill'>(?:(?!<\/p>)[^])*No\.(?:<[^>]*>|\s)*2(?:<[^>]*>|\s)*<span class='tex8web-hrulefill'>/,
+    /^(?![^]*In ink\.[^]*In ink\.)/, />3<\/sup><\/a><\/span><span class='cmr-8'>Next\./,
+    // (no rule at the outer box's share for \hrulefill in a \parbox or an
+    // \mbox in the box)
+    /Nested:(?:(?!<\/p>|tex8web-hrulefill)[^])*end\./, /Inner:(?:(?!<\/p>|tex8web-hrulefill)[^])*end\./,
   ],
+  // (0.4pt in rems of 12pt)
+  'test-hrulefill-box-12pt': [/--tex8web-fill-rule: 0\.0333\d*rem/],
 };
 
 // \break, \linebreak, and \linebreak[4] end the line, in a paragraph, a

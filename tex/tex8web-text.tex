@@ -997,6 +997,25 @@
 \def\web@hfill@penalty#1{\afterassignment\web@hfill@pen\web@hfill@count}
 \def\web@hfill@pen{\ifnum\web@hfill@count>-\@M \web@hfill@write \else \web@break@mark \fi
     \penalty\web@hfill@count}
+% \hrulefill in a \makebox or \framebox of fixed width as a rule of its
+% share of the box (css/tex8web.css): the box's width less its text's,
+% over the number of \hrulefill and \dotfill in it, each with 1fill of
+% stretch, in rems. tex4ht writes the leaders' rule as underscores. The
+% share is known after the text is set, so it is set on a span around the
+% text, with the rule's 0.4pt. The text's width is measured in a second
+% box, set as in the PDF: tex4ht sets a control space and a ~ as a
+% character wider than the space (\:nbsp, latex.4ht), and a formula with
+% no width. The counters stepped in the second box are set back, and its
+% footnotes' text is left out, as in tabularx's trial runs, and their
+% marks' links, whose ids html4.4ht writes once each (\b:footnotemark). An
+% \hrulefill in a box nested in the box, such as a \parbox or an \mbox,
+% is not counted, and is set as elsewhere. The rule of \dotfill stays dots. tex4ht sets a
+% \framebox's text as an \hbox of its natural width (\gobble:frame,
+% latex.4ht), which \a:framebox replaces for the one box, outside a saved
+% box.
+\newif\ifweb@fill
+\newcount\web@fill@count
+\newbox\web@fill@box
 \let\web@dotfill\dotfill
 \def\dotfill{{\let\hfill\web@hfill\ifweb@fill\global\advance\web@fill@count\@ne\fi\web@dotfill}}
 \let\web@hrulefill\hrulefill
@@ -1005,53 +1024,35 @@
         \HCode{<span class="tex8web-hrulefill"><span></span></span>}%
         \special{t4ht@[}\web@hrulefill\special{t4ht@]}%
     \else \web@hrulefill \fi}}
-% \hrulefill in a \makebox or \framebox of fixed width as a rule of its
-% share of the box (css/tex8web.css): the box's width less its text's,
-% over the number of \hrulefill and \dotfill in it, each with 1fill of
-% stretch, in rems. tex4ht writes the leaders' rule as underscores. The
-% share is known after the text is set, so it is set on a span around
-% the box. The text's width is measured in a second box, set as in the
-% PDF: tex4ht sets a control space and a ~ as a character wider than the
-% space (\:nbsp, latex.4ht), and a formula with no width. The rule of
-% \dotfill stays dots. tex4ht sets a \framebox's text as an \hbox of its
-% natural width (\gobble:frame, latex.4ht), which \a:framebox replaces
-% for the one box, outside a saved box.
-\newif\ifweb@fill
-\newcount\web@fill@count
-\def\web@fill@in{\edef\web@fill@outer{\the\web@fill@count}\global\web@fill@count\z@ \web@filltrue}
+\def\web@fill@in{\edef\web@fill@outer{\the\web@fill@count}\global\web@fill@count\z@ \web@filltrue
+    \everyhbox\expandafter{\the\everyhbox\web@fillfalse}%
+    \everyvbox\expandafter{\the\everyvbox\web@fillfalse}}
 \def\web@fill@out{\xdef\web@fill@n{\the\web@fill@count}\global\web@fill@count\web@fill@outer\relax}
 \catcode58 11
-% (after \web@fill@out, with the box's width in \@tempdima and #1 its
-% text)
-\long\def\web@fill@open#1{\let\web@fill@shut\relax
+% (#1 sets \@tempdima to the box's width, and #2 is its text)
+\long\def\web@fill@set#1#2{%
+    \setbox\web@fill@box\hbox{\web@fill@in#2\web@fill@out}%
     \ifnum\web@fill@n>\z@
+        #1%
+        \begingroup \def\@elt##1{\global\csname c@##1\endcsname\the\csname c@##1\endcsname}%
+            \xdef\web@fill@ckpt{\cl@@ckpt}%
+        \endgroup
         \setbox\z@\hbox{\web@measure\let\a:sp\sp:c \def\nobreakspace{\leavevmode\nobreak\sp:c}%
-            \web@fill@in#1\web@fill@out}%
+            \let\@footnotetext\@gobble
+            \let\a:footnotemark\empty \let\b:footnotemark\empty \web@fill@in#2\web@fill@out}%
+        \web@fill@ckpt
         \dimen@\dimexpr(\@tempdima-\wd\z@)/\web@fill@n\relax
         \ifdim\dimen@<\z@ \dimen@\z@ \fi
-        \HCode{<span class="tex8web-fillbox" style="--tex8web-fill: \web@over\dimen@\web@rem rem">}%
-        \def\web@fill@shut{\HCode{</span>}}%
-    \fi}
+        \HCode{<span class="tex8web-fillbox" style="--tex8web-fill: \web@over\dimen@\web@rem rem;
+            --tex8web-fill-rule: \web@over{0.4pt}\web@rem rem">}%
+        \unhbox\web@fill@box \HCode{</span>}%
+    \else \unhbox\web@fill@box \fi}
 \web@needs{o:@imakebox:}
-\long\def\o:@imakebox:[#1][#2]#3{%
-    \@begin@tempboxa\hbox{\web@fill@in#3\web@fill@out}%
-    \setlength\@tempdima{#1}%
-    \web@fill@open{#3}%
-    \hb@xt@\@tempdima{%
-        \expandafter\ifx\csname bm@#2\endcsname\relax
-            \bm@c
-            \@latex@warning{Unexpected alignment #2}%
-        \else
-            \csname bm@#2\endcsname
-        \fi}%
-    \web@fill@shut
-    \@end@tempboxa}
+\let\web@o@imakebox\o:@imakebox:
+\long\def\o:@imakebox:[#1][#2]#3{\web@o@imakebox[#1][#2]{\web@fill@set{\setlength\@tempdima{#1}}{#3}}}
 \web@needs{gobble:frame}
-\def\web@fill@frame#1[#2][#3]#4{\let\gobble:frame\web@gobble@frame
-    \@begin@tempboxa\hbox{\web@fill@in#4\web@fill@out}%
-    \setlength\@tempdima{#2}\advance\@tempdima-2\fboxsep
-    \web@fill@open{#4}\box\@tempboxa\web@fill@shut
-    \@end@tempboxa}
+\long\def\web@fill@frame#1[#2][#3]#4{\let\gobble:frame\web@gobble@frame
+    \hbox{\web@fill@set{\setlength\@tempdima{#2}\advance\@tempdima-2\fboxsep}{#4}}}
 \catcode58 12
 % \hspace and \hspace* with fill or filll stretch, such as \hspace*{\fill}
 % or \hspace{\stretch{1}}, leave the mark of an \hfill. They do \hskip in

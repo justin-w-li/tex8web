@@ -2423,11 +2423,14 @@ const largeRuleBars = {
 // its length is within 0.1em, and its ink lies on the baseline, as the
 // PDF's 0.4pt rule does, and not below it, as underscores do. The line is
 // the one of the paragraph, heading, or table row that holds the text.
-const filledLine = text => `(() => {
-  const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+// (a script's start that finds the text node that starts with the text,
+// as node, from walker)
+const filledText = text => `const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
   let node;
   while ((node = walker.nextNode()) && !node.data.trimStart().startsWith(${JSON.stringify(text)}));
-  if (!node) return null;
+  if (!node) return null;`;
+const filledLine = text => `(() => {
+  ${filledText(text)}
   const line = node.parentElement.closest('tr, p, h1, h2, h3, h4, h5, h6, li');
   const probe = document.createElement('span');
   probe.style.cssText = 'display: inline-block; width: 0; height: 0';
@@ -2490,7 +2493,8 @@ const filledRules = {
   // "\;..\;", with \; at each end, 38.648bp, 3.879em each; half the line
   // width, 171.856bp, 17.250em; 3cm, 85.039bp, 8.536em, also in the
   // footnote, the heading, and the table cell; and in a \framebox of 4cm,
-  // its width less twice \fboxsep and \fboxrule, 107.408bp, 10.781em)
+  // its width less twice \fboxsep, as the frame's rules are drawn
+  // outside the width, 107.408bp, 10.781em)
   'test-hrulefill-box': [['Alone:', [11.381]], ['Default position:', [11.381]], ['Left:', [11.365]], ['Right:', [11.165]],
     ['Spread:', [12.837]], ['Two:', [7.397, 7.397]], ['Blank:', [3.879, 3.879]], ['Relative:', [17.25]], ['Italic:', [11.381]],
     ['In a footnote:', [8.536]], ['In a theorem:', [11.381]], ['Heading', [8.536]], ['Sans-serif:', [11.381]],
@@ -2500,7 +2504,12 @@ const filledRules = {
     // "Name:~" in 5cm, 110.461bp, 11.088em; in a list item, 113.386bp; in
     // a center environment, 6cm, 170.079bp, 17.072em)
     ['Signature:', [27.6]], ['Red:', [11.381]], ['Mixed:', [7.938]], ['Tilde:', [11.088]], ['Answer:', [11.381]],
-    ['Centered:', [17.072]]],
+    ['Centered:', [17.072]], ['Counted:', [8.687, 8.687]],
+    // (after "No.~1\ " in 4cm, 86.542bp, 8.687em; before a footnote's
+    // mark in 4cm, 108.916bp, 10.932em)
+    ['Noted:', [10.932]]],
+  // (4cm at 12pt, 113.386bp, 9.484em of 12pt)
+  'test-hrulefill-box-12pt': [['Alone:', [9.484]]],
 };
 // The same rules in other windows: each [width, color scheme, rules as
 // in filledRules]. At 1400px the footnote is beside the text.
@@ -2515,10 +2524,7 @@ const filledRulesAt = {
 // of the text before the box: each [text before the box, width]. A box
 // of 5cm is 14.226em, one of 6cm 17.072em.
 const filledBox = text => `(() => {
-  const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
-  let node;
-  while ((node = walker.nextNode()) && !node.data.trimStart().startsWith(${JSON.stringify(text)}));
-  if (!node) return null;
+  ${filledText(text)}
   const at = node.data.indexOf(${JSON.stringify(text)}) + ${text.length}, range = document.createRange();
   range.setStart(node, at - 1); range.setEnd(node, at);
   const before = range.getBoundingClientRect().right;
@@ -2542,6 +2548,14 @@ const filledFit = `(() => {
   for (const el of document.querySelectorAll('main :is(p, h3, li) *')) {
     const box = el.getBoundingClientRect();
     if (box.width && box.right > main.right + 0.5) wrong.push(\`"\${el.closest('p, h3, li').textContent.trim().slice(0, 20)}": \${el.localName}.\${el.className} ends \${(box.right - main.right).toFixed(1)}px past the column\`);
+  }
+  // (a box narrower than the column on one line, as in the PDF)
+  for (const box of document.querySelectorAll('main .tex8web-fillbox')) {
+    const rects = box.getClientRects(), style = getComputedStyle(box);
+    const line = parseFloat(style.lineHeight) || 1.2 * parseFloat(style.fontSize);
+    if (rects.length > 1 || rects[0].width < main.width - 1 && rects[0].height > 1.5 * line) {
+      wrong.push(\`"\${box.textContent.trim().slice(0, 20)}": a box of fixed width on \${rects.length > 1 ? rects.length : 'several'} lines\`);
+    }
   }
   const page = document.documentElement;
   if (page.scrollWidth > page.clientWidth) wrong.push(\`the page \${page.scrollWidth}px wide in a window \${page.clientWidth}px wide\`);
