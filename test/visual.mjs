@@ -658,6 +658,12 @@ const pairSpread = `(() => {
     }
     if (!/^align\\*?$/.test(env)) continue;
     checked[0]++;
+    // the spread's lengths computed once, on the table, as lengths
+    // (registered in tex8web.css), not pasted as text into each cell
+    if (table.hasAttribute('data-tex8web-spread')) {
+      const gap = getComputedStyle(table).getPropertyValue('--tex8web-pair-gap').trim();
+      if (!/^[\\d.]+px$/.test(gap)) wrong.push([text, \`its gap not computed as a length: \${gap.slice(0, 40)}\`]);
+    }
     // the parts of one alignment split by an \\intertext, which amsmath
     // sets as one
     const block = container.parentElement;
@@ -4474,9 +4480,13 @@ async function compare(chrome, doc, ok) {
           // preview card, which is as wide as its content: the display as
           // wide as its table, not scrolled inside the card (on the built
           // page, which has the page script that makes the cards)
-          const cards = file === typeset ? { shown: 1, scrolled: [] } : await chrome.withPage(pathToFileURL(file).href, { width: 1000 }, at => at.evaluate(`(() => {
+          // and each picture that opens the viewer, also one in a
+          // table cell beside a spread display, with the viewer's cursor
+          const cards = file === typeset ? { shown: 1, scrolled: [], pictures: 1, cursorless: 0 } : await chrome.withPage(pathToFileURL(file).href, { width: 1000 }, at => at.evaluate(`(() => {
             const scrolled = [];
             let shown = 0;
+            const pictures = [...document.querySelectorAll('.tex8web-zoomable')];
+            const cursorless = pictures.filter(img => getComputedStyle(img).cursor !== 'zoom-in').length;
             for (const a of document.querySelectorAll('a[href*="#"]:not(.tex8web-permalink, #tex8web-toc a, .tex8web-preview a)')) {
               a.focus({ focusVisible: true });
               for (const d of document.querySelectorAll('.tex8web-preview mjx-container[display]')) {
@@ -4485,9 +4495,11 @@ async function compare(chrome, doc, ok) {
               }
               a.blur();
             }
-            return { shown, scrolled };
+            return { shown, scrolled, pictures: pictures.length, cursorless };
           })()`));
           if (!cards.shown) problems.push(`${name}: no display in a preview card`);
+          if (!cards.pictures) problems.push(`${name}: no picture that opens the viewer`);
+          if (cards.cursorless) problems.push(`${name}: ${cards.cursorless} pictures that open the viewer without its cursor`);
           for (const what of cards.scrolled) problems.push(`${name}: a display in a preview card scrolled: ${what}`);
         }
         if (doc.name in thinSpaceWidths) {

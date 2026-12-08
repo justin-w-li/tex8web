@@ -17,11 +17,12 @@
 % \ref shows it in a preview card, eighty numbered rows, and a number
 % with cells of its own, a small matrix, above a row too wide for its
 % number. Last, a display in a subfigure, whose width is its share of the
-% line, and four alignments the spread leaves as they are: align* with
+% line, beside a picture in a table cell, which still shows the viewer's
+% cursor, and four alignments the spread leaves as they are: align* with
 % one pair, alignat* with two pairs, aligned, and flalign*.
 \documentclass{article}
 \usepackage[letterpaper,margin=1in]{geometry}
-\usepackage{amsmath,amsthm,multicol,subcaption}
+\usepackage{amsmath,amsthm,graphicx,multicol,subcaption}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
 \begin{document}
@@ -220,6 +221,12 @@ f(x) &= x^2, && x > 0 \\
 g(x) &= -x, && x \le 0
 \end{align*}
 \caption{Cases}
+\end{subfigure}
+\begin{subfigure}{0.45\linewidth}
+\begin{tabular}{c}
+\includegraphics[width=3cm]{test-picture.png}
+\end{tabular}
+\caption{A picture}
 \end{subfigure}
 \end{figure}
 \section{Unchanged}
