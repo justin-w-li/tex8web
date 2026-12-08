@@ -1053,7 +1053,7 @@ function tex8web(config, tex, sizes) {
         }
       }
     });
-    for (const word of words) splitWord(word, factory);
+    for (const word of words) splitWord(word, data);
   }
 
   // \mathcal{NP} is one mi in MathJax, which adds no italic correction
@@ -1062,9 +1062,12 @@ function tex8web(config, tex, sizes) {
   // (tex.web, make_ord and 'Create a character node'). The letters
   // before the last become mi of their own, before the word, or before
   // its scripts' element when the word is their base, and the last
-  // letter keeps the scripts.
+  // letter keeps the scripts. \boldsymbol's post-filter, when it runs
+  // after this one, makes bold only the nodes of its list, so the new mi
+  // join that list.
   const calligraphicVariants = ['-tex-calligraphic', '-tex-bold-calligraphic'];
-  function splitWord(word, factory) {
+  function splitWord(word, data) {
+    const factory = data.nodeFactory;
     const letters = [...word.getText()];
     const scripted = word.parent.isKind('msub') || word.parent.isKind('msup') || word.parent.isKind('msubsup');
     const holder = scripted && word.parent.childNodes[0] === word ? word.parent : word;
@@ -1072,6 +1075,7 @@ function tex8web(config, tex, sizes) {
       const mi = word.copy();
       mi.childNodes[0].setText(letter);
       for (const [name, value] of Object.entries(word.attributes.getAllInherited())) mi.attributes.setInherited(name, value);
+      if (word.getProperty('fixBold')) data.addNode('fixBold', mi);
       return mi;
     });
     word.childNodes[0].setText(letters.at(-1));

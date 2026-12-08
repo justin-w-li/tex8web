@@ -65,9 +65,9 @@ test("\\mathbb's capitals are New Computer Modern's", () => {
 // less 0.75 of the change, which MathJax adds to the skew)
 function withIcs(chars, font) {
   const ics = tfm(font);
-  return Object.fromEntries(Object.entries(chars).filter(([code]) => code in ics).map(([code, [h, d, w, { ic: old = 0, ...options } = {}]]) => {
+  return Object.fromEntries(Object.entries(chars).filter(([code]) => code in ics).map(([code, [h, d, w, { ic: old = 0, sk: skew = 0, ...options } = {}]]) => {
     const ic = Math.round(1000 * ics[code].ic) / 1000;
-    const sk = Math.round(1000 * ((options.sk ?? 0) + 0.75 * (old - ic))) / 1000;
+    const sk = Math.round(1000 * (skew + 0.75 * (old - ic))) / 1000;
     return [code, [h, d, w, { ...(ic ? { ic } : {}), ...options, ...(sk ? { sk } : {}) }]];
   }));
 }

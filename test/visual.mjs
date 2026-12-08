@@ -995,14 +995,22 @@ const mathPitches = {
     // 0.968em, and between two capitals, also before a superscript and
     // in a numerator)
     [70, 'T', 0.799], [71, 'T', 0.799], [72, 'O', 0.991], [75, 'N', 0.968], [75, 'P', 0.778],
-    [76, 'E', 0.617], [76, 'T', 0.799], [79, 'N', 0.968], [80, 'N', 0.968]],
+    [76, 'E', 0.617], [76, 'T', 0.799], [79, 'N', 0.968], [80, 'N', 0.968],
+    // (then after \boldsymbol, cmbsy10's N, and between the capitals of a
+    // word with a subscript and under \overline, which pdftotext -bbox
+    // puts 0.964em apart, as the N and P of formula 76. Formulas 78 and
+    // 79 have their capitals in scripts, which are not measured: TeX sets
+    // them in lmsy8, which is 0.034em wider there than lmsy10 scaled to
+    // 8pt, as the page sets them)
+    [81, 'N', 1.089], [82, 'N', 0.968], [83, 'N', 0.968]],
   // (cmsy10's and cmbsy10's, the same as lmsy10's and lmbsy10's)
   'test-math-cal-ic-cm': [
     [0, 'E', 0.617], [1, 'T', 0.799], [2, 'A', 0.798], [3, 'X', 0.86], [4, 'E', 0.617], [5, 'E', 0.69],
     [6, 'A', 0.921]],
   // (bm's \bm gives cmbsy10's width and italic correction, as
-  // \boldsymbol does: pdflatex's \hbox{$\bm{\mathcal{E}}$} is 0.690em)
-  'test-math-cal-ic-bm': [[0, 'E', 0.69], [1, 'T', 0.912]],
+  // \boldsymbol does: pdflatex's \hbox{$\bm{\mathcal{E}}$} is 0.690em,
+  // and the N of \bm{\mathcal{NP}} has cmbsy10's 1.089em)
+  'test-math-cal-ic-bm': [[0, 'E', 0.69], [1, 'T', 0.912], [3, 'N', 1.089]],
 };
 // The scripts of large operators, and what follows them, placed as TeX
 // places them by the operator's width and italic correction, in ems of
@@ -1070,7 +1078,12 @@ const mathScripts = {
     [68, '𝑥', 'start', 0.617, 'E'], [69, '𝑥', 'start', 0.799, 'T'], [70, '𝑥', 'start', 0.86, 'X'],
     [71, '2', 'start', 0.617, 'E'], [71, '𝑛', 'start', 0.528, 'E'], [72, '𝑛', 'start', 0.818, 'F'],
     [72, '𝑡', 'start', 0.719, 'F'], [73, '′', 'start', 0.818, 'F'], [74, '′', 'start', 0.799, 'T'],
-    [74, '𝑥', 'start', 1.055, 'T'], [84, '2', 'start', 0.778, 'P']],
+    [74, '𝑥', 'start', 1.055, 'T'], [84, '2', 'start', 0.778, 'P'],
+    // (a subscript in a word at the last letter's width, lmsy10's P, and
+    // x after an overlined word at the last letter's width and italic
+    // correction, as pdflatex gives 0.693em and the box of the overline
+    // holds P's italic correction)
+    [87, 'k', 'start', 0.696, 'P'], [88, '𝑥', 'start', 0.778, 'P']],
   // (\iint and \iiint with \limits, formulas 12, 13, 31, and 32: in the
   // PDF, both limits of each are centered 0.389em and 0.639em from the
   // first ∫'s origin, or 0.583em and 0.917em in display style, over

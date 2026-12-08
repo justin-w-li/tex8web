@@ -5,7 +5,9 @@
 % subscript, in a heading, and in a display; then after
 % \boldsymbol, under accents, with both scripts and primes, before a
 % closing delimiter, punctuation, and \left, at a formula's end, between
-% two capitals, and in scripts.
+% two capitals, and in scripts (built, but not measured: TeX sets those
+% capitals in lmsy8); then words after \boldsymbol, with a subscript, and
+% under \overline.
 \documentclass[11pt]{article}
 \usepackage{amsmath}
 \usepackage[T1]{fontenc}
@@ -78,4 +80,7 @@ $\mathcal{NP}x$ $\mathcal{E}\mathcal{T}x$
 $2^{\mathcal{O}(n)}$ $x_{\mathcal{T}x}$
 
 $\mathcal{NP}^2$ $\dfrac{\mathcal{NP}}{2}$
+
+$\boldsymbol{\mathcal{NP}}x$ $\mathcal{NP_{\mathrm{k}}}x$
+$\mathcal{\overline{NP}}x$
 \end{document}
