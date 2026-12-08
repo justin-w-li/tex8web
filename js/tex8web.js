@@ -1004,9 +1004,13 @@ function tex8web(config, tex, sizes) {
     if (math.display) unclap(data.root);
     const factory = data.nodeFactory;
     unwrapCe(math, data.root, factory);
+    const words = [];
     data.root.walkTree(node => {
       darken(node);
-      if (node.isKind('mtable')) {
+      if (node.isKind('mi') && calligraphicVariants.includes(node.attributes.get('mathvariant'))
+          && [...node.getText()].length > 1) {
+        words.push(node);
+      } else if (node.isKind('mtable')) {
         const env = environment(node);
         if (env) spaceRows(node, env, factory);
         if (env?.colsep) spaceColumns(node, env);
@@ -1049,6 +1053,35 @@ function tex8web(config, tex, sizes) {
         }
       }
     });
+    for (const word of words) splitWord(word, factory);
+  }
+
+  // \mathcal{NP} is one mi in MathJax, which adds no italic correction
+  // between its letters. TeX sets each letter as its own atom, with its
+  // italic correction after it, since cmsy10's interword space is 0
+  // (tex.web, make_ord and 'Create a character node'). The letters
+  // before the last become mi of their own, before the word, or before
+  // its scripts' element when the word is their base, and the last
+  // letter keeps the scripts.
+  const calligraphicVariants = ['-tex-calligraphic', '-tex-bold-calligraphic'];
+  function splitWord(word, factory) {
+    const letters = [...word.getText()];
+    const scripted = word.parent.isKind('msub') || word.parent.isKind('msup') || word.parent.isKind('msubsup');
+    const holder = scripted && word.parent.childNodes[0] === word ? word.parent : word;
+    const singles = letters.slice(0, -1).map(letter => {
+      const mi = word.copy();
+      mi.childNodes[0].setText(letter);
+      for (const [name, value] of Object.entries(word.attributes.getAllInherited())) mi.attributes.setInherited(name, value);
+      return mi;
+    });
+    word.childNodes[0].setText(letters.at(-1));
+    const parent = holder.parent;
+    if (parent.arity === Infinity) {
+      parent.childNodes.splice(parent.childNodes.indexOf(holder), 0, ...singles);
+      for (const mi of singles) mi.parent = parent;
+    } else {
+      parent.replaceChild(factory.create('node', 'mrow', [...singles, holder]), holder);
+    }
   }
 
   // the parts of an alignment split at \intertext (tex8web-math.tex), each a
@@ -1846,36 +1879,42 @@ function tex8web(config, tex, sizes) {
     // \mathcal: cmsy's calligraphic capitals, where mathjax-modern's are of
     // another design, with the TeX font's data. mathjax-modern's
     // dynamic file of calligraphic letters, loaded when one is first used,
-    // would set its letters over these.
+    // would set its letters over these. The italic corrections are
+    // cmsy10's and cmbsy10's, which lmsy10 and lmbsy10 share, where the
+    // TeX font's are up to 0.06em shorter, as E's, or longer, as T's and
+    // A's. TeX adds one after the letter and starts a superscript after
+    // it. MathJax places an accent by the skew plus 0.75 of the italic
+    // correction, so each skew is the TeX font's less 0.75 of the change,
+    // which leaves the accents where they were.
     const calligraphic = {
-      0x41: [.728, .05, .798, {ic: .021, sk: .274}], 0x42: [.705, .022, .657, {ic: .007, sk: .09}],
-      0x43: [.705, .025, .527, {ic: .006, sk: .135}], 0x44: [.683, 0, .771, {sk: .06}],
-      0x45: [.705, .022, .528, {ic: .036, sk: .143}], 0x46: [.683, .032, .719, {ic: .11, sk: .266}],
-      0x47: [.704, .119, .595, {ic: .004, sk: .164}], 0x48: [.683, .048, .845, {sk: .163}],
-      0x49: [.683, 0, .545, {ic: .097, sk: .159}], 0x4A: [.683, .119, .678, {ic: .161, sk: .219}],
-      0x4B: [.705, .022, .762, {sk: .173}], 0x4C: [.705, .022, .69, {sk: .249}],
-      0x4D: [.705, .05, 1.201, {sk: .128}], 0x4E: [.789, .05, .82, {ic: .159, sk: .121}],
-      0x4F: [.705, .022, .796, {sk: .166}], 0x50: [.683, .057, .696, {ic: .037, sk: .099}],
+      0x41: [.728, .05, .798, {sk: .29}], 0x42: [.705, .022, .657, {ic: .03, sk: .073}],
+      0x43: [.705, .025, .527, {ic: .058, sk: .096}], 0x44: [.683, 0, .771, {ic: .028, sk: .039}],
+      0x45: [.705, .022, .528, {ic: .089, sk: .103}], 0x46: [.683, .032, .719, {ic: .099, sk: .274}],
+      0x47: [.704, .119, .595, {ic: .059, sk: .123}], 0x48: [.683, .048, .845, {ic: .01, sk: .156}],
+      0x49: [.683, 0, .545, {ic: .074, sk: .176}], 0x4A: [.683, .119, .678, {ic: .185, sk: .201}],
+      0x4B: [.705, .022, .762, {ic: .014, sk: .162}], 0x4C: [.705, .022, .69, {sk: .249}],
+      0x4D: [.705, .05, 1.201, {sk: .128}], 0x4E: [.789, .05, .82, {ic: .147, sk: .13}],
+      0x4F: [.705, .022, .796, {ic: .028, sk: .145}], 0x50: [.683, .057, .696, {ic: .082, sk: .065}],
       0x51: [.705, .131, .817, {sk: .124}], 0x52: [.682, .022, .848, {sk: .123}],
-      0x53: [.705, .022, .606, {ic: .036, sk: .139}], 0x54: [.717, .068, .545, {ic: .288, sk: .112}],
-      0x55: [.683, .028, .626, {ic: .061, sk: .06}], 0x56: [.683, .052, .613, {ic: .045, sk: .042}],
-      0x57: [.683, .055, .988, {ic: .046, sk: .035}], 0x58: [.683, 0, .713, {ic: .094, sk: .121}],
-      0x59: [.683, .143, .668, {ic: .046, sk: .083}], 0x5A: [.683, 0, .725, {ic: .042, sk: .033}],
+      0x53: [.705, .022, .606, {ic: .075, sk: .11}], 0x54: [.717, .068, .545, {ic: .254, sk: .137}],
+      0x55: [.683, .028, .626, {ic: .099, sk: .031}], 0x56: [.683, .052, .613, {ic: .082, sk: .014}],
+      0x57: [.683, .055, .988, {ic: .082, sk: .008}], 0x58: [.683, 0, .713, {ic: .146, sk: .082}],
+      0x59: [.683, .143, .668, {ic: .082, sk: .056}], 0x5A: [.683, 0, .725, {ic: .079, sk: .005}],
     };
     const boldCalligraphic = {
-      0x41: [.751, .049, .921, {ic: .068, sk: .283}], 0x42: [.705, .017, .748, {sk: .101}],
-      0x43: [.703, .02, .613, {sk: .15}], 0x44: [.686, 0, .892, {sk: .045}],
-      0x45: [.703, .016, .607, {ic: .02, sk: .151}], 0x46: [.686, .03, .814, {ic: .116, sk: .151}],
-      0x47: [.703, .113, .682, {sk: .177}], 0x48: [.686, .048, .987, {sk: .178}],
-      0x49: [.686, 0, .642, {ic: .104, sk: .199}], 0x4A: [.686, .114, .779, {ic: .158, sk: .26}],
+      0x41: [.751, .049, .921, {sk: .334}], 0x42: [.705, .017, .748, {ic: .023, sk: .084}],
+      0x43: [.703, .02, .613, {ic: .047, sk: .115}], 0x44: [.686, 0, .892, {ic: .032, sk: .021}],
+      0x45: [.703, .016, .607, {ic: .083, sk: .104}], 0x46: [.686, .03, .814, {ic: .102, sk: .162}],
+      0x47: [.703, .113, .682, {ic: .056, sk: .135}], 0x48: [.686, .048, .987, {sk: .178}],
+      0x49: [.686, 0, .642, {ic: .081, sk: .216}], 0x4A: [.686, .114, .779, {ic: .188, sk: .238}],
       0x4B: [.703, .017, .871, {sk: .196}], 0x4C: [.703, .017, .788, {sk: .259}],
-      0x4D: [.703, .049, 1.378, {sk: .115}], 0x4E: [.84, .049, .937, {ic: .168, sk: .139}],
-      0x4F: [.703, .017, .906, {sk: .183}], 0x50: [.686, .067, .81, {ic: .036, sk: .126}],
+      0x4D: [.703, .049, 1.378, {sk: .115}], 0x4E: [.84, .049, .937, {ic: .152, sk: .151}],
+      0x4F: [.703, .017, .906, {ic: .032, sk: .159}], 0x50: [.686, .067, .81, {ic: .085, sk: .089}],
       0x51: [.703, .146, .939, {sk: .138}], 0x52: [.686, .017, .99, {sk: .133}],
-      0x53: [.703, .016, .696, {ic: .025, sk: .141}], 0x54: [.72, .069, .644, {ic: .303, sk: .144}],
-      0x55: [.686, .024, .715, {ic: .056, sk: .07}], 0x56: [.686, .077, .737, {ic: .037, sk: .035}],
-      0x57: [.686, .077, 1.169, {ic: .037, sk: .057}], 0x58: [.686, -.001, .817, {ic: .089, sk: .125}],
-      0x59: [.686, .164, .759, {ic: .038, sk: .079}], 0x5A: [.686, 0, .818, {ic: .035, sk: .133}],
+      0x53: [.703, .016, .696, {ic: .071, sk: .106}], 0x54: [.72, .069, .644, {ic: .267, sk: .171}],
+      0x55: [.686, .024, .715, {ic: .102, sk: .036}], 0x56: [.686, .077, .737, {ic: .085, sk: -.001}],
+      0x57: [.686, .077, 1.169, {ic: .085, sk: .021}], 0x58: [.686, -.001, .817, {ic: .147, sk: .082}],
+      0x59: [.686, .164, .759, {ic: .085, sk: .044}], 0x5A: [.686, 0, .818, {ic: .081, sk: .099}],
     };
     // The sizes of \widehat, \widetilde, the delimiters, and the large
     // operators: mathjax-modern's are another design, wider or taller than

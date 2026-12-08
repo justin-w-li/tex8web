@@ -61,10 +61,21 @@ test("\\mathbb's capitals are New Computer Modern's", () => {
   check(table('doubleStruck', capitals.map((letter, i) => letterlike[letter] ?? 0x1D538 + i), data));
 });
 
-test("\\mathcal's capitals are the TeX font's", () => {
+// (the TeX font's capitals with a TFM file's italic corrections, each skew
+// less 0.75 of the change, which MathJax adds to the skew)
+function withIcs(chars, font) {
+  const ics = tfm(font);
+  return Object.fromEntries(Object.entries(chars).filter(([code]) => code in ics).map(([code, [h, d, w, { ic: old = 0, ...options } = {}]]) => {
+    const ic = Math.round(1000 * ics[code].ic) / 1000;
+    const sk = Math.round(1000 * ((options.sk ?? 0) + 0.75 * (old - ic))) / 1000;
+    return [code, [h, d, w, { ...(ic ? { ic } : {}), ...options, ...(sk ? { sk } : {}) }]];
+  }));
+}
+
+test("\\mathcal's capitals are the TeX font's, with cmsy10's and cmbsy10's italic corrections", () => {
   const codes = capitals.map(letter => letter.charCodeAt(0));
-  check(table('calligraphic', codes, literal(read('@mathjax/mathjax-tex-font/cjs/chtml/tex-calligraphic.js'), 'exports.texCalligraphic =')));
-  check(table('boldCalligraphic', codes, literal(read('@mathjax/mathjax-tex-font/cjs/chtml/tex-calligraphic-bold.js'), 'exports.texCalligraphicBold =')));
+  check(table('calligraphic', codes, withIcs(literal(read('@mathjax/mathjax-tex-font/cjs/chtml/tex-calligraphic.js'), 'exports.texCalligraphic ='), 'cmsy10')));
+  check(table('boldCalligraphic', codes, withIcs(literal(read('@mathjax/mathjax-tex-font/cjs/chtml/tex-calligraphic-bold.js'), 'exports.texCalligraphicBold ='), 'cmbsy10')));
 });
 
 // a font's delimiters, whose data names a direction
