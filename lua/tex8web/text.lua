@@ -90,8 +90,8 @@ end
 
 -- sets on an abstract's heading the space below it that tex8web-page.tex
 -- writes in a comment after a later abstract's heading, when it differs
--- from the first abstract's. The comment is in the abstract's first
--- paragraph. Then removes the empty paragraph tex4ht opens under the
+-- from the first abstract's. The comment comes before the abstract's
+-- first paragraph, or in it. Then removes the empty paragraph tex4ht opens under the
 -- heading when the abstract follows a paragraph. Through it, p + p would
 -- add a paragraph's space to the heading's (css/tex8web.css). (LuaXML's +
 -- combinator fails on the placeholders that earlier passes' remove_node

@@ -3,8 +3,9 @@
 % abstract and the \topsep of its quotation list (test/visual.mjs,
 % abstractTitles). Abstracts after \maketitle, after body text in a
 % section, with another \abstractname, in sans-serif text, after a
-% blank line, right under a heading, after a display, and starting with
-% math.
+% blank line, right under a heading, after a display, starting with
+% math, and, after text in the same paragraph, with a blank line before
+% its text and with \noindent.
 \documentclass{article}
 \begin{document}
 \title{Abstitle title}
@@ -55,4 +56,12 @@ Body text after the seventh abstract.
 $n$ points lie on a line in the eighth abstract.
 \end{abstract}
 Body text after the eighth abstract.
+\begin{abstract}
+
+The ninth abstract, after a blank line in it.
+\end{abstract}
+Body text after the ninth abstract.
+\begin{abstract}\noindent The tenth abstract, with no indent.
+\end{abstract}
+Body text after the tenth abstract.
 \end{document}

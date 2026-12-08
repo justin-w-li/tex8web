@@ -887,7 +887,9 @@
 % The first abstract's glue is set on :root. A later abstract with other
 % glue writes it in a comment after its heading, and text.abstract_titles
 % sets it on the heading, which leaves a config's \Configure{abstracttitle}
-% in place. The mode is read as \begin starts (latex.4ht's @begin hook),
+% in place. The comment is written in vertical mode where the abstract
+% leaves it, as tex4ht's \HCode would start the abstract's first paragraph
+% before a blank line or \noindent in its text. The mode is read as \begin starts (latex.4ht's @begin hook),
 % before tex4ht's \HCode leaves vertical mode. tex4ht's \maketitle ends in
 % horizontal mode, with no HTML paragraph open (tex4ht.sty's \par:end), so
 % that also counts as between paragraphs
@@ -924,7 +926,11 @@
         \edef\web@a{\f@size pt}%
         \web@abstract
         \ifx\web@abstractmark\@empty\else
-            \HCode{<!-- tex8web:abstract-title-after \web@abstractmark\space-->}%
+            \ifvmode
+                \csname ht:special\endcsname{t4ht=<!-- tex8web:abstract-title-after \web@abstractmark\space-->}%
+            \else
+                \HCode{<!-- tex8web:abstract-title-after \web@abstractmark\space-->}%
+            \fi
         \fi
         \ifdefined\web@abstractset\else
             \global\let\web@abstractset\relax

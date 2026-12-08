@@ -1956,9 +1956,11 @@ const wideBlocks = { 'test-wideblocks': { 1400: [7, 1], 390: [10, 1] } };
 // the end of the heading and at the start of the first paragraph with
 // text. abstractTitles has, for each document, the heading's size in ems
 // of the text, or null, for each abstract in order that glue in ems of
-// the text, and the heading's element (tag, h3 if not given). Checked with
-// JavaScript off. Failures: [the abstract's number, what is wrong]
-const abstractTitle = ({ size, glue, tag = 'h3' }) => `(() => {
+// the text, the heading's element (tag, h3 if not given), and the numbers
+// of the abstracts whose first paragraph starts with \noindent, which must
+// not be p.indent (noindent). Checked with JavaScript off. Failures: [the
+// abstract's number, what is wrong]
+const abstractTitle = ({ size, glue, tag = 'h3', noindent = [] }) => `(() => {
   const em = parseFloat(getComputedStyle(document.body).fontSize);
   const titles = [...document.querySelectorAll('.abstract > .abstracttitle')];
   const wrong = titles.flatMap((h, i) => {
@@ -1985,7 +1987,8 @@ const abstractTitle = ({ size, glue, tag = 'h3' }) => `(() => {
     probes.forEach(probe => probe.remove());
     const want = ${JSON.stringify(glue)}[i] * em + parseFloat(getComputedStyle(p).lineHeight);
     const sizes = \`heading \${(title / em).toFixed(3)}em, text \${(text / em).toFixed(3)}em\`;
-    return [...!(Math.abs(title - text) <= 0.05) ? [[i + 1, sizes]] : [],
+    return [...${JSON.stringify(noindent)}.includes(i + 1) && p.classList.contains('indent') ? [[i + 1, 'a first paragraph p.indent after noindent']] : [],
+      ...!(Math.abs(title - text) <= 0.05) ? [[i + 1, sizes]] : [],
       ...${size} !== null && !(Math.abs(title / em - ${size}) <= 0.002) ? [[i + 1, \`\${sizes}, not ${size}em\`]] : [],
       ...Math.abs(b - a - want) > 0.5 ? [[i + 1, \`\${((b - a) / em).toFixed(3)}em from the heading's baseline to the text's, not \${(want / em).toFixed(3)}em\`]] : []];
   });
@@ -2002,7 +2005,8 @@ const abstractTitle = ({ size, glue, tag = 'h3' }) => `(() => {
 // not at 10/10.95 and 10.95/12, which is another gap)
 const abstractTitles = {
   'test-abstitle': { size: 0.9,
-    glue: [0.467507, 0.267507, 0.267507, 0.304998, 0.467507, 0.467507, 0.267507, 0.267507] },
+    glue: [0.467507, 0.267507, 0.267507, 0.304998, 0.467507, 0.467507, 0.267507, 0.267507, 0.267507, 0.267507],
+    noindent: [10] },
   'test-abstitle-11pt': { size: null, glue: [0.296800] },
   'test-abstitle-12pt': { size: null, glue: [0.475317] },
   'test-abstitle-report': { size: 1, glue: [1] },
