@@ -2082,17 +2082,31 @@ const thankMark = want => `(() => {
   const wrong = [], marks = [...document.querySelectorAll('span.thank-mark')], want = ${JSON.stringify(want)};
   if (marks.length !== want.length) wrong.push(['marks', marks.length, want.length]);
   const size = node => parseFloat(getComputedStyle(node.parentElement).fontSize);
+  // (an empty inline block sits on the baseline of the text it follows)
+  const baseline = node => {
+    const probe = document.createElement('span');
+    probe.style.display = 'inline-block';
+    node.after(probe);
+    const y = probe.getBoundingClientRect().bottom;
+    probe.remove();
+    return y;
+  };
   marks.forEach((mark, i) => {
     const note = mark.closest('div.thanks'), block = mark.parentElement.closest('h1, h2, div, p');
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), texts = [];
     while (walker.nextNode()) if (walker.currentNode.data.trim()) texts.push(walker.currentNode);
     const own = texts.filter(t => mark.contains(t)), glyph = own.at(-1);
-    const outside = texts.filter(t => !t.parentElement.closest('span.thank-mark'));
+    const outside = texts.filter(t => !t.parentElement.closest('span.thank-mark, mjx-container'));
     const beside = note ? outside.find(t => mark.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)
       : outside.findLast(t => mark.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_PRECEDING);
     if (!glyph || !beside) { wrong.push([\`mark \${i + 1}\`, 'no glyph or no text beside it', 'both']); return; }
     const got = size(glyph) / size(beside);
     if (Math.abs(got - want[i]) > 0.01) wrong.push([\`mark \${i + 1} (\${glyph.data.trim()})'s size of "\${beside.data.trim()}"\`, got.toFixed(3), want[i]]);
+    // (raised: the PDF raises it by 0.36 of the text's size, the shift of
+    // a superscript in cmsy, and html4.4ht's vertical-align: super by
+    // about a third of the block's size, from 0.21 to 0.49 of the text's)
+    const raise = (baseline(beside) - baseline(glyph)) / size(beside);
+    if (raise < 0.15 || raise > 0.6) wrong.push([\`mark \${i + 1}'s raise above "\${beside.data.trim()}", in its size\`, raise.toFixed(3), '0.15 to 0.6']);
   });
   return wrong;
 })()`;
@@ -2106,6 +2120,15 @@ const thankMarks = {
   // (14.4/20.74 in the title, 10/14.4 at \large, 8/10.95 at \small, and
   // 7/10 in the notes)
   'test-thankmark-hyperref': [0.694, 0.694, 0.731, 0.694, ...Array(4).fill(0.7)],
+  // (20.74/24.88 in the title at \Huge, 8/12 in the authors, 7/10 at \small,
+  // and 6/9 in the notes)
+  'test-thankmark-11pt': [0.834, 0.667, 0.7, 0.667, 0.667, 0.667],
+  // (as in test-thankmark: 12/17.28 in the title, 8/12 in the authors, and
+  // 6/8 in the notes)
+  'test-thankmark-titling': [0.694, 0.667, 0.75, 0.75],
+  // (14.4/20.74 in the title at \huge, 10/14.4 in the authors at \Large,
+  // and 6/9 in the notes, at KOMA-Script's default 11pt)
+  'test-thankmark-koma': [0.694, 0.694, 0.667, 0.667],
 };
 // The bar of a radical or a fraction as thick as the PDF's rule, in ems
 // of the formula: each [formula, selector, thickness], for the selector's

@@ -1,0 +1,13 @@
+% The mark of a \thanks, as large as in the PDF, as in test-thankmark, at
+% 11pt, where the script sizes are other fractions of the text's: 20.74 of
+% 24.88 in a title at \Huge, 8 of 12 in the authors, 7 of 10 in an author
+% at \small, and 6 of 9 in the notes. A note that starts with math.
+\documentclass[11pt]{article}
+\title{\Huge A Title\thanks{A note on the title.}}
+\author{First Author\thanks{$^1$A note on the first author.}
+    \and \small Second Author\thanks{A note on the second author.}}
+\date{A Date}
+\begin{document}
+\maketitle
+Some text.
+\end{document}
