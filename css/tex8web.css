@@ -414,6 +414,19 @@ html body { max-width: var(--tex8web-textwidth); --tex8web-gutter: 1.25rem;
    give \belowdisplayskip above the text and \abovedisplayskip below, as
    amsmath does */
 .tex8web-intertext { display: block; margin-block: 0; }
+/* align with two or more column pairs, spread over the display's width
+   (tex8web.js, spreadPairs): the gap before each pair after the first,
+   and the left margin. !important because MathJax sets the padding and
+   margins in style attributes */
+mjx-container[display]:has(> mjx-math > mjx-mtable[data-tex8web-spread]) {
+    container-type: inline-size; text-align: left; }
+mjx-mtable[data-tex8web-spread] { text-align: left !important; }
+mjx-mtable[data-tex8web-spread] > mjx-table { margin-left: var(--tex8web-left) !important;
+    margin-right: 0 !important; }
+mjx-mtable[data-tex8web-spread] > mjx-table > mjx-itable > * > mjx-mtd:nth-child(2n+2) {
+    padding-right: 0 !important; }
+mjx-mtable[data-tex8web-spread] > mjx-table > mjx-itable > * > mjx-mtd:nth-child(2n+3) {
+    padding-left: var(--tex8web-gap) !important; }
 /* pictures no wider than the column. A picture in display math
    (\[ \begin{tikzcd} .. \]) has the space of display math */
 img { max-width: 100%; height: auto; }
@@ -1418,7 +1431,9 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 /* an equation alone: its number right beside it, not at the column's edge
    with as much space on the other side for centering. !important because
    MathJax sets these in style attributes */
-.tex8web-preview > * > mjx-container[display] { margin: 0; }
+.tex8web-preview > * > mjx-container[display] { margin: 0; container-type: normal; }
+.tex8web-preview > * > mjx-container[display] > mjx-math > mjx-mtable[data-tex8web-spread] {
+    --tex8web-gap: 2em !important; --tex8web-left: 0px !important; }
 .tex8web-preview > * > mjx-container[display] > mjx-math > mjx-mtable { min-width: 0 !important; }
 .tex8web-preview > * > mjx-container[display] > mjx-math > mjx-mtable[side="right"] > mjx-table {
     margin-left: 0 !important; }

@@ -1123,7 +1123,7 @@ function tex8web(config, tex, sizes) {
       else wrappers.push(...wrapper.childNodes);
     }
     jax.nodeMap = null;
-    return table && {node: table.node, widths: table.getComputedWidths()};
+    return table && {node: table.node, widths: table.getComputedWidths(), table};
   }
   function alignColumns(doc) {
     const alignments = {};
@@ -1162,6 +1162,84 @@ function tex8web(config, tex, sizes) {
     }
   }
 
+  // amsmath's align with two or more column pairs (amsmath.sty,
+  // \calc@shift@align) splits the free width of the line equally between
+  // the left margin, each gap between pairs, and the right margin, here
+  // with 2em as the smallest gap. A numbered row that ends nearer its
+  // number than twice the number's width makes the margin and the gaps
+  // the line less the row and its number, over the row's pairs plus one,
+  // unless the row with gaps of 2em leaves no room for its number. The
+  // line's width is known only to the browser, so each rule is a CSS
+  // expression of the display's width, 100cqi (tex8web.css) and MathJax's
+  // padding of 2px on each side (output/chtml.js, mjx-container[display]),
+  // and each test a step: a length clamped to 0 or 1e6px. The left margin
+  // is set inside that padding. The parts of an alignment
+  // split by an \intertext get one spread, from all their rows. The gap
+  // and the left margin go in custom properties, set on the output table
+  // by spreadOutput. Each numbered row is tested against the spread
+  // without numbers, where amsmath tests it against the spread the rows
+  // above it left.
+  const spreads = ['align', 'align*'], line = '(100cqi + 4px)';
+  function topTable(node) {
+    const nodes = [node];
+    while (nodes.length) {
+      const node = nodes.shift();
+      if (node.isKind('mtable')) return node;
+      nodes.push(...(node.childNodes || []));
+    }
+  }
+  function spreadPairs(doc) {
+    const alignments = new Map();
+    for (const math of doc.math) {
+      if (!math.display || math.root.getProperty('tex8web-spread')) continue;
+      const node = topTable(math.root);
+      if (!node || !spreads.includes(node.attributes.get('data-tex8web-env'))) continue;
+      const key = math.tex8webAlignment || math;
+      alignments.set(key, [...alignments.get(key) || [], math]);
+    }
+    const em = n => +n.toFixed(3) + 'em';
+    for (const parts of alignments.values()) {
+      parts.forEach(math => {
+        math.root.setProperty('tex8web-spread', true);
+        math.tex8webSpread = null;
+      });
+      const tables = parts.map(math => measure(math, doc)).filter(Boolean);
+      const widths = [];
+      for (const {widths: own} of tables) own.forEach((w, i) => { widths[i] = Math.max(widths[i] || 0, w); });
+      const pairs = Math.ceil(widths.length / 2);
+      const rows = tables.flatMap(({table}) => table.tableRows);
+      if (pairs < 2 || rows.some(row => row.labeled) && tables.some(({node}) => node.attributes.get('side') === 'left')) continue;
+      const sum = n => widths.slice(0, n).reduce((a, b) => a + b, 0);
+      const g0 = 'var(--tex8web-g0)', l0 = 'var(--tex8web-l0)';
+      const gaps = [g0], lefts = [l0];
+      for (const row of rows.filter(row => row.labeled)) {
+        const number = row.childNodes[0].getBBox().w, cells = row.tableCells;
+        const last = cells.findLastIndex(cell => cell.getBBox().w > 0);
+        if (last < 0 || !number) continue;
+        const extent = sum(last) + (last % 2 ? cells[last].getBBox().w : widths[last]);
+        const n = Math.ceil((last + 1) / 2);
+        const fits = `${line} - ${em(2 * (n - 1) + 1 + extent + number)}`;
+        const near = `${l0} + ${n - 1} * ${g0} + ${em(extent + 2 * number)} - ${line}`;
+        const step = `clamp(0px, min(${fits}, ${near}) * 1e7, 1e6px)`;
+        const d = `(${line} - ${em(extent + number)}) / ${n + 1}`;
+        const centered = `(${line} - ${em(extent + number + 2 * (n - 1))}) / 2`;
+        gaps.push(`max(2em, min(${g0}, ${d}), ${g0} - ${step})`);
+        lefts.push(`min(max(0px, min(${l0}, ${d}, ${centered}), ${l0} - ${step}), ${l0} + ${step})`);
+      }
+      const spread = `--tex8web-g0: max(2em, (${line} - ${em(sum(widths.length))}) / ${pairs + 1});`
+        + ` --tex8web-l0: (${line} - ${em(sum(widths.length))} - ${pairs - 1} * ${g0}) / 2;`
+        + ` --tex8web-gap: min(${gaps.join(', ')}); --tex8web-left: max(0px, min(${lefts.join(', ')}) - 2px);`;
+      parts.forEach(math => { math.tex8webSpread = spread; });
+    }
+  }
+  function spreadOutput(math, doc) {
+    if (!math.tex8webSpread || !math.typesetRoot || doc.outputJax.name !== 'CHTML') return;
+    const adaptor = doc.adaptor, [table] = adaptor.tags(math.typesetRoot, 'mjx-mtable');
+    if (!table || adaptor.hasAttribute(table, 'data-tex8web-spread')) return;
+    adaptor.setAttribute(table, 'data-tex8web-spread', '');
+    adaptor.setAttribute(table, 'style', `${adaptor.getAttribute(table, 'style') || ''} ${math.tex8webSpread}`);
+  }
+
   // in the options, as the menu may make the document anew: before compile
   // (20), and after the metrics (110), which the widths need
   const options = config.options = config.options || {};
@@ -1169,6 +1247,8 @@ function tex8web(config, tex, sizes) {
     ...options.renderActions,
     tex8webAlignment: [15, markAlignments, markAlignment],
     tex8webColumns: [115, alignColumns, () => {}],
+    tex8webSpread: [116, spreadPairs, () => {}],
+    tex8webSpreadOutput: [156, doc => { for (const math of doc.math) spreadOutput(math, doc); }, spreadOutput],
     tex8webWide: [155, doc => { for (const math of doc.math) widen(math, doc); }, widen],
   };
 
