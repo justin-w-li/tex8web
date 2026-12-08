@@ -2369,6 +2369,12 @@ function tex8web(config, tex, sizes) {
       // (ı and ȷ are \imath and \jmath in the italic variant only, and
       // ′, ″, ‴, and ⁗ TeX's primes in -tex-variant only)
       const dotless = pick(mi, [0x131, 0x237]), primes = pick(sy, [0x2032, 0x2033, 0x2034, 0x2057]);
+      // (… and ⋯ as three of the font's dots with no space between them,
+      // as TeX sets \ldots and \cdots in scripts: tex8web-dots, below)
+      for (const [chars, n, dot, c] of [[mi, 0x2026, 0x2E, '...'], [sy, 0x22EF, 0x22C5, '\u22C5\u22C5\u22C5']]) {
+        const [h, d, w] = chars[dot];
+        chars[n] = [h, d, 3 * w, {c}];
+      }
       scriptKerns[size] = Object.fromEntries(scriptFonts[size].kerns.split(/\s+/).map(pair => pair.split(':').map(Number)));
       scripts.fonts.push(...['MI', 'R', 'SY'].map(id => `MJX-LM-${id}${size}`));
       scripts.variants.push([normal, 'normal'], [italic, 'italic'], [variant, '-tex-variant']);
@@ -2479,15 +2485,34 @@ function tex8web(config, tex, sizes) {
     // character, for speech, drawn from mathjax-modern's dot as other text
     // (internal: a character's c), which is what a reader copies from a
     // page without MathML: ". . ." or one dot. For … and ⋯, the dots are
-    // set apart by six-per-em spaces: as wide as TeX's outside scripts,
-    // where TeX drops the thin space. For ⋮ and ⋱, which go up, one dot is
-    // drawn with two text shadows, kept in forced colors.
-    Font.addExtension({name: 'tex8web-dots', chars: {normal: {
-      0x2026: [.106, 0, 1.168, {c: '.\u2006.\u2006.'}],
-      0x22EF: [.303, -.197, 1.168, {c: '\u22C5\u2006\u22C5\u2006\u22C5'}],
-      0x22EE: [1.506, 0, .278, {c: '.'}],
-      0x22F1: [1.506, 0, 1.167, {c: '.'}],
-    }}});
+    // set apart by six-per-em spaces, as wide as TeX's. In script and
+    // scriptscript style, where TeX drops the thin space, an mo's … or ⋯
+    // takes the script font's dots (normal-s7 and the like, above), or,
+    // when there are no script fonts, these dots with no space, scaled.
+    // For ⋮ and ⋱, which go up, one dot is drawn with two text shadows,
+    // kept in forced colors.
+    Font.addExtension({name: 'tex8web-dots', variants: {'[+]': [['-tex8web-tight', 'normal']]},
+      cssFonts: {'-tex8web-tight': Font.defaultCssFonts.normal}, chars: {normal: {
+        0x2026: [.106, 0, 1.168, {c: '.\u2006.\u2006.'}],
+        0x22EF: [.303, -.197, 1.168, {c: '\u22C5\u2006\u22C5\u2006\u22C5'}],
+        0x22EE: [1.506, 0, .278, {c: '.'}],
+        0x22F1: [1.506, 0, 1.167, {c: '.'}],
+      }, '-tex8web-tight': {
+        0x2026: [.106, 0, .834, {c: '...', ff: 'tex8web-tight'}],
+        0x22EF: [.303, -.197, .834, {c: '\u22C5\u22C5\u22C5', ff: 'tex8web-tight'}],
+      }}});
+    // (internal: an mo's getVariant, after that of the script fonts. The
+    // tight dots have a class of their own, ff, as a character's padding
+    // is set by its class)
+    {
+      const {ChtmlMo} = MathJax._.output.chtml.Wrappers.mo, getVariant = ChtmlMo.prototype.getVariant;
+      ChtmlMo.prototype.getVariant = function () {
+        getVariant.call(this);
+        if (this.variant === 'normal' && scriptLevel(this) && /^[\u2026\u22EF]$/.test(this.node.getText())) {
+          this.variant = '-tex8web-tight';
+        }
+      };
+    }
     // (selectors other than those of the characters' own rules, which
     // would replace these)
     Object.assign(Font.defaultStyles, {
