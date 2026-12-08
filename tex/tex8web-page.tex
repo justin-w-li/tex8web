@@ -882,17 +882,18 @@
 % abstract's leading. In a list: the larger of center's \topsep, with
 % \partopsep when the abstract starts between paragraphs (\@trivlist), and
 % the quotation's \topsep and \partopsep at \small, less the heading's
-% \vspace{-.5em}. On a title page: center's \topsep and \partopsep. The
-% fonts are set in a box, which keeps tex4ht's specials out of the page.
-% The first abstract's glue is set on :root. A later abstract with other
-% glue writes it in a comment after its heading, and text.abstract_titles
-% sets it on the heading, which leaves a config's \Configure{abstracttitle}
-% in place. The comment is written in vertical mode where the abstract
-% leaves it, as tex4ht's \HCode would start the abstract's first paragraph
-% before a blank line or \noindent in its text. The mode is read as \begin starts (latex.4ht's @begin hook),
-% before tex4ht's \HCode leaves vertical mode. tex4ht's \maketitle ends in
-% horizontal mode, with no HTML paragraph open (tex4ht.sty's \par:end), so
-% that also counts as between paragraphs
+% \vspace{-.5em}. Whether the abstract starts between paragraphs is read
+% as \begin starts (latex.4ht's @begin hook), before tex4ht's \HCode
+% leaves vertical mode. tex4ht's \maketitle ends in horizontal mode, with
+% no HTML paragraph open (tex4ht.sty's \par:end), so that also counts as
+% between paragraphs. On a title page: center's \topsep and \partopsep.
+% The fonts are set in a box, which keeps tex4ht's specials out of the
+% page. The first abstract's glue is set on :root. A later abstract with
+% other glue writes it in a comment after its heading, and
+% text.abstract_titles sets it on the heading, which leaves a config's
+% \Configure{abstracttitle} in place. The comment is written in vertical
+% mode where the abstract leaves it, as tex4ht's \HCode would start the
+% abstract's first paragraph before a blank line or \noindent in its text
 \newcommand\web@abstractafter{%
     \gdef\web@abstractglue{}%
     \let\web@abstractmark\@empty
