@@ -2,7 +2,10 @@
 % TeX adds it from lmsy10's and lmbsy10's metrics (cmsy10's and cmbsy10's
 % are the same): each capital before a letter, then before a parenthesis,
 % a relation, a binary operator, and a superscript, but not before a
-% subscript, in a theorem, in a heading, and in a display.
+% subscript, in a theorem, in a heading, and in a display; then after
+% \boldsymbol, under accents, with both scripts and primes, before a
+% closing delimiter, punctuation, and \left, at a formula's end, between
+% two capitals, and in scripts.
 \documentclass[11pt]{article}
 \usepackage{amsmath}
 \usepackage[T1]{fontenc}
@@ -58,4 +61,24 @@ Each $\mathcal{E}x$ holds.
 \[ \mathcal Ex \]
 \[ \mathcal Tx \]
 \[ \mathcal Ax \]
+
+$\boldsymbol{\mathcal{E}}_n$
+
+$\boldsymbol{\mathcal{T}}_n$
+
+$\hat{\mathcal{E}}x$ $\tilde{\mathcal{T}}x$ $\overline{\mathcal{X}}x$
+
+$\mathcal{E}_n^2$ $\mathcal{F}_t^{n}$
+
+$\mathcal{F}'$ $\mathcal{T}'x$
+
+$f(\mathcal{T})$ $\mathcal{T},\mathcal{A}$
+
+$\mathcal{O}\left(n^2\right)$
+
+$\mathcal{T}$, and $\mathcal{X}$.
+
+$\mathcal{NP}x$ $\mathcal{E}\mathcal{T}x$
+
+$2^{\mathcal{O}(n)}$ $x_{\mathcal{T}x}$
 \end{document}
