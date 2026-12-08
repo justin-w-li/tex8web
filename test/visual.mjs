@@ -2073,6 +2073,40 @@ const mathInks = {
     [4, 'mjx-c.mjx-c2DC', 0.0453], [5, 'mjx-c.mjx-c2211', 0.1834], [6, 'mjx-c.mjx-c28', 0.1728], [7, 'mjx-c.mjx-c5B', 0.2150],
     [8, 'mjx-c.mjx-c2211', 0.3696]],
 };
+// The mark of each \thanks, span.thank-mark, as large as in the PDF: the
+// font size of its glyph as a share of the size of the text beside it,
+// the text before it in the title block, and the note's text after it in
+// div.thanks, each mark in the order of the page. Failures: [what, got,
+// want]
+const thankMark = want => `(() => {
+  const wrong = [], marks = [...document.querySelectorAll('span.thank-mark')], want = ${JSON.stringify(want)};
+  if (marks.length !== want.length) wrong.push(['marks', marks.length, want.length]);
+  const size = node => parseFloat(getComputedStyle(node.parentElement).fontSize);
+  marks.forEach((mark, i) => {
+    const note = mark.closest('div.thanks'), block = mark.parentElement.closest('h1, h2, div, p');
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), texts = [];
+    while (walker.nextNode()) if (walker.currentNode.data.trim()) texts.push(walker.currentNode);
+    const own = texts.filter(t => mark.contains(t)), glyph = own.at(-1);
+    const outside = texts.filter(t => !t.parentElement.closest('span.thank-mark'));
+    const beside = note ? outside.find(t => mark.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)
+      : outside.findLast(t => mark.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_PRECEDING);
+    if (!glyph || !beside) { wrong.push([\`mark \${i + 1}\`, 'no glyph or no text beside it', 'both']); return; }
+    const got = size(glyph) / size(beside);
+    if (Math.abs(got - want[i]) > 0.01) wrong.push([\`mark \${i + 1} (\${glyph.data.trim()})'s size of "\${beside.data.trim()}"\`, got.toFixed(3), want[i]]);
+  });
+  return wrong;
+})()`;
+// (the PDF's font sizes, from pdflatex's Tf operators: \textsuperscript's
+// script size of the text before the mark, and of \footnotesize in the
+// notes)
+const thankMarks = {
+  // (12/17.28 in the title, 8/12 at \large, 10/14.4 at \Large, 6/9 at
+  // \small, and 6/8 at \footnotesize and in the notes)
+  'test-thankmark': [0.694, 0.667, 0.667, 0.667, 0.667, 0.694, 0.667, 0.75, 0.667, ...Array(9).fill(0.75)],
+  // (14.4/20.74 in the title, 10/14.4 at \large, 8/10.95 at \small, and
+  // 7/10 in the notes)
+  'test-thankmark-hyperref': [0.694, 0.694, 0.731, 0.694, ...Array(4).fill(0.7)],
+};
 // The bar of a radical or a fraction as thick as the PDF's rule, in ems
 // of the formula: each [formula, selector, thickness], for the selector's
 // first match in the formula, whose top border is the bar. The bar's ink
@@ -5051,6 +5085,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in thankMarks) {
+          for (const [what, got, want] of await page.evaluate(thankMark(thankMarks[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (file !== typeset) {
           // the theme button needs tex8web-page.js, which is not running
           if (await page.evaluate(`document.querySelector('.tex8web-theme').checkVisibility()`)) {
@@ -5601,6 +5640,7 @@ stray.push(...strayKeys(mathEnds).map(name => `no document ${name} for its ends 
 stray.push(...strayKeys(mathScripts).map(name => `no document ${name} for its scripts in math`));
 stray.push(...strayKeys(dotRuns).map(name => `no document ${name} for its dots in math`));
 stray.push(...strayKeys(mathInks).map(name => `no document ${name} for its glyphs' ink`));
+stray.push(...strayKeys(thankMarks).map(name => `no document ${name} for its \\thanks marks`));
 stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars of radicals and fractions`));
 stray.push(...strayKeys(largeRuleBars).map(name => `no document ${name} for its bars at a large root size`));
 stray.push(...strayKeys(sameBars).map(name => `no document ${name} for its bars as thick as each other`));

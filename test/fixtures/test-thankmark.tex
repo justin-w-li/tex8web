@@ -1,0 +1,20 @@
+% The mark of a \thanks, as large as in the PDF: \maketitle sets it with
+% \textsuperscript, in the script size of the text before it, and the
+% note sets it in the script size of the note's \footnotesize. A \thanks
+% in the title, in an author at the class's \large, two on one author, in
+% authors at an explicit \large, \Large, \small, and \footnotesize, and in
+% the date. (The authors without a size come first: tex4ht's \and keeps
+% the size of the author before it.)
+\documentclass{article}
+\title{A Title\thanks{A note on the title.}}
+\author{First Author\thanks{A note on the first author.}
+    \and Second Author\thanks{A first note on the second author.}\thanks{A second note on the second author.}
+    \and \large Third Author\thanks{A note on the third author.}
+    \and \Large Fourth Author\thanks{A note on the fourth author.}
+    \and \small Fifth Author\thanks{A note on the fifth author.}
+    \and \footnotesize Sixth Author\thanks{A note on the sixth author.}}
+\date{A Date\thanks{A note on the date.}}
+\begin{document}
+\maketitle
+Some text.
+\end{document}

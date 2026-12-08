@@ -1,0 +1,14 @@
+% The mark of a \thanks, as large as in the PDF, as in test-thankmark,
+% with hyperref and at 12pt, where the script sizes are other fractions of
+% the text's: 14.4 of 20.74 in the title, 10 of 14.4 in the authors and
+% the date, and 7 of 10 in the notes.
+\documentclass[12pt]{article}
+\usepackage{hyperref}
+\title{A Title\thanks{A note on the title.}}
+\author{First Author\thanks{A note on the first author.}
+    \and \small Second Author\thanks{A note on the second author.}}
+\date{A Date\thanks{A note on the date.}}
+\begin{document}
+\maketitle
+Some text.
+\end{document}
