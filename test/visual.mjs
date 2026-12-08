@@ -807,14 +807,18 @@ const fracGap = want => `(() => {
 // and none before an ordinary or an open atom. The fixture's PDF from
 // pdflatex, measured with pdftotext -bbox from the fraction's widest glyph
 // plus \nulldelimiterspace (1.2pt) to the next glyph: 1.65pt, 0.165em,
-// before \log, \left(, and \sum, and 0 before x)
+// before \log, \left(, and \sum, and 0 before x. In script style, as in
+// x_{\frac{a}{b}\log x}, the PDF's thin space is 3mu of cmsy7's quad,
+// which tftopl gives as 1.170641 of 7pt: 0.195em. MathJax scales mu with
+// the font size, so the check wants its 0.167em there)
 const fracGaps = {
   'test-frac-op-space': [[0, 'frac', 0.167], [1, 'frac', 0.167], [2, 'frac', 0.167], [3, 'frac', 0.167],
     [4, 'frac', 0.167], [5, 'frac', 0.167], [6, 'frac', 0.167], [7, 'frac', 0.167], [8, 'frac', 0.167],
     [9, 'frac', 0.167], [10, 'frac', 0.167], [11, ')', 0.167], [12, 'n', 0.167], [13, ')', 0.167],
     [14, 'frac', 0.167], [15, 'frac', 0], [16, 'frac', 0], [17, 'frac', 0], [18, 'frac', 0.278],
     [19, 'frac', 0.222], [20, 'frac', 0.167], [21, 'frac', 0.167], [22, 'frac', 0], [23, 'frac', 0.167],
-    [24, 'frac', 0.167], [25, 'frac', 0.167], [26, 'frac', 0], [27, 'frac', 0.167]],
+    [24, 'frac', 0.167], [25, 'frac', 0.167], [26, 'frac', 0], [27, 'frac', 0.167], [28, 'frac', 0.167],
+    [29, 'frac', 0], [30, 'frac', 0], [31, 'frac', 0.167], [32, 'frac', 0.167], [33, 'frac', 0.167]],
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within
