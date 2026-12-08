@@ -223,62 +223,47 @@ test("the letters New Computer Modern has only in its dynamic files have its ske
   check(`    const dynamicSkews = {\n${lines.join('\n')}\n    };\n`);
 });
 
-// cmmi's letters and ∂, by position, as Unicode's math italic letters
-function cmmiLetters() {
+// The letters and ∂ of cmmi or cmmib, by position, as Unicode's math
+// italic or bold italic letters, from the code points of the font's A and
+// Α. Italic h is U+210E, outside the block.
+function mathLetters(latin, greek) {
   const letters = {};
-  capitals.forEach((letter, i) => { letters[letter.charCodeAt(0)] = 0x1D434 + i; });
-  [...'abcdefghijklmnopqrstuvwxyz'].forEach((letter, i) => { letters[letter.charCodeAt(0)] = letter === 'h' ? 0x210E : 0x1D44E + i; });
-  [...'ΓΔΘΛΞΠΣΥΦΨΩ'].forEach((letter, i) => { letters[i] = 0x1D6E2 + letter.codePointAt(0) - 0x391; });
-  const variants = { 'ϵ': 0x1D716, 'ϑ': 0x1D717, 'ϕ': 0x1D719, 'ϱ': 0x1D71A, 'ϖ': 0x1D71B };
-  [...'αβγδϵζηθικλμνξπρστυϕχψωεϑϖϱςφ'].forEach((letter, i) => {
-    letters[0o13 + i] = variants[letter] ?? 0x1D6FC + letter.codePointAt(0) - 0x3B1;
+  capitals.forEach((letter, i) => { letters[letter.charCodeAt(0)] = latin + i; });
+  [...'abcdefghijklmnopqrstuvwxyz'].forEach((letter, i) => {
+    letters[letter.charCodeAt(0)] = latin + 26 + i === 0x1D455 ? 0x210E : latin + 26 + i;
   });
-  letters[0o100] = 0x1D715;  // ∂
+  [...'ΓΔΘΛΞΠΣΥΦΨΩ'].forEach((letter, i) => { letters[i] = greek + letter.codePointAt(0) - 0x391; });
+  const variants = { 'ϵ': 0x34, 'ϑ': 0x35, 'ϕ': 0x37, 'ϱ': 0x38, 'ϖ': 0x39 };
+  [...'αβγδϵζηθικλμνξπρστυϕχψωεϑϖϱςφ'].forEach((letter, i) => {
+    letters[0o13 + i] = greek + (variants[letter] ?? 0x1A + letter.codePointAt(0) - 0x3B1);
+  });
+  letters[0o100] = greek + 0x33;  // ∂
   return letters;
+}
+const cmmiLetters = () => mathLetters(0x1D434, 0x1D6E2);
+
+// the table of a font's italic corrections that differ from
+// mathjax-modern's, for the letters of mathLetters
+function italicCorrections(font, letters, name) {
+  const tfm = execFileSync('kpsewhich', [`${font}.tfm`], { encoding: 'utf8' }).trim();
+  const ics = {};
+  for (const [, char, octal, body] of execFileSync('tftopl', [tfm], { encoding: 'utf8' })
+    .matchAll(/\(CHARACTER (?:C (\S)|O (\d+))\n((?:   .*\n)*?)   \)/g)) {
+    ics[char ? char.codePointAt(0) : parseInt(octal, 8)] = Math.round(1000 * (/CHARIC R (\S+)\)/.exec(body)?.[1] ?? 0)) / 1000;
+  }
+  const normal = literal(read('@mathjax/mathjax-modern-font/cjs/chtml/normal.js'), 'exports.normal =');
+  const entries = Object.entries(letters).sort(([, a], [, b]) => a - b)
+    .filter(([position, code]) => (normal[code][3]?.ic ?? 0) !== ics[position])
+    .map(([position, code]) => `0x${code.toString(16).toUpperCase()}: ${number(ics[position])}`);
+  check(call(`    const ${name} = {`, entries, ',').replace(/,\n$/, ',\n    };\n'));
 }
 
 test("the math italic letters have cmmi's italic corrections", () => {
-  const tfm = execFileSync('kpsewhich', ['cmmi10.tfm'], { encoding: 'utf8' }).trim();
-  const ics = {};
-  for (const [, char, octal, body] of execFileSync('tftopl', [tfm], { encoding: 'utf8' })
-    .matchAll(/\(CHARACTER (?:C (\S)|O (\d+))\n((?:   .*\n)*?)   \)/g)) {
-    ics[char ? char.codePointAt(0) : parseInt(octal, 8)] = Math.round(1000 * (/CHARIC R (\S+)\)/.exec(body)?.[1] ?? 0)) / 1000;
-  }
-  const letters = cmmiLetters();
-  const normal = literal(read('@mathjax/mathjax-modern-font/cjs/chtml/normal.js'), 'exports.normal =');
-  const entries = Object.entries(letters).sort(([, a], [, b]) => a - b)
-    .filter(([position, code]) => (normal[code][3]?.ic ?? 0) !== ics[position])
-    .map(([position, code]) => `0x${code.toString(16).toUpperCase()}: ${number(ics[position])}`);
-  check(call('    const italicCorrections = {', entries, ',').replace(/,\n$/, ',\n    };\n'));
+  italicCorrections('cmmi10', cmmiLetters(), 'italicCorrections');
 });
 
-// cmmib's letters and ∂, by position, as Unicode's bold italic letters
-// (\bm and \boldsymbol set the capital Greek upright, from cmbx)
-function cmmibLetters() {
-  const letters = {};
-  capitals.forEach((letter, i) => { letters[letter.charCodeAt(0)] = 0x1D468 + i; });
-  [...'abcdefghijklmnopqrstuvwxyz'].forEach((letter, i) => { letters[letter.charCodeAt(0)] = 0x1D482 + i; });
-  const variants = { 'ϵ': 0x1D750, 'ϑ': 0x1D751, 'ϕ': 0x1D753, 'ϱ': 0x1D754, 'ϖ': 0x1D755 };
-  [...'αβγδϵζηθικλμνξπρστυϕχψωεϑϖϱςφ'].forEach((letter, i) => {
-    letters[0o13 + i] = variants[letter] ?? 0x1D736 + letter.codePointAt(0) - 0x3B1;
-  });
-  letters[0o100] = 0x1D74F;  // ∂
-  return letters;
-}
-
 test("the bold italic letters have cmmib's italic corrections", () => {
-  const tfm = execFileSync('kpsewhich', ['cmmib10.tfm'], { encoding: 'utf8' }).trim();
-  const ics = {};
-  for (const [, char, octal, body] of execFileSync('tftopl', [tfm], { encoding: 'utf8' })
-    .matchAll(/\(CHARACTER (?:C (\S)|O (\d+))\n((?:   .*\n)*?)   \)/g)) {
-    ics[char ? char.codePointAt(0) : parseInt(octal, 8)] = Math.round(1000 * (/CHARIC R (\S+)\)/.exec(body)?.[1] ?? 0)) / 1000;
-  }
-  const letters = cmmibLetters();
-  const normal = literal(read('@mathjax/mathjax-modern-font/cjs/chtml/normal.js'), 'exports.normal =');
-  const entries = Object.entries(letters).sort(([, a], [, b]) => a - b)
-    .filter(([position, code]) => (normal[code][3]?.ic ?? 0) !== ics[position])
-    .map(([position, code]) => `0x${code.toString(16).toUpperCase()}: ${number(ics[position])}`);
-  check(call('    const boldItalicCorrections = {', entries, ',').replace(/,\n$/, ',\n    };\n'));
+  italicCorrections('cmmib10', mathLetters(0x1D468, 0x1D71C), 'boldItalicCorrections');
 });
 
 test("the math italic letters and the slash have cmmi's kerns", () => {

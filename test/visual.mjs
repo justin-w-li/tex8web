@@ -837,9 +837,19 @@ const mathPitches = {
     [23, '𝚪', 0.692], [24, '𝐗', 0.869], [25, '𝜷', 0.694], [26, '𝑿', 1.025], [27, '𝑿', 1.025], [28, '𝑿', 1.025],
     [30, '𝑿', 1.025]],
   // (as above: amsbsy's box holds the italic correction, so the PDF has X
-  // to i at 1.025, where it has X to ⊤)
+  // to i at 1.025, where it has X to ⊤, and a superscript beside a
+  // subscript starts with it, at 0 from ⊤ to i)
   'test-math-boldsymbol-ic': [[0, '𝑿', 1.025], [1, '𝑿', 1.025], [2, '𝑿', 1.025], [3, '𝒀', 0.930], [4, '𝑽', 0.933],
-    [5, '𝑩', 0.915], [6, '𝜼', 0.637], [7, '𝑿', 1.025]],
+    [5, '𝑩', 0.915], [6, '𝜼', 0.637], [7, '𝑿', 1.025], [8, '𝑿', 1.025], [8, '⊤', 0], [9, '𝑿', 1.025], [10, '𝑿', 1.025]],
+  // (bm loaded before amsmath: \bm sets a letter alone and \boldsymbol is
+  // amsbsy's box. The fixture's PDF, measured with pdftotext -bbox, gives X
+  // to i 0.947 after \bm and 1.025 after \boldsymbol, and the italic
+  // capital Greek to X Γ 0.817, Ω 0.927, Ξ 0.916, Π 1.064, and Ψ 0.831,
+  // and Ω to 2 0.927: cmmib10's widths and italic corrections, read with
+  // tftopl, give Π 1.065)
+  'test-math-bm-amsbsy-ic': [[0, '𝑿', 0.947], [1, '𝑿', 1.025], [2, '𝑿', 1.025], [3, '𝑿', 1.025], [4, '𝑿', 1.025],
+    [5, '𝑿', 1.025], [6, '𝜞', 0.817], [7, '𝜴', 0.927], [8, '𝜩', 0.916], [9, '𝜫', 1.065],
+    [10, '𝜳', 0.831], [11, '𝜴', 0.927]],
   // (cmmi10's widths, italic corrections, and kerns, and lmr's widths and kerns)
   'test-math-font-kerns': [[0, 'f', 0.306], [1, '𝑃', 0.670], [1, ',', 0.444], [2, '𝑊', 0.917], [3, '𝑌', 0.636],
     [4, '𝑑', 0.354], [5, '𝑃', 0.726], [6, '/', 0.444], [7, 'V', 0.667], [8, 'A', 0.639],

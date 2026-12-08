@@ -1,0 +1,36 @@
+% bm loaded before amsmath: amsbsy defines \boldsymbol again, which sets
+% a letter in an \hbox that holds its italic correction, and \bm stays
+% bm's, which sets the letter alone (bm.sty lets \boldsymbol be \bm, and
+% amsbsy.sty declares \boldsymbol without a check). A subscript after \bm
+% X starts at X's width, and after \boldsymbol X at the italic
+% correction; a superscript starts at the italic correction after both.
+% Italic capital Greek, as \bm\varGamma, takes cmmib10's italic correction.
+\documentclass[11pt]{article}
+\usepackage{bm}
+\usepackage{amsmath}
+\begin{document}
+\raggedright
+$\bm X_i$
+
+$\boldsymbol X_i$
+
+$\bm X^\top\bm X$
+
+$\boldsymbol X^\top\boldsymbol X$
+
+$\bm X\bm\beta$
+
+$\boldsymbol X\boldsymbol\beta$
+
+$\bm\varGamma\bm X$
+
+$\bm\varOmega\bm X$
+
+$\bm\varXi\bm X$
+
+$\bm\varPi\bm X$
+
+$\bm\varPsi\bm X$
+
+$\bm\varOmega^2$
+\end{document}

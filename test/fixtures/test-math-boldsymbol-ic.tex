@@ -1,7 +1,8 @@
 % The italic correction after a bold italic letter from amsmath's
 % \boldsymbol, without bm. amsbsy sets the letter in an \hbox, which holds
 % the letter's italic correction from cmmib10, so a subscript, as a
-% superscript, starts after the correction (amsbsy.sty, \boldsymbol).
+% superscript, starts after the correction (amsbsy.sty, \boldsymbol): also
+% both scripts, a prime, and an accent.
 \documentclass[11pt]{article}
 \usepackage{amsmath}
 \begin{document}
@@ -21,4 +22,10 @@ $\boldsymbol B\boldsymbol B$
 $\boldsymbol\eta\boldsymbol\eta$
 
 $\boldsymbol{X}_i$
+
+$\boldsymbol X_i^\top\boldsymbol\beta$
+
+$\boldsymbol X'\boldsymbol X$
+
+$\hat{\boldsymbol X}\boldsymbol\beta$
 \end{document}

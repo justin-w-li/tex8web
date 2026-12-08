@@ -13,7 +13,9 @@ local M = {}
 -- macros of common packages that MathJax lacks (the document's definitions
 -- take precedence)
 local fallbacks = {
-  ["\\bm"] = "\\newcommand{\\bm}[1]{\\boldsymbol{#1}}",
+  -- (\webbm marks bm's \bm, which sets a letter alone, where \boldsymbol
+  -- may be amsbsy's, which boxes it: tex8web.js, addBm)
+  ["\\bm"] = "\\newcommand{\\bm}[1]{\\webbm\\boldsymbol{#1}}",
   ["\\qedhere"] = "\\newcommand{\\qedhere}{}",
   -- (LaTeX's, in the units siunitx prints. siunitx's \degree reaches
   -- MathJax as \TextOrMath{°}{{}^{\circ}} under pdfTeX, and in math the PDF

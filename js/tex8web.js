@@ -23,7 +23,8 @@
 //   amsint: which of \iint, \iiint, \iiiint, and \idotsint are
 //     amsmath's, as the digits 2, 3, 4, and 0
 //   boldsymbol: box when \boldsymbol is amsbsy's, which sets its argument
-//     in a box, and not bm's
+//     in a box, and not bm's \bm, which bm lets it be when loaded after
+//     amsmath
 // In a page, this file configures MathJax from the page's tex8web-config
 // (at the end); prerender.mjs calls tex8web() itself, with sizes: the
 // page's --tex8web-<name>-size values by name, which a page reads from its
@@ -685,14 +686,17 @@ function tex8web(config, tex, sizes) {
     };
     const method = boldsymbol._func;
     boldsymbol._func = function (parser, ...args) {
+      const alone = parser.stack.env.webbm;
+      delete parser.stack.env.webbm;
       const parseArg = parser.ParseArg;
       parser.ParseArg = function (...rest) {
         const node = parseArg.apply(this, rest);
         boxed(node);
         // (amsbsy's box holds a letter's italic correction, so a subscript
-        // starts after it, where bm's \boldsymbol, which is \bm, sets the
-        // letter alone; tex.boldsymbol is box under amsbsy without bm)
-        if (tex.boldsymbol === 'box' && node.isKind('mi')) {
+        // starts after it, where bm's \bm sets the letter alone;
+        // tex.boldsymbol is box when \boldsymbol is amsbsy's, and \webbm
+        // marks the \boldsymbol of macros.lua's \bm)
+        if (tex.boldsymbol === 'box' && !alone && node.isKind('mi')) {
           const box = parser.create('node', 'TeXAtom', [node], {texClass: TEXCLASS.ORD});
           box.setProperty('tex8web-box', true);
           return box;
@@ -1182,7 +1186,7 @@ function tex8web(config, tex, sizes) {
   // MathJax's \hfill is an error, an empty mspace marked with the glue's
   // order (1 for fil), for placeFills.
   const packages = texOptions.packages = texOptions.packages || {};
-  (packages['[+]'] = packages['[+]'] || []).push('tex8web-hidewidth', 'tex8web-amsopn');
+  (packages['[+]'] = packages['[+]'] || []).push('tex8web-hidewidth', 'tex8web-amsopn', 'tex8web-bm');
   function addHidewidth() {
     const {Configuration} = MathJax._.input.tex.Configuration;
     const {CommandMap} = MathJax._.input.tex.TokenMap;
@@ -1224,6 +1228,15 @@ function tex8web(config, tex, sizes) {
       return checkItem.call(this, item);
     };
     Configuration.create('tex8web-hidewidth', {handler: {macro: ['tex8web-hidewidth']}});
+  }
+  // \webbm, which macros.lua's \bm puts before \boldsymbol: bm's \bm sets
+  // a letter alone, also where \boldsymbol is amsbsy's, which boxes it, as
+  // when bm is loaded before amsmath (markBoldsymbol)
+  function addBm() {
+    const {Configuration} = MathJax._.input.tex.Configuration;
+    const {CommandMap} = MathJax._.input.tex.TokenMap;
+    new CommandMap('tex8web-bm', {webbm(parser) { parser.stack.env.webbm = true; }});
+    Configuration.create('tex8web-bm', {handler: {macro: ['tex8web-bm']}});
   }
 
   // tex8web-math.tex lists two of these packages for a document that
@@ -1544,15 +1557,18 @@ function tex8web(config, tex, sizes) {
     };
     // The bold italic letters, of \bm and \boldsymbol, take cmmib10's,
     // which lmmib10 shares, as 0.078em for X, where mathjax-modern has
-    // 0.006em. \bm's capital Greek is upright, from cmbx10, and keeps its own.
+    // 0.006em, and the italic capital Greek of \bm\varGamma and the like.
+    // \bm's upright capital Greek, as \bm\Gamma, is from cmbx10, and keeps
+    // its own.
     const boldItalicCorrections = {0x1D469: .048, 0x1D46A: .07, 0x1D46B: .032, 0x1D46C: .055, 0x1D46D: .16,
       0x1D46F: .082, 0x1D470: .078, 0x1D471: .101, 0x1D472: .07, 0x1D474: .114, 0x1D475: .114, 0x1D476: .032,
       0x1D477: .16, 0x1D479: .004, 0x1D47A: .054, 0x1D47B: .16, 0x1D47C: .114, 0x1D47D: .256, 0x1D47E: .16,
       0x1D47F: .078, 0x1D480: .256, 0x1D481: .07, 0x1D487: .11, 0x1D488: .037, 0x1D48B: .062, 0x1D48C: .019,
       0x1D48D: .009, 0x1D492: .037, 0x1D493: .032, 0x1D497: .037, 0x1D498: .028, 0x1D49A: .037, 0x1D49B: .042,
-      0x1D737: .034, 0x1D738: .064, 0x1D739: .038, 0x1D73B: .062, 0x1D73C: .037, 0x1D73D: .032, 0x1D742: .069,
-      0x1D743: .03, 0x1D745: .037, 0x1D747: .079, 0x1D748: .037, 0x1D749: .135, 0x1D74A: .037, 0x1D74D: .037,
-      0x1D74E: .037, 0x1D74F: .064, 0x1D755: .032,
+      0x1D71E: .16, 0x1D723: .032, 0x1D729: .075, 0x1D72B: .082, 0x1D72E: .055, 0x1D730: .16, 0x1D733: .117,
+      0x1D734: .048, 0x1D737: .034, 0x1D738: .064, 0x1D739: .038, 0x1D73B: .062, 0x1D73C: .037, 0x1D73D: .032,
+      0x1D742: .069, 0x1D743: .03, 0x1D745: .037, 0x1D747: .079, 0x1D748: .037, 0x1D749: .135, 0x1D74A: .037,
+      0x1D74D: .037, 0x1D74E: .037, 0x1D74F: .064, 0x1D755: .032,
     };
     for (const [n, ic] of Object.entries({...italicCorrections, ...boldItalicCorrections})) {
       const char = skews.normal[n] ?? Font.defaultChars.normal[n];
@@ -2365,6 +2381,7 @@ function tex8web(config, tex, sizes) {
   startup.ready = function () {
     addTextInText();
     addHidewidth();
+    addBm();
     markCe();
     addAmsPackages();
     sizeBigDelimiters();
