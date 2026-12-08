@@ -322,12 +322,16 @@ const typeset = {
     /id='mjx-eqn_eq_g'[^>]*><mjx-mtext><mjx-c class='mjx-c28'>\(<\/mjx-c><\/mjx-mtext><mjx-mtext><mjx-c class='mjx-c33'>3</,
   ],
   // (Latin Modern Math with \mathbb in New Computer Modern's letters,
-  // \mathcal and its bold and wide accents in lmsy's and lmex's, and \ldots
-  // and \cdots as three dots and two spaces, delimiters and large
-  // operators in cmex's sizes and glyphs, and braces from cmex's pieces:
-  // js/tex8web.js, matchModernFont)
+  // \mathcal and its bold and wide accents in lmsy's and lmex's, \ldots
+  // and \cdots as three dots and two spaces, and in a subscript as three
+  // of lmmi7's dots with no space, delimiters and large operators in
+  // cmex's sizes and glyphs, and braces from cmex's pieces: js/tex8web.js,
+  // matchModernFont. In pdflatex, \hbox{$\ldots$} is 13.333pt, three
+  // dots and two thin spaces, and \hbox{$\scriptstyle\ldots$} 7.125pt,
+  // three of cmmi7's dots)
   'test-mathfont': [/<mjx-c class='mjx-c211D NCM-DS'>/, /<mjx-c class='mjx-c41 LM-C'>/, /<mjx-c class='mjx-c41 LM-CB'>/,
-    /<mjx-c class='mjx-c2026'>\. \. \.<\/mjx-c>/, /<mjx-c class='mjx-c22EF'>⋅ ⋅ ⋅<\/mjx-c>/,
+    /<mjx-c class='mjx-c2026' space='2'>\. \. \.<\/mjx-c>/, /<mjx-c class='mjx-c22EF'>⋅ ⋅ ⋅<\/mjx-c>/,
+    /<mjx-c class='mjx-c2026 LM-MI7'>\.\.\.<\/mjx-c>/,
     /<mjx-c class='mjx-c2C6 LM-SO'>/, /<mjx-c class='mjx-c2DC LM-S3'>/,
     /<mjx-c class='mjx-c28 LM-SO'>/, /<mjx-c class='mjx-c28 LM-S3'>/, /<mjx-c class='mjx-c5B LM-S4'>/,
     /<mjx-c class='mjx-c222B LM-LO'>/,
