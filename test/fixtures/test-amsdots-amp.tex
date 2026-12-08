@@ -1,12 +1,17 @@
 % amsmath's thin space after dots before & in a matrix, an array, and
 % cases: after \cdots, \dots, \dotsb, \dotsc, \dotso, and \dotsm, inline
 % and displayed, numbered or not, and with a comment before the &. At the
-% &, TeX inserts the column's template, which starts with $ in these
-% environments, and amsmath adds the space before a $. The templates of
-% align, alignat, flalign, aligned, and split start with }, so none there.
-% None after \ldots, or after dots before \\ or \end.
+% &, TeX inserts the column's template, which in LaTeX's own \array
+% (without array.sty) puts $ after the cell, and amsmath adds the space
+% before a $. So do smallmatrix's template and mathtools' dcases. The
+% templates of align, alignat, flalign, aligned, and split put } after the
+% cell, and so does eqnarray's, so none there. The innermost alignment
+% decides: a matrix in align gets the space. None after \ldots, or after
+% dots before \\ or \end. An m by n matrix has dots in two rows, and a
+% row may have dots in two cells.
 \documentclass{article}
 \usepackage{amsmath}
+\usepackage{mathtools}
 \begin{document}
 \begin{equation*}
 \begin{pmatrix} a & \cdots & b \end{pmatrix}
@@ -76,4 +81,23 @@ a + \cdots &= b
 \begin{split} a + \cdots &= b \end{split}
 \end{equation*}
 In a line, $\begin{pmatrix} a & \cdots & b \end{pmatrix}$.
+In a line, $\begin{smallmatrix} a & \cdots & b \end{smallmatrix}$.
+\begin{equation*}
+\begin{dcases} \cdots & b \end{dcases}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix*}[r] a & \cdots & b \end{pmatrix*}
+\end{equation*}
+\begin{align*}
+A &= \begin{pmatrix} a & \cdots & b \end{pmatrix}
+\end{align*}
+\begin{eqnarray*}
+a + \cdots &=& b
+\end{eqnarray*}
+\begin{equation*}
+\begin{pmatrix} a_{11} & \cdots & a_{1n} \\ \vdots & \ddots & \vdots \\ a_{m1} & \cdots & a_{mn} \end{pmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix} a & \cdots & b & \cdots & c \end{pmatrix}
+\end{equation*}
 \end{document}

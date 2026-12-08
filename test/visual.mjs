@@ -972,34 +972,53 @@ const fracGaps = {
     [34, 'frac', 0.278], [35, 'frac', 0.222], [36, 'frac', 0.167]],
 };
 // The space after a character in formulas, inline or displayed, in ems of
-// the formula: each [formula, character, space, to], for the formula's
-// first such character, measured to the next character's box, or to the
-// first box of the character to after it if given. Failures: [what, got,
+// the formula: each [formula, character, space, to, nth], for the
+// formula's nth such character (from 0, the first if not given), measured
+// to the next character's box, or to the first box of the character to
+// after it if given (null for the next character). Failures: [what, got,
 // want]
 const mathCellGap = want => `(() => {
   const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
   const glyphs = math => [...math.querySelectorAll('mjx-c')]
     .filter(c => !c.closest('mjx-assistive-mml') && !c.parentElement.closest('mjx-c'));
-  const charOf = c => String.fromCodePoint(parseInt([...c.classList].find(n => /^mjx-c[0-9A-F]+$/.test(n)).slice(5), 16));
-  for (const [i, char, space, to] of ${JSON.stringify(want)}) {
-    const math = formulas[i], found = math ? glyphs(math) : [], k = found.findIndex(c => charOf(c) === char);
+  const charOf = c => {
+    const name = [...c.classList].find(n => /^mjx-c[0-9A-F]+$/.test(n));
+    return name ? String.fromCodePoint(parseInt(name.slice(5), 16)) : '';
+  };
+  for (const [i, char, space, to, nth = 0] of ${JSON.stringify(want)}) {
+    const math = formulas[i], found = math ? glyphs(math) : [];
+    const k = found.map((c, j) => charOf(c) === char ? j : -1).filter(j => j >= 0)[nth] ?? -1;
     const next = k < 0 ? undefined : to ? found.slice(k + 1).find(c => charOf(c) === to) : found[k + 1];
-    if (!next) { wrong.push([\`formula \${i + 1}\`, \`no \${char} and \${to ?? 'a character'} after it\`, char]); continue; }
+    if (!next) { wrong.push([\`formula \${i + 1}\`, \`no \${char} number \${nth + 1} and \${to ?? 'a character'} after it\`, char]); continue; }
     const got = (next.getBoundingClientRect().left - found[k].getBoundingClientRect().right) / parseFloat(getComputedStyle(math).fontSize);
-    if (Math.abs(got - space) > 0.01) wrong.push([\`formula \${i + 1}: the space after \${char}\`, got.toFixed(3), space]);
+    if (Math.abs(got - space) > 0.01) wrong.push([\`formula \${i + 1}: the space after \${char} number \${nth + 1}\`, got.toFixed(3), space]);
   }
   return wrong;
 })()`;
-// (measured in the fixture's PDF from pdflatex with pdftotext -bbox, from
-// the last dot's box to the next character's: in a matrix, an array, and
-// cases, the column space of 1em and the dots' thin space of 0.167; after
-// \ldots, before \end, and before \\, no thin space; and in align and its
-// relatives, TeX's thick space before the =)
+// (measured in the fixtures' PDFs from pdflatex with pdftotext -bbox, from
+// the last dot's box to the next character's, in bp, at 9.9626bp to the
+// em of 10pt: in a matrix, an array, and cases, the column space of 1em
+// and the dots' thin space of 0.167, with no thin space where array.sty
+// sets the cells (test-amsdots-array); after \ldots, before \end, and
+// before \\, no thin space; in align and its relatives, TeX's thick space
+// before the =. In an m by n matrix, a_{1n} is centered in a column as
+// wide as a_{mn}. In test-amsdots-amp, formula 14 has a comment between
+// \cdots and &, which tex4ht drops, so the source that MathJax gets is
+// that of formula 0: it guards only tex4ht's path. Not measured: the
+// smallmatrix and the eqnarray, whose column spaces differ from the PDF's
+// apart from the dots: 0.232em in smallmatrix where TeX has a \thickspace
+// of the text, and a thick space before the = of eqnarray where TeX has
+// 2\arraycolsep)
 const mathCellGaps = {
-  'test-amsdots-amp': [[0, '⋯', 1.163], [1, '…', 1.163], [2, '⋯', 1.163], [3, '…', 1.163], [4, '…', 1.163],
-    [5, '⋯', 1.163], [6, '…', 0.996], [7, '⋯', 1.163], [8, '⋯', 1.163], [9, '⋯', 1.163], [10, '⋯', 1.163],
-    [11, '⋯', 1.163], [12, '…', 1.163], [13, '⋯', 1.163], [14, '⋯', 1.163], [15, '⋯', 0, ')'], [16, '⋯', 0, ')'],
-    [17, '⋯', 0.276], [18, '⋯', 0.276], [19, '⋯', 0.276], [20, '⋯', 0.276], [21, '⋯', 0.276], [22, '⋯', 1.163]],
+  'test-amsdots-amp': [[0, '⋯', 1.167], [1, '…', 1.167], [2, '⋯', 1.167], [3, '…', 1.167], [4, '…', 1.167],
+    [5, '⋯', 1.167], [6, '…', 1], [7, '⋯', 1.167], [8, '⋯', 1.167], [9, '⋯', 1.167], [10, '⋯', 1.167],
+    [11, '⋯', 1.167], [12, '…', 1.167], [13, '⋯', 1.167], [14, '⋯', 1.167], [15, '⋯', 0, ')'], [16, '⋯', 0, ')'],
+    [17, '⋯', 0.277], [18, '⋯', 0.277], [19, '⋯', 0.277], [20, '⋯', 0.277], [21, '⋯', 0.277], [22, '⋯', 1.167],
+    [24, '⋯', 1.167], [25, '⋯', 1.167], [26, '⋯', 1.167], [28, '⋯', 1.322],
+    [28, '⋯', 1.167, null, 1], [29, '⋯', 1.167], [29, '⋯', 1.167, null, 1]],
+  'test-amsdots-array': [[0, '⋯', 1], [1, '⋯', 1], [2, '⋯', 1], [3, '⋯', 1], [4, '⋯', 1], [5, '⋯', 1.167],
+    [6, '⋯', 1.156], [6, '⋯', 1, null, 1]],
+  'test-amsdots-plain': [[3, '⋯', 1]],
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within

@@ -1,0 +1,34 @@
+% amsmath's thin space after dots before & with array.sty loaded. A
+% matrix, an array, and cases are set by \array, whose cells array.sty
+% ends with \textonly@unskip, not $, so amsmath adds no space there, nor
+% in mathtools' pmatrix*, which is set by \array too. smallmatrix and
+% mathtools' dcases have templates of their own, whose cells end with $,
+% so the space stays in them.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{mathtools}
+\usepackage{array}
+\begin{document}
+\begin{equation*}
+\begin{pmatrix} a & \cdots & b \end{pmatrix}
+\end{equation*}
+\begin{equation*}
+\begin{cases} \cdots & b \end{cases}
+\end{equation*}
+\begin{equation*}
+\begin{array}{ccc} a & \cdots & b \end{array}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix*}[r] a & \cdots & b \end{pmatrix*}
+\end{equation*}
+\begin{align*}
+A &= \begin{pmatrix} a & \cdots & b \end{pmatrix}
+\end{align*}
+\begin{equation*}
+\begin{dcases} \cdots & b \end{dcases}
+\end{equation*}
+\begin{equation*}
+\begin{pmatrix} a_{11} & \cdots & a_{1n} \\ \vdots & \ddots & \vdots \\ a_{m1} & \cdots & a_{mn} \end{pmatrix}
+\end{equation*}
+In a line, $\begin{smallmatrix} a & \cdots & b \end{smallmatrix}$.
+\end{document}
