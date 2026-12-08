@@ -1,0 +1,103 @@
+% amsmath's align with two or more column pairs splits the free width of
+% the line equally between the left margin, each gap between pairs, and
+% the right margin (amsmath.sty, \measure@ and \calc@shift@align), with
+% 2em as the smallest gap on the page. In order: two pairs with an empty
+% right-aligned column, three pairs, a second row of one pair, numbered
+% rows with room beside their numbers, with a \label and an \eqref, then
+% numbers that take room from the margins: one narrower than the right
+% margin but more than half as wide, which amsmath counts twice when it
+% tests the fit, one wider, and one that leaves less than the smallest
+% gap, which puts the row and its number in the middle. Then a display in
+% a theorem, in a list item, in a nested list, an alignment split by an
+% \intertext, and rows wider than the line, which get the smallest gap.
+% Last, three alignments the spread leaves as they are: align* with one
+% pair, alignat* with two pairs, and flalign*.
+\documentclass{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amsthm}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\section{Spread}
+Two pairs, the second with an empty first column.
+\begin{align*}
+a &= b, && \text{for all } c \\
+\text{long} &\qquad \text{long text}, && d
+\end{align*}
+Three pairs.
+\begin{align*}
+x &= 1, & y &= 2, & z &= 3 \\
+u &= 4 + 4, & v &= 5, & w &= 6 + 6
+\end{align*}
+A second row with one pair.
+\begin{align*}
+f(x) &= x^2, && \text{if } x > 0, \\
+g(x) &= -x
+\end{align*}
+Numbered rows with room beside their numbers.
+\begin{align}
+p &= q, && \text{for } r, \label{eq:room} \\
+s &= t + t, && \text{for } u
+\end{align}
+See \eqref{eq:room}.
+A number narrower than the right margin, but more than half as wide.
+\begin{align}
+a + b + c + d + e + f + g + h + i + j &= k + l + m + n, && \text{for every index } i \text{ in the set} \tag{by 3} \\
+x &= y, && \text{otherwise}
+\end{align}
+A number wider than the right margin.
+\begin{align}
+\alpha_1 + \alpha_2 + \alpha_3 + \alpha_4 &= \beta_1 + \beta_2 + \beta_3 + \beta_4 + \beta_5, && \text{for every index } i \text{ in the set} \tag{by Lemma 3} \\
+\gamma &= \delta, && \text{otherwise}
+\end{align}
+A number that leaves less than the smallest gap.
+\begin{align}
+a + b + c + d + e + f + g + h + i + j &= k + l + m + n + o, && \text{for every index } i \text{ in the set} \tag{by Lemma 4} \\
+x &= y, && \text{otherwise}
+\end{align}
+\begin{theorem}
+In a theorem,
+\begin{align*}
+m &= n, && \text{for all } k, \\
+m' &= n', && \text{for no } k.
+\end{align*}
+\end{theorem}
+\begin{itemize}
+\item In a list item,
+\begin{align*}
+h &= i, && \text{when } j, \\
+h' &= i', && \text{else.}
+\end{align*}
+\begin{enumerate}
+\item In a nested list,
+\begin{align*}
+e &= f, && \text{when } g
+\end{align*}
+\end{enumerate}
+\end{itemize}
+Split by an intertext.
+\begin{align*}
+a &= b + c, && \text{first} \\
+\intertext{and then}
+aaa &= b, && \text{second part}
+\end{align*}
+Rows wider than the line.
+\begin{align*}
+a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 &= b_1 + b_2 + b_3 + b_4 + b_5 + b_6 + b_7 + b_8, && \text{for every } i \text{ and every } j \text{ in the index set}
+\end{align*}
+\section{Unchanged}
+One pair.
+\begin{align*}
+a &= b + c \\
+d &= e
+\end{align*}
+Alignat with two pairs.
+\begin{alignat*}{2}
+a &= b, &\quad c &= d \\
+e &= f, &\quad g &= h
+\end{alignat*}
+Flalign.
+\begin{flalign*}
+a &= b, & c &= d
+\end{flalign*}
+\end{document}
