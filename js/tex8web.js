@@ -13,8 +13,9 @@
 //   scriptrulethickness, scriptscriptrulethickness: the rules in scripts
 //     and in scripts in scripts
 //   heads: for each heading, its script sizes, fonts, rules, x-height,
-//     exscale, and scriptquad, in ems of the heading's size, as data-tex8web-math holds
-//     them for a formula in text of another size (tex8web-math.tex)
+//     exscale, and scriptquad, in ems of the heading's size, as
+//     data-tex8web-math holds them for a formula in text of another size
+//     (tex8web-math.tex)
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
@@ -1473,7 +1474,7 @@ function tex8web(config, tex, sizes) {
       for (let n = 1, item; (item = parser.stack.Top(n)); n++) {
         if (!(item instanceof ArrayItem)) continue;
         const begin = parser.stack.Top(n + 1), name = begin?.isKind('begin') ? begin.getName() : '';
-        const array = arrayCells.test(name) || (name === 'cases' && tex.amscases !== false);
+        const array = arrayCells.test(name) || (name === 'cases' && tex.amscases);
         return dollarCells.test(name) || (array && !tex.arraypackage) ? name : '';
       }
       return '';
