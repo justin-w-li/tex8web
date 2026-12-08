@@ -948,6 +948,31 @@ const mathPitches = {
   // (TeX gives an accented letter the letter's width: lmmi8's ı and
   // \scriptspace, and lmmi6's ȷ and two)
   'test-math-script-accent': [[59, 'ı', 0.301], [60, 'ȷ', 0.354]],
+  // (lmsy10's and lmbsy10's width and italic correction, CHARWD plus
+  // CHARIC from tftopl, for each capital before x, a parenthesis, and a
+  // superscript: TeX adds the italic correction as a kern after the
+  // letter, and a superscript starts after it. A subscript starts at the
+  // width, without it (formulas 30 and 31). Before = and +, thickmuskip,
+  // 0.278em, and medmuskip, 0.222em, follow it. pdflatex gives the same
+  // widths to \hbox{$\mathcal{E}$}, $\mathcal{E}($, and the base of
+  // $\mathcal{E}^{(k)}$, and to \boldsymbol{\mathcal{E}})
+  'test-math-cal-ic': [
+    [0, 'A', 0.798], [1, 'B', 0.687], [2, 'C', 0.585], [3, 'D', 0.799], [4, 'E', 0.617], [5, 'F', 0.818],
+    [6, 'G', 0.654], [7, 'H', 0.854], [8, 'I', 0.618], [9, 'J', 0.863], [10, 'K', 0.776], [11, 'L', 0.69],
+    [12, 'M', 1.201], [13, 'N', 0.968], [14, 'O', 0.824], [15, 'P', 0.778], [16, 'Q', 0.817],
+    [17, 'R', 0.848], [18, 'S', 0.681], [19, 'T', 0.799], [20, 'U', 0.725], [21, 'V', 0.695],
+    [22, 'W', 1.07], [23, 'X', 0.86], [24, 'Y', 0.751], [25, 'Z', 0.804], [26, 'E', 0.617], [27, 'E', 0.617],
+    [28, 'T', 0.799], [29, 'E', 0.528], [30, 'T', 0.545], [31, 'E', 0.895], [32, 'X', 1.082],
+    [33, 'A', 0.921], [34, 'B', 0.77], [35, 'C', 0.66], [36, 'D', 0.924], [37, 'E', 0.69], [38, 'F', 0.916],
+    [39, 'G', 0.737], [40, 'H', 0.987], [41, 'I', 0.724], [42, 'J', 0.967], [43, 'K', 0.871],
+    [44, 'L', 0.788], [45, 'M', 1.378], [46, 'N', 1.089], [47, 'O', 0.937], [48, 'P', 0.894],
+    [49, 'Q', 0.939], [50, 'R', 0.99], [51, 'S', 0.768], [52, 'T', 0.912], [53, 'U', 0.816],
+    [54, 'V', 0.822], [55, 'W', 1.253], [56, 'X', 0.964], [57, 'Y', 0.843], [58, 'Z', 0.9], [59, 'E', 0.69],
+    [60, 'E', 0.617], [61, 'E', 0.617]],
+  // (cmsy10's and cmbsy10's, the same as lmsy10's and lmbsy10's)
+  'test-math-cal-ic-cm': [
+    [0, 'E', 0.617], [1, 'T', 0.799], [2, 'A', 0.798], [3, 'X', 0.86], [4, 'E', 0.617], [5, 'E', 0.69],
+    [6, 'A', 0.921]],
 };
 // The scripts of large operators, and what follows them, placed as TeX
 // places them by the operator's width and italic correction, in ems of
@@ -1000,6 +1025,11 @@ const intScripts = [[0, '𝑎', 'start', 0.667], [1, '1', 'start', 0.667], [1, '
   [14, '0', 'start', 0.972], [14, '𝑎', 'start', 1.167], [15, '0', 'start', 1.222], [15, '𝑎', 'start', 1.667],
   [16, '𝑥', 'start', 1.333], [17, '𝑥', 'start', 1.833]];
 const mathScripts = {
+  // (the displays of test-math-cal-ic: lmsy10's width and italic
+  // correction before a parenthesis, a superscript, and x, from the
+  // letter's origin, as in mathPitches)
+  'test-math-cal-ic': [[62, '(', 'start', 0.617, 'E'], [63, '(', 'start', 0.617, 'E'], [64, '𝑥', 'start', 0.617, 'E'],
+    [65, '𝑥', 'start', 0.799, 'T'], [66, '𝑥', 'start', 0.798, 'A']],
   // (\iint and \iiint with \limits, formulas 12, 13, 31, and 32: in the
   // PDF, both limits of each are centered 0.389em and 0.639em from the
   // first ∫'s origin, or 0.583em and 0.917em in display style, over

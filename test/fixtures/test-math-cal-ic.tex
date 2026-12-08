@@ -1,0 +1,61 @@
+% The italic correction after a \mathcal capital and after its bold, as
+% TeX adds it from lmsy10's and lmbsy10's metrics (cmsy10's and cmbsy10's
+% are the same): each capital before a letter, then before a parenthesis,
+% a relation, a binary operator, and a superscript, but not before a
+% subscript, in a theorem, in a heading, and in a display.
+\documentclass[11pt]{article}
+\usepackage{amsmath}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\raggedright
+$\mathcal{A}x$ $\mathcal{B}x$ $\mathcal{C}x$ $\mathcal{D}x$ $\mathcal{E}x$
+$\mathcal{F}x$ $\mathcal{G}x$ $\mathcal{H}x$ $\mathcal{I}x$ $\mathcal{J}x$
+$\mathcal{K}x$ $\mathcal{L}x$ $\mathcal{M}x$ $\mathcal{N}x$ $\mathcal{O}x$
+$\mathcal{P}x$ $\mathcal{Q}x$ $\mathcal{R}x$ $\mathcal{S}x$ $\mathcal{T}x$
+$\mathcal{U}x$ $\mathcal{V}x$ $\mathcal{W}x$ $\mathcal{X}x$ $\mathcal{Y}x$
+$\mathcal{Z}x$
+
+$\mathcal{E}(x,P)$
+
+$\mathcal{E}^{(k)}$
+
+$\mathcal{T}^2$
+
+$\mathcal{E}_n$
+
+$\mathcal{T}_n$
+
+$\mathcal{E}=x$
+
+$\mathcal{X}+x$
+
+$\boldsymbol{\mathcal{A}}x$ $\boldsymbol{\mathcal{B}}x$
+$\boldsymbol{\mathcal{C}}x$ $\boldsymbol{\mathcal{D}}x$
+$\boldsymbol{\mathcal{E}}x$ $\boldsymbol{\mathcal{F}}x$
+$\boldsymbol{\mathcal{G}}x$ $\boldsymbol{\mathcal{H}}x$
+$\boldsymbol{\mathcal{I}}x$ $\boldsymbol{\mathcal{J}}x$
+$\boldsymbol{\mathcal{K}}x$ $\boldsymbol{\mathcal{L}}x$
+$\boldsymbol{\mathcal{M}}x$ $\boldsymbol{\mathcal{N}}x$
+$\boldsymbol{\mathcal{O}}x$ $\boldsymbol{\mathcal{P}}x$
+$\boldsymbol{\mathcal{Q}}x$ $\boldsymbol{\mathcal{R}}x$
+$\boldsymbol{\mathcal{S}}x$ $\boldsymbol{\mathcal{T}}x$
+$\boldsymbol{\mathcal{U}}x$ $\boldsymbol{\mathcal{V}}x$
+$\boldsymbol{\mathcal{W}}x$ $\boldsymbol{\mathcal{X}}x$
+$\boldsymbol{\mathcal{Y}}x$ $\boldsymbol{\mathcal{Z}}x$
+
+$\boldsymbol{\mathcal{E}}^2$
+
+\begin{theorem}
+Each $\mathcal{E}x$ holds.
+\end{theorem}
+
+\section{The space $\mathcal{E}x$}
+
+\[ \mathcal E(x,P) \]
+\[ \mathcal E^{(k)} \]
+\[ \mathcal Ex \]
+\[ \mathcal Tx \]
+\[ \mathcal Ax \]
+\end{document}
