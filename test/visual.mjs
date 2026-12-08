@@ -775,6 +775,47 @@ const mathGaps = {
   'test-mleftright': [[0, ')', 0], [1, ']', 0], [2, ')', 0], [3, '𝑥', 0], [3, ')', 0], [4, 'g', 0.014], [5, '=', 0.278],
     [5, '2', 0.272], [6, '+', 0.222], [7, ')', 0], [8, '𝑎', 0], [9, '𝑛', 0], [9, '𝑥', 0]],
 };
+// The space after a fraction, or after a character, in every formula, in
+// ems of the fraction's or the character's font size: each [formula,
+// 'frac' or a character, space], measured from the formula's first
+// fraction box, or its first such character, to the nearest glyph or
+// fraction box to its right. Function application (U+2061), of no width,
+// is skipped. The fraction box includes TeX's
+// \nulldelimiterspace on each side, as in the PDF. Failures: [what, got, want]
+const fracGap = want => `(() => {
+  const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
+  for (const [i, from, space] of ${JSON.stringify(want)}) {
+    const math = formulas[i];
+    const glyphs = math ? [...math.querySelectorAll('mjx-c')]
+      .filter(c => !c.closest('mjx-assistive-mml') && !c.parentElement.closest('mjx-c'))
+      .filter(c => !c.classList.contains('mjx-c2061')) : [];
+    const start = from === 'frac' ? math && math.querySelector('mjx-mfrac')
+      : glyphs.find(c => c.classList.contains('mjx-c' + from.codePointAt(0).toString(16).toUpperCase()));
+    if (!start) { wrong.push([\`formula \${i + 1}\`, 'no ' + from, from]); continue; }
+    const right = start.getBoundingClientRect().right, size = parseFloat(getComputedStyle(start).fontSize);
+    const lefts = [...glyphs, ...math.querySelectorAll('mjx-mfrac')]
+      .filter(box => box !== start && !start.contains(box))
+      .map(box => box.getBoundingClientRect().left).filter(left => left > right - 0.01 * size);
+    const got = lefts.length ? (Math.min(...lefts) - right) / size : NaN;
+    if (!(Math.abs(got - space) <= 0.01)) wrong.push([\`formula \${i + 1}: the space after \${from}\`, got.toFixed(3), space]);
+  }
+  return wrong;
+})()`;
+// (TeX's spaces after an ordinary atom, as \frac and \binom are: a thin
+// space before an operator or an inner atom, which is in script style too
+// before an operator, a medium before a binary, a thick before a relation,
+// and none before an ordinary or an open atom. The fixture's PDF from
+// pdflatex, measured with pdftotext -bbox from the fraction's widest glyph
+// plus \nulldelimiterspace (1.2pt) to the next glyph: 1.65pt, 0.165em,
+// before \log, \left(, and \sum, and 0 before x)
+const fracGaps = {
+  'test-frac-op-space': [[0, 'frac', 0.167], [1, 'frac', 0.167], [2, 'frac', 0.167], [3, 'frac', 0.167],
+    [4, 'frac', 0.167], [5, 'frac', 0.167], [6, 'frac', 0.167], [7, 'frac', 0.167], [8, 'frac', 0.167],
+    [9, 'frac', 0.167], [10, 'frac', 0.167], [11, ')', 0.167], [12, 'n', 0.167], [13, ')', 0.167],
+    [14, 'frac', 0.167], [15, 'frac', 0], [16, 'frac', 0], [17, 'frac', 0], [18, 'frac', 0.278],
+    [19, 'frac', 0.222], [20, 'frac', 0.167], [21, 'frac', 0.167], [22, 'frac', 0], [23, 'frac', 0.167],
+    [24, 'frac', 0.167], [25, 'frac', 0.167], [26, 'frac', 0], [27, 'frac', 0.167]],
+};
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within
 // 0.003em: each [text before it, width], measured over the character with
@@ -4115,6 +4156,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in fracGaps) {
+          for (const [what, got, want] of await page.evaluate(fracGap(fracGaps[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (doc.name in thinSpaceWidths) {
           const want = thinSpaceWidths[doc.name], spaces = await page.evaluate(thinSpaces);
           if (spaces.length !== want.length) problems.push(`${name}: ${spaces.length} thin spaces in the text, not ${want.length}`);
@@ -4676,6 +4722,7 @@ const stray = strayKeys(tocFonts).map(name => `no document ${name} for its conte
 stray.push(...strayKeys(laps).map(name => `no document ${name} for its \\lefteqn boxes`));
 stray.push(...strayKeys(modernFonts).map(name => `no document ${name} for its math font`));
 stray.push(...strayKeys(mathGaps).map(name => `no document ${name} for its spaces in math`));
+stray.push(...strayKeys(fracGaps).map(name => `no document ${name} for its spaces after fractions`));
 stray.push(...strayKeys(thinSpaceWidths).map(name => `no document ${name} for its thin spaces`));
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its sizes in math`));

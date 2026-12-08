@@ -1,0 +1,37 @@
+% a fraction before an operator name or a \left group, with TeX's thin
+% space between them, as \frac is an ordinary atom; and the cases that
+% already agree with the PDF, with no space or TeX's other spaces
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\DeclareMathOperator{\E}{\mathbb{E}}
+\DeclareMathOperator*{\amax}{arg\,max}
+\begin{document}
+\[ \frac{a}{b}\log x \]
+\[ \frac{a}{b}\sin x \]
+\[ \frac{a}{b}\operatorname{tr}A \]
+\[ \frac{a}{b}\E_x X \]
+\[ \frac{a}{b}\amax_x f \]
+\[ \frac{a}{b}\operatorname*{ess\,sup} f \]
+\[ \frac{a}{b}\mathop{\mathrm{tr}} A \]
+\[ \frac{a}{b}\left(x\right) \]
+\[ \dfrac{a}{b}\log x \]
+\[ \tfrac{a}{b}\log x \]
+\[ \genfrac{}{}{0pt}{}{a}{b}\log x \]
+\[ \binom{a}{b}\log x \]
+\[ \sin\frac{a}{b} \]
+\[ \left(x\right)\frac{a}{b} \]
+\[ x_{\frac{a}{b}\log x} \]
+\[ \frac{a}{b}x \]
+\[ \frac{a}{b}\mathbb{E} \]
+\[ \frac{a}{b}\frac{c}{d} \]
+\[ \frac{a}{b}=x \]
+\[ \frac{a}{b}+x \]
+\[ \frac{a}{b}\sum x \]
+\[ \frac{a}{b}\max x \]
+\[ \frac{a}{b}\bigl(x\bigr) \]
+\[ {a\over b}\log x \]
+Inline, $\frac{a}{b}\log x$, $\frac{a}{b}\left(x\right)$, and $\frac{a}{b}x$.
+\begin{align}
+  y &= \frac{a}{b}\log x
+\end{align}
+\end{document}
