@@ -2414,6 +2414,85 @@ const largeRuleBars = {
   'test-math-other-sizes-amsart': [90, [[0, 'mjx-line', 0.04], [2, 'mjx-sqrt > mjx-box', 0.04],
     [3, 'mjx-line', 0.04], [5, 'mjx-sqrt > mjx-box', 0.04]]],
 };
+// The rules of \hrulefill in a box of fixed width, as drawn on the screen:
+// each [text, lengths], with the text that starts a line, and the length
+// of each rule on that line in the PDF, in ems of the body's text. A rule
+// is a run of pixels at least 1.5em long on one row, at least a quarter
+// of the way from the background to the text's color, near the line's
+// baseline. Its runs on several rows are one rule. A rule matches when
+// its length is within 0.1em, and its ink lies on the baseline, as the
+// PDF's 0.4pt rule does, and not below it, as underscores do. The line is
+// the one of the paragraph, heading, or table row that holds the text.
+const filledLine = text => `(() => {
+  const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode()) && !node.data.trimStart().startsWith(${JSON.stringify(text)}));
+  if (!node) return null;
+  const line = node.parentElement.closest('tr, p, h1, h2, h3, h4, h5, h6, li');
+  const probe = document.createElement('span');
+  probe.style.cssText = 'display: inline-block; width: 0; height: 0';
+  node.after(probe);
+  const baseline = probe.getBoundingClientRect().bottom + scrollY;
+  probe.remove();
+  const r = line.getBoundingClientRect(), [fg] = getComputedStyle(node.parentElement).color.match(/\\d+/g).map(Number);
+  const [bg] = getComputedStyle(document.body).backgroundColor.match(/\\d+/g).map(Number);
+  return { left: Math.max(0, Math.floor(r.left)), right: Math.min(innerWidth, Math.ceil(r.right)), baseline, fg, bg,
+    em: parseFloat(getComputedStyle(document.querySelector('main p')).fontSize) };
+})()`;
+async function filledRule(page, want) {
+  const wrong = [];
+  for (const [text, lengths] of want) {
+    const at = await page.evaluate(filledLine(text));
+    if (!at) { wrong.push([`"${text}"`, 'no such text', lengths.join(', ')]); continue; }
+    const from = Math.floor(at.baseline - 0.3 * at.em), to = Math.ceil(at.baseline + 0.25 * at.em);
+    const { width, channels, rows } = decode(Buffer.from(await page.screenshot(from, to - from), 'base64'));
+    const dark = (y, x) => (at.bg - rows[(y * width + x) * channels]) / (at.bg - at.fg) >= 0.25;
+    const runs = [];
+    for (let y = 0; y < to - from; y++) {
+      for (let x = at.left; x < at.right; x++) {
+        if (!dark(y, x)) continue;
+        const start = x;
+        while (x < at.right && dark(y, x)) x++;
+        if (x - start >= 1.5 * at.em) runs.push({ x0: start, x1: x, top: from + y, bottom: from + y + 1 });
+      }
+    }
+    const found = [];
+    for (const run of runs) {
+      const same = found.find(rule => Math.min(rule.x1, run.x1) - Math.max(rule.x0, run.x0) > (run.x1 - run.x0) / 2);
+      if (!same) { found.push(run); continue; }
+      Object.assign(same, { x0: Math.min(same.x0, run.x0), x1: Math.max(same.x1, run.x1),
+        top: Math.min(same.top, run.top), bottom: Math.max(same.bottom, run.bottom) });
+    }
+    found.sort((a, b) => a.x0 - b.x0);
+    const got = found.map(rule => (rule.x1 - rule.x0) / at.em);
+    if (got.length !== lengths.length || got.some((length, i) => Math.abs(length - lengths[i]) > 0.1)) {
+      wrong.push([`the rules after "${text}", in ems`, got.map(length => length.toFixed(3)).join(', ') || 'none', lengths.join(', ')]);
+    }
+    for (const rule of found) {
+      if (rule.bottom > at.baseline + 1.05 || rule.top < at.baseline - 0.04 * at.em - 1.5) {
+        wrong.push([`the rule after "${text}" at ${rule.x0}px`, `${(rule.top - at.baseline).toFixed(2)}px to ${(rule.bottom - at.baseline).toFixed(2)}px from the baseline`,
+          'its ink on the baseline']);
+      }
+    }
+  }
+  return wrong;
+}
+const filledRules = {
+  // (the PDF's rules from pdflatex, as the lengths of their strokes in the
+  // page's content stream, in bp, read with qpdf --qdf: 113.386bp, 4cm, is
+  // 11.381em of 10pt; in a box of 5cm after "Name ", 113.228bp, 11.365em;
+  // before "\ signed", 111.235bp, 11.165em; between "a " and "b" with the
+  // box spread, 127.895bp, 12.837em; two in 6cm around "\ and ", 73.693bp,
+  // 7.397em each; two in \widthof{a long enough answer} around
+  // "\;..\;", with \; at each end, 38.648bp, 3.879em each; half the line
+  // width, 171.856bp, 17.250em; 3cm, 85.039bp, 8.536em, also in the
+  // footnote, the heading, and the table cell; and in a \framebox of 4cm,
+  // its width less twice \fboxsep and \fboxrule, 107.408bp, 10.781em)
+  'test-hrulefill-box': [['Alone:', [11.381]], ['Default position:', [11.381]], ['Left:', [11.365]], ['Right:', [11.165]],
+    ['Spread:', [12.837]], ['Two:', [7.397, 7.397]], ['Blank:', [3.879, 3.879]], ['Relative:', [17.25]], ['Italic:', [11.381]],
+    ['In a footnote:', [8.536]], ['In a theorem:', [11.381]], ['Heading', [8.536]], ['Sans-serif:', [11.381]],
+    ['Typewriter:', [11.381]], ['Framed:', [10.781]], ['Linked:', [11.381]], ['Cell', [8.536]]],
+};
 // Fractions' bars as thick as each other in different formulas, as a bar
 // given in mm or px in a script and the same bar in the text, whose
 // thickness on the page MathJax sets apart from TeX's: each [formula,
@@ -5379,6 +5458,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: at ${largeRuleBars[doc.name][0]}px: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in filledRules) {
+          for (const [what, got, want] of await filledRule(page, filledRules[doc.name])) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (doc.name in builtDelimiters) {
           for (const [what, got, want] of await builtDelimiter(page, builtDelimiters[doc.name])) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -5818,6 +5902,7 @@ stray.push(...strayKeys(thankMarks).map(name => `no document ${name} for its \\t
 stray.push(...strayKeys(thankColors).map(name => `no document ${name} for the colors of its \\thanks marks`));
 stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars of radicals and fractions`));
 stray.push(...strayKeys(largeRuleBars).map(name => `no document ${name} for its bars at a large root size`));
+stray.push(...strayKeys(filledRules).map(name => `no document ${name} for its rules of \\hrulefill`));
 stray.push(...strayKeys(sameBars).map(name => `no document ${name} for its bars as thick as each other`));
 stray.push(...strayKeys(builtDelimiters).map(name => `no document ${name} for its built delimiters`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));

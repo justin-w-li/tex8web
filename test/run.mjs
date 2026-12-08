@@ -4279,6 +4279,14 @@ const rules = {
     /^(?![^]*__)/,
   ],
   'test-rule-tabularray': [/<span class='tex8web-rule' style='--tex8web-rule-width: 1;/, /^(?![^]*__)/],
+  // (\hrulefill in a \makebox or \framebox of fixed width writes no
+  // underscores, and the text beside it in the box stays; test/visual.mjs
+  // measures each rule)
+  'test-hrulefill-box': [
+    /^(?![^]*__)/,
+    /Left: Name\s/, /signed\s+end\./, /Spread: a\s(?:(?!<\/p>)[^])*b\s+end\./,
+    /Two:\s(?:(?!<\/p>)[^])*and\s(?:(?!<\/p>)[^])*end\./, /Blank:\s(?:(?!<\/p>)[^])*\.\.(?:(?!<\/p>)[^])*end\./,
+  ],
 };
 
 // \break, \linebreak, and \linebreak[4] end the line, in a paragraph, a

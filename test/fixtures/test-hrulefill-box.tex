@@ -1,0 +1,47 @@
+% \hrulefill in a box of fixed width, as in a blank to fill in, is drawn
+% as a rule that fills its share of the box, as in the PDF.
+\documentclass{article}
+\usepackage{calc,amsthm,hyperref}
+\newtheorem{theorem}{Theorem}
+\newcommand{\blank}[1]{\makebox[\widthof{#1}][c]{\;\hrulefill\;..\;\hrulefill\;}}
+\begin{document}
+Alone: \makebox[4cm][c]{\hrulefill} end.
+
+Default position: \makebox[4cm]{\hrulefill} end.
+
+Left: \makebox[5cm][l]{Name \hrulefill} end.
+
+Right: \makebox[5cm][r]{\hrulefill\ signed} end.
+
+Spread: \makebox[5cm][s]{a \hrulefill b} end.
+
+Two: \makebox[6cm]{\hrulefill\ and \hrulefill} end.
+
+Blank: \blank{a long enough answer} end.
+
+Relative: \makebox[0.5\linewidth][c]{\hrulefill} end.
+
+\textit{Italic: \makebox[4cm][c]{\hrulefill} end.}
+
+Footnote.\footnote{In a footnote: \makebox[3cm][c]{\hrulefill} end.}
+
+\begin{theorem}
+In a theorem: \makebox[4cm][c]{\hrulefill} end.
+\end{theorem}
+
+\section{Heading \makebox[3cm][c]{\hrulefill} end}
+
+\textsf{Sans-serif: \makebox[4cm][c]{\hrulefill} end.}
+
+\texttt{Typewriter: \makebox[4cm][c]{\hrulefill} end.}
+
+Framed: \framebox[4cm][c]{\hrulefill} end.
+
+Linked: \href{https://example.com}{\makebox[4cm][c]{\hrulefill}} end.
+
+\begin{tabular}{|l|l|}
+    \hline
+    Cell & \makebox[3cm][l]{\hrulefill} \\
+    \hline
+\end{tabular}
+\end{document}
