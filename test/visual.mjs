@@ -663,6 +663,11 @@ const pairSpread = `(() => {
     if (table.hasAttribute('data-tex8web-spread')) {
       const gap = getComputedStyle(table).getPropertyValue('--tex8web-pair-gap').trim();
       if (!/^[\\d.]+px$/.test(gap)) wrong.push([text, \`its gap not computed as a length: \${gap.slice(0, 40)}\`]);
+      // the style no longer than 1000 characters for each numbered row,
+      // and 2000 more: its size grows with the rows, not their square
+      const numbers = table.querySelectorAll(':scope > mjx-labels > mjx-itable > mjx-mtr').length;
+      const size = (table.getAttribute('style') || '').length;
+      if (size > 1000 * numbers + 2000) wrong.push([text, \`its style \${size} characters long for \${numbers} numbered rows\`]);
     }
     // the parts of one alignment split by an \\intertext, which amsmath
     // sets as one

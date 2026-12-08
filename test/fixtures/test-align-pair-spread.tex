@@ -14,8 +14,9 @@
 % numbered row, which shifts both parts, a numbered row with fewer pairs
 % than its table, a display in a quote, which narrows the line on both
 % sides, one in a column of multicols, a theorem with a \label whose
-% \ref shows it in a preview card, eighty numbered rows, and a number
-% with cells of its own, a small matrix, above a row too wide for its
+% \ref shows it in a preview card, eighty numbered rows, each ending at
+% its own width, so that each adds its own term to the spread, and a
+% number with cells of its own, a small matrix, above a row too wide for its
 % number. Last, a display in a subfigure, whose width is its share of the
 % line, beside a picture in a table cell, which still shows the viewer's
 % cursor, and four alignments the spread leaves as they are: align* with
@@ -127,86 +128,86 @@ g(x) &= -x, && x \le 0.
 By Theorem~\ref{thm:card}.
 Eighty numbered rows.
 \begin{align}
-x_{1} &= y_{1}, && \text{for } k \\
-x_{2} &= y_{2}, && \text{for } k \\
-x_{3} &= y_{3}, && \text{for } k \\
-x_{4} &= y_{4}, && \text{for } k \\
-x_{5} &= y_{5}, && \text{for } k \\
-x_{6} &= y_{6}, && \text{for } k \\
-x_{7} &= y_{7}, && \text{for } k \\
-x_{8} &= y_{8}, && \text{for } k \\
-x_{9} &= y_{9}, && \text{for } k \\
-x_{10} &= y_{10}, && \text{for } k \\
-x_{11} &= y_{11}, && \text{for } k \\
-x_{12} &= y_{12}, && \text{for } k \\
-x_{13} &= y_{13}, && \text{for } k \\
-x_{14} &= y_{14}, && \text{for } k \\
-x_{15} &= y_{15}, && \text{for } k \\
-x_{16} &= y_{16}, && \text{for } k \\
-x_{17} &= y_{17}, && \text{for } k \\
-x_{18} &= y_{18}, && \text{for } k \\
-x_{19} &= y_{19}, && \text{for } k \\
-x_{20} &= y_{20}, && \text{for } k \\
-x_{21} &= y_{21}, && \text{for } k \\
-x_{22} &= y_{22}, && \text{for } k \\
-x_{23} &= y_{23}, && \text{for } k \\
-x_{24} &= y_{24}, && \text{for } k \\
-x_{25} &= y_{25}, && \text{for } k \\
-x_{26} &= y_{26}, && \text{for } k \\
-x_{27} &= y_{27}, && \text{for } k \\
-x_{28} &= y_{28}, && \text{for } k \\
-x_{29} &= y_{29}, && \text{for } k \\
-x_{30} &= y_{30}, && \text{for } k \\
-x_{31} &= y_{31}, && \text{for } k \\
-x_{32} &= y_{32}, && \text{for } k \\
-x_{33} &= y_{33}, && \text{for } k \\
-x_{34} &= y_{34}, && \text{for } k \\
-x_{35} &= y_{35}, && \text{for } k \\
-x_{36} &= y_{36}, && \text{for } k \\
-x_{37} &= y_{37}, && \text{for } k \\
-x_{38} &= y_{38}, && \text{for } k \\
-x_{39} &= y_{39}, && \text{for } k \\
-x_{40} &= y_{40}, && \text{for } k \\
-x_{41} &= y_{41}, && \text{for } k \\
-x_{42} &= y_{42}, && \text{for } k \\
-x_{43} &= y_{43}, && \text{for } k \\
-x_{44} &= y_{44}, && \text{for } k \\
-x_{45} &= y_{45}, && \text{for } k \\
-x_{46} &= y_{46}, && \text{for } k \\
-x_{47} &= y_{47}, && \text{for } k \\
-x_{48} &= y_{48}, && \text{for } k \\
-x_{49} &= y_{49}, && \text{for } k \\
-x_{50} &= y_{50}, && \text{for } k \\
-x_{51} &= y_{51}, && \text{for } k \\
-x_{52} &= y_{52}, && \text{for } k \\
-x_{53} &= y_{53}, && \text{for } k \\
-x_{54} &= y_{54}, && \text{for } k \\
-x_{55} &= y_{55}, && \text{for } k \\
-x_{56} &= y_{56}, && \text{for } k \\
-x_{57} &= y_{57}, && \text{for } k \\
-x_{58} &= y_{58}, && \text{for } k \\
-x_{59} &= y_{59}, && \text{for } k \\
-x_{60} &= y_{60}, && \text{for } k \\
-x_{61} &= y_{61}, && \text{for } k \\
-x_{62} &= y_{62}, && \text{for } k \\
-x_{63} &= y_{63}, && \text{for } k \\
-x_{64} &= y_{64}, && \text{for } k \\
-x_{65} &= y_{65}, && \text{for } k \\
-x_{66} &= y_{66}, && \text{for } k \\
-x_{67} &= y_{67}, && \text{for } k \\
-x_{68} &= y_{68}, && \text{for } k \\
-x_{69} &= y_{69}, && \text{for } k \\
-x_{70} &= y_{70}, && \text{for } k \\
-x_{71} &= y_{71}, && \text{for } k \\
-x_{72} &= y_{72}, && \text{for } k \\
-x_{73} &= y_{73}, && \text{for } k \\
-x_{74} &= y_{74}, && \text{for } k \\
-x_{75} &= y_{75}, && \text{for } k \\
-x_{76} &= y_{76}, && \text{for } k \\
-x_{77} &= y_{77}, && \text{for } k \\
-x_{78} &= y_{78}, && \text{for } k \\
-x_{79} &= y_{79}, && \text{for } k \\
-x_{80} &= y_{80}, && \text{for } k
+x_{1} &= y_{1}, && \text{for } k \rule{0.5pt}{0.4pt} \\
+x_{2} &= y_{2}, && \text{for } k \rule{1pt}{0.4pt} \\
+x_{3} &= y_{3}, && \text{for } k \rule{1.5pt}{0.4pt} \\
+x_{4} &= y_{4}, && \text{for } k \rule{2pt}{0.4pt} \\
+x_{5} &= y_{5}, && \text{for } k \rule{2.5pt}{0.4pt} \\
+x_{6} &= y_{6}, && \text{for } k \rule{3pt}{0.4pt} \\
+x_{7} &= y_{7}, && \text{for } k \rule{3.5pt}{0.4pt} \\
+x_{8} &= y_{8}, && \text{for } k \rule{4pt}{0.4pt} \\
+x_{9} &= y_{9}, && \text{for } k \rule{4.5pt}{0.4pt} \\
+x_{10} &= y_{10}, && \text{for } k \rule{5pt}{0.4pt} \\
+x_{11} &= y_{11}, && \text{for } k \rule{5.5pt}{0.4pt} \\
+x_{12} &= y_{12}, && \text{for } k \rule{6pt}{0.4pt} \\
+x_{13} &= y_{13}, && \text{for } k \rule{6.5pt}{0.4pt} \\
+x_{14} &= y_{14}, && \text{for } k \rule{7pt}{0.4pt} \\
+x_{15} &= y_{15}, && \text{for } k \rule{7.5pt}{0.4pt} \\
+x_{16} &= y_{16}, && \text{for } k \rule{8pt}{0.4pt} \\
+x_{17} &= y_{17}, && \text{for } k \rule{8.5pt}{0.4pt} \\
+x_{18} &= y_{18}, && \text{for } k \rule{9pt}{0.4pt} \\
+x_{19} &= y_{19}, && \text{for } k \rule{9.5pt}{0.4pt} \\
+x_{20} &= y_{20}, && \text{for } k \rule{10pt}{0.4pt} \\
+x_{21} &= y_{21}, && \text{for } k \rule{10.5pt}{0.4pt} \\
+x_{22} &= y_{22}, && \text{for } k \rule{11pt}{0.4pt} \\
+x_{23} &= y_{23}, && \text{for } k \rule{11.5pt}{0.4pt} \\
+x_{24} &= y_{24}, && \text{for } k \rule{12pt}{0.4pt} \\
+x_{25} &= y_{25}, && \text{for } k \rule{12.5pt}{0.4pt} \\
+x_{26} &= y_{26}, && \text{for } k \rule{13pt}{0.4pt} \\
+x_{27} &= y_{27}, && \text{for } k \rule{13.5pt}{0.4pt} \\
+x_{28} &= y_{28}, && \text{for } k \rule{14pt}{0.4pt} \\
+x_{29} &= y_{29}, && \text{for } k \rule{14.5pt}{0.4pt} \\
+x_{30} &= y_{30}, && \text{for } k \rule{15pt}{0.4pt} \\
+x_{31} &= y_{31}, && \text{for } k \rule{15.5pt}{0.4pt} \\
+x_{32} &= y_{32}, && \text{for } k \rule{16pt}{0.4pt} \\
+x_{33} &= y_{33}, && \text{for } k \rule{16.5pt}{0.4pt} \\
+x_{34} &= y_{34}, && \text{for } k \rule{17pt}{0.4pt} \\
+x_{35} &= y_{35}, && \text{for } k \rule{17.5pt}{0.4pt} \\
+x_{36} &= y_{36}, && \text{for } k \rule{18pt}{0.4pt} \\
+x_{37} &= y_{37}, && \text{for } k \rule{18.5pt}{0.4pt} \\
+x_{38} &= y_{38}, && \text{for } k \rule{19pt}{0.4pt} \\
+x_{39} &= y_{39}, && \text{for } k \rule{19.5pt}{0.4pt} \\
+x_{40} &= y_{40}, && \text{for } k \rule{20pt}{0.4pt} \\
+x_{41} &= y_{41}, && \text{for } k \rule{20.5pt}{0.4pt} \\
+x_{42} &= y_{42}, && \text{for } k \rule{21pt}{0.4pt} \\
+x_{43} &= y_{43}, && \text{for } k \rule{21.5pt}{0.4pt} \\
+x_{44} &= y_{44}, && \text{for } k \rule{22pt}{0.4pt} \\
+x_{45} &= y_{45}, && \text{for } k \rule{22.5pt}{0.4pt} \\
+x_{46} &= y_{46}, && \text{for } k \rule{23pt}{0.4pt} \\
+x_{47} &= y_{47}, && \text{for } k \rule{23.5pt}{0.4pt} \\
+x_{48} &= y_{48}, && \text{for } k \rule{24pt}{0.4pt} \\
+x_{49} &= y_{49}, && \text{for } k \rule{24.5pt}{0.4pt} \\
+x_{50} &= y_{50}, && \text{for } k \rule{25pt}{0.4pt} \\
+x_{51} &= y_{51}, && \text{for } k \rule{25.5pt}{0.4pt} \\
+x_{52} &= y_{52}, && \text{for } k \rule{26pt}{0.4pt} \\
+x_{53} &= y_{53}, && \text{for } k \rule{26.5pt}{0.4pt} \\
+x_{54} &= y_{54}, && \text{for } k \rule{27pt}{0.4pt} \\
+x_{55} &= y_{55}, && \text{for } k \rule{27.5pt}{0.4pt} \\
+x_{56} &= y_{56}, && \text{for } k \rule{28pt}{0.4pt} \\
+x_{57} &= y_{57}, && \text{for } k \rule{28.5pt}{0.4pt} \\
+x_{58} &= y_{58}, && \text{for } k \rule{29pt}{0.4pt} \\
+x_{59} &= y_{59}, && \text{for } k \rule{29.5pt}{0.4pt} \\
+x_{60} &= y_{60}, && \text{for } k \rule{30pt}{0.4pt} \\
+x_{61} &= y_{61}, && \text{for } k \rule{30.5pt}{0.4pt} \\
+x_{62} &= y_{62}, && \text{for } k \rule{31pt}{0.4pt} \\
+x_{63} &= y_{63}, && \text{for } k \rule{31.5pt}{0.4pt} \\
+x_{64} &= y_{64}, && \text{for } k \rule{32pt}{0.4pt} \\
+x_{65} &= y_{65}, && \text{for } k \rule{32.5pt}{0.4pt} \\
+x_{66} &= y_{66}, && \text{for } k \rule{33pt}{0.4pt} \\
+x_{67} &= y_{67}, && \text{for } k \rule{33.5pt}{0.4pt} \\
+x_{68} &= y_{68}, && \text{for } k \rule{34pt}{0.4pt} \\
+x_{69} &= y_{69}, && \text{for } k \rule{34.5pt}{0.4pt} \\
+x_{70} &= y_{70}, && \text{for } k \rule{35pt}{0.4pt} \\
+x_{71} &= y_{71}, && \text{for } k \rule{35.5pt}{0.4pt} \\
+x_{72} &= y_{72}, && \text{for } k \rule{36pt}{0.4pt} \\
+x_{73} &= y_{73}, && \text{for } k \rule{36.5pt}{0.4pt} \\
+x_{74} &= y_{74}, && \text{for } k \rule{37pt}{0.4pt} \\
+x_{75} &= y_{75}, && \text{for } k \rule{37.5pt}{0.4pt} \\
+x_{76} &= y_{76}, && \text{for } k \rule{38pt}{0.4pt} \\
+x_{77} &= y_{77}, && \text{for } k \rule{38.5pt}{0.4pt} \\
+x_{78} &= y_{78}, && \text{for } k \rule{39pt}{0.4pt} \\
+x_{79} &= y_{79}, && \text{for } k \rule{39.5pt}{0.4pt} \\
+x_{80} &= y_{80}, && \text{for } k \rule{40pt}{0.4pt}
 \end{align}
 A number with cells of its own, above a row too wide for its number.
 \begin{align}
