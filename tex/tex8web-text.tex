@@ -1015,7 +1015,7 @@
 % space (\:nbsp, latex.4ht), and a formula with no width. The rule of
 % \dotfill stays dots. tex4ht sets a \framebox's text as an \hbox of its
 % natural width (\gobble:frame, latex.4ht), which \a:framebox replaces
-% for the one box.
+% for the one box, outside a saved box.
 \newif\ifweb@fill
 \newcount\web@fill@count
 \def\web@fill@in{\edef\web@fill@outer{\the\web@fill@count}\global\web@fill@count\z@ \web@filltrue}
@@ -1769,11 +1769,15 @@
      \fi}
     {\end:bx}
 % (latex.4ht gives \frameboxWidth in ems of the box's font, and the span is
-% at the body size)
+% at the body size. A saved box sets \gobble:frame to LaTeX's frame,
+% tex8web-math.tex, which \hrulefill's box leaves alone.)
+\let\web@html@frame\gobble:frame
 \Configure{framebox}
     {\HCode{<span class="framebox-\frameboxAlign"
          style="width: \web@bodyem{\dimexpr\frameboxWidth\relax}; \web@fbox">}%
-     \let\web@gobble@frame\gobble:frame \let\gobble:frame\web@fill@frame}
+     \ifx\gobble:frame\web@html@frame
+         \let\web@gobble@frame\gobble:frame \let\gobble:frame\web@fill@frame
+     \fi}
     {\HCode{</span>}}
 \catcode58 12
 % (regex #2 replaced by #3 in macro #1, also within braces, as etoolbox's
