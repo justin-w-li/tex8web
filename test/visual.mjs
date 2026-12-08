@@ -1948,6 +1948,54 @@ const scrollers = `(() => {
   return { checked: [blocks.length, wide, claps], wrong };
 })()`;
 const wideBlocks = { 'test-wideblocks': { 1400: [7, 1], 390: [10, 1] } };
+// The heading over each abstract, h3.abstracttitle, in the size of the
+// abstract's text, as both are \small in an article and in the text's
+// size on a report's title page, and its baseline above the baseline of
+// the abstract's first line by the PDF's distance. Each baseline is found
+// with a zero-size inline-block at the end of the heading and at the
+// start of the first paragraph with text. abstractTitles has, for each
+// abstract in order, that distance in ems of the text. Checked with
+// JavaScript off. Failures: [the abstract's number, what is wrong]
+const abstractTitle = wants => `(() => {
+  const em = parseFloat(getComputedStyle(document.body).fontSize);
+  const titles = [...document.querySelectorAll('.abstract > h3.abstracttitle')];
+  const wrong = titles.flatMap((h, i) => {
+    const p = [...h.parentElement.querySelectorAll('p')].find(p => p.textContent.trim());
+    if (!p) return [[i + 1, 'no paragraph with text']];
+    const probes = [h.lastElementChild ?? h, p].map(parent => {
+      const probe = document.createElement('tex8web-probe');
+      probe.style.cssText = 'display: inline-block; width: 0; height: 0';
+      parent === p ? parent.prepend(probe) : parent.append(probe);
+      return probe;
+    });
+    const [a, b] = probes.map(probe => probe.getBoundingClientRect().bottom);
+    // (the size of the first letters of each, as tex4ht puts them in a
+    // span of the font's size)
+    const size = el => {
+      const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walk.nextNode()) && !n.data.trim());
+      return parseFloat(getComputedStyle(n.parentElement).fontSize);
+    };
+    const [title, text] = [h, p].map(size);
+    probes.forEach(probe => probe.remove());
+    const want = ${JSON.stringify(wants)}[i];
+    return [...Math.abs(title - text) > 0.05 ? [[i + 1, \`heading \${(title / em).toFixed(3)}em, text \${(text / em).toFixed(3)}em\`]] : [],
+      ...Math.abs(b - a - want * em) > 0.5 ? [[i + 1, \`\${((b - a) / em).toFixed(3)}em from the heading's baseline to the text's, not \${want}em\`]] : []];
+  });
+  return { checked: titles.length, wrong };
+})()`;
+const abstractTitles = {
+  // (measured in each fixture's PDF from pdflatex, with \pdfsavepos at the
+  // heading and at the first line. At 10pt: 15.675pt after a blank line
+  // or \maketitle, 13.675pt after text in the same paragraph, which is
+  // \partopsep's 2pt less, and 14.050pt in sans-serif)
+  'test-abstitle': [1.567507, 1.367507, 1.367507, 1.404998, 1.567507],
+  // (15.250pt at 11pt, 19.304pt at 12pt, and the title page's 22pt)
+  'test-abstitle-11pt': [1.392690],
+  'test-abstitle-12pt': [1.608650],
+  'test-abstitle-report': [2.2],
+};
 // The side indents of each paragraph of an abstract, from the column's
 // edges: the paragraphs of .abstract, or the abstract itself when its text
 // is not in paragraphs, as revtex's. On a wide screen an indent is the
@@ -4523,6 +4571,13 @@ async function compare(chrome, doc, ok) {
       if (shownClaps !== claps) problems.push(`${html}: at ${width}px, ${shownClaps} claps of zero width in a display, not ${claps}`);
       for (const [n, name, what] of blocks.wrong) problems.push(`${html}: at ${width}px, block ${n} ("${name}"): ${what}`);
     }
+    if (doc.name in abstractTitles) {
+      const wants = abstractTitles[doc.name];
+      const titles = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: 1400 },
+        page => page.evaluate(abstractTitle(wants)));
+      if (titles.checked !== wants.length) problems.push(`${html}: ${titles.checked} abstract headings, not ${wants.length}`);
+      for (const [n, what] of titles.wrong) problems.push(`${html}: abstract ${n}: ${what}`);
+    }
     if (doc.name in abstractIndents) {
       const { count, bare = 0, ...widths } = abstractIndents[doc.name];
       for (const [key, sides] of Object.entries(widths)) {
@@ -4839,6 +4894,7 @@ stray.push(...strayKeys(darkHues).map(name => `no document ${name} for its pictu
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));
 stray.push(...strayKeys(wideBlocks).map(name => `no document ${name} for its wide blocks`));
 stray.push(...strayKeys(abstractIndents).map(name => `no document ${name} for its abstracts' indents`));
+stray.push(...strayKeys(abstractTitles).map(name => `no document ${name} for its abstracts' headings`));
 stray.push(...strayKeys(listingScrolls).map(name => `no document ${name} for its listings' long lines`));
 stray.push(...strayKeys(multicolColumns).map(name => `no document ${name} for its multicols blocks`));
 stray.push(...strayKeys(cellWraps).map(name => `no document ${name} for its table cells`));

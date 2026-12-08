@@ -1,0 +1,40 @@
+% The heading over an article abstract at 10pt: \small\bfseries, 9pt of
+% the 10pt text, and the space below it, which is the -0.5em of article's
+% abstract and the \topsep of its quotation list (test/visual.mjs,
+% abstractTitles). Abstracts after \maketitle, after body text in a
+% section, with another \abstractname, in sans-serif text, and after a
+% blank line.
+\documentclass{article}
+\begin{document}
+\title{Abstitle title}
+\author{Someone}
+\maketitle
+\begin{abstract}
+The first abstract, right after the title, long enough to fill a few
+lines of the column on a phone and on a wide screen.
+
+Its second paragraph.
+\end{abstract}
+\section{Intro}
+Body text before the second abstract, long enough to fill a line of
+the column.
+\begin{abstract}
+The second abstract, after body text in a section.
+\end{abstract}
+Body text after the second abstract.
+\renewcommand{\abstractname}{Summary}
+\begin{abstract}
+The third abstract, with another name.
+\end{abstract}
+Body text after the third abstract.
+{\sffamily
+\begin{abstract}
+The fourth abstract, in sans-serif text.
+\end{abstract}}
+Body text after the fourth abstract.
+
+\begin{abstract}
+The fifth abstract, after a blank line.
+\end{abstract}
+Body text after the fifth abstract.
+\end{document}

@@ -1,0 +1,16 @@
+% The heading over an article abstract at 11pt, with T1, lmodern, and
+% hyperref: \small\bfseries, 10pt of the 10.95pt text, and the space
+% below it (test/visual.mjs, abstractTitles).
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{hyperref}
+\begin{document}
+\section{Intro}
+Body text before the abstract, long enough to fill a line of the
+column.
+\begin{abstract}
+Abstract text.
+\end{abstract}
+Body text after the abstract.
+\end{document}
