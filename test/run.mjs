@@ -4298,6 +4298,10 @@ const rules = {
     // (no rule at the outer box's share for \hrulefill in a \parbox or an
     // \mbox in the box)
     /Nested:(?:(?!<\/p>|tex8web-hrulefill)[^])*end\./, /Inner:(?:(?!<\/p>|tex8web-hrulefill)[^])*end\./,
+    // (a counter stepped once, and a footnote numbered and written once,
+    // in a box of fixed width in another one)
+    /Stepped: (?:<[^>]*>)*No\.(?:<[^>]*>|\s)*3(?:(?!<\/p>)[^])*then No\.(?:<[^>]*>|\s)*3(?:<[^>]*>|\s)+end\./,
+    /^(?![^]*Deep ink\.[^]*Deep ink\.)/, />5<\/sup><\/a><\/span><span class='cmr-8'>After\./,
   ],
   // (0.4pt in rems of 12pt)
   'test-hrulefill-box-12pt': [/--tex8web-fill-rule: 0\.0333\d*rem/],

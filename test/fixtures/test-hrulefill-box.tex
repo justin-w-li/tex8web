@@ -81,4 +81,17 @@ Inner: \makebox[5cm][l]{x \mbox{\hrulefill} y} end.
 Scaled: \makebox[3\width][l]{Name: \hrulefill} end.
 
 Tall: \makebox[10\totalheight][l]{Name: \hrulefill} end.
+
+Gap: \makebox[10cm]{Name: \hrulefill\hfill Date: \hrulefill} end.
+
+Lead: \makebox[8cm]{\hfill Sign: \hrulefill} end.
+
+Space: \makebox[8cm]{a\hspace{\fill}b \hrulefill\hspace*{\fill}} end.
+
+Stretch: \makebox[8cm]{\hspace{\stretch{2}}c \hrulefill} end.
+
+Stepped: \makebox[8cm][l]{\stepcounter{blank}No.~\theblank\ \makebox[3cm]{\hrulefill} \hrulefill}
+then No.~\theblank\ end.
+
+Deep: \makebox[8cm][l]{y \makebox[3cm]{\hrulefill\footnote{Deep ink.}} \hrulefill} end.\footnote{After.}
 \end{document}

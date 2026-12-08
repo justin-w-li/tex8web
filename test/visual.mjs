@@ -2509,7 +2509,17 @@ const filledRules = {
     // mark in 4cm, 108.916bp, 10.932em; in a box of 3\width after
     // "Name: ", twice the width of "Name: ", 64.757bp, 6.500em; and of
     // 10\totalheight, 35.699bp, 3.583em)
-    ['Noted:', [10.932]], ['Scaled:', [6.5]], ['Tall:', [3.583]]],
+    ['Noted:', [10.932]], ['Scaled:', [6.5]], ['Tall:', [3.583]],
+    // (beside fill glue, which takes its share of the box as a rule does:
+    // two in 10cm around "Date: ", with \hfill between them, 74.332bp,
+    // 7.461em each; after \hfill and "Sign: " in 8cm, 100.379bp,
+    // 10.076em; beside \hspace{\fill} and \hspace*{\fill}, 70.978bp,
+    // 7.124em; and after \hspace{\stretch{2}}, 73.008bp, 7.328em)
+    ['Gap:', [7.461, 7.461]], ['Lead:', [10.076]], ['Space:', [7.124]], ['Stretch:', [7.328]],
+    // (in a box of 3cm in a box of 8cm, 85.039bp, 8.536em, and after it,
+    // 111.568bp, 11.199em; with a footnote's mark in the inner box,
+    // 80.570bp, 8.087em, and after it, 129.832bp, 13.032em)
+    ['Stepped:', [8.536, 11.199]], ['Deep:', [8.087, 13.032]]],
   // (4cm at 12pt, 113.386bp, 9.484em of 12pt)
   'test-hrulefill-box-12pt': [['Alone:', [9.484]]],
   // (as in test-hrulefill-box, in paragraphs indented by \parindent)
@@ -2542,7 +2552,13 @@ const filledBox = text => `(() => {
   return (range.getBoundingClientRect().left - before - 2 * space) / parseFloat(getComputedStyle(document.querySelector('main p')).fontSize);
 })()`;
 const filledBoxes = {
-  'test-hrulefill-box': [['Left:', 14.226], ['Right:', 14.226], ['Spread:', 14.226], ['Two:', 17.072], ['Tilde:', 14.226]],
+  'test-hrulefill-box': [['Left:', 14.226], ['Right:', 14.226], ['Spread:', 14.226], ['Two:', 17.072], ['Tilde:', 14.226],
+    // (10cm, 28.453em, and 8cm, 22.762em, with fill glue in the box. The
+    // rules are as long as the PDF's, and the page sets a colon's space
+    // with \frenchspacing, so a box is narrower by the extra space after
+    // each colon in it, cmr10's \fontdimen7, 1.11pt: 28.231em with two,
+    // and 22.651em with one)
+    ['Gap:', 28.231], ['Lead:', 22.651], ['Space:', 22.762], ['Stretch:', 22.762]],
   // (with \WebLikePDF, in paragraphs indented by \parindent, which the
   // box does not repeat inside it)
   'test-hrulefill-box-likepdf': [['Left:', 14.226], ['Right:', 14.226]],
