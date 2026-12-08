@@ -558,16 +558,16 @@
         row.getAnimations().forEach(animation => animation.cancel());
         row.classList.toggle('tex8web-open', open);
       }
-      return () => slide(rows, open);
+      return duration => slide(rows, open, duration);
     };
     // each row clipped to its box as it grows, with clip-path, which animates
-    const slide = (rows, open) => {
+    const slide = (rows, open, duration = faded() / 2) => {
       rows.forEach(row => row.classList.add('tex8web-open'));
       for (const row of rows) {
         const top = getComputedStyle(row).paddingTop;
         const shut = { height: '0px', paddingTop: '0px', clipPath: 'inset(0)' };
         const full = { height: `${row.getBoundingClientRect().height - parseFloat(top)}px`, paddingTop: top, clipPath: 'inset(0)' };
-        const animation = row.animate(open ? [shut, full] : [full, shut], { duration: faded() / 2, easing: 'ease', fill: 'forwards' });
+        const animation = row.animate(open ? [shut, full] : [full, shut], { duration, easing: 'ease', fill: 'forwards' });
         animation.onfinish = () => {
           if (!open) row.classList.remove('tex8web-open');
           animation.cancel();
@@ -608,20 +608,28 @@
     // clock: the motion of place(), whose progress the box's scrolling
     // follows. again: place() is called again when it ends. still: no
     // motion before the reader's first input, as the page loads and is
-    // scrolled back to the reader's place.
-    let clock, frame, again, still = true;
+    // scrolled back to the reader's place. browsed: the section of the
+    // marked entry when the reader last scrolled the box or followed a link
+    // in it. atTop: the page is at its top or above its first heading's
+    // line (update()).
+    let clock, frame, again, still = true, browsed, atTop = true;
     for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) {
       addEventListener(type, () => { still = false; }, { capture: true, passive: true, once: true });
     }
     // The current entry's section is opened and the others closed, except
     // those the reader opened. While a link scrolls the page, the sections
     // are the link's target's, so they change only once: the section of the
-    // target's entry, or of the last entry before the target. The box
-    // is then scrolled as little as shows the section's entry, its open
-    // subsections, and the entry, or the entry alone if they do not fit.
-    // The scroll is measured with the sections as they end, and follows the
-    // rows' slides at their progress, so that the entries in view move with
-    // them. A change while one moves waits for its end.
+    // target's entry, or of the last entry before the target. The box is
+    // then scrolled to show the section's entry, its open subsections, and
+    // the entry, or the entry alone if they do not fit. Within those
+    // bounds, the entry stays where it is between a fifth and three fifths
+    // of the way down, and is brought to a third from outside them. While a
+    // link scrolls the page, and after the reader scrolls the box or
+    // follows a link in it until the entry leaves its section or the box,
+    // the box moves only as the bounds require. At the page's top, the box
+    // is at its top. The scroll is measured with the sections as they end,
+    // and follows the rows' slides at their progress, so that the entries
+    // in view move with them. A change while one moves waits for its end.
     const place = now => {
       if (clock && !now) {
         again = true;
@@ -649,17 +657,28 @@
       };
       const shown = under(section).filter(row => row.getClientRects().length);
       const [top] = span(section), [, bottom] = span(shown.at(-1) ?? section);
-      const row = rowOf(entry.a), [first, last] = span(row.getClientRects().length ? row : section);
-      // (the title, at the box's top, for a link to the page's top)
-      let to = aimed === root ? 0 : bottom <= top ? Math.min(top, Math.max(from, bottom)) : Math.min(first, Math.max(last, top));
+      const row = rowOf(entry.a).getClientRects().length ? rowOf(entry.a) : section, [first, last] = span(row);
+      // the entry's top in the box, and the box's height
+      const box = row.getBoundingClientRect(), at = box.top - origin - from, high = toc.clientHeight;
+      if (now || at < edge || at + box.height > high - edge || section !== browsed) browsed = null;
+      const want = browsed || aimed || (at >= high / 5 && at <= 3 * high / 5) ? from : from + at - high / 3;
+      // (the title, at the box's top, for a link to the page's top. A
+      // section taller than the box keeps its entry in view until the
+      // marked entry is three fifths of the box down it, so that the box
+      // does not move at each of its headings.)
+      let to = aimed === root || (atTop && !aimed && !followed) ? Math.max(0, last)
+        : bottom <= top ? Math.min(top, Math.max(want, bottom))
+        : Math.min(first, Math.max(last, from + at - top <= 3 * high / 5 ? Math.min(want, top) : want));
       to = Math.max(0, Math.min(to, toc.scrollHeight - toc.clientHeight));
       const moving = !now && !still && motion.matches && !toc.classList.contains('tex8web-toc-all');
-      if (moving) slides.forEach(slide => slide());
+      // longer for longer moves, so that they read as one motion
+      const duration = faded() / 2 * Math.min(2, Math.max(1.25, Math.abs(to - from) / 100));
+      if (moving) slides.forEach(slide => slide(duration));
       toc.scrollTop = moving ? from : to;
-      if (!moving || (!slides.length && Math.abs(to - from) < 1)) return;
+      if (!moving || (!slides.length && Math.abs(to - from) < 2)) return;
       // (the motion's own clock in its frames: clock is cleared as it
       // finishes, before the frame callbacks)
-      const tick = clock = new Animation(new KeyframeEffect(null, null, { duration: faded() / 2, easing: 'ease', fill: 'forwards' }));
+      const tick = clock = new Animation(new KeyframeEffect(null, null, { duration, easing: 'ease', fill: 'forwards' }));
       tick.play();
       const step = () => {
         toc.scrollTop = from + (to - from) * tick.effect.getComputedTiming().progress;
@@ -674,10 +693,14 @@
         }
       });
     };
-    // the reader scrolling the box stops its scrolling; changes still wait
-    // for the slides' end
-    for (const type of ['wheel', 'touchstart']) {
-      toc.addEventListener(type, () => cancelAnimationFrame(frame), { passive: true });
+    // the reader scrolling the box stops its scrolling, and the box holds
+    // still while the entry stays in its section (place()); changes still
+    // wait for the slides' end
+    for (const type of ['wheel', 'touchstart', 'keydown']) {
+      toc.addEventListener(type, () => {
+        cancelAnimationFrame(frame);
+        browsed = current && sectionOf(current.a);
+      }, { passive: true });
     }
     const update = () => {
       // The line is a quarter down the screen, and moves to the bottom over
@@ -698,9 +721,20 @@
         // otherwise leave for once the scrolling stops
         if (down && entry.heading === aimed) break;
       }
-      if (where) where.hidden = !followed && reading.heading.getBoundingClientRect().top > line;
+      const before = reading.heading.getBoundingClientRect().top > line;
+      if (where) where.hidden = !followed && before;
       reading = followed || reading;
-      if (reading === current) return;
+      // (the box goes to its top as the page reaches its top, once, so that
+      // Safari's bounce there moves nothing)
+      const above = scrollY <= 0 || before;
+      if (reading === current) {
+        if (above !== atTop) {
+          atTop = above;
+          place();
+        }
+        return;
+      }
+      atTop = above;
       current?.a.removeAttribute('aria-current');
       current = reading;
       current.a.setAttribute('aria-current', 'location');
@@ -767,9 +801,12 @@
     document.addEventListener('click', event => {
       const a = event.target.closest?.('a[href*="#"]');
       if (!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (a.getAttribute('href') === '#') aim(root);
-      else if (here(a)) aim(here(a));
-      else return;
+      const heading = a.getAttribute('href') === '#' ? root : here(a);
+      if (!heading) return;
+      // the box held where the reader clicked in it (place())
+      const entry = toc.contains(a) && entries.find(entry => entry.heading === heading);
+      browsed = entry ? sectionOf(entry.a) : null;
+      aim(heading);
       if (toc.contains(a)) {
         event.preventDefault();
         location.replace(a.href);
@@ -839,6 +876,9 @@
       const below = toc.scrollHeight - toc.clientHeight - toc.scrollTop;
       toc.style.setProperty('--tex8web-hidden-top', `${Math.max(0, toc.scrollTop - pad[0])}px`);
       toc.style.setProperty('--tex8web-hidden-bottom', `${Math.max(0, below - pad[1])}px`);
+      // the wheel over the box scrolls only the box while it scrolls
+      // (css/tex8web.css)
+      toc.classList.toggle('tex8web-toc-scrolls', toc.scrollHeight > toc.clientHeight);
     };
     toc.addEventListener('scroll', ends, { passive: true });
     // The math that scrolls in the entries (edges()) is measured here too:

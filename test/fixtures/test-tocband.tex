@@ -1,0 +1,432 @@
+% A long page with a long table of contents, for the column that follows
+% a band (test/page.mjs, band): a preface before the first section, a
+% section with more subsections than the column fits, and
+% cross-references in four places, to headings all ahead, nearby, both
+% ahead and back, and all back.
+\documentclass{article}
+\usepackage{lipsum}
+\usepackage{hyperref}
+\title{A Long Document With a Title Long Enough to Wrap Over Several Lines}
+\author{A. Writer}
+\date{}
+\begin{document}
+\maketitle
+\tableofcontents
+\section*{Preface}
+\addcontentsline{toc}{section}{Preface}
+\lipsum[1-6]
+
+\section{Section 1}\label{sec-1}
+\lipsum[1][1-4]
+
+\subsection{Results}\label{sub-1-1}
+\lipsum[2][1-5]
+
+\subsection{Examples}\label{sub-1-2}
+\lipsum[3][1-3]
+
+\section{Section 2}\label{sec-2}
+\lipsum[4][1-4]
+
+Ahead: Section~\ref{tall-12}, Section~\ref{sec-9}, Section~\ref{sub-21-2}, and Section~\ref{sec-28}.
+
+\subsection{Examples}\label{sub-2-1}
+\lipsum[5][1-3]
+
+\subsection{Variants}\label{sub-2-2}
+\lipsum[6][1-4]
+
+\subsection{Limits}\label{sub-2-3}
+\lipsum[7][1-5]
+
+\subsection{Notes}\label{sub-2-4}
+\lipsum[8][1-3]
+
+\section{Section 3}\label{sec-3}
+\lipsum[9][1-4]
+
+\subsection{Variants}\label{sub-3-1}
+\lipsum[10][1-4]
+
+\section{A section with many subsections}\label{tall}
+\lipsum[11][1-4]
+
+\subsection{Part 1 of the long section}
+
+\lipsum[12][1-4]
+
+\subsection{Part 2 of the long section}
+
+\lipsum[13][1-3]
+
+\subsection{Part 3 of the long section}
+
+\lipsum[14][1-4]
+
+\subsection{Part 4 of the long section}
+
+\lipsum[15][1-3]
+
+\subsection{Part 5 of the long section}\label{tall-5}
+
+\lipsum[16][1-4]
+
+\subsection{Part 6 of the long section}
+
+\lipsum[17][1-3]
+
+\subsection{Part 7 of the long section}
+
+\lipsum[18][1-4]
+
+\subsection{Part 8 of the long section}
+
+\lipsum[19][1-3]
+
+\subsection{Part 9 of the long section}
+
+\lipsum[20][1-4]
+
+\subsection{Part 10 of the long section}
+
+\lipsum[21][1-3]
+
+\subsection{Part 11 of the long section}
+
+\lipsum[22][1-4]
+
+\subsection{Part 12 of the long section}\label{tall-12}
+
+Nearby: back to Section~\ref{tall-5}, ahead to Section~\ref{tall-30}, and to Section~\ref{sec-5}.
+
+\lipsum[23][1-3]
+
+\subsection{Part 13 of the long section}
+
+\lipsum[24][1-4]
+
+\subsection{Part 14 of the long section}
+
+\lipsum[25][1-3]
+
+\subsection{Part 15 of the long section}
+
+\lipsum[26][1-4]
+
+\subsection{Part 16 of the long section}
+
+\lipsum[27][1-3]
+
+\subsection{Part 17 of the long section}
+
+\lipsum[28][1-4]
+
+\subsection{Part 18 of the long section}
+
+\lipsum[29][1-3]
+
+\subsection{Part 19 of the long section}
+
+\lipsum[30][1-4]
+
+\subsection{Part 20 of the long section}
+
+\lipsum[31][1-3]
+
+\subsection{Part 21 of the long section}
+
+\lipsum[32][1-4]
+
+\subsection{Part 22 of the long section}
+
+\lipsum[33][1-3]
+
+\subsection{Part 23 of the long section}
+
+\lipsum[34][1-4]
+
+\subsection{Part 24 of the long section}
+
+\lipsum[35][1-3]
+
+\subsection{Part 25 of the long section}
+
+\lipsum[36][1-4]
+
+\subsection{Part 26 of the long section}
+
+\lipsum[37][1-3]
+
+\subsection{Part 27 of the long section}
+
+\lipsum[38][1-4]
+
+\subsection{Part 28 of the long section}
+
+\lipsum[39][1-3]
+
+\subsection{Part 29 of the long section}
+
+\lipsum[40][1-4]
+
+\subsection{Part 30 of the long section}\label{tall-30}
+
+\lipsum[41][1-3]
+
+\subsection{Part 31 of the long section}
+
+\lipsum[42][1-4]
+
+\subsection{Part 32 of the long section}
+
+\lipsum[43][1-3]
+
+\subsection{Part 33 of the long section}
+
+\lipsum[44][1-4]
+
+\subsection{Part 34 of the long section}
+
+\lipsum[45][1-3]
+
+\subsection{Part 35 of the long section}
+
+\lipsum[46][1-4]
+
+\subsection{Part 36 of the long section}
+
+\lipsum[47][1-3]
+
+\section{Section 5}\label{sec-5}
+\lipsum[48][1-4]
+
+\section{Section 6}\label{sec-6}
+\lipsum[49][1-4]
+
+\subsection{Background}\label{sub-6-1}
+\lipsum[50][1-4]
+
+\subsection{Methods}\label{sub-6-2}
+\lipsum[51][1-5]
+
+\section{Section 7}\label{sec-7}
+\lipsum[52][1-4]
+
+\subsection{Methods}\label{sub-7-1}
+\lipsum[53][1-5]
+
+\subsection{Results}\label{sub-7-2}
+\lipsum[54][1-3]
+
+\subsection{Examples}\label{sub-7-3}
+\lipsum[55][1-4]
+
+\subsection{Variants}\label{sub-7-4}
+\lipsum[56][1-5]
+
+\section{Section 8}\label{sec-8}
+\lipsum[57][1-4]
+
+\subsection{Results}\label{sub-8-1}
+\lipsum[58][1-3]
+
+\section{Section 9}\label{sec-9}
+\lipsum[59][1-4]
+
+\subsection{Examples}\label{sub-9-1}
+\lipsum[60][1-4]
+
+\subsection{Variants}\label{sub-9-2}
+\lipsum[61][1-5]
+
+\subsection{Limits}\label{sub-9-3}
+\lipsum[62][1-3]
+
+\section{Section 10}\label{sec-10}
+\lipsum[63][1-4]
+
+\section{Section 11}\label{sec-11}
+\lipsum[64][1-4]
+
+\subsection{Limits}\label{sub-11-1}
+\lipsum[65][1-3]
+
+\subsection{Notes}\label{sub-11-2}
+\lipsum[66][1-4]
+
+\section{Section 12}\label{sec-12}
+\lipsum[67][1-4]
+
+\subsection{Notes}\label{sub-12-1}
+\lipsum[68][1-4]
+
+\subsection{Background}\label{sub-12-2}
+\lipsum[69][1-5]
+
+\subsection{Methods}\label{sub-12-3}
+\lipsum[70][1-3]
+
+\subsection{Results}\label{sub-12-4}
+\lipsum[71][1-4]
+
+\section{Section 13}\label{sec-13}
+\lipsum[72][1-4]
+
+\subsection{Background}\label{sub-13-1}
+\lipsum[73][1-5]
+
+\section{Section 14}\label{sec-14}
+\lipsum[74][1-4]
+
+\subsection{Methods}\label{sub-14-1}
+\lipsum[75][1-3]
+
+\subsection{Results}\label{sub-14-2}
+\lipsum[76][1-4]
+
+\subsection{Examples}\label{sub-14-3}
+\lipsum[77][1-5]
+
+\section{Section 15}\label{sec-15}
+\lipsum[78][1-4]
+
+Both ways: Section~\ref{sec-2}, Section~\ref{tall-30}, Section~\ref{sub-21-2}, and Section~\ref{sec-27}.
+
+\section{Section 16}\label{sec-16}
+\lipsum[79][1-4]
+
+\subsection{Examples}\label{sub-16-1}
+\lipsum[80][1-5]
+
+\subsection{Variants}\label{sub-16-2}
+\lipsum[81][1-3]
+
+\section{Section 17}\label{sec-17}
+\lipsum[82][1-4]
+
+\subsection{Variants}\label{sub-17-1}
+\lipsum[83][1-3]
+
+\subsection{Limits}\label{sub-17-2}
+\lipsum[84][1-4]
+
+\subsection{Notes}\label{sub-17-3}
+\lipsum[85][1-5]
+
+\subsection{Background}\label{sub-17-4}
+\lipsum[86][1-3]
+
+\section{Section 18}\label{sec-18}
+\lipsum[87][1-4]
+
+\subsection{Limits}\label{sub-18-1}
+\lipsum[88][1-4]
+
+\section{Section 19}\label{sec-19}
+\lipsum[89][1-4]
+
+\subsection{Notes}\label{sub-19-1}
+\lipsum[90][1-5]
+
+\subsection{Background}\label{sub-19-2}
+\lipsum[91][1-3]
+
+\subsection{Methods}\label{sub-19-3}
+\lipsum[92][1-4]
+
+\section{Section 20}\label{sec-20}
+\lipsum[93][1-4]
+
+\section{Section 21}\label{sec-21}
+\lipsum[94][1-4]
+
+\subsection{Methods}\label{sub-21-1}
+\lipsum[95][1-4]
+
+\subsection{Results}\label{sub-21-2}
+\lipsum[96][1-5]
+
+\section{Section 22}\label{sec-22}
+\lipsum[97][1-4]
+
+\subsection{Results}\label{sub-22-1}
+\lipsum[98][1-5]
+
+\subsection{Examples}\label{sub-22-2}
+\lipsum[99][1-3]
+
+\subsection{Variants}\label{sub-22-3}
+\lipsum[100][1-4]
+
+\subsection{Limits}\label{sub-22-4}
+\lipsum[101][1-5]
+
+\section{Section 23}\label{sec-23}
+\lipsum[102][1-4]
+
+\subsection{Examples}\label{sub-23-1}
+\lipsum[103][1-3]
+
+\section{Section 24}\label{sec-24}
+\lipsum[104][1-4]
+
+\subsection{Variants}\label{sub-24-1}
+\lipsum[105][1-4]
+
+\subsection{Limits}\label{sub-24-2}
+\lipsum[106][1-5]
+
+\subsection{Notes}\label{sub-24-3}
+\lipsum[107][1-3]
+
+\section{Section 25}\label{sec-25}
+\lipsum[108][1-4]
+
+\section{Section 26}\label{sec-26}
+\lipsum[109][1-4]
+
+\subsection{Notes}\label{sub-26-1}
+\lipsum[110][1-3]
+
+\subsection{Background}\label{sub-26-2}
+\lipsum[111][1-4]
+
+\section{Section 27}\label{sec-27}
+\lipsum[112][1-4]
+
+\subsection{Background}\label{sub-27-1}
+\lipsum[113][1-4]
+
+\subsection{Methods}\label{sub-27-2}
+\lipsum[114][1-5]
+
+\subsection{Results}\label{sub-27-3}
+\lipsum[115][1-3]
+
+\subsection{Examples}\label{sub-27-4}
+\lipsum[116][1-4]
+
+\section{Section 28}\label{sec-28}
+\lipsum[117][1-4]
+
+\subsection{Methods}\label{sub-28-1}
+\lipsum[118][1-5]
+
+\section{Section 29}\label{sec-29}
+\lipsum[119][1-4]
+
+Back: Section~\ref{sec-2}, Section~\ref{tall-5}, Section~\ref{sec-15}, and Section~\ref{sub-11-2}.
+
+\subsection{Results}\label{sub-29-1}
+\lipsum[120][1-3]
+
+\subsection{Examples}\label{sub-29-2}
+\lipsum[121][1-4]
+
+\subsection{Variants}\label{sub-29-3}
+\lipsum[122][1-5]
+
+\section{Section 30}\label{sec-30}
+\lipsum[123][1-4]
+
+\end{document}

@@ -1281,6 +1281,239 @@ async function placing(chrome, file) {
   });
 }
 
+// The column of a long table of contents follows the marked entry in a
+// band, between a fifth and three fifths of its height, at 1400 by 900:
+// - read down the page in steps of 300px with the wheel over the text,
+//   the entry is in the band at each stop, or the column is at its top
+//   with the entry above the band, or at its end with the entry below it.
+//   In a section taller than the column, the column does not move at two
+//   stops in a row. Read back up, the column is at its top once the
+//   first entry is marked, and at the page's top;
+// - the same after a click on the third entry from the top;
+// - a click on an entry of the section being read leaves the column
+//   unmoved while the page scrolls and after;
+// - after the wheel over the column leaves the entry at three quarters of
+//   its height, the column holds through the section's subsections, and
+//   the next section's entry is brought to a third;
+// - while a cross-reference in the text scrolls the page, the marked entry
+//   stays in the column, and once the page lands it is in the band;
+// - the wheel over the column at its end leaves the page unmoved, and over
+//   a column whose entries fit, at the page's top, scrolls the page;
+// - the drawer, at 400 by 800, opens with the entry in the band;
+// - with reduced motion, nothing in the column animates, and the column
+//   ends where it does with motion.
+// Nothing throws an error.
+async function banding(chrome, file) {
+  const problems = [];
+  const before = `window.tex8webErrors = [];
+    addEventListener('error', event => tex8webErrors.push(event.message));`;
+  // state(): the marked entry's row, or its section's while closed, from
+  // the column's top, in px, and the column's place. still(): the state
+  // once the page and the column have not moved for 20 frames, which is
+  // longer than the page script's wait for a link's scroll to end
+  const setup = `const toc = document.getElementById('tex8web-toc');
+    const named = a => a.textContent.replace(/\\s+/g, ' ').trim();
+    const frame = () => new Promise(requestAnimationFrame);
+    const state = () => {
+      const a = toc.querySelector('[aria-current]'), reading = toc.querySelector('.tex8web-reading > a');
+      const row = (a.checkVisibility() ? a : reading).closest('.tableofcontents > span').getBoundingClientRect();
+      const top = toc.getBoundingClientRect().top + toc.clientTop;
+      return { y: scrollY, max: document.documentElement.scrollHeight - innerHeight, entry: named(a),
+        section: named(reading), first: a === toc.querySelector('.tableofcontents a'),
+        scroll: toc.scrollTop, end: toc.scrollHeight - toc.clientHeight, high: toc.clientHeight,
+        top: row.top - top, bottom: row.bottom - top };
+    };
+    const still = async () => {
+      for (let y = -1, s = -1, same = 0; same < 20; same = scrollY === y && toc.scrollTop === s ? same + 1 : 0) {
+        [y, s] = [scrollY, toc.scrollTop];
+        await frame();
+      }
+      return state();
+    };
+    const heading = a => document.getElementById(decodeURIComponent(a.hash.slice(1)));
+    // a heading 1px above the page script's line, a quarter down the window
+    const reach = a => scrollTo({ top: scrollY + heading(a).getBoundingClientRect().top - innerHeight / 4 + 1, behavior: 'instant' });
+    const entry = text => [...toc.querySelectorAll('.tableofcontents a')].find(a => named(a) === text);`;
+  const run = (page, body) => page.evaluate(`(async () => { ${setup} ${body} })()`);
+  const banded = s => s.top >= s.high / 5 - 1 && s.top <= 3 * s.high / 5 + 1;
+  const clamped = s => (s.scroll <= 0 && s.top < s.high / 5) || (s.scroll >= s.end - 1 && s.top > 3 * s.high / 5);
+  const say = s => `${s.entry} at ${Math.round(s.top)}px of ${s.high}px, the column at ${Math.round(s.scroll)}px of ${s.end}px`;
+  const tall = 'A section with many subsections';
+  // the page read down to its end with the wheel over the text, and the
+  // state at each stop; null last if the wheel did not scroll the page
+  const readDown = async page => {
+    const stops = [];
+    for (let s = await run(page, 'return still();'); ; ) {
+      stops.push(s);
+      if (s.y >= s.max - 1) return stops;
+      await page.mouse('wheel', 1000, 450, { deltaY: 300 });
+      s = await run(page, 'return still();');
+      if (s.y <= stops.at(-1).y) return [...stops, null];
+    }
+  };
+  const checkStops = (stops, how) => {
+    if (stops.at(-1) === null) return problems.push(`${how}: the wheel over the text did not scroll the page`);
+    const out = stops.filter(s => !banded(s) && !clamped(s));
+    if (out.length) problems.push(`${how}: ${out.length} of ${stops.length} stops outside the band, first ${say(out[0])}`);
+    const twice = stops.findIndex((s, i) => i > 1 && s.section === tall && stops[i - 1].section === tall
+      && Math.abs(s.scroll - stops[i - 1].scroll) >= 1 && Math.abs(stops[i - 1].scroll - stops[i - 2].scroll) >= 1);
+    if (twice > 0) problems.push(`${how}: in the tall section, the column moved at two stops in a row, to ${say(stops[twice])}`);
+    if (stops.filter(s => s.section === tall).length < 10) problems.push(`${how}: fewer than 10 stops in the tall section`);
+  };
+  const url = pathToFileURL(file).href;
+  // the end state at each heading of a tour, reached at once
+  const tour = ['Section 2', 'Section 3', tall, 'Part 20 of the long section', 'Section 9', 'Section 25', 'Section 6'];
+  const touring = page => run(page, `const states = [];
+    for (const text of ${JSON.stringify(tour)}) {
+      reach(entry(text));
+      await frame();
+      await frame();
+      const now = { scroll: toc.scrollTop, moving: toc.getAnimations({ subtree: true }).length };
+      states.push({ ...await still(), now });
+    }
+    return states;`);
+  let toured;
+  await chrome.withPage(url, { width: 1400, height: 900, before }, async page => {
+    // the wheel over the column at the top, whose entries fit in a window
+    // 1400px tall
+    await page.resize(1400, 1400);
+    const top = await run(page, 'return still();');
+    if (top.end > 0) problems.push(`at the top, 1400px tall, the column scrolls ${top.end}px, its entries do not fit`);
+    if (await page.evaluate(`document.getElementById('tex8web-toc').matches('.tex8web-toc-all')`)) problems.push('every entry fits 1400px tall');
+    let [x, y] = await run(page, `const box = toc.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2];`);
+    await page.mouse('wheel', x, y, { deltaY: 200 });
+    if (!((await run(page, 'return still();')).y > 0)) problems.push('the wheel over a column whose entries fit: the page not scrolled');
+    await page.resize(1400, 900);
+    await run(page, `scrollTo({ top: 0, behavior: 'instant' }); await still();`);
+    [x, y] = await run(page, `const box = toc.getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2];`);
+    const stops = await readDown(page);
+    checkStops(stops, 'read down');
+    // back up from the third section
+    await run(page, `reach(entry('Section 3')); await still();`);
+    let s, first;
+    for (let i = 0; i < 100; i++) {
+      await page.mouse('wheel', 1000, 450, { deltaY: -300 });
+      s = await run(page, 'return still();');
+      if (s.first && s.scroll > 0) first ??= s;
+      if (s.y <= 0) break;
+    }
+    if (first) problems.push(`read up to ${first.y}px, the first entry marked, the column at ${first.scroll}px`);
+    if (s.y > 0 || s.scroll !== 0) problems.push(`read up to ${s.y}px, the column at ${s.scroll}px`);
+    // the wheel over the column scrolled to its end, in the tall section
+    await run(page, `reach(entry('Part 10 of the long section')); await still(); toc.scrollTop = toc.scrollHeight; await still();`);
+    const end = await run(page, 'return state();');
+    if (end.end <= 0) problems.push('in the tall section, the column does not scroll');
+    await page.mouse('wheel', x, y, { deltaY: 200 });
+    const after = await run(page, 'return still();');
+    if (after.y !== end.y) problems.push(`the wheel over the column at its end: the page scrolled from ${end.y}px to ${after.y}px`);
+    // a click on an entry of the section read, all in view
+    await run(page, `reach(entry('Section 17')); await still();`);
+    const click = await run(page, `const a = [...toc.querySelectorAll('.tex8web-reading ~ span a')].filter(a => a.checkVisibility())[3];
+      const box = a.getBoundingClientRect();
+      window.tex8webScrolls = [];
+      const record = () => {
+        tex8webScrolls.push(toc.scrollTop);
+        if (tex8webScrolls.length < 120) requestAnimationFrame(record);
+      };
+      requestAnimationFrame(record);
+      return [box.left + box.width / 2, box.top + box.height / 2, a.textContent.trim(), state()];`);
+    await page.mouse('pressed', click[0], click[1]);
+    await page.mouse('released', click[0], click[1]);
+    s = await run(page, 'await still(); return state();');
+    const scrolls = await until(() => page.evaluate('tex8webScrolls'), list => list.length >= 120);
+    if (s.entry !== click[2]) problems.push(`a click on ${click[2]}: ${s.entry} marked`);
+    if (scrolls?.some(n => Math.abs(n - click[3].scroll) >= 1)) problems.push(`a click on ${click[2]}: the column moved from ${click[3].scroll}px through ${[...new Set(scrolls)].join(', ')}px`);
+    // the wheel over the column leaves the entry at three quarters, in a
+    // window short enough that the column can be scrolled so far and later
+    // brought back to a third
+    await page.resize(1400, 600);
+    await run(page, `reach(entry('Section 16')); await still();`);
+    const wheel = await run(page, 'const s = state(); return s.top - 3 * s.high / 4;');
+    await page.mouse('wheel', x, 300, { deltaY: wheel });
+    const held = await run(page, 'return still();');
+    if (Math.abs(held.top - 3 * held.high / 4) > 40) problems.push(`the wheel over the column: the entry at ${held.top}px, not near three quarters`);
+    const pause = await run(page, `const states = [];
+      for (const a of [...toc.querySelectorAll('.tex8web-reading ~ span')].filter(row => row.checkVisibility()).map(row => row.querySelector('a'))) {
+        if (a.closest('.tableofcontents > span').matches('.sectionToc')) break;
+        reach(a);
+        states.push(await still());
+      }
+      reach(toc.querySelector('.tex8web-reading ~ .sectionToc a'));
+      return [states, await still()];`);
+    if (pause[0].length < 2) problems.push(`the pause: ${pause[0].length} subsections`);
+    const moved = pause[0].find(p => Math.abs(p.scroll - held.scroll) >= 1);
+    if (moved) problems.push(`the pause: the column moved at ${say(moved)}`);
+    if (Math.abs(pause[1].top - pause[1].high / 3) > 2) problems.push(`after the pause, the next section: ${say(pause[1])}`);
+    await page.resize(1400, 900);
+    // the cross-references, from the middle of the window: the row of the
+    // target's entry, or of the entry before the target, is followed
+    const links = await run(page, `return [...document.querySelectorAll('main a[href^="#"]')].filter(a => /^(Ahead|Nearby|Both ways|Back):/.test(a.parentElement.textContent.trim()) && !toc.contains(a)).length;`);
+    if (links < 12) problems.push(`${links} cross-references`);
+    for (let i = 0; i < links; i++) {
+      const [lx, ly, text] = await run(page, `const a = [...document.querySelectorAll('main a[href^="#"]')].filter(a => /^(Ahead|Nearby|Both ways|Back):/.test(a.parentElement.textContent.trim()) && !toc.contains(a))[${i}];
+        scrollTo({ top: scrollY + a.getBoundingClientRect().top - innerHeight / 2, behavior: 'instant' });
+        await still();
+        const target = heading(a), aimed = [...toc.querySelectorAll('.tableofcontents a')]
+          .findLast(entry => heading(entry) === target || heading(entry).compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
+        const section = aimed.closest('.tableofcontents > span');
+        window.tex8webRows = [];
+        const record = () => {
+          const row = (aimed.checkVisibility() ? aimed : section).getBoundingClientRect(), top = toc.getBoundingClientRect().top + toc.clientTop;
+          tex8webRows.push([row.top - top, row.bottom - top, toc.clientHeight, named(aimed)]);
+          if (tex8webRows.length < 120) requestAnimationFrame(record);
+        };
+        requestAnimationFrame(record);
+        const box = a.getBoundingClientRect();
+        return [box.left + box.width / 2, box.top + box.height / 2, a.textContent.trim()];`);
+      await page.mouse('pressed', lx, ly);
+      await page.mouse('released', lx, ly);
+      const rows = await until(() => page.evaluate('tex8webRows'), list => list.length >= 120);
+      const landed = await run(page, 'return still();');
+      const inside = ([t, b, h]) => t > -1 && b < h + 1, shown = rows?.findIndex(inside);
+      const off = rows?.slice(shown).find(row => !inside(row));
+      if (!rows || shown < 0) problems.push(`cross-reference ${i + 1} (${text}): its entry never in the column`);
+      else if (off) problems.push(`cross-reference ${i + 1} (${text}): during the scroll, ${off[3]} shown, then at ${off[0]}px to ${off[1]}px of ${off[2]}px`);
+      if (!banded(landed) && !clamped(landed)) problems.push(`cross-reference ${i + 1} (${text}): landed, ${say(landed)}`);
+    }
+    problems.push(...(await page.evaluate('tex8webErrors')).map(error => `an error: ${error}`));
+  });
+  await chrome.withPage(url, { width: 1400, height: 900, before }, async page => {
+    await page.mouse('pressed', 1000, 450);
+    await page.mouse('released', 1000, 450);
+    toured = await touring(page);
+  });
+  // after a click on the third entry from the top
+  await chrome.withPage(url, { width: 1400, height: 900, before }, async page => {
+    const [x, y] = await run(page, `await still();
+      const box = [...toc.querySelectorAll('.tableofcontents a')].filter(a => a.checkVisibility())[2].getBoundingClientRect();
+      return [box.left + box.width / 2, box.top + box.height / 2];`);
+    await page.mouse('pressed', x, y);
+    await page.mouse('released', x, y);
+    checkStops(await readDown(page), 'read down after a click in the column');
+  });
+  await chrome.withPage(url, { width: 1400, height: 900, reducedMotion: true, before }, async page => {
+    await page.mouse('pressed', 1000, 450);
+    await page.mouse('released', 1000, 450);
+    const states = await touring(page);
+    states.forEach((s, i) => {
+      if (s.now.moving || Math.abs(s.now.scroll - s.scroll) >= 1) problems.push(`reduced motion, at ${tour[i]}: the column moving`);
+      if (toured && Math.abs(s.scroll - toured[i].scroll) >= 1) problems.push(`reduced motion, at ${tour[i]}: the column at ${s.scroll}px, not ${toured[i].scroll}px`);
+    });
+  });
+  await chrome.withPage(url, { width: 400, height: 800, before }, async page => {
+    await run(page, `reach(entry('Section 9')); await still();`);
+    const [x, y] = [200, 400];
+    await page.mouse('pressed', x, y);
+    await page.mouse('released', x, y);
+    await page.evaluate(`document.getElementById('tex8web-toc').showPopover()`);
+    await finished(page);
+    const s = await run(page, 'return still();');
+    if (!(await page.evaluate(`document.getElementById('tex8web-toc').matches(':popover-open')`))) problems.push('the drawer not opened');
+    else if (!banded(s) && !clamped(s)) problems.push(`the drawer opened: ${say(s)}`);
+  });
+  return problems;
+}
+
 // On a wide touch screen, with a closed section's chevron, whose tap area
 // is larger than its line, last in a column that scrolls: the column
 // scrolls no further than the entry and the space after it. On a narrow screen, the open drawer,
@@ -1979,6 +2212,8 @@ async function uninverting(chrome, file) {
 //   subsections
 // - the other filter: a titled box
 // - transitions: an example and the page that links to it
+// - band: a long page with a long table of contents, a section taller
+//   than the column, and cross-references (test-tocband.tex)
 // - contents, isolated, and lazy: a page with subsections before its first
 //   section
 // - tint: a page with a run-in heading in its table of contents
@@ -2022,6 +2257,7 @@ const checks = {
   contents: [['test-tocsub'], each(opening)],
   reach: [['test-tocsub'], each(reaching)],
   placing: [['test'], each(placing)],
+  band: [['test-tocband'], each(banding)],
   browsing: [['test'], each(async (...args) => [...await browsing(...args), ...await following(...args)])],
   ending: [['examples/complex', 'examples/footnotes'], ending],
   jumps: [['examples/complex'], each(jumping)],

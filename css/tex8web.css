@@ -1225,6 +1225,10 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
    scrolls the box as the rows above an entry open and close, which
    scroll anchoring would also do. */
 .tex8web-toc::-webkit-scrollbar { display: none; }
+/* the wheel over a box that scrolls scrolls only the box, also at its
+   ends, and over one whose entries fit scrolls the page.
+   tex8web-page.js sets the class */
+.tex8web-toc-scrolls { overscroll-behavior: contain; }
 /* the entries fade out at each end of the box with entries hidden past it,
    over at most --tex8web-edge, shorter as the last hidden entry nears.
    tex8web-page.js sets how much is hidden above and below. Overlays in
