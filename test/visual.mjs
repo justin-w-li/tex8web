@@ -2434,8 +2434,10 @@ const filledLine = text => `(() => {
   node.after(probe);
   const baseline = probe.getBoundingClientRect().bottom + scrollY;
   probe.remove();
-  const r = line.getBoundingClientRect(), [fg] = getComputedStyle(node.parentElement).color.match(/\\d+/g).map(Number);
-  const [bg] = getComputedStyle(document.body).backgroundColor.match(/\\d+/g).map(Number);
+  // (a color as rgb, through a canvas, as a color in dark mode is oklch)
+  const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgb = color => { context.fillStyle = color; context.fillRect(0, 0, 1, 1); return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)]; };
+  const r = line.getBoundingClientRect(), fg = rgb(getComputedStyle(node.parentElement).color), bg = rgb(getComputedStyle(document.body).backgroundColor);
   return { left: Math.max(0, Math.floor(r.left)), right: Math.min(innerWidth, Math.ceil(r.right)), baseline, fg, bg,
     em: parseFloat(getComputedStyle(document.querySelector('main p')).fontSize) };
 })()`;
@@ -2446,7 +2448,8 @@ async function filledRule(page, want) {
     if (!at) { wrong.push([`"${text}"`, 'no such text', lengths.join(', ')]); continue; }
     const from = Math.floor(at.baseline - 0.3 * at.em), to = Math.ceil(at.baseline + 0.25 * at.em);
     const { width, channels, rows } = decode(Buffer.from(await page.screenshot(from, to - from), 'base64'));
-    const dark = (y, x) => (at.bg - rows[(y * width + x) * channels]) / (at.bg - at.fg) >= 0.25;
+    const off = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0);
+    const dark = (y, x) => off(at.bg, [0, 1, 2].map(i => rows[(y * width + x) * channels + i])) / off(at.bg, at.fg) >= 0.25;
     const runs = [];
     for (let y = 0; y < to - from; y++) {
       for (let x = at.left; x < at.right; x++) {
@@ -2491,8 +2494,59 @@ const filledRules = {
   'test-hrulefill-box': [['Alone:', [11.381]], ['Default position:', [11.381]], ['Left:', [11.365]], ['Right:', [11.165]],
     ['Spread:', [12.837]], ['Two:', [7.397, 7.397]], ['Blank:', [3.879, 3.879]], ['Relative:', [17.25]], ['Italic:', [11.381]],
     ['In a footnote:', [8.536]], ['In a theorem:', [11.381]], ['Heading', [8.536]], ['Sans-serif:', [11.381]],
-    ['Typewriter:', [11.381]], ['Framed:', [10.781]], ['Linked:', [11.381]], ['Cell', [8.536]]],
+    ['Typewriter:', [11.381]], ['Framed:', [10.781]], ['Linked:', [11.381]], ['Cell', [8.536]],
+    // (0.8\linewidth, 274.970bp, 27.600em; in red, 113.386bp; beside
+    // \dotfill in 6cm, which shares the box, 79.089bp, 7.938em; after
+    // "Name:~" in 5cm, 110.461bp, 11.088em; in a list item, 113.386bp; in
+    // a center environment, 6cm, 170.079bp, 17.072em)
+    ['Signature:', [27.6]], ['Red:', [11.381]], ['Mixed:', [7.938]], ['Tilde:', [11.088]], ['Answer:', [11.381]],
+    ['Centered:', [17.072]]],
 };
+// The same rules in other windows: each [width, color scheme, rules as
+// in filledRules]. At 1400px the footnote is beside the text.
+const filledRulesAt = {
+  'test-hrulefill-box': [[1400, 'light', [['In a footnote:', [8.536]], ['Alone:', [11.381]]]],
+    [1000, 'dark', [['Alone:', [11.381]], ['Linked:', [11.381]], ['Two:', [7.397, 7.397]], ['Red:', [11.381]]]],
+    [390, 'light', [['Alone:', [11.381]], ['Heading', [8.536]]]]],
+};
+// The width of each box of fixed width that holds \hrulefill, in ems of
+// the body's text, from the end of the text before it to the start of
+// the "end." after it, less the space on each side, as wide as a space
+// of the text before the box: each [text before the box, width]. A box
+// of 5cm is 14.226em, one of 6cm 17.072em.
+const filledBox = text => `(() => {
+  const walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+  let node;
+  while ((node = walker.nextNode()) && !node.data.trimStart().startsWith(${JSON.stringify(text)}));
+  if (!node) return null;
+  const at = node.data.indexOf(${JSON.stringify(text)}) + ${text.length}, range = document.createRange();
+  range.setStart(node, at - 1); range.setEnd(node, at);
+  const before = range.getBoundingClientRect().right;
+  range.setStart(node, at); range.setEnd(node, at + 1);
+  const space = range.getBoundingClientRect().width;
+  let end;
+  while ((end = walker.nextNode()) && !/end\\./.test(end.data));
+  if (!end) return null;
+  const e = end.data.indexOf('end.');
+  range.setStart(end, e); range.setEnd(end, e + 1);
+  return (range.getBoundingClientRect().left - before - 2 * space) / parseFloat(getComputedStyle(document.querySelector('main p')).fontSize);
+})()`;
+const filledBoxes = {
+  'test-hrulefill-box': [['Left:', 14.226], ['Right:', 14.226], ['Spread:', 14.226], ['Two:', 17.072], ['Tilde:', 14.226]],
+};
+// At 390px, nothing in the paragraphs and headings past the column, and
+// the page no wider than the window: a box of fixed width wider than the
+// column, and a paragraph of several blanks, as \rule is
+const filledFit = `(() => {
+  const main = document.querySelector('main').getBoundingClientRect(), wrong = [];
+  for (const el of document.querySelectorAll('main :is(p, h3, li) *')) {
+    const box = el.getBoundingClientRect();
+    if (box.width && box.right > main.right + 0.5) wrong.push(\`"\${el.closest('p, h3, li').textContent.trim().slice(0, 20)}": \${el.localName}.\${el.className} ends \${(box.right - main.right).toFixed(1)}px past the column\`);
+  }
+  const page = document.documentElement;
+  if (page.scrollWidth > page.clientWidth) wrong.push(\`the page \${page.scrollWidth}px wide in a window \${page.clientWidth}px wide\`);
+  return wrong;
+})()`;
 // Fractions' bars as thick as each other in different formulas, as a bar
 // given in mm or px in a script and the same bar in the text, whose
 // thickness on the page MathJax sets apart from TeX's: each [formula,
@@ -5463,6 +5517,18 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        for (const [width, colorScheme, want] of filledRulesAt[doc.name] ?? []) {
+          const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width, colorScheme }, at => filledRule(at, want));
+          for (const [what, got, want] of wrong) problems.push(`${name}: at ${width}px in ${colorScheme} mode: ${what}: ${got}, not ${want}`);
+        }
+        for (const [text, want] of filledBoxes[doc.name] ?? []) {
+          const got = await page.evaluate(filledBox(text));
+          if (got === null || Math.abs(got - want) > 0.15) problems.push(`${name}: the box after "${text}": ${got?.toFixed(3)}em wide, not ${want}em`);
+        }
+        if (doc.name in filledBoxes) {
+          const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 390 }, at => at.evaluate(filledFit));
+          for (const what of wrong) problems.push(`${name}: at 390px: ${what}`);
+        }
         if (doc.name in builtDelimiters) {
           for (const [what, got, want] of await builtDelimiter(page, builtDelimiters[doc.name])) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -5903,6 +5969,8 @@ stray.push(...strayKeys(thankColors).map(name => `no document ${name} for the co
 stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars of radicals and fractions`));
 stray.push(...strayKeys(largeRuleBars).map(name => `no document ${name} for its bars at a large root size`));
 stray.push(...strayKeys(filledRules).map(name => `no document ${name} for its rules of \\hrulefill`));
+stray.push(...strayKeys(filledRulesAt).map(name => `no document ${name} for its rules of \\hrulefill in other windows`));
+stray.push(...strayKeys(filledBoxes).map(name => `no document ${name} for its boxes of \\hrulefill`));
 stray.push(...strayKeys(sameBars).map(name => `no document ${name} for its bars as thick as each other`));
 stray.push(...strayKeys(builtDelimiters).map(name => `no document ${name} for its built delimiters`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));

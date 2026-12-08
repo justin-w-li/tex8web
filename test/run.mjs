@@ -4284,8 +4284,10 @@ const rules = {
   // measures each rule)
   'test-hrulefill-box': [
     /^(?![^]*__)/,
-    /Left: Name\s/, /signed\s+end\./, /Spread: a\s(?:(?!<\/p>)[^])*b\s+end\./,
+    /Left:\s(?:<[^>]*>)*Name\s/, /signed(?:<[^>]*>|\s)+end\./, /Spread: (?:<[^>]*>)*a\s(?:(?!<\/p>)[^])*b(?:<[^>]*>|\s)+end\./,
     /Two:\s(?:(?!<\/p>)[^])*and\s(?:(?!<\/p>)[^])*end\./, /Blank:\s(?:(?!<\/p>)[^])*\.\.(?:(?!<\/p>)[^])*end\./,
+    // (\dotfill in a box of fixed width stays dots)
+    /Dots:\s(?:<[^>]*>|\s)*\.{20,}/, /Mixed:\s(?:(?!<\/p>)[^])*x\s+\.{10,}/,
   ],
 };
 

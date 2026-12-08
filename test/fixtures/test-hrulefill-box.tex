@@ -2,6 +2,7 @@
 % as a rule that fills its share of the box, as in the PDF.
 \documentclass{article}
 \usepackage{calc,amsthm,hyperref}
+\usepackage{xcolor}
 \newtheorem{theorem}{Theorem}
 \newcommand{\blank}[1]{\makebox[\widthof{#1}][c]{\;\hrulefill\;..\;\hrulefill\;}}
 \begin{document}
@@ -44,4 +45,26 @@ Linked: \href{https://example.com}{\makebox[4cm][c]{\hrulefill}} end.
     Cell & \makebox[3cm][l]{\hrulefill} \\
     \hline
 \end{tabular}
+
+Signature: \makebox[0.8\linewidth][l]{\hrulefill} end.
+
+\textcolor{red}{Red: \makebox[4cm][c]{\hrulefill} end.}
+
+Dots: \makebox[4cm]{\dotfill} end.
+
+Mixed: \makebox[6cm]{\hrulefill\ x \dotfill} end.
+
+Tilde: \makebox[5cm][l]{Name:~\hrulefill} end.
+
+\begin{itemize}
+\item Answer: \makebox[4cm]{\hrulefill} end.
+\end{itemize}
+
+\begin{center}
+Centered: \makebox[6cm]{\hrulefill}\\ Signature
+\end{center}
+
+Blanks: the first \blank{a first answer}, the second \blank{another answer},
+the third \blank{a third long answer}, and the fourth \blank{the last answer}
+end the paragraph.
 \end{document}
