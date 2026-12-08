@@ -9,7 +9,9 @@
 % decides: a matrix in align gets the space. None after \ldots, or after
 % dots before \\ or \end. An m by n matrix has dots in two rows, and a
 % row may have dots in two cells. The eqnarray's second row, with a plain
-% atom before the &, gives the space that the dots must match.
+% atom before the &, gives the space that the dots must match. The
+% smallmatrix in a heading takes its thin space from the script font of
+% the heading's size.
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{mathtools}
@@ -102,4 +104,5 @@ a + 1 &=& b
 \begin{equation*}
 \begin{pmatrix} a & \cdots & b & \cdots & c \end{pmatrix}
 \end{equation*}
+\section{$\begin{smallmatrix} a & \cdots & b \end{smallmatrix}$}
 \end{document}

@@ -86,7 +86,8 @@
 % \web@readmath: math at the current text size, as in a footnote or a
 % heading, in \web@mathdata: script, scriptscript, scriptfont,
 % scriptscriptfont, rulethickness, scriptrulethickness,
-% scriptscriptrulethickness, xheight, and exscale, in ems of that size.
+% scriptscriptrulethickness, xheight, exscale, and scriptquad, in ems of
+% that size.
 % TeX takes them from the math fonts of each size (\check@mathfonts), as
 % 0.4pt in 9pt text from lmex10, which omxlmex.fd loads at 10pt for every
 % size.
@@ -109,7 +110,7 @@
     \xdef\web@mathdata{\web@ratio{\sf@size pt}~\web@ratio{\ssf@size pt}~\web@mathfonts\c_space_tl
         \web@mathfontss\c_space_tl\web@ratio{\fontdimen8\textfont3}~\web@ratio{\fontdimen8\scriptfont3}~
         \web@ratio{\fontdimen8\scriptscriptfont3}~\web@ratio{\fontdimen5\textfont2}~
-        \web@ratio{\fontdimen6\textfont3}}
+        \web@ratio{\fontdimen6\textfont3}~\web@ratio{\fontdimen6\scriptfont2}}
 }
 % (the math versions and sizes read, as {version}{size})
 \seq_new:N \g__web_mathsizes_seq

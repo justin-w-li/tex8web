@@ -1027,14 +1027,18 @@ const everyFormulaGap = want => `(() => {
 // 0.137em (in the PDF, 2.769bp after a and 4.129bp after ⋯); in the
 // eqnarray, whose first column is right-aligned, the space after ⋯ equals
 // the space after 1 in the row below, both before the = (in the PDF, 1em
-// each))
+// each). The smallmatrix in a \section, at 14.4pt, has scripts at 10pt,
+// whose thin space is 3mu of cmsy10, whose quad is 1.000003 of 10pt
+// (tftopl), 0.116em of the heading (in the PDF, 4.483bp after a and
+// 6.137bp after ⋯, 0.115em))
 const everyFormulaGaps = {
   'test-amsdots-amp': [[0, '⋯', 1.167], [1, '…', 1.167], [2, '⋯', 1.167], [3, '…', 1.167], [4, '…', 1.167],
     [5, '⋯', 1.167], [6, '…', 1], [7, '⋯', 1.167], [8, '⋯', 1.167], [9, '⋯', 1.167], [10, '⋯', 1.167],
     [11, '⋯', 1.167], [12, '…', 1.167], [13, '⋯', 1.167], [14, '⋯', 1.167], [15, '⋯', 0, ')'], [16, '⋯', 0, ')'],
     [17, '⋯', 0.277], [18, '⋯', 0.277], [19, '⋯', 0.277], [20, '⋯', 0.277], [21, '⋯', 0.277], [22, '⋯', 1.167],
     [23, '⋯', 0.137, null, 0, '𝑎'], [24, '⋯', 1.167], [25, '⋯', 1.167], [26, '⋯', 1.167], [27, '⋯', 0, null, 0, '1'],
-    [28, '⋯', 1.322], [28, '⋯', 1.167, null, 1], [29, '⋯', 1.167], [29, '⋯', 1.167, null, 1]],
+    [28, '⋯', 1.322], [28, '⋯', 1.167, null, 1], [29, '⋯', 1.167], [29, '⋯', 1.167, null, 1],
+    [30, '⋯', 0.116, null, 0, '𝑎']],
   'test-amsdots-array': [[0, '⋯', 1], [1, '⋯', 1], [2, '⋯', 1], [3, '⋯', 1], [4, '⋯', 1], [5, '⋯', 1.167],
     [6, '⋯', 1.156], [6, '⋯', 1, null, 1], [7, '⋯', 0.137, null, 0, '𝑎']],
   'test-amsdots-cases': [[0, '⋯', 1], [1, '…', 1], [2, '⋯', 1.167]],

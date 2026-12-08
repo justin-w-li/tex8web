@@ -12,8 +12,8 @@
 //     their clearances
 //   scriptrulethickness, scriptscriptrulethickness: the rules in scripts
 //     and in scripts in scripts
-//   heads: for each heading, its script sizes, fonts, rules, x-height, and
-//     exscale, in ems of the heading's size, as data-tex8web-math holds
+//   heads: for each heading, its script sizes, fonts, rules, x-height,
+//     exscale, and scriptquad, in ems of the heading's size, as data-tex8web-math holds
 //     them for a formula in text of another size (tex8web-math.tex)
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
@@ -66,16 +66,18 @@ function tex8web(config, tex, sizes) {
   // body's. levels: the sizes of the script levels; fonts: the design
   // sizes of their fonts, or 0; rules: the extension font's default rule
   // thickness at each level, in ems of the level's size; xheight: the
-  // symbol font's x-height; exscale: the extension font's size. All in ems
-  // of the formula's size.
+  // symbol font's x-height; exscale: the extension font's size;
+  // scriptquad: the quad of the symbol font of scripts. All in ems of the
+  // formula's size.
   const makeSizes = ([script, scriptscript, scriptfont, scriptscriptfont, rule, scriptrule, scriptscriptrule,
-    xheight, exscale]) => {
+    xheight, exscale, scriptquad]) => {
     const levels = [1, script, scriptscript];
-    return {levels, fonts: [0, scriptfont, scriptscriptfont], xheight, exscale,
+    return {levels, fonts: [0, scriptfont, scriptscriptfont], xheight, exscale, scriptquad,
       rules: [rule, scriptrule, scriptscriptrule].map((r, level) => r / levels[level])};
   };
   const bodySizes = makeSizes([tex.script, tex.scriptscript, tex.scriptfont, tex.scriptscriptfont,
-    tex.rulethickness, tex.scriptrulethickness, tex.scriptscriptrulethickness, tex.xheight, tex.exscale]);
+    tex.rulethickness, tex.scriptrulethickness, tex.scriptscriptrulethickness, tex.xheight, tex.exscale,
+    tex.scriptquad]);
   const formulaSizes = new WeakMap();
   const mathSizes = math => {
     const adaptor = MathJax.startup.adaptor;
@@ -1477,10 +1479,15 @@ function tex8web(config, tex, sizes) {
       return '';
     };
     // (the thin space: in smallmatrix's script style, 3mu of the script's
-    // symbol font, a sixth of its quad, as TeX's mu, where MathJax sets \,
-    // as wide as in the text; a \kern there is in ems of the script)
-    const thin = cell => scriptCells.test(cell) && tex.scriptquad && tex.script
-      ? `\\kern${(tex.scriptquad / 6 / tex.script).toFixed(4)}em ` : '\\,';
+    // symbol font at the formula's size, a sixth of its quad, as TeX's mu,
+    // where MathJax sets \, as wide as in the text; a \kern there is in
+    // ems of the script. Internal: the parse options' math item, the
+    // formula being parsed)
+    const thin = (parser, cell) => {
+      if (!scriptCells.test(cell)) return '\\,';
+      const {scriptquad, levels} = mathSizes(parser.configuration.mathItem);
+      return `\\kern${(scriptquad / 6 / levels[1]).toFixed(4)}em `;
+    };
     const methods = {};
     for (const [name, punct] of Object.entries(dots)) {
       methods[name] = parser => {
@@ -1489,7 +1496,7 @@ function tex8web(config, tex, sizes) {
         const end = !next && !parser.stack.global.isInner && !parser.stack.env.display;
         const cell = next === '&' ? dollarCell(parser) : '';
         if (rightDelimiter.test(rest) || end || (next && punct.includes(next)) || cell) {
-          parser.string = thin(cell) + rest;
+          parser.string = thin(parser, cell) + rest;
           parser.i = 0;
         }
       };
