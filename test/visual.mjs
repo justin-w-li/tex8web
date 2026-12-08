@@ -1951,12 +1951,14 @@ const wideBlocks = { 'test-wideblocks': { 1400: [7, 1], 390: [10, 1] } };
 // The heading over each abstract, h3.abstracttitle, in the size of the
 // abstract's text, as both are \small in an article and in the text's
 // size on a report's title page, and its baseline above the baseline of
-// the abstract's first line by the PDF's distance. Each baseline is found
-// with a zero-size inline-block at the end of the heading and at the
-// start of the first paragraph with text. abstractTitles has, for each
-// abstract in order, that distance in ems of the text. Checked with
-// JavaScript off. Failures: [the abstract's number, what is wrong]
-const abstractTitle = wants => `(() => {
+// the abstract's first line by the abstract's leading and the PDF's glue
+// between them. Each baseline is found with a zero-size inline-block at
+// the end of the heading and at the start of the first paragraph with
+// text. abstractTitles has, for each document, the heading's size in ems
+// of the text, or null, and for each abstract in order that glue in ems
+// of the text. Checked with JavaScript off. Failures: [the abstract's
+// number, what is wrong]
+const abstractTitle = ({ size, glue }) => `(() => {
   const em = parseFloat(getComputedStyle(document.body).fontSize);
   const titles = [...document.querySelectorAll('.abstract > h3.abstracttitle')];
   const wrong = titles.flatMap((h, i) => {
@@ -1970,31 +1972,41 @@ const abstractTitle = wants => `(() => {
     });
     const [a, b] = probes.map(probe => probe.getBoundingClientRect().bottom);
     // (the size of the first letters of each, as tex4ht puts them in a
-    // span of the font's size)
+    // span of the font's size, outside math, which MathJax sizes itself.
+    // A filter callback cannot run with JavaScript off)
     const size = el => {
       const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
       let n;
-      while ((n = walk.nextNode()) && !n.data.trim());
-      return parseFloat(getComputedStyle(n.parentElement).fontSize);
+      while ((n = walk.nextNode()) && (!n.data.trim() || n.parentElement.closest('mjx-container')));
+      return n ? parseFloat(getComputedStyle(n.parentElement).fontSize) : NaN;
     };
     const [title, text] = [h, p].map(size);
     probes.forEach(probe => probe.remove());
-    const want = ${JSON.stringify(wants)}[i];
-    return [...Math.abs(title - text) > 0.05 ? [[i + 1, \`heading \${(title / em).toFixed(3)}em, text \${(text / em).toFixed(3)}em\`]] : [],
-      ...Math.abs(b - a - want * em) > 0.5 ? [[i + 1, \`\${((b - a) / em).toFixed(3)}em from the heading's baseline to the text's, not \${want}em\`]] : []];
+    const want = ${JSON.stringify(glue)}[i] * em + parseFloat(getComputedStyle(p).lineHeight);
+    const sizes = \`heading \${(title / em).toFixed(3)}em, text \${(text / em).toFixed(3)}em\`;
+    return [...!(Math.abs(title - text) <= 0.05) ? [[i + 1, sizes]] : [],
+      ...${size} !== null && !(Math.abs(title / em - ${size}) <= 0.002) ? [[i + 1, \`\${sizes}, not ${size}em\`]] : [],
+      ...Math.abs(b - a - want) > 0.5 ? [[i + 1, \`\${((b - a) / em).toFixed(3)}em from the heading's baseline to the text's, not \${(want / em).toFixed(3)}em\`]] : []];
   });
   return { checked: titles.length, wrong };
 })()`;
+// (measured in each fixture's PDF from pdflatex, with \pdfsavepos at the
+// heading and at the first line, less the \small \baselineskip, or the
+// text's on a title page. At 10pt the distance is 15.675pt after a blank
+// line, \maketitle, or a heading, 13.675pt after text in the same
+// paragraph or a display, which is \partopsep's 2pt less, and 14.050pt in
+// sans-serif. It is 15.250pt at 11pt, 19.304pt at 12pt, and 22pt on a
+// title page. The size is \small's over the text's, 9/10 at 10pt. At 11pt
+// and 12pt it is null: the page sets the abstract's text at 0.900em there,
+// not at 10/10.95 and 10.95/12, which is another gap)
 const abstractTitles = {
-  // (measured in each fixture's PDF from pdflatex, with \pdfsavepos at the
-  // heading and at the first line. At 10pt: 15.675pt after a blank line
-  // or \maketitle, 13.675pt after text in the same paragraph, which is
-  // \partopsep's 2pt less, and 14.050pt in sans-serif)
-  'test-abstitle': [1.567507, 1.367507, 1.367507, 1.404998, 1.567507],
-  // (15.250pt at 11pt, 19.304pt at 12pt, and the title page's 22pt)
-  'test-abstitle-11pt': [1.392690],
-  'test-abstitle-12pt': [1.608650],
-  'test-abstitle-report': [2.2],
+  'test-abstitle': { size: 0.9,
+    glue: [0.467507, 0.267507, 0.267507, 0.304998, 0.467507, 0.467507, 0.267507, 0.267507] },
+  'test-abstitle-11pt': { size: null, glue: [0.296800] },
+  'test-abstitle-12pt': { size: null, glue: [0.475317] },
+  'test-abstitle-report': { size: 1, glue: [1] },
+  'test-abstitle-titlepage': { size: 1, glue: [1] },
+  'test-abstitle-notitlepage': { size: 0.9, glue: [0.267507] },
 };
 // The side indents of each paragraph of an abstract, from the column's
 // edges: the paragraphs of .abstract, or the abstract itself when its text
@@ -4575,7 +4587,7 @@ async function compare(chrome, doc, ok) {
       const wants = abstractTitles[doc.name];
       const titles = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: 1400 },
         page => page.evaluate(abstractTitle(wants)));
-      if (titles.checked !== wants.length) problems.push(`${html}: ${titles.checked} abstract headings, not ${wants.length}`);
+      if (titles.checked !== wants.glue.length) problems.push(`${html}: ${titles.checked} abstract headings, not ${wants.glue.length}`);
       for (const [n, what] of titles.wrong) problems.push(`${html}: abstract ${n}: ${what}`);
     }
     if (doc.name in abstractIndents) {

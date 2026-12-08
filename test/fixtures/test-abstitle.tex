@@ -2,8 +2,9 @@
 % the 10pt text, and the space below it, which is the -0.5em of article's
 % abstract and the \topsep of its quotation list (test/visual.mjs,
 % abstractTitles). Abstracts after \maketitle, after body text in a
-% section, with another \abstractname, in sans-serif text, and after a
-% blank line.
+% section, with another \abstractname, in sans-serif text, after a
+% blank line, right under a heading, after a display, and starting with
+% math.
 \documentclass{article}
 \begin{document}
 \title{Abstitle title}
@@ -37,4 +38,21 @@ Body text after the fourth abstract.
 The fifth abstract, after a blank line.
 \end{abstract}
 Body text after the fifth abstract.
+% (the last three abstracts on a page of their own in the PDF, so that none
+% breaks across pages)
+\newpage
+\section{Heading}
+\begin{abstract}
+The sixth abstract, right under a heading.
+\end{abstract}
+Body text before a display
+\[x=1\]
+\begin{abstract}
+The seventh abstract, after a display.
+\end{abstract}
+Body text after the seventh abstract.
+\begin{abstract}
+$n$ points lie on a line in the eighth abstract.
+\end{abstract}
+Body text after the eighth abstract.
 \end{document}
