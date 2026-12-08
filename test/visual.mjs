@@ -1207,6 +1207,11 @@ const dotRuns = {
   // the footnote's scripts at 6pt in \footnotesize at 9pt, 6.833pt)
   'test-dots-script-11pt': [[0, 0, 0.647, 0.431], [1, 0, 0.647, 0.431], [2, 0, 0.624, 0.416], [3, 0, 0.624, 0.416],
     [4, 0, 0.647, 0.431], [5, 0, 0.759, 0.506], [6, 0, 1.167, 0.889]],
+  // (at 10pt: the smallmatrix's entries, \scriptstyle, and the
+  // \underbrace's label at 7pt, 7.125pt; \textstyle and \displaystyle in a
+  // subscript at 10pt, 13.333pt)
+  'test-dots-script-style': [[0, 0, 0.713, 0.475], [1, 0, 0.713, 0.475], [2, 0, 0.713, 0.475],
+    [3, 0, 1.167, 0.889], [4, 0, 1.167, 0.889]],
 };
 // The scripts of large operators, and what follows them, placed as TeX
 // places them by the operator's width and italic correction, in ems of

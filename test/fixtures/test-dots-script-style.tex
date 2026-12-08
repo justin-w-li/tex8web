@@ -1,0 +1,19 @@
+% Dots in math set in script style without a script around them: in a
+% smallmatrix, whose entries are in \scriptstyle, after \scriptstyle, and
+% in the label of an \underbrace. TeX drops the thin space between the
+% dots there, so they touch. In the next two inputs, \textstyle and
+% \displaystyle in a subscript set the dots at text size, where TeX keeps
+% the thin space: they must not change.
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+$\left(\begin{smallmatrix} a & \cdots & b \end{smallmatrix}\right)$
+
+$\scriptstyle a,\dots,b$
+
+$\underbrace{a+b}_{1,\dots,n}$
+
+$x_{\textstyle a,\dots,b}$
+
+$x_{\displaystyle a+\cdots+b}$
+\end{document}
