@@ -1205,14 +1205,16 @@ const dotRuns = {
   // in a subscript keeps its dots apart, as amstext sets that math in
   // text style: the page's are the spaced dots scaled to 7pt, 0.818em,
   // where TeX's are cmmi7's with thin spaces of cmsy7's quad, 8.194pt,
-  // 0.986em (\showthe\wd in pdflatex); the merge base draws the same
-  // 0.818em. In a subscript of that math, the dots are at 5pt with no
-  // space, 0.688em, as TeX's)
+  // 0.986em (\showthe\wd in pdflatex). In a subscript of that math, the
+  // dots are at 5pt with no space, 0.688em, as TeX's, also where the
+  // \text is in a script of a script: TeX's run there is 4.583pt wider
+  // than one dot, two of cmmi5's 2.292pt, by \showthe\wd in pdflatex)
   'test-dots-script': [[0, 0, 0.579, 0.386], [1, 0, 0.579, 0.386], [2, 0, 0.713, 0.475], [3, 0, 0.713, 0.475],
     [4, 0, 0.713, 0.475], [5, 0, 0.713, 0.475], [6, 0, 0.713, 0.475], [7, 0, 0.713, 0.475], [8, 0, 0.713, 0.475],
     [9, 0, 0.688, 0.458], [10, 0, 0.688, 0.458], [11, 0, 0.713, 0.475], [12, 0, 0.713, 0.475], [12, 1, 0.713, 0.475],
     [13, 0, 0.854, 0.569], [14, 0, 0.854, 0.569], [15, 0, 0.713, 0.475], [16, 0, 0.818, 0.622], [17, 0, 0.818, 0.622],
-    [18, 0, 0.688, 0.458], [19, 0, 1.167, 0.889], [20, 0, 1.167, 0.889], [21, 0, 1.167, 0.889], [21, 1, 1.167, 0.889]],
+    [18, 0, 0.688, 0.458], [19, 0, 0.688, 0.458], [20, 0, 1.167, 0.889], [21, 0, 1.167, 0.889], [22, 0, 1.167, 0.889],
+    [22, 1, 1.167, 0.889]],
   // (at 10.95pt: scripts at 8pt, 7.083pt; scripts of scripts at 6pt, and
   // the footnote's scripts at 6pt in \footnotesize at 9pt, 6.833pt)
   'test-dots-script-11pt': [[0, 0, 0.647, 0.431], [1, 0, 0.647, 0.431], [2, 0, 0.624, 0.416], [3, 0, 0.624, 0.416],

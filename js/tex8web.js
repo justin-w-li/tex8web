@@ -2522,19 +2522,21 @@ function tex8web(config, tex, sizes) {
     // (internal: an mo's getVariant, after that of the script fonts. The
     // tight dots have a class of their own, ff, as a character's padding
     // is set by its class. In math in \text, which amstext sets in text
-    // style, the dots are tight only in a script of that math: textLevel
-    // is the level of the math, tex8web-text-math, around the mo)
-    const textLevel = wrapper => {
+    // style, the dots are tight only in a script of that math. inScript
+    // compares the mo's script level with that of the math,
+    // tex8web-text-math, around it, both uncapped, so that a script of
+    // that math in a scriptscript is tight too)
+    const inScript = wrapper => {
       let node = wrapper.node;
       while (node && !node.getProperty('tex8web-text-math')) node = node.parent;
-      return node ? Math.min(node.attributes.get('scriptlevel'), 2) : 0;
+      return wrapper.node.attributes.get('scriptlevel') > (node ? node.attributes.get('scriptlevel') : 0);
     };
     {
       const {ChtmlMo} = MathJax._.output.chtml.Wrappers.mo, getVariant = ChtmlMo.prototype.getVariant;
       ChtmlMo.prototype.getVariant = function () {
         getVariant.call(this);
-        if (/^normal(-s[5-8])?$/.test(this.variant) && scriptLevel(this) > textLevel(this)
-          && /^[\u2026\u22EF]$/.test(this.node.getText())) {
+        if (/^[\u2026\u22EF]$/.test(this.node.getText()) && /^normal(-s[5-8])?$/.test(this.variant)
+          && inScript(this)) {
           const tight = `-tex8web-tight-s${sizesOf(this).fonts[scriptLevel(this)]}`;
           this.variant = this.font.variant[tight] ? tight : '-tex8web-tight';
         }

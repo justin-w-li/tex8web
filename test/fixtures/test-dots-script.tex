@@ -7,7 +7,8 @@
 % \ldots in \text in a subscript, the dots stay apart, as \textellipsis
 % kerns them. In the next, \dots in math in \text in a subscript, amstext
 % sets the math in text style, so its dots stay apart, and in the one
-% after, in a subscript of that math, they touch. The last two inputs,
+% after, in a subscript of that math, they touch, as they do in the next,
+% where that math is in a script of a script. The last two inputs,
 % dots outside scripts inline and displayed, must not change.
 \documentclass{article}
 \usepackage{amsmath}
@@ -47,6 +48,8 @@ $x_{\text{a\ldots b}}$
 $x_{\text{$a,\dots,b$}}$
 
 $x_{\text{$y_{a,\dots,b}$}}$
+
+$x_{y_{\text{$z_{a,\dots,b}$}}}$
 
 $a,\dots,b$ and $a+\cdots+b$
 
