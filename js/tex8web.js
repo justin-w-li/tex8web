@@ -320,6 +320,21 @@ function tex8web(config, tex, sizes) {
     };
   }
 
+  // A fraction is an ordinary atom, as in TeX (TeXbook, appendix G, rule
+  // 15e), so an operator name or a \left group after it has TeX's thin
+  // space. MathJax leaves an mfrac without a class, and the next node
+  // then takes no space from it, unless it is an mo (internal: the mfrac
+  // node's setTeXclass, and getPrevClass and texSpacing of MmlNode).
+  function classifyFractions() {
+    const {TEXCLASS} = MathJax._.core.MmlTree.MmlNode;
+    const Mfrac = MathJax._.core.MmlTree.MmlNodes.mfrac.MmlMfrac.prototype;
+    const setTeXclass = Mfrac.setTeXclass;
+    Mfrac.setTeXclass = function (prev) {
+      this.texClass = TEXCLASS.ORD;
+      return setTeXclass.call(this, prev);
+    };
+  }
+
   // each table row as high as MathJax means it to be. MathJax adds the rule
   // below a row to the row's height, and the last row has none (internal:
   // the table wrapper's rLines, one short). The last row's height is then
@@ -2391,6 +2406,7 @@ function tex8web(config, tex, sizes) {
     alignLimits();
     fixRowHeights();
     fitFractionBars();
+    classifyFractions();
     clearNumbers();
     matchModernFont();
     if (ready) ready(); else MathJax.startup.defaultReady();

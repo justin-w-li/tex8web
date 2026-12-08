@@ -154,6 +154,7 @@ These sizes differ between TeX and MathJax's TeX input, and are set as in TeX in
 - the glyphs of the math extension font in an 11pt or 12pt document, which stay 10pt, as described below
 - the rows of arrays and alignments
 - a fraction's bar, as wide as the wider of the numerator and denominator, and the null delimiter space on each side, where MathJax's bar reaches 0.1em past each end and the fraction is 0.2em wider
+- the thin space between a fraction and an operator name or a `\left` group after it, as `\frac{a}{b}\log x`, which MathJax leaves out because it gives a fraction no TeX class
 - the thickness of a fraction's bar and the clearances of the numerator and denominator, where MathJax draws the bar 0.075em thick and places the parts from 0.06em
 - a radical's rule, the space above it, and the clearance below it, where MathJax's Latin Modern Math font has a rule 0.075em thick and a clearance about 0.045em larger, so that a radical can come out a size larger
 - the space between the columns of arrays and matrices, and at the edges of an array, from `\arraycolsep` at the start of the document
