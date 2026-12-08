@@ -3,9 +3,13 @@
 % same): before another bold letter, a superscript, a parenthesis, a
 % relation, and a regular letter, in a fraction's numerator, in a heading,
 % and for capital, lowercase, and Greek letters, the variant Greek letters
-% among them. A subscript starts at the width. Guards: bold letters
-% without an italic correction, capital Greek, which \bm takes upright
-% from cmbx10, and \mathbf.
+% among them. A subscript starts at the width, a superscript beside a
+% subscript, or a prime, at the italic correction. An accent drops the
+% correction (tex.web, clean_box). Guards: bold letters without an italic
+% correction, capital Greek, which \bm takes upright from cmbx10, and
+% \mathbf. bm lets \boldsymbol be \bm, so \boldsymbol is tested without
+% bm in test-math-boldsymbol-ic. In a script, TeX takes cmmib8, where the
+% page scales the 10pt font: e^{\bm X\bm\beta} is only drawn.
 \documentclass[11pt]{article}
 \usepackage{amsmath}
 \usepackage{bm}
@@ -32,18 +36,6 @@ $\bm X)$
 $\bm X=\bm Y$
 
 $\bm X_i$
-
-$\boldsymbol X\boldsymbol\beta$
-
-$\boldsymbol X^\top\boldsymbol X$
-
-$\boldsymbol Y\boldsymbol Y$
-
-$\boldsymbol V\boldsymbol V$
-
-$\boldsymbol B\boldsymbol B$
-
-$\boldsymbol\eta\boldsymbol\eta$
 
 $\bm{X\beta}$
 
@@ -72,6 +64,16 @@ $\bm\mu\bm\mu$
 $\bm\Gamma\bm\Gamma$
 
 $\mathbf X\mathbf X$
+
+$\hat{\bm\beta}\bm X$
+
+$\hat{\bm X}\bm\beta$
+
+$\bm X_i^\top\bm\beta$
+
+$\bm X'\bm X$
+
+$e^{\bm X\bm\beta}$
 
 \section{The estimate $\bm X\bm\beta$}
 \end{document}

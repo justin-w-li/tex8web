@@ -1,0 +1,22 @@
+% The italic correction after a bold italic letter from amsmath's
+% \boldsymbol, without bm. amsbsy sets the letter in an \hbox, which holds
+% the letter's italic correction from cmmib10, so a subscript, as a
+% superscript, starts after the correction (amsbsy.sty, \boldsymbol).
+\documentclass[11pt]{article}
+\usepackage{amsmath}
+\begin{document}
+\raggedright
+$\boldsymbol X_i$
+
+$\boldsymbol X\boldsymbol\beta$
+
+$\boldsymbol X^\top\boldsymbol X$
+
+$\boldsymbol Y\boldsymbol Y$
+
+$\boldsymbol V\boldsymbol V$
+
+$\boldsymbol B\boldsymbol B$
+
+$\boldsymbol\eta\boldsymbol\eta$
+\end{document}
