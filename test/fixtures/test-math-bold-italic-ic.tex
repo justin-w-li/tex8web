@@ -1,0 +1,77 @@
+% The italic correction after a bold italic letter from \bm or
+% \boldsymbol, as TeX adds it from cmmib10's metrics (lmmib10 has the
+% same): before another bold letter, a superscript, a parenthesis, a
+% relation, and a regular letter, in a fraction's numerator, in a heading,
+% and for capital, lowercase, and Greek letters, the variant Greek letters
+% among them. A subscript starts at the width. Guards: bold letters
+% without an italic correction, capital Greek, which \bm takes upright
+% from cmbx10, and \mathbf.
+\documentclass[11pt]{article}
+\usepackage{amsmath}
+\usepackage{bm}
+\begin{document}
+\raggedright
+$\bm X\bm\beta$
+
+$\bm X^\top\bm X$
+
+$\bm Y\bm Y$
+
+$\bm V\bm V$
+
+$\bm B\bm B$
+
+$\bm\eta\bm\eta$
+
+$\bm\beta\bm\beta$
+
+$\bm f x$
+
+$\bm X)$
+
+$\bm X=\bm Y$
+
+$\bm X_i$
+
+$\boldsymbol X\boldsymbol\beta$
+
+$\boldsymbol X^\top\boldsymbol X$
+
+$\boldsymbol Y\boldsymbol Y$
+
+$\boldsymbol V\boldsymbol V$
+
+$\boldsymbol B\boldsymbol B$
+
+$\boldsymbol\eta\boldsymbol\eta$
+
+$\bm{X\beta}$
+
+$\displaystyle\frac{\bm X^\top\bm X}{\sigma^2}$
+
+$\bm F\bm F$
+
+$\bm T\bm T$
+
+$\bm W\bm W$
+
+$\bm\gamma\bm\gamma$
+
+$\bm\tau\bm\tau$
+
+$\bm\nu\bm\nu$
+
+$\bm\varpi\bm\varpi$
+
+$\bm\varsigma\bm\varsigma$
+
+$\bm u\bm u$
+
+$\bm\mu\bm\mu$
+
+$\bm\Gamma\bm\Gamma$
+
+$\mathbf X\mathbf X$
+
+\section{The estimate $\bm X\bm\beta$}
+\end{document}
