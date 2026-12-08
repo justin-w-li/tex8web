@@ -66,7 +66,7 @@ const switched = {
   'test': 'tex8web-plain-links', 'test-hidelinks': 'tex8web-plain-links',
   'test-declared': 'tex8web-plain-links', 'examples/basic': 'tex8web-plain-links',
   'examples/complex': 'tex8web-plain-links', 'test-likepdf': 'tex8web-like-pdf',
-  'test-multicols-likepdf': 'tex8web-like-pdf',
+  'test-multicols-likepdf': 'tex8web-like-pdf', 'test-hrulefill-box-likepdf': 'tex8web-like-pdf',
   'test-pdftex': 'tex8web-plain-links', 'test-pdftex-class': 'tex8web-plain-links',
   'test-pdftex-sty': 'tex8web-plain-links',
   'test-pdfoutput': 'tex8web-plain-links', 'test-pdfoutput-sty': 'tex8web-plain-links',
@@ -4301,6 +4301,7 @@ const rules = {
   ],
   // (0.4pt in rems of 12pt)
   'test-hrulefill-box-12pt': [/--tex8web-fill-rule: 0\.0333\d*rem/],
+  'test-hrulefill-box-likepdf': [/^(?![^]*__)/, /Left:\s(?:<[^>]*>)*Name\s/],
 };
 
 // \break, \linebreak, and \linebreak[4] end the line, in a paragraph, a

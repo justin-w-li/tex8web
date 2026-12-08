@@ -1,0 +1,11 @@
+% \hrulefill in a box of fixed width in indented paragraphs, with
+% \WebLikePDF: the box starts at its text, with no indent of its own, and
+% is as wide as in the PDF.
+\documentclass{article}
+\begin{document}
+Alone: \makebox[4cm][c]{\hrulefill} end.
+
+Left: \makebox[5cm][l]{Name \hrulefill} end.
+
+Right: \makebox[5cm][r]{\hrulefill\ signed} end.
+\end{document}

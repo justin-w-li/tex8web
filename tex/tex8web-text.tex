@@ -1004,12 +1004,18 @@
 % share is known after the text is set, so it is set on a span around the
 % text, with the rule's 0.4pt. The text's width is measured in a second
 % box, set as in the PDF: tex4ht sets a control space and a ~ as a
-% character wider than the space (\:nbsp, latex.4ht), and a formula with
-% no width. The counters stepped in the second box are set back, and its
-% footnotes' text is left out, as in tabularx's trial runs, and their
-% marks' links, whose ids html4.4ht writes once each (\b:footnotemark). An
-% \hrulefill in a box nested in the box, such as a \parbox or an \mbox,
-% is not counted, and is set as elsewhere. The rule of \dotfill stays dots. tex4ht sets a
+% character wider than the space (\:nbsp, latex.4ht), a formula with no
+% width, and a space after a period or a colon as wide as any other
+% (\frenchspacing in \HtmlEnv, tex4ht.sty). The second box has LaTeX's
+% \nonfrenchspacing, its default, as \NoHtmlEnv sets it. The counters
+% stepped in the second box are set back, as in tabularx's trial runs.
+% The second box leaves out its footnotes' text.
+% It also leaves out the links of their marks, as html4.4ht writes each
+% mark's id once (\b:footnotemark). The box's width is read after the
+% second box, which gives \width, \height, \depth, and \totalheight, as
+% \@begin@tempboxa does in LaTeX's \@imakebox. An \hrulefill in a box
+% nested in the box, such as a \parbox or an \mbox, is not counted, and
+% is set as elsewhere. The rule of \dotfill stays dots. tex4ht sets a
 % \framebox's text as an \hbox of its natural width (\gobble:frame,
 % latex.4ht), which \a:framebox replaces for the one box, outside a saved
 % box.
@@ -1033,14 +1039,19 @@
 \long\def\web@fill@set#1#2{%
     \setbox\web@fill@box\hbox{\web@fill@in#2\web@fill@out}%
     \ifnum\web@fill@n>\z@
-        #1%
         \begingroup \def\@elt##1{\global\csname c@##1\endcsname\the\csname c@##1\endcsname}%
             \xdef\web@fill@ckpt{\cl@@ckpt}%
         \endgroup
-        \setbox\z@\hbox{\web@measure\let\a:sp\sp:c \def\nobreakspace{\leavevmode\nobreak\sp:c}%
+        \setbox\z@\hbox{\web@measure
+            \sfcode`\.3000 \sfcode`\?3000 \sfcode`\!3000 \sfcode`\:2000 \sfcode`\;1500 \sfcode`\,1250
+            \let\a:sp\sp:c \def\nobreakspace{\leavevmode\nobreak\sp:c}%
             \let\@footnotetext\@gobble
             \let\a:footnotemark\empty \let\b:footnotemark\empty \web@fill@in#2\web@fill@out}%
         \web@fill@ckpt
+        \begingroup \def\width{\wd\z@}\def\height{\ht\z@}\def\depth{\dp\z@}%
+            \let\totalheight\@ovri \totalheight\height \advance\totalheight\depth
+            #1%
+        \expandafter\endgroup\expandafter\@tempdima\the\@tempdima\relax
         \dimen@\dimexpr(\@tempdima-\wd\z@)/\web@fill@n\relax
         \ifdim\dimen@<\z@ \dimen@\z@ \fi
         \HCode{<span class="tex8web-fillbox" style="--tex8web-fill: \web@over\dimen@\web@rem rem;

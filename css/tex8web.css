@@ -502,8 +502,8 @@ p.indent > .tex8web-rule:first-child { max-width: calc(100% - var(--tex8web-pari
 /* a box of fixed width that holds \hrulefill, on one line as in the PDF
    while it fits the column, and its rules, each as long as its share of
    the box and as thick as \hrule's 0.4pt (tex8web-text.tex), no wider
-   than the column */
-.tex8web-fillbox { display: inline-block; max-width: 100%; }
+   than the column. The paragraph's indent stays outside the box */
+.tex8web-fillbox { display: inline-block; max-width: 100%; text-indent: 0; }
 .tex8web-hrulefill { display: inline-block; max-width: 100%; height: 0;
     width: var(--tex8web-fill); border-block-start: var(--tex8web-fill-rule) solid; }
 /* floats with \intextsep around them (tex8web-text.tex), with a table

@@ -2506,10 +2506,14 @@ const filledRules = {
     ['Signature:', [27.6]], ['Red:', [11.381]], ['Mixed:', [7.938]], ['Tilde:', [11.088]], ['Answer:', [11.381]],
     ['Centered:', [17.072]], ['Counted:', [8.687, 8.687]],
     // (after "No.~1\ " in 4cm, 86.542bp, 8.687em; before a footnote's
-    // mark in 4cm, 108.916bp, 10.932em)
-    ['Noted:', [10.932]]],
+    // mark in 4cm, 108.916bp, 10.932em; in a box of 3\width after
+    // "Name: ", twice the width of "Name: ", 64.757bp, 6.500em; and of
+    // 10\totalheight, 35.699bp, 3.583em)
+    ['Noted:', [10.932]], ['Scaled:', [6.5]], ['Tall:', [3.583]]],
   // (4cm at 12pt, 113.386bp, 9.484em of 12pt)
   'test-hrulefill-box-12pt': [['Alone:', [9.484]]],
+  // (as in test-hrulefill-box, in paragraphs indented by \parindent)
+  'test-hrulefill-box-likepdf': [['Alone:', [11.381]], ['Left:', [11.365]], ['Right:', [11.165]]],
 };
 // The same rules in other windows: each [width, color scheme, rules as
 // in filledRules]. At 1400px the footnote is beside the text.
@@ -2539,6 +2543,9 @@ const filledBox = text => `(() => {
 })()`;
 const filledBoxes = {
   'test-hrulefill-box': [['Left:', 14.226], ['Right:', 14.226], ['Spread:', 14.226], ['Two:', 17.072], ['Tilde:', 14.226]],
+  // (with \WebLikePDF, in paragraphs indented by \parindent, which the
+  // box does not repeat inside it)
+  'test-hrulefill-box-likepdf': [['Left:', 14.226], ['Right:', 14.226]],
 };
 // At 390px, nothing in the paragraphs and headings past the column, and
 // the page no wider than the window: a box of fixed width wider than the
