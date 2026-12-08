@@ -18,8 +18,11 @@
 //     (tex8web-math.tex)
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
-//   arrayrulewidth, doublerulesep, arraypackage: the vertical rules of
-//     arrays, and whether the array package is loaded
+//   arrayrulespace, arrayruleatspace, doublerulesep: the vertical rules
+//     of arrays: the width a rule adds (\arrayrulewidth with the array
+//     package, unless arydshln's \ADLnullwide, else 0), the space an @
+//     right after a rule adds (half \arrayrulewidth without the array
+//     package), and the space between the rules of ||
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
 //   mathrm, textrm: lmr when the document's upright letters in math, or
 //     in its text, kern as Latin Modern's, else cmr
@@ -597,7 +600,8 @@ function tex8web(config, tex, sizes) {
 
   // The vertical rules of arrays (| and :), as wide as in the PDF. LaTeX
   // sets a rule between two negative half widths, so that it adds no
-  // width, and with the array package it adds \arrayrulewidth (tex.rule).
+  // width, and with the array package it adds \arrayrulewidth
+  // (tex.arrayrulespace).
   // MathJax draws it as a .07em border outside the cells' padding
   // (output/chtml.js, handleColumnLines and the table's frame), so the
   // space on each side of a rule loses half of that border: from the
@@ -607,8 +611,8 @@ function tex8web(config, tex, sizes) {
   // ColumnParser's addRule, addAt, and setPadding). || has
   // \doublerulesep between its rules, and an @ right after a rule adds
   // half its width in LaTeX without the array package (latex.ltx,
-  // \@classi and \@classii).
-  const ruleSide = () => ((tex.arraypackage ? tex.arrayrulewidth : 0) - 0.07) / 2;
+  // \@classi and \@classii; tex.arrayruleatspace).
+  const ruleSide = () => (tex.arrayrulespace - 0.07) / 2;
   const emLength = width => width.toFixed(4) + 'em', hspace = width => `\\hspace{${emLength(width)}}`;
   function spaceRules() {
     const {ColumnParser} = MathJax._.input.tex.ColumnParser;
@@ -632,8 +636,11 @@ function tex8web(config, tex, sizes) {
       state.calign[j] = 'center';
       if (rule && cspace[j] === '.5em') cstart[j - 1] += '\\hspace{.25em}';
       else if (rule && !cspace[j] && j) state.cend[j - 1] = (state.cend[j - 1] || '') + hspace(tex.arraycolsep + ruleSide());
-      const after = double || tex.arraypackage ? 0 : tex.arrayrulewidth / 2;
-      cstart[j] = (rule ? hspace(ruleSide() + after) : '') + content;
+      const space = rule ? hspace(ruleSide() + (double ? 0 : tex.arrayruleatspace)) : '';
+      // an empty @ column has no width and loses a negative space: the
+      // column after it takes the space
+      if (space && !content.trim()) cstart[j + 1] = space + (cstart[j + 1] ?? '');
+      cstart[j] = (content.trim() ? space : '') + content;
       cspace[j] = '0';
       cspace[++state.j] = '0';
     };
@@ -645,6 +652,9 @@ function tex8web(config, tex, sizes) {
       if (state.clines[0] && !state.cextra[0]) padding[0] = edge;
       if (state.clines[last + 1] && !state.cextra[last]) padding[1] = edge;
       if (padding.includes(edge)) array.arraydef['data-array-padding'] = padding.join(' ');
+      // addRule and addAt give the column after a rule or an @ its space
+      // before that column is read: past the last column, no cell takes it
+      state.cstart.length = Math.min(state.cstart.length, last + 1);
     };
   }
 

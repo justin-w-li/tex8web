@@ -1510,12 +1510,14 @@ const arrayRule = want => `(() => {
       }
     });
     if (edges) {
-      const left = found.filter(r => r[1] <= glyphs[0][0]), right = found.filter(r => r[0] >= glyphs.at(-1)[1]);
-      const sides = [left.length && glyphs[0][0] - Math.max(...left.map(r => (r[0] + r[1]) / 2)),
-        right.length && Math.min(...right.map(r => (r[0] + r[1]) / 2)) - glyphs.at(-1)[1]];
+      // a rule may be centered on the glyph's edge, as inside @{}
+      const left = found.filter(r => r[0] + r[1] <= 2 * glyphs[0][0] + 1);
+      const right = found.filter(r => r[0] + r[1] >= 2 * glyphs.at(-1)[1] - 1);
+      const sides = [left.length ? glyphs[0][0] - Math.max(...left.map(r => (r[0] + r[1]) / 2)) : null,
+        right.length ? Math.min(...right.map(r => (r[0] + r[1]) / 2)) - glyphs.at(-1)[1] : null];
       sides.forEach((got, k) => {
         const side = k ? 'right' : 'left';
-        if (!got) wrong.push([\`\${what}: the \${side} rule\`, 'none', 'a rule']);
+        if (got === null) wrong.push([\`\${what}: the \${side} rule\`, 'none', 'a rule']);
         else if (Math.abs(got / size - edges[k]) > 0.01) wrong.push([\`\${what}: from the \${side} rule to the glyph\`, (got / size).toFixed(4), edges[k]]);
       });
     }
@@ -1535,7 +1537,10 @@ const arrayRules = {
     // array in align*; l|l
     [12, 0, [[0.9132, 'middle']], [0.4564, 0.4566]], [13, 1, [[0.9275, 0.4711]], [0.4709, 0.4566]],
     [14, 1, [[0.3516, 0.1667]]], [15, 0, [[0.4565, 0]]], [16, 0, [0.913, [0.9135, 'middle']]],
-    [17, 0, [[0.9132, 'middle']]]],
+    [17, 0, [[0.9132, 'middle']]],
+    // c|@{}c, where the @ after the rule adds half its width; |@{}c@{}|,
+    // where it does at the left edge only
+    [18, 0, [[0.4749, 0.4565]]], [19, 0, [], [0.0181, 0.0001]]],
   // (array.sty's | adds \arrayrulewidth, 0.4pt)
   'test-array-rule-array': [[0, 1, [[2.2641, 1.3707], 1.332]], [1, 0, [0.913, 0.914]], [2, 0, [[0.9498, 'middle'], 0.913]],
     [3, 0, [0.913, [0.95, 'middle']]], [4, 0, [0.913, [0.95, 'middle']]], [5, 0, [[1.1689, 'middle', 2], 0.913]],
@@ -1543,9 +1548,12 @@ const arrayRules = {
     [9, 0, [[0.0445, 'middle']], null, 10], [11, 0, [[0.9497, 'middle']]],
     [12, 0, [[0.9497, 'middle']], [0.4751, 0.4749]], [13, 1, [[0.964, 0.4894]], [0.4892, 0.4749]],
     [14, 1, [[0.3698, 0.1849]]], [15, 0, [[0.4932, 0.0183]]], [16, 0, [0.913, [0.95, 'middle']]],
-    [17, 0, [[0.9497, 'middle']]]],
+    [17, 0, [[0.9497, 'middle']]], [18, 0, [[0.4932, 0.475]]], [19, 0, [], [0.0183, 0.0181]]],
   // (arydshln's : adds \arrayrulewidth as array.sty's | does, here 1pt)
   'test-array-rule-dash': [[0, 0, [[1.005, 'middle']]], [1, 0, [0.913, [1.005, 'middle']]], [2, 0, [0.913]]],
+  // (arydshln's \ADLnullwide: | and : add no width, with the array
+  // package and a 1pt \arrayrulewidth)
+  'test-array-rule-nullwide': [[0, 0, [[0.913, 'middle']]], [1, 0, [0.913, [0.914, 'middle']]], [2, 0, [0.913]]],
 };
 // The scripts of large operators, and what follows them, placed as TeX
 // places them by the operator's width and italic correction, in ems of

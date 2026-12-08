@@ -8,7 +8,8 @@
 % array's edges with \hline, an array in inline math, one in a footnote
 % beside one without a rule, one in a theorem, rules at the edges without
 % the bottom \hline (a partial frame), rules beside @{} columns, an
-% augmented matrix in align*, and a rule after a left-aligned column.
+% augmented matrix in align*, a rule after a left-aligned column, an
+% empty @{} after a rule, and @{} inside rules at both edges.
 \documentclass[11pt]{article}
 \usepackage{lmodern}
 \usepackage{amsmath}
@@ -36,4 +37,6 @@ In a theorem,
 \[ \begin{array}{c@{}|c} 1 & 0 \\ 2 & 1 \end{array} \]
 \begin{align*} A &\sim \left(\begin{array}{cc|c} 1&0&2\\0&1&3 \end{array}\right) \end{align*}
 \[ \begin{array}{l|l} 1 & 0 \\ 2 & 1 \end{array} \]
+\[ \begin{array}{c|@{}c} 1 & 0 \\ 2 & 1 \end{array} \]
+\[ \begin{array}{|@{}c@{}|} 1 \\ 2 \end{array} \]
 \end{document}

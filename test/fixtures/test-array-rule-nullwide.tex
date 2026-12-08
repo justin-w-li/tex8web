@@ -1,0 +1,17 @@
+% With arydshln's \ADLnullwide, a vertical rule | or : in an array adds
+% no width, even with the array package: the columns beside a rule are as
+% far apart as columns without one, and the rule is at the middle of the
+% space between them. \arrayrulewidth is 1pt here, so that a rule that
+% added its width would show. The array without rules is a guard.
+\documentclass[11pt]{article}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{arydshln}
+\ADLnullwide
+\setlength{\arrayrulewidth}{1pt}
+\begin{document}
+\[ \begin{array}{c|c} 1 & 0 \\ 2 & 1 \end{array} \]
+\[ \begin{array}{cc:c} 1 & 0 & 2 \\ 0 & 1 & 3 \end{array} \]
+\[ \begin{array}{cc} 1 & 0 \\ 2 & 1 \end{array} \]
+\end{document}

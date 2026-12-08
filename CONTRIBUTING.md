@@ -158,7 +158,7 @@ These sizes differ between TeX and MathJax's TeX input, and are set as in TeX in
 - the thickness of a fraction's bar and the clearances of the numerator and denominator, where MathJax draws the bar 0.075em thick and places the parts from 0.06em
 - a radical's rule, the space above it, and the clearance below it, where MathJax's Latin Modern Math font has a rule 0.075em thick and a clearance about 0.045em larger, so that a radical can come out a size larger
 - the space between the columns of arrays and matrices, and at the edges of an array, from `\arraycolsep` at the start of the document
-- the space beside the vertical rules of arrays, from `\arrayrulewidth` and `\doublerulesep` at the start of the document, and whether the array package is loaded
+- the space beside the vertical rules of arrays, from `\arrayrulewidth` and `\doublerulesep` at the start of the document, whether the array package is loaded, and arydshln's `\ADLnullwide`
 - line breaks in inline math, after relations and never at a space
 - the columns of an alignment split at `\intertext`
 - the gaps between the column pairs of `align` and `align*`, and the left margin, spread over the display's width as amsmath spreads them, with 2em as the smallest gap. The page's width is known only to the browser, so `spreadPairs` writes each rule as a CSS expression of `100cqi`, the display's width, in custom properties of the table that the stylesheet gives its cells. An `empheq` delimiter, which MathJax sets in a column of its own, is counted in the pair beside it. The checks are `pairSpread` in `test/visual.mjs`, on `test-align-pair-spread`, and `empheqSpread`, on `test-empheq-spread`.

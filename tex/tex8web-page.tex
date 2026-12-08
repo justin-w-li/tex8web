@@ -127,8 +127,11 @@
     ~"heads":~{\web@heads},
     ~"baselineskip":~\web@ratio\baselineskip,~"jot":~\web@ratio\jot,
     ~"arraycolsep":~\web@ratio\arraycolsep,~"pt":~\web@ratio{1pt},
-    ~"arrayrulewidth":~\web@ratio\arrayrulewidth,~"doublerulesep":~\web@ratio\doublerulesep,
-    ~"arraypackage":~\@ifpackageloaded{array}{true}{false},
+    ~"arrayrulespace":~\@ifpackageloaded{arydshln}
+      {\expandafter\ifx\csname ifadl@zwvrule\endcsname\iftrue 0\else\web@ratio\arrayrulewidth\fi}
+      {\@ifpackageloaded{array}{\web@ratio\arrayrulewidth}{0}},
+    ~"arrayruleatspace":~\@ifpackageloaded{array}{0}{\web@ratio{.5\arrayrulewidth}},
+    ~"doublerulesep":~\web@ratio\doublerulesep,
     ~"mathrm":~"\web@mathrm",~"textrm":~"\web@textrm",~"amsint":~"\web@amsint",
     ~"boldsymbol":~"\@ifl@aded{sty}{amsbsy}{\ifx\boldsymbol\bm\else box\fi}{}",
     ~"arraypackage":~\web@arraypackage,~"amscases":~\web@amscases}}</script>\Hnewline}}
