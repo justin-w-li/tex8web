@@ -10,11 +10,15 @@
 % gap, which puts the row and its number in the middle. Then a display in
 % a theorem, in a list item, in a nested list, an alignment split by an
 % \intertext, and rows wider than the line, which get the smallest gap.
-% Last, three alignments the spread leaves as they are: align* with one
-% pair, alignat* with two pairs, and flalign*.
+% Then a numbered row after a \nonumber row, an \intertext after a
+% numbered row, which shifts both parts, a numbered row with fewer pairs
+% than its table, a display in a quote, which narrows the line on both
+% sides, and one in a column of multicols.
+% Last, four alignments the spread leaves as they are: align* with one
+% pair, alignat* with two pairs, aligned, and flalign*.
 \documentclass{article}
 \usepackage[letterpaper,margin=1in]{geometry}
-\usepackage{amsmath,amsthm}
+\usepackage{amsmath,amsthm,multicol}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
 \begin{document}
@@ -85,6 +89,30 @@ Rows wider than the line.
 \begin{align*}
 a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 &= b_1 + b_2 + b_3 + b_4 + b_5 + b_6 + b_7 + b_8, && \text{for every } i \text{ and every } j \text{ in the index set}
 \end{align*}
+A numbered row after a row without a number.
+\begin{align}
+a_1+a_2+a_3+a_4+a_5+a_6+a_7+a_8 &= b_1+b_2+b_3+b_4+b_5, && \text{for every index } i \text{ in the set} \nonumber \\
+x &= y, && \text{otherwise} \tag{by Lemma 6}
+\end{align}
+An intertext after a numbered row.
+\begin{align}
+a+b+c+d+e+f+g+h+i+j &= k+l+m+n, && \text{for every index } i \text{ in the set} \tag{by 5} \\
+\intertext{and then}
+x &= y, && \text{otherwise}
+\end{align}
+A numbered row with fewer pairs than its table.
+\begin{align}
+a &= b, && \text{for } c \\
+\alpha_1+\alpha_2+\alpha_3+\alpha_4+\alpha_5+\alpha_6 &= \beta_1+\beta_2+\beta_3+\beta_4+\beta_5+\beta_6+\beta_7 \tag{by Lemma 7}
+\end{align}
+\begin{quote}
+In a quote,
+\begin{align*} h &= i, && \text{when } j \end{align*}
+\end{quote}
+\begin{multicols}{2}
+Text in a column.
+\begin{align*} a &= b, && \text{for all } c \end{align*}
+\end{multicols}
 \section{Unchanged}
 One pair.
 \begin{align*}
@@ -96,6 +124,8 @@ Alignat with two pairs.
 a &= b, &\quad c &= d \\
 e &= f, &\quad g &= h
 \end{alignat*}
+Aligned.
+\[ \begin{aligned} a &= b, && \text{for all } c \\ d &= e, && \text{else} \end{aligned} \]
 Flalign.
 \begin{flalign*}
 a &= b, & c &= d

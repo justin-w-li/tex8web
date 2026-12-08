@@ -606,14 +606,16 @@ const laps = { 'test-lefteqn': 18 };
 // with gaps of 2em and 0.5em on each side of the number has the number on
 // a line of its own in the PDF, and leaves the spacing as it is. The
 // margin is checked only in a table that fits its line with all its
-// numbers beside their rows. An align with one pair, and an alignat, are
-// in the middle of the line. Checked within 0.5px, also on a phone. In
+// numbers beside their rows. The parts of an alignment split by an
+// \intertext are set as one, from all their rows. An align with one pair,
+// and an alignat, are in the middle of a line they fit, and aligned keeps
+// gaps of 2em. Checked within 0.5px, also on a phone and in print. In
 // the PDF of test-align-pair-spread.tex (pdflatex, pdftotext -bbox), the
 // first display has a margin of 118.2pt on each side and gaps of 118.2pt,
 // as (468pt - 113.36pt) / 3, and the number "(by 3)", 26.57pt wide, in a
 // right margin of 39.23pt, makes margin and gap 30.37pt, as
 // (468pt - 350.32pt - 26.57pt) / 3. pairSpreads has the numbers of tables
-// spread and of tables in the middle. Failures: [the table's text, what is
+// spread and of tables left as they are. Failures: [the table's text, what is
 // wrong]
 const pairSpread = `(() => {
   const content = el => {
@@ -625,66 +627,96 @@ const pairSpread = `(() => {
     range.selectNodeContents(el);
     return range.getBoundingClientRect().width;
   };
+  // (MathJax's cells added to fill a short row, mjx-mtd[extra], are left
+  // out, as a spread made with such cells would change their count)
+  const cells = row => [...row.children].filter(cell => cell.matches('mjx-mtd:not([extra])'));
   const tables = [...document.querySelectorAll('mjx-container[display] mjx-mtable[data-tex8web-env]')]
     .filter(table => !table.parentElement.closest('mjx-mtable'));
-  const checked = [0, 0], wrong = [];
+  const checked = [0, 0], wrong = [], groups = new Map();
   for (const table of tables) {
     const env = table.getAttribute('data-tex8web-env'), text = table.textContent.slice(0, 20);
     const container = table.closest('mjx-container'), line = content(container.parentElement);
     const width = line.right - line.left, em = parseFloat(getComputedStyle(container).fontSize);
     const rows = [...table.querySelectorAll(':scope > mjx-table > mjx-itable > *')];
-    const cells = row => [...row.children].filter(cell => cell.matches('mjx-mtd'));
     const columns = cells(rows.reduce((a, b) => cells(b).length > cells(a).length ? b : a)).map(content);
     const pairs = Math.ceil(columns.length / 2);
     const margin = columns[0].left - line.left, right = line.right - columns.at(-1).right;
+    const gaps = () => columns.slice(1).filter((c, i) => i % 2).map((c, p) => [p + 2, c.left - columns[2 * p + 1].right]);
     if (/^alignat/.test(env) || /^align\\*?$/.test(env) && pairs === 1) {
       checked[1]++;
-      if (margin > 0.5 && Math.abs(margin - right) > 0.5) wrong.push([text, \`its margins \${margin.toFixed(1)}px and \${right.toFixed(1)}px, not equal\`]);
+      if (columns.at(-1).right - columns[0].left < width && Math.abs(margin - right) > 0.5) wrong.push([text, \`its margins \${margin.toFixed(1)}px and \${right.toFixed(1)}px, not equal\`]);
+      continue;
+    }
+    // aligned, alignedat, and split, which amsmath does not spread
+    if (/^(aligned|alignedat|split)$/.test(env)) {
+      checked[1]++;
+      for (const [p, got] of gaps()) {
+        if (/^aligned$/.test(env) && Math.abs(got - 2 * em) > 0.5) wrong.push([text, \`the gap before pair \${p} \${(got / em).toFixed(3)}em, not 2em\`]);
+      }
       continue;
     }
     if (!/^align\\*?$/.test(env)) continue;
     checked[0]++;
-    const widths = columns.map(c => c.right - c.left), min = 2 * em;
+    // the parts of one alignment split by an \\intertext, which amsmath
+    // sets as one
+    const block = container.parentElement;
+    let before = block.previousElementSibling;
+    while (before?.matches('a.tex8web-eq-anchor')) before = before.previousElementSibling;
+    const key = before?.matches('.tex8web-intertext') && groups.get(before.previousElementSibling) || block;
+    groups.set(block, key);
+    // the numbers, in order, of the numbered rows: MathJax's mjx-labels
+    // has a cell for each mlabeledtr only
+    const labels = [...table.querySelectorAll(':scope > mjx-labels > mjx-itable > mjx-mtr > mjx-mtd')];
+    const numbered = rows.filter(row => row.matches('mjx-mlabeledtr'));
+    (key.parts ||= []).push({ text, width, em, rows, columns, pairs, margin, gaps,
+      number: row => numbered.includes(row) && labels[numbered.indexOf(row)] ? ink(labels[numbered.indexOf(row)]) : 0 });
+  }
+  for (const key of new Set(groups.values())) {
+    const parts = key.parts, { width, em } = parts[0], min = 2 * em;
+    const most = parts.reduce((a, b) => b.columns.length > a.columns.length ? b : a);
+    const widths = most.columns.map(c => c.right - c.left), pairs = most.pairs;
     const sum = n => widths.slice(0, n).reduce((a, b) => a + b, 0);
-    let gap = (width - sum(columns.length)) / (pairs + 1), left = gap, fits = true;
+    let gap = (width - sum(widths.length)) / (pairs + 1), left = gap, fits = true;
     if (gap < min) {
       gap = min;
-      left = (width - sum(columns.length) - (pairs - 1) * min) / 2;
+      left = (width - sum(widths.length) - (pairs - 1) * min) / 2;
     }
-    const labels = [...table.querySelectorAll(':scope > mjx-labels > mjx-itable > mjx-mtr > mjx-mtd')];
-    rows.forEach((row, i) => {
-      const number = labels[i] ? ink(labels[i]) : 0;
-      if (!number) return;
-      // the row ends at its last field: a column's width, or the field's
-      // own width in a left-aligned column
-      const own = cells(row), last = own.findLastIndex(cell => ink(cell) > 0);
-      const extent = sum(last) + (last % 2 ? ink(own[last]) : widths[last]);
-      const n = Math.ceil((last + 1) / 2);
-      if ((n - 1) * min + em + extent + number > width) {
-        fits = false;
-        return;
+    for (const part of parts) {
+      for (const row of part.rows) {
+        const number = part.number(row);
+        if (!number) continue;
+        // the row ends at its last field: a column's width, or the field's
+        // own width in a left-aligned column
+        const own = cells(row), last = own.findLastIndex(cell => ink(cell) > 0);
+        const extent = sum(last) + (last % 2 ? ink(own[last]) : widths[last]);
+        const n = Math.ceil((last + 1) / 2);
+        if ((n - 1) * min + em + extent + number > width) {
+          fits = false;
+          continue;
+        }
+        if (left + extent + (n - 1) * gap + 2 * number <= width) continue;
+        const d = (width - extent - number) / (n + 1);
+        if (d < min) {
+          gap = min;
+          left = (width - extent - number - (n - 1) * min) / 2;
+        } else {
+          left = Math.min(left, Math.max(0, d));
+          gap = Math.min(gap, d);
+        }
       }
-      if (left + extent + (n - 1) * gap + 2 * number <= width) return;
-      const d = (width - extent - number) / (n + 1);
-      if (d < min) {
-        gap = min;
-        left = (width - extent - number - (n - 1) * min) / 2;
-      } else {
-        left = Math.min(left, Math.max(0, d));
-        gap = Math.min(gap, d);
-      }
-    });
-    for (let p = 1; p < pairs && 2 * p < columns.length; p++) {
-      const got = columns[2 * p].left - columns[2 * p - 1].right;
-      if (Math.abs(got - gap) > 0.5) wrong.push([text, \`the gap before pair \${p + 1} \${(got / em).toFixed(3)}em, not \${(gap / em).toFixed(3)}em\`]);
     }
-    if (fits && left > 0 && Math.abs(margin - left) > 0.5) {
-      wrong.push([text, \`its left margin \${(margin / em).toFixed(3)}em, not \${(left / em).toFixed(3)}em\`]);
+    for (const { text, margin, gaps } of parts) {
+      for (const [p, got] of gaps()) {
+        if (Math.abs(got - gap) > 0.5) wrong.push([text, \`the gap before pair \${p} \${(got / em).toFixed(3)}em, not \${(gap / em).toFixed(3)}em\`]);
+      }
+      if (fits && left > 0 && Math.abs(margin - left) > 0.5) {
+        wrong.push([text, \`its left margin \${(margin / em).toFixed(3)}em, not \${(left / em).toFixed(3)}em\`]);
+      }
     }
   }
   return { checked, wrong };
 })()`;
-const pairSpreads = { 'test-align-pair-spread': [13, 2] };
+const pairSpreads = { 'test-align-pair-spread': [19, 3] };
 
 // Latin Modern Math as in the PDF (js/tex8web.js, matchModernFont): the
 // font of the first character of each formula given, and none of
@@ -4416,11 +4448,14 @@ async function compare(chrome, doc, ok) {
           }
         }
         if (doc.name in pairSpreads) {
-          // and at a phone's width, where most tables have the smallest gap
-          for (const width of [undefined, 390]) {
-            const where = width ? `${name} at ${width}px` : name;
-            const tables = width ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(pairSpread)) : await page.evaluate(pairSpread);
-            if (`${tables.checked}` !== `${pairSpreads[doc.name]}`) problems.push(`${where}: ${tables.checked} alignments spread and in the middle, not ${pairSpreads[doc.name]}`);
+          // and at a phone's width, where most tables have the smallest gap,
+          // and printed at the width of Letter paper, as printed() does
+          for (const width of [undefined, 390, 'print']) {
+            const where = width === 'print' ? `${name} printed` : width ? `${name} at ${width}px` : name;
+            const tables = width === 'print'
+              ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 740 }, async at => { await at.media('print'); return at.evaluate(pairSpread); })
+              : width ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(pairSpread)) : await page.evaluate(pairSpread);
+            if (`${tables.checked}` !== `${pairSpreads[doc.name]}`) problems.push(`${where}: ${tables.checked} alignments spread and left as they are, not ${pairSpreads[doc.name]}`);
             for (const [text, what] of tables.wrong) problems.push(`${where}: the alignment "${text}": ${what}`);
           }
         }
