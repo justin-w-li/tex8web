@@ -407,19 +407,15 @@
     \def\thanks#1{{\let\footnote\thanks\web@thanks{#1}}}
 \fi
 % Each mark with its size, in ems of its block: \textsuperscript sets it
-% in the script size of the text at the \thanks, and the note sets it in
-% the script size of \footnotesize. The script size is the one that
-% \check@mathfonts would set (\S@<size>), which is not called here, as
-% it loads the math fonts (\__web_readmath_fonts:), and \footnotesize
-% selects no font, for the same reason. \S@<size> sets \sf@size
-% globally, so the sizes are put back. A block of the title is at the
-% body size, as tex4ht's font spans set the size of its text, except a
-% title heading without fonts (\ifweb@titlenofonts, below), which is at
-% the size of its text, as a note is. The mark's font span, from
-% tex4ht's rule for its class, would set the size again
-% (css/tex8web.css). The sizes are read as the mark is set: latex.4ht
-% writes the note's mark in an \xdef at the \thanks, which makes its
-% \footnotesize \protect\footnotesize.
+% in the script size of the font size at the \thanks, and the note in
+% the script size of \footnotesize. The script size is read from \S@<size>,
+% as \check@mathfonts would load the math fonts (\__web_readmath_fonts:).
+% \S@<size> sets \sf@size globally, so the sizes are put back. A title
+% block is at the body size, except a title heading without fonts
+% (\ifweb@titlenofonts), which is at the size of its text, as a note is.
+% latex.4ht writes the note's mark in an \xdef, which makes its
+% \footnotesize \protect\footnotesize, so the size is read as the mark
+% is set.
 \newif\ifweb@titlenofonts
 \protected\def\web@thankmark#1{{\let\selectfont\relax
     \edef\web@a{\ifweb@titlenofonts\f@size pt\else\web@bodysize\fi}%

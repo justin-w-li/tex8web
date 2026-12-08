@@ -2114,7 +2114,7 @@ const thankMark = want => `(() => {
   return wrong;
 })()`;
 // (the PDF's font sizes, from pdflatex's Tf operators: \textsuperscript's
-// script size of the text before the mark, and of \footnotesize in the
+// script size of the font size at the \thanks, and of \footnotesize in the
 // notes)
 const thankMarks = {
   // (12/17.28 in the title, 8/12 at \large, 10/14.4 at \Large, 6/9 at
