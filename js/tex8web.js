@@ -18,6 +18,8 @@
 //     (tex8web-math.tex)
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
+//   arrayrulewidth, doublerulesep, arraypackage: the vertical rules of
+//     arrays, and whether the array package is loaded
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
 //   mathrm, textrm: lmr when the document's upright letters in math, or
 //     in its text, kern as Latin Modern's, else cmr
@@ -577,11 +579,73 @@ function tex8web(config, tex, sizes) {
     const sep = {'1em': 2 * tex.arraycolsep, '.5em': tex.arraycolsep};
     const space = list => String(list).split(/\s+/)
       .map(s => s in sep ? sep[s].toFixed(3) + 'em' : s).join(' ');
-    mtable.attributes.set('columnspacing', space(mtable.attributes.get('columnspacing')));
+    // a rule between columns takes its border from their space
+    // (spaceRules). The last value of each list stands for the columns
+    // after it.
+    const lines = String(mtable.attributes.get('columnlines')).split(/\s+/);
+    const spacing = String(mtable.attributes.get('columnspacing')).split(/\s+/);
+    const columns = Array.from({length: Math.max(lines.length, spacing.length)}, (_, i) => {
+      const s = spacing[i] ?? spacing.at(-1);
+      return s === '1em' && (lines[i] ?? lines.at(-1)) !== 'none' ? emLength(sep[s] + 2 * ruleSide()) : s;
+    });
+    mtable.attributes.set('columnspacing', space(columns.join(' ')));
     if (env.edges) {
       const padding = mtable.attributes.getExplicit('data-array-padding') ?? '.5em .5em';
       mtable.attributes.set('data-array-padding', space(padding));
     }
+  }
+
+  // The vertical rules of arrays (| and :), as wide as in the PDF. LaTeX
+  // sets a rule between two negative half widths, so that it adds no
+  // width, and with the array package it adds \arrayrulewidth (tex.rule).
+  // MathJax draws it as a .07em border outside the cells' padding
+  // (output/chtml.js, handleColumnLines and the table's frame), so the
+  // space on each side of a rule loses half of that border: from the
+  // column spacing (spaceColumns), from the padding at an array's edge,
+  // and from the space that MathJax puts in cells beside @ columns, which
+  // is \arraycolsep where MathJax has \hspace{.5em} (internal: the
+  // ColumnParser's addRule, addAt, and setPadding). || has
+  // \doublerulesep between its rules, and an @ right after a rule adds
+  // half its width in LaTeX without the array package (latex.ltx,
+  // \@classi and \@classii).
+  const ruleSide = () => ((tex.arraypackage ? tex.arrayrulewidth : 0) - 0.07) / 2;
+  const emLength = width => width.toFixed(4) + 'em', hspace = width => `\\hspace{${emLength(width)}}`;
+  function spaceRules() {
+    const {ColumnParser} = MathJax._.input.tex.ColumnParser;
+    const parser = ColumnParser.prototype, setPadding = parser.setPadding;
+    parser.addRule = function (state, style) {
+      if (state.clines[state.j]) this.addAt(state, hspace(tex.doublerulesep), true);
+      if (state.cspace[state.j] === '0') {
+        // a column of no width cannot take a negative space: after @{},
+        // the column before it takes it, so that its glyph reaches into
+        // the rule, as in the PDF
+        const j = state.j - (state.cstart[state.j - 1] === '' && state.j > 1 ? 2 : 1);
+        if (j === state.j - 1) state.cstart[j] += hspace(ruleSide());
+        else state.cend[j] = (state.cend[j] || '') + hspace(ruleSide());
+        state.cstart[state.j] = hspace(tex.arraycolsep + ruleSide());
+      }
+      state.clines[state.j] = style;
+    };
+    parser.addAt = function (state, content, double) {
+      const {cstart, cspace, j} = state, rule = state.clines[j];
+      state.cextra[j] = true;
+      state.calign[j] = 'center';
+      if (rule && cspace[j] === '.5em') cstart[j - 1] += '\\hspace{.25em}';
+      else if (rule && !cspace[j] && j) state.cend[j - 1] = (state.cend[j - 1] || '') + hspace(tex.arraycolsep + ruleSide());
+      const after = double || tex.arraypackage ? 0 : tex.arrayrulewidth / 2;
+      cstart[j] = (rule ? hspace(ruleSide() + after) : '') + content;
+      cspace[j] = '0';
+      cspace[++state.j] = '0';
+    };
+    parser.setPadding = function (state, array) {
+      setPadding.call(this, state, array);
+      const last = state.calign.length - 1;
+      const padding = String(array.arraydef['data-array-padding'] ?? '.5em .5em').split(' ');
+      const edge = emLength(tex.arraycolsep + ruleSide());
+      if (state.clines[0] && !state.cextra[0]) padding[0] = edge;
+      if (state.clines[last + 1] && !state.cextra[last]) padding[1] = edge;
+      if (padding.includes(edge)) array.arraydef['data-array-padding'] = padding.join(' ');
+    };
   }
 
   // colors (\color, \colorbox, \fcolorbox: mathcolor, mathbackground, and a
@@ -2683,6 +2747,7 @@ function tex8web(config, tex, sizes) {
     scaleExtensionGlyphs();
     alignLimits();
     fixRowHeights();
+    spaceRules();
     fitFractionBars();
     classifyFractions();
     clearNumbers();
