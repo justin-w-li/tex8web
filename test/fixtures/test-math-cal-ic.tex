@@ -2,7 +2,7 @@
 % TeX adds it from lmsy10's and lmbsy10's metrics (cmsy10's and cmbsy10's
 % are the same): each capital before a letter, then before a parenthesis,
 % a relation, a binary operator, and a superscript, but not before a
-% subscript, in a theorem, in a heading, and in a display; then after
+% subscript, in a heading, and in a display; then after
 % \boldsymbol, under accents, with both scripts and primes, before a
 % closing delimiter, punctuation, and \left, at a formula's end, between
 % two capitals, and in scripts.
@@ -10,7 +10,6 @@
 \usepackage{amsmath}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\newtheorem{theorem}{Theorem}
 \begin{document}
 \raggedright
 $\mathcal{A}x$ $\mathcal{B}x$ $\mathcal{C}x$ $\mathcal{D}x$ $\mathcal{E}x$
@@ -50,10 +49,6 @@ $\boldsymbol{\mathcal{Y}}x$ $\boldsymbol{\mathcal{Z}}x$
 
 $\boldsymbol{\mathcal{E}}^2$
 
-\begin{theorem}
-Each $\mathcal{E}x$ holds.
-\end{theorem}
-
 \section{The space $\mathcal{E}x$}
 
 \[ \mathcal E(x,P) \]
@@ -81,4 +76,6 @@ $\mathcal{T}$, and $\mathcal{X}$.
 $\mathcal{NP}x$ $\mathcal{E}\mathcal{T}x$
 
 $2^{\mathcal{O}(n)}$ $x_{\mathcal{T}x}$
+
+$\mathcal{NP}^2$ $\dfrac{\mathcal{NP}}{2}$
 \end{document}

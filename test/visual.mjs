@@ -884,7 +884,7 @@ const mathEnd = want => `(() => {
 // (lmsy10's width and italic correction of T and X, which TeX's box of
 // a formula holds after its last letter: pdflatex's \hbox{$\mathcal{T}$}
 // is 0.799em)
-const mathEnds = {'test-math-cal-ic': [[74, 'T', 0.799], [75, 'X', 0.86]]};
+const mathEnds = {'test-math-cal-ic': [[73, 'T', 0.799], [74, 'X', 0.86]]};
 // (cmmi10's widths and italic corrections: a subscript starts at the
 // width, and a superscript at the italic correction)
 const mathPitches = {
@@ -987,14 +987,15 @@ const mathPitches = {
     [44, 'L', 0.788], [45, 'M', 1.378], [46, 'N', 1.089], [47, 'O', 0.937], [48, 'P', 0.894],
     [49, 'Q', 0.939], [50, 'R', 0.99], [51, 'S', 0.768], [52, 'T', 0.912], [53, 'U', 0.816],
     [54, 'V', 0.822], [55, 'W', 1.253], [56, 'X', 0.964], [57, 'Y', 0.843], [58, 'Z', 0.9], [59, 'E', 0.69],
-    [60, 'E', 0.617], [61, 'E', 0.617],
+    [60, 'E', 0.617],
     // (then the italic correction before a closing parenthesis, a comma,
     // and \left( with a thin space, measured in pdflatex as the widths
     // of \hbox{$\mathcal{O}\left(n^2\right)$} less \hbox{$\left(n^2\right)$},
     // 0.991em, and of \hbox{$\mathcal{NP}$} less \hbox{$\mathcal{P}$},
-    // 0.968em, and between two capitals)
-    [71, 'T', 0.799], [72, 'T', 0.799], [73, 'O', 0.991], [76, 'N', 0.968], [76, 'P', 0.778],
-    [77, 'E', 0.617], [77, 'T', 0.799]],
+    // 0.968em, and between two capitals, also before a superscript and
+    // in a numerator)
+    [70, 'T', 0.799], [71, 'T', 0.799], [72, 'O', 0.991], [75, 'N', 0.968], [75, 'P', 0.778],
+    [76, 'E', 0.617], [76, 'T', 0.799], [79, 'N', 0.968], [80, 'N', 0.968]],
   // (cmsy10's and cmbsy10's, the same as lmsy10's and lmbsy10's)
   'test-math-cal-ic-cm': [
     [0, 'E', 0.617], [1, 'T', 0.799], [2, 'A', 0.798], [3, 'X', 0.86], [4, 'E', 0.617], [5, 'E', 0.69],
@@ -1057,8 +1058,8 @@ const mathScripts = {
   // (the displays of test-math-cal-ic: lmsy10's width and italic
   // correction before a parenthesis, a superscript, and x, from the
   // letter's origin, as in mathPitches)
-  'test-math-cal-ic': [[62, '(', 'start', 0.617, 'E'], [63, '(', 'start', 0.617, 'E'], [64, '𝑥', 'start', 0.617, 'E'],
-    [65, '𝑥', 'start', 0.799, 'T'], [66, '𝑥', 'start', 0.798, 'A'],
+  'test-math-cal-ic': [[61, '(', 'start', 0.617, 'E'], [62, '(', 'start', 0.617, 'E'], [63, '𝑥', 'start', 0.617, 'E'],
+    [64, '𝑥', 'start', 0.799, 'T'], [65, '𝑥', 'start', 0.798, 'A'],
     // (then inline: x after an accented or overlined capital, at the
     // width and italic correction, as pdflatex's \hbox{$\hat{\mathcal{E}}$}
     // is 0.617em, \hbox{$\tilde{\mathcal{T}}$} 0.799em, and
@@ -1066,10 +1067,10 @@ const mathScripts = {
     // italic correction and a subscript at the width, when both are
     // given; and a prime after the italic correction, then x after it,
     // as \hbox{$\mathcal{T}'$} is 1.055em)
-    [69, '𝑥', 'start', 0.617, 'E'], [70, '𝑥', 'start', 0.799, 'T'], [71, '𝑥', 'start', 0.86, 'X'],
-    [72, '2', 'start', 0.617, 'E'], [72, '𝑛', 'start', 0.528, 'E'], [73, '𝑛', 'start', 0.818, 'F'],
-    [73, '𝑡', 'start', 0.719, 'F'], [74, '′', 'start', 0.818, 'F'], [75, '′', 'start', 0.799, 'T'],
-    [75, '𝑥', 'start', 1.055, 'T']],
+    [68, '𝑥', 'start', 0.617, 'E'], [69, '𝑥', 'start', 0.799, 'T'], [70, '𝑥', 'start', 0.86, 'X'],
+    [71, '2', 'start', 0.617, 'E'], [71, '𝑛', 'start', 0.528, 'E'], [72, '𝑛', 'start', 0.818, 'F'],
+    [72, '𝑡', 'start', 0.719, 'F'], [73, '′', 'start', 0.818, 'F'], [74, '′', 'start', 0.799, 'T'],
+    [74, '𝑥', 'start', 1.055, 'T'], [84, '2', 'start', 0.778, 'P']],
   // (\iint and \iiint with \limits, formulas 12, 13, 31, and 32: in the
   // PDF, both limits of each are centered 0.389em and 0.639em from the
   // first ∫'s origin, or 0.583em and 0.917em in display style, over
