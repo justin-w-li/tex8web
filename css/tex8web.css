@@ -246,6 +246,15 @@ div.thanks { font-style: normal; }
    leading. The margins are those of the list the class sets the abstract
    in, in place of html4.4ht's) */
 .abstract p { line-height: calc(var(--tex8web-abstract-leading, 1) * 1lh); }
+/* (the heading in the size of the font tex4ht gives its span, with the
+   abstract's leading, so that its baseline is the leading and the glue
+   from tex8web-page.tex above the text's, as \baselineskip sets it. The
+   spans' line height is 0, as the glyph box of Latin Modern's bold face
+   is taller than the regular face's and would add to the line. The h3
+   keeps html4.4ht's 1em below it in other classes) */
+.abstracttitle { font-size: 1em; line-height: calc(var(--tex8web-abstract-leading, 1) * 1lh);
+    margin-bottom: var(--tex8web-abstract-title-after, 1em); }
+.abstracttitle span { line-height: 0; }
 section.abstract { margin-inline: 0; }
 .abstract p { margin-inline: var(--tex8web-abstract-left, 0) var(--tex8web-abstract-right, 0); }
 /* (on a narrow screen, and on a page printed narrower than that, the

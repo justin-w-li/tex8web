@@ -88,6 +88,15 @@ function M.box_theorems(document)
   end
 end
 
+-- removes the empty paragraph tex4ht opens under an abstract's heading when
+-- the abstract follows a paragraph. Through it, p + p would add a
+-- paragraph's space to the heading's (css/tex8web.css).
+function M.abstract_titles(document)
+  for _, p in ipairs(document:query_selector("h3.abstracttitle + p")) do
+    if dom.is_blank(p) then p:remove_node() end
+  end
+end
+
 -- the anchors in p, if p holds nothing else
 local function only_anchors(p)
   local anchors = {}
