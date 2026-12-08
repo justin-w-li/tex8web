@@ -406,11 +406,24 @@
 \ifx\thanks\frontmatter@thanks\else
     \def\thanks#1{{\let\footnote\thanks\web@thanks{#1}}}
 \fi
-\web@needs{a:thank-mark}
-\web@needs{b:thank-mark}
+% Each mark with its size, in ems of the text it follows: \textsuperscript
+% sets it in the script size of that text, and the note sets it in the
+% script size of \footnotesize. The script size is the one that
+% \check@mathfonts would set (\S@<size>), which is not called here, as
+% it loads the math fonts (\__web_readmath_fonts:), and \footnotesize
+% selects no font, for the same reason. \S@<size> sets \sf@size
+% globally, so the sizes are put back. The font span in the mark is set
+% at the text's size (text.thank_marks).
+\protected\def\web@thankmark#1{{\let\selectfont\relax #1%
+    \let\web@tf\tf@size \let\web@sf\sf@size \let\web@ssf\ssf@size
+    \expandafter\ifx\csname S@\f@size\endcsname\relax \calculate@math@sizes \fi
+    \csname S@\f@size\endcsname
+    \xdef\web@thanksize{\web@ratio{\sf@size pt}em}%
+    \global\let\tf@size\web@tf \global\let\sf@size\web@sf \global\let\ssf@size\web@ssf}%
+    \HCode{<span class="thank-mark" style="--tex8web-thank-mark: \web@thanksize">}}
 \Configure{thank}
-    {\Link{tk-\the\c@footnote}{kt-\the\c@footnote}\csname a:thank-mark\endcsname}
-    {\csname b:thank-mark\endcsname\EndLink}
+    {\Link{tk-\the\c@footnote}{kt-\the\c@footnote}\web@thankmark{}}
+    {\HCode{</span>}\EndLink}
     {\HCode{<aside class="footnotetext" role="doc-footnote"><p class="noindent"><span
         class="footnote-mark">}\protect\Link{kt-\the\c@footnote}{tk-\the\c@footnote}%
         \HCode{<sup class="textsuperscript">}\NoFonts}
