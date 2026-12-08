@@ -1197,12 +1197,16 @@ const dotRun = want => `(() => {
 const dotRuns = {
   // (at 10pt, the heading's scripts at 10pt in \Large at 14.4pt, 8.333pt;
   // scripts at 7pt, 7.125pt; scripts of scripts at 5pt, 6.875pt; and the
-  // footnote's scripts at 6pt in \footnotesize at 8pt, 6.833pt)
-  'test-dots-script': [[0, 0, 0.579, 0.386], [1, 0, 0.713, 0.475], [2, 0, 0.713, 0.475], [3, 0, 0.713, 0.475],
-    [4, 0, 0.713, 0.475], [5, 0, 0.713, 0.475], [6, 0, 0.713, 0.475], [7, 0, 0.713, 0.475], [8, 0, 0.688, 0.458],
-    [9, 0, 0.688, 0.458], [10, 0, 0.713, 0.475], [11, 0, 0.713, 0.475], [11, 1, 0.713, 0.475], [12, 0, 0.854, 0.569],
-    [13, 0, 0.854, 0.569], [14, 0, 0.713, 0.475], [15, 0, 1.167, 0.889], [16, 0, 1.167, 0.889], [17, 0, 1.167, 0.889],
-    [17, 1, 1.167, 0.889]],
+  // footnote's scripts at 6pt in \footnotesize at 8pt, 6.833pt. The
+  // \text's dots in a subscript are the page's, mathjax-modern's dot and
+  // a six-per-em space scaled to 7pt, which keeps them apart: TeX's
+  // \textellipsis in cmr7 kerns each dot, 0.323em of cmr7, by its
+  // fontdimen 3, 0.185em, from tftopl, a span of 0.711em)
+  'test-dots-script': [[0, 0, 0.579, 0.386], [1, 0, 0.579, 0.386], [2, 0, 0.713, 0.475], [3, 0, 0.713, 0.475],
+    [4, 0, 0.713, 0.475], [5, 0, 0.713, 0.475], [6, 0, 0.713, 0.475], [7, 0, 0.713, 0.475], [8, 0, 0.713, 0.475],
+    [9, 0, 0.688, 0.458], [10, 0, 0.688, 0.458], [11, 0, 0.713, 0.475], [12, 0, 0.713, 0.475], [12, 1, 0.713, 0.475],
+    [13, 0, 0.854, 0.569], [14, 0, 0.854, 0.569], [15, 0, 0.713, 0.475], [16, 0, 0.818, 0.622], [17, 0, 1.167, 0.889],
+    [18, 0, 1.167, 0.889], [19, 0, 1.167, 0.889], [19, 1, 1.167, 0.889]],
   // (at 10.95pt: scripts at 8pt, 7.083pt; scripts of scripts at 6pt, and
   // the footnote's scripts at 6pt in \footnotesize at 9pt, 6.833pt)
   'test-dots-script-11pt': [[0, 0, 0.647, 0.431], [1, 0, 0.647, 0.431], [2, 0, 0.624, 0.416], [3, 0, 0.624, 0.416],

@@ -3,13 +3,15 @@
 % has its dots in a script: \dots before a comma, \ldots, \cdots, \dotsc,
 % and \dotsb in a subscript, a superscript, a script of a script, the
 % limits of a display sum, a numerator of an inline fraction, and a
-% subscript in a footnote, a theorem, and a heading. The last two inputs,
-% dots outside scripts inline and displayed, must not change.
+% subscript in a footnote, a theorem, and a heading. In the next input,
+% \ldots in \text in a subscript, the dots stay apart, as \textellipsis
+% kerns them. The last two inputs, dots outside scripts inline and
+% displayed, must not change.
 \documentclass{article}
 \usepackage{amsmath}
 \newtheorem{theorem}{Theorem}
 \begin{document}
-\section{Sums over $s_{1,\dots,n}$}
+\section{Sums over $s_{1,\dots,n}$ and $s_{1+\cdots+n}$}
 $x_{a,\dots,b}$
 
 $x^{a,\dots,b}$
@@ -37,6 +39,8 @@ Text.\footnote{In a footnote, $x_{a,\dots,b}$ and $x_{a+\cdots+b}$.}
 \begin{theorem}
 In a theorem, $x_{a,\dots,b}$.
 \end{theorem}
+
+$x_{\text{a\ldots b}}$
 
 $a,\dots,b$ and $a+\cdots+b$
 

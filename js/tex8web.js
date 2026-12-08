@@ -2370,23 +2370,29 @@ function tex8web(config, tex, sizes) {
       // ′, ″, ‴, and ⁗ TeX's primes in -tex-variant only)
       const dotless = pick(mi, [0x131, 0x237]), primes = pick(sy, [0x2032, 0x2033, 0x2034, 0x2057]);
       // (… and ⋯ as three of the font's dots with no space between them,
-      // as TeX sets \ldots and \cdots in scripts: tex8web-dots, below)
-      for (const [chars, n, dot, c] of [[mi, 0x2026, 0x2E, '...'], [sy, 0x22EF, 0x22C5, '\u22C5\u22C5\u22C5']]) {
+      // as TeX sets \ldots and \cdots in scripts, in a variant of their
+      // own, which only an mo takes: tex8web-dots, below. Text keeps its
+      // dots apart, as \textellipsis kerns them)
+      const tight = `-tex8web-tight-s${size}`;
+      const threeDots = (chars, n, dot, c) => {
         const [h, d, w] = chars[dot];
-        chars[n] = [h, d, 3 * w, {c}];
-      }
+        return {[n]: [h, d, 3 * w, {c}]};
+      };
+      const miTight = threeDots(mi, 0x2026, 0x2E, '...'), syTight = threeDots(sy, 0x22EF, 0x22C5, '\u22C5\u22C5\u22C5');
       scriptKerns[size] = Object.fromEntries(scriptFonts[size].kerns.split(/\s+/).map(pair => pair.split(':').map(Number)));
       scripts.fonts.push(...['MI', 'R', 'SY'].map(id => `MJX-LM-${id}${size}`));
-      scripts.variants.push([normal, 'normal'], [italic, 'italic'], [variant, '-tex-variant']);
+      scripts.variants.push([normal, 'normal'], [italic, 'italic'], [variant, '-tex-variant'], [tight, 'normal']);
       scripts.cssFonts[normal] = Font.defaultCssFonts.normal;
+      scripts.cssFonts[tight] = Font.defaultCssFonts.normal;
       scripts.cssFonts[italic] = Font.defaultCssFonts.italic;
       scripts.cssFonts[variant] = Font.defaultCssFonts['-tex-variant'];
       // (lmr's characters are left out of italic-s7 and the like, as the
       // italic variant maps the ASCII letters among them to the math
       // italic letters; lmr's other characters in it are drawn as in the
       // italic variant)
-      Object.assign(scripts.chars, AddFontIds({[`MI${size}`]: {[normal]: mi, [italic]: {...mi, ...dotless}},
-        [`R${size}`]: {[normal]: r}, [`SY${size}`]: {[normal]: sy, [italic]: sy, [variant]: primes}}, 'LM'));
+      Object.assign(scripts.chars, AddFontIds({[`MI${size}`]: {[normal]: mi, [italic]: {...mi, ...dotless}, [tight]: miTight},
+        [`R${size}`]: {[normal]: r}, [`SY${size}`]: {[normal]: sy, [italic]: sy, [variant]: primes, [tight]: syTight}},
+      'LM'));
     }
     if (scripts.variants.length) {
       Font.addExtension({name: 'tex8web-scripts', fontURL: MathJax.config.loader.paths['tex8web-fonts'],
@@ -2487,8 +2493,9 @@ function tex8web(config, tex, sizes) {
     // page without MathML: ". . ." or one dot. For … and ⋯, the dots are
     // set apart by six-per-em spaces, as wide as TeX's. In script and
     // scriptscript style, where TeX drops the thin space, an mo's … or ⋯
-    // takes the script font's dots (normal-s7 and the like, above), or,
-    // when there are no script fonts, these dots with no space, scaled.
+    // takes the script font's dots with no space (-tex8web-tight-s7 and
+    // the like, above), or, when there are no script fonts, these dots
+    // with no space, scaled. Text in a script keeps the dots apart.
     // For ⋮ and ⋱, which go up, one dot is drawn with two text shadows,
     // kept in forced colors.
     Font.addExtension({name: 'tex8web-dots', variants: {'[+]': [['-tex8web-tight', 'normal']]},
@@ -2508,8 +2515,9 @@ function tex8web(config, tex, sizes) {
       const {ChtmlMo} = MathJax._.output.chtml.Wrappers.mo, getVariant = ChtmlMo.prototype.getVariant;
       ChtmlMo.prototype.getVariant = function () {
         getVariant.call(this);
-        if (this.variant === 'normal' && scriptLevel(this) && /^[\u2026\u22EF]$/.test(this.node.getText())) {
-          this.variant = '-tex8web-tight';
+        if (/^normal(-s[5-8])?$/.test(this.variant) && scriptLevel(this) && /^[\u2026\u22EF]$/.test(this.node.getText())) {
+          const tight = `-tex8web-tight-s${sizesOf(this).fonts[scriptLevel(this)]}`;
+          this.variant = this.font.variant[tight] ? tight : '-tex8web-tight';
         }
       };
     }
