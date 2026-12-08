@@ -19,10 +19,12 @@
 //   baselineskip, jot: rows of arrays and alignments
 //   arraycolsep: the columns of arrays and matrices
 //   arrayrulespace, arrayruleatspace, doublerulesep: the vertical rules
-//     of arrays: the width a rule adds (\arrayrulewidth with the array
-//     package, unless arydshln's \ADLnullwide, else 0), the space an @
-//     right after a rule adds (half \arrayrulewidth without the array
-//     package), and the space between the rules of ||
+//     of arrays: the width a rule adds (\arrayrulewidth when the rule
+//     has width, which arydshln's \ADLnullwide or \ADLsomewide decides
+//     when that package is loaded, and otherwise whether the array
+//     package is loaded; else 0), the space an @ right after a rule adds
+//     (half \arrayrulewidth without the array package), and the space
+//     between the rules of ||
 //   pt: 1pt (MathJax reads pt as a tenth of an em)
 //   mathrm, textrm: lmr when the document's upright letters in math, or
 //     in its text, kern as Latin Modern's, else cmr

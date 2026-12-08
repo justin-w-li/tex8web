@@ -1578,7 +1578,11 @@ const arrayRules = {
     [22, 0, [], [0.4749, 0.475], undefined, [0.0184, 0.0181]],
     [23, 0, [], [null, 0.475], undefined, [null, 0.0182]], [24, 0, [[0.4932, 0.0184]]]],
   // (arydshln's : adds \arrayrulewidth as array.sty's | does, here 1pt)
-  'test-array-rule-dash': [[0, 0, [[1.005, 'middle']]], [1, 0, [0.913, [1.005, 'middle']]], [2, 0, [0.913]]],
+  'test-array-rule-dash': [[0, 0, [[1.005, 'middle']]], [1, 0, [0.913, [1.005, 'middle']]], [2, 0, [0.913]],
+    // :c:c: and |c:c: beside letters, whose edges MathJax draws as a
+    // border of the table
+    [3, 0, [[1.005, 'middle']], [0.5024, 0.5018], undefined, [0.0456, 0.0456]],
+    [4, 0, [[1.005, 'middle']], [0.5024, 0.5018], undefined, [0.0456, 0.0456]]],
   // (arydshln's \ADLnullwide: | and : add no width, with the array
   // package and a 1pt \arrayrulewidth)
   'test-array-rule-nullwide': [[0, 0, [[0.913, 'middle']]], [1, 0, [0.913, [0.914, 'middle']]], [2, 0, [0.913]]],

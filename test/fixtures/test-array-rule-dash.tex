@@ -1,7 +1,9 @@
 % With arydshln, a dashed rule : in an array adds \arrayrulewidth to the
 % space between the columns beside it, as | does, and sits at the middle
 % of that space. \arrayrulewidth is 1pt here, so that the space follows
-% the document's width. The array without rules is a guard.
+% the document's width. The array without rules is a guard. Dashed and
+% mixed rules at the array's edges, beside letters outside it, where
+% MathJax draws the edges as a border of the table.
 \documentclass[11pt]{article}
 \usepackage{lmodern}
 \usepackage{amsmath}
@@ -12,4 +14,6 @@
 \[ \begin{array}{c|c} 1 & 0 \\ 2 & 1 \end{array} \]
 \[ \begin{array}{cc:c} 1 & 0 & 2 \\ 0 & 1 & 3 \end{array} \]
 \[ \begin{array}{cc} 1 & 0 \\ 2 & 1 \end{array} \]
+\[ x\begin{array}{:c:c:} 1 & 0 \\ 2 & 1 \end{array}x \]
+\[ x\begin{array}{|c:c:} 1 & 0 \\ 2 & 1 \end{array}x \]
 \end{document}
