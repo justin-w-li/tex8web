@@ -1,0 +1,31 @@
+% A vertical rule in an array adds no width, as LaTeX sets | between two
+% negative half-widths of the rule: the columns beside a rule are as far
+% apart as columns without one, and the rule is at the middle of the
+% space between them. || adds \doublerulesep. The cells hold digits, all
+% as wide, so that each gap is the space between two columns. Cases: no
+% rule, a rule after a centered and a right-aligned column, the rule of an
+% augmented matrix inside \left( and \right), a double rule, rules at the
+% array's edges with \hline, an array in inline math, one in a footnote
+% beside one without a rule, and one in a theorem.
+\documentclass[11pt]{article}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{array}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\[ \begin{array}{c|rr} \text{Level} & v_1 & v_2 \\ 1 & 0 & 0 \\ 2 & 1 & 0 \end{array} \]
+\[ \begin{array}{ccc} 1 & 0 & 0 \\ 2 & 1 & 0 \end{array} \]
+\[ \begin{array}{c|cc} 1 & 0 & 0 \\ 2 & 1 & 0 \end{array} \]
+\[ \begin{array}{rr|r} 1 & 0 & 0 \\ 2 & 1 & 0 \end{array} \]
+\[ \left(\begin{array}{cc|c} 1 & 0 & 2 \\ 0 & 1 & 3 \end{array}\right) \]
+\[ \begin{array}{c||cc} 1 & 0 & 0 \\ 2 & 1 & 0 \end{array} \]
+\[ \begin{array}{|c|c|} \hline 1 & 0 \\ \hline 2 & 1 \\ \hline \end{array} \]
+Inline, $\begin{array}{c|c} 1 & 0 \\ 2 & 1 \end{array}$ and
+$\begin{array}{cc} 1 & 0 \\ 2 & 1 \end{array}$.%
+\footnote{In a footnote, $\begin{array}{c|c} 1 & 0 \\ 2 & 1 \end{array}$
+and $\begin{array}{cc} 1 & 0 \\ 2 & 1 \end{array}$.}
+\begin{theorem}
+In a theorem,
+\[ \begin{array}{c|c} 1 & 0 \\ 2 & 1 \end{array} \]
+\end{theorem}
+\end{document}
