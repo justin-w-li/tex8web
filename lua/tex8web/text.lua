@@ -88,17 +88,29 @@ function M.box_theorems(document)
   end
 end
 
--- removes the empty paragraph tex4ht opens under an abstract's heading when
--- the abstract follows a paragraph. Through it, p + p would add a
--- paragraph's space to the heading's (css/tex8web.css). (LuaXML's +
+-- sets on an abstract's heading the space below it that tex8web-page.tex
+-- writes in a comment after a later abstract's heading, when it differs
+-- from the first abstract's. The comment is in the abstract's first
+-- paragraph. Then removes the empty paragraph tex4ht opens under the
+-- heading when the abstract follows a paragraph. Through it, p + p would
+-- add a paragraph's space to the heading's (css/tex8web.css). (LuaXML's +
 -- combinator fails on the placeholders that earlier passes' remove_node
 -- leaves, luaxml-domobject.lua's get_siblings)
 function M.abstract_titles(document)
-  for _, h in ipairs(document:query_selector("h3.abstracttitle")) do
+  local title
+  document:traverse(function(node)
+    if node:is_element() and dom.has_class(node, "abstracttitle") then title = node end
+    local after = (dom.comment_text(node) or ""):match("^%s*tex8web:abstract%-title%-after (%S+)")
+    if after and title then dom.add_style(title, "--tex8web-abstract-title-after: " .. after) end
+  end)
+  for _, h in ipairs(document:query_selector(".abstracttitle")) do
     local elements = dom.elements(h:get_parent())
     for i, el in ipairs(elements) do
-      local p = elements[i + 1]
-      if el == h and p and p:get_element_name() == "p" and dom.is_blank(p) then p:remove_node() end
+      if el == h then
+        local p = elements[i + 1]
+        if p and p:get_element_name() == "p" and dom.is_blank(p) then p:remove_node() end
+        break
+      end
     end
   end
 end

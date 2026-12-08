@@ -884,14 +884,16 @@
 % the quotation's \topsep and \partopsep at \small, less the heading's
 % \vspace{-.5em}. On a title page: center's \topsep and \partopsep. The
 % fonts are set in a box, which keeps tex4ht's specials out of the page.
-% The first abstract's glue is set on :root. The h3 of a later abstract
-% with other glue is written again as html4.4ht's, with the property. The
-% mode is read as \begin starts (latex.4ht's @begin hook), before tex4ht's
-% \HCode leaves vertical mode. tex4ht's \maketitle ends in horizontal
-% mode, with no HTML paragraph open (tex4ht.sty's \par:end), so that also
-% counts as between paragraphs
+% The first abstract's glue is set on :root. A later abstract with other
+% glue writes it in a comment after its heading, and text.abstract_titles
+% sets it on the heading, which leaves a config's \Configure{abstracttitle}
+% in place. The mode is read as \begin starts (latex.4ht's @begin hook),
+% before tex4ht's \HCode leaves vertical mode. tex4ht's \maketitle ends in
+% horizontal mode, with no HTML paragraph open (tex4ht.sty's \par:end), so
+% that also counts as between paragraphs
 \newcommand\web@abstractafter{%
     \gdef\web@abstractglue{}%
+    \let\web@abstractmark\@empty
     \web@meaninghas{{\bfseries\abstractname\vspace{-.5em}\vspace{\z@}}}\web@abstract{%
         \skip@\topsep \ifx\web@abstractpar\@empty\advance\skip@\partopsep\fi
         \setbox0\hbox{%
@@ -905,10 +907,7 @@
         \xdef\web@abstractglue{\web@ratio\web@abstractglue em}%
         \ifdefined\web@abstractset
             \ifx\web@abstractglue\web@abstractroot\else
-                \Configure{abstracttitle}
-                    {\ifvmode\IgnorePar\fi\EndP
-                        \HCode{<h3 class="abstracttitle" style="--tex8web-abstract-title-after: \web@abstractglue">}\HtmlParOff}
-                    {\HCode{</h3>}\HtmlParOn\par}%
+                \let\web@abstractmark\web@abstractglue
             \fi
         \else
             \global\let\web@abstractroot\web@abstractglue
@@ -924,6 +923,9 @@
         \dimen@\baselineskip
         \edef\web@a{\f@size pt}%
         \web@abstract
+        \ifx\web@abstractmark\@empty\else
+            \HCode{<!-- tex8web:abstract-title-after \web@abstractmark\space-->}%
+        \fi
         \ifdefined\web@abstractset\else
             \global\let\web@abstractset\relax
             \web@Css{:where(:root) { --tex8web-abstract-leading: \web@over\baselineskip\dimen@; }}%

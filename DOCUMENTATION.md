@@ -150,7 +150,7 @@ Your document's measurements are CSS custom properties. To change them, set them
 | `--tex8web-footnote-leading`, `--tex8web-abstract-leading` | the line spacing of footnotes and the abstract, as a multiple of the text line spacing |
 | `--tex8web-abstract-left`, `--tex8web-abstract-right` | the abstract margins on a wide screen |
 | `--tex8web-abstract-left-share`, `--tex8web-abstract-right-share` | the abstract margins on a narrow screen, as shares of the column |
-| `--tex8web-abstract-title-after` | the space below the abstract's heading, beyond the abstract's line spacing. A heading with other space than the first abstract's has it on its element |
+| `--tex8web-abstract-title-after` | the space below the abstract's heading, beyond the abstract's line spacing. Set on `:root`, it changes the headings that have the first abstract's space |
 | `--tex8web-framed-sep` | the space above and below a box of the framed package |
 | `--tex8web-toc-<level>-indent`, `--tex8web-toc-<level>-number` | the indent and number width of each table of contents level |
 | `--tex8web-toc-<level>-family`, `-weight`, `-style`, `-variant`, `-size` | the font of each table of contents level, with tocloft. The size is a multiple of the text size |

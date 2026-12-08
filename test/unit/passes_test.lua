@@ -70,6 +70,16 @@ return {
     check(logged[1] and logged[1]:find("^warning: a caption's space is lost"), logged[1] or "nothing logged")
   end,
 
+  ["text.abstract_titles: each heading takes the space in the comment after it, and loses the empty paragraph below it"] = function()
+    -- (parsed as XML, as make4ht's domfilter does: LuaXML's HTML parser
+    -- drops the hyphens in a comment)
+    local d = dom.parse([[<html><body><section class="abstract"><h3 class="abstracttitle">A</h3><p>a</p></section>]]
+      .. [[<section class="abstract"><h2 class="abstracttitle">B</h2> <p> </p><p><!-- tex8web:abstract-title-after -0.25em --> b</p></section></body></html>]])
+    text.abstract_titles(d)
+    equal(body(d), [[<section class='abstract'><h3 class='abstracttitle'>A</h3><p>a</p></section>]]
+      .. [[<section class='abstract'><h2 class='abstracttitle' style='--tex8web-abstract-title-after: -0.25em'>B</h2> <p><!--  tex8web:abstract-title-after -0.25em  --> b</p></section>]])
+  end,
+
   ["text.box_theorems: no empty paragraph after a theorem ending a box, only there"] = function()
     local d = parse([[<div class="mdframed"><div class="newtheorem"><p>T</p></div><p class="noindent">]]
       .. "\n" .. [[</p></div><div class="mdframed"><div class="newtheorem"><p>T</p></div><p>Text</p></div>]]

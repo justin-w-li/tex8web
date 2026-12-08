@@ -1948,20 +1948,21 @@ const scrollers = `(() => {
   return { checked: [blocks.length, wide, claps], wrong };
 })()`;
 const wideBlocks = { 'test-wideblocks': { 1400: [7, 1], 390: [10, 1] } };
-// The heading over each abstract, h3.abstracttitle, in the size of the
+// The heading over each abstract, .abstracttitle, in the size of the
 // abstract's text, as both are \small in an article and in the text's
 // size on a report's title page, and its baseline above the baseline of
 // the abstract's first line by the abstract's leading and the PDF's glue
 // between them. Each baseline is found with a zero-size inline-block at
 // the end of the heading and at the start of the first paragraph with
 // text. abstractTitles has, for each document, the heading's size in ems
-// of the text, or null, and for each abstract in order that glue in ems
-// of the text. Checked with JavaScript off. Failures: [the abstract's
-// number, what is wrong]
-const abstractTitle = ({ size, glue }) => `(() => {
+// of the text, or null, for each abstract in order that glue in ems of
+// the text, and the heading's element (tag, h3 if not given). Checked with
+// JavaScript off. Failures: [the abstract's number, what is wrong]
+const abstractTitle = ({ size, glue, tag = 'h3' }) => `(() => {
   const em = parseFloat(getComputedStyle(document.body).fontSize);
-  const titles = [...document.querySelectorAll('.abstract > h3.abstracttitle')];
+  const titles = [...document.querySelectorAll('.abstract > .abstracttitle')];
   const wrong = titles.flatMap((h, i) => {
+    if (h.localName !== '${tag}') return [[i + 1, \`a heading \${h.localName}, not ${tag}\`]];
     const p = [...h.parentElement.querySelectorAll('p')].find(p => p.textContent.trim());
     if (!p) return [[i + 1, 'no paragraph with text']];
     const probes = [h.lastElementChild ?? h, p].map(parent => {
@@ -2007,6 +2008,8 @@ const abstractTitles = {
   'test-abstitle-report': { size: 1, glue: [1] },
   'test-abstitle-titlepage': { size: 1, glue: [1] },
   'test-abstitle-notitlepage': { size: 0.9, glue: [0.267507] },
+  // (a config's h2 for the heading, test-abstitle-config.cfg)
+  'test-abstitle-config': { size: 0.9, glue: [0.467507, 0.267507], tag: 'h2' },
 };
 // The side indents of each paragraph of an abstract, from the column's
 // edges: the paragraphs of .abstract, or the abstract itself when its text

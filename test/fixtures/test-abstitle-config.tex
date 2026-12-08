@@ -1,0 +1,20 @@
+% Article abstracts whose heading a config writes as an h2
+% (test-abstitle-config.cfg): one after \maketitle, and one after body
+% text, whose space below the heading differs from the first's. Both stay
+% h2, with the PDF's space (test/visual.mjs, abstractTitles).
+\documentclass{article}
+\begin{document}
+\title{Abstitle title}
+\author{Someone}
+\maketitle
+\begin{abstract}
+The first abstract, right after the title.
+\end{abstract}
+\section{Intro}
+Body text before the second abstract, long enough to fill a line of
+the column.
+\begin{abstract}
+The second abstract, after body text in a section.
+\end{abstract}
+Body text after the second abstract.
+\end{document}

@@ -718,7 +718,9 @@ end)
 -- - page.equation_anchors: after fixinlines, which puts a loose anchor in
 --   a paragraph
 -- - text.abstract_titles: after text.hfill, which drops the break mark
---   that the empty paragraph under an abstract's heading holds
+--   that the empty paragraph under an abstract's heading holds, and
+--   before text.line_comments, which removes the comment that holds a
+--   heading's space
 -- - text.line_comments: after the passes that look at what lies between
 --   nodes, as LuaXML's remove_node leaves a placeholder among the parent's
 --   children (luaxml-domobject.lua)
