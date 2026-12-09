@@ -2519,7 +2519,17 @@ const filledRules = {
     // (in a box of 3cm in a box of 8cm, 85.039bp, 8.536em, and after it,
     // 111.568bp, 11.199em; with a footnote's mark in the inner box,
     // 80.570bp, 8.087em, and after it, 129.832bp, 13.032em)
-    ['Stepped:', [8.536, 11.199]], ['Deep:', [8.087, 13.032]]],
+    ['Stepped:', [8.536, 11.199]], ['Deep:', [8.087, 13.032]],
+    // (beside a \framebox of 1cm, its width, in 10cm after "Yes ",
+    // 234.353pt, 23.435em, after the framebox's own bottom rule, 1cm,
+    // 2.845em; beside an \fbox, which adds its \fboxsep and \fboxrule on
+    // each side, in 8cm, 209.989pt, 20.999em; and beside a \colorbox,
+    // white so that its ground is not taken for the rule, which adds its
+    // \fboxsep, 210.789pt, 21.079em: the box's width less the text's
+    // natural width, from pdflatex. A rule before a tabular in a box,
+    // which the page sets after the paragraph, is 3em, as the page cannot
+    // share the box)
+    ['Boxed:', [2.845, 23.435]], ['Fboxed:', [20.999]], ['Colored:', [21.079]], ['Before:', [3]]],
   // (4cm at 12pt, 113.386bp, 9.484em of 12pt)
   'test-hrulefill-box-12pt': [['Alone:', [9.484]]],
   // (as in test-hrulefill-box, in paragraphs indented by \parindent)

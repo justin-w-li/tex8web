@@ -504,11 +504,12 @@ p.indent > .tex8web-rule:first-child { max-width: calc(100% - var(--tex8web-pari
    as does the width of a gap of fill glue beside it. A gap is a space
    in a box with no \hrulefill. Such a box is a span of its own when it
    holds a gap, and the span sets its gaps back to spaces inside a box
-   with \hrulefill */
+   with \hrulefill. A box that holds a block, such as a tabular, has no
+   span, and an \hrulefill before the block is a rule of 3em and 0.4pt */
 .tex8web-fillbox { display: inline-block; max-width: 100%; text-indent: 0;
     --tex8web-fillgap: inline-block; }
 .tex8web-hrulefill { display: inline-block; max-width: 100%; height: 0;
-    width: var(--tex8web-fill); border-block-start: var(--tex8web-fill-rule) solid; }
+    width: var(--tex8web-fill, 3em); border-block-start: var(--tex8web-fill-rule, 0.04em) solid; }
 .tex8web-fillnone { --tex8web-fillgap: inline; }
 .tex8web-fillgap { display: var(--tex8web-fillgap, inline); max-width: 100%;
     width: calc(var(--tex8web-fill) * var(--tex8web-fill-stretch)); }

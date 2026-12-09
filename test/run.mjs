@@ -4313,6 +4313,15 @@ const rules = {
     // (a box that holds a tabular, which tex4ht sets after the paragraph,
     // as a box of no span of its own, which would cross the paragraph's end)
     /Celled: (?:(?!<\/p>|tex8web-fill(?:box|none))[^])*<\/p>/, /Before: (?:(?!<\/p>|tex8web-fill(?:box|none))[^])*<\/p>/,
+    // (also a tabular in a box in the box)
+    /Nest: (?:(?!<\/p>|tex8web-fill(?:box|none))[^])*<\/p>/,
+  ],
+  // (leaders with \hfill in a box of fixed width, which TeX would refuse
+  // after anything but glue, built and in the page, as before)
+  'test-hrulefill-box-leaders': [
+    /Thick: (?:<[^>]*>)*Name(?:(?!<\/p>)[^])*end\./, /Leaders: (?:<[^>]*>)*Ch\.(?:(?!<\/p>)[^])*5(?:(?!<\/p>)[^])*end\./,
+    /Centered: (?:<[^>]*>)*a(?:(?!<\/p>)[^])*b(?:(?!<\/p>)[^])*end\./,
+    /Expanded: (?:<[^>]*>)*c(?:(?!<\/p>)[^])*d(?:(?!<\/p>)[^])*end\./,
   ],
   // (0.4pt in rems of 12pt)
   'test-hrulefill-box-12pt': [/--tex8web-fill-rule: 0\.0333\d*rem/],

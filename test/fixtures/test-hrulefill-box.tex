@@ -109,6 +109,14 @@ Celled: \makebox[10cm][l]{\begin{tabular}{l}\makebox[3cm][s]{Name\hfill:}\end{ta
 
 Before: \makebox[10cm][l]{\hrulefill\begin{tabular}{l}x\end{tabular} y} end.
 
+Nest: \makebox[10cm][l]{Name \makebox[3cm][l]{\begin{tabular}{l}x\end{tabular}} \hrulefill} end.
+
+Boxed: \makebox[10cm][l]{\framebox[1cm]{} Yes \hrulefill} end.
+
+Fboxed: \makebox[8cm][l]{\fbox{A} \hrulefill} end.
+
+Colored: \makebox[8cm][l]{\colorbox{white}{A} \hrulefill} end.
+
 \begin{form}
 Fill in \makebox[4cm]{\refstepcounter{filled}\hrulefill}.\label{filled}
 \end{form}

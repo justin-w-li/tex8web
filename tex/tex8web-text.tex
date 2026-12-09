@@ -985,7 +985,7 @@
 % \dotfill and \hrulefill, which tex4ht draws as dots or drops. \HCode
 % writes nothing in a picture.
 \let\web@hfill\hfill
-\protected\def\hfill{\ifweb@fill \web@fill@glue{\z@\@plus1fill}\web@hfill \else \web@hfill \fi
+\protected\def\hfill{\ifweb@fill \web@hfill\web@fill@hfill \else \web@hfill \fi
     \ifhmode\ifinner\else\expandafter\expandafter\expandafter\web@hfill@peek\fi\fi}
 \def\web@hfill@peek{\futurelet\web@next\web@hfill@mark}
 \def\web@hfill@mark{\let\web@hfill@do\web@hfill@write
@@ -1025,8 +1025,11 @@
 % LaTeX's \@imakebox. A fill in a box nested in the box, such as a
 % \parbox or an \mbox, is not counted. A box that holds a block, such
 % as a tabular, which tex4ht sets after the paragraph that holds the box,
-% has no span, and an \hrulefill after the block is left to tex4ht.
-% \dotfill stays dots. tex4ht sets
+% has no span, and an \hrulefill after the block is left to tex4ht. One
+% before the block is a rule of 3em (css/tex8web.css).
+% \dotfill stays dots. In the second box, an \fbox, a \framebox, a
+% \colorbox, and an \fcolorbox have LaTeX's frames and widths, also with
+% xcolor, as the page draws them with their \fboxsep and \fboxrule. tex4ht sets
 % a \framebox's text as an \hbox of its natural width (\gobble:frame,
 % latex.4ht), which \a:framebox replaces for the one box, outside a
 % saved box.
@@ -1046,11 +1049,27 @@
     \else \web@hrulefill \fi}}
 \def\web@fill@in{\edef\web@fill@outer{\global\web@fill@count\the\web@fill@count
         \global\web@fill@rules\the\web@fill@rules \global\web@fill@gaps\the\web@fill@gaps\relax
-        \global\ifweb@fill@block\noexpand\web@fill@blocktrue \else\noexpand\web@fill@blockfalse \fi}%
+        \ifweb@fill@block \global\noexpand\web@fill@blocktrue \fi}%
     \global\web@fill@count\z@ \global\web@fill@rules\z@ \global\web@fill@gaps\z@ \web@filltrue
     \global\web@fill@blockfalse \let\EndP\web@fill@endp
+    \let\leaders\web@fill@leaders \let\cleaders\web@fill@cleaders \let\xleaders\web@fill@xleaders
     \everyhbox\expandafter{\the\everyhbox\web@fillfalse}%
     \everyvbox\expandafter{\the\everyvbox\web@fillfalse\let\EndP\web@fill@EndP}}
+% (\hfill in the box, whose primitive glue comes first, as \leaders,
+% \cleaders, and \xleaders expand the tokens after their box and need
+% glue there. The glue is then taken back and set again as a gap.
+% \hfill after leaders stays their glue, and counts as 1fill, as tex4ht
+% draws the leaders, as underscores or the box's text.)
+\def\web@fill@hfill{\unskip\web@fill@glue{\z@\@plus1fill}\web@hfill}
+\let\web@leaders\leaders \let\web@cleaders\cleaders \let\web@xleaders\xleaders
+\protected\def\web@fill@leaders{\web@fill@lead\web@leaders}
+\protected\def\web@fill@cleaders{\web@fill@lead\web@cleaders}
+\protected\def\web@fill@xleaders{\web@fill@lead\web@xleaders}
+\def\web@fill@lead{\ifx\hfill\web@hfill \else
+    \let\web@fill@hfill@box\hfill \let\hfill\web@fill@leadfill \fi}
+\def\web@fill@leadfill{\web@hfill\web@fill@leaddone}
+\def\web@fill@leaddone{\let\hfill\web@fill@hfill@box
+    \ifweb@fill \global\advance\web@fill@count\p@ \fi}
 % (#2, which adds glue #1 to the box: fill glue as a gap of its stretch,
 % which holds a space in place of the spaces tex4ht writes for the glue)
 \def\web@fill@glue#1#2{\web@hspace@skip#1\relax
@@ -1079,13 +1098,12 @@
 % (\EndP in the box's text, which ends the paragraph that holds the box
 % before a block such as a tabular, tex4ht.sty and html4.4ht, and not in
 % a \vbox, such as a footnote's text. A block in a box nested in the box
-% counts for both.)
+% counts for both, as \web@fill@outer keeps the flag the inner box set.)
 \protected\def\web@fill@endp{\ifhmode \ifx\par:end\empty\else \global\web@fill@blocktrue \fi\fi \web@fill@EndP}
 \let\web@fill@EndP\EndP
 % (#1 sets \@tempdima to the box's width, and #2 is its text)
 \long\def\web@fill@set#1#2{%
     \setbox\web@fill@box\hbox{\web@fill@in#2\web@fill@out}%
-    \ifweb@fill \ifnum\web@fill@b=\z@ \global\web@fill@blocktrue \fi\fi
     \ifnum\numexpr\web@fill@r*\web@fill@b>\z@
         \begingroup \def\@elt##1{\global\csname c@##1\endcsname\the\csname c@##1\endcsname}%
             \xdef\web@fill@ckpt{\cl@@ckpt}%
@@ -1096,6 +1114,8 @@
             \let\a:sp\sp:c \def\nobreakspace{\leavevmode\nobreak\sp:c}%
             \let\@footnotetext\@gobble
             \let\a:footnotemark\empty \let\b:footnotemark\empty \let\o:@imakebox:\web@fill@natural
+            \let\gobble:fbox\empty \let\gobble:frame\empty
+            \web@fill@latex{color@b@x}\web@fill@latex{boxframe}%
             \web@fill@in#2\web@fill@out}%
         \web@fill@reset
         \global\let\cur:th\web@fill@th \global\let\html:lbl\web@fill@lbl
@@ -1112,6 +1132,10 @@
     \else\ifnum\numexpr\web@fill@g*\web@fill@b>\z@
         \HCode{<span class="tex8web-fillnone">}\unhbox\web@fill@box \HCode{</span>}%
     \else \unhbox\web@fill@box \fi\fi}
+% (LaTeX's #1, where tex4ht has replaced it: color.4ht's \color@b@x, and
+% xcolor.4ht's \boxframe, which draws an \fbox's frame with xcolor)
+\def\web@fill@latex#1{\ifcsname o:#1:\endcsname
+    \expandafter\let\csname #1\expandafter\endcsname\csname o:#1:\endcsname \fi}
 \web@needs{o:@imakebox:}
 \let\web@o@imakebox\o:@imakebox:
 \long\def\o:@imakebox:[#1][#2]#3{\web@o@imakebox[#1][#2]{\web@fill@set{\setlength\@tempdima{#1}}{#3}}}

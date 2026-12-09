@@ -1,0 +1,13 @@
+% Checks cases the fix for \hrulefill in a box of fixed width must not
+% break: leaders with \hfill in such a box, which TeX takes only before
+% glue, built as before.
+\documentclass{article}
+\begin{document}
+Thick: \makebox[3cm][l]{Name \leaders\hrule height 1pt\hfill\kern0pt} end.
+
+Leaders: \makebox[4cm]{Ch. 1\leaders\hbox to .5em{\hss.\hss}\hfill 5} end.
+
+Centered: \makebox[4cm]{a\cleaders\hbox to 1em{\hss-\hss}\hfill b} end.
+
+Expanded: \makebox[4cm]{c\xleaders\hbox to 1em{\hss-\hss}\hfill d} end.
+\end{document}
