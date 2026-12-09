@@ -1285,6 +1285,18 @@ const mathPitches = {
   'test-math-bm-amsbsy-ic': [[0, '𝑿', 0.947], [1, '𝑿', 1.025], [2, '𝑿', 1.025], [3, '𝑿', 1.025], [4, '𝑿', 1.025],
     [5, '𝑿', 1.025], [6, '𝜞', 0.817], [7, '𝜴', 0.927], [8, '𝜩', 0.916], [9, '𝜫', 1.065],
     [10, '𝜳', 0.831], [11, '𝜴', 0.927]],
+  // (cmmib10's widths and italic corrections, read with tftopl, with no
+  // kern before a character of cmmi10, and cmmib10's kern of d before f,
+  // -0.192em, inside one \bm; the plain V after a bold one with cmmi10's
+  // kern before the comma. The fixture's PDF from pdflatex, measured with
+  // pdftotext -bbox, gives V to the comma 0.930, W to the period 1.248, U
+  // 0.911, F 0.846, P 0.880, J 0.730, N to the slash 1.060, Y 0.927, f
+  // 0.676, τ 0.653, the plain V 0.635, and the bold d to f 0.414)
+  'test-math-bm-kerns': [[0, '𝑽', 0.933], [1, '𝑾', 1.253], [2, '𝑼', 0.915], [3, '𝑿', 1.025], [4, '𝒓', 0.561],
+    [5, '𝒅', 0.610], [6, '𝑭', 0.849], [7, '𝑷', 0.883], [8, '𝑱', 0.732], [9, '𝑵', 1.065], [10, '𝒀', 0.930],
+    [11, '𝒇', 0.678], [12, '𝒋', 0.533], [13, '𝝈', 0.723], [14, '𝝉', 0.656], [15, '𝝂', 0.646], [16, '𝜹', 0.560],
+    [17, '𝑽', 0.933], [18, '𝑽', 0.933], [19, '𝑿', 1.025], [20, '𝑽', 0.933], [20, '𝑉', 0.639], [21, '𝒅', 0.418],
+    [22, '𝑽', 0.933], [23, '𝑽', 0.933], [23, '𝑾', 1.253], [24, '𝑽', 0.933]],
   // (cmmi10's widths, italic corrections, and kerns, and lmr's widths and kerns)
   'test-math-font-kerns': [[0, 'f', 0.306], [1, '𝑃', 0.670], [1, ',', 0.444], [2, '𝑊', 0.917], [3, '𝑌', 0.636],
     [4, '𝑑', 0.354], [5, '𝑃', 0.726], [6, '/', 0.444], [7, 'V', 0.667], [8, 'A', 0.639],

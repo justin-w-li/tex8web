@@ -311,6 +311,8 @@ const upd = "<mrow data-mjx-texclass='ORD'><mi mathvariant='normal'>d<\\/mi><\\/
 const dd = (num, den) => `<mfrac>(?:<mrow>)?${fil}${upd}${fil}${num}${fil}(?:<\\/mrow>)?<mrow>${upd}${den}<\\/mrow><\\/mfrac>`;
 const centered = "(?![^>]*align=)", numRight = "(?=[^>]*numalign='right')(?![^>]*denomalign)";
 const numLeft = "(?=[^>]*numalign='left')(?![^>]*denomalign)";
+// the classes of MathJax's bold italic Latin and Greek letters
+const boldItalic = '1D46[89A-F]|1D4[78][0-9A-F]|1D49[0-9AB]|1D71[C-F]|1D7[234][0-9A-F]|1D75[0-5]';
 const typeset = {
   // (in align*, each right-hand column after a macro pair's matrix starts
   // with {}, and none is put in a matrix's cells; a \label on a row with
@@ -340,6 +342,15 @@ const typeset = {
   // (txfonts's \iint and \idotsint, not amsmath's: MathJax's ∬ glyph, and
   // its \idotsint of \int\cdots\int, not amsmath's ∫ signs and dots)
   'test-math-int-txfonts': [/<mrow><mo>∬<\/mo><mi>x<\/mi><\/mrow>/, /<mo>∫<\/mo>(?:(?!<\/math>)[^])*<mo>⋯<\/mo>/],
+  // (no kern after a bold italic letter of \bm before a character of
+  // another font: also in a subscript, a display, and a footnote, which
+  // TeX sets in cmmib8 and cmmib9; test-math-bm-kerns in visual.mjs has
+  // their widths at the text size)
+  'test-math-bm-kerns': [
+    new RegExp(`^(?![^]*<mjx-c class='mjx-c(?:${boldItalic})[' ][^>]*>[^<]*<\\/mjx-c><mjx-mspace style='margin-right: -[^']*'><\\/mjx-mspace><mjx-c class='mjx-c(?!(?:${boldItalic})[' ]))`),
+    /<mjx-TeXAtom size='s' texclass='ORD'><mjx-c class='mjx-c1D47D'>𝑽<\/mjx-c><mjx-c class='mjx-c2C[' ]/,
+    /display='true'><mjx-c class='mjx-c1D47D'>𝑽<\/mjx-c><mjx-c class='mjx-c2C'>,<\/mjx-c><mjx-c class='mjx-c1D47E'[^>]*>𝑾<\/mjx-c><mjx-c class='mjx-c2E'>/,
+    /Note <\/span><span class='mathjax-inline'[^>]*><mjx-container[^>]*><mjx-math[^>]*><mjx-c class='mjx-c1D47D'>𝑽<\/mjx-c><mjx-c class='mjx-c2C'>,<\/mjx-c><mjx-c class='mjx-c1D47E'[^>]*>𝑾<\/mjx-c><mjx-c class='mjx-c2E'>/],
   // (\int redefined with \limits: its limits under it, but the subscript
   // of \iint beside its last ∫, and \iint\limits as one operator)
   'test-math-multi-int-redef': [/<munderover><mo[^>]*>∫<\/mo><mn>0<\/mn><mn>1<\/mn><\/munderover>/,

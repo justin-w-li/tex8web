@@ -1,0 +1,70 @@
+% Kerns after a bold italic letter of bm's \bm, which TeX sets from
+% cmmib10, before a character of cmmi10: a comma, a period, a slash, or
+% an f. TeX kerns only two characters of one font, so it adds none, and
+% the letter's italic correction alone stands before the next character.
+% Two letters inside one \bm are both from cmmib10 and take cmmib10's
+% kern. bm is loaded after amsmath, so \boldsymbol is bm's \bm. A plain
+% V after a bold one keeps cmmi10's kern, and a parenthesis has none.
+\documentclass[11pt]{article}
+\usepackage{amsmath}
+\usepackage{bm}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\raggedright
+$\bm V,$
+
+$\bm W.$
+
+$\bm U,$
+
+$\bm X/y$
+
+$\bm r,$
+
+$\bm d f$
+
+$\bm F,$
+
+$\bm P.$
+
+$\bm J,$
+
+$\bm N/y$
+
+$\bm Y,$
+
+$\bm f,$
+
+$\bm j.$
+
+$\bm\sigma,$
+
+$\bm\tau.$
+
+$\bm\nu,$
+
+$\bm\delta,$
+
+$\bm{V},$
+
+$\boldsymbol V,$
+
+$(\bm X, \bm Y)$
+
+$\bm V V,$
+
+$\bm{df}$
+
+$\bm V)$
+
+\begin{theorem}
+Text $\bm V, \bm W.$
+\end{theorem}
+
+\section{Heading $\bm V,$}
+
+Script $a_{\bm V, \bm W}$ and a footnote.\footnote{Note $\bm V, \bm W.$}
+\[
+  \bm V, \bm W.
+\]
+\end{document}
