@@ -1014,12 +1014,15 @@
 % width, and a space after a period as any other (\frenchspacing in
 % \HtmlEnv, tex4ht.sty), where the second box has LaTeX's
 % \nonfrenchspacing when the document does (\web@fill@spacing below). The
-% second box sets the counters back, as tabularx's trial runs do, from a
-% copy local to the box, which a box nested in it leaves alone, and sets
+% second box sets the text with the counters as they were before the
+% first, and then sets them back, as tabularx's trial runs do, from
+% copies local to the box, which a box nested in it leaves alone. It sets
 % back tex4ht's anchor names, which \refstepcounter sets globally
 % (\anc:lbl, latex.4ht), so a \label after the box names an anchor on the
-% page. It
-% leaves out its footnotes' text, and their marks' links, whose id
+% page. Other global settings the text makes are not set back, such as
+% the mark of an acronym's first use, so the second box sets such text as
+% after its first use (DOCUMENTATION.md, Known limitations). It leaves
+% out its footnotes' text, and their marks' links, whose id
 % html4.4ht writes once (\b:footnotemark). The box's width is read after
 % it, which gives \width, \height, \depth, and \totalheight, as in
 % LaTeX's \@imakebox. A fill in a box nested in the box, such as a
@@ -1101,14 +1104,19 @@
 % counts for both, as \web@fill@outer keeps the flag the inner box set.)
 \protected\def\web@fill@endp{\ifhmode \ifx\par:end\empty\else \global\web@fill@blocktrue \fi\fi \web@fill@EndP}
 \let\web@fill@EndP\EndP
-% (#1 sets \@tempdima to the box's width, and #2 is its text)
-\long\def\web@fill@set#1#2{%
+% (#1, a name local to the box for the counters' values, which sets them
+% back globally, as \web@fill@ckpt is written again by a box nested in it)
+\def\web@fill@save#1{\begingroup
+        \def\@elt##1{\global\csname c@##1\endcsname\the\csname c@##1\endcsname}%
+        \xdef\web@fill@ckpt{\cl@@ckpt}%
+    \endgroup \let#1\web@fill@ckpt}
+% (#1 sets \@tempdima to the box's width, and #2 is its text. The second
+% box sets the text with the counters as they were before the first, and
+% then sets them as the first left them.)
+\long\def\web@fill@set#1#2{\web@fill@save\web@fill@before
     \setbox\web@fill@box\hbox{\web@fill@in#2\web@fill@out}%
     \ifnum\numexpr\web@fill@r*\web@fill@b>\z@
-        \begingroup \def\@elt##1{\global\csname c@##1\endcsname\the\csname c@##1\endcsname}%
-            \xdef\web@fill@ckpt{\cl@@ckpt}%
-        \endgroup
-        \let\web@fill@reset\web@fill@ckpt
+        \web@fill@save\web@fill@reset \web@fill@before
         \let\web@fill@th\cur:th \let\web@fill@lbl\html:lbl \let\web@fill@haddr\last:haddr
         \setbox\z@\hbox{\web@measure \web@fill@spacing
             \let\a:sp\sp:c \def\nobreakspace{\leavevmode\nobreak\sp:c}%
@@ -1141,8 +1149,9 @@
 \long\def\o:@imakebox:[#1][#2]#3{\web@o@imakebox[#1][#2]{\web@fill@set{\setlength\@tempdima{#1}}{#3}}}
 % (a \makebox in the second box, with no \hrulefill, at its width on the
 % page: its text's, with a space for each gap)
-\long\def\web@fill@natural[#1][#2]#3{\setbox\web@fill@box\hbox{\web@fill@in#3\web@fill@out}%
-    \ifnum\numexpr\web@fill@r*\web@fill@b>\z@
+\long\def\web@fill@natural[#1][#2]#3{\web@fill@save\web@fill@first
+    \setbox\web@fill@box\hbox{\web@fill@in#3\web@fill@out}%
+    \ifnum\numexpr\web@fill@r*\web@fill@b>\z@ \web@fill@first
         \web@o@imakebox[#1][#2]{\web@fill@set{\setlength\@tempdima{#1}}{#3}}%
     \else \hbox{\unhbox\web@fill@box \kern\web@fill@g\fontdimen\tw@\font}\fi}
 \web@needs{gobble:frame}

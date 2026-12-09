@@ -2529,7 +2529,13 @@ const filledRules = {
     // natural width, from pdflatex. A rule before a tabular in a box,
     // which the page sets after the paragraph, is 3em, as the page cannot
     // share the box)
-    ['Boxed:', [2.845, 23.435]], ['Fboxed:', [20.999]], ['Colored:', [21.079]], ['Before:', [3]]],
+    ['Boxed:', [2.845, 23.435]], ['Fboxed:', [20.999]], ['Colored:', [21.079]], ['Before:', [3]],
+    // (with a counter stepped in the box from 8 to 9, after "No.~9\ " in
+    // 4cm, 86.542bp, 8.687em, as "No.~10\ " is half an em wider; from g
+    // to h, after "(h)\ ", 96.781bp, 9.714em; and in a box of 3\width
+    // in 10cm, from 8 to 9, 53.688bp, 5.389em, and after it, 199.612bp,
+    // 20.036em: from pdflatex as above)
+    ['Crossing:', [8.687]], ['Lettered:', [9.714]], ['Inset:', [5.389, 20.036]]],
   // (4cm at 12pt, 113.386bp, 9.484em of 12pt)
   'test-hrulefill-box-12pt': [['Alone:', [9.484]]],
   // (as in test-hrulefill-box, in paragraphs indented by \parindent)

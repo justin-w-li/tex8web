@@ -121,4 +121,10 @@ Colored: \makebox[8cm][l]{\colorbox{white}{A} \hrulefill} end.
 Fill in \makebox[4cm]{\refstepcounter{filled}\hrulefill}.\label{filled}
 \end{form}
 Referenced: see \ref{filled} end.
+
+Crossing: \setcounter{blank}{8}\makebox[4cm][l]{\stepcounter{blank}No.~\theblank\ \hrulefill} end.
+
+Lettered: \setcounter{blank}{7}\makebox[4cm][l]{\stepcounter{blank}(\alph{blank})\ \hrulefill} end.
+
+Inset: \setcounter{blank}{8}\makebox[10cm][l]{\makebox[3\width][l]{\stepcounter{blank}No.~\theblank\ \hrulefill} \hrulefill} end.
 \end{document}
