@@ -1,0 +1,135 @@
+% empheq displays whose delimiters wrap align, align*, or alignat. In the
+% PDF (empheq.sty), a delimiter on the left is set before the first column
+% of the first pair, and one on the right after the last column of the
+% last pair, so a block of one pair is in the middle of its line with its
+% delimiters, and the pairs of a block of two or more are spread over the
+% line as amsmath spreads an align (\calc@shift@align), with the delimiter
+% counted in its pair's width. In order: a brace on the left of an align
+% with one pair, numbered, and of an align* with one pair; a brace on the
+% left of an align* with two pairs, and of a numbered align with two
+% pairs; a brace on the right of an align* with one pair, and with two
+% pairs; brackets on both sides; text and a brace on the left, with one
+% pair whose first column is empty, and with two pairs whose first columns
+% are empty, as for cases; a bar on the left; a display in a theorem, and in a
+% list item, which narrows the line; and an alignat with a brace, which
+% amsmath does not spread. Each display is in a subequations, the one
+% place where the build reads empheq. With hyperref.
+\documentclass{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amsthm,empheq}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\section{Delimiters}
+Left brace, align, one pair.
+\begin{subequations}
+\begin{empheq}[left=\empheqlbrace]{align}
+a &= b \label{ea} \\
+c &= d + d
+\end{empheq}
+\end{subequations}
+Left brace, align*, one pair.
+\begin{subequations}
+\begin{empheq}[left=\empheqlbrace]{align*}
+x &= 1 + y \\
+z &= 2
+\end{empheq}
+\end{subequations}
+Left brace, align*, two pairs.
+\begin{subequations}
+\begin{empheq}[left=\empheqlbrace]{align*}
+a &= b, & c &= d \\
+e &= f + f, & g &= h
+\end{empheq}
+\end{subequations}
+Left brace, align, two pairs, numbered.
+\begin{subequations}
+\begin{empheq}[left=\empheqlbrace]{align}
+p &= q, & r &= s \label{eb} \\
+t &= u, & v &= w + w
+\end{empheq}
+\end{subequations}
+Right brace, align*, one pair.
+\begin{subequations}
+\begin{empheq}[right=\empheqrbrace]{align*}
+a &= b + b \\
+c &= d
+\end{empheq}
+\end{subequations}
+Right brace, align*, two pairs.
+\begin{subequations}
+\begin{empheq}[right=\empheqrbrace]{align*}
+a &= b, & c &= d \\
+e &= f, & g &= h + h
+\end{empheq}
+\end{subequations}
+Brackets on both sides, align*, one pair.
+\begin{subequations}
+\begin{empheq}[left=\empheqlbrack, right=\empheqrbrack]{align*}
+m &= n \\
+o &= p + p
+\end{empheq}
+\end{subequations}
+Text and a brace on the left, align*, one pair with an empty first
+column.
+\begin{subequations}
+\begin{empheq}[left={g(x) = \empheqlbrace}]{align*}
+&x + 1 \\
+&x - 1
+\end{empheq}
+\end{subequations}
+Text and a brace on the left, align, two pairs with empty first columns,
+as for cases.
+\begin{subequations}
+\begin{empheq}[left={f(x) = \empheqlbrace}]{align}
+&x, && x > 0 \label{ec} \\
+&-x, && x \le 0
+\end{empheq}
+\end{subequations}
+Text and a brace on the left, align*, two pairs.
+\begin{subequations}
+\begin{empheq}[left={\Rightarrow \empheqlbrace}]{align*}
+a &= b, & c &= d \\
+e &= f, & g &= h
+\end{empheq}
+\end{subequations}
+A bar on the left, align*, one pair.
+\begin{subequations}
+\begin{empheq}[left=\empheqlvert]{align*}
+a &= b \\
+c &= d
+\end{empheq}
+\end{subequations}
+
+\begin{theorem}
+In a theorem, a left brace on an align* with two pairs.
+\begin{subequations}
+\begin{empheq}[left=\empheqlbrace]{align*}
+a &= b, & c &= d \\
+e &= f, & g &= h
+\end{empheq}
+\end{subequations}
+After it.
+\end{theorem}
+
+\begin{itemize}
+\item In a list item, a left brace on an align with two pairs.
+\begin{subequations}
+\begin{empheq}[left=\empheqlbrace]{align}
+a &= b, & c &= d \label{ed} \\
+e &= f, & g &= h
+\end{empheq}
+\end{subequations}
+After it.
+\end{itemize}
+
+An alignat with a brace on the left.
+\begin{subequations}
+\begin{empheq}[left=\empheqlbrace]{alignat*=2}
+g &= h &\quad i &= j \\
+k &= l &\quad m &= n
+\end{empheq}
+\end{subequations}
+
+Refs: \eqref{ea}, \eqref{eb}, \eqref{ec}, \eqref{ed}.
+\end{document}
