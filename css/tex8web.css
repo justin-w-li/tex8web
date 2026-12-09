@@ -242,9 +242,10 @@ p + p { margin-top: var(--tex8web-parskip, 1em); }
 h1.titleHead { font-size: var(--tex8web-title-size); font-weight: normal; }
 /* (a \thanks is an upright footnote in the PDF; html4.4ht sets it in italic) */
 div.thanks { font-style: normal; }
-/* (a \thanks mark's size, in ems of its block, tex8web-text.tex; html4.4ht
-   raises it. The span of the mark's font keeps that size: tex4ht's rule
-   for its class gives the size cut to whole points, as 14pt for tcrm1440) */
+/* (a \thanks mark's size, in ems of its block, set on its link by the
+   link's id, tex8web-text.tex; html4.4ht raises it. The span of the
+   mark's font keeps that size: tex4ht's rule for its class gives the
+   size cut to whole points, as 14pt for tcrm1440) */
 span.thank-mark { font-size: var(--tex8web-thank-mark); }
 span.thank-mark span { font-size: inherit; }
 /* (the mark that starts a \thanks note, in ems of the note's paragraph,

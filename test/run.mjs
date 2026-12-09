@@ -1241,7 +1241,7 @@ const titles = {
     /<title>\s*First\s+Second\s+Third\s+Fourth\s+Fifth\s+Sixth\s+on\s+x2\s*\+\s*1\s+Seventh\s+Eighth\s+Ninth\s*<\/title>/,
     /<meta content='First\s+Second\s+Third\s+Fourth\s+Fifth\s+Sixth\s+on\s+x2\s*\+\s*1\s+Seventh\s+Eighth\s+Ninth' property='og:title' \/>/,
     titleHead('First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'on <mjx-container', 'Seventh', 'Eighth',
-      "<span class='thank-mark' style='--tex8web-thank-mark: 0.69444em'>∗</span></a><br />", 'Ninth'),
+      "<span class='thank-mark'>∗</span></a><br />", 'Ninth'),
   ],
   'test-titlepar-hyperref': [/<title>\s*Heading text\s*<\/title>/, /<meta content='Heading text' property='og:title' \/>/,
     titleHead("<div class='flushright'>", 'Heading text</div>')],
@@ -1523,7 +1523,7 @@ const komaNoKeys = { source: 'no tocentry=, head=, nonumber=, or reference= on t
 // in the body, `bodyNote`. thanksNoteMark: the mark that starts the note
 // is raised as a body footnote's is, in a sup with no font span, so it has
 // that mark's size and leading.
-const thanksMark = mark => `(?:<sup[^>]*>|<span class='thank-mark' style='--tex8web-thank-mark: [\\d.]+em'>)(?:\\s|<[^>]*>)*${mark}`;
+const thanksMark = mark => `(?:<sup[^>]*>|<span class='thank-mark'>)(?:\\s|<[^>]*>)*${mark}`;
 const thanksNote = (before, mark, text) => new RegExp(`<h1 class='titleHead'>(?:(?!<aside)[^])*${before}(?:(?!<\\/h1>|<\\/div>)[^])*`
   + `<a href='#([^']+)' id='([^']+)'>${thanksMark(mark)}[^]*<aside class='footnotetext[^']*'[^>]*>\\s*<p[^>]*>(?:<a id='[^']*'><\\/a>)?`
   + `<span class='footnote-mark'>\\s*<a href='#\\2' id='\\1'>${thanksMark(mark)}(?:(?!<\\/aside>)[^])*${text}`);
@@ -2758,7 +2758,7 @@ const colors = {
   // link (urlcolor), and a box keep their colors. The author, with \and, \\,
   // and \thanks, is in article's tabular.
   'test-declared': [
-    `<h1 class='titleHead'>${text('#0000FF', 'Colors')}<a href='#tk-1' id='kt-1'><span class='thank-mark' style='--tex8web-thank-mark: 0.69444em'>`,
+    `<h1 class='titleHead'>${text('#0000FF', 'Colors')}<a href='#tk-1' id='kt-1'><span class='thank-mark'>`,
     `<div class='author'>${text('#FF0000', "<span class='cmr-12'>Someone</span>")} <br class='and' />`,
     `Heading ${text('#0000FF', 'in blue')}</h3>`,
     `A ${text('#FF0000', 'red')} word, ${text('#000080', 'a mix')}, ${text('#008000', 'a model')} and `

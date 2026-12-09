@@ -417,7 +417,11 @@
 % \check@mathfonts would load the math fonts (\__web_readmath_fonts:).
 % \S@<size> sets \sf@size globally, so the sizes are put back. latex.4ht
 % writes the note's mark in an \xdef, so the size is read in a \protected
-% macro, as the mark is set.
+% macro, as the mark is set. The title block's mark keeps html4.4ht's
+% span, and its size is set on its link, by the link's id, in the page's
+% CSS.
+\web@needs{a:thank-mark}
+\web@needs{b:thank-mark}
 \newif\ifweb@titlenofonts
 \def\web@thanksize#1#2{{\let\selectfont\relax \edef\web@a{#1}#2%
     \let\web@tf\tf@size \let\web@sf\sf@size \let\web@ssf\ssf@size
@@ -427,13 +431,14 @@
     \global\let\tf@size\web@tf \global\let\sf@size\web@sf \global\let\ssf@size\web@ssf}}
 \protected\def\web@thankmark{%
     \web@thanksize{\ifweb@titlenofonts\f@size pt\else\web@bodysize\fi}{}%
-    \HCode{<span class="thank-mark" style="--tex8web-thank-mark: \web@thankem">}}
+    \web@Css{\#kt-\the\c@footnote{--tex8web-thank-mark: \web@thankem}}%
+    \csname a:thank-mark\endcsname}
 \protected\def\web@thanknote{\web@thanksize\web@bodysize\footnotesize
     \HCode{<aside class="footnotetext" role="doc-footnote" style="--tex8web-thank-note-mark:
         \web@thankem"><p class="noindent"><span class="footnote-mark">}}
 \Configure{thank}
     {\Link{tk-\the\c@footnote}{kt-\the\c@footnote}\web@thankmark}
-    {\HCode{</span>}\EndLink}
+    {\csname b:thank-mark\endcsname\EndLink}
     {\web@thanknote\protect\Link{kt-\the\c@footnote}{tk-\the\c@footnote}%
         \HCode{<sup class="textsuperscript">}\NoFonts}
     {\EndNoFonts\HCode{</sup>}\protect\EndLink\HCode{</span>}\begingroup\footnotesize}
