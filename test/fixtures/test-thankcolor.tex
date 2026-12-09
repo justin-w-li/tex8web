@@ -1,0 +1,17 @@
+% The mark of a \thanks in the text's color, as in the PDF, where hyperref
+% with colorlinks links a footnote's mark but not the marks \maketitle
+% sets: on the title, on two authors, one of them in a group colored by
+% \color, where the mark takes that color, and on the date, and the mark
+% that starts each note. The mark of a \footnote in the body keeps the
+% link color.
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage[colorlinks,linkcolor=blue]{hyperref}
+\title{A Colored Title\thanks{A note on the title.}}
+\author{First Author\thanks{A note on the first author.}
+    \and {\color{red}Red Author\thanks{A note on the red author.}}}
+\date{A Date\thanks{A note on the date.}}
+\begin{document}
+\maketitle
+Some text.\footnote{A footnote in the body.}
+\end{document}

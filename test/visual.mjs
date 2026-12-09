@@ -2159,6 +2159,55 @@ const thankMarks = {
   // at \large; 8/9 after the affiliation at \small; and 6/8 in the notes)
   'test-thankmark-before': [0.667, 0.667, 0.667, 0.889, 0.667, ...Array(5).fill(0.75)],
 };
+// The mark of each \thanks in the color of the text around it, as in the
+// PDF, where hyperref links a footnote's mark but not the marks
+// \maketitle sets, so they keep the text's color with colorlinks: each
+// link that holds a span.thank-mark in the title block, and the link that
+// starts its note's footnote aside, whose href is that mark's id. A body
+// footnote's mark, which hyperref links, keeps the link color. Want:
+// [the number of \thanks marks, the number of body footnote marks].
+// Failures: [what, got, want]
+const thankColor = ([count, linked]) => `(() => {
+  const wrong = [], color = el => getComputedStyle(el).color;
+  const titleMarks = [...document.querySelectorAll('a:has(> span.thank-mark)')];
+  const noteMarks = [...document.querySelectorAll('aside.footnotetext span.footnote-mark a[href]')]
+    .filter(a => titleMarks.includes(document.getElementById(a.getAttribute('href').slice(1))));
+  const marks = [...titleMarks, ...noteMarks];
+  if (marks.length !== ${count}) wrong.push(['\\\\thanks marks', marks.length, ${count}]);
+  // (the glyph's color: the element that holds the mark's last text)
+  const glyph = a => {
+    const walker = document.createTreeWalker(a, NodeFilter.SHOW_TEXT);
+    let last = null;
+    while (walker.nextNode()) if (walker.currentNode.data.trim()) last = walker.currentNode;
+    return last?.parentElement ?? a;
+  };
+  marks.forEach(a => {
+    const got = color(glyph(a)), want = color(a.parentElement);
+    if (got !== want) wrong.push([\`\\\\thanks mark \${glyph(a).textContent.trim()} (\${a.id})'s color\`, got, \`\${want}, its text's\`]);
+  });
+  // (the link color: a probe colored by --tex8web-link)
+  const probe = document.createElement('span');
+  probe.style.color = 'var(--tex8web-link, inherit)';
+  document.body.append(probe);
+  const link = color(probe);
+  probe.remove();
+  const bodyMarks = [...document.querySelectorAll('p span.footnote-mark a[href]')].filter(a => !a.closest('aside') && !marks.includes(a));
+  if (bodyMarks.length !== ${linked}) wrong.push(['body footnote marks', bodyMarks.length, ${linked}]);
+  bodyMarks.forEach(a => {
+    if (color(glyph(a)) !== link) wrong.push([\`body footnote mark \${a.textContent.trim()}'s color\`, color(glyph(a)), \`\${link}, the link color\`]);
+  });
+  return wrong;
+})()`;
+// (the PDF's colors, from pdflatex's rg and k operators: the \thanks marks
+// and their notes' marks in the text's color, black, and the red author's
+// mark in test-thankcolor red, in its \color group; the body footnote's
+// mark in hyperref's linkcolor, or allcolors in test-thankcolor-koma.
+// test-thankmark-hyperref and test-thankmark-before have hyperref without
+// colorlinks, and their marks are black)
+const thankColors = {
+  'test-thankcolor': [8, 1], 'test-thankcolor-koma': [4, 1], 'test-thankcolor-titling': [4, 1],
+  'test-thankmark-hyperref': [8, 0], 'test-thankmark-before': [10, 0],
+};
 // The bar of a radical or a fraction as thick as the PDF's rule, in ems
 // of the formula: each [formula, selector, thickness], for the selector's
 // first match in the formula, whose top border is the bar. The bar's ink
@@ -5142,6 +5191,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in thankColors) {
+          for (const [what, got, want] of await page.evaluate(thankColor(thankColors[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (file !== typeset) {
           // the theme button needs tex8web-page.js, which is not running
           if (await page.evaluate(`document.querySelector('.tex8web-theme').checkVisibility()`)) {
@@ -5693,6 +5747,7 @@ stray.push(...strayKeys(mathScripts).map(name => `no document ${name} for its sc
 stray.push(...strayKeys(dotRuns).map(name => `no document ${name} for its dots in math`));
 stray.push(...strayKeys(mathInks).map(name => `no document ${name} for its glyphs' ink`));
 stray.push(...strayKeys(thankMarks).map(name => `no document ${name} for its \\thanks marks`));
+stray.push(...strayKeys(thankColors).map(name => `no document ${name} for the colors of its \\thanks marks`));
 stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars of radicals and fractions`));
 stray.push(...strayKeys(largeRuleBars).map(name => `no document ${name} for its bars at a large root size`));
 stray.push(...strayKeys(sameBars).map(name => `no document ${name} for its bars as thick as each other`));

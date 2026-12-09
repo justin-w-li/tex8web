@@ -70,7 +70,8 @@ const switched = {
   'test-pdftex': 'tex8web-plain-links', 'test-pdftex-class': 'tex8web-plain-links',
   'test-pdftex-sty': 'tex8web-plain-links',
   'test-pdfoutput': 'tex8web-plain-links', 'test-pdfoutput-sty': 'tex8web-plain-links',
-  'test-pdfprim-hyperref': 'tex8web-plain-links',
+  'test-pdfprim-hyperref': 'tex8web-plain-links', 'test-thankcolor': 'tex8web-plain-links',
+  'test-thankcolor-koma': 'tex8web-plain-links', 'test-thankcolor-titling': 'tex8web-plain-links',
   'test-headspace-largestsep': 'tex8web-largestsep',
 };
 const sectpartSizes = { '--tex8web-part-size': '2.488em', '--tex8web-part-label-size': '0.8336em', '--tex8web-part-label-after': '0.96432em' };
