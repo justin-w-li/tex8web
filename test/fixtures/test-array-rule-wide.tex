@@ -1,0 +1,21 @@
+% An array with a vertical rule at its left edge, in inline math too wide
+% for a phone's column, which scrolls: the rule is drawn whole at the
+% scroll box's left edge, as the page moves the array left by the part
+% of the rule that LaTeX sets outside it only where something precedes
+% the array. Cases: rules at both edges, a full frame, a partial frame
+% (drawn by a menclose), an array after text on the formula's line, and
+% one after a break of a formula that breaks.
+\documentclass[11pt]{article}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\begin{document}
+$\begin{array}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|} 1&2&3&4&5&6&7&8&9&10&11&12&13&14&15&16\end{array}$
+
+$\begin{array}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|} \hline 1&2&3&4&5&6&7&8&9&10&11&12&13&14&15&16\\ \hline \end{array}$
+
+$\begin{array}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|} \hline 1&2&3&4&5&6&7&8&9&10&11&12&13&14&15&16\end{array}$
+
+Before it, $\begin{array}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|} 1&2&3&4&5&6&7&8&9&10&11&12&13&14&15&16\end{array}$
+
+$x = \begin{array}{|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|c|} 1&2&3&4&5&6&7&8&9&10&11&12&13&14&15&16\end{array}$
+\end{document}

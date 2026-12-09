@@ -1004,6 +1004,16 @@ function tex8web(config, tex, sizes) {
       if (!breaks(core) && !adaptor.getAttribute(core, 'breakable')) {
         if (width(top) <= limit) return;
         adaptor.setAttribute(math.typesetRoot, 'tex8web-wide', 'true');
+        // An array at the formula's start with a rule at its left edge
+        // has a negative margin (addRuleMargins), which would put the
+        // outer part of the rule left of the box that scrolls, where the
+        // box clips it: there the margin is dropped, as MathJax drops it
+        // after a break.
+        for (let node = adaptor.firstChild(core); node && adaptor.kind(node) !== '#text'; node = adaptor.firstChild(node)) {
+          if (adaptor.getAttribute(node, 'data-tex8web-margin') && parseFloat(adaptor.getStyle(node, 'margin-left')) < 0) {
+            adaptor.setStyle(node, 'margin-left', '0');
+          }
+        }
         // The text kept on the math's line goes in plain spans, as the
         // tex8web-nowrap span is then a flex box (tex8web.css), where a
         // <sup> that is a flex item is not raised.

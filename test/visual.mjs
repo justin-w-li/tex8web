@@ -1587,6 +1587,35 @@ const arrayRules = {
   // package and a 1pt \arrayrulewidth)
   'test-array-rule-nullwide': [[0, 0, [[0.913, 'middle']]], [1, 0, [0.913, [0.914, 'middle']]], [2, 0, [0.913]]],
 };
+// Inline math too wide for a phone's column, which scrolls (tex8web.css),
+// with an array whose rules are at its edges: each rule is drawn whole,
+// the left ones at the scroll position 0 and the right ones at the end,
+// as a box that scrolls clips what lies past its edges. ruleScrolls has
+// the number of such boxes. A cell's border in a table with collapsed
+// borders is centered on the cell's edge (CSS 2.1, 17.6.2).
+const ruleScrolls = { 'test-array-rule-wide': 5 };
+const ruleScrolled = `(() => {
+  let checked = 0;
+  const wrong = [];
+  document.querySelectorAll('mjx-container[tex8web-wide], mjx-wide-part').forEach((box, i) => {
+    const edges = side => [...box.querySelectorAll('*')].flatMap(el => {
+      const s = getComputedStyle(el), width = parseFloat(s['border' + side + 'Width']);
+      if (!width || s['border' + side + 'Style'] === 'none') return [];
+      const r = el.getBoundingClientRect(), half = s.display === 'table-cell' && s.borderCollapse === 'collapse' ? width / 2 : 0;
+      return [side === 'Left' ? r.left - half : r.right + half];
+    });
+    box.scrollLeft = 0;
+    const left = edges('Left'), inside = box.getBoundingClientRect().left + box.clientLeft;
+    if (!left.length) return;
+    checked++;
+    if (Math.min(...left) < inside - 0.25) wrong.push([i + 1, \`a left rule \${(inside - Math.min(...left)).toFixed(2)}px left of the box\`]);
+    box.scrollLeft = box.scrollWidth;
+    const right = edges('Right'), end = box.getBoundingClientRect().left + box.clientLeft + box.clientWidth;
+    if (Math.max(...right) > end + 0.25) wrong.push([i + 1, \`a right rule \${(Math.max(...right) - end).toFixed(2)}px right of the box\`]);
+    box.scrollLeft = 0;
+  });
+  return { checked, wrong };
+})()`;
 // The scripts of large operators, and what follows them, placed as TeX
 // places them by the operator's width and italic correction, in ems of
 // the formula: each [formula, character, place, distance], for the
@@ -5164,6 +5193,14 @@ async function compare(chrome, doc, ok) {
         for (const [text, what] of boxes.wrong) problems.push(`${relative(join(root, 'build'), file)}: at 390px, the \\lefteqn "${text}": ${what}`);
       }
     }
+    if (doc.name in ruleScrolls) {
+      for (const file of [typeset, join(pre, html)]) {
+        const at = `${relative(join(root, 'build'), file)}: at 375px`;
+        const boxes = await chrome.withPage(pathToFileURL(file).href, { width: 375, height: 844 }, page => page.evaluate(ruleScrolled));
+        if (boxes.checked !== ruleScrolls[doc.name]) problems.push(`${at}, ${boxes.checked} boxes that scroll with rules, not ${ruleScrolls[doc.name]}`);
+        for (const [n, what] of boxes.wrong) problems.push(`${at}, box ${n}: ${what}`);
+      }
+    }
     if (doc.name in decimals) {
       const columns = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: 390, height: 844 },
         page => page.evaluate(separated));
@@ -5558,6 +5595,7 @@ stray.push(...strayKeys(everyFormulaGaps).map(name => `no document ${name} for i
 stray.push(...strayKeys(thinSpaceWidths).map(name => `no document ${name} for its thin spaces`));
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(arrayRules).map(name => `no document ${name} for its rules in arrays`));
+stray.push(...strayKeys(ruleScrolls).map(name => `no document ${name} for its rules in boxes that scroll`));
 stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its sizes in math`));
 stray.push(...strayKeys(mathEnds).map(name => `no document ${name} for its ends of formulas`));
 stray.push(...strayKeys(mathScripts).map(name => `no document ${name} for its scripts in math`));
