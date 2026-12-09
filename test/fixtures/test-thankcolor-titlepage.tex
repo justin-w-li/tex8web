@@ -1,0 +1,13 @@
+% The mark of a \thanks in the text's color, as in test-thankcolor, with
+% article's titlepage option, where \maketitle sets the title on a page of
+% its own: on the title and on an author, and at each note. The mark of a
+% \footnote in the body keeps the link color.
+\documentclass[titlepage]{article}
+\usepackage[colorlinks,linkcolor=blue]{hyperref}
+\title{A Title\thanks{A note on the title.}}
+\author{First Author\thanks{A note on the first author.}}
+\date{A Date}
+\begin{document}
+\maketitle
+Some text.\footnote{A footnote in the body.}
+\end{document}

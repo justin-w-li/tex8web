@@ -2162,14 +2162,15 @@ const thankMarks = {
 // The mark of each \thanks in the color of the text around it, as in the
 // PDF, where hyperref links a footnote's mark but not the marks
 // \maketitle sets, so they keep the text's color with colorlinks: each
-// link that holds a span.thank-mark in the title block, and the link that
-// starts its note's footnote aside, whose href is that mark's id. A body
+// link that holds a span.thank-mark in the title block, a \footnotemark's
+// link there, and the link that starts a \thanks note's footnote aside,
+// whose href is a mark's id. A body
 // footnote's mark, which hyperref links, keeps the link color. Want:
 // [the number of \thanks marks, the number of body footnote marks].
 // Failures: [what, got, want]
 const thankColor = ([count, linked]) => `(() => {
   const wrong = [], color = el => getComputedStyle(el).color;
-  const titleMarks = [...document.querySelectorAll('a:has(> span.thank-mark)')];
+  const titleMarks = [...document.querySelectorAll('a:has(> span.thank-mark), .maketitle span.footnote-mark a')];
   const noteMarks = [...document.querySelectorAll('aside.footnotetext span.footnote-mark a[href]')]
     .filter(a => titleMarks.includes(document.getElementById(a.getAttribute('href').slice(1))));
   const marks = [...titleMarks, ...noteMarks];
@@ -2201,12 +2202,10 @@ const thankColor = ([count, linked]) => `(() => {
 // (the PDF's colors, from pdflatex's rg and k operators: the \thanks marks
 // and their notes' marks in the text's color, black, and the red author's
 // mark in test-thankcolor red, in its \color group; the body footnote's
-// mark in hyperref's linkcolor, or allcolors in test-thankcolor-koma.
-// test-thankmark-hyperref and test-thankmark-before have hyperref without
-// colorlinks, and their marks are black)
+// mark in hyperref's linkcolor, or allcolors in test-thankcolor-koma)
 const thankColors = {
-  'test-thankcolor': [8, 1], 'test-thankcolor-koma': [4, 1], 'test-thankcolor-titling': [4, 1],
-  'test-thankmark-hyperref': [8, 0], 'test-thankmark-before': [10, 0],
+  'test-thankcolor': [9, 1], 'test-thankcolor-koma': [4, 1], 'test-thankcolor-titling': [4, 1],
+  'test-thankcolor-titlepage': [4, 1],
 };
 // The bar of a radical or a fraction as thick as the PDF's rule, in ems
 // of the formula: each [formula, selector, thickness], for the selector's
