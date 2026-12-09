@@ -3,9 +3,10 @@
 // JavaScript off. Both pages are checked for alignments that line up across
 // an \intertext, unclipped math characters, footnotes in the text's
 // color, the space after characters and the distance between them in
-// some inline formulas, the width of thin spaces in text, the sizes of
-// some delimiters, radicals, large operators, and fraction bars, and the
-// weight of some glyphs. The prerendered page is also checked for a hidden
+// some inline formulas, the width of thin spaces and \hspace in text,
+// the sizes of some delimiters, radicals, large operators, and fraction
+// bars, and the weight of some glyphs. The prerendered page is also
+// checked for a hidden
 // theme button, headings spaced as in LaTeX, also right after another
 // heading, tables
 // in the text spaced as paragraphs, the rest of each \hfill at the right,
@@ -1262,6 +1263,42 @@ const thinSpaces = `(() => {
 const thinSpaceWidths = {
   'test-thinspace': [0.1667, 0.1917, 0.1704, 0.1970, 0.1667, 0.1833, 0.1667, 0.1833, 0.175],
   'test-thinspace-times': [0.1667],
+};
+// The space from each [ to the next ] in the text, in ems of the ]'s
+// element's font size: from the right of the [ to the left of the ], or
+// from the left of the ]'s paragraph when no [ is before the ] in it.
+// Each [text before the ], width].
+const bracketGaps = `(() => {
+  const found = [], walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+  let open;
+  const rect = (node, index) => {
+    const range = document.createRange();
+    range.setStart(node, index);
+    range.setEnd(node, index + 1);
+    return range.getBoundingClientRect();
+  };
+  for (let node; (node = walker.nextNode());) {
+    if (node.parentElement.closest('mjx-container')) continue;
+    for (const { 0: char, index } of node.data.matchAll(/[[\\]]/g)) {
+      if (char === '[') { open = rect(node, index).right; continue; }
+      const block = node.parentElement.closest('p, h1, h2, h3, h4, h5, h6, td');
+      const from = open ?? block.getBoundingClientRect().left + parseFloat(getComputedStyle(block).paddingLeft);
+      found.push([block.textContent.replace(/\\s+/g, ' ').trim().slice(0, 20),
+        (rect(node, index).left - from) / parseFloat(getComputedStyle(node.parentElement).fontSize)]);
+      open = undefined;
+    }
+  }
+  return found;
+})()`;
+// (an \hspace between the brackets, from the fixture's PDF by pdflatex:
+// pdftotext -bbox's gap from the [ to the ], in bp times 72.27/72, over
+// the font's size in pt. TeX's em is the font's quad: 1.15 of the size in
+// cmbx10, 1.125 in cmbx12, 1.022 in cmti10, 1.05 in cmtt10, 1.028 in
+// cmr9, and 1.0625 in cmr8, by tftopl. The [ and ] of -0.25em make one
+// word, and the space there is the \hspace's -2.5pt.)
+const hspaceWidths = {
+  'test-hspace-width': [2.25, 2, 2.667, 2.845, 0.5, 0.3, 1.5, 7, -0.25, 2, 2, 1.5, 2.044, 2.3, 2, 2.1, 3.161, 2.125,
+    2.044, 2, 2, 2, 2],
 };
 // The distance from a character in inline formulas to the next, in ems of
 // the formula, as TeX sets it: each [formula, character, distance], for the
@@ -5495,6 +5532,13 @@ async function compare(chrome, doc, ok) {
           if (spaces.length !== want.length) problems.push(`${name}: ${spaces.length} thin spaces in the text, not ${want.length}`);
           spaces.forEach(([text, got], i) => {
             if (Math.abs(got - want[i]) > 0.003) problems.push(`${name}: the thin space after "${text}": ${got.toFixed(4)}em, not ${want[i]}`);
+          });
+        }
+        if (doc.name in hspaceWidths) {
+          const want = hspaceWidths[doc.name], gaps = await page.evaluate(bracketGaps);
+          if (gaps.length !== want.length) problems.push(`${name}: ${gaps.length} spaces between brackets, not ${want.length}`);
+          gaps.forEach(([text, got], i) => {
+            if (Math.abs(got - want[i]) > 0.02) problems.push(`${name}: the space in "${text}": ${got.toFixed(3)}em, not ${want[i]}`);
           });
         }
         if (doc.name in mathPitches) {

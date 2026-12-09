@@ -1,0 +1,59 @@
+% An \hspace or \hspace* of a width in text, between a [ and a ], each
+% case in a paragraph of its own: the space as wide as in the PDF, below
+% 1em, above 5em, and negative too, in each font and size, in a heading,
+% a footnote, a theorem, a link, a box, and a table cell, and at the start
+% of a line.
+\documentclass{article}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\section{A heading [\hspace{2em}]}
+
+\noindent Two ems [\hspace{2em}].
+
+\noindent Spaced [ \hspace{2em} ].
+
+\noindent A centimeter [\hspace{1cm}].
+
+\noindent Half an em [\hspace{0.5em}].
+
+\noindent Three points [\hspace{3pt}].
+
+\noindent One and a half [\hspace{1.5em}].
+
+\noindent Seven ems [\hspace{7em}].
+
+\noindent Negative [\hspace{-0.25em}].
+
+\noindent Starred [\hspace*{2em}].
+
+\noindent Stretch [\hspace{2em plus 1em}].
+
+\noindent Indent [\hspace{\parindent}].
+
+\noindent \textit{Italic [\hspace{2em}].}
+
+\noindent \textbf{Bold [\hspace{2em}].}
+
+\noindent \textsf{Sans [\hspace{2em}].}
+
+\noindent \texttt{Typewriter [\hspace{2em}].}
+
+\noindent {\small Small [\hspace{1cm}].}
+
+\noindent A footnote.\footnote{Footnote [\hspace{2em}].}
+
+\begin{theorem}
+In a theorem [\hspace{2em}].
+\end{theorem}
+
+\noindent \href{https://example.com}{Linked [\hspace{2em}]}.
+
+\noindent \mbox{Boxed [\hspace{2em}]}.
+
+\noindent\begin{tabular}{l}
+    A cell [\hspace{2em}]
+\end{tabular}
+
+\noindent\hspace*{2em}] at the start of a line.
+\end{document}
