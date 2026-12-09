@@ -326,9 +326,10 @@ const typeset = {
   // and \cdots as three dots and two spaces, and in a subscript as three
   // of lmmi7's dots with no space, delimiters and large operators in
   // cmex's sizes and glyphs, and braces from cmex's pieces: js/tex8web.js,
-  // matchModernFont. In pdflatex, \hbox{$\ldots$} is 13.333pt, three
-  // dots and two thin spaces, and \hbox{$\scriptstyle\ldots$} 7.125pt,
-  // three of cmmi7's dots)
+  // matchModernFont. In pdflatex, in this fixture's preamble, measured as
+  // the \wd of each box: \hbox{$\ldots$} is 11.667pt, three dots and two
+  // thin spaces, and \hbox{$\scriptstyle\ldots$} 7.125pt, three of
+  // cmmi7's dots)
   'test-mathfont': [/<mjx-c class='mjx-c211D NCM-DS'>/, /<mjx-c class='mjx-c41 LM-C'>/, /<mjx-c class='mjx-c41 LM-CB'>/,
     /<mjx-c class='mjx-c2026' space='2'>\. \. \.<\/mjx-c>/, /<mjx-c class='mjx-c22EF'>⋅ ⋅ ⋅<\/mjx-c>/,
     /<mjx-c class='mjx-c2026 LM-MI7'>\.\.\.<\/mjx-c>/,
