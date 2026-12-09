@@ -1523,7 +1523,7 @@ const komaNoKeys = { source: 'no tocentry=, head=, nonumber=, or reference= on t
 // in the body, `bodyNote`. thanksNoteMark: the mark that starts the note
 // is raised as a body footnote's is, in a sup with no font span, so it has
 // that mark's size and leading.
-const thanksMark = mark => `(?:<sup[^>]*>|<span class='thank-mark'>)(?:\\s|<[^>]*>)*${mark}`;
+const thanksMark = mark => `(?:<sup[^>]*>|<span class='thank-mark' style='--tex8web-thank-mark: [\\d.]+em'>)(?:\\s|<[^>]*>)*${mark}`;
 const thanksNote = (before, mark, text) => new RegExp(`<h1 class='titleHead'>(?:(?!<aside)[^])*${before}(?:(?!<\\/h1>|<\\/div>)[^])*`
   + `<a href='#([^']+)' id='([^']+)'>${thanksMark(mark)}[^]*<aside class='footnotetext[^']*'[^>]*>\\s*<p[^>]*>(?:<a id='[^']*'><\\/a>)?`
   + `<span class='footnote-mark'>\\s*<a href='#\\2' id='\\1'>${thanksMark(mark)}(?:(?!<\\/aside>)[^])*${text}`);

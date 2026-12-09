@@ -2073,13 +2073,13 @@ const mathInks = {
     [4, 'mjx-c.mjx-c2DC', 0.0453], [5, 'mjx-c.mjx-c2211', 0.1834], [6, 'mjx-c.mjx-c28', 0.1728], [7, 'mjx-c.mjx-c5B', 0.2150],
     [8, 'mjx-c.mjx-c2211', 0.3696]],
 };
-// The mark of each \thanks, span.thank-mark, as large as in the PDF: the
-// font size of its glyph as a share of the size of the text beside it,
-// the text before it in the title block, and the note's text after it in
-// div.thanks, each mark in the order of the page. Failures: [what, got,
-// want]
+// The mark of each \thanks as large as in the PDF: the font size of its
+// glyph as a share of the size of the text beside it, the text before
+// span.thank-mark in the title block, and the note's text after the mark
+// that starts the note's footnote aside (linked to an id tk-<n>), each
+// mark in the order of the page. Failures: [what, got, want]
 const thankMark = want => `(() => {
-  const wrong = [], marks = [...document.querySelectorAll('span.thank-mark')], want = ${JSON.stringify(want)};
+  const wrong = [], marks = [...document.querySelectorAll("span.thank-mark, aside.footnotetext span.footnote-mark a[id^='tk-'] > sup")], want = ${JSON.stringify(want)};
   if (marks.length !== want.length) wrong.push(['marks', marks.length, want.length]);
   const size = node => parseFloat(getComputedStyle(node.parentElement).fontSize);
   // (an empty inline block sits on the baseline of the text it follows)
@@ -2092,11 +2092,11 @@ const thankMark = want => `(() => {
     return y;
   };
   marks.forEach((mark, i) => {
-    const note = mark.closest('div.thanks'), block = mark.parentElement.closest('h1, h2, div, p');
+    const note = mark.closest('aside.footnotetext'), block = mark.parentElement.closest('h1, h2, div, p');
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), texts = [];
     while (walker.nextNode()) if (walker.currentNode.data.trim()) texts.push(walker.currentNode);
     const own = texts.filter(t => mark.contains(t)), glyph = own.at(-1);
-    const outside = texts.filter(t => !t.parentElement.closest('span.thank-mark, mjx-container'));
+    const outside = texts.filter(t => !t.parentElement.closest('span.thank-mark, span.footnote-mark, mjx-container'));
     const beside = note ? outside.find(t => mark.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)
       : outside.findLast(t => mark.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_PRECEDING);
     if (!glyph || !beside) { wrong.push([\`mark \${i + 1}\`, 'no glyph or no text beside it', 'both']); return; }

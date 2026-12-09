@@ -247,6 +247,11 @@ div.thanks { font-style: normal; }
    for its class gives the size cut to whole points, as 14pt for tcrm1440) */
 span.thank-mark { font-size: var(--tex8web-thank-mark); }
 span.thank-mark span { font-size: inherit; }
+/* (the mark that starts a \thanks note, in ems of the note's paragraph,
+   tex8web-text.tex, where a body footnote's mark is 80 percent) */
+aside.footnotetext[style*="--tex8web-thank-note-mark"] span.footnote-mark sup.textsuperscript {
+  font-size: var(--tex8web-thank-note-mark);
+}
 /* (lh in line-height is the parent's, so this is a fraction of the text's
    leading. The margins are those of the list the class sets the abstract
    in, in place of html4.4ht's) */

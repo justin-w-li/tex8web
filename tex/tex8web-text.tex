@@ -406,31 +406,35 @@
 \ifx\thanks\frontmatter@thanks\else
     \def\thanks#1{{\let\footnote\thanks\web@thanks{#1}}}
 \fi
-% Each mark with its size, in ems of its block: \textsuperscript sets it
-% in the script size of the font size at the \thanks, and the note in
-% the script size of \footnotesize. The script size is read from \S@<size>,
-% as \check@mathfonts would load the math fonts (\__web_readmath_fonts:).
-% \S@<size> sets \sf@size globally, so the sizes are put back. A title
-% block is at the body size, except a title heading without fonts
-% (\ifweb@titlenofonts), which is at the size of its text, as a note is.
-% latex.4ht writes the note's mark in an \xdef, which makes its
-% \footnotesize \protect\footnotesize, so the size is read as the mark
-% is set.
+% Each mark with its size, in ems of the body size: \textsuperscript
+% sets a mark in the title block in the script size of the font size at
+% the \thanks, and the note's mark in the script size of \footnotesize
+% (#2 of \web@thanksize), which the class's \maketitle may change. #1 is
+% the size the ems are of: a title block's, the body size except in a
+% title heading without fonts (\ifweb@titlenofonts), which is at the size
+% of its text; and a note's paragraph's, the body size, where its mark is
+% in no font span. The script size is read from \S@<size>, as
+% \check@mathfonts would load the math fonts (\__web_readmath_fonts:).
+% \S@<size> sets \sf@size globally, so the sizes are put back. latex.4ht
+% writes the note's mark in an \xdef, so the size is read in a \protected
+% macro, as the mark is set.
 \newif\ifweb@titlenofonts
-\protected\def\web@thankmark#1{{\let\selectfont\relax
-    \edef\web@a{\ifweb@titlenofonts\f@size pt\else\web@bodysize\fi}%
-    #1\if\relax\detokenize{#1}\relax\else\edef\web@a{\f@size pt}\fi
+\def\web@thanksize#1#2{{\let\selectfont\relax \edef\web@a{#1}#2%
     \let\web@tf\tf@size \let\web@sf\sf@size \let\web@ssf\ssf@size
     \expandafter\ifx\csname S@\f@size\endcsname\relax \calculate@math@sizes \fi
     \csname S@\f@size\endcsname
-    \xdef\web@thanksize{\web@over{\sf@size pt}\web@a em}%
-    \global\let\tf@size\web@tf \global\let\sf@size\web@sf \global\let\ssf@size\web@ssf}%
-    \HCode{<span class="thank-mark" style="--tex8web-thank-mark: \web@thanksize">}}
+    \xdef\web@thankem{\web@over{\sf@size pt}\web@a em}%
+    \global\let\tf@size\web@tf \global\let\sf@size\web@sf \global\let\ssf@size\web@ssf}}
+\protected\def\web@thankmark{%
+    \web@thanksize{\ifweb@titlenofonts\f@size pt\else\web@bodysize\fi}{}%
+    \HCode{<span class="thank-mark" style="--tex8web-thank-mark: \web@thankem">}}
+\protected\def\web@thanknote{\web@thanksize\web@bodysize\footnotesize
+    \HCode{<aside class="footnotetext" role="doc-footnote" style="--tex8web-thank-note-mark:
+        \web@thankem"><p class="noindent"><span class="footnote-mark">}}
 \Configure{thank}
-    {\Link{tk-\the\c@footnote}{kt-\the\c@footnote}\web@thankmark{}}
+    {\Link{tk-\the\c@footnote}{kt-\the\c@footnote}\web@thankmark}
     {\HCode{</span>}\EndLink}
-    {\HCode{<aside class="footnotetext" role="doc-footnote"><p class="noindent"><span
-        class="footnote-mark">}\protect\Link{kt-\the\c@footnote}{tk-\the\c@footnote}%
+    {\web@thanknote\protect\Link{kt-\the\c@footnote}{tk-\the\c@footnote}%
         \HCode{<sup class="textsuperscript">}\NoFonts}
     {\EndNoFonts\HCode{</sup>}\protect\EndLink\HCode{</span>}\begingroup\footnotesize}
     {\endgroup\HCode{</p></aside>}}
