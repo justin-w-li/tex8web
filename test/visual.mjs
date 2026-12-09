@@ -2524,6 +2524,13 @@ const filledRules = {
   'test-hrulefill-box-12pt': [['Alone:', [9.484]]],
   // (as in test-hrulefill-box, in paragraphs indented by \parindent)
   'test-hrulefill-box-likepdf': [['Alone:', [11.381]], ['Left:', [11.365]], ['Right:', [11.165]]],
+  // (with \frenchspacing, a space after a colon and a period as wide as
+  // any other: after "Name: " in 5cm, 110.461bp, 11.088em, and after "On
+  // the 3rd. Name: " in 6cm, 84.538bp, 8.486em, from pdflatex as above.
+  // With \nonfrenchspacing they are 109.354bp and 82.324bp. babel's
+  // ngerman sets \frenchspacing.)
+  'test-hrulefill-box-french': [['Left:', [11.088]], ['Dated:', [8.486]]],
+  'test-hrulefill-box-german': [['Left:', [11.088]], ['Dated:', [8.486]]],
 };
 // The same rules in other windows: each [width, color scheme, rules as
 // in filledRules]. At 1400px the footnote is beside the text.

@@ -1,0 +1,10 @@
+% \hrulefill in a box of fixed width in a document with \frenchspacing:
+% a space after a colon or a period is as wide as any other, as in the
+% PDF, and the rule as long as the PDF's.
+\documentclass{article}
+\frenchspacing
+\begin{document}
+Left: \makebox[5cm][l]{Name: \hrulefill} end.
+
+Dated: \makebox[6cm][l]{On the 3rd. Name: \hrulefill} end.
+\end{document}

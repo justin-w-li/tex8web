@@ -501,11 +501,12 @@ img { max-width: 100%; height: auto; }
 p.indent > .tex8web-rule:first-child { max-width: calc(100% - var(--tex8web-parindent, 0px)); }
 /* a box of fixed width that holds \hrulefill: each rule's length, its
    share of the box, and its thickness come from TeX (tex8web-text.tex),
-   as does the width of a gap of fill glue beside it */
+   as does the width of a gap of fill glue beside it, which is a space
+   in a box with no \hrulefill */
 .tex8web-fillbox { display: inline-block; max-width: 100%; text-indent: 0; }
 .tex8web-hrulefill { display: inline-block; max-width: 100%; height: 0;
     width: var(--tex8web-fill); border-block-start: var(--tex8web-fill-rule) solid; }
-.tex8web-fillgap { display: inline-block; max-width: 100%;
+.tex8web-fillbox .tex8web-fillgap { display: inline-block; max-width: 100%;
     width: calc(var(--tex8web-fill) * var(--tex8web-fill-stretch)); }
 /* floats with \intextsep around them (tex8web-text.tex), with a table
    float's inner figure.float holding no margin of its own. Two floats in a

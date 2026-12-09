@@ -975,9 +975,11 @@
 % the PDF. tex4ht would write the glue as spaces. The \hfill leaves a mark
 % after its glue, since an \hfill in vertical mode starts the paragraph.
 % text.hfill puts the rest of the line in a span that css/tex8web.css
-% floats right. No mark is left in a box. Before \break and \linebreak,
-% which leave a break mark, no mark is left either. A \penalty of -10000
-% or less ends the line too, and the \hfill leaves a break mark before it.
+% floats right. No mark is left in a box, where the \hfill is a gap of
+% its share of the box only beside an \hrulefill (below). Before \break
+% and \linebreak, which leave a break mark, no mark is left either. A
+% \penalty of -10000 or less ends the line too, and the \hfill leaves a
+% break mark before it.
 % No mark is left before \nolinebreak or a \linebreak[n] with n below 4,
 % which remove the \hfill (\@no@lnbk, latex.ltx), or in the leaders of
 % \dotfill and \hrulefill, which tex4ht draws as dots or drops. \HCode
@@ -1002,12 +1004,15 @@
 % the leaders' rule as underscores. \hrulefill and \dotfill take 1fill
 % of the box's slack each, and \hfill, \hspace{\fill}, and
 % \hspace*{\fill} their stretch, as a gap with no rule. \web@fill@count
-% counts the fill in sp, 65536 to 1fill. The share is in rems on a span
-% around the text, with the rule's 0.4pt. The text's width is measured
-% in a second box, set as in the PDF: tex4ht sets a control space and a
-% ~ wider than a space (\:nbsp, latex.4ht), a formula with no width, and
-% a space after a period as any other (\frenchspacing in \HtmlEnv,
-% tex4ht.sty), where the second box has LaTeX's \nonfrenchspacing. The
+% counts the fill in sp, 65536 to 1fill, and \web@fill@rules the
+% \hrulefill. The share is in rems on a span around the text, with the
+% rule's 0.4pt. A box with no \hrulefill has no such span, and each gap
+% in it is a space, as tex4ht writes the glue. The text's width is
+% measured in a second box, set as in the PDF: tex4ht sets a control
+% space and a ~ wider than a space (\:nbsp, latex.4ht), a formula with no
+% width, and a space after a period as any other (\frenchspacing in
+% \HtmlEnv, tex4ht.sty), where the second box has LaTeX's
+% \nonfrenchspacing when the document does (\web@fill@spacing below). The
 % second box sets the counters back, as tabularx's trial runs do, from a
 % copy local to the box, which a box nested in it leaves alone. It
 % leaves out its footnotes' text, and their marks' links, whose id
@@ -1020,39 +1025,54 @@
 % saved box.
 \newif\ifweb@fill
 \newcount\web@fill@count
+\newcount\web@fill@rules
 \newbox\web@fill@box
 \let\web@dotfill\dotfill
 \def\dotfill{{\let\hfill\web@hfill\ifweb@fill\global\advance\web@fill@count\p@\fi\web@dotfill}}
 \let\web@hrulefill\hrulefill
 \def\hrulefill{{\let\hfill\web@hfill
-    \ifweb@fill \leavevmode\global\advance\web@fill@count\p@
+    \ifweb@fill \leavevmode\global\advance\web@fill@count\p@ \global\advance\web@fill@rules\@ne
         \HCode{<span class="tex8web-hrulefill"><span></span></span>}%
         \special{t4ht@[}\web@hrulefill\special{t4ht@]}%
     \else \web@hrulefill \fi}}
-\def\web@fill@in{\edef\web@fill@outer{\the\web@fill@count}\global\web@fill@count\z@ \web@filltrue
+\def\web@fill@in{\edef\web@fill@outer{\global\web@fill@count\the\web@fill@count
+        \global\web@fill@rules\the\web@fill@rules\relax}%
+    \global\web@fill@count\z@ \global\web@fill@rules\z@ \web@filltrue
     \everyhbox\expandafter{\the\everyhbox\web@fillfalse}%
     \everyvbox\expandafter{\the\everyvbox\web@fillfalse}}
 % (#2, which adds glue #1 to the box: fill glue as a gap of its stretch,
-% with no spaces written for it)
+% which holds a space in place of the spaces tex4ht writes for the glue)
 \def\web@fill@glue#1#2{\web@hspace@skip#1\relax
     \ifnum\gluestretchorder\web@hspace@skip=\tw@ \ifdim\gluestretch\web@hspace@skip>\z@
         \special{t4ht@(}#2\special{t4ht@)}%
         \global\advance\web@fill@count\gluestretch\web@hspace@skip
         \HCode{<span class="tex8web-fillgap"
-            style="--tex8web-fill-stretch: \strip@pt\gluestretch\web@hspace@skip"></span>}%
+            style="--tex8web-fill-stretch: \strip@pt\gluestretch\web@hspace@skip"> </span>}%
     \else #2\fi \else #2\fi}
-\def\web@fill@out{\xdef\web@fill@n{\the\web@fill@count}\global\web@fill@count\web@fill@outer\relax}
+\def\web@fill@out{\xdef\web@fill@n{\the\web@fill@count}\xdef\web@fill@r{\the\web@fill@rules}\web@fill@outer}
+% (LaTeX's \nonfrenchspacing for the second box, in a document that
+% has it as it begins (tex8web-hooks.sty), after the extras of babel's
+% main language, which set \frenchspacing for one such as ngerman or
+% french. A \frenchspacing after \begin{document} is not seen.)
+\begingroup
+    \sfcode`\.3000
+    \ifdefined\web@nonfrench \ifnum\web@nonfrench=\z@ \sfcode`\.\@m \fi\fi
+    \ifnum\sfcode`\.=3000 \ifdefined\languagename \csname extras\languagename\endcsname \fi\fi
+    \ifnum\sfcode`\.=3000
+        \gdef\web@fill@spacing{\sfcode`\.3000 \sfcode`\?3000 \sfcode`\!3000 \sfcode`\:2000
+            \sfcode`\;1500 \sfcode`\,1250 }%
+    \else \global\let\web@fill@spacing\empty \fi
+\endgroup
 \catcode58 11
 % (#1 sets \@tempdima to the box's width, and #2 is its text)
 \long\def\web@fill@set#1#2{%
     \setbox\web@fill@box\hbox{\web@fill@in#2\web@fill@out}%
-    \ifnum\web@fill@n>\z@
+    \ifnum\web@fill@r>\z@
         \begingroup \def\@elt##1{\global\csname c@##1\endcsname\the\csname c@##1\endcsname}%
             \xdef\web@fill@ckpt{\cl@@ckpt}%
         \endgroup
         \let\web@fill@reset\web@fill@ckpt
-        \setbox\z@\hbox{\web@measure
-            \sfcode`\.3000 \sfcode`\?3000 \sfcode`\!3000 \sfcode`\:2000 \sfcode`\;1500 \sfcode`\,1250
+        \setbox\z@\hbox{\web@measure \web@fill@spacing
             \let\a:sp\sp:c \def\nobreakspace{\leavevmode\nobreak\sp:c}%
             \let\@footnotetext\@gobble
             \let\a:footnotemark\empty \let\b:footnotemark\empty \web@fill@in#2\web@fill@out}%

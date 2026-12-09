@@ -4302,10 +4302,17 @@ const rules = {
     // in a box of fixed width in another one)
     /Stepped: (?:<[^>]*>)*No\.(?:<[^>]*>|\s)*3(?:(?!<\/p>)[^])*then No\.(?:<[^>]*>|\s)*3(?:<[^>]*>|\s)+end\./,
     /^(?![^]*Deep ink\.[^]*Deep ink\.)/, />5<\/sup><\/a><\/span><span class='cmr-8'>After\./,
+    // (fill glue in a box with no \hrulefill as a space, as tex4ht writes
+    // the glue, and the box as no box of its own)
+    /Plain: (?:(?!<\/p>|tex8web-fillbox)[^])*Name(?:<[^>]*>)*\s(?:<[^>]*>)*Date(?:(?!<\/p>|tex8web-fillbox)[^])*end\./,
+    /Numbered: (?:(?!<\/p>|tex8web-fillbox)[^])*1(?:<[^>]*>)*\s(?:<[^>]*>)*5(?:(?!<\/p>|tex8web-fillbox)[^])*end\./,
+    /Filled: (?:(?!<\/p>|tex8web-fillbox)[^])*x(?:<[^>]*>)*\s(?:<[^>]*>)*y(?:(?!<\/p>|tex8web-fillbox)[^])*end\./,
   ],
   // (0.4pt in rems of 12pt)
   'test-hrulefill-box-12pt': [/--tex8web-fill-rule: 0\.0333\d*rem/],
   'test-hrulefill-box-likepdf': [/^(?![^]*__)/, /Left:\s(?:<[^>]*>)*Name\s/],
+  'test-hrulefill-box-french': [/^(?![^]*__)/],
+  'test-hrulefill-box-german': [/^(?![^]*__)/],
 };
 
 // \break, \linebreak, and \linebreak[4] end the line, in a paragraph, a
