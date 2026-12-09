@@ -1231,13 +1231,24 @@
 \catcode58 12
 % \hspace and \hspace* with fill or filll stretch, such as \hspace*{\fill}
 % or \hspace{\stretch{1}}, leave the mark of an \hfill. They do \hskip in
-% \@hspace and \@hspacer (latex.4ht), not \hfill. Fil stretch is left out,
+% \@hspace and \@hspacer (below), not \hfill. Fil stretch is left out,
 % as for \hfil: it shares the line with \parfillskip.
+%
+% Each \hspace and \hspace* in text is an empty box as wide as its natural
+% width, as a multiple of the body size (css/tex8web.css), which a
+% justified line does not stretch. tex4ht ends the span of the text's size
+% before the box, and a heading has no such span. tex4ht sets a heading's
+% title in the text's font, so the width is read in a box in the heading's
+% font (\web@hspace@font), the style that \@sect and \@ssect are given. latex.4ht writes a no-break space per whole em, up to
+% five (\hsp:c), and html4.4ht's verse a span of the width with a
+% no-break space. tex4ht writes a space for the skip itself, which the
+% specials t4ht@[ and t4ht@] hide. The box holds an empty span, as a
+% \rule's does (below).
 \newskip\web@hspace@skip
-\let\web@hspace@do\@hspace
+\def\web@hspace@do#1{\web@hspace@box{#1}{\hskip#1\relax}}
 \def\@hspace#1{\ifweb@fill \web@fill@glue{#1}{\web@hspace@do{#1}}\else \web@hspace@do{#1}\fi
     \web@hspace@fill{#1}}
-\let\web@hspacer@do\@hspacer
+\def\web@hspacer@do#1{\web@hspace@box{#1}{\vrule\@width\z@\nobreak\hskip#1\hskip\z@skip}}
 % (fixed space in a box of fixed width, from \hspace, \hspace*, \quad,
 % \qquad, \enskip, or \enspace in text, at any depth in the box, as a
 % span as wide as in the PDF. The span holds what tex4ht writes for the
@@ -1262,6 +1273,18 @@
         \web@fill@skip\web@hspace@skip{#2}\else #2\fi \else #2\fi}
 \def\@hspacer#1{\ifweb@fill \web@fill@glue{#1}{\web@hspacer@do{#1}}\else \web@hspacer@do{#1}\fi
     \web@hspace@fill{#1}}
+\let\web@hspace@font\@empty
+\AddToHookWithArguments{cmd/@sect/before}{\def\web@hspace@font{#6}}
+\AddToHook{cmd/@sect/after}{\let\web@hspace@font\@empty}
+\AddToHookWithArguments{cmd/@ssect/before}{\def\web@hspace@font{#4}}
+\AddToHook{cmd/@ssect/after}{\let\web@hspace@font\@empty}
+% (an empty group after the font, as in \web@headsize, tex8web-page.tex)
+\def\web@hspace@box#1#2{\leavevmode
+    {\setbox\z@\hbox{\web@hspace@font{}\global\web@hspace@skip#1\relax}}%
+    \ifdim\web@hspace@skip=\z@\else \web@hspace@write \fi
+    \special{t4ht@[}#2\special{t4ht@]}}
+\def\web@hspace@write{\HCode{<span class="tex8web-hspace"
+    style="--tex8web-hspace: \web@over\web@hspace@skip\web@bodysize"><span></span></span>}}
 \def\web@hspace@fill#1{\web@hspace@skip#1\relax
     \let\web@hspace@next\relax
     \ifhmode\ifinner\else\ifnum\gluestretchorder\web@hspace@skip>\@ne
@@ -1904,9 +1927,8 @@
 % a description, as html4.4ht writes it, with the \labelsep that LaTeX puts
 % after each label. \descriptionlabel also starts with \hspace\labelsep,
 % which \@item takes back, so the label starts at the margin. tex4ht drops
-% the negative space and writes the \hspace as a no-break space per em
-% (\hsp:c, latex.4ht), so these are left out. Those in the label's text
-% are kept. The web page indents a description by --tex8web-leftmargin,
+% the negative space, so the label's first box is left out. Those in the
+% label's text are kept. The web page indents a description by --tex8web-leftmargin,
 % the first level's \leftmargin unless a config sets it (css/tex8web.css),
 % at any level (\web@descs), a quote and a quotation by a blockquote's
 % margins in the browsers' stylesheets, 40px on each side, or 2.5rem, and
@@ -1934,8 +1956,9 @@
 \ifdefined\descriptionlabel
     \let\web@descriptionlabel\descriptionlabel
     % (protected, so that a label made with \MakeUppercase{#1} keeps it)
-    \protected\def\web@hspace@restore{\let\c:hspace\web@hspace}
-    \def\descriptionlabel#1{{\let\web@hspace\c:hspace \let\c:hspace\empty
+    \protected\def\web@hspace@restore{\let\web@hspace@write\web@hspace}
+    \def\descriptionlabel#1{{\let\web@hspace\web@hspace@write
+        \let\web@hspace@write\relax
         \web@descriptionlabel{\web@hspace@restore#1}}}
 \fi
 \@ifpackageloaded{enumitem}{%
