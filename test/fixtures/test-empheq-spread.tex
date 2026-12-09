@@ -11,9 +11,13 @@
 % pairs; brackets on both sides; text and a brace on the left, with one
 % pair whose first column is empty, and with two pairs whose first columns
 % are empty, as for cases; a bar on the left; a display in a theorem, and in a
-% list item, which narrows the line; and an alignat with a brace, which
-% amsmath does not spread. Each display is in a subequations, the one
-% place where the build reads empheq. With hyperref.
+% list item, which narrows the line; an alignat with a brace, which
+% amsmath does not spread; an align with two pairs and no delimiter; a
+% brace on rows long enough for gaps of 2em on a phone; a numbered row
+% that ends near its number; a brace on the right of a numbered align with
+% two pairs; brackets on both sides of two pairs; and a brace on three
+% pairs. Each display is in a subequations, the one place where the build
+% reads empheq. With hyperref.
 \documentclass{article}
 \usepackage[letterpaper,margin=1in]{geometry}
 \usepackage{amsmath,amsthm,empheq}
@@ -131,5 +135,45 @@ k &= l &\quad m &= n
 \end{empheq}
 \end{subequations}
 
-Refs: \eqref{ea}, \eqref{eb}, \eqref{ec}, \eqref{ed}.
+An align with two pairs and no delimiter.
+\begin{subequations}
+\begin{empheq}{align}
+a &= b, & c &= d \\
+e &= f, & g &= h
+\end{empheq}
+\end{subequations}
+Long rows with a brace.
+\begin{subequations}
+\begin{empheq}[left=\empheqlbrace]{align*}
+f(x) &= a_0 + a_1 x + a_2 x^2 + a_3 x^3, & g(x) &= b_0 + b_1 x + b_2 x^2
+\end{empheq}
+\end{subequations}
+A numbered row that ends near its number.
+\begin{subequations}
+\begin{empheq}[left=\empheqlbrace]{align}
+a + b + c + d &= e + f + g, & h + i + j &= k + l + m \label{ee}
+\end{empheq}
+\end{subequations}
+A brace on the right of a numbered align with two pairs.
+\begin{subequations}
+\begin{empheq}[right=\empheqrbrace]{align}
+a &= b, & c &= d \label{ef} \\
+e &= f, & g &= h
+\end{empheq}
+\end{subequations}
+Brackets on both sides of two pairs.
+\begin{subequations}
+\begin{empheq}[left=\empheqlbrack, right=\empheqrbrack]{align*}
+a &= b, & c &= d \\
+e &= f, & g &= h + h
+\end{empheq}
+\end{subequations}
+A brace on three pairs.
+\begin{subequations}
+\begin{empheq}[left=\empheqlbrace]{align*}
+a &= b, & c &= d, & e &= f
+\end{empheq}
+\end{subequations}
+
+Refs: \eqref{ea}, \eqref{eb}, \eqref{ec}, \eqref{ed}, \eqref{ee}, \eqref{ef}.
 \end{document}

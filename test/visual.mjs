@@ -743,101 +743,138 @@ const pairSpreads = { 'test-align-pair-spread': [23, 3] };
 
 // empheq displays (MathJax's empheq extension), whose delimiters MathJax
 // sets in a column of their own: before the first column for a left
-// delimiter, after the last for a right one, each in the first row. In
-// the PDF (empheq.sty), a left delimiter is set before the first column
-// of the first pair, and a right one after the last column of the last
-// pair, so each delimiter is counted in its pair's width: an align of one
-// pair, and an alignat, are in the middle of their line with their
-// delimiters, and the pairs of an align of two or more are spread as
-// amsmath spreads them (pairSpread above). Here each delimiter's column
-// is joined to the column beside it. Checked: each delimiter touching its
-// column, the two columns of each pair touching, the margins of a block
-// of one pair, or of an alignat, equal, and the gaps, the left margin,
-// and the numbers at the line's right edge in a block of two or more
-// pairs, each within 0.5px. The fixture's numbered rows end far from their
-// numbers. In the PDF of test-empheq-spread.tex (pdflatex,
+// delimiter, after the last for a right one, each in the first row with a
+// phantom copy of the table. In the PDF (empheq.sty), a left delimiter is
+// set before the first column of the first pair, and a right one after
+// the last column of the last pair, so each delimiter is counted in its
+// pair's width: an align of one pair, and an alignat, are in the middle
+// of their line with their delimiters, and the pairs of an align of two
+// or more are spread as amsmath spreads them (pairSpread above, with its
+// numbered rows near their numbers). Here each delimiter's column is
+// joined to the column beside it. Checked within 0.5px: each delimiter
+// touching its column, the two columns of each pair touching, every
+// column of an alignat touching the next, the margins of a block of one
+// pair, or of an alignat, equal, the gaps and the left margin of a block
+// of two or more pairs, and each number of an align at the line's right
+// edge. In the PDF of test-empheq-spread.tex (pdflatex,
 // pdftotext -bbox), the align* with a brace and two pairs has a left
 // margin of 130.52pt, a gap of 130.51pt, and a right margin of 130.52pt,
-// as (468pt - 206.96pt) / 3, where the 206.96pt from the brace's left
-// edge to the end of "h" holds the brace's 7.47pt; the brace touches
-// "a" (209.99pt). empheqSpreads has the numbers of align and alignat
-// tables checked. Failures: [the table's text, what is wrong]
+// as (468pt - 76.45pt) / 3: the 206.96pt from the brace's left edge to
+// the end of "h" holds the gap, and the 76.45pt of the pairs left holds
+// the brace's 7.47pt; the brace touches "a" (209.99pt). empheqSpreads has
+// the numbers of align and alignat tables checked. Failures: [the table's
+// text, what is wrong]
 const empheqSpread = `(() => {
   const content = el => {
     const r = el.getBoundingClientRect(), style = getComputedStyle(el);
     return { left: r.left + parseFloat(style.paddingLeft), right: r.right - parseFloat(style.paddingRight) };
   };
+  // a delimiter's cell holds MathJax's phantom copy of the table, whose
+  // boxes reach past the cell: its ink is its glyphs outside the phantom
+  const delimiter = cell => !!cell?.querySelector('mjx-mphantom mjx-mtable');
   const inkBox = el => {
+    if (delimiter(el)) {
+      const boxes = [...el.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-mphantom'))
+        .map(c => c.getBoundingClientRect()).filter(r => r.width > 0);
+      if (!boxes.length) return { left: 0, right: 0, width: 0 };
+      const left = Math.min(...boxes.map(r => r.left)), right = Math.max(...boxes.map(r => r.right));
+      return { left, right, width: right - left };
+    }
     const range = document.createRange();
     range.selectNodeContents(el);
     return range.getBoundingClientRect();
   };
+  const ink = el => inkBox(el).width;
   const cells = row => [...row.children].filter(cell => cell.matches('mjx-mtd:not([extra])'));
-  // a delimiter's cell holds MathJax's phantom copy of the table
-  const delimiter = cell => !!cell?.querySelector('mjx-mphantom mjx-mtable');
   const checked = [0, 0], wrong = [];
   for (const container of document.querySelectorAll('.mathjax-empheq > mjx-container[display]')) {
     const table = container.querySelector('mjx-mtable[data-tex8web-env]');
     if (!table) continue;
     const env = table.getAttribute('data-tex8web-env'), text = table.textContent.replace(/\\s+/g, ' ').slice(0, 20);
     if (!/^(align|alignat)\\*?$/.test(env)) continue;
-    checked[/^alignat/.test(env) ? 1 : 0]++;
+    const alignat = /^alignat/.test(env);
+    checked[alignat ? 1 : 0]++;
     const line = content(container.parentElement), width = line.right - line.left;
-    const em = parseFloat(getComputedStyle(container).fontSize);
+    const em = parseFloat(getComputedStyle(container).fontSize), min = 2 * em;
     const rows = [...table.querySelectorAll(':scope > mjx-table > mjx-itable > *')];
     const first = cells(rows[0]);
-    const left = delimiter(first[0]), right = first.length > 1 && delimiter(first.at(-1));
-    let columns = cells(rows.reduce((a, b) => cells(b).length > cells(a).length ? b : a)).map(content);
-    if (left) {
+    const lead = +delimiter(first[0]), trail = +(first.length > 1 && delimiter(first.at(-1)));
+    const own = cells(rows.reduce((a, b) => cells(b).length > cells(a).length ? b : a)).map(content);
+    const widths = own.map(c => c.right - c.left), sum = n => widths.slice(0, n).reduce((a, b) => a + b, 0);
+    let columns = own;
+    if (lead) {
       if (Math.abs(columns[1].left - columns[0].right) > 0.5) wrong.push([text, \`its left delimiter \${((columns[1].left - columns[0].right) / em).toFixed(3)}em from its column\`]);
       columns = [{ left: columns[0].left, right: columns[1].right }, ...columns.slice(2)];
     }
-    if (right) {
+    if (trail) {
       const [a, b] = columns.slice(-2);
       if (Math.abs(b.left - a.right) > 0.5) wrong.push([text, \`its right delimiter \${((b.left - a.right) / em).toFixed(3)}em from its column\`]);
       columns = [...columns.slice(0, -2), { left: a.left, right: b.right }];
     }
     const pairs = Math.ceil(columns.length / 2);
     const margin = columns[0].left - line.left, end = line.right - columns.at(-1).right;
-    const W = columns.reduce((sum, c) => sum + c.right - c.left, 0);
-    if (/^alignat/.test(env) || pairs === 1) {
+    if (alignat || pairs === 1) {
       if (columns.at(-1).right - columns[0].left < width && Math.abs(margin - end) > 0.5) wrong.push([text, \`its margins \${(margin / em).toFixed(3)}em and \${(end / em).toFixed(3)}em, not equal\`]);
     }
-    if (/^align\\*?$/.test(env)) {
-      for (let p = 0; 2 * p + 1 < columns.length; p++) {
-        const d = columns[2 * p + 1].left - columns[2 * p].right;
-        if (Math.abs(d) > 0.5) wrong.push([text, \`the columns of pair \${p + 1} \${(d / em).toFixed(3)}em apart\`]);
-      }
+    // an alignat has no space between its columns, also between pairs
+    for (let i = 1; i < columns.length; i++) {
+      const d = columns[i].left - columns[i - 1].right;
+      if ((alignat || i % 2) && Math.abs(d) > 0.5) wrong.push([text, \`its columns \${i} and \${i + 1} \${(d / em).toFixed(3)}em apart\`]);
     }
-    if (/^align\\*?$/.test(env) && pairs > 1) {
-      let gap = (width - W) / (pairs + 1), want = gap;
-      if (gap < 2 * em) {
-        gap = 2 * em;
-        want = (width - W - (pairs - 1) * gap) / 2;
-      }
-      for (let p = 1; p < pairs; p++) {
-        const got = columns[2 * p].left - columns[2 * p - 1].right;
-        if (Math.abs(got - gap) > 0.5) wrong.push([text, \`the gap before pair \${p + 1} \${(got / em).toFixed(3)}em, not \${(gap / em).toFixed(3)}em\`]);
-      }
-      if (want > 0 && Math.abs(margin - want) > 0.5) wrong.push([text, \`its left margin \${(margin / em).toFixed(3)}em, not \${(want / em).toFixed(3)}em\`]);
-    }
-    // in a block of two or more pairs, as in pairSpread, each number at
-    // the line's right edge, inside MathJax's padding of 2px, or 0.5em
-    // after a row that leaves no room for it
-    if (!/^align\\*?$/.test(env) || pairs < 2) continue;
+    if (alignat) continue;
+    // the numbers, in order, of the numbered rows
     const labels = [...table.querySelectorAll(':scope > mjx-labels > mjx-itable > mjx-mtr > mjx-mtd')];
-    rows.filter(row => row.matches('mjx-mlabeledtr')).forEach((row, i) => {
-      const label = labels[i];
-      if (!label) return;
-      const own = cells(row), last = own.findLastIndex(cell => inkBox(cell).width > 0);
-      const number = inkBox(label).width, ends = inkBox(own[last]).right;
+    const numbered = rows.filter(row => row.matches('mjx-mlabeledtr'));
+    if (labels.length !== numbered.length) wrong.push([text, \`\${labels.length} numbers for \${numbered.length} numbered rows\`]);
+    // a row's extent: to the end of its last column, or of its last field
+    // in a left-aligned column (the second of a pair, or a right delimiter)
+    const count = own.length - lead - trail;
+    const leftAligned = i => trail && i === own.length - 1 || i >= lead && (i - lead) % 2 === 1;
+    const extents = numbered.map((row, i) => {
+      const fields = cells(row), last = fields.findLastIndex(cell => ink(cell) > 0);
+      const extent = sum(last) + (leftAligned(last) ? ink(fields[last]) : widths[last]);
+      return { label: labels[i], number: labels[i] ? ink(labels[i]) : 0, extent,
+        n: Math.ceil((Math.max(0, Math.min(count - 1, last - lead)) + 1) / 2), ends: inkBox(fields[last]).right };
+    });
+    // each number at the line's right edge, inside MathJax's padding of
+    // 2px, or 0.5em after a row that leaves no room for it
+    for (const { label, number, ends } of extents) {
+      if (!label) continue;
       const want = Math.max(line.right - 2, ends + 0.5 * em + number), got = inkBox(label).right;
       if (Math.abs(got - want) > 0.5) wrong.push([text, \`the number "\${label.textContent}" ending \${((got - want) / em).toFixed(3)}em from where it should\`]);
-    });
+    }
+    if (pairs < 2) continue;
+    const W = sum(widths.length);
+    let gap = (width - W) / (pairs + 1), left = gap, fits = true;
+    if (gap < min) {
+      gap = min;
+      left = (width - W - (pairs - 1) * min) / 2;
+    }
+    for (const { number, extent, n } of extents) {
+      if (!number) continue;
+      if ((n - 1) * min + em + extent + number > width) {
+        fits = false;
+        continue;
+      }
+      if (left + extent + (n - 1) * gap + 2 * number <= width) continue;
+      const d = (width - extent - number) / (n + 1);
+      if (d < min) {
+        gap = min;
+        left = (width - extent - number - (n - 1) * min) / 2;
+      } else {
+        left = Math.min(left, Math.max(0, d));
+        gap = Math.min(gap, d);
+      }
+    }
+    for (let p = 1; p < pairs; p++) {
+      const got = columns[2 * p].left - columns[2 * p - 1].right;
+      if (Math.abs(got - gap) > 0.5) wrong.push([text, \`the gap before pair \${p + 1} \${(got / em).toFixed(3)}em, not \${(gap / em).toFixed(3)}em\`]);
+    }
+    if (fits && left > 0 && Math.abs(margin - left) > 0.5) wrong.push([text, \`its left margin \${(margin / em).toFixed(3)}em, not \${(left / em).toFixed(3)}em\`]);
   }
   return { checked, wrong };
 })()`;
-const empheqSpreads = { 'test-empheq-spread': [13, 1], 'test-subequations-plain': [2, 1] };
+const empheqSpreads = { 'test-empheq-spread': [19, 1], 'test-subequations-plain': [2, 1] };
 
 // Latin Modern Math as in the PDF (js/tex8web.js, matchModernFont): the
 // font of the first character of each formula given, and none of
@@ -4756,6 +4793,26 @@ async function compare(chrome, doc, ok) {
               : width ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(empheqSpread)) : await page.evaluate(empheqSpread);
             if (`${tables.checked}` !== `${empheqSpreads[doc.name]}`) problems.push(`${where}: ${tables.checked} empheq alignments checked, not ${empheqSpreads[doc.name]}`);
             for (const [text, what] of tables.wrong) problems.push(`${where}: the empheq alignment "${text}": ${what}`);
+          }
+          // a spread display in a preview card, as for pairSpreads, not
+          // scrolled inside the card (on the built page, which has the page
+          // script that makes the cards)
+          if (file !== typeset) {
+            const cards = await chrome.withPage(pathToFileURL(file).href, { width: 1000 }, at => at.evaluate(`(() => {
+              const scrolled = [];
+              let shown = 0;
+              for (const a of document.querySelectorAll('a[href*="#"]:not(.tex8web-permalink, #tex8web-toc a, .tex8web-preview a)')) {
+                a.focus({ focusVisible: true });
+                for (const d of document.querySelectorAll('.tex8web-preview mjx-container[display]')) {
+                  shown++;
+                  if (d.scrollWidth > d.clientWidth + 1) scrolled.push(\`\${d.textContent.slice(0, 20)}: \${d.scrollWidth - d.clientWidth}px\`);
+                }
+                a.blur();
+              }
+              return { shown, scrolled };
+            })()`));
+            if (!cards.shown) problems.push(`${name}: no display in a preview card`);
+            for (const what of cards.scrolled) problems.push(`${name}: a display in a preview card scrolled: ${what}`);
           }
         }
         if (doc.name in thinSpaceWidths) {
