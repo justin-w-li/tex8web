@@ -1001,19 +1001,23 @@ function tex8web(config, tex, sizes) {
       };
       const limit = room(math, adaptor);
       const breaks = node => adaptor.tags(node, 'mjx-break').length > 0;
-      if (!breaks(core) && !adaptor.getAttribute(core, 'breakable')) {
-        if (width(top) <= limit) return;
-        adaptor.setAttribute(math.typesetRoot, 'tex8web-wide', 'true');
-        // An array at the formula's start with a rule at its left edge
-        // has a negative margin (addRuleMargins), which would put the
-        // outer part of the rule left of the box that scrolls, where the
-        // box clips it: there the margin is dropped, as MathJax drops it
-        // after a break.
-        for (let node = adaptor.firstChild(core); node && adaptor.kind(node) !== '#text'; node = adaptor.firstChild(node)) {
+      // An array at the start of a box that scrolls (the math marked
+      // tex8web-wide, or an mjx-wide-part), with a rule at its left
+      // edge, has a negative margin (addRuleMargins), which would put the
+      // outer part of the rule left of the box, where the box clips it:
+      // there the margin is dropped, as MathJax drops it after a break.
+      // The array is the given node or its first descendant.
+      const unclip = start => {
+        for (let node = start; node && adaptor.kind(node) !== '#text'; node = adaptor.firstChild(node)) {
           if (adaptor.getAttribute(node, 'data-tex8web-margin') && parseFloat(adaptor.getStyle(node, 'margin-left')) < 0) {
             adaptor.setStyle(node, 'margin-left', '0');
           }
         }
+      };
+      if (!breaks(core) && !adaptor.getAttribute(core, 'breakable')) {
+        if (width(top) <= limit) return;
+        adaptor.setAttribute(math.typesetRoot, 'tex8web-wide', 'true');
+        unclip(adaptor.firstChild(core));
         // The text kept on the math's line goes in plain spans, as the
         // tex8web-nowrap span is then a flex box (tex8web.css), where a
         // <sup> that is a flex item is not raised.
@@ -1071,6 +1075,7 @@ function tex8web(config, tex, sizes) {
           if (spare) adaptor.setStyle(box, 'max-width', `max(50%, calc(100% - ${spare}em))`);
           adaptor.insert(box, part[0][0]);
           for (const [node] of part) adaptor.append(box, node);
+          unclip(part[0][0]);
         });
       };
       divide(core, top.childNodes[0], 1, true, true);

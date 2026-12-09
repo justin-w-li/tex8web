@@ -1587,17 +1587,17 @@ const arrayRules = {
   // package and a 1pt \arrayrulewidth)
   'test-array-rule-nullwide': [[0, 0, [[0.913, 'middle']]], [1, 0, [0.913, [0.914, 'middle']]], [2, 0, [0.913]]],
 };
-// Inline math too wide for a phone's column, which scrolls (tex8web.css),
+// Math too wide for a phone's column, which scrolls (tex8web.css),
 // with an array whose rules are at its edges: each rule is drawn whole,
 // the left ones at the scroll position 0 and the right ones at the end,
 // as a box that scrolls clips what lies past its edges. ruleScrolls has
 // the number of such boxes. A cell's border in a table with collapsed
 // borders is centered on the cell's edge (CSS 2.1, 17.6.2).
-const ruleScrolls = { 'test-array-rule-wide': 5 };
+const ruleScrolls = { 'test-array-rule-wide': 7 };
 const ruleScrolled = `(() => {
   let checked = 0;
   const wrong = [];
-  document.querySelectorAll('mjx-container[tex8web-wide], mjx-wide-part').forEach((box, i) => {
+  document.querySelectorAll('mjx-container[display], mjx-container[tex8web-wide], mjx-wide-part').forEach((box, i) => {
     const edges = side => [...box.querySelectorAll('*')].flatMap(el => {
       const s = getComputedStyle(el), width = parseFloat(s['border' + side + 'Width']);
       if (!width || s['border' + side + 'Style'] === 'none') return [];
