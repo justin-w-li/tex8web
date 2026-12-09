@@ -2,11 +2,17 @@
 % case in a paragraph of its own: the space as wide as in the PDF, below
 % 1em, above 5em, and negative too, in each font and size, in a heading,
 % a footnote, a theorem, a link, a box, and a table cell, and at the start
-% of a line.
+% of a line, in a title block, a verse, a list item, a caption, and a
+% justified line that is not the last of its paragraph.
 \documentclass{article}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
+\title{Title [\hspace{2em}]}
+\author{A [\hspace{1cm}] B}
+\date{}
 \begin{document}
+\maketitle
+
 \section{A heading [\hspace{2em}]}
 
 \noindent Two ems [\hspace{2em}].
@@ -56,4 +62,25 @@ In a theorem [\hspace{2em}].
 \end{tabular}
 
 \noindent\hspace*{2em}] at the start of a line.
+
+\begin{verse}
+Line [\hspace{2em}] one\\
+{}[\hspace*{2em}] two
+\end{verse}
+
+\begin{itemize}
+\item Item [\hspace{2em}].
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\caption{Caption [\hspace{2em}]}
+\end{figure}
+
+\noindent Justified [\hspace{2em}] text runs on for several lines, so that the
+space sits on a line that is not the last of its paragraph, where the
+browser stretches the spaces of a justified line. The rest of the
+paragraph is here only to fill those lines with words, and more words,
+and more words again, until the paragraph is long enough on a wide
+screen too, with a few more words to be sure of it.
 \end{document}
