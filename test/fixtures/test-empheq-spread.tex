@@ -4,24 +4,10 @@
 % last pair, so a block of one pair is in the middle of its line with its
 % delimiters, and the pairs of a block of two or more are spread over the
 % line as amsmath spreads an align (\calc@shift@align), with the delimiter
-% counted in its pair's width. In order: a brace on the left of an align
-% with one pair, numbered, and of an align* with one pair; a brace on the
-% left of an align* with two pairs, and of a numbered align with two
-% pairs; a brace on the right of an align* with one pair, and with two
-% pairs; brackets on both sides; text and a brace on the left, with one
-% pair whose first column is empty, and with two pairs whose first columns
-% are empty, as for cases; a bar on the left; a display in a theorem, and in a
-% list item, which narrows the line; an alignat with a brace, which
-% amsmath does not spread; an align with two pairs and no delimiter; a
-% brace on rows long enough for gaps of 2em on a phone; a numbered row
-% that ends near its number; a brace on the right of a numbered align with
-% two pairs; brackets on both sides of two pairs; a brace on three
-% pairs; and a brace on the right of a numbered align with two pairs whose
-% second row, numbered, is short, and whose second row, numbered, is long:
-% the brace spans every row, and its numbers come after it. These two
-% have no \eqref: in their preview cards, the phantom copy of the table
-% that MathJax puts beside a right brace reaches past the card, a fault
-% of its own, also without the spread.
+% counted in its pair's width.
+% The last two displays have no \eqref: in their preview cards, the
+% phantom copy of the table that MathJax puts beside a right brace reaches
+% past the card, a fault of its own, also without the spread.
 % Each display is in a subequations, the one place where the build
 % reads empheq. With hyperref.
 \documentclass{article}
