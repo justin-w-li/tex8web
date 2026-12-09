@@ -454,6 +454,21 @@ mjx-mtable[data-tex8web-spread]:not(:is(.tex8web-preview, td, th,
         .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
         .framebox-r, span.tcolorbox) *) > mjx-table > mjx-itable > * > mjx-mtd:nth-child(2n+3) {
     padding-left: var(--tex8web-pair-gap) !important; }
+/* with an empheq delimiter in a column of its own (tex8web.js,
+   delimiters), the pairs start one column later after a left one, and a
+   right one stays beside its column */
+mjx-mtable[data-tex8web-spread~=left]:not(:is(.tex8web-preview, td, th,
+        .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
+        .framebox-r, span.tcolorbox) *) > mjx-table > mjx-itable > * > mjx-mtd:nth-child(2n+3) {
+    padding-left: 0 !important; padding-right: 0 !important; }
+mjx-mtable[data-tex8web-spread~=left]:not(:is(.tex8web-preview, td, th,
+        .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
+        .framebox-r, span.tcolorbox) *) > mjx-table > mjx-itable > * > mjx-mtd:nth-child(2n+4) {
+    padding-left: var(--tex8web-pair-gap) !important; }
+mjx-mtable[data-tex8web-spread~=right]:not(:is(.tex8web-preview, td, th,
+        .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
+        .framebox-r, span.tcolorbox) *) > mjx-table > mjx-itable > * > mjx-mtd:last-child {
+    padding-left: 0 !important; }
 /* pictures no wider than the column. A picture in display math
    (\[ \begin{tikzcd} .. \]) has the space of display math */
 img { max-width: 100%; height: auto; }

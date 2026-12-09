@@ -1189,7 +1189,11 @@ function tex8web(config, tex, sizes) {
   // 0 or 1e6px. The left margin is set inside that padding. The rules go
   // in custom properties, set on the output table by spreadOutput, which
   // the stylesheet registers as lengths, so that each is computed once;
-  // a number's shift goes on its cell.
+  // a number's shift goes on its cell. An empheq delimiter (MathJax's
+  // empheq extension, EmpheqUtil.left and right) is set in a column of its
+  // own, before the first column or after the last, which holds a phantom
+  // copy of the table in its first row. empheq.sty sets a delimiter beside
+  // the pair it belongs to, so its column is counted in that pair.
   const spreads = ['align', 'align*'], line = '(100cqi + 4px)';
   function topTable(node) {
     const nodes = [node];
@@ -1202,6 +1206,23 @@ function tex8web(config, tex, sizes) {
   // the most cells in a row of a table, its number left out
   const columnCount = node => Math.max(0, ...node.childNodes.map(row =>
     row.childNodes.length - (row.isKind('mlabeledtr') ? 1 : 0)));
+  // the empheq delimiters of a table: whether its first and last columns
+  // are delimiters
+  function delimiters(node) {
+    const row = node.childNodes[0];
+    const cells = row ? row.childNodes.slice(row.isKind('mlabeledtr') ? 1 : 0) : [];
+    const phantomTable = cell => {
+      const nodes = [cell];
+      while (nodes.length) {
+        const node = nodes.shift();
+        if (node.isKind('mphantom') && topTable(node)) return true;
+        nodes.push(...(node.childNodes || []));
+      }
+      return false;
+    };
+    const left = !!cells.length && phantomTable(cells[0]);
+    return {left, right: cells.length > 1 && phantomTable(cells.at(-1))};
+  }
   function spreadPairs(doc) {
     const alignments = new Map();
     for (const math of doc.math) {
@@ -1218,13 +1239,18 @@ function tex8web(config, tex, sizes) {
         math.root.setProperty('tex8web-spread', true);
         math.tex8webSpread = null;
       });
+      const {left, right} = delimiters(found[0].node), lead = +left, trail = +right;
       // (only a table of more than one pair is measured)
-      if (Math.max(...found.map(({node}) => columnCount(node))) <= 2) continue;
+      if (Math.max(...found.map(({node}) => columnCount(node))) - lead - trail <= 2) continue;
       const tables = parts.map(math => ({math, ...measure(math, doc)})).filter(({table}) => table);
       const widths = [];
       for (const {widths: own} of tables) own.forEach((w, i) => { widths[i] = Math.max(widths[i] || 0, w); });
-      const pairs = Math.ceil(widths.length / 2);
+      const columns = widths.length - lead - trail, pairs = Math.ceil(columns / 2);
       if (pairs < 2) continue;
+      // a cell's column without the delimiters, and whether its column is
+      // left-aligned: the second of a pair, or a right delimiter
+      const column = i => Math.max(0, Math.min(columns - 1, i - lead));
+      const leftAligned = i => trail && i === widths.length - 1 || i >= lead && (i - lead) % 2 === 1;
       const sum = n => widths.slice(0, n).reduce((a, b) => a + b, 0);
       const g0 = 'var(--tex8web-pair-g0)', l0 = 'var(--tex8web-pair-l0)';
       const gaps = new Set([g0]), lefts = new Set([l0]), shifts = new Map();
@@ -1237,8 +1263,8 @@ function tex8web(config, tex, sizes) {
             shifts.get(math).push('');
             continue;
           }
-          const extent = sum(last) + (last % 2 ? cells[last].getBBox().w : widths[last]);
-          const n = Math.ceil((last + 1) / 2);
+          const extent = sum(last) + (leftAligned(last) ? cells[last].getBBox().w : widths[last]);
+          const n = Math.ceil((column(last) + 1) / 2);
           const fits = `${line} - ${em(2 * (n - 1) + 1 + extent + number)}`;
           const near = `${l0} + ${n - 1} * ${g0} + ${em(extent + 2 * number)} - ${line}`;
           const step = `clamp(0px, min(${fits}, ${near}) * 1e7, 1e6px)`;
@@ -1253,14 +1279,15 @@ function tex8web(config, tex, sizes) {
       const spread = `--tex8web-pair-g0: max(2em, (${line} - ${em(sum(widths.length))}) / ${pairs + 1});`
         + ` --tex8web-pair-l0: calc((${line} - ${em(sum(widths.length))} - ${pairs - 1} * ${g0}) / 2);`
         + ` --tex8web-pair-gap: min(${[...gaps].join(', ')}); --tex8web-pair-left: max(0px, min(${[...lefts].join(', ')}) - 2px);`;
-      for (const math of parts) math.tex8webSpread = {spread, shifts: shifts.get(math) || []};
+      const marks = [left && 'left', right && 'right'].filter(Boolean).join(' ');
+      for (const math of parts) math.tex8webSpread = {spread, marks, shifts: shifts.get(math) || []};
     }
   }
   function spreadOutput(math, doc) {
     if (!math.tex8webSpread || !math.typesetRoot || doc.outputJax.name !== 'CHTML') return;
     const adaptor = doc.adaptor, [table] = adaptor.tags(math.typesetRoot, 'mjx-mtable');
     if (!table || adaptor.hasAttribute(table, 'data-tex8web-spread')) return;
-    adaptor.setAttribute(table, 'data-tex8web-spread', '');
+    adaptor.setAttribute(table, 'data-tex8web-spread', math.tex8webSpread.marks);
     const style = node => adaptor.getAttribute(node, 'style') || '';
     adaptor.setAttribute(table, 'style', `${style(table)} ${math.tex8webSpread.spread}`);
     // the numbers' cells, one for each numbered row, in order: the cells
