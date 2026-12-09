@@ -1,0 +1,92 @@
+% amsmath's align with two or more column pairs floors each gap between
+% pairs at \minalignsep, 10pt (amsmath.sty, \calc@shift@align), a fixed
+% length: 1em at 10pt. A row that fills its line, or one wider than its
+% line, gets gaps of 10pt, and a numbered row keeps its number beside it
+% when the row with gaps of 10pt leaves room for it. In order: rows that
+% nearly fill the line with a third column after &&, three pairs wider
+% than the line, a theorem, a list item, an alignment split by an
+% \intertext, numbered rows, and a display in \small text, whose gaps are
+% still 10pt. Then displays in minipages, which take the same share of
+% the line as in the PDF: gaps between 10pt and 2em, a numbered row whose
+% free width gives gaps between 10pt and 2em, and a numbered row whose
+% number leaves less than 10pt, which fits beside the row with gaps of
+% 10pt and not with gaps of 2em, and puts the row and its number in the
+% middle. Last, a picture, which the checks of the spread also look for.
+\documentclass[10pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amsthm,graphicx}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\section{Gaps}
+Rows that nearly fill the line, with a third column.
+\begin{align*}
+\text{A} &\qquad p(r|y,\psi)=p(r|\psi), && \text{for all $y,\psi$} \\
+\text{B} &\qquad p(r|y_{\mathrm{obs}},y_{\mathrm{mis}},\psi)=p(r|y_{\mathrm{obs}},\psi) + q(y_{\mathrm{mis}}) + q(y_{\mathrm{obs}}) + r(\psi) + s(\psi) + t(\psi), && \text{for all $y$ and a longer clause}
+\end{align*}
+Three pairs wider than the line.
+\begin{align*}
+x_1 + x_2 + x_3 + x_4 + x_5 &= y_1 + y_2 + y_3, & u_1 + u_2 + u_3 + u_4 &= v_1 + v_2 + v_3, & w_1 + w_2 + w_3 &= z_1 + z_2 + z_3 + z_4 \\
+x &= y, & u &= v, & w &= z
+\end{align*}
+\begin{theorem}\label{thm:min}
+In a theorem,
+\begin{align*}
+f(x_1, x_2, x_3, x_4) &= g(x_1) + g(x_2) + g(x_3) + g(x_4) + h(x_1, x_2, x_3) + h(x_4), && \text{for every $x$ in the open set $U$} \\
+f &= 0, && \text{otherwise.}
+\end{align*}
+\end{theorem}
+By Theorem~\ref{thm:min}.
+\begin{itemize}
+\item In a list item,
+\begin{align*}
+a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 &= b_1 + b_2 + b_3 + b_4 + b_5 + b_6 + b_7, && \text{for each index $i$ in the set}
+\end{align*}
+\end{itemize}
+Split by an intertext.
+\begin{align*}
+a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 &= b_1 + b_2 + b_3 + b_4 + b_5 + b_6 + b_7, && \text{for each index $i$ in the set} \\
+\intertext{and then}
+c &= d, && \text{else}
+\end{align*}
+Numbered rows.
+\begin{align}
+\alpha_1 + \alpha_2 + \alpha_3 + \alpha_4 + \alpha_5 + \alpha_6 &= \beta_1 + \beta_2 + \beta_3 + \beta_4 + \beta_5 + \beta_6 + \beta_7 + \beta_8, && \text{for each $i$ in the set} \label{eq:min} \\
+\gamma &= \delta, && \text{otherwise}
+\end{align}
+See \eqref{eq:min}.
+{\small In small text,
+\begin{align*}
+a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 &= b_1 + b_2 + b_3 + b_4 + b_5 + b_6 + b_7 + b_8 + b_9, && \text{for each index $i$ in the set}
+\end{align*}
+\par}
+\section{Minipages}
+Gaps between 10pt and 2em.
+
+\noindent\begin{minipage}{23.5em}
+\begin{align*}
+a + b + c + d + e &= f + g + h, && \text{for all } i \text{ and } j
+\end{align*}
+\end{minipage}
+
+A numbered row whose free width gives gaps between 10pt and 2em.
+
+\noindent\begin{minipage}{24em}
+\begin{align}
+a + b + c + d + e &= f + g + h + k, && \text{for } i \text{ in } J \tag{1a}
+\end{align}
+\end{minipage}
+
+A number that leaves less than 10pt, which fits beside its row with gaps
+of 10pt and not with gaps of 2em.
+
+\noindent\begin{minipage}{19.4em}
+\begin{align}
+a + b + c + d + e &= f + g + h, && \text{for } i \tag{1b}
+\end{align}
+\end{minipage}
+\begin{figure}[h]
+\centering
+\includegraphics[width=3cm]{test-picture.png}
+\end{figure}
+\end{document}

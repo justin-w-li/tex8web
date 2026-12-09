@@ -1,0 +1,41 @@
+% amsmath's \minalignsep, the smallest gap between the column pairs of an
+% align, is 10pt at every font size (amsmath.sty, \calc@shift@align): in
+% an 11pt document, 0.913em of its 10.95pt text. In order, without
+% hyperref: rows that nearly fill the line with a third column after &&,
+% three pairs wider than the line, numbered rows with an \eqref, and a
+% theorem with a \ref, shown in a preview card. Last, a picture, which
+% the checks of the spread also look for.
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amsthm,graphicx}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+Rows that nearly fill the line, with a third column.
+\begin{align*}
+\text{A} &\qquad p(r|y,\psi)=p(r|\psi), && \text{for all $y,\psi$} \\
+\text{B} &\qquad p(r|y_{\mathrm{obs}},y_{\mathrm{mis}},\psi)=p(r|y_{\mathrm{obs}},\psi) + q(y_{\mathrm{mis}}) + r(\psi) + s(\psi) + t(\psi), && \text{for all $y$ and a longer clause}
+\end{align*}
+Three pairs wider than the line.
+\begin{align*}
+x_1 + x_2 + x_3 + x_4 &= y_1 + y_2 + y_3, & u_1 + u_2 + u_3 + u_4 &= v_1 + v_2 + v_3, & w_1 + w_2 + w_3 &= z_1 + z_2 + z_3 + z_4 \\
+x &= y, & u &= v, & w &= z
+\end{align*}
+Numbered rows.
+\begin{align}
+\alpha_1 + \alpha_2 + \alpha_3 + \alpha_4 + \alpha_5 + \alpha_6 &= \beta_1 + \beta_2 + \beta_3 + \beta_4 + \beta_5 + \beta_6 + \beta_7, && \text{for each $i$ in the set} \label{eq:min} \\
+\gamma &= \delta, && \text{otherwise}
+\end{align}
+See \eqref{eq:min}.
+\begin{theorem}\label{thm:min}
+In a theorem,
+\begin{align*}
+f(x_1, x_2, x_3, x_4) &= g(x_1) + g(x_2) + g(x_3) + g(x_4) + h(x_1, x_2, x_3), && \text{for every $x$ in the open set $U$} \\
+f &= 0, && \text{otherwise.}
+\end{align*}
+\end{theorem}
+By Theorem~\ref{thm:min}.
+\begin{figure}[h]
+\centering
+\includegraphics[width=3cm]{test-picture.png}
+\end{figure}
+\end{document}

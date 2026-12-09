@@ -596,15 +596,16 @@ const laps = { 'test-lefteqn': 18 };
 // Each align and align* with two or more column pairs, set as amsmath sets
 // it (amsmath.sty, \measure@ and \calc@shift@align): the free width of the
 // line the display sits in, split equally between the left margin, each
-// gap between pairs, and the right margin. The smallest gap is 2em, as
-// between MathJax's pairs, and a table with that gap is in the middle of
-// its line. A numbered row that ends nearer its number than twice the
-// number's width (amsmath counts the number twice in this test) makes the
-// margin and the gaps the line less the row and its number, over the
-// row's pairs plus one. When that is less than 2em, the gaps are 2em and
-// the row and its number are in the middle. A row too wide for its number
-// with gaps of 2em and 0.5em on each side of the number has the number on
-// a line of its own in the PDF, and leaves the spacing as it is. The
+// gap between pairs, and the right margin. The smallest gap is
+// \minalignsep, 10pt at every font size, and a table with that gap is in
+// the middle of its line. A numbered row that ends nearer its number than
+// twice the number's width (amsmath counts the number twice in this test)
+// makes the margin and the gaps the line less the row and its number,
+// over the row's pairs plus one. When that is less than 10pt, the gaps
+// are 10pt and the row and its number are in the middle. A row too wide
+// for its number with gaps of 10pt and 0.5em on each side of the number
+// has the number on a line of its own in the PDF, and leaves the spacing
+// as it is. The
 // margin is checked only in a table that fits its line with all its
 // numbers beside their rows. The parts of an alignment split by an
 // \intertext are set as one, from all their rows. An align with one pair,
@@ -614,10 +615,18 @@ const laps = { 'test-lefteqn': 18 };
 // first display has a margin of 118.2pt on each side and gaps of 118.2pt,
 // as (468pt - 113.36pt) / 3, and the number "(by 3)", 26.57pt wide, in a
 // right margin of 39.23pt, makes margin and gap 30.37pt, as
-// (468pt - 350.32pt - 26.57pt) / 3. pairSpreads has the numbers of tables
-// spread and of tables left as they are. Failures: [the table's text, what is
-// wrong]
-const pairSpread = `(() => {
+// (468pt - 350.32pt - 26.57pt) / 3. Its rows wider than the line have a
+// gap of 9.96bp, and the number "(by Lemma 4)" leaves gaps of 12.84bp,
+// between 10pt and 2em. In the PDF of test-align-min-gap.tex
+// (pdflatex, pdftotext -bbox), rows wider than the line, or as wide, have
+// gaps of 9.96bp, 10pt, also in \small text, and in
+// test-align-min-gap-11pt.tex the same rows have gaps of 9.96bp, 0.913em
+// of 10.95pt. pairSpreads has the numbers of tables spread and of tables
+// left as they are, and pairSizes the document's font size in pt, 10 when
+// it is not listed: 10pt is that size's em, the body's font size, times 10
+// over the size. Failures: [the table's text, what is wrong]
+const pairSpread = (size = 10) => `(() => {
+  const sep = parseFloat(getComputedStyle(document.body).fontSize) * ${10 / size};
   const content = el => {
     const r = el.getBoundingClientRect(), style = getComputedStyle(el);
     return { left: r.left + parseFloat(style.paddingLeft), right: r.right - parseFloat(style.paddingRight) };
@@ -685,7 +694,7 @@ const pairSpread = `(() => {
       number: row => label(row) ? ink(label(row)) : 0 });
   }
   for (const key of new Set(groups.values())) {
-    const parts = key.parts, { width, em } = parts[0], min = 2 * em;
+    const parts = key.parts, { width, em } = parts[0], min = sep;
     const most = parts.reduce((a, b) => b.columns.length > a.columns.length ? b : a);
     const widths = most.columns.map(c => c.right - c.left), pairs = most.pairs;
     const sum = n => widths.slice(0, n).reduce((a, b) => a + b, 0);
@@ -739,7 +748,8 @@ const pairSpread = `(() => {
   }
   return { checked, wrong };
 })()`;
-const pairSpreads = { 'test-align-pair-spread': [23, 3], 'test-align-phantom-spread': [4, 0] };
+const pairSpreads = { 'test-align-pair-spread': [23, 3], 'test-align-phantom-spread': [4, 0], 'test-align-min-gap': [11, 0], 'test-align-min-gap-11pt': [4, 0] };
+const pairSizes = { 'test-align-min-gap-11pt': 10.95 };
 
 // empheq displays (MathJax's empheq extension), whose delimiters MathJax
 // sets in a column of their own: before the first column for a left
@@ -795,7 +805,8 @@ const empheqSpread = `(() => {
     const alignat = /^alignat/.test(env);
     checked[alignat ? 1 : 0]++;
     const line = content(container.parentElement), width = line.right - line.left;
-    const em = parseFloat(getComputedStyle(container).fontSize), min = 2 * em;
+    // \minalignsep, 10pt: the body's font size in these 10pt documents
+    const em = parseFloat(getComputedStyle(container).fontSize), min = parseFloat(getComputedStyle(document.body).fontSize);
     const rows = [...table.querySelectorAll(':scope > mjx-table > mjx-itable > *')];
     const first = cells(rows[0]);
     const lead = +delimiter(first[0]), trail = +(first.length > 1 && delimiter(first.at(-1)));
@@ -5096,8 +5107,8 @@ async function compare(chrome, doc, ok) {
           for (const width of [undefined, 390, 'print']) {
             const where = width === 'print' ? `${name} printed` : width ? `${name} at ${width}px` : name;
             const tables = width === 'print'
-              ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 740 }, async at => { await at.media('print'); return at.evaluate(pairSpread); })
-              : width ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(pairSpread)) : await page.evaluate(pairSpread);
+              ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 740 }, async at => { await at.media('print'); return at.evaluate(pairSpread(pairSizes[doc.name])); })
+              : width ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(pairSpread(pairSizes[doc.name]))) : await page.evaluate(pairSpread(pairSizes[doc.name]));
             if (`${tables.checked}` !== `${pairSpreads[doc.name]}`) problems.push(`${where}: ${tables.checked} alignments spread and left as they are, not ${pairSpreads[doc.name]}`);
             for (const [text, what] of tables.wrong) problems.push(`${where}: the alignment "${text}": ${what}`);
           }
