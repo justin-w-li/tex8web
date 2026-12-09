@@ -837,10 +837,14 @@ const empheqSpread = `(() => {
         n: Math.ceil((Math.max(0, Math.min(count - 1, last - lead)) + 1) / 2), ends: inkBox(fields[last]).right };
     });
     // each number at the line's right edge, inside MathJax's padding of
-    // 2px, or 0.5em after a row that leaves no room for it
+    // 2px, or 0.5em after a row that leaves no room for it. (MathJax sets
+    // the numbers of a table it leaves as it is in a column, each at the
+    // column's left, as in a plain align: there the column is checked)
+    const spread = table.hasAttribute('data-tex8web-spread');
     for (const { label, number, ends } of extents) {
       if (!label) continue;
-      const want = Math.max(line.right - 2, ends + 0.5 * em + number), got = inkBox(label).right;
+      const want = Math.max(line.right - 2, ends + 0.5 * em + number);
+      const got = spread ? inkBox(label).right : label.getBoundingClientRect().right;
       if (Math.abs(got - want) > 0.5) wrong.push([text, \`the number "\${label.textContent}" ending \${((got - want) / em).toFixed(3)}em from where it should\`]);
     }
     if (pairs < 2) continue;
