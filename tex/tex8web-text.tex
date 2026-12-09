@@ -1007,49 +1007,61 @@
 % counts the fill in sp, 65536 to 1fill, and \web@fill@rules the
 % \hrulefill. The share is in rems on a span around the text, with the
 % rule's 0.4pt. A box with no \hrulefill has no such span, and each gap
-% in it is a space, as tex4ht writes the glue. The text's width is
+% in it is a space, as tex4ht writes the glue, in a span that keeps the
+% gap a space inside a box with \hrulefill. The text's width is
 % measured in a second box, set as in the PDF: tex4ht sets a control
 % space and a ~ wider than a space (\:nbsp, latex.4ht), a formula with no
 % width, and a space after a period as any other (\frenchspacing in
 % \HtmlEnv, tex4ht.sty), where the second box has LaTeX's
 % \nonfrenchspacing when the document does (\web@fill@spacing below). The
 % second box sets the counters back, as tabularx's trial runs do, from a
-% copy local to the box, which a box nested in it leaves alone. It
+% copy local to the box, which a box nested in it leaves alone, and sets
+% back tex4ht's anchor names, which \refstepcounter sets globally
+% (\anc:lbl, latex.4ht), so a \label after the box names an anchor on the
+% page. It
 % leaves out its footnotes' text, and their marks' links, whose id
 % html4.4ht writes once (\b:footnotemark). The box's width is read after
 % it, which gives \width, \height, \depth, and \totalheight, as in
 % LaTeX's \@imakebox. A fill in a box nested in the box, such as a
-% \parbox or an \mbox, is not counted. \dotfill stays dots. tex4ht sets
+% \parbox or an \mbox, is not counted. A box that holds a block, such
+% as a tabular, which tex4ht sets after the paragraph that holds the box,
+% has no span, and an \hrulefill after the block is left to tex4ht.
+% \dotfill stays dots. tex4ht sets
 % a \framebox's text as an \hbox of its natural width (\gobble:frame,
 % latex.4ht), which \a:framebox replaces for the one box, outside a
 % saved box.
 \newif\ifweb@fill
 \newcount\web@fill@count
 \newcount\web@fill@rules
+\newcount\web@fill@gaps
+\newif\ifweb@fill@block
 \newbox\web@fill@box
 \let\web@dotfill\dotfill
 \def\dotfill{{\let\hfill\web@hfill\ifweb@fill\global\advance\web@fill@count\p@\fi\web@dotfill}}
 \let\web@hrulefill\hrulefill
-\def\hrulefill{{\let\hfill\web@hfill
+\def\hrulefill{{\let\hfill\web@hfill \ifweb@fill@block \web@fillfalse \fi
     \ifweb@fill \leavevmode\global\advance\web@fill@count\p@ \global\advance\web@fill@rules\@ne
         \HCode{<span class="tex8web-hrulefill"><span></span></span>}%
         \special{t4ht@[}\web@hrulefill\special{t4ht@]}%
     \else \web@hrulefill \fi}}
 \def\web@fill@in{\edef\web@fill@outer{\global\web@fill@count\the\web@fill@count
-        \global\web@fill@rules\the\web@fill@rules\relax}%
-    \global\web@fill@count\z@ \global\web@fill@rules\z@ \web@filltrue
+        \global\web@fill@rules\the\web@fill@rules \global\web@fill@gaps\the\web@fill@gaps\relax
+        \global\ifweb@fill@block\noexpand\web@fill@blocktrue \else\noexpand\web@fill@blockfalse \fi}%
+    \global\web@fill@count\z@ \global\web@fill@rules\z@ \global\web@fill@gaps\z@ \web@filltrue
+    \global\web@fill@blockfalse \let\EndP\web@fill@endp
     \everyhbox\expandafter{\the\everyhbox\web@fillfalse}%
-    \everyvbox\expandafter{\the\everyvbox\web@fillfalse}}
+    \everyvbox\expandafter{\the\everyvbox\web@fillfalse\let\EndP\web@fill@EndP}}
 % (#2, which adds glue #1 to the box: fill glue as a gap of its stretch,
 % which holds a space in place of the spaces tex4ht writes for the glue)
 \def\web@fill@glue#1#2{\web@hspace@skip#1\relax
     \ifnum\gluestretchorder\web@hspace@skip=\tw@ \ifdim\gluestretch\web@hspace@skip>\z@
         \special{t4ht@(}#2\special{t4ht@)}%
-        \global\advance\web@fill@count\gluestretch\web@hspace@skip
+        \global\advance\web@fill@count\gluestretch\web@hspace@skip \global\advance\web@fill@gaps\@ne
         \HCode{<span class="tex8web-fillgap"
             style="--tex8web-fill-stretch: \strip@pt\gluestretch\web@hspace@skip"> </span>}%
     \else #2\fi \else #2\fi}
-\def\web@fill@out{\xdef\web@fill@n{\the\web@fill@count}\xdef\web@fill@r{\the\web@fill@rules}\web@fill@outer}
+\def\web@fill@out{\xdef\web@fill@n{\the\web@fill@count}\xdef\web@fill@r{\the\web@fill@rules}%
+    \xdef\web@fill@g{\the\web@fill@gaps}\xdef\web@fill@b{\ifweb@fill@block 0\else 1\fi}\web@fill@outer}
 % (LaTeX's \nonfrenchspacing for the second box, in a document that
 % has it as it begins (tex8web-hooks.sty), after the extras of babel's
 % main language, which set \frenchspacing for one such as ngerman or
@@ -1064,19 +1076,30 @@
     \else \global\let\web@fill@spacing\empty \fi
 \endgroup
 \catcode58 11
+% (\EndP in the box's text, which ends the paragraph that holds the box
+% before a block such as a tabular, tex4ht.sty and html4.4ht, and not in
+% a \vbox, such as a footnote's text. A block in a box nested in the box
+% counts for both.)
+\protected\def\web@fill@endp{\ifhmode \ifx\par:end\empty\else \global\web@fill@blocktrue \fi\fi \web@fill@EndP}
+\let\web@fill@EndP\EndP
 % (#1 sets \@tempdima to the box's width, and #2 is its text)
 \long\def\web@fill@set#1#2{%
     \setbox\web@fill@box\hbox{\web@fill@in#2\web@fill@out}%
-    \ifnum\web@fill@r>\z@
+    \ifweb@fill \ifnum\web@fill@b=\z@ \global\web@fill@blocktrue \fi\fi
+    \ifnum\numexpr\web@fill@r*\web@fill@b>\z@
         \begingroup \def\@elt##1{\global\csname c@##1\endcsname\the\csname c@##1\endcsname}%
             \xdef\web@fill@ckpt{\cl@@ckpt}%
         \endgroup
         \let\web@fill@reset\web@fill@ckpt
+        \let\web@fill@th\cur:th \let\web@fill@lbl\html:lbl \let\web@fill@haddr\last:haddr
         \setbox\z@\hbox{\web@measure \web@fill@spacing
             \let\a:sp\sp:c \def\nobreakspace{\leavevmode\nobreak\sp:c}%
             \let\@footnotetext\@gobble
-            \let\a:footnotemark\empty \let\b:footnotemark\empty \web@fill@in#2\web@fill@out}%
+            \let\a:footnotemark\empty \let\b:footnotemark\empty \let\o:@imakebox:\web@fill@natural
+            \web@fill@in#2\web@fill@out}%
         \web@fill@reset
+        \global\let\cur:th\web@fill@th \global\let\html:lbl\web@fill@lbl
+        \global\let\last:haddr\web@fill@haddr
         \begingroup \def\width{\wd\z@}\def\height{\ht\z@}\def\depth{\dp\z@}%
             \let\totalheight\@ovri \totalheight\height \advance\totalheight\depth
             #1%
@@ -1086,10 +1109,18 @@
         \HCode{<span class="tex8web-fillbox" style="--tex8web-fill: \web@over\dimen@\web@rem rem;
             --tex8web-fill-rule: \web@over{0.4pt}\web@rem rem">}%
         \unhbox\web@fill@box \HCode{</span>}%
-    \else \unhbox\web@fill@box \fi}
+    \else\ifnum\numexpr\web@fill@g*\web@fill@b>\z@
+        \HCode{<span class="tex8web-fillnone">}\unhbox\web@fill@box \HCode{</span>}%
+    \else \unhbox\web@fill@box \fi\fi}
 \web@needs{o:@imakebox:}
 \let\web@o@imakebox\o:@imakebox:
 \long\def\o:@imakebox:[#1][#2]#3{\web@o@imakebox[#1][#2]{\web@fill@set{\setlength\@tempdima{#1}}{#3}}}
+% (a \makebox in the second box, with no \hrulefill, at its width on the
+% page: its text's, with a space for each gap)
+\long\def\web@fill@natural[#1][#2]#3{\setbox\web@fill@box\hbox{\web@fill@in#3\web@fill@out}%
+    \ifnum\numexpr\web@fill@r*\web@fill@b>\z@
+        \web@o@imakebox[#1][#2]{\web@fill@set{\setlength\@tempdima{#1}}{#3}}%
+    \else \hbox{\unhbox\web@fill@box \kern\web@fill@g\fontdimen\tw@\font}\fi}
 \web@needs{gobble:frame}
 \long\def\web@fill@frame#1[#2][#3]#4{\let\gobble:frame\web@gobble@frame
     \hbox{\web@fill@set{\setlength\@tempdima{#2}\advance\@tempdima-2\fboxsep}{#4}}}

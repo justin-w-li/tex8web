@@ -5,6 +5,8 @@
 \usepackage{xcolor}
 \newtheorem{theorem}{Theorem}
 \newcounter{blank}
+\newtheorem{form}{Form}
+\newcounter{filled}
 \newcommand{\blank}[1]{\makebox[\widthof{#1}][c]{\;\hrulefill\;..\;\hrulefill\;}}
 \begin{document}
 Alone: \makebox[4cm][c]{\hrulefill} end.
@@ -100,4 +102,15 @@ Plain: \makebox[0.6\linewidth]{Name\hfill Date} end.
 Numbered: \makebox[0.6\linewidth][s]{Number 1\hfill 5} end.
 
 Filled: \makebox[0.6\linewidth]{x\hspace{\fill}y} end.
+
+Sub: \makebox[10cm][l]{\makebox[3cm][s]{Name\hfill:} \hrulefill} end.
+
+Celled: \makebox[10cm][l]{\begin{tabular}{l}\makebox[3cm][s]{Name\hfill:}\end{tabular} \hrulefill} end.
+
+Before: \makebox[10cm][l]{\hrulefill\begin{tabular}{l}x\end{tabular} y} end.
+
+\begin{form}
+Fill in \makebox[4cm]{\refstepcounter{filled}\hrulefill}.\label{filled}
+\end{form}
+Referenced: see \ref{filled} end.
 \end{document}

@@ -2565,7 +2565,11 @@ const filledBoxes = {
     // with \frenchspacing, so a box is narrower by the extra space after
     // each colon in it, cmr10's \fontdimen7, 1.11pt: 28.231em with two,
     // and 22.651em with one)
-    ['Gap:', 28.231], ['Lead:', 22.651], ['Space:', 22.762], ['Stretch:', 22.762]],
+    ['Gap:', 28.231], ['Lead:', 22.651], ['Space:', 22.762], ['Stretch:', 22.762],
+    // (10cm, with a \makebox of 3cm in it that holds fill glue and no
+    // \hrulefill, whose gap is a space, as in a box alone, and whose
+    // text the outer box's rule fills to the box's width)
+    ['Sub:', 28.453]],
   // (with \WebLikePDF, in paragraphs indented by \parindent, which the
   // box does not repeat inside it)
   'test-hrulefill-box-likepdf': [['Left:', 14.226], ['Right:', 14.226]],

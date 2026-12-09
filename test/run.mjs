@@ -4307,6 +4307,12 @@ const rules = {
     /Plain: (?:(?!<\/p>|tex8web-fillbox)[^])*Name(?:<[^>]*>)*\s(?:<[^>]*>)*Date(?:(?!<\/p>|tex8web-fillbox)[^])*end\./,
     /Numbered: (?:(?!<\/p>|tex8web-fillbox)[^])*1(?:<[^>]*>)*\s(?:<[^>]*>)*5(?:(?!<\/p>|tex8web-fillbox)[^])*end\./,
     /Filled: (?:(?!<\/p>|tex8web-fillbox)[^])*x(?:<[^>]*>)*\s(?:<[^>]*>)*y(?:(?!<\/p>|tex8web-fillbox)[^])*end\./,
+    // (a \label after the box names the anchor of the counter stepped in
+    // the box, as at the merge base, not one of the box measured apart)
+    /<a id='([^']+)'><\/a><span class='tex8web-hrulefill'>(?:(?!<\/p>)[^])*<\/p>\s*<\/div>\s*<p class='indent'>\s*Referenced: see <a href='#\1'>/,
+    // (a box that holds a tabular, which tex4ht sets after the paragraph,
+    // as a box of no span of its own, which would cross the paragraph's end)
+    /Celled: (?:(?!<\/p>|tex8web-fill(?:box|none))[^])*<\/p>/, /Before: (?:(?!<\/p>|tex8web-fill(?:box|none))[^])*<\/p>/,
   ],
   // (0.4pt in rems of 12pt)
   'test-hrulefill-box-12pt': [/--tex8web-fill-rule: 0\.0333\d*rem/],
