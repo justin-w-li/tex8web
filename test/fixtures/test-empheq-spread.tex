@@ -15,8 +15,14 @@
 % amsmath does not spread; an align with two pairs and no delimiter; a
 % brace on rows long enough for gaps of 2em on a phone; a numbered row
 % that ends near its number; a brace on the right of a numbered align with
-% two pairs; brackets on both sides of two pairs; and a brace on three
-% pairs. Each display is in a subequations, the one place where the build
+% two pairs; brackets on both sides of two pairs; a brace on three
+% pairs; and a brace on the right of a numbered align with two pairs whose
+% second row, numbered, is short, and whose second row, numbered, is long:
+% the brace spans every row, and its numbers come after it. These two
+% have no \eqref: in their preview cards, the phantom copy of the table
+% that MathJax puts beside a right brace reaches past the card, a fault
+% of its own, also without the spread.
+% Each display is in a subequations, the one place where the build
 % reads empheq. With hyperref.
 \documentclass{article}
 \usepackage[letterpaper,margin=1in]{geometry}
@@ -173,6 +179,21 @@ A brace on three pairs.
 \begin{subequations}
 \begin{empheq}[left=\empheqlbrace]{align*}
 a &= b, & c &= d, & e &= f
+\end{empheq}
+\end{subequations}
+
+A brace on the right, the second row numbered and short.
+\begin{subequations}
+\begin{empheq}[right=\empheqrbrace]{align}
+a &= b, & c &= d + d + d + d + d + d \nonumber \\
+e &= f, & g &= h \label{eg}
+\end{empheq}
+\end{subequations}
+A brace on the right, the second row numbered and long.
+\begin{subequations}
+\begin{empheq}[right=\empheqrbrace]{align}
+a &= b, & c &= d \nonumber \\
+e &= f + f + f + f, & g &= h + h + h + h + h + h + h + h \label{eh}
 \end{empheq}
 \end{subequations}
 

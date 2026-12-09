@@ -452,6 +452,22 @@ function tex8web(config, tex, sizes) {
     markTextColor();
   }};
   loader['[tex]/boldsymbol'] = {...loader['[tex]/boldsymbol'], ready: markBoldsymbol};
+  loader['[tex]/empheq'] = {...loader['[tex]/empheq'], ready: markEmpheq};
+  // the tables that MathJax's empheq extension gives a delimiter column
+  // (EmpheqUtil.adjustTable, which adds a left column with
+  // EmpheqUtil.left and a right one with EmpheqUtil.right), marked as
+  // they are made, for spreadPairs
+  function markEmpheq() {
+    const {EmpheqUtil} = MathJax._.input.tex.empheq.EmpheqUtil;
+    const adjustTable = EmpheqUtil.adjustTable;
+    EmpheqUtil.adjustTable = function (item, parser) {
+      const table = item.Last;
+      adjustTable.call(this, item, parser);
+      for (const side of ['left', 'right']) {
+        if (table && item.getProperty(side)) table.setProperty('tex8web-empheq-' + side, true);
+      }
+    };
+  }
   function addColorModels() {
     const {ColorModel} = MathJax._.input.tex.color.ColorUtil;
     const TexError = MathJax._.input.tex.TexError.default;
@@ -1193,7 +1209,9 @@ function tex8web(config, tex, sizes) {
   // empheq extension, EmpheqUtil.left and right) is set in a column of its
   // own, before the first column or after the last, which holds a phantom
   // copy of the table in its first row. empheq.sty sets a delimiter beside
-  // the pair it belongs to, so its column is counted in that pair.
+  // the pair it belongs to, so its column is counted in that pair. A right
+  // delimiter spans every row, and empheq.sty sets the numbers after it,
+  // so each numbered row then reaches to the delimiter's end.
   const spreads = ['align', 'align*'], line = '(100cqi + 4px)';
   function topTable(node) {
     const nodes = [node];
@@ -1207,22 +1225,9 @@ function tex8web(config, tex, sizes) {
   const columnCount = node => Math.max(0, ...node.childNodes.map(row =>
     row.childNodes.length - (row.isKind('mlabeledtr') ? 1 : 0)));
   // the empheq delimiters of a table: whether its first and last columns
-  // are delimiters
-  function delimiters(node) {
-    const row = node.childNodes[0];
-    const cells = row ? row.childNodes.slice(row.isKind('mlabeledtr') ? 1 : 0) : [];
-    const phantomTable = cell => {
-      const nodes = [cell];
-      while (nodes.length) {
-        const node = nodes.shift();
-        if (node.isKind('mphantom') && topTable(node)) return true;
-        nodes.push(...(node.childNodes || []));
-      }
-      return false;
-    };
-    const left = !!cells.length && phantomTable(cells[0]);
-    return {left, right: cells.length > 1 && phantomTable(cells.at(-1))};
-  }
+  // are delimiters, as markEmpheq marks them
+  const delimiters = node => ({left: !!node.getProperty('tex8web-empheq-left'),
+    right: !!node.getProperty('tex8web-empheq-right')});
   function spreadPairs(doc) {
     const alignments = new Map();
     for (const math of doc.math) {
@@ -1248,9 +1253,9 @@ function tex8web(config, tex, sizes) {
       const columns = widths.length - lead - trail, pairs = Math.ceil(columns / 2);
       if (pairs < 2) continue;
       // a cell's column without the delimiters, and whether its column is
-      // left-aligned: the second of a pair, or a right delimiter
+      // left-aligned: the second of a pair
       const column = i => Math.max(0, Math.min(columns - 1, i - lead));
-      const leftAligned = i => trail && i === widths.length - 1 || i >= lead && (i - lead) % 2 === 1;
+      const leftAligned = i => i >= lead && (i - lead) % 2 === 1;
       const sum = n => widths.slice(0, n).reduce((a, b) => a + b, 0);
       const g0 = 'var(--tex8web-pair-g0)', l0 = 'var(--tex8web-pair-l0)';
       const gaps = new Set([g0]), lefts = new Set([l0]), shifts = new Map();
@@ -1258,12 +1263,13 @@ function tex8web(config, tex, sizes) {
         shifts.set(math, []);
         for (const row of table.tableRows.filter(row => row.labeled)) {
           const number = row.childNodes[0].getBBox().w, cells = row.tableCells;
-          const last = cells.findLastIndex(cell => cell.getBBox().w > 0);
+          const last = trail ? widths.length - 1 : cells.findLastIndex(cell => cell.getBBox().w > 0);
           if (last < 0 || !number) {
             shifts.get(math).push('');
             continue;
           }
-          const extent = sum(last) + (leftAligned(last) ? cells[last].getBBox().w : widths[last]);
+          const extent = trail ? sum(widths.length)
+            : sum(last) + (leftAligned(last) ? cells[last].getBBox().w : widths[last]);
           const n = Math.ceil((column(last) + 1) / 2);
           const fits = `${line} - ${em(2 * (n - 1) + 1 + extent + number)}`;
           const near = `${l0} + ${n - 1} * ${g0} + ${em(extent + 2 * number)} - ${line}`;

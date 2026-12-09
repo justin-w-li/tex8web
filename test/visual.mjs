@@ -739,7 +739,7 @@ const pairSpread = `(() => {
   }
   return { checked, wrong };
 })()`;
-const pairSpreads = { 'test-align-pair-spread': [23, 3] };
+const pairSpreads = { 'test-align-pair-spread': [23, 3], 'test-align-phantom-spread': [4, 0] };
 
 // empheq displays (MathJax's empheq extension), whose delimiters MathJax
 // sets in a column of their own: before the first column for a left
@@ -827,15 +827,24 @@ const empheqSpread = `(() => {
     const numbered = rows.filter(row => row.matches('mjx-mlabeledtr'));
     if (labels.length !== numbered.length) wrong.push([text, \`\${labels.length} numbers for \${numbered.length} numbered rows\`]);
     // a row's extent: to the end of its last column, or of its last field
-    // in a left-aligned column (the second of a pair, or a right delimiter)
+    // in a left-aligned column (the second of a pair). A right delimiter
+    // spans every row, in the first row's last cell, and empheq.sty sets
+    // the numbers after it: each row then reaches to the delimiter's end
     const count = own.length - lead - trail;
-    const leftAligned = i => trail && i === own.length - 1 || i >= lead && (i - lead) % 2 === 1;
+    const leftAligned = i => i >= lead && (i - lead) % 2 === 1;
+    const closing = trail && inkBox(first.at(-1));
     const extents = numbered.map((row, i) => {
+      const label = labels[i], number = label ? ink(label) : 0;
+      if (closing) return { label, number, extent: sum(own.length), n: Math.ceil(count / 2), ends: closing.right };
       const fields = cells(row), last = fields.findLastIndex(cell => ink(cell) > 0);
       const extent = sum(last) + (leftAligned(last) ? ink(fields[last]) : widths[last]);
-      return { label: labels[i], number: labels[i] ? ink(labels[i]) : 0, extent,
+      return { label, number, extent,
         n: Math.ceil((Math.max(0, Math.min(count - 1, last - lead)) + 1) / 2), ends: inkBox(fields[last]).right };
     });
+    // no number over a right delimiter
+    for (const { label } of extents) {
+      if (closing && label && inkBox(label).left < closing.right - 0.5) wrong.push([text, \`the number "\${label.textContent}" over the right delimiter\`]);
+    }
     // each number at the line's right edge, inside MathJax's padding of
     // 2px, or 0.5em after a row that leaves no room for it. (MathJax sets
     // the numbers of a table it leaves as it is in a column, each at the
@@ -878,7 +887,7 @@ const empheqSpread = `(() => {
   }
   return { checked, wrong };
 })()`;
-const empheqSpreads = { 'test-empheq-spread': [19, 1], 'test-subequations-plain': [2, 1] };
+const empheqSpreads = { 'test-empheq-spread': [21, 1], 'test-subequations-plain': [2, 1] };
 
 // Latin Modern Math as in the PDF (js/tex8web.js, matchModernFont): the
 // font of the first character of each formula given, and none of

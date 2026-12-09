@@ -1,0 +1,35 @@
+% Aligns with a phantom of a matrix in a cell, as a strut: a \vphantom
+% first in the first row of an align with two pairs, a \phantom first in
+% an align* with two pairs, and \left.\vphantom{..}\right\} last in the
+% first row of an align* with three columns and of an align with two
+% pairs. amsmath spreads their pairs as for any align with two or more
+% pairs (pairSpread in test/visual.mjs): a phantom is not a delimiter
+% column of empheq. With hyperref, an \eqref, whose preview card shows a
+% spread display, and a picture that opens the viewer, as pairSpread
+% checks.
+\documentclass{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,graphicx}
+\usepackage{hyperref}
+\begin{document}
+A vphantom of a matrix first.
+\begin{align}
+\vphantom{\begin{pmatrix}1\\2\end{pmatrix}} A &= \begin{pmatrix}1\\2\end{pmatrix}, & B &= C \label{pa}
+\end{align}
+A phantom of a matrix first.
+\begin{align*}
+\phantom{\begin{matrix}1\\2\end{matrix}} a &= b, & c &= d \\
+e &= f, & g &= h
+\end{align*}
+A brace on a vphantom last, three columns.
+\begin{align*}
+a &= b, & c \left.\vphantom{\begin{matrix}a\\b\\c\end{matrix}}\right\}
+\end{align*}
+A brace on a vphantom last, two pairs, numbered.
+\begin{align}
+a &= b, & g &= h \left.\vphantom{\begin{matrix}a\\b\\c\end{matrix}}\right\}
+\end{align}
+See \eqref{pa}.
+
+\includegraphics[width=3cm]{test-picture.png}
+\end{document}
