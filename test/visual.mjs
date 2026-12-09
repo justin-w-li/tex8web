@@ -1291,6 +1291,32 @@ const bracketGaps = `(() => {
   }
   return found;
 })()`;
+// The lines of each paragraph that starts with "Wrapped", and the text of
+// those whose first character is right of the paragraph's left, as when
+// an \hspace starts the line. TeX drops an \hspace at a line break and
+// keeps an \hspace* at the end of the line, so each line starts at the
+// left.
+const hspaceLineStarts = `(() => {
+  let lines = 0;
+  const indented = [], range = document.createRange();
+  for (const p of document.querySelectorAll('main p')) {
+    if (!p.textContent.trim().startsWith('Wrapped')) continue;
+    const left = p.getBoundingClientRect().left, walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    let top = -Infinity;
+    for (let node; (node = walker.nextNode());) {
+      for (const { index } of node.data.matchAll(/[^\\s\\u2060]/g)) {
+        range.setStart(node, index);
+        range.setEnd(node, index + 1);
+        const box = range.getBoundingClientRect();
+        if (box.top < top + 2) continue;
+        lines++;
+        top = box.top;
+        if (box.left - left > 1) indented.push(node.data.slice(index, index + 10));
+      }
+    }
+  }
+  return { lines, indented };
+})()`;
 // (an \hspace between the brackets, from the fixture's PDF by pdflatex:
 // pdftotext -bbox's gap from the [ to the ], in bp times 72.27/72, over
 // the font's size in pt. TeX's em is the font's quad: 1.15 of the size in
@@ -5543,6 +5569,14 @@ async function compare(chrome, doc, ok) {
           gaps.forEach(([text, got], i) => {
             if (Math.abs(got - want[i]) > 0.02) problems.push(`${name}: the space in "${text}": ${got.toFixed(3)}em, not ${want[i]}`);
           });
+          for (const width of [undefined, 390]) {
+            const where = width ? `${name} at ${width}px` : name;
+            const { lines, indented } = width
+              ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(hspaceLineStarts))
+              : await page.evaluate(hspaceLineStarts);
+            if (doc.name === 'test-hspace-width' && lines < 3) problems.push(`${where}: ${lines} lines in the paragraph that wraps at \\hspace, not 3 or more`);
+            for (const text of indented) problems.push(`${where}: a line that starts right of its paragraph's left, at "${text}"`);
+          }
         }
         if (doc.name in mathPitches) {
           for (const [what, got, want] of await page.evaluate(mathPitch(mathPitches[doc.name]))) {
