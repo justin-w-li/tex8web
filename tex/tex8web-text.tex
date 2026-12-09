@@ -1242,8 +1242,10 @@
 % font (\web@hspace@font), the style that \@sect and \@ssect are given. latex.4ht writes a no-break space per whole em, up to
 % five (\hsp:c), and html4.4ht's verse a span of the width with a
 % no-break space. tex4ht writes a space for the skip itself, which the
-% specials t4ht@[ and t4ht@] hide. The box holds an empty span, as a
-% \rule's does (below).
+% specials t4ht@[ and t4ht@] hide. The box is an empty span inside a span
+% that does not wrap, after a word joiner, so that a line breaks after the
+% box and never starts with it. A word space before the \hspace goes
+% inside too, for the same reason.
 \newskip\web@hspace@skip
 \def\web@hspace@do#1{\web@hspace@box{#1}{\hskip#1\relax}}
 \def\@hspace#1{\ifweb@fill \web@fill@glue{#1}{\web@hspace@do{#1}}\else \web@hspace@do{#1}\fi
@@ -1283,8 +1285,12 @@
     {\setbox\z@\hbox{\web@hspace@font{}\global\web@hspace@skip#1\relax}}%
     \ifdim\web@hspace@skip=\z@\else \web@hspace@write \fi
     \special{t4ht@[}#2\special{t4ht@]}}
-\def\web@hspace@write{\HCode{<span class="tex8web-hspace"
-    style="--tex8web-hspace: \web@over\web@hspace@skip\web@bodysize"><span></span></span>}}
+\def\web@hspace@write{\let\web@a\@empty
+    \ifdim\lastskip=\z@\else\ifnum\gluestretchorder\lastskip=\z@
+        \unskip \def\web@a{ }%
+    \fi\fi
+    \HCode{<span class="tex8web-hspace"
+        style="--tex8web-hspace: \web@over\web@hspace@skip\web@bodysize">\web@a&\#x2060;<span></span></span>}}
 \def\web@hspace@fill#1{\web@hspace@skip#1\relax
     \let\web@hspace@next\relax
     \ifhmode\ifinner\else\ifnum\gluestretchorder\web@hspace@skip>\@ne
