@@ -2535,7 +2535,16 @@ const filledRules = {
     // to h, after "(h)\ ", 96.781bp, 9.714em; and in a box of 3\width
     // in 10cm, from 8 to 9, 53.688bp, 5.389em, and after it, 199.612bp,
     // 20.036em: from pdflatex as above)
-    ['Crossing:', [8.687]], ['Lettered:', [9.714]], ['Inset:', [5.389, 20.036]]],
+    ['Crossing:', [8.687]], ['Lettered:', [9.714]], ['Inset:', [5.389, 20.036]],
+    // (after "Name " in a \framebox of 5cm, 107.250bp, 10.765em, on one
+    // line: from pdflatex as above)
+    ['Framed text:', [10.765]]],
+  // (after the first use of an acronym, "social security number (SSN): "
+  // in 10cm, 149.079bp, 14.964em, and after its second, "SSN: ",
+  // 257.728bp, 25.869em; after the first use of a glossaries entry,
+  // "degree of freedom (DOF): ", 167.455bp, 16.808em, and after its
+  // second, "DOF: ", 255.514bp, 25.647em: from pdflatex as above)
+  'test-hrulefill-box-first': [['First:', [14.964]], ['Again:', [25.869]], ['Entry:', [16.808]], ['Later:', [25.647]]],
   // (4cm at 12pt, 113.386bp, 9.484em of 12pt)
   'test-hrulefill-box-12pt': [['Alone:', [9.484]]],
   // (as in test-hrulefill-box, in paragraphs indented by \parindent)
@@ -2585,12 +2594,18 @@ const filledBoxes = {
     // (10cm, with a \makebox of 3cm in it that holds fill glue and no
     // \hrulefill, whose gap is a space, as in a box alone, and whose
     // text the outer box's rule fills to the box's width)
-    ['Sub:', 28.453]],
+    ['Sub:', 28.453],
+    // (a \framebox of 5cm with text and a rule, on one line; and 10cm with
+    // a \makebox of 3cm in it whose gap comes after a space, which the
+    // page shows as one space)
+    ['Framed text:', 14.226], ['Spaced:', 28.453]],
+  // (10cm, less the extra space after the colon, as above)
+  'test-hrulefill-box-first': [['First:', 28.342], ['Again:', 28.342], ['Entry:', 28.342], ['Later:', 28.342]],
   // (with \WebLikePDF, in paragraphs indented by \parindent, which the
   // box does not repeat inside it)
   'test-hrulefill-box-likepdf': [['Left:', 14.226], ['Right:', 14.226]],
 };
-// At 390px, nothing in the paragraphs and headings past the column, and
+// At the default width and at 390px, nothing in the paragraphs and headings past the column, and
 // the page no wider than the window: a box of fixed width wider than the
 // column, and a paragraph of several blanks, as \rule is
 const filledFit = `(() => {
@@ -2599,11 +2614,21 @@ const filledFit = `(() => {
     const box = el.getBoundingClientRect();
     if (box.width && box.right > main.right + 0.5) wrong.push(\`"\${el.closest('p, h3, li').textContent.trim().slice(0, 20)}": \${el.localName}.\${el.className} ends \${(box.right - main.right).toFixed(1)}px past the column\`);
   }
-  // (a box narrower than the column on one line, as in the PDF)
+  // (a box narrower than the column on one line, as in the PDF: the
+  // middles of its text's boxes and the tops of its rules no more than
+  // 0.7em apart, as a frame in it makes its line taller)
+  const range = document.createRange();
   for (const box of document.querySelectorAll('main .tex8web-fillbox')) {
-    const rects = box.getClientRects(), style = getComputedStyle(box);
-    const line = parseFloat(style.lineHeight) || 1.2 * parseFloat(style.fontSize);
-    if (rects.length > 1 || rects[0].width < main.width - 1 && rects[0].height > 1.5 * line) {
+    const rects = box.getClientRects(), em = parseFloat(getComputedStyle(box).fontSize), ys = [];
+    const texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    for (let text; (text = texts.nextNode());) {
+      if (!text.data.trim()) continue;
+      range.selectNodeContents(text);
+      for (const r of range.getClientRects()) ys.push((r.top + r.bottom) / 2);
+    }
+    for (const rule of box.querySelectorAll('.tex8web-hrulefill')) ys.push(rule.getBoundingClientRect().top);
+    const lines = ys.sort((a, b) => a - b).filter((y, i, all) => i === 0 || y - all[i - 1] > 0.7 * em).length;
+    if (rects.length > 1 || rects[0].width < main.width - 1 && lines > 1) {
       wrong.push(\`"\${box.textContent.trim().slice(0, 20)}": a box of fixed width on \${rects.length > 1 ? rects.length : 'several'} lines\`);
     }
   }
@@ -5590,6 +5615,7 @@ async function compare(chrome, doc, ok) {
           if (got === null || Math.abs(got - want) > 0.15) problems.push(`${name}: the box after "${text}": ${got?.toFixed(3)}em wide, not ${want}em`);
         }
         if (doc.name in filledBoxes) {
+          for (const what of await page.evaluate(filledFit)) problems.push(`${name}: ${what}`);
           const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 390 }, at => at.evaluate(filledFit));
           for (const what of wrong) problems.push(`${name}: at 390px: ${what}`);
         }

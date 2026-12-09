@@ -1,0 +1,19 @@
+% \hrulefill in a box of fixed width after the first use of an acronym of
+% the acronym package and of a glossaries entry, which show the long
+% form: the rule leaves room for it, as in the PDF. The second use of
+% each shows the short form.
+\documentclass{article}
+\usepackage{acronym}
+\usepackage{glossaries}
+\acrodef{SSN}{social security number}
+\newglossaryentry{dof}{name={DOF},first={degree of freedom (DOF)},
+  description={a parameter that may vary}}
+\begin{document}
+First: \makebox[10cm][l]{\ac{SSN}: \hrulefill} end.
+
+Again: \makebox[10cm][l]{\ac{SSN}: \hrulefill} end.
+
+Entry: \makebox[10cm][l]{\gls{dof}: \hrulefill} end.
+
+Later: \makebox[10cm][l]{\gls{dof}: \hrulefill} end.
+\end{document}

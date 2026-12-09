@@ -1040,6 +1040,7 @@
 \newcount\web@fill@count
 \newcount\web@fill@rules
 \newcount\web@fill@gaps
+\newcount\web@fill@spaces
 \newif\ifweb@fill@block
 \newbox\web@fill@box
 \let\web@dotfill\dotfill
@@ -1051,9 +1052,11 @@
         \special{t4ht@[}\web@hrulefill\special{t4ht@]}%
     \else \web@hrulefill \fi}}
 \def\web@fill@in{\edef\web@fill@outer{\global\web@fill@count\the\web@fill@count
-        \global\web@fill@rules\the\web@fill@rules \global\web@fill@gaps\the\web@fill@gaps\relax
+        \global\web@fill@rules\the\web@fill@rules \global\web@fill@gaps\the\web@fill@gaps
+        \global\web@fill@spaces\the\web@fill@spaces\relax
         \ifweb@fill@block \global\noexpand\web@fill@blocktrue \fi}%
-    \global\web@fill@count\z@ \global\web@fill@rules\z@ \global\web@fill@gaps\z@ \web@filltrue
+    \global\web@fill@count\z@ \global\web@fill@rules\z@ \global\web@fill@gaps\z@
+    \global\web@fill@spaces\z@ \web@filltrue
     \global\web@fill@blockfalse \let\EndP\web@fill@endp
     \let\leaders\web@fill@leaders \let\cleaders\web@fill@cleaders \let\xleaders\web@fill@xleaders
     \everyhbox\expandafter{\the\everyhbox\web@fillfalse}%
@@ -1074,16 +1077,20 @@
 \def\web@fill@leaddone{\let\hfill\web@fill@hfill@box
     \ifweb@fill \global\advance\web@fill@count\p@ \fi}
 % (#2, which adds glue #1 to the box: fill glue as a gap of its stretch,
-% which holds a space in place of the spaces tex4ht writes for the glue)
+% which holds a space in place of the spaces tex4ht writes for the glue.
+% After a space, the gap holds none, as the page would show the two as
+% one, and \web@fill@spaces counts the gaps that hold a space.)
 \def\web@fill@glue#1#2{\web@hspace@skip#1\relax
     \ifnum\gluestretchorder\web@hspace@skip=\tw@ \ifdim\gluestretch\web@hspace@skip>\z@
+        \ifdim\lastskip=\z@ \def\web@fill@sp{ }\global\advance\web@fill@spaces\@ne
+        \else \let\web@fill@sp\empty \fi
         \special{t4ht@(}#2\special{t4ht@)}%
         \global\advance\web@fill@count\gluestretch\web@hspace@skip \global\advance\web@fill@gaps\@ne
         \HCode{<span class="tex8web-fillgap"
-            style="--tex8web-fill-stretch: \strip@pt\gluestretch\web@hspace@skip"> </span>}%
+            style="--tex8web-fill-stretch: \strip@pt\gluestretch\web@hspace@skip">\web@fill@sp</span>}%
     \else #2\fi \else #2\fi}
 \def\web@fill@out{\xdef\web@fill@n{\the\web@fill@count}\xdef\web@fill@r{\the\web@fill@rules}%
-    \xdef\web@fill@g{\the\web@fill@gaps}\xdef\web@fill@b{\ifweb@fill@block 0\else 1\fi}\web@fill@outer}
+    \xdef\web@fill@g{\the\web@fill@gaps}\xdef\web@fill@s{\the\web@fill@spaces}\xdef\web@fill@b{\ifweb@fill@block 0\else 1\fi}\web@fill@outer}
 % (LaTeX's \nonfrenchspacing for the second box, in a document that
 % has it as it begins (tex8web-hooks.sty), after the extras of babel's
 % main language, which set \frenchspacing for one such as ngerman or
@@ -1113,12 +1120,12 @@
 % (#1 sets \@tempdima to the box's width, and #2 is its text. The second
 % box sets the text with the counters as they were before the first, and
 % then sets them as the first left them.)
-\long\def\web@fill@set#1#2{\web@fill@save\web@fill@before
-    \setbox\web@fill@box\hbox{\web@fill@in#2\web@fill@out}%
+\long\def\web@fill@set#1#2{\web@fill@save\web@fill@before \web@fill@used@save
+    \setbox\web@fill@box\hbox{\web@fill@used@log \web@fill@in#2\web@fill@out}%
     \ifnum\numexpr\web@fill@r*\web@fill@b>\z@
         \web@fill@save\web@fill@reset \web@fill@before
         \let\web@fill@th\cur:th \let\web@fill@lbl\html:lbl \let\web@fill@haddr\last:haddr
-        \setbox\z@\hbox{\web@measure \web@fill@spacing
+        \setbox\z@\hbox{\web@fill@used@reset \web@measure \web@fill@spacing
             \let\a:sp\sp:c \def\nobreakspace{\leavevmode\nobreak\sp:c}%
             \let\@footnotetext\@gobble
             \let\a:footnotemark\empty \let\b:footnotemark\empty \let\o:@imakebox:\web@fill@natural
@@ -1139,7 +1146,39 @@
         \unhbox\web@fill@box \HCode{</span>}%
     \else\ifnum\numexpr\web@fill@g*\web@fill@b>\z@
         \HCode{<span class="tex8web-fillnone">}\unhbox\web@fill@box \HCode{</span>}%
-    \else \unhbox\web@fill@box \fi\fi}
+    \else \unhbox\web@fill@box \fi\fi \web@fill@used@done}
+% (the first use of an acronym of the acronym package or of a glossaries
+% entry, as before the box, in the second box. \web@fill@used@save keeps
+% each acronym's mark in acronym's list of those used, \AC@clearlist.
+% The second box takes the mark off each acronym in the list, and puts
+% back those kept. The first box adds to \web@fill@gls each glossaries
+% entry it unsets, which the second box resets, in glossaries' measuring
+% mode, which leaves the flags alone, as in tabularx's trial runs.
+% \web@fill@used@done adds the box's entries to those of a box around
+% it.)
+\let\web@fill@gls\empty
+\def\web@fill@used@save{\let\web@fill@glsouter\web@fill@gls \global\let\web@fill@gls\empty
+    \ifdefined\AC@clearlist \begingroup
+        \def\AC@reset##1{\noexpand\web@fill@acmark{##1}%
+            \expandafter\ifx\csname AC@\AC@prefix##1\endcsname\AC@used
+                \noexpand\AC@used \else \noexpand\relax \fi}%
+        \edef\web@fill@x{\the\AC@clearlist}\edef\web@fill@x{\endgroup
+            \def\noexpand\web@fill@acbefore{\web@fill@x}}\web@fill@x
+    \else \let\web@fill@acbefore\empty \fi}
+\def\web@fill@acmark#1{\expandafter\let\csname AC@\AC@prefix#1\endcsname}
+\def\web@fill@used@log{\ifdefined\glsunset \ifx\glsunset\web@fill@glsunset@log \else
+    \let\web@fill@glsunset\glsunset \let\glsunset\web@fill@glsunset@log \fi\fi}
+\def\web@fill@glsunset@log#1{\ifcsname ifglo@\glsdetoklabel{#1}@flag\endcsname
+        \ifglsused{#1}{}{\edef\web@fill@x{\noexpand\glslocalreset{#1}}%
+            \expandafter\g@addto@macro\expandafter\web@fill@gls\expandafter{\web@fill@x}}\fi
+    \web@fill@glsunset{#1}}
+\def\web@fill@used@reset{\ifdefined\AC@clearlist \begingroup
+        \def\AC@reset##1{\noexpand\web@fill@acmark{##1}\noexpand\relax}%
+        \edef\web@fill@x{\the\AC@clearlist}\edef\web@fill@x{\endgroup\web@fill@x}\web@fill@x
+        \web@fill@acbefore \fi
+    \web@fill@gls \ifdefined\glsifmeasuring \let\glsifmeasuring\@firstoftwo \fi}
+\def\web@fill@used@done{\let\web@fill@x\web@fill@gls \global\let\web@fill@gls\web@fill@glsouter
+    \expandafter\g@addto@macro\expandafter\web@fill@gls\expandafter{\web@fill@x}}
 % (LaTeX's #1, where tex4ht has replaced it: color.4ht's \color@b@x, and
 % xcolor.4ht's \boxframe, which draws an \fbox's frame with xcolor)
 \def\web@fill@latex#1{\ifcsname o:#1:\endcsname
@@ -1148,13 +1187,17 @@
 \let\web@o@imakebox\o:@imakebox:
 \long\def\o:@imakebox:[#1][#2]#3{\web@o@imakebox[#1][#2]{\web@fill@set{\setlength\@tempdima{#1}}{#3}}}
 % (a \makebox in the second box, with no \hrulefill, at its width on the
-% page: its text's, with a space for each gap)
+% page: its text's, with a space for each gap that holds one)
 \long\def\web@fill@natural[#1][#2]#3{\web@fill@save\web@fill@first
     \setbox\web@fill@box\hbox{\web@fill@in#3\web@fill@out}%
     \ifnum\numexpr\web@fill@r*\web@fill@b>\z@ \web@fill@first
         \web@o@imakebox[#1][#2]{\web@fill@set{\setlength\@tempdima{#1}}{#3}}%
-    \else \hbox{\unhbox\web@fill@box \kern\web@fill@g\fontdimen\tw@\font}\fi}
+    \else \hbox{\unhbox\web@fill@box \kern\web@fill@s\fontdimen\tw@\font}\fi}
 \web@needs{gobble:frame}
+% (a \framebox's text and rules in its width less its \fboxsep on each
+% side, as LaTeX draws the frame's rules over the \fboxsep. The page
+% draws them outside it, and lets the box reach over them,
+% css/tex8web.css.)
 \long\def\web@fill@frame#1[#2][#3]#4{\let\gobble:frame\web@gobble@frame
     \hbox{\web@fill@set{\setlength\@tempdima{#2}\advance\@tempdima-2\fboxsep}{#4}}}
 \catcode58 12
