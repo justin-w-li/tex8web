@@ -1102,11 +1102,17 @@
 % (LaTeX's \nonfrenchspacing for the second box, in a document that
 % has it as it begins (tex8web-hooks.sty), after the extras of babel's
 % main language, which set \frenchspacing for one such as ngerman or
-% french. A \frenchspacing after \begin{document} is not seen.)
+% french. A \frenchspacing after \begin{document} is not seen. The
+% extras are run only when babel is loaded, which defines
+% \ver@babel.sty as a macro (\@ifpackageloaded leaves it \relax
+% otherwise). Without babel, cleveref keeps its names in \extrasenglish,
+% which then starts with itself (\cref@addto, cleveref.sty) and never
+% ends.)
 \begingroup
     \sfcode`\.3000
     \ifdefined\web@nonfrench \ifnum\web@nonfrench=\z@ \sfcode`\.\@m \fi\fi
-    \ifnum\sfcode`\.=3000 \ifdefined\languagename \csname extras\languagename\endcsname \fi\fi
+    \ifnum\sfcode`\.=3000 \expandafter\ifx\csname ver@babel.sty\endcsname\relax \else
+        \ifdefined\languagename \csname extras\languagename\endcsname \fi\fi\fi
     \ifnum\sfcode`\.=3000
         \gdef\web@fill@spacing{\sfcode`\.3000 \sfcode`\?3000 \sfcode`\!3000 \sfcode`\:2000
             \sfcode`\;1500 \sfcode`\,1250 }%
