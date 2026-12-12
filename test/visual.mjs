@@ -2598,12 +2598,14 @@ const filledBox = text => `(() => {
 })()`;
 const filledBoxes = {
   'test-hrulefill-box': [['Left:', 14.226], ['Right:', 14.226], ['Spread:', 14.226], ['Two:', 17.072], ['Tilde:', 14.226],
+    // (\widthof{a long enough answer}, 94.250pt, 9.425em, from pdflatex,
+    // with a \; at the box's start and end)
+    ['Blank:', 9.425],
     // (10cm, 28.453em, and 8cm, 22.762em, with fill glue in the box. The
-    // rules are as long as the PDF's, and the page sets a colon's space
-    // with \frenchspacing, so a box is narrower by the extra space after
-    // each colon in it, cmr10's \fontdimen7, 1.11pt: 28.231em with two,
-    // and 22.651em with one)
-    ['Gap:', 28.231], ['Lead:', 22.651], ['Space:', 22.762], ['Stretch:', 22.762],
+    // rules are as long as the PDF's. The page sets a colon's space with
+    // \frenchspacing, narrower by cmr10's \fontdimen7, 1.11pt, and the
+    // box is as wide as the PDF's all the same)
+    ['Gap:', 28.453], ['Lead:', 22.762], ['Space:', 22.762], ['Stretch:', 22.762],
     // (10cm, with a \makebox of 3cm in it that holds fill glue and no
     // \hrulefill, whose gap is a space, as in a box alone, and whose
     // text the outer box's rule fills to the box's width)
@@ -2614,10 +2616,9 @@ const filledBoxes = {
     ['Framed text:', 14.226], ['Spaced:', 28.453],
     // (10cm with a nested \makebox whose gap has a space after it, and
     // one whose gap has a space before the nested box, each shown as two
-    // spaces, as measured; the second less one colon's extra space. A
-    // \framebox of 5cm and of 6cm, with a colon and with two rules, at
-    // its right and center, on one line)
-    ['Held:', 28.453], ['Pre:', 28.342], ['Framed colon:', 14.226], ['Framed center:', 17.072],
+    // spaces, as measured. A \framebox of 5cm and of 6cm, with a colon
+    // and with two rules, at its right and center, on one line)
+    ['Held:', 28.453], ['Pre:', 28.453], ['Framed colon:', 14.226], ['Framed center:', 17.072],
     // (10cm with a nested \makebox of 3cm whose \hfill has before or after
     // it a ~, a control space, a \quad, no space, or a space on each
     // side, as \hfill, \hspace{\fill}, and \hspace*{\fill}; and 5cm with
@@ -2626,16 +2627,15 @@ const filledBoxes = {
     ['Tied:', 28.453], ['Ctrl:', 28.453], ['Quad:', 28.453], ['Bare:', 28.453], ['Both:', 28.453],
     ['Both2:', 28.453], ['Both3:', 28.453], ['Tied2:', 28.453], ['Tied3:', 28.453],
     ['Ctrl2:', 28.453], ['Quad2:', 28.453], ['Quad3:', 14.226]],
-  // (10cm, less the extra space after the colon, as above)
-  'test-hrulefill-box-first': [['First:', 28.342], ['Again:', 28.342], ['Entry:', 28.342], ['Later:', 28.342]],
+  // (10cm, as above)
+  'test-hrulefill-box-first': [['First:', 28.453], ['Again:', 28.453], ['Entry:', 28.453], ['Later:', 28.453]],
   // (with \WebLikePDF, in paragraphs indented by \parindent, which the
   // box does not repeat inside it)
   'test-hrulefill-box-likepdf': [['Left:', 14.226], ['Right:', 14.226]],
-  // (6cm, 8cm, and 9cm with fixed space or a formula in the box, less
-  // the extra space after a colon where a space follows it, as above)
+  // (6cm, 8cm, and 9cm with fixed space or a formula in the box, as above)
   'test-hrulefill-box-skips': [['Em:', 17.072], ['Two em:', 17.072], ['Half:', 17.072], ['Starred:', 17.072],
-    ['Spaced:', 16.961], ['Enskip:', 17.072], ['Thin:', 17.072], ['Quad:', 16.961], ['Qquad:', 17.072],
-    ['Inner:', 17.072], ['Formula:', 22.651], ['Formulas:', 25.607]],
+    ['Spaced:', 17.072], ['Enskip:', 17.072], ['Thin:', 17.072], ['Quad:', 17.072], ['Qquad:', 17.072],
+    ['Inner:', 17.072], ['Formula:', 22.762], ['Formulas:', 25.607]],
 };
 // At the default width and at 390px, nothing in the paragraphs and headings past the column, and
 // the page no wider than the window: a box of fixed width wider than the
@@ -2648,7 +2648,9 @@ const filledFit = `(() => {
   }
   // (a box narrower than the column on one line, as in the PDF: the
   // middles of its text's boxes and the tops of its rules no more than
-  // 0.7em apart, as a frame in it makes its line taller)
+  // 0.7em apart, as a frame in it makes its line taller. A box that is a
+  // paragraph's first element after its indent is narrower by the indent,
+  // as css/tex8web.css caps it)
   const range = document.createRange();
   for (const box of document.querySelectorAll('main .tex8web-fillbox')) {
     const rects = box.getClientRects(), em = parseFloat(getComputedStyle(box).fontSize), ys = [];
@@ -2660,7 +2662,8 @@ const filledFit = `(() => {
     }
     for (const rule of box.querySelectorAll('.tex8web-hrulefill')) ys.push(rule.getBoundingClientRect().top);
     const lines = ys.sort((a, b) => a - b).filter((y, i, all) => i === 0 || y - all[i - 1] > 0.7 * em).length;
-    if (rects.length > 1 || rects[0].width < main.width - 1 && lines > 1) {
+    const p = box.parentElement, indent = p.matches('p.indent') && p.firstElementChild === box ? parseFloat(getComputedStyle(p).textIndent) : 0;
+    if (rects.length > 1 || rects[0].width < main.width - indent - 1 && lines > 1) {
       wrong.push(\`"\${box.textContent.trim().slice(0, 20)}": a box of fixed width on \${rects.length > 1 ? rects.length : 'several'} lines\`);
     }
   }

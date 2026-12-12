@@ -1155,7 +1155,8 @@
         \dimen@\dimexpr(\@tempdima-\wd\z@)*65536/\web@fill@n\relax
         \ifdim\dimen@<\z@ \dimen@\z@ \fi
         \HCode{<span class="tex8web-fillbox" style="--tex8web-fill: \web@over\dimen@\web@rem rem;
-            --tex8web-fill-rule: \web@over{0.4pt}\web@rem rem">}%
+            --tex8web-fill-rule: \web@over{0.4pt}\web@rem rem;
+            --tex8web-fill-width: \web@over\@tempdima\web@rem rem; text-align: \web@fill@align">}%
         \unhbox\web@fill@box \HCode{</span>}%
     \else\ifnum\numexpr\web@fill@g*\web@fill@b>\z@
         \HCode{<span class="tex8web-fillnone">}\unhbox\web@fill@box \HCode{</span>}%
@@ -1198,13 +1199,19 @@
     \expandafter\let\csname #1\expandafter\endcsname\csname o:#1:\endcsname \fi}
 \web@needs{o:@imakebox:}
 \let\web@o@imakebox\o:@imakebox:
-\long\def\o:@imakebox:[#1][#2]#3{\web@o@imakebox[#1][#2]{\web@fill@set{\setlength\@tempdima{#1}}{#3}}}
+\long\def\o:@imakebox:[#1][#2]#3{\web@o@imakebox[#1][#2]{\web@fill@pos{#2}\web@fill@set{\setlength\@tempdima{#1}}{#3}}}
+% (the box's position #1 as the span's text-align, which places the text
+% in the box's width where the page sets it narrower than LaTeX, as
+% where a space at the box's start or end is dropped, css/tex8web.css.
+% s is the center, as the box's fill takes all its slack in the PDF.)
+\def\web@fill@pos#1{\def\web@fill@align{center}%
+    \if l#1\def\web@fill@align{left}\fi \if r#1\def\web@fill@align{right}\fi}
 % (a \makebox in the second box, with no \hrulefill, at its width on the
 % page: its text's, with a space for each gap that holds one)
 \long\def\web@fill@natural[#1][#2]#3{\web@fill@save\web@fill@first
     \setbox\web@fill@box\hbox{\web@fill@in#3\web@fill@out}%
     \ifnum\numexpr\web@fill@r*\web@fill@b>\z@ \web@fill@first
-        \web@o@imakebox[#1][#2]{\web@fill@set{\setlength\@tempdima{#1}}{#3}}%
+        \web@o@imakebox[#1][#2]{\web@fill@pos{#2}\web@fill@set{\setlength\@tempdima{#1}}{#3}}%
     \else \hbox{\unhbox\web@fill@box \kern\web@fill@s\fontdimen\tw@\font}\fi}
 \web@needs{gobble:frame}
 % (a \framebox's text and rules in its width less its \fboxsep on each
@@ -1214,7 +1221,7 @@
 % which latex.4ht's \em:dim cuts to two decimals of an em, so that the
 % text and rules fit in the frame.)
 \long\def\web@fill@frame#1[#2][#3]#4{\let\gobble:frame\web@gobble@frame
-    \hbox{\web@fill@set{\setlength\@tempdima{\frameboxWidth}\advance\@tempdima-2\fboxsep}{#4}}}
+    \hbox{\web@fill@pos{#3}\web@fill@set{\setlength\@tempdima{\frameboxWidth}\advance\@tempdima-2\fboxsep}{#4}}}
 \catcode58 12
 % \hspace and \hspace* with fill or filll stretch, such as \hspace*{\fill}
 % or \hspace{\stretch{1}}, leave the mark of an \hfill. They do \hskip in

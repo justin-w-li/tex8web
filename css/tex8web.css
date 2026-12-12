@@ -505,16 +505,22 @@ p.indent > .tex8web-rule:first-child { max-width: calc(100% - var(--tex8web-pari
    in a box with no \hrulefill. Such a box is a span of its own when it
    holds a gap, and the span sets its gaps back to spaces inside a box
    with \hrulefill. A box that holds a block, such as a tabular, has no
-   span, and an \hrulefill before the block is a rule of 3em and 0.4pt */
-.tex8web-fillbox { display: inline-block; max-width: 100%; text-indent: 0;
+   span, and an \hrulefill before the block is a rule of 3em and 0.4pt.
+   The span is at least as wide as the box in the PDF, no wider than
+   the column, with its text placed by the box's position, as the page
+   drops a space at the span's start or end, which the PDF keeps. After
+   a paragraph's indent, it is narrower by the indent, as \rule is */
+.tex8web-fillbox { display: inline-block; --tex8web-fill-max: 100%; max-width: var(--tex8web-fill-max);
+    min-width: min(var(--tex8web-fill-width, 0px), var(--tex8web-fill-max)); text-indent: 0;
     --tex8web-fillgap: inline-block; }
+p.indent > .tex8web-fillbox:first-child { --tex8web-fill-max: calc(100% - var(--tex8web-parindent, 0px)); }
 /* (in a \framebox, the box over the frame's rules on each side, as wide
    as LaTeX's text, the frame's width less its \fboxsep on each side, as
    LaTeX draws the rules over the \fboxsep, and 1px more on each side,
    as the browser draws a rule thinner than a pixel a whole pixel wide) */
 :is(.framebox-c, .framebox-l, .framebox-r) > .tex8web-fillbox {
     margin-inline: calc(-1 * var(--tex8web-fboxrule, 0.04em) - 1px);
-    max-width: calc(100% + 2 * var(--tex8web-fboxrule, 0.04em) + 2px); }
+    --tex8web-fill-max: calc(100% + 2 * var(--tex8web-fboxrule, 0.04em) + 2px); min-width: var(--tex8web-fill-max); }
 .tex8web-hrulefill { display: inline-block; max-width: 100%; height: 0;
     width: var(--tex8web-fill, 3em); border-block-start: var(--tex8web-fill-rule, 0.04em) solid; }
 .tex8web-fillnone { --tex8web-fillgap: inline; }

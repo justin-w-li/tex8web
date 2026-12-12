@@ -4287,6 +4287,12 @@ const rules = {
     /^(?![^]*__[^]*Nested:)/, /Inner:(?![^]*__)/,
     /Left:\s(?:<[^>]*>)*Name\s/, /signed(?:<[^>]*>|\s)+end\./, /Spread: (?:<[^>]*>)*a\s(?:(?!<\/p>)[^])*b(?:<[^>]*>|\s)+end\./,
     /Two:\s(?:(?!<\/p>)[^])*and\s(?:(?!<\/p>)[^])*end\./, /Blank:\s(?:(?!<\/p>)[^])*\.\.(?:(?!<\/p>)[^])*end\./,
+    // (the box's text placed by its position, where the page sets it
+    // narrower than the box: [l] at the left, [r] at the right, and [c]
+    // and [s] in the center; a \framebox's too)
+    /Left: <span class='tex8web-fillbox' style='[^']*text-align: left'>/, /Right: <span class='tex8web-fillbox' style='[^']*text-align: right'>/,
+    /Spread: <span class='tex8web-fillbox' style='[^']*text-align: center'>/, /Blank: <span class='tex8web-fillbox' style='[^']*text-align: center'>/,
+    /Framed text: <span class='framebox-l'[^>]*><span class='tex8web-fillbox' style='[^']*text-align: left'>/,
     // (\dotfill in a box of fixed width stays dots)
     /Dots:\s(?:<[^>]*>|\s)*\.{20,}/, /Mixed:\s(?:(?!<\/p>)[^])*x\s+\.{10,}/,
     // (the rule as thick as \hrule's 0.4pt, in rems of 10pt)
