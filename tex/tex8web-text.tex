@@ -1263,8 +1263,9 @@
 % the star at the end of a line or paragraph, which TeX drops, is taken
 % out of the page (text.trailing_hspaces): the special after it keeps
 % \unskip from removing it. One at the end of an \hbox, such as \mbox's,
-% is kept, as in TeX: one in a box or a cell (\ifinner) is marked so,
-% and the cell's \unskip is left to text.trailing_hspaces. A picture, and
+% is kept, as in TeX: one in a box or a cell (\ifinner), or in \underline,
+% is marked so, with no <wbr> after it, and the cell's \unskip is left to
+% text.trailing_hspaces. A picture, and
 % a formula measured as one (tex8web-math.tex), keeps LaTeX's skip, as
 % \HCode writes nothing there and the DVI is drawn. The box also has the
 % indents of the lists and quotes it is in, \hsize less \linewidth, in
@@ -1319,14 +1320,24 @@
     \expandafter\edef\csname web@hspace@alias@like\web@a\endcsname{\web@a}}
 \def\web@hspace@alias@appendix{chapter}
 \def\web@hspace@alias@addchap{chapter}
+% (an \hspace in \underline's argument is in an \hbox in the PDF, where
+% no line breaks, but tex4ht's \underline sets the argument in a group in
+% the paragraph, after html4.4ht's \a:underline gobbles \o:underline:. It
+% is set in a group that marks its \hspace as in a box)
+\newif\ifweb@hspace@inbox
+\catcode58 11
+\def\web@underline@arg#1#2{{\web@hspace@inboxtrue #2}}
+\Configure{underline}{\HCode{<span class="underline">}\web@underline@arg}{\HCode{</span>}}
+\catcode58 12
 % (an empty group after the font, as in \web@headsize, tex8web-page.tex)
 \catcode58 11
 \def\web@hspace@box#1#2#3{\ifx\EndPicture\:UnDef \leavevmode
     \begingroup\web@hspace@headfont\def\web@hspace@star{#3}%
+    \ifinner\web@hspace@inboxtrue\fi
     {\setbox\z@\vbox{\web@hspace@font{}\global\web@hspace@skip#1\relax
         \xdef\web@hspace@space{\the\fontdimen2\font}}}%
     \ifdim\web@hspace@skip=\z@ #2\else
-        \web@hspace@write{#3\ifinner\space tex8web-hspace-box\fi\web@hspace@incol}%
+        \web@hspace@write{#3\ifweb@hspace@inbox\space tex8web-hspace-box\fi\web@hspace@incol}%
         \special{t4ht@[}#2\special{t4ht@]}%
     \fi\endgroup\else #2\fi}
 \catcode58 12
@@ -1381,7 +1392,7 @@
     \HCode{<span class="tex8web-hspace#1"
         style="--tex8web-hspace: \web@over\web@hspace@skip\web@bodysize
         \ifdim\@tempdima=\z@\else
-            ; --tex8web-hspace-indent: \web@over\@tempdima\web@bodysize\fi"> <span></span></span>\ifinner\else\ifx\web@hspace@star\@empty<wbr>\fi\fi}}
+            ; --tex8web-hspace-indent: \web@over\@tempdima\web@bodysize\fi"> <span></span></span>\ifweb@hspace@inbox\else\ifx\web@hspace@star\@empty<wbr>\fi\fi}}
 \def\web@hspace@fill#1{\web@hspace@skip#1\relax
     \let\web@hspace@next\relax
     \ifhmode\ifinner\else\ifnum\gluestretchorder\web@hspace@skip>\@ne

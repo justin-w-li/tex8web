@@ -663,8 +663,10 @@ const typeset = {
     /<p class='noindent'>Fil\s+glue\./,
     /<p class='noindent'>Centered<br \/>/,
     // an \hspace at the end of a box at the end of a paragraph is kept, as
-    // in TeX, and one after \\ in a paragraph is dropped
-    /Name: <span class='underline'><span class='tex8web-hspace' [^>]*> <span><\/span><\/span><wbr \/><\/span>/,
+    // in TeX, and one after \\ in a paragraph is dropped (\underline's
+    // argument is in an \hbox, where no line breaks: no <wbr>)
+    /Name: <span class='underline'><span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span><\/span>/,
+    /Wrapped underlines <span class='underline'>Sign<span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span>Signature<\/span> /,
     /Framed <span class='fbox' [^>]*><span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span><\/span>/,
     /Boxed at the end A<span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span>/,
     /\(a\)<span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span>/,

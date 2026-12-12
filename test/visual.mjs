@@ -1299,41 +1299,47 @@ const bracketGaps = `(() => {
 // box, and a box starts a new line when its top is below the bottom of the
 // box before it, so that a subscript does not. broken has the text of each
 // line that starts right after an \hspace*, where TeX does not break.
+// boxed has the text of each line that starts inside the \underline the
+// line before it ends in: TeX sets \underline's argument in an \hbox,
+// where no line breaks.
 const hspaceLineStarts = `(() => {
-  const lines = [], indented = [], broken = [], range = document.createRange();
+  const lines = [], indented = [], broken = [], boxed = [], range = document.createRange();
   for (const p of document.querySelectorAll('main p')) {
     if (!p.textContent.trim().startsWith('Wrapped')) continue;
     lines.push([p.textContent.trim().slice(0, 14), 0]);
     const left = p.getBoundingClientRect().left;
     const walker = document.createTreeWalker(p, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-    let bottom = -Infinity, star = false;
-    const place = (box, text) => {
+    let bottom = -Infinity, star = false, underline = null;
+    const place = (box, text, at) => {
+      const under = at.closest('.underline');
       if (box.top >= bottom - 1) {
         lines.at(-1)[1]++;
         if (box.left - left > 1) indented.push(text);
         if (star) broken.push(text);
+        if (under && under === underline) boxed.push(text);
       }
       bottom = box.bottom;
       star = text === 'hspace*';
+      underline = under;
     };
     for (let node; (node = walker.nextNode());) {
       if (node.parentElement.closest('mjx-container')) continue;
       if (node.nodeType === 1) {
         if (node.localName === 'mjx-container' || node.localName === 'img') {
-          place(node.getBoundingClientRect(), node.getAttribute('aria-label') || node.localName);
+          place(node.getBoundingClientRect(), node.getAttribute('aria-label') || node.localName, node);
         } else if (node.parentElement.classList.contains('tex8web-hspace-star')) {
-          place(node.getBoundingClientRect(), 'hspace*');
+          place(node.getBoundingClientRect(), 'hspace*', node);
         }
         continue;
       }
       for (const { index } of node.data.matchAll(/\\S/g)) {
         range.setStart(node, index);
         range.setEnd(node, index + 1);
-        place(range.getBoundingClientRect(), node.data.slice(index, index + 10));
+        place(range.getBoundingClientRect(), node.data.slice(index, index + 10), node.parentElement);
       }
     }
   }
-  return { lines, indented, broken };
+  return { lines, indented, broken, boxed };
 })()`;
 // The text of each block with an \hspace whose height changes when the
 // \hspace's span has no line height, as when the span's own line height,
@@ -5660,7 +5666,7 @@ async function compare(chrome, doc, ok) {
           for (const width of [undefined, 390, 320]) {
             const where = width ? `${name} at ${width}px` : name;
             const wider = '[document.documentElement.scrollWidth - document.documentElement.clientWidth]';
-            const [{ lines, indented, broken }, negative, [over]] = width
+            const [{ lines, indented, broken, boxed }, negative, [over]] = width
               ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width },
                 async at => [await at.evaluate(hspaceLineStarts), await at.evaluate(hspaceNegative), await at.evaluate(wider)])
               : [await page.evaluate(hspaceLineStarts), await page.evaluate(hspaceNegative), [0]];
@@ -5672,6 +5678,7 @@ async function compare(chrome, doc, ok) {
             if (doc.name === 'test-hspace-width' && lines.length < 4) problems.push(`${where}: ${lines.length} paragraphs that wrap at \\hspace, not 4`);
             for (const text of indented) problems.push(`${where}: a line that starts right of its paragraph's left, at "${text}"`);
             for (const text of broken) problems.push(`${where}: a line that starts after an \\hspace*, at "${text}"`);
+            for (const text of boxed) problems.push(`${where}: a line that starts inside an \\underline, at "${text}"`);
           }
         }
         if (doc.name in mathPitches) {

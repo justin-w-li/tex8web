@@ -272,8 +272,9 @@ end
 -- the break; \\ in a centered line or a verse (a <br> of no class) ends a
 -- paragraph, and the \hspace that starts the next one stays. The end of a
 -- box is not the end of a line: the line's end is looked for through links
--- and tex4ht's font spans only, and an \hspace in an \hbox or a tabular
--- cell is marked tex8web-hspace-box (tex8web-text.tex): one so marked is
+-- and tex4ht's font spans only, and an \hspace in an \hbox, \underline,
+-- or a tabular cell is marked tex8web-hspace-box (tex8web-text.tex), with
+-- no <wbr> after it: one so marked is
 -- taken out only at the end of a cell, which \unskip ends in TeX. One in
 -- a column spec's @-expression, marked tex8web-hspace-col, comes after
 -- that \unskip and is kept, as is an \hspace*. An \item's label (<dt>) is

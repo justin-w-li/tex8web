@@ -11,7 +11,8 @@
 % in \underline, \fbox, \mbox, and an \item's label; one after \\ in a
 % paragraph, which TeX drops; and one in a picture, drawn as in the PDF.
 % Paragraphs that wrap at \hspace and \hspace*, a long formula before an
-% \hspace on a phone, and an \hspace in a deep list. Last, a paragraph
+% \hspace on a phone, an \hspace in a deep list, and a paragraph that
+% wraps between \underline's with an \hspace in each. Last, a paragraph
 % that wraps at \hspace* with the word space after it in or before a font
 % span or before a formula, and long formulas after an \hspace* or before
 % an \hspace on a phone.
@@ -208,6 +209,11 @@ Below
 \noindent\begin{tabular}{l@{\gap}l}
     Macro a[ & ]b
 \end{tabular}
+
+% A paragraph that wraps at word spaces between \underline's, each with
+% an \hspace of 1cm to 7cm between two words, which TeX sets in an
+% \hbox, where no line breaks.
+\noindent Wrapped underlines \underline{Sign\hspace{1cm}Signature} \underline{Sign\hspace{5cm}Signature} \underline{Sign\hspace{2cm}Signature} \underline{Sign\hspace{6cm}Signature} \underline{Sign\hspace{3cm}Signature} \underline{Sign\hspace{7cm}Signature} \underline{Sign\hspace{4cm}Signature} \underline{Sign\hspace{1cm}Signature} \underline{Sign\hspace{5cm}Signature} \underline{Sign\hspace{2cm}Signature} \underline{Sign\hspace{6cm}Signature} \underline{Sign\hspace{3cm}Signature}.
 
 % A paragraph that wraps at word spaces before \hspace*, with the word
 % space after each \hspace* in a font's span, before a font's span, and
