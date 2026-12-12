@@ -1063,6 +1063,13 @@ const mathGaps = {
   'test-amsdots': [[0, '⋯', 0.167], [1, '…', 0.167], [2, '…', 0], [3, '⋯', 0.333], [4, '…', 0.167],
     [5, '⋯', 0.167], [6, '…', 0.167], [7, '⋯', 0.167], [8, '…', 0.333], [9, '…', 0.333], [10, '⋯', 0.167],
     [11, '⋯', 0.222], [12, '…', 0.167], [13, '…', 0.167], [14, '⋯', 0], [15, '⋯', 0.167]],
+  // (the kerns of bold letters of \bm in a subscript and a second-level
+  // subscript of an 11pt document, read with tftopl from cmmib8 and
+  // cmmib6, in ems of the 10.95pt text: V and d -0.204em at 8pt, -0.149,
+  // and -0.225em at 6pt, -0.123; N before the slash -0.102em at 8pt,
+  // -0.075. No kern before a character of cmmi8 or cmmi6)
+  'test-math-bm-kerns': [[35, '𝑽', -0.149], [36, '𝒅', -0.149], [37, '𝑵', -0.075], [38, '𝑽', -0.123],
+    [39, '𝒅', -0.123], [40, '𝑽', 0], [41, '𝒅', 0], [42, '𝑽', 0]],
   'test-amsdots-plain': [[0, '⋯', 0], [1, '…', 0], [2, '⋯', 0.167], [3, '⋯', 1]],
   'test-opname-punct': [[0, '.', 0.167], [1, '.', 0.167], [2, 'a', 0], [2, ':', 0.167], [3, '.', 0], [4, '.', 0],
     [5, ':', 0.278]],

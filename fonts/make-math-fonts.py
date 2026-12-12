@@ -291,14 +291,39 @@ def wrap(prefix, words, indent):
     return '\n'.join(lines)
 
 
+def kerning(name):
+    # A TFM file's kerns, {left: {right: kern}}, as TeX reads them: the
+    # first step for a pair in a character's lig/kern program, which
+    # tftopl lists from the character's LABEL to the next STOP. (fontTools
+    # keeps the last, as -0.032em of cmmib10's N before a slash, where TeX
+    # kerns it by -0.096em.) A ligature first leaves the pair unkerned.
+    path = subprocess.check_output(['kpsewhich', name + '.tfm'], text=True).strip()
+    pl = subprocess.check_output(['tftopl', path], text=True)
+    table = pl.split('(LIGTABLE\n')[1].split('\n   )\n')[0]
+    assert '(SKIP' not in table and 'BOUNDARYCHAR' not in table, name
+    steps, labels = {}, []
+    for line in table.splitlines():
+        words = line.strip().strip('()').split()
+        if words[0] == 'STOP':
+            labels = []
+            continue
+        code = ord(words[2]) if words[1] == 'C' else int(words[2], 8)
+        if words[0] == 'LABEL':
+            labels.append(code)
+        for left in labels if words[0] != 'LABEL' else []:
+            steps.setdefault(left, {}).setdefault(code, float(words[4]) if words[0] == 'KRN' else None)
+    return {left: {right: k for right, k in row.items() if k is not None} for left, row in steps.items()}
+
+
 # Each size's kern for each kern of the 10pt fonts, in thousandths of an
-# em, which is the same in lmr, cmr, and lmmi (a pair at 10pt that cmr5
-# does not kern is of punctuation, which tex8web.js does not kern)
+# em, which is the same in lmr, cmr, lmmi, and cmmib, whose bold italic
+# letters \bm and \boldsymbol set (a pair at 10pt that cmr5 does not kern
+# is of punctuation, which tex8web.js does not kern)
 kerns = {}
 for size in range(5, 9):
     kerns[size] = {}
-    for name in ('rm-lmr', 'cmr', 'lmmi'):
-        base, scaled = tfm(f'{name}10').kerning, tfm(f'{name}{size}').kerning
+    for name in ('rm-lmr', 'cmr', 'lmmi', 'cmmib'):
+        base, scaled = kerning(f'{name}10'), kerning(f'{name}{size}')
         for left, row in base.items():
             for right, k in row.items():
                 if right in scaled.get(left, {}):

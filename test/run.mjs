@@ -356,6 +356,8 @@ const typeset = {
     new RegExp(`^(?![^]*<mjx-c class='mjx-c${boldChar}[^>]*>[^<]*<\\/mjx-c>${kernSpace}<mjx-c class='mjx-c(?!${boldChar}))`),
     new RegExp(`^(?![^]*<mjx-c class='mjx-c(?!${boldChar})[^>]*>[^<]*<\\/mjx-c>${kernSpace}<mjx-c class='mjx-c${boldChar})`),
     /<mjx-TeXAtom size='s' texclass='ORD'><mjx-c class='mjx-c1D47D'>𝑽<\/mjx-c><mjx-c class='mjx-c2C[' ]/,
+    // (cmmib8's kern of V before its comma, which tftopl reads as -0.204em)
+    /<mjx-TeXAtom size='s' texclass='ORD'><mjx-c class='mjx-c1D47D'>𝑽<\/mjx-c><mjx-mspace style='margin-right: -0\.204em;'><\/mjx-mspace><mjx-c class='mjx-c2C MM-B'>/,
     /display='true'><mjx-c class='mjx-c1D47D'>𝑽<\/mjx-c><mjx-c class='mjx-c2C'>,<\/mjx-c><mjx-c class='mjx-c1D47E'[^>]*>𝑾<\/mjx-c><mjx-c class='mjx-c2E'>/,
     /Note <\/span><span class='mathjax-inline'[^>]*><mjx-container[^>]*><mjx-math[^>]*><mjx-c class='mjx-c1D47D'>𝑽<\/mjx-c><mjx-c class='mjx-c2C'>,<\/mjx-c><mjx-c class='mjx-c1D47E'[^>]*>𝑾<\/mjx-c><mjx-c class='mjx-c2E'>/],
   // (\int redefined with \limits: its limits under it, but the subscript

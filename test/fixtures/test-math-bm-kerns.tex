@@ -6,7 +6,8 @@
 % kern. bm is loaded after amsmath, so \boldsymbol is bm's \bm. A plain
 % V after a bold one keeps cmmi10's kern, and a parenthesis has none.
 % A character of cmmi10 before a bold letter takes no kern either, and a
-% comma inside \bm is from cmmib10, with cmmib10's kern after V.
+% comma inside \bm is from cmmib10, with cmmib10's kern after V. In a
+% script, TeX takes the kern from cmmib8 or cmmib6.
 \documentclass[11pt]{article}
 \usepackage{amsmath}
 \usepackage{bm}
@@ -89,4 +90,6 @@ Script $a_{\bm V, \bm W}$ and a footnote.\footnote{Note $\bm V, \bm W.$}
 \begin{align*}
   \bm u &= \bm V.
 \end{align*}
+Scripts $a_{\bm{V,}}$, $a_{\bm{df}}$, $a_{\bm{N/}}$, $a_{b_{\bm{V,}}}$, $a_{b_{\bm{df}}}$,
+$a_{\bm{V}{,}}$, $a_{\bm{d}{f}}$, and $a_{b_{\bm{V}{,}}}$.
 \end{document}
