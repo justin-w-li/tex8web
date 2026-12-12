@@ -126,6 +126,18 @@ return {
       .. [[<span class='tex8web-hspace tex8web-hspace-star' style='--tex8web-hspace: 2'> <span></span></span></p>]])
   end,
 
+  ["text.trailing_hspaces: an \\hspace at the end of a box kept, after \\\\ dropped"] = function()
+    local h = [[<span class="tex8web-hspace" style="--tex8web-hspace: 2"> <span></span></span>]]
+    local box = [[<span class="tex8web-hspace tex8web-hspace-box" style="--tex8web-hspace: 2"> <span></span></span>]]
+    local d = parse("<p>A<span class='underline'>" .. h .. "</span></p><p>B" .. box .. "</p><table><tr><td>C" .. box
+      .. "</td></tr></table><p>D<br class='newline' />" .. h .. "E<br />" .. h .. "F</p>")
+    text.trailing_hspaces(d)
+    equal(body(d), [[<p>A<span class='underline'><span class='tex8web-hspace' style='--tex8web-hspace: 2'> <span></span></span></span></p>]]
+      .. [[<p>B<span class='tex8web-hspace tex8web-hspace-box' style='--tex8web-hspace: 2'> <span></span></span></p>]]
+      .. [[<table><tr><td>C</td></tr></table><p>D<br class='newline' />E<br />]]
+      .. [[<span class='tex8web-hspace' style='--tex8web-hspace: 2'> <span></span></span>F</p>]])
+  end,
+
   ["text.no_break_spaces: a ~ kept with the math after it"] = function()
     local d = parse("<p>Lemma\u{A0}<span class=\"mathjax-inline\">\\(1\\)</span> and a\u{A0}b</p>")
     text.no_break_spaces(d)

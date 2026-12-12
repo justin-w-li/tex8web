@@ -662,6 +662,13 @@ const typeset = {
     /<p class='noindent'>Fill\s+box\./,
     /<p class='noindent'>Fil\s+glue\./,
     /<p class='noindent'>Centered<br \/>/,
+    // an \hspace at the end of a box at the end of a paragraph is kept, as
+    // in TeX, and one after \\ in a paragraph is dropped
+    /Name: <span class='underline'><span class='tex8web-hspace' [^>]*> <span><\/span><\/span><\/span>/,
+    /Framed <span class='fbox' [^>]*><span class='tex8web-hspace(?: tex8web-hspace-box)?' [^>]*> <span><\/span><\/span><\/span>/,
+    /Boxed at the end A<span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span>/,
+    /\(a\)<span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span>/,
+    /First line<br class='newline' \/>Second line\./,
   ],
   'test-hspacemath': [
     spaced(sub('a', 1), '1em', sub('b', 1)),
@@ -2731,6 +2738,9 @@ const surds = {
 // glyph (TS1 slot 187)
 const glyphs = {
   'test-surd': [['test-surd0x.svg', /xlink:href='#g\d+-187'/], ['test-surd1x.svg', /xlink:href='#g\d+-187'/]],
+  // (a \hspace{1em} between word spaces in a picture: b 21.59bp after a, a's
+  // 5pt, two word spaces of 3.33pt, and 10pt in cmr10, by tftopl)
+  'test-hspace-width': [['test-hspace-width0x.svg', /<use x='14\.94396' [^>]*#g\d+-97'\/>\s*<use x='36\.5297\d*' [^>]*#g\d+-98'/]],
   // (a TikZ fill in a color the document defines, after xcolor's reload)
   'test-lateopt-tikz': [['test-lateopt-tikz0x.svg', /fill='#c80064'/]],
   // (a TikZ circle in a document that sets \pdfoutput=1)

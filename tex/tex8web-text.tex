@@ -1252,7 +1252,11 @@
 % TeX, or in a heading the heading font's word space. An \hspace without
 % the star at the end of a line or paragraph, which TeX drops, is taken
 % out of the page (text.trailing_hspaces): the special after it keeps
-% \unskip from removing it.
+% \unskip from removing it. One at the end of an \hbox, such as \mbox's,
+% is kept, as in TeX: one in a box or a cell (\ifinner) is marked so, and
+% the cell's \unskip is left to text.trailing_hspaces. A picture, and a formula measured as
+% one (tex8web-math.tex), keeps LaTeX's skip, as \HCode writes nothing
+% there and the DVI is drawn.
 \newskip\web@hspace@skip
 \def\web@hspace@do#1{\web@hspace@box{#1}{\hskip#1\relax}{}}
 \def\@hspace#1{\ifweb@fill \web@fill@glue{#1}{\web@hspace@do{#1}}\else \web@hspace@do{#1}\fi
@@ -1296,12 +1300,15 @@
 \@for\web@a:=part,chapter,section,subsection,subsubsection,paragraph,subparagraph\do{%
     \expandafter\web@hspace@head\expandafter{\web@a}}
 % (an empty group after the font, as in \web@headsize, tex8web-page.tex)
-\def\web@hspace@box#1#2#3{\leavevmode
+\catcode58 11
+\def\web@hspace@box#1#2#3{\ifx\EndPicture\:UnDef \leavevmode
     {\setbox\z@\hbox{\web@hspace@font{}\global\web@hspace@skip#1\relax
         \xdef\web@hspace@space{\the\fontdimen2\font}}}%
     \ifdim\web@hspace@skip=\z@ #2\else
-        \web@hspace@write{#3}\special{t4ht@[}#2\special{t4ht@]}%
-    \fi}
+        \web@hspace@write{#3\ifinner\space tex8web-hspace-box\fi}%
+        \special{t4ht@[}#2\special{t4ht@]}%
+    \fi\else #2\fi}
+\catcode58 12
 \def\web@hspace@write#1{%
     \ifdim\lastskip=\z@\else\ifnum\gluestretchorder\lastskip=\z@
         \ifx\web@hspace@font\@empty

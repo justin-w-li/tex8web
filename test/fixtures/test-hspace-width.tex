@@ -6,7 +6,10 @@
 % justified line that is not the last of its paragraph. After the last
 % such case: a word space before an \hspace in typewriter and small text,
 % an \hspace of no natural width, whose stretched space stays a space, and
-% an \hspace at the end of a centered line, which TeX drops.
+% an \hspace at the end of a centered line, which TeX drops. Then an
+% \hspace at the end of a box, which TeX keeps, at the end of a paragraph:
+% in \underline, \fbox, \mbox, and an \item's label; one after \\ in a
+% paragraph, which TeX drops; and one in a picture, drawn as in the PDF.
 \documentclass{article}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
@@ -111,4 +114,20 @@ screen too, with a few more words to be sure of it.
 Centered\hspace{2em}\\
 Below
 \end{center}
+
+\noindent Name: \underline{\hspace{4cm}}
+
+\noindent Framed \fbox{\hspace{1cm}}
+
+\noindent Boxed at the end \mbox{A\hspace{1em}}
+
+\begin{itemize}
+\item[(a)\hspace{1em}] Labelled.
+\end{itemize}
+
+\noindent First line\\ \hspace{2em}Second line.
+
+\begin{picture}(100,20)
+\put(0,5){a \hspace{1em} b}
+\end{picture}
 \end{document}

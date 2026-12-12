@@ -267,10 +267,29 @@ end
 -- the end of a line, before a <br> or at the end of its block, is taken
 -- out, as TeX drops it there: \\ and \par remove a skip that ends the
 -- line, which the special after the skip keeps them from doing in tex4ht's
--- run, where its box is already written.
-local line_blocks = {p = true, div = true, li = true, dd = true, dt = true, td = true, th = true,
+-- run, where its box is already written. So is one at the start of a line
+-- after \\ in a paragraph (<br class="newline">), which TeX drops after
+-- the break; \\ in a centered line or a verse (a <br> of no class) ends a
+-- paragraph, and the \hspace that starts the next one stays. The end of a
+-- box is not the end of a line: the line's end is looked for through links
+-- and tex4ht's font spans only, and an \hspace in an \hbox or a tabular
+-- cell is marked tex8web-hspace-box (tex8web-text.tex): one so marked is
+-- taken out only at the end of a cell, which \unskip ends in TeX. An
+-- \item's label (<dt>) is set in a box too.
+local line_blocks = {p = true, div = true, li = true, dd = true, td = true, th = true,
   h1 = true, h2 = true, h3 = true, h4 = true, h5 = true, h6 = true, figcaption = true}
-local function ends_line_after(el)
+local function passes_through(el)
+  local name = el:get_element_name()
+  if name == "a" then return true end
+  local class = name == "span" and el:get_attribute("class")
+  if not class or not class:find("%S") then return false end
+  for c in class:gmatch("%S+") do
+    if not dom.is_font_class(c) then return false end
+  end
+  return true
+end
+
+local function ends_line_after(el, blocks)
   while el do
     local parent = el:get_parent()
     if not parent or not parent:is_element() then return false end
@@ -283,7 +302,48 @@ local function ends_line_after(el)
         after = true
       end
     end
-    if line_blocks[parent:get_element_name()] then return true end
+    if line_blocks[parent:get_element_name()] then return blocks[parent:get_element_name()] ~= nil end
+    if not passes_through(parent) then return false end
+    el = parent
+  end
+  return false
+end
+
+local cells = {td = true, th = true}
+
+-- whether the last thing in el, through font spans and links, is a <br>
+-- of \\ in a paragraph
+local function ends_with_newline(el)
+  local children = el:get_children()
+  for i = #children, 1, -1 do
+    local node = children[i]
+    if node:is_text() and node:get_text():find("%S") then return false end
+    if node:is_element() then
+      if node:get_element_name() == "br" then return dom.has_class(node, "newline") end
+      return passes_through(node) and ends_with_newline(node)
+    end
+  end
+  return false
+end
+
+local function starts_line_after_newline(el)
+  while el do
+    local parent = el:get_parent()
+    if not parent or not parent:is_element() then return false end
+    local children = parent:get_children()
+    local index
+    for i, node in ipairs(children) do
+      if node == el then index = i break end
+    end
+    for i = index - 1, 1, -1 do
+      local node = children[i]
+      if node:is_text() and node:get_text():find("%S") then return false end
+      if node:is_element() then
+        if node:get_element_name() == "br" then return dom.has_class(node, "newline") end
+        return passes_through(node) and ends_with_newline(node)
+      end
+    end
+    if not passes_through(parent) then return false end
     el = parent
   end
   return false
@@ -291,7 +351,15 @@ end
 
 function M.trailing_hspaces(document)
   for _, span in ipairs(document:query_selector("span.tex8web-hspace")) do
-    if not dom.has_class(span, "tex8web-hspace-star") and ends_line_after(span) then
+    local drop
+    if dom.has_class(span, "tex8web-hspace-star") then
+      drop = false
+    elseif dom.has_class(span, "tex8web-hspace-box") then
+      drop = ends_line_after(span, cells)
+    else
+      drop = ends_line_after(span, line_blocks) or starts_line_after_newline(span)
+    end
+    if drop then
       local parent, kept = span:get_parent(), {}
       for _, node in ipairs(parent:get_children()) do
         if node ~= span then kept[#kept + 1] = node end
