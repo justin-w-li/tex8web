@@ -3,16 +3,22 @@
 % section with a titlesec format; an unnumbered chapter and an appendix;
 % and an \hspace between two columns of a tabular with the array package,
 % in an @-expression and after a column's text, in a <-expression, and
-% in an @-expression and a !-expression from a macro.
+% in an @-expression and a !-expression from a macro. A subsection whose
+% format starts with a rule, which a horizontal box cannot hold.
 \documentclass{report}
 \usepackage{titlesec}
 \usepackage{array}
 \newcommand\gap{\hspace{2em}}
 \titleformat{\section}{\normalfont\Large\sffamily}{\thesection}{1em}{}
+% (a format with vertical material, which the \hspace's font is read
+% without)
+\titleformat{\subsection}{\hrule\addvspace{1pt}\normalfont\bfseries}{\thesubsection}{1em}{}
 \begin{document}
 \chapter{A chapter [\hspace{2em}]}
 
 \section{A section [\hspace{2em}]}
+
+\subsection{Ruled A\hspace{1em}B}
 
 \noindent Two ems [\hspace{2em}].
 

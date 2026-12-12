@@ -357,9 +357,28 @@ local function starts_line_after_newline(el)
   return false
 end
 
+-- (a word space after an \hspace*, where TeX does not break a line, as
+-- it follows the \hspace*'s skip: a no-break space, which no_break_spaces
+-- writes as a tex8web-nbsp span)
+local function tie_after(span)
+  local parent, after = span:get_parent(), false
+  for _, node in ipairs(parent:get_children()) do
+    if after then
+      if node:is_text() then
+        local text = node:get_text()
+        local rest = text:match("^%s+(%S.*)$")
+        if rest then dom.set_node_text(node, "\u{A0}" .. rest) end
+      end
+      return
+    end
+    after = node == span
+  end
+end
+
 function M.trailing_hspaces(document)
   for _, span in ipairs(document:query_selector("span.tex8web-hspace")) do
     local drop
+    if dom.has_class(span, "tex8web-hspace-star") then tie_after(span) end
     if dom.has_class(span, "tex8web-hspace-star") or dom.has_class(span, "tex8web-hspace-col") then
       drop = false
     elseif dom.has_class(span, "tex8web-hspace-box") then

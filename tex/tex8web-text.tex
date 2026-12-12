@@ -1251,7 +1251,11 @@
 % starts with it, and the text has a space there. A word space before the
 % \hspace is taken into the box's width, as it would let a line start
 % with the box: its width in TeX, or in a heading the heading font's word
-% space. In a column spec's material a skip before it of \tabcolsep or
+% space. An \hspace* (\@hspacer, latex.ltx) is a rule of no width, a
+% \nobreak, and its skip, so TeX may break a line only at a word space
+% before it, and the next line starts with the space: its box has no
+% <wbr>, the word space before it is kept, and a word space after it is
+% made a no-break space (text.trailing_hspaces). In a column spec's material a skip before it of \tabcolsep or
 % \arraycolsep, as before a !-expression, is the cell's padding, and is
 % taken out without being added. An \hspace without
 % the star at the end of a line or paragraph, which TeX drops, is taken
@@ -1316,8 +1320,8 @@
 % (an empty group after the font, as in \web@headsize, tex8web-page.tex)
 \catcode58 11
 \def\web@hspace@box#1#2#3{\ifx\EndPicture\:UnDef \leavevmode
-    \begingroup\web@hspace@headfont
-    {\setbox\z@\hbox{\web@hspace@font{}\global\web@hspace@skip#1\relax
+    \begingroup\web@hspace@headfont\def\web@hspace@star{#3}%
+    {\setbox\z@\vbox{\web@hspace@font{}\global\web@hspace@skip#1\relax
         \xdef\web@hspace@space{\the\fontdimen2\font}}}%
     \ifdim\web@hspace@skip=\z@ #2\else
         \web@hspace@write{#3\ifinner\space tex8web-hspace-box\fi\web@hspace@incol}%
@@ -1360,18 +1364,22 @@
             \ifdim\lastskip=\tabcolsep\@tempswafalse\fi
             \ifdim\lastskip=\arraycolsep\@tempswafalse\fi
         \fi
-        \if@tempswa\ifx\web@hspace@font\@empty
-            \advance\web@hspace@skip\lastskip
-        \else
-            \advance\web@hspace@skip\web@hspace@space
-        \fi\fi
-        \unskip
+        \if@tempswa\ifx\web@hspace@star\@empty
+            \ifx\web@hspace@font\@empty
+                \advance\web@hspace@skip\lastskip
+            \else
+                \advance\web@hspace@skip\web@hspace@space
+            \fi
+            \unskip
+        \fi\else
+            \unskip
+        \fi
     \fi\fi
     \@tempdima\hsize \advance\@tempdima-\linewidth
     \HCode{<span class="tex8web-hspace#1"
         style="--tex8web-hspace: \web@over\web@hspace@skip\web@bodysize
         \ifdim\@tempdima=\z@\else
-            ; --tex8web-hspace-indent: \web@over\@tempdima\web@bodysize\fi"> <span></span></span>\ifinner\else<wbr>\fi}}
+            ; --tex8web-hspace-indent: \web@over\@tempdima\web@bodysize\fi"> <span></span></span>\ifinner\else\ifx\web@hspace@star\@empty<wbr>\fi\fi}}
 \def\web@hspace@fill#1{\web@hspace@skip#1\relax
     \let\web@hspace@next\relax
     \ifhmode\ifinner\else\ifnum\gluestretchorder\web@hspace@skip>\@ne

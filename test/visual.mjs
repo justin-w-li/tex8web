@@ -1291,31 +1291,38 @@ const bracketGaps = `(() => {
 // The number of lines of each paragraph that starts with "Wrapped", with
 // its first words, and the text of the lines whose first character,
 // formula, or image is right of the paragraph's left, as when an \hspace
-// starts the line. TeX drops an
-// \hspace at a line break and keeps an \hspace* at the end of the line, so
-// each line starts at the left. A formula is one box, and a box starts a
-// new line when its top is below the bottom of the box before it, so that
-// a subscript does not.
+// starts the line. TeX drops an \hspace at a line break, so each line
+// starts at the left, except one that starts with an \hspace*: TeX breaks
+// a line only before an \hspace* (\@hspacer, a rule of no width and a
+// \nobreak before its skip), and the next line starts with its space. So
+// the box of an \hspace* is placed as a line's first box. A formula is one
+// box, and a box starts a new line when its top is below the bottom of the
+// box before it, so that a subscript does not. broken has the text of each
+// line that starts right after an \hspace*, where TeX does not break.
 const hspaceLineStarts = `(() => {
-  const lines = [], indented = [], range = document.createRange();
+  const lines = [], indented = [], broken = [], range = document.createRange();
   for (const p of document.querySelectorAll('main p')) {
     if (!p.textContent.trim().startsWith('Wrapped')) continue;
     lines.push([p.textContent.trim().slice(0, 14), 0]);
     const left = p.getBoundingClientRect().left;
     const walker = document.createTreeWalker(p, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-    let bottom = -Infinity;
+    let bottom = -Infinity, star = false;
     const place = (box, text) => {
       if (box.top >= bottom - 1) {
         lines.at(-1)[1]++;
         if (box.left - left > 1) indented.push(text);
+        if (star) broken.push(text);
       }
       bottom = box.bottom;
+      star = text === 'hspace*';
     };
     for (let node; (node = walker.nextNode());) {
       if (node.parentElement.closest('mjx-container')) continue;
       if (node.nodeType === 1) {
         if (node.localName === 'mjx-container' || node.localName === 'img') {
           place(node.getBoundingClientRect(), node.getAttribute('aria-label') || node.localName);
+        } else if (node.parentElement.classList.contains('tex8web-hspace-star')) {
+          place(node.getBoundingClientRect(), 'hspace*');
         }
         continue;
       }
@@ -1326,7 +1333,7 @@ const hspaceLineStarts = `(() => {
       }
     }
   }
-  return { lines, indented };
+  return { lines, indented, broken };
 })()`;
 // The text of each block with an \hspace whose height changes when the
 // \hspace's span has no line height, as when the span's own line height,
@@ -1343,12 +1350,25 @@ const hspaceTallLines = `[...new Set([...document.querySelectorAll('main .tex8we
   })
   .map(block => block.textContent.replace(/\\s+/g, ' ').trim().slice(0, 20))`;
 // The text before each \hspace of a width of 0 or more whose margin, its
-// width on the page, is below 0, as when the lists and quotes it is in are
-// indented by more than the screen's width less 6em.
-const hspaceNegative = `[...document.querySelectorAll('main .tex8web-hspace > span')]
-  .filter(span => parseFloat(getComputedStyle(span.parentElement).getPropertyValue('--tex8web-hspace')) >= 0
-    && parseFloat(getComputedStyle(span).marginInlineEnd) < 0)
-  .map(span => span.parentElement.previousSibling?.textContent.slice(-20) ?? '')`;
+// width on the page, is below 0, or below a word space (a third of the
+// body's em) or its own width if less, as when the lists and quotes it is
+// in are indented by more than the screen's width less 6em: the words
+// around it would then be joined.
+const hspaceNegative = `(() => {
+  const probe = document.createElement('div');
+  probe.style.width = 'var(--tex8web-text-em)';
+  document.querySelector('main').append(probe);
+  const em = probe.getBoundingClientRect().width;
+  probe.remove();
+  return [...document.querySelectorAll('main .tex8web-hspace > span')]
+    .filter(span => {
+      const width = parseFloat(getComputedStyle(span.parentElement).getPropertyValue('--tex8web-hspace'));
+      // (in ulem's lines the width is a letter spacing, checked below)
+      if (span.closest('.underline, .uline, .uuline, .sout, .xout, .uwave, .dashuline, .dotuline')) return false;
+      return width >= 0 && parseFloat(getComputedStyle(span).marginInlineEnd) < Math.min(width, 0.333) * em - 0.5;
+    })
+    .map(span => span.parentElement.previousSibling?.textContent.slice(-20) ?? '');
+})()`;
 // The lines of \underline and ulem's commands around nothing but an
 // \hspace: each span's box on the page, and the body's background. The
 // span is as wide as the \hspace, and the line, which html4.4ht draws as a
@@ -5635,18 +5655,23 @@ async function compare(chrome, doc, ok) {
             if (at.right - at.left < 20 || bare > 1) problems.push(`${name}: the line of ${at.name} over an \\hspace: ${bare} of ${at.right - at.left}px without ink`);
           }
           for (const text of await page.evaluate(hspaceTallLines)) problems.push(`${name}: the line of "${text}" is taller for its \\hspace`);
-          for (const width of [undefined, 390]) {
+          // (on a phone, the page no wider than the screen, as with a long
+          // formula kept on the line of an \hspace after it)
+          for (const width of [undefined, 390, 320]) {
             const where = width ? `${name} at ${width}px` : name;
-            const [{ lines, indented }, negative] = width
+            const wider = '[document.documentElement.scrollWidth - document.documentElement.clientWidth]';
+            const [{ lines, indented, broken }, negative, [over]] = width
               ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width },
-                async at => [await at.evaluate(hspaceLineStarts), await at.evaluate(hspaceNegative)])
-              : [await page.evaluate(hspaceLineStarts), await page.evaluate(hspaceNegative)];
-            for (const text of negative) problems.push(`${where}: the \\hspace after "${text}" is narrower than 0`);
+                async at => [await at.evaluate(hspaceLineStarts), await at.evaluate(hspaceNegative), await at.evaluate(wider)])
+              : [await page.evaluate(hspaceLineStarts), await page.evaluate(hspaceNegative), [0]];
+            if (over > 0) problems.push(`${where}: the page ${over}px wider than the screen`);
+            for (const text of negative) problems.push(`${where}: the \\hspace after "${text}" is narrower than a word space`);
             for (const [text, count] of lines) {
               if (count < 3) problems.push(`${where}: ${count} lines in the paragraph "${text}", which wraps at \\hspace, not 3 or more`);
             }
             if (doc.name === 'test-hspace-width' && lines.length < 4) problems.push(`${where}: ${lines.length} paragraphs that wrap at \\hspace, not 4`);
             for (const text of indented) problems.push(`${where}: a line that starts right of its paragraph's left, at "${text}"`);
+            for (const text of broken) problems.push(`${where}: a line that starts after an \\hspace*, at "${text}"`);
           }
         }
         if (doc.name in mathPitches) {

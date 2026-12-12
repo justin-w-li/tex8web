@@ -944,7 +944,9 @@ function tex8web(config, tex, sizes) {
       : getComputedStyle(document.documentElement).getPropertyValue(`--tex8web-${name}-size`));
     return Number.isNaN(value) ? fallback : value;
   }
-  function room(math, adaptor) {
+  // (less is room in body ems that the line keeps for an \hspace after
+  // the math, spaced below)
+  function room(math, adaptor, less = 0) {
     // (the indents are taken from the room of each box they are in: a
     // margin note's or the table of contents' only those inside it)
     let indent = 0, width = Infinity, scale = 1, contents = false;
@@ -971,7 +973,7 @@ function tex8web(config, tex, sizes) {
         if (contents) scale *= 0.875;
       }
     }
-    return Math.min(width, wideMath - indent) / scale;
+    return (Math.min(width, wideMath - indent) - less) / scale;
   }
   // the tex8web-nowrap span of text.no_break_spaces around the math, or null
   function nowrapOf(math, adaptor) {
@@ -988,6 +990,19 @@ function tex8web(config, tex, sizes) {
     const count = nodes => [...nodes.map(node => adaptor.kind(node) === '#text' ? adaptor.value(node)
       : adaptor.textContent(node)).join('').trim()].length;
     return [count(siblings.slice(0, at)), count(siblings.slice(at + 1))];
+  }
+  // the width in body ems of the boxes of \hspace (tex8web-text.tex) that
+  // text.no_break_spaces keeps on the line after the math, each at most
+  // the column less 6em, as the stylesheet caps it on a phone
+  function spaced(math, adaptor) {
+    const holder = adaptor.parent(math.start.node), nowrap = nowrapOf(math, adaptor);
+    if (!nowrap) return 0;
+    const siblings = adaptor.childNodes(nowrap);
+    return siblings.slice(siblings.indexOf(holder) + 1).reduce((sum, node) => {
+      if (adaptor.kind(node) === '#text' || !hasClass(adaptor, node, 'tex8web-hspace')) return sum;
+      const width = parseFloat(((adaptor.getAttribute(node, 'style') || '').match(/--tex8web-hspace:\s*(-?[\d.]+)/) || [])[1]);
+      return sum + (width > 0 ? Math.min(width, wideMath + 2.5 - 6) : 0);
+    }, 0);
   }
   function widen(math, doc) {
     // (math that ui/lazy typesets later, when in view, comes here then)
@@ -1013,7 +1028,7 @@ function tex8web(config, tex, sizes) {
         const {L, w, R, rscale} = wrapper.getOuterBBox();
         return (L + w + R) * rscale;
       };
-      const limit = room(math, adaptor);
+      const limit = room(math, adaptor), space = spaced(math, adaptor);
       const breaks = node => adaptor.tags(node, 'mjx-break').length > 0;
       // An array at the start of a box that scrolls (the math marked
       // tex8web-wide, or an mjx-wide-part), with a rule at its left
@@ -1029,7 +1044,8 @@ function tex8web(config, tex, sizes) {
         }
       };
       if (!breaks(core) && !adaptor.getAttribute(core, 'breakable')) {
-        if (width(top) <= limit) return;
+        // (less the room of an \hspace kept after it)
+        if (width(top) <= room(math, adaptor, space)) return;
         adaptor.setAttribute(math.typesetRoot, 'tex8web-wide', 'true');
         unclip(adaptor.firstChild(core));
         // The text kept on the math's line goes in plain spans, as the
@@ -1046,7 +1062,8 @@ function tex8web(config, tex, sizes) {
         }
         return;
       }
-      const [before, after] = kept(math, adaptor);
+      // (an \hspace kept after the math takes its width from the last part)
+      const [before, characters] = kept(math, adaptor), after = characters + space;
       // the parts of an output element (the math, or an mstyle that
       // MathJax breaks inside) between the breaks of its row, whose
       // wrapper is given, with the row's size in the math's (as 0.7 for

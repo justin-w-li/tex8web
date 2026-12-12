@@ -10,6 +10,8 @@
 % \hspace at the end of a box, which TeX keeps, at the end of a paragraph:
 % in \underline, \fbox, \mbox, and an \item's label; one after \\ in a
 % paragraph, which TeX drops; and one in a picture, drawn as in the PDF.
+% Paragraphs that wrap at \hspace and \hspace*, a long formula before an
+% \hspace on a phone, and an \hspace in a deep list.
 \documentclass{article}
 \usepackage[normalem]{ulem}
 \usepackage{graphicx}
@@ -176,11 +178,22 @@ Below
 % the break.
 \noindent Wrapped math $x_{1}$\hspace{3em}(a) $x_{2}$\hspace{3em}(b) $x_{3}$\hspace{3em}(c) $x_{4}$\hspace{3em}(d) $x_{5}$\hspace{3em}(e) $x_{6}$\hspace{3em}(f) $x_{7}$\hspace{3em}(g) $x_{8}$\hspace{3em}(h) $x_{9}$\hspace{3em}(i) $x_{10}$\hspace{3em}(j) $x_{11}$\hspace{3em}(k) $x_{12}$\hspace{3em}(l) $x_{13}$\hspace{3em}(m) $x_{14}$\hspace{3em}(n) $x_{15}$\hspace{3em}(o) $x_{16}$\hspace{3em}(p) $x_{17}$\hspace{3em}(q) $x_{18}$\hspace{3em}(r) $x_{19}$\hspace{3em}(s) $x_{20}$\hspace{3em}(t) $x_{21}$\hspace{3em}(u) $x_{22}$\hspace{3em}(v) $x_{23}$\hspace{3em}(w) $x_{24}$\hspace{3em}(x) $x_{25}$\hspace{3em}(y) $x_{26}$\hspace{3em}(z).
 
+% A long formula with an \hspace and text after it, kept on its line,
+% which still fits a phone: one that breaks, and one that does not.
+\noindent Long math $a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}+a_{7}+a_{8}+a_{9}$\hspace{3cm}(1)
+
+\noindent Root $\sqrt{a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}}$\hspace{3cm}(2)
+
 % An \hspace in a list indented by more than a phone's column less 6em,
-% whose width stays 0 or more there.
+% whose width stays a word space there, also with a word space before it.
 \begin{list}{}{\setlength\leftmargin{16em}\setlength\rightmargin{4em}}
 \item Deep list\hspace{1em}here.
+\item Deep name \hspace{1em}date.
 \end{list}
+
+% A paragraph that wraps at the word spaces between \hspace*, where TeX
+% does not break a line after an \hspace*.
+\noindent Wrapped starred a\hspace*{2em}b c\hspace*{2em}d e\hspace*{2em}f g\hspace*{2em}h i\hspace*{2em}j k\hspace*{2em}l m\hspace*{2em}n o\hspace*{2em}p q\hspace*{2em}r s\hspace*{2em}t u\hspace*{2em}v w\hspace*{2em}x y\hspace*{2em}z A\hspace*{2em}B C\hspace*{2em}D E\hspace*{2em}F G\hspace*{2em}H I\hspace*{2em}J K\hspace*{2em}L M\hspace*{2em}N O\hspace*{2em}P Q\hspace*{2em}R S\hspace*{2em}T U\hspace*{2em}V W\hspace*{2em}X Y\hspace*{2em}Z.
 
 \noindent Wrapped pictures \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(a) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(b) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(c) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(d) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(e) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(f) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(g) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(h) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(i) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(j) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(k) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(l) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(m) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(n) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(o) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(p) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(q) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(r) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(s) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(t) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(u) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(v) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(w) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(x) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(y) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(z).
 
