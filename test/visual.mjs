@@ -1288,24 +1288,25 @@ const bracketGaps = `(() => {
   }
   return found;
 })()`;
-// The lines of each paragraph that starts with "Wrapped", and the text of
-// those whose first character, formula, or image is right of the
-// paragraph's left, as when an \hspace starts the line. TeX drops an
+// The number of lines of each paragraph that starts with "Wrapped", with
+// its first words, and the text of the lines whose first character,
+// formula, or image is right of the paragraph's left, as when an \hspace
+// starts the line. TeX drops an
 // \hspace at a line break and keeps an \hspace* at the end of the line, so
 // each line starts at the left. A formula is one box, and a box starts a
 // new line when its top is below the bottom of the box before it, so that
 // a subscript does not.
 const hspaceLineStarts = `(() => {
-  let lines = 0;
-  const indented = [], range = document.createRange();
+  const lines = [], indented = [], range = document.createRange();
   for (const p of document.querySelectorAll('main p')) {
     if (!p.textContent.trim().startsWith('Wrapped')) continue;
+    lines.push([p.textContent.trim().slice(0, 14), 0]);
     const left = p.getBoundingClientRect().left;
     const walker = document.createTreeWalker(p, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
     let bottom = -Infinity;
     const place = (box, text) => {
       if (box.top >= bottom - 1) {
-        lines++;
+        lines.at(-1)[1]++;
         if (box.left - left > 1) indented.push(text);
       }
       bottom = box.bottom;
@@ -1327,6 +1328,20 @@ const hspaceLineStarts = `(() => {
   }
   return { lines, indented };
 })()`;
+// The text of each block with an \hspace whose height changes when the
+// \hspace's span has no line height, as when the span's own line height,
+// a length it inherits in a footnote or an abstract, makes the line taller
+// than the text's.
+const hspaceTallLines = `[...new Set([...document.querySelectorAll('main .tex8web-hspace')]
+  .map(span => span.parentElement.closest('p, li, td, h1, h2, h3, h4, h5, h6, figcaption, div')))]
+  .filter(block => {
+    const spans = [...block.querySelectorAll('.tex8web-hspace')], height = block.getBoundingClientRect().height;
+    spans.forEach(span => span.style.setProperty('line-height', '0', 'important'));
+    const changed = Math.abs(block.getBoundingClientRect().height - height) > 0.5;
+    spans.forEach(span => span.style.removeProperty('line-height'));
+    return changed;
+  })
+  .map(block => block.textContent.replace(/\\s+/g, ' ').trim().slice(0, 20))`;
 // The text before each \hspace of a width of 0 or more whose margin, its
 // width on the page, is below 0, as when the lists and quotes it is in are
 // indented by more than the screen's width less 6em.
@@ -1360,13 +1375,14 @@ const decoratedSpaces = `(() => {
 // 24.88pt, and its section in cmss12 at \Large, 14.4pt, as are its
 // unnumbered chapter and its appendix. The two columns of a tabular with
 // @{\hspace{2em}} between them are 2em apart, 20pt in cmr10, and with
-// <{\hspace{1em}} 22pt, the \hspace and two \tabcolsep. ulem's lines
+// <{\hspace{1em}} 22pt, the \hspace and two \tabcolsep; with an \hspace
+// from a macro, 20pt in @{} and 32pt in !{}. ulem's lines
 // across 2cm and 1cm are 56.9pt and 28.45pt wide.)
 const hspaceWidths = {
   'test-hspace-width': [1.834, 2.371, 2.25, 2, 2.667, 2.845, 0.5, 0.3, 1.5, 7, -0.25, 2, 2, 1.5, 2.044, 2.3, 2, 2.1,
-    3.161, 2.125, 2.044, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1.575, 3.504, 2, 5.69, 2.845, 5.69],
+    3.161, 2.125, 2.044, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1.575, 3.504, 2, 5.69, 2.845, 5.69, 2],
   'test-hspace-width-12pt': [1.958, 2.371],
-  'test-hspace-width-report': [2.25, 1.958, 2, 2.25, 2.25, 2, 2.2],
+  'test-hspace-width-report': [2.25, 1.958, 2, 2.25, 2.25, 2, 2.2, 2, 3.2],
 };
 // The distance from a character in inline formulas to the next, in ems of
 // the formula, as TeX sets it: each [formula, character, distance], for the
@@ -5618,6 +5634,7 @@ async function compare(chrome, doc, ok) {
             }
             if (at.right - at.left < 20 || bare > 1) problems.push(`${name}: the line of ${at.name} over an \\hspace: ${bare} of ${at.right - at.left}px without ink`);
           }
+          for (const text of await page.evaluate(hspaceTallLines)) problems.push(`${name}: the line of "${text}" is taller for its \\hspace`);
           for (const width of [undefined, 390]) {
             const where = width ? `${name} at ${width}px` : name;
             const [{ lines, indented }, negative] = width
@@ -5625,7 +5642,10 @@ async function compare(chrome, doc, ok) {
                 async at => [await at.evaluate(hspaceLineStarts), await at.evaluate(hspaceNegative)])
               : [await page.evaluate(hspaceLineStarts), await page.evaluate(hspaceNegative)];
             for (const text of negative) problems.push(`${where}: the \\hspace after "${text}" is narrower than 0`);
-            if (doc.name === 'test-hspace-width' && lines < 3) problems.push(`${where}: ${lines} lines in the paragraph that wraps at \\hspace, not 3 or more`);
+            for (const [text, count] of lines) {
+              if (count < 3) problems.push(`${where}: ${count} lines in the paragraph "${text}", which wraps at \\hspace, not 3 or more`);
+            }
+            if (doc.name === 'test-hspace-width' && lines.length < 4) problems.push(`${where}: ${lines.length} paragraphs that wrap at \\hspace, not 4`);
             for (const text of indented) problems.push(`${where}: a line that starts right of its paragraph's left, at "${text}"`);
           }
         }

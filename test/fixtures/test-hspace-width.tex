@@ -15,11 +15,17 @@
 \usepackage{graphicx}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
+% (an \hspace that a macro gives, in a column spec below)
+\newcommand\gap{\hspace{2em}}
 \title{Title [\hspace{2em}]}
 \author{A [\hspace{1cm}] B}
 \date{}
 \begin{document}
 \maketitle
+% An \hspace in an abstract, whose line is no taller for it.
+\begin{abstract}
+Abstract\hspace{2em}text.
+\end{abstract}
 
 \section{A heading [\hspace{2em}]}
 
@@ -177,4 +183,13 @@ Below
 \end{list}
 
 \noindent Wrapped pictures \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(a) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(b) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(c) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(d) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(e) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(f) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(g) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(h) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(i) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(j) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(k) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(l) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(m) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(n) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(o) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(p) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(q) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(r) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(s) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(t) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(u) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(v) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(w) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(x) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(y) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(z).
+
+% A paragraph that wraps at \hspace with no word space after it, which
+% TeX breaks at; and a column spec's @-expression whose \hspace a macro
+% gives.
+\noindent Wrapped tight Name1:\hspace{4em}Name2:\hspace{4em}Name3:\hspace{4em}Name4:\hspace{4em}Name5:\hspace{4em}Name6:\hspace{4em}Name7:\hspace{4em}Name8:\hspace{4em}Name9:\hspace{4em}Name10:\hspace{4em}Name11:\hspace{4em}Name12:\hspace{4em}Name13:\hspace{4em}Name14:\hspace{4em}Name15:\hspace{4em}Name16:\hspace{4em}Name17:\hspace{4em}Name18:\hspace{4em}Name19:\hspace{4em}Name20:\hspace{4em}Name21:\hspace{4em}Name22:\hspace{4em}Name23:\hspace{4em}Name24:\hspace{4em}Name25:\hspace{4em}Name26:\hspace{4em}Name27:\hspace{4em}Name28:\hspace{4em}Name29:\hspace{4em}Name30:\hspace{4em}End.
+
+\noindent\begin{tabular}{l@{\gap}l}
+    Macro a[ & ]b
+\end{tabular}
 \end{document}

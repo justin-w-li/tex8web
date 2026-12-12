@@ -291,6 +291,12 @@ local function passes_through(el)
   return true
 end
 
+-- (a <wbr>, which follows each \hspace's box, so that a line may break
+-- after it)
+local function is_wbr(node)
+  return node:is_element() and node:get_element_name() == "wbr"
+end
+
 local function ends_line_after(el, blocks)
   while el do
     local parent = el:get_parent()
@@ -299,7 +305,7 @@ local function ends_line_after(el, blocks)
     for _, node in ipairs(parent:get_children()) do
       if after then
         if node:is_text() and node:get_text():find("%S") then return false end
-        if node:is_element() then return node:get_element_name() == "br" end
+        if node:is_element() and not is_wbr(node) then return node:get_element_name() == "br" end
       elseif node == el then
         after = true
       end
@@ -320,7 +326,7 @@ local function ends_with_newline(el)
   for i = #children, 1, -1 do
     local node = children[i]
     if node:is_text() and node:get_text():find("%S") then return false end
-    if node:is_element() then
+    if node:is_element() and not is_wbr(node) then
       if node:get_element_name() == "br" then return dom.has_class(node, "newline") end
       return passes_through(node) and ends_with_newline(node)
     end
@@ -340,7 +346,7 @@ local function starts_line_after_newline(el)
     for i = index - 1, 1, -1 do
       local node = children[i]
       if node:is_text() and node:get_text():find("%S") then return false end
-      if node:is_element() then
+      if node:is_element() and not is_wbr(node) then
         if node:get_element_name() == "br" then return dom.has_class(node, "newline") end
         return passes_through(node) and ends_with_newline(node)
       end
@@ -362,9 +368,17 @@ function M.trailing_hspaces(document)
       drop = ends_line_after(span, line_blocks) or starts_line_after_newline(span)
     end
     if drop then
-      local parent, kept = span:get_parent(), {}
+      -- (with the <wbr> after it)
+      local parent, kept, after = span:get_parent(), {}, false
       for _, node in ipairs(parent:get_children()) do
-        if node ~= span then kept[#kept + 1] = node end
+        if node == span then
+          after = true
+        elseif after and is_wbr(node) then
+          after = false
+        else
+          if after and (node:is_element() or node:is_text() and node:get_text():find("%S")) then after = false end
+          kept[#kept + 1] = node
+        end
       end
       dom.set_children(parent, kept)
     end
@@ -561,6 +575,7 @@ end
 --   ends
 -- - an \hfill's gap, or a qed box, which the stylesheet needs as a child of
 --   its paragraph
+-- - a <wbr>, where a line may break, as after an \hspace's box
 -- (The whitespace in a formula's source is not text.)
 local function word_end(el, children, i)
   local last = i - 1
@@ -575,7 +590,8 @@ local function word_end(el, children, i)
     elseif is_inline_math(child) then
       if child:get_text():find("%s$") then return i end
     elseif child:is_element() and (child:get_text():find("%s") and not is_nbsp(child) and not is_hspace(child)
-        or ends_line(child) or dom.has_class(child, "tex8web-hfill-gap") or dom.has_class(child, "tex8web-qed")) then
+        or ends_line(child) or is_wbr(child) or dom.has_class(child, "tex8web-hfill-gap")
+        or dom.has_class(child, "tex8web-qed")) then
       break
     end
     if shows(child) or is_nbsp(child) or is_hspace(child) then last = i end

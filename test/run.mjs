@@ -664,7 +664,7 @@ const typeset = {
     /<p class='noindent'>Centered<br \/>/,
     // an \hspace at the end of a box at the end of a paragraph is kept, as
     // in TeX, and one after \\ in a paragraph is dropped
-    /Name: <span class='underline'><span class='tex8web-hspace' [^>]*> <span><\/span><\/span><\/span>/,
+    /Name: <span class='underline'><span class='tex8web-hspace' [^>]*> <span><\/span><\/span><wbr \/><\/span>/,
     /Framed <span class='fbox' [^>]*><span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span><\/span>/,
     /Boxed at the end A<span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span>/,
     /\(a\)<span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span>/,
@@ -673,10 +673,16 @@ const typeset = {
     // cell, as TeX keeps it after the cell's \unskip
     /Column a\[<span class='tex8web-hspace[^']* tex8web-hspace-col' [^>]*> <span><\/span><\/span><\/td>/,
     /Paragraph\s*<span class='tex8web-hspace[^']* tex8web-hspace-col' /,
+    // (also one that a macro gives; a <wbr> follows a box outside an \hbox,
+    // where a line may break, as in TeX)
+    /Macro a\[<span class='tex8web-hspace[^']* tex8web-hspace-col' [^>]*> <span><\/span><\/span><\/td>/,
+    /Wrapped tight Name1:<span class='tex8web-hspace' [^>]*> <span><\/span><\/span><wbr \/>Name2:/,
   ],
   'test-hspace-width-report': [
     /Column a\[<span class='tex8web-hspace[^']* tex8web-hspace-col' [^>]*> <span><\/span><\/span><\/td>/,
     /After a\[<span class='tex8web-hspace[^']* tex8web-hspace-col' [^>]*> <span><\/span><\/span>\s*<\/td>/,
+    /Macro a\[<span class='tex8web-hspace[^']* tex8web-hspace-col' [^>]*> <span><\/span><\/span>\s*<\/td>/,
+    /Bang a\[<span class='tex8web-hspace[^']* tex8web-hspace-col' [^>]*> <span><\/span><\/span>/,
   ],
   'test-hspacemath': [
     spaced(sub('a', 1), '1em', sub('b', 1)),
@@ -685,7 +691,7 @@ const typeset = {
     spaced('<mo[^>]*>=<\\/mo>', '1em', sub('y', 2)),
     // (\hspace*{1em} in cmr10 is 10pt in the fixture's PDF, the quad by
     // tftopl, and the word space before it 3.33pt, so 1.333 body ems)
-    /Text<span class='tex8web-hspace tex8web-hspace-star' style='--tex8web-hspace: 1.33333'> <span><\/span><\/span> here, and/,
+    /Text<span class='tex8web-hspace tex8web-hspace-star' style='--tex8web-hspace: 1.33333'> <span><\/span><\/span><wbr \/> here, and/,
     /<code class='verb'><span class='cmtt-10'>\$a\\hspace\*\{1em\}b\$<\/span><\/code>/,
     /<mtext>\(<\/mtext><mtext>1<\/mtext><mtext>\)<\/mtext><\/mtd><mtd>(?:<mspace [^>]*><\/mspace>)?<mspace width='-2mm'><\/mspace><mi>a<\/mi><mo[^>]*>=<\/mo><mspace width='-0\.5mm'><\/mspace><mi>b<\/mi>/,
     /<mtext>\(<\/mtext><mtext>2<\/mtext><mtext>\)<\/mtext><\/mtd><mtd>(?:<mspace [^>]*><\/mspace>)?<mspace width='-2mm'><\/mspace><mi>f<\/mi>(?:(?!<\/math>)[^])*data-tex8web-env='cases'(?:(?!<\/math>)[^])*<mtext>otherwise<\/mtext>/,

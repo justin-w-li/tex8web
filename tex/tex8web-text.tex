@@ -1245,11 +1245,15 @@
 % no-break space. tex4ht writes a space for the skip itself, which the
 % specials t4ht@[ and t4ht@] hide. An \hspace of no natural width, such as
 % \hspace{\fill}, writes no box and keeps that space. The box is an empty
-% span inside a span that does not wrap, after a space of no width, so
-% that a line breaks after the box and never starts with it, and the text
-% has a space there. A word space before the \hspace is taken into the
-% box's width, as it would let a line start with the box: its width in
-% TeX, or in a heading the heading font's word space. An \hspace without
+% span inside a span that does not wrap, after a space of no width, and a
+% <wbr> follows it outside a box, where TeX may break a line, so that a
+% line breaks after the box, also with no word space after it, and never
+% starts with it, and the text has a space there. A word space before the
+% \hspace is taken into the box's width, as it would let a line start
+% with the box: its width in TeX, or in a heading the heading font's word
+% space. In a column spec's material a skip before it of \tabcolsep or
+% \arraycolsep, as before a !-expression, is the cell's padding, and is
+% taken out without being added. An \hspace without
 % the star at the end of a line or paragraph, which TeX drops, is taken
 % out of the page (text.trailing_hspaces): the special after it keeps
 % \unskip from removing it. One at the end of an \hbox, such as \mbox's,
@@ -1325,39 +1329,49 @@
 % of a cell: it is marked tex8web-hspace-col, wrapping the expression
 % where the kernel's \@tabclassiv and \@arrayclassiv, and array's \@classv
 % and \@classii, read it. The kernel's \@classv reads a p column's width.
-% Only an expression with \hspace in its tokens is wrapped: one that ends
-% a macro's argument, as collcell's \endcollectcell or the $ of a
-% >{$}l<{$} column, is left as it is)
+% An @-expression or a !-expression is always wrapped, so that an \hspace
+% a macro of the expression gives is marked too: it comes after the
+% <-expression, which may end what the >-expression began. array's
+% \@classii reads both, and only one with \hspace in its tokens is
+% wrapped: one that ends a macro's argument, as collcell's \endcollectcell
+% or the $ of a >{$}l<{$} column, is left as it is)
 \let\web@hspace@incol\@empty
 \protected\def\web@hspace@col{\def\web@hspace@incol{ tex8web-hspace-col}}
 \protected\def\web@hspace@colend{\let\web@hspace@incol\@empty}
-\def\web@hspace@colspec#1{\ifdefined#1%
+\def\web@hspace@hastest{\edef\web@hspace@test{\noexpand\in@{\detokenize{\hspace}}%
+    {\detokenize\expandafter{\@nextchar}}}\web@hspace@test}
+\def\web@hspace@colspec#1#2{\ifdefined#1%
     \expandafter\let\csname web@hspace@spec\string#1\endcsname#1%
-    \def#1{\edef\web@hspace@test{\noexpand\in@{\detokenize{\hspace}}%
-            {\detokenize\expandafter{\@nextchar}}}\web@hspace@test
+    \def#1{#2%
         \ifin@
             \edef\@nextchar{\noexpand\web@hspace@col
                 \unexpanded\expandafter{\@nextchar}\noexpand\web@hspace@colend}%
         \fi
         \csname web@hspace@spec\string#1\endcsname}%
 \fi}
-\web@hspace@colspec\@tabclassiv
-\web@hspace@colspec\@arrayclassiv
-\@ifpackageloaded{array}{\web@hspace@colspec\@classv\web@hspace@colspec\@classii}{}
+\web@hspace@colspec\@tabclassiv\in@true
+\web@hspace@colspec\@arrayclassiv\in@true
+\@ifpackageloaded{array}{\web@hspace@colspec\@classv\in@true
+    \web@hspace@colspec\@classii\web@hspace@hastest}{}
 \def\web@hspace@write#1{%
     \ifdim\lastskip=\z@\else\ifnum\gluestretchorder\lastskip=\z@
-        \ifx\web@hspace@font\@empty
+        \@tempswatrue
+        \ifx\web@hspace@incol\@empty\else
+            \ifdim\lastskip=\tabcolsep\@tempswafalse\fi
+            \ifdim\lastskip=\arraycolsep\@tempswafalse\fi
+        \fi
+        \if@tempswa\ifx\web@hspace@font\@empty
             \advance\web@hspace@skip\lastskip
         \else
             \advance\web@hspace@skip\web@hspace@space
-        \fi
+        \fi\fi
         \unskip
     \fi\fi
     \@tempdima\hsize \advance\@tempdima-\linewidth
     \HCode{<span class="tex8web-hspace#1"
         style="--tex8web-hspace: \web@over\web@hspace@skip\web@bodysize
         \ifdim\@tempdima=\z@\else
-            ; --tex8web-hspace-indent: \web@over\@tempdima\web@bodysize\fi"> <span></span></span>}}
+            ; --tex8web-hspace-indent: \web@over\@tempdima\web@bodysize\fi"> <span></span></span>\ifinner\else<wbr>\fi}}
 \def\web@hspace@fill#1{\web@hspace@skip#1\relax
     \let\web@hspace@next\relax
     \ifhmode\ifinner\else\ifnum\gluestretchorder\web@hspace@skip>\@ne

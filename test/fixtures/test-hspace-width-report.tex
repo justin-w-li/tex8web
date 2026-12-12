@@ -2,10 +2,12 @@
 % chapter of the report class, whose title is in \Huge\bfseries, and a
 % section with a titlesec format; an unnumbered chapter and an appendix;
 % and an \hspace between two columns of a tabular with the array package,
-% in an @-expression and after a column's text, in a <-expression.
+% in an @-expression and after a column's text, in a <-expression, and
+% in an @-expression and a !-expression from a macro.
 \documentclass{report}
 \usepackage{titlesec}
 \usepackage{array}
+\newcommand\gap{\hspace{2em}}
 \titleformat{\section}{\normalfont\Large\sffamily}{\thesection}{1em}{}
 \begin{document}
 \chapter{A chapter [\hspace{2em}]}
@@ -25,5 +27,13 @@
 
 \noindent\begin{tabular}{l<{\hspace{1em}}l}
     After a[ & ]b
+\end{tabular}
+
+\noindent\begin{tabular}{l@{\gap}l}
+    Macro a[ & ]b
+\end{tabular}
+
+\noindent\begin{tabular}{l!{\gap}l}
+    Bang a[ & ]b
 \end{tabular}
 \end{document}
