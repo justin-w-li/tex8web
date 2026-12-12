@@ -1005,12 +1005,18 @@
 % the leaders' rule as underscores. \hrulefill and \dotfill take 1fill
 % of the box's slack each, and \hfill, \hspace{\fill}, and
 % \hspace*{\fill} their stretch, as a gap with no rule. \web@fill@count
-% counts the fill in sp, 65536 to 1fill, and \web@fill@rules the
-% \hrulefill. The share is in rems on a span around the text, with the
+% counts the fill in sp, 65536 to 1fill, \web@fill@rules the
+% \hrulefill, and \web@fill@leads the leaders before an \hfill. The share is in rems on a span around the text, with the
 % rule's 0.4pt. A box with no \hrulefill has no such span, and each gap
 % in it is a space, as tex4ht writes the glue, in a span that keeps the
-% gap a space inside a box with \hrulefill. The text's width is
-% measured in a second box, set as in the PDF: tex4ht sets a control
+% gap a space inside a box with \hrulefill. A box that holds leaders
+% before an \hfill and nothing wider than zero besides them, as the row of
+% titlesec's \titlerule*, has the span too, and its line is spread to the
+% box's width, as tex4ht writes the copies of the leaders' box that the
+% PDF has. In a box with other text, the leaders are left as tex4ht
+% writes them, as spreading the line would also part the text's words.
+% The text's width is measured in a second box, set as in the PDF:
+% tex4ht sets a control
 % space and a ~ wider than a space (\:nbsp, latex.4ht), a \, as an x
 % (tex8web's \, below), a formula
 % with no width, and a space after a period as any other (\frenchspacing in
@@ -1043,6 +1049,7 @@
 \newcount\web@fill@rules
 \newcount\web@fill@gaps
 \newcount\web@fill@spaces
+\newcount\web@fill@leads
 \newif\ifweb@fill@block
 \newbox\web@fill@box
 \let\web@dotfill\dotfill
@@ -1055,10 +1062,10 @@
     \else \web@hrulefill \fi}}
 \def\web@fill@in{\edef\web@fill@outer{\global\web@fill@count\the\web@fill@count
         \global\web@fill@rules\the\web@fill@rules \global\web@fill@gaps\the\web@fill@gaps
-        \global\web@fill@spaces\the\web@fill@spaces\relax
+        \global\web@fill@spaces\the\web@fill@spaces \global\web@fill@leads\the\web@fill@leads\relax
         \ifweb@fill@block \global\noexpand\web@fill@blocktrue \fi}%
     \global\web@fill@count\z@ \global\web@fill@rules\z@ \global\web@fill@gaps\z@
-    \global\web@fill@spaces\z@ \web@filltrue
+    \global\web@fill@spaces\z@ \global\web@fill@leads\z@ \web@filltrue
     \global\web@fill@blockfalse \let\EndP\web@fill@endp
     \let\leaders\web@fill@leaders \let\cleaders\web@fill@cleaders \let\xleaders\web@fill@xleaders
     \ifx\ttl@leaders\web@xleaders \let\ttl@leaders\web@fill@xleaders \fi
@@ -1082,7 +1089,7 @@
 \protected\def\web@fill@cleaders{\web@fill@lead\web@cleaders}
 \protected\def\web@fill@xleaders{\web@fill@lead\web@xleaders}
 \def\web@fill@lead{\ifweb@fill\ifhmode\ifx\hfill\web@hfill\else \kern7sp\kern-7sp \fi\fi\fi}
-\def\web@fill@leaddone{\global\advance\web@fill@count\p@}
+\def\web@fill@leaddone{\global\advance\web@fill@count\p@ \global\advance\web@fill@leads\@ne}
 % (#2, which adds glue #1 to the box: fill glue as a gap of its stretch,
 % which holds a space in place of the spaces tex4ht writes for the glue.
 % The space is a no-break space, which the page never merges with a space
@@ -1101,8 +1108,11 @@
         \HCode{<span class="tex8web-fillgap"
             style="--tex8web-fill-stretch: \strip@pt\gluestretch\web@hspace@skip">\web@fill@sp</span>}%
     \else #2\fi \else #2\fi}
+% (1 for a box that holds leaders and nothing wider than zero besides
+% them, as the leaders' glue has no width in \web@fill@box, else 0)
+\def\web@fill@only{\ifnum\web@fill@l>\z@ \ifdim\wd\web@fill@box>\z@ 0 \else 1 \fi\else 0 \fi}
 \def\web@fill@out{\xdef\web@fill@n{\the\web@fill@count}\xdef\web@fill@r{\the\web@fill@rules}%
-    \xdef\web@fill@g{\the\web@fill@gaps}\xdef\web@fill@s{\the\web@fill@spaces}\xdef\web@fill@b{\ifweb@fill@block 0\else 1\fi}\web@fill@outer}
+    \xdef\web@fill@g{\the\web@fill@gaps}\xdef\web@fill@l{\the\web@fill@leads}\xdef\web@fill@s{\the\web@fill@spaces}\xdef\web@fill@b{\ifweb@fill@block 0\else 1\fi}\web@fill@outer}
 % (LaTeX's \nonfrenchspacing for the second box, in a document that
 % has it as it begins (tex8web-hooks.sty), after the extras of babel's
 % main language, which set \frenchspacing for one such as ngerman or
@@ -1143,7 +1153,7 @@
 % which is then in the box, after the color's start.)
 \long\def\web@fill@set#1#2{\web@fill@save\web@fill@before \web@fill@used@save
     \setbox\web@fill@box\hbox{\web@fill@used@log \web@fill@in{#2}\web@fill@out}%
-    \ifnum\numexpr\web@fill@r*\web@fill@b>\z@
+    \ifnum\numexpr(\web@fill@r+\web@fill@only)*\web@fill@b>\z@
         \web@fill@save\web@fill@reset \web@fill@before
         \let\web@fill@th\cur:th \let\web@fill@lbl\html:lbl \let\web@fill@haddr\last:haddr
         \setbox\z@\hbox{\web@fill@used@reset \web@measure \web@fill@spacing
@@ -1164,7 +1174,7 @@
         \expandafter\endgroup\expandafter\@tempdima\the\@tempdima\relax
         \dimen@\dimexpr(\@tempdima-\wd\z@)*65536/\web@fill@n\relax
         \ifdim\dimen@<\z@ \dimen@\z@ \fi
-        \HCode{<span class="tex8web-fillbox" style="--tex8web-fill: \web@over\dimen@\web@rem rem;
+        \HCode{<span class="tex8web-fillbox\ifnum\web@fill@only=\@ne\space tex8web-fillleaders\fi" style="--tex8web-fill: \web@over\dimen@\web@rem rem;
             --tex8web-fill-rule: \web@over{0.4pt}\web@rem rem;
             --tex8web-fill-width: \web@over\@tempdima\web@rem rem; text-align: \web@fill@align">}%
         \unhbox\web@fill@box \HCode{</span>}%
@@ -1220,7 +1230,7 @@
 % page: its text's, with a space for each gap that holds one)
 \long\def\web@fill@natural[#1][#2]#3{\web@fill@save\web@fill@first
     \setbox\web@fill@box\hbox{\web@fill@in#3\web@fill@out}%
-    \ifnum\numexpr\web@fill@r*\web@fill@b>\z@ \web@fill@first
+    \ifnum\numexpr(\web@fill@r+\web@fill@only)*\web@fill@b>\z@ \web@fill@first
         \web@o@imakebox[#1][#2]{\web@fill@pos{#2}\web@fill@set{\setlength\@tempdima{#1}}{#3}}%
     \else \hbox{\unhbox\web@fill@box \kern\web@fill@s\fontdimen\tw@\font}\fi}
 \web@needs{gobble:frame}

@@ -230,7 +230,7 @@ List labels, indents, and spacing are as in the PDF.
 
 ### `\hfill`
 
-After `\hfill` in a paragraph, a heading, or a caption, the rest of the line is at the right, as in the PDF. So is the rest after `\hspace{\fill}`, `\hspace*{\fill}`, or another `\hspace` with fill stretch, such as `\hspace{\stretch{1}}`. If the rest does not fit, it is at the right of the next line. In a `\makebox` or `\framebox` of fixed width, `\hfill` is shown as a space, where the PDF spreads the box's text to its width. In such a box that holds `\hrulefill`, `\hfill` is a gap of its share of the box, as in the PDF.
+After `\hfill` in a paragraph, a heading, or a caption, the rest of the line is at the right, as in the PDF. So is the rest after `\hspace{\fill}`, `\hspace*{\fill}`, or another `\hspace` with fill stretch, such as `\hspace{\stretch{1}}`. If the rest does not fit, it is at the right of the next line. In a `\makebox` or `\framebox` of fixed width, `\hfill` is shown as a space, where the PDF spreads the box's text to its width. In such a box that holds `\hrulefill`, `\hfill` is a gap of its share of the box, as in the PDF. In such a box that holds only `\leaders`, `\cleaders`, or `\xleaders` before `\hfill`, such as the row of titlesec's `\titlerule*`, the copies are spread across the box, as in the PDF.
 
 ### Line breaks
 

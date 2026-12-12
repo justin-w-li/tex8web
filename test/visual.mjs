@@ -8,7 +8,8 @@
 // of some glyphs. The prerendered page is also checked for a hidden theme
 // button, headings spaced as in LaTeX, also right after another heading,
 // tables in the text spaced as paragraphs, the rest of each \hfill at the
-// right, algorithm2e's numbers and captions, list labels on their text's
+// right, rows of leaders across their boxes, algorithm2e's numbers and
+// captions, list labels on their text's
 // baseline, ties as wide as a space and with no line break after them, the
 // fonts of the table of contents and the space of its part entries, blocks
 // wider than the column scrolling inside it, table cells on one line or at
@@ -2813,6 +2814,33 @@ const filledBoxes = {
   'test-hrulefill-box-skips': [['Em:', 17.072], ['Two em:', 17.072], ['Half:', 17.072], ['Starred:', 17.072],
     ['Spaced:', 17.072, 16.850], ['Enskip:', 17.072], ['Thin:', 17.072], ['Quad:', 17.072, 16.961], ['Qquad:', 17.072],
     ['Inner:', 17.072], ['Formula:', 22.762, 22.651], ['Formulas:', 25.607]],
+};
+// A row of leaders' copies across its box of fixed width, as titlesec's
+// \titlerule* draws: each [text before the box, the box's width, and the
+// left of its first glyph and the right of its last, from the box's
+// left], in ems of the body's text. From the fixture's PDF (pdflatex,
+// pdftotext -bbox): ten dashes in a minipage 10em wide, 19 dots in 8cm,
+// and 17 dots in 6cm for each of \leaders, \cleaders, and \xleaders. The
+// PDF sets each copy in a cell of 1em or 1pc, where the page spreads the
+// copies to the box's ends, so each end is within half an em of the PDF's
+const leaderRow = text => `(() => {
+  ${filledText(text)}
+  const box = [...document.querySelectorAll('main .tex8web-fillbox')].find(el => node.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+  if (!box) return null;
+  const em = parseFloat(getComputedStyle(document.querySelector('main p')).fontSize), { left, width } = box.getBoundingClientRect();
+  const range = document.createRange(), glyphs = [], texts = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+  for (let t; (t = texts.nextNode());) {
+    for (let i = 0; i < t.data.length; i++) {
+      if (!t.data[i].trim()) continue;
+      range.setStart(t, i); range.setEnd(t, i + 1);
+      glyphs.push(range.getBoundingClientRect());
+    }
+  }
+  return glyphs.length ? [width / em, (glyphs[0].left - left) / em, (glyphs.at(-1).right - left) / em] : null;
+})()`;
+const leaderRows = {
+  'test-titlerule-row': [['Text before the row.', 10, 0.061, 9.940], ['Dots:', 22.762, 0.045, 22.718],
+    ['Plain:', 17.072, 0.361, 16.639], ['Centered:', 17.072, 0.398, 16.675], ['Expanded:', 17.072, 0.365, 16.706]],
 };
 // At the default width and at 390px, nothing in the paragraphs and headings past the column, and
 // the page no wider than the window: a box of fixed width wider than the
@@ -5866,6 +5894,12 @@ async function compare(chrome, doc, ok) {
           if (got == null || Math.abs(got - want) > 0.15) problems.push(`${name}: the box after "${text}": ${got?.toFixed(3)}em wide, not ${want}em`);
           if (inside == null || Math.abs(inside - content) > 0.15) problems.push(`${name}: the content of the box after "${text}": ${inside?.toFixed(3)}em wide, not ${content}em`);
         }
+        for (const [text, ...want] of leaderRows[doc.name] ?? []) {
+          const got = await page.evaluate(leaderRow(text));
+          if (!got || Math.abs(got[0] - want[0]) > 0.15 || Math.abs(got[1] - want[1]) > 0.5 || Math.abs(got[2] - want[2]) > 0.5) {
+            problems.push(`${name}: the row after "${text}": ${got ? `${got[0].toFixed(3)}em wide, from ${got[1].toFixed(3)}em to ${got[2].toFixed(3)}em` : 'not found'}, not ${want[0]}em wide, from ${want[1]}em to ${want[2]}em`);
+          }
+        }
         if (doc.name in filledBoxes) {
           for (const what of await page.evaluate(filledFit)) problems.push(`${name}: ${what}`);
           const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 390 }, at => at.evaluate(filledFit));
@@ -6314,6 +6348,7 @@ stray.push(...strayKeys(largeRuleBars).map(name => `no document ${name} for its 
 stray.push(...strayKeys(filledRules).map(name => `no document ${name} for its rules of \\hrulefill`));
 stray.push(...strayKeys(filledRulesAt).map(name => `no document ${name} for its rules of \\hrulefill in other windows`));
 stray.push(...strayKeys(filledBoxes).map(name => `no document ${name} for its boxes of \\hrulefill`));
+stray.push(...strayKeys(leaderRows).map(name => `no document ${name} for its rows of leaders`));
 stray.push(...strayKeys(sameBars).map(name => `no document ${name} for its bars as thick as each other`));
 stray.push(...strayKeys(builtDelimiters).map(name => `no document ${name} for its built delimiters`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));
