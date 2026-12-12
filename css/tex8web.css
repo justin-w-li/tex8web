@@ -221,8 +221,10 @@ pre.lstlisting, pre.lstinputlisting, pre.listings { white-space: pre; }
 .tex8web-nowrap { white-space: nowrap; }
 /* an \hspace in text (tex8web-text.tex): an empty box with its width, in
    ems of the body text, as a margin, which may be negative, kept on the
-   line of the text before it */
+   line of the text before it. Its space has no width when no word space
+   comes before the \hspace */
 .tex8web-hspace { white-space: nowrap; }
+.tex8web-hspace-joined { font-size: 0; }
 .tex8web-hspace > span { display: inline-block;
     margin-inline-end: calc(var(--tex8web-hspace) * var(--tex8web-text-em)); }
 /* \TeX and \LaTeX (tex8web-text.tex), kerned and moved as in LaTeX: the E

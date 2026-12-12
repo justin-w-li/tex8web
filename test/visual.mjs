@@ -1304,7 +1304,7 @@ const hspaceLineStarts = `(() => {
     const left = p.getBoundingClientRect().left, walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
     let top = -Infinity;
     for (let node; (node = walker.nextNode());) {
-      for (const { index } of node.data.matchAll(/[^\\s\\u2060]/g)) {
+      for (const { index } of node.data.matchAll(/\\S/g)) {
         range.setStart(node, index);
         range.setEnd(node, index + 1);
         const box = range.getBoundingClientRect();
