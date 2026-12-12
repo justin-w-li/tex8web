@@ -1,0 +1,17 @@
+% The mark of a \thanks in the text's color, as in test-thankcolor, with
+% authblk loaded after hyperref: authblk's \maketitle calls the one
+% hyperref wrapped, so hyperref leaves the marks unlinked, as without
+% authblk. The marks on the title and on an author, and at each note,
+% keep the text's color. The mark of a \footnote in the body keeps the
+% link color.
+\documentclass{article}
+\usepackage[colorlinks,linkcolor=blue]{hyperref}
+\usepackage{authblk}
+\title{A Title\thanks{A note on the title.}}
+\author{First Author\thanks{A note on the first author.}}
+\affil{A University}
+\date{A Date}
+\begin{document}
+\maketitle
+Some text.\footnote{A footnote in the body.}
+\end{document}

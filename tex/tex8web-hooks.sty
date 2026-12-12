@@ -426,25 +426,25 @@
 }
 
 % hyperref's \maketitle in the PDF, which leaves the marks of \thanks
-% unlinked. hyperref wraps the \maketitle defined when it loads
+% unlinked. When it loads, hyperref wraps the \maketitle defined then
 % (hyperref.sty, \HyOrg@maketitle), unless its option hyperfootnotes is
-% false or \DocumentMetadata turns its footnote code off. A package loaded
-% after it that defines \maketitle again, such as titling, drops the
-% wrapper, and hyperref then links each \thanks mark as it links a
-% footnote's mark. Under tex4ht hyperref stops before that code, so the
-% \maketitle it would wrap is kept here and compared with the one at
-% \begin{document}. \ifweb@titlelinks is true when the marks are linked in
-% the PDF (tex8web-text.tex).
+% false or \DocumentMetadata turns its footnote code off. A later
+% definition that calls the old \maketitle, as authblk's does, keeps the
+% wrapper. One that replaces \maketitle without calling it, as titling's
+% does when loaded after hyperref, drops the wrapper, and hyperref then
+% links each \thanks mark as it links a footnote's mark. Under tex4ht
+% hyperref stops before that code, so the same wrapper is made here: it
+% sets \ifweb@titlelinks false, and the flag stays true where the wrapper
+% is dropped. \ifweb@titlelinks is true when the marks are linked in the
+% PDF (tex8web-text.tex).
 \newif\ifweb@titlelinks
 \AddToHook{package/hyperref/after}{%
     \ifHy@hyperfootnotes\@ifundefined{hyper@nopatch@footnote}{%
-        \global\let\web@hymaketitle\maketitle \gdef\web@hywraps{}}{}\fi
-}
-\AddToHook{env/document/before}{%
-    \ifdefined\web@hywraps
-        \ifx\maketitle\web@hymaketitle\else\global\web@titlelinkstrue\fi
-        \global\let\web@hywraps\undefined
-    \fi
+        \global\web@titlelinkstrue
+        \ifdefined\maketitle
+            \global\let\web@hyorgmaketitle\maketitle
+            \gdef\maketitle{\global\web@titlelinksfalse\web@hyorgmaketitle}%
+        \fi}{}\fi
 }
 
 % hyperref's anchors, each name once, as in the PDF, where pdfTeX ignores

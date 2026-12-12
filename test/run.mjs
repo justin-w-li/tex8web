@@ -74,6 +74,7 @@ const switched = {
   'test-thankcolor-koma': 'tex8web-plain-links', 'test-thankcolor-titling': 'tex8web-plain-links',
   'test-thankcolor-titlepage': 'tex8web-plain-links', 'test-thankcolor-amsart': 'tex8web-plain-links',
   'test-thankcolor-titling-after': 'tex8web-plain-links',
+  'test-thankcolor-authblk': 'tex8web-plain-links', 'test-thankcolor-oldmaketitle': 'tex8web-plain-links',
   'test-headspace-largestsep': 'tex8web-largestsep',
 };
 const sectpartSizes = { '--tex8web-part-size': '2.488em', '--tex8web-part-label-size': '0.8336em', '--tex8web-part-label-after': '0.96432em' };

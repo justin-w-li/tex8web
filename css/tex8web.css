@@ -47,11 +47,11 @@ a[href] { text-decoration: underline; text-decoration-thickness: 1px;
     text-decoration: none; }
 a[href^="#X"] { color: var(--tex8web-cite, inherit); }
 /* (the marks \maketitle sets that hyperref leaves unlinked in the PDF,
-   in the text's color there with colorlinks: a \thanks mark without
-   tex8web-linked-mark, a footnote's mark with tex8web-plain-mark
+   in the text's color there with colorlinks: a \thanks mark's link
+   without tex8web-linked-mark, a footnote's mark with tex8web-plain-mark
    (tex8web-text.tex), and the mark that starts a \thanks note. Only the
    \thanks marks link to their notes and back on the page) */
-a:has(> .thank-mark:not(.tex8web-linked-mark)), .tex8web-plain-mark > a, a[href^="#kt-"] { color: inherit; }
+a[href^="#tk-"]:not(.tex8web-linked-mark), .tex8web-plain-mark > a, a[href^="#kt-"] { color: inherit; }
 /* (hyperref's urlcolor also colors \href to another site, but not the
    controls' link to tex8web's repository) */
 a.url, a[href*="://"]:not(.tex8web-control), a[href^="mailto:"] { color: var(--tex8web-url, inherit); }

@@ -432,8 +432,7 @@
 \protected\def\web@thankmark{%
     \web@thanksize{\ifweb@titlenofonts\f@size pt\else\web@bodysize\fi}{}%
     \web@Css{\#kt-\the\c@footnote{--tex8web-thank-mark: \web@thankem}}%
-    \ifweb@titlelinks\HCode{<span class="thank-mark tex8web-linked-mark">}%
-    \else\csname a:thank-mark\endcsname\fi}
+    \csname a:thank-mark\endcsname}
 \protected\def\web@thanknote{\web@thanksize\web@bodysize\footnotesize
     \HCode{<aside class="footnotetext" role="doc-footnote" style="--tex8web-thank-note-mark:
         \web@thankem"><p class="noindent"><span class="footnote-mark">}}
@@ -441,7 +440,7 @@
 % with colorlinks gives a linked mark the link color and leaves the others
 % in the text's color. Under hyperref's \maketitle (\ifweb@titlelinks
 % false, set in tex8web-hooks.sty), a \thanks mark is unlinked; otherwise
-% it is linked, and its span has the class tex8web-linked-mark. A
+% it is linked, and its link has the class tex8web-linked-mark. A
 % footnote's mark that \maketitle sets has the class tex8web-plain-mark
 % where it is unlinked: under hyperref's \maketitle, or by \footnotemark
 % with its optional argument, which hyperref never links
@@ -465,7 +464,8 @@
      \global\web@optmarkfalse}
     {\HCode{</span>}}
 \Configure{thank}
-    {\Link{tk-\the\c@footnote}{kt-\the\c@footnote}\web@thankmark}
+    {\ifweb@titlelinks\Link[ class="tex8web-linked-mark"]{tk-\the\c@footnote}{kt-\the\c@footnote}%
+     \else\Link{tk-\the\c@footnote}{kt-\the\c@footnote}\fi\web@thankmark}
     {\csname b:thank-mark\endcsname\EndLink}
     {\web@thanknote\protect\Link{kt-\the\c@footnote}{tk-\the\c@footnote}%
         \HCode{<sup class="textsuperscript">}\NoFonts}

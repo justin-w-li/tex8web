@@ -2213,8 +2213,12 @@ const thankColor = ([count, linked, thanksLinked = false]) => `(() => {
 // mark in hyperref's linkcolor, or allcolors in test-thankcolor-koma,
 // and in test-thankcolor-amsart the abstract's footnote mark too. In
 // test-thankcolor-titling-after, the two \thanks marks in the title block
-// in linkcolor, red, and the \thanksmark and the notes' marks black)
+// in linkcolor, red, and the \thanksmark and the notes' marks black. In
+// test-thankcolor-authblk and test-thankcolor-oldmaketitle, where a later
+// \maketitle calls hyperref's, the \thanks marks and their notes' marks
+// black, with no rg, and only the body footnote's mark in 0 0 1 rg)
 const thankColors = {
+  'test-thankcolor-authblk': [4, 1], 'test-thankcolor-oldmaketitle': [4, 1],
   'test-thankcolor-titling-after': [5, 1, true],
   'test-thankcolor': [9, 1], 'test-thankcolor-koma': [4, 1], 'test-thankcolor-titling': [4, 1],
   'test-thankcolor-titlepage': [4, 1], 'test-thankcolor-amsart': [0, 2],

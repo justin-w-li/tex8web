@@ -258,7 +258,7 @@ A box around a table is no wider than the column. A table wider than the box scr
 
 ### Footnotes
 
-On a wide screen, a footnote is beside the paragraph, list, or theorem that has its mark, and on a narrow screen below it. A `\thanks` note is a footnote of the title block. A `\thanks` mark and its note's mark are in the text's color, as in the PDF. With `colorlinks`, a `\thanks` mark takes the link color where a package loaded after hyperref, such as titling, defines `\maketitle` again, since hyperref then links the mark in the PDF. A footnote in a table, figure, box, or formula is at the end of the page.
+On a wide screen, a footnote is beside the paragraph, list, or theorem that has its mark, and on a narrow screen below it. A `\thanks` note is a footnote of the title block. A `\thanks` mark and its note's mark are in the text's color, as in the PDF. With `colorlinks`, a `\thanks` mark takes the link color where a package loaded after hyperref, such as titling, replaces `\maketitle` without calling the old one, since hyperref then links the mark in the PDF. A footnote in a table, figure, box, or formula is at the end of the page.
 
 ### Preview cards
 

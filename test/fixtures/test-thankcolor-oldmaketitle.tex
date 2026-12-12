@@ -1,0 +1,19 @@
+% The mark of a \thanks in the text's color, as in test-thankcolor, with
+% \maketitle defined again after hyperref by a definition that calls the
+% old one, and changed again by etoolbox's \apptocmd: hyperref's wrapper
+% stays, so hyperref leaves the marks unlinked. The marks on the title
+% and on an author, and at each note, keep the text's color. The mark of
+% a \footnote in the body keeps the link color.
+\documentclass{article}
+\usepackage{etoolbox}
+\usepackage[colorlinks,linkcolor=blue]{hyperref}
+\let\oldmaketitle\maketitle
+\renewcommand\maketitle{\oldmaketitle\thispagestyle{empty}}
+\apptocmd{\maketitle}{\relax}{}{}
+\title{A Title\thanks{A note on the title.}}
+\author{First Author\thanks{A note on the first author.}}
+\date{A Date}
+\begin{document}
+\maketitle
+Some text.\footnote{A footnote in the body.}
+\end{document}
