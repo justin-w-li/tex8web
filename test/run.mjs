@@ -4315,6 +4315,11 @@ const rules = {
     /Celled: (?:(?!<\/p>|tex8web-fill(?:box|none))[^])*<\/p>/, /Before: (?:(?!<\/p>|tex8web-fill(?:box|none))[^])*<\/p>/,
     // (also a tabular in a box in the box)
     /Nest: (?:(?!<\/p>|tex8web-fill(?:box|none))[^])*<\/p>/,
+    // (a \color at the top of a \framebox's or \makebox's text colors it,
+    // with or without \hrulefill, as in the PDF)
+    /Inked: <span class='framebox-c'[^>]*><span style='color:light-dark\(#FF0000, [^']*\);'>Draft<\/span><\/span> end\./,
+    /Inked rule: (?:<span[^>]*>){2}<span style='color:light-dark\(#FF0000, [^']*\);'>Name <span class='tex8web-hrulefill'>/,
+    /Inked box: <span class='tex8web-fillbox'[^>]*><span style='color:light-dark\(#FF0000, [^']*\);'>Name <span class='tex8web-hrulefill'>/,
   ],
   // (leaders with \hfill in a box of fixed width, which TeX would refuse
   // after anything but glue, built and in the page, as before)

@@ -1127,9 +1127,12 @@
     \endgroup \let#1\web@fill@ckpt}
 % (#1 sets \@tempdima to the box's width, and #2 is its text. The second
 % box sets the text with the counters as they were before the first, and
-% then sets them as the first left them.)
+% then sets them as the first left them. Each box sets the text in a group
+% of its own, as a \framebox's text comes with no group, latex.4ht's
+% \gobble:frame: a \color in the text ends the color at the group's end,
+% which is then in the box, after the color's start.)
 \long\def\web@fill@set#1#2{\web@fill@save\web@fill@before \web@fill@used@save
-    \setbox\web@fill@box\hbox{\web@fill@used@log \web@fill@in#2\web@fill@out}%
+    \setbox\web@fill@box\hbox{\web@fill@used@log \web@fill@in{#2}\web@fill@out}%
     \ifnum\numexpr\web@fill@r*\web@fill@b>\z@
         \web@fill@save\web@fill@reset \web@fill@before
         \let\web@fill@th\cur:th \let\web@fill@lbl\html:lbl \let\web@fill@haddr\last:haddr
@@ -1141,7 +1144,7 @@
             \let\a:footnotemark\empty \let\b:footnotemark\empty \let\o:@imakebox:\web@fill@natural
             \let\gobble:fbox\empty \let\gobble:frame\empty
             \web@fill@latex{color@b@x}\web@fill@latex{boxframe}%
-            \web@fill@in#2\web@fill@out}%
+            \web@fill@in{#2}\web@fill@out}%
         \web@fill@reset
         \global\let\cur:th\web@fill@th \global\let\html:lbl\web@fill@lbl
         \global\let\last:haddr\web@fill@haddr
