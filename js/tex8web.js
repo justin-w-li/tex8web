@@ -1357,12 +1357,12 @@ function tex8web(config, tex, sizes) {
   // expression of the display's width, 100cqi (tex8web.css), and
   // MathJax's padding of 2px on each side (output/chtml.js,
   // mjx-container[display]), and each test is a step: a length clamped to
-  // 0 or 1e6px. A left margin of 2px or more is set inside that padding,
-  // and a smaller one reaches into it, where a table wider than its line
-  // starts inside the padding. The rules go
-  // in custom properties, set on the output table by spreadOutput, which
-  // the stylesheet registers as lengths, so that each is computed once;
-  // a number's shift goes on its cell. An empheq delimiter (MathJax's
+  // 0 or 1e6px. The left margin is measured from the line's left edge,
+  // outside that padding, and a table wider than its line starts at that
+  // edge, as amsmath clamps the shift at 0 (\ifdim\eqnshift@<\z@). The
+  // rules go in custom properties, set on the output table by
+  // spreadOutput, which the stylesheet registers as lengths, so that each
+  // is computed once; a number's shift goes on its cell. An empheq delimiter (MathJax's
   // empheq extension, EmpheqUtil.left and right) is set in a column of its
   // own, before the first column or after the last, which holds a phantom
   // copy of the table in its first row. empheq.sty sets a delimiter beside
@@ -1441,9 +1441,7 @@ function tex8web(config, tex, sizes) {
       }
       const spread = `--tex8web-pair-g0: max(${sep}, (${line} - ${em(sum(widths.length))}) / ${pairs + 1});`
         + ` --tex8web-pair-l0: calc((${line} - ${em(sum(widths.length))} - ${pairs - 1} * ${g0}) / 2);`
-        + ` --tex8web-pair-gap: min(${[...gaps].join(', ')}); --tex8web-pair-margin: min(${[...lefts].join(', ')});`
-        + ' --tex8web-pair-left: calc(max(0px, var(--tex8web-pair-margin)) - 2px'
-        + ' + clamp(0px, var(--tex8web-pair-margin) * -1e7, 2px));';
+        + ` --tex8web-pair-gap: min(${[...gaps].join(', ')}); --tex8web-pair-left: calc(max(0px, min(${[...lefts].join(', ')})) - 2px);`;
       const marks = [left && 'left', right && 'right'].filter(Boolean).join(' ');
       for (const math of parts) math.tex8webSpread = {spread, marks, shifts: shifts.get(math) || [], pairs};
     }
@@ -1455,8 +1453,10 @@ function tex8web(config, tex, sizes) {
     adaptor.setAttribute(table, 'data-tex8web-spread', math.tex8webSpread.marks);
     const style = node => adaptor.getAttribute(node, 'style') || '';
     adaptor.setAttribute(table, 'style', `${style(table)} ${math.tex8webSpread.spread}`);
-    // the smallest width MathJax gives the mjx-table of a numbered table,
-    // its columns with gaps of 2em, less what a narrower gap takes off, so
+    // the smallest width MathJax gives the mjx-table of a numbered table
+    // (output/chtml.js, handleDisplay sets min-width on it), its columns
+    // with align's gaps of 2em between pairs (input/tex.js, align's
+    // EqnArray with cols(0,2)), less what a narrower gap takes off, so
     // that the columns stay as wide as measured here
     const [inner] = adaptor.tags(table, 'mjx-table');
     const narrower = `${math.tex8webSpread.pairs - 1} * max(0px, 2em - var(--tex8web-pair-gap))`;
