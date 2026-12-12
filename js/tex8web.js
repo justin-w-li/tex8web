@@ -735,8 +735,9 @@ function tex8web(config, tex, sizes) {
   let TEXCLASS;
   // cmmi's kerns, set with mathjax-modern (matchModernFont): for a math
   // italic letter or the slash, as the MathML writes it, the characters
-  // after it that are kerned, and the kerns in em
-  let kerns = {};
+  // after it that are kerned, and the kerns in em; and cmmib's, for the
+  // bold italic letters of \bm and \boldsymbol
+  let kerns = {}, boldKerns = {};
   // the kerns of the fonts of scripts, by their design size, each by the
   // kern at 10pt, in thousandths of an em (scriptFonts)
   const scriptKerns = [];
@@ -764,12 +765,19 @@ function tex8web(config, tex, sizes) {
     }
   }
 
-  // the character of a token TeX kerns: a letter in the math italic font, as
-  // a single-letter mi without a variant, or a comma, a period, or a slash
+  // the character of a token TeX kerns, and its font's kerns: a letter in
+  // the math italic font, as a single-letter mi without a variant, or a
+  // comma, a period, or a slash. In \boldsymbol, and \bm, they are in the
+  // bold math italic font, and TeX kerns only two characters of one font.
+  // \boldsymbol's post-filter, which marks them, sets their variant after
+  // adjust() has run, or before, when \boldsymbol was loaded first: then
+  // a letter is bold-italic.
   function kernChar(node) {
-    if (!node.isKind('mi') && !node.isKind('mo') || node.attributes.getExplicit('mathvariant')) return '';
-    const text = node.getText();
-    return [...text].length === 1 ? text : '';
+    if (!node.isKind('mi') && !node.isKind('mo')) return [];
+    const text = node.getText(), variant = node.attributes.getExplicit('mathvariant');
+    if ([...text].length !== 1) return [];
+    if (!variant) return [node.getProperty('fixBold') ? boldKerns : kerns, text];
+    return variant === 'bold-italic' && node.isKind('mi') ? [boldKerns, text] : [];
   }
 
   // TeX kerns a character with the next one in the same font, even when
@@ -781,7 +789,8 @@ function tex8web(config, tex, sizes) {
     for (let i = children.length - 2; i >= 0; i--) {
       let next = children[i + 1];
       if (next.isKind('msub') || next.isKind('msup') || next.isKind('msubsup')) next = next.childNodes[0];
-      const k = kerns[kernChar(children[i])]?.[kernChar(next)];
+      const [font, char] = kernChar(children[i]), [nextFont, nextChar] = kernChar(next);
+      const k = font && font === nextFont && font[char]?.[nextChar];
       if (!k) continue;
       const level = children[i].attributes.get('scriptlevel');
       const space = factory.create('node', 'mspace', [], {width: kernAt(k, parsedSizes.fonts[Math.min(level, 2)]) + 'em', linebreak: 'nobreak'});
@@ -2039,6 +2048,19 @@ function tex8web(config, tex, sizes) {
       'Y': {',': -.167, '.': -.167, '/': -.111}, 'Z': {'/': -.056, ',': -.056, '.': -.056},
       'd': {'Y': .056, 'Z': -.056, 'j': -.111, 'f': -.167}, 'f': {',': -.056, '.': -.056},
       'j': {',': -.056, '.': -.056}, 'r': {',': -.056, '.': -.056}};
+    // (cmmib10's, which kerns V before a comma by 0.192em)
+    boldKerns = {'δ': {',': -.064, '.': -.064}, 'ν': {',': -.064, '.': -.064}, 'σ': {',': -.064, '.': -.064},
+      'τ': {',': -.064, '.': -.064}, '/': {'A': -.064, 'M': -.064, 'N': -.064, 'Y': .064, 'Z': -.064},
+      'C': {'/': -.032, ',': -.064, '.': -.064}, 'F': {'/': -.064, ',': -.128, '.': -.128},
+      'H': {'/': -.064, ',': -.064, '.': -.064}, 'J': {'/': -.064, ',': -.128, '.': -.128},
+      'K': {'/': -.064, ',': -.064, '.': -.064}, 'M': {'/': -.064, ',': -.064, '.': -.064},
+      'N': {'/': -.096, ',': -.064, '.': -.064}, 'P': {'/': -.064, ',': -.128, '.': -.128},
+      'S': {'/': -.064, ',': -.064, '.': -.064}, 'T': {'/': -.032, ',': -.064, '.': -.064},
+      'U': {',': -.128, '.': -.128, '/': -.064}, 'V': {',': -.192, '.': -.192, '/': -.128},
+      'W': {',': -.192, '.': -.192, '/': -.128}, 'X': {'/': -.096, ',': -.064, '.': -.064},
+      'Y': {',': -.192, '.': -.192, '/': -.128}, 'Z': {'/': -.064, ',': -.064, '.': -.064},
+      'd': {'Y': .064, 'Z': -.064, 'j': -.128, 'f': -.192}, 'f': {',': -.064, '.': -.064},
+      'j': {',': -.064, '.': -.064}, 'r': {',': -.064, '.': -.064}};
     // Words, as an operator name, \mathrm, or \text: TeX kerns their
     // letters, with lmr's kerns or cmr's, from their TFM files, by the font
     // of math's upright letters or of the text. They are set as a margin
