@@ -205,6 +205,18 @@ return {
       .. "<dd>m  <br />n  <div>o</div>p" .. fill .. " q</span><br />r</dd>")
   end,
 
+  ["text.fill_first: a fill box with nothing shown before it in an indented paragraph is marked first, and one after text is not"] = function()
+    local box = [[<span class="tex8web-fillbox"><span class="tex8web-hrulefill"><span></span></span></span>]]
+    local d = parse("<p class=\"indent\"> <a id=\"x\"></a>" .. box .. "</p><p class=\"indent\">Sign: " .. box .. "</p>"
+      .. "<p class=\"indent\"><b>a</b>" .. box .. "</p><p class=\"noindent\">" .. box .. "</p>")
+    text.fill_first(d)
+    local marked = {}
+    for _, el in ipairs(d:query_selector("span.tex8web-fillbox")) do
+      marked[#marked + 1] = tostring(el:get_attribute("class"):find("tex8web-fillbox-first", 1, true) ~= nil)
+    end
+    equal(table.concat(marked, " "), "true false false false")
+  end,
+
   ["text.hfill: a break mark after text on its line becomes a <br>, and one with nothing before it is dropped"] = function()
     local mark = [[<span class="tex8web-hfill-mark"></span>]]
     local brk = [[<span class="tex8web-break"></span>]]

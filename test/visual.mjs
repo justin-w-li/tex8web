@@ -2548,7 +2548,11 @@ const filledRules = {
   // (4cm at 12pt, 113.386bp, 9.484em of 12pt)
   'test-hrulefill-box-12pt': [['Alone:', [9.484]]],
   // (as in test-hrulefill-box, in paragraphs indented by \parindent)
-  'test-hrulefill-box-likepdf': [['Alone:', [11.381]], ['Left:', [11.365]], ['Right:', [11.165]]],
+  'test-hrulefill-box-likepdf': [['Alone:', [11.381]], ['Left:', [11.365]], ['Right:', [11.165]],
+    // (in a box of \linewidth after "Sign: ", in its paragraph, 345pt less
+    // "Here: ", 22.997bp and a colon's space of 4.444pt, 317.470pt,
+    // 31.747em: from pdflatex as above)
+    ['Here:', [31.747]]],
   // (with \frenchspacing, a space after a colon and a period as wide as
   // any other: after "Name: " in 5cm, 110.461bp, 11.088em, and after "On
   // the 3rd. Name: " in 6cm, 84.538bp, 8.486em, from pdflatex as above.
@@ -2648,9 +2652,9 @@ const filledFit = `(() => {
   }
   // (a box narrower than the column on one line, as in the PDF: the
   // middles of its text's boxes and the tops of its rules no more than
-  // 0.7em apart, as a frame in it makes its line taller. A box that is a
-  // paragraph's first element after its indent is narrower by the indent,
-  // as css/tex8web.css caps it)
+  // 0.7em apart, as a frame in it makes its line taller. A box with no
+  // text before it in its paragraph comes after the indent and is
+  // narrower by it, as css/tex8web.css caps it)
   const range = document.createRange();
   for (const box of document.querySelectorAll('main .tex8web-fillbox')) {
     const rects = box.getClientRects(), em = parseFloat(getComputedStyle(box).fontSize), ys = [];
@@ -2662,7 +2666,9 @@ const filledFit = `(() => {
     }
     for (const rule of box.querySelectorAll('.tex8web-hrulefill')) ys.push(rule.getBoundingClientRect().top);
     const lines = ys.sort((a, b) => a - b).filter((y, i, all) => i === 0 || y - all[i - 1] > 0.7 * em).length;
-    const p = box.parentElement, indent = p.matches('p.indent') && p.firstElementChild === box ? parseFloat(getComputedStyle(p).textIndent) : 0;
+    const p = box.parentElement;
+    range.setStart(p, 0); range.setEndBefore(box);
+    const indent = p.matches('p.indent') && !range.toString().trim() ? parseFloat(getComputedStyle(p).textIndent) : 0;
     if (rects.length > 1 || rects[0].width < main.width - indent - 1 && lines > 1) {
       wrong.push(\`"\${box.textContent.trim().slice(0, 20)}": a box of fixed width on \${rects.length > 1 ? rects.length : 'several'} lines\`);
     }

@@ -739,6 +739,7 @@ local passes = {
   text.label_space,
   text.hfill,
   text.abstract_titles,
+  text.fill_first,
   text.cell_align,
   text.tabulary,
   text.scroll_tables,

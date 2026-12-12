@@ -1315,6 +1315,21 @@ function M.hfill(document)
   end
 end
 
+-- a box of fixed width with \hrulefill (tex8web-text.tex) that starts an
+-- indented paragraph, with nothing shown before it, marked as such: the
+-- stylesheet sets it narrower by the indent, as the first line is. A box
+-- after text may start a new line, which has no indent.
+function M.fill_first(document)
+  for _, box in ipairs(document:query_selector("p.indent > span.tex8web-fillbox")) do
+    local first = true
+    for _, node in ipairs(box:get_parent():get_children()) do
+      if node == box then break end
+      if shows(node) then first = false break end
+    end
+    if first then box:set_attribute("class", box:get_attribute("class") .. " tex8web-fillbox-first") end
+  end
+end
+
 -- a paragraph cell's alignment and share of the text width
 -- (tex8web-text.tex), moved from the marks at the cell's end onto its
 -- <td>, the alignment in place of tex4ht's text-align:left. A
