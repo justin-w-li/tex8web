@@ -769,15 +769,13 @@ function tex8web(config, tex, sizes) {
   // the math italic font, as a single-letter mi without a variant, or a
   // comma, a period, or a slash. In \boldsymbol, and \bm, they are in the
   // bold math italic font, and TeX kerns only two characters of one font.
-  // \boldsymbol's post-filter, which marks them, sets their variant after
-  // adjust() has run, or before, when \boldsymbol was loaded first: then
-  // a letter is bold-italic.
+  // The extension's token factory marks them with fixBold, and its
+  // post-filter, which runs after adjust(), sets their variant.
   function kernChar(node) {
-    if (!node.isKind('mi') && !node.isKind('mo')) return [];
-    const text = node.getText(), variant = node.attributes.getExplicit('mathvariant');
+    if (!node.isKind('mi') && !node.isKind('mo') || node.attributes.getExplicit('mathvariant')) return [];
+    const text = node.getText();
     if ([...text].length !== 1) return [];
-    if (!variant) return [node.getProperty('fixBold') ? boldKerns : kerns, text];
-    return variant === 'bold-italic' && node.isKind('mi') ? [boldKerns, text] : [];
+    return [node.getProperty('fixBold') ? boldKerns : kerns, text];
   }
 
   // TeX kerns a character with the next one in the same font, even when
