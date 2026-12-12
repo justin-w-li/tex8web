@@ -518,6 +518,10 @@ p.indent > .tex8web-rule:first-child { max-width: calc(100% - var(--tex8web-pari
 .tex8web-hrulefill { display: inline-block; max-width: 100%; height: 0;
     width: var(--tex8web-fill, 3em); border-block-start: var(--tex8web-fill-rule, 0.04em) solid; }
 .tex8web-fillnone { --tex8web-fillgap: inline; }
+/* (fixed space in such a box, as wide as in the PDF, in place of the
+   spaces and no-break spaces tex4ht writes for it, tex8web-text.tex) */
+.tex8web-fillbox .tex8web-fillskip { display: inline-block; max-width: 100%; width: var(--tex8web-skip); }
+.tex8web-fillbox .tex8web-fillskip > * { display: none; }
 .tex8web-fillgap { display: var(--tex8web-fillgap, inline); max-width: 100%;
     width: calc(var(--tex8web-fill) * var(--tex8web-fill-stretch)); }
 /* floats with \intextsep around them (tex8web-text.tex), with a table

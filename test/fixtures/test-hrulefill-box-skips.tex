@@ -1,0 +1,33 @@
+% \hrulefill in a box of fixed width beside fixed space, a \quad in a
+% formula, and leaders, drawn as a rule that fills its share of the box,
+% as in the PDF.
+\documentclass{article}
+\begin{document}
+Em: \makebox[6cm][l]{Name:\hspace{1em}\hrulefill} end.
+
+Two em: \makebox[6cm][l]{Name:\hspace{2em}\hrulefill} end.
+
+Half: \makebox[6cm][l]{Name:\hspace{0.5em}\hrulefill} end.
+
+Starred: \makebox[6cm][l]{Name:\hspace*{1em}\hrulefill} end.
+
+Spaced: \makebox[6cm][l]{Name: \hspace{1em} \hrulefill} end.
+
+Enskip: \makebox[6cm][l]{Name:\enskip\hrulefill} end.
+
+Thin: \makebox[6cm][l]{Name:\,\hrulefill} end.
+
+Quad: \makebox[6cm][l]{Name: \quad\hrulefill} end.
+
+Qquad: \makebox[6cm][l]{Name:\qquad\hrulefill} end.
+
+Inner: \makebox[6cm][l]{\mbox{Name:\quad}\hrulefill} end.
+
+Formula: \makebox[8cm][l]{$x\quad y$: \hrulefill} end.
+
+Formulas: \makebox[9cm][l]{$a=$ \hrulefill $\qquad b=$ \hrulefill} end.
+
+Ruled: \makebox[10cm][l]{x\leaders\hbox to 1em{\hss}\hskip 2em\relax\ Name\hfill Date: \hrulefill} end.
+
+Twice: \makebox[10cm][l]{x\leaders\hbox to 1em{\hss}\hskip 2em\leaders\hbox to 1em{\hss}\hfill\ Name\hfill Date: \hrulefill} end.
+\end{document}

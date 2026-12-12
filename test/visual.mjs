@@ -2556,6 +2556,19 @@ const filledRules = {
   // ngerman sets \frenchspacing.)
   'test-hrulefill-box-french': [['Left:', [11.088]], ['Dated:', [8.486]]],
   'test-hrulefill-box-german': [['Left:', [11.088]], ['Dated:', [8.486]]],
+  // (in 6cm after "Name:" and fixed space, from pdflatex as above:
+  // \hspace{1em} and \hspace*{1em}, 132.165bp, 13.266em; \hspace{2em},
+  // 122.203bp, 12.266em; \hspace{0.5em} and \enskip, 137.147bp,
+  // 13.766em; a space, \hspace{1em}, and a space, 123.310bp, 12.377em;
+  // \,, 140.467bp, 14.099em; a space and \quad, 127.737bp, 12.822em;
+  // \qquad, as \hspace{2em}; and a \quad in an \mbox, as
+  // \hspace{1em}. In 8cm after "$x\quad y$: ", 198.678bp, 19.942em; two
+  // in 9cm after "$a=$ " and "$\qquad b=$ ", 98.989bp, 9.936em each;
+  // and in 10cm after leaders and \hfill, 100.844bp, 10.122em, and
+  // after two leaders, 67.229bp, 6.748em)
+  'test-hrulefill-box-skips': [['Em:', [13.266]], ['Two em:', [12.266]], ['Half:', [13.766]], ['Starred:', [13.266]],
+    ['Spaced:', [12.377]], ['Enskip:', [13.766]], ['Thin:', [14.099]], ['Quad:', [12.822]], ['Qquad:', [12.266]],
+    ['Inner:', [13.266]], ['Formula:', [19.942]], ['Formulas:', [9.936, 9.936]], ['Ruled:', [10.122]], ['Twice:', [6.748]]],
 };
 // The same rules in other windows: each [width, color scheme, rules as
 // in filledRules]. At 1400px the footnote is beside the text.
@@ -2618,6 +2631,11 @@ const filledBoxes = {
   // (with \WebLikePDF, in paragraphs indented by \parindent, which the
   // box does not repeat inside it)
   'test-hrulefill-box-likepdf': [['Left:', 14.226], ['Right:', 14.226]],
+  // (6cm, 8cm, and 9cm with fixed space or a formula in the box, less
+  // the extra space after a colon where a space follows it, as above)
+  'test-hrulefill-box-skips': [['Em:', 17.072], ['Two em:', 17.072], ['Half:', 17.072], ['Starred:', 17.072],
+    ['Spaced:', 16.961], ['Enskip:', 17.072], ['Thin:', 17.072], ['Quad:', 16.961], ['Qquad:', 17.072],
+    ['Inner:', 17.072], ['Formula:', 22.651], ['Formulas:', 25.607]],
 };
 // At the default width and at 390px, nothing in the paragraphs and headings past the column, and
 // the page no wider than the window: a box of fixed width wider than the

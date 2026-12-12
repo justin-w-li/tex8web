@@ -985,7 +985,8 @@
 % \dotfill and \hrulefill, which tex4ht draws as dots or drops. \HCode
 % writes nothing in a picture.
 \let\web@hfill\hfill
-\protected\def\hfill{\ifweb@fill \web@hfill\web@fill@hfill \else \web@hfill \fi
+\protected\def\hfill{\ifweb@fill \ifdim\lastkern=-7sp \web@hfill\web@fill@leaddone
+        \else \web@hfill\web@fill@hfill \fi \else \web@hfill \fi
     \ifhmode\ifinner\else\expandafter\expandafter\expandafter\web@hfill@peek\fi\fi}
 \def\web@hfill@peek{\futurelet\web@next\web@hfill@mark}
 \def\web@hfill@mark{\let\web@hfill@do\web@hfill@write
@@ -1010,8 +1011,8 @@
 % in it is a space, as tex4ht writes the glue, in a span that keeps the
 % gap a space inside a box with \hrulefill. The text's width is
 % measured in a second box, set as in the PDF: tex4ht sets a control
-% space and a ~ wider than a space (\:nbsp, latex.4ht), a \quad and a
-% \qquad as several spaces, which the page merges into one, a formula
+% space and a ~ wider than a space (\:nbsp, latex.4ht), a \, as an x
+% (tex8web's \, below), a formula
 % with no width, and a space after a period as any other (\frenchspacing in
 % \HtmlEnv, tex4ht.sty), where the second box has LaTeX's
 % \nonfrenchspacing when the document does (\web@fill@spacing below). The
@@ -1060,23 +1061,24 @@
     \global\web@fill@spaces\z@ \web@filltrue
     \global\web@fill@blockfalse \let\EndP\web@fill@endp
     \let\leaders\web@fill@leaders \let\cleaders\web@fill@cleaders \let\xleaders\web@fill@xleaders
+    \let\quad\web@fill@quad \let\qquad\web@fill@qquad \let\enskip\web@fill@enskip
+    \let\enspace\web@fill@enspace \let\web@hspace@do\web@fill@hspace \let\web@hspacer@do\web@fill@hspacer
     \everyhbox\expandafter{\the\everyhbox\web@fillfalse}%
     \everyvbox\expandafter{\the\everyvbox\web@fillfalse\let\EndP\web@fill@EndP}}
 % (\hfill in the box, whose primitive glue comes first, as \leaders,
 % \cleaders, and \xleaders expand the tokens after their box and need
 % glue there. The glue is then taken back and set again as a gap.
-% \hfill after leaders stays their glue, and counts as 1fill, as tex4ht
-% draws the leaders, as underscores or the box's text.)
+% \hfill as the glue of leaders stays their glue, and counts as 1fill,
+% as tex4ht draws the leaders, as underscores or the box's text. The
+% leaders leave a kern of -7sp, after one of 7sp, which is the last item
+% only while TeX reads their glue.)
 \def\web@fill@hfill{\unskip\web@fill@glue{\z@\@plus1fill}\web@hfill}
 \let\web@leaders\leaders \let\web@cleaders\cleaders \let\web@xleaders\xleaders
 \protected\def\web@fill@leaders{\web@fill@lead\web@leaders}
 \protected\def\web@fill@cleaders{\web@fill@lead\web@cleaders}
 \protected\def\web@fill@xleaders{\web@fill@lead\web@xleaders}
-\def\web@fill@lead{\ifx\hfill\web@hfill \else
-    \let\web@fill@hfill@box\hfill \let\hfill\web@fill@leadfill \fi}
-\def\web@fill@leadfill{\web@hfill\web@fill@leaddone}
-\def\web@fill@leaddone{\let\hfill\web@fill@hfill@box
-    \ifweb@fill \global\advance\web@fill@count\p@ \fi}
+\def\web@fill@lead{\ifweb@fill\ifhmode\ifx\hfill\web@hfill\else \kern7sp\kern-7sp \fi\fi\fi}
+\def\web@fill@leaddone{\global\advance\web@fill@count\p@}
 % (#2, which adds glue #1 to the box: fill glue as a gap of its stretch,
 % which holds a space in place of the spaces tex4ht writes for the glue.
 % The space is a no-break space, which the page never merges with a space
@@ -1133,7 +1135,8 @@
         \let\web@fill@th\cur:th \let\web@fill@lbl\html:lbl \let\web@fill@haddr\last:haddr
         \setbox\z@\hbox{\web@fill@used@reset \web@measure \web@fill@spacing
             \def\a:sp{\sp:c\kern\z@}\def\nobreakspace{\leavevmode\nobreak\sp:c\kern\z@}%
-            \let\quad\sp:c \let\qquad\sp:c
+            \def\web@fill@skip##1##2{\leavevmode\hskip##1\relax\kern\z@}%
+            \protected\def\,{\ifmmode\mskip\thinmuskip\else\kern.16667em\fi}%
             \let\@footnotetext\@gobble
             \let\a:footnotemark\empty \let\b:footnotemark\empty \let\o:@imakebox:\web@fill@natural
             \let\gobble:fbox\empty \let\gobble:frame\empty
@@ -1219,6 +1222,28 @@
 \def\@hspace#1{\ifweb@fill \web@fill@glue{#1}{\web@hspace@do{#1}}\else \web@hspace@do{#1}\fi
     \web@hspace@fill{#1}}
 \let\web@hspacer@do\@hspacer
+% (fixed space in a box of fixed width, from \hspace, \hspace*, \quad,
+% \qquad, \enskip, or \enspace in text, at any depth in the box, as a
+% span as wide as in the PDF. The span holds what tex4ht writes for the
+% space, spaces and an \:nbsp for each em of an \hspace (\hsp:c,
+% latex.4ht), which css/tex8web.css hides in a box with \hrulefill and
+% shows elsewhere. The box that measures the text sets the space as
+% LaTeX does, and ends it with a kern, as the span's end ends it in
+% the first box, so that both boxes see the same \lastskip.)
+\def\web@fill@skip#1#2{\leavevmode\HCode{<span class="tex8web-fillskip"
+    style="--tex8web-skip: \web@over{#1}\web@rem rem">}#2\HCode{</span>}}
+\let\web@fill@oquad\quad \let\web@fill@oqquad\qquad
+\let\web@fill@oenskip\enskip \let\web@fill@oenspace\enspace
+\protected\def\web@fill@quad{\ifmmode\web@fill@oquad\else\web@fill@skip{1em}\web@fill@oquad\fi}
+\protected\def\web@fill@qquad{\ifmmode\web@fill@oqquad\else\web@fill@skip{2em}\web@fill@oqquad\fi}
+\protected\def\web@fill@enskip{\ifmmode\web@fill@oenskip\else\web@fill@skip{.5em}\web@fill@oenskip\fi}
+\protected\def\web@fill@enspace{\ifmmode\web@fill@oenspace\else\web@fill@skip{.5em}\web@fill@oenspace\fi}
+\def\web@fill@hspace#1{\web@fill@fixed{#1}{\web@hspace@o{#1}}}
+\def\web@fill@hspacer#1{\web@fill@fixed{#1}{\web@hspacer@o{#1}}}
+\let\web@hspace@o\web@hspace@do \let\web@hspacer@o\web@hspacer@do
+\def\web@fill@fixed#1#2{\web@hspace@skip#1\relax
+    \ifnum\gluestretchorder\web@hspace@skip<\tw@ \ifdim\web@hspace@skip>\z@
+        \web@fill@skip\web@hspace@skip{#2}\else #2\fi \else #2\fi}
 \def\@hspacer#1{\ifweb@fill \web@fill@glue{#1}{\web@hspacer@do{#1}}\else \web@hspacer@do{#1}\fi
     \web@hspace@fill{#1}}
 \def\web@hspace@fill#1{\web@hspace@skip#1\relax

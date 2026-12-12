@@ -4328,6 +4328,10 @@ const rules = {
   'test-hrulefill-box-likepdf': [/^(?![^]*__)/, /Left:\s(?:<[^>]*>)*Name\s/],
   'test-hrulefill-box-french': [/^(?![^]*__)/],
   'test-hrulefill-box-german': [/^(?![^]*__)/],
+  // (an \hfill after leaders that end in other glue, and after two
+  // leaders, as a gap of its share of the box)
+  'test-hrulefill-box-skips': [/Ruled: (?:(?!<\/p>)[^])*Name<span class='tex8web-fillgap'/,
+    /Twice: (?:(?!<\/p>)[^])*Name<span class='tex8web-fillgap'/],
 };
 
 // \break, \linebreak, and \linebreak[4] end the line, in a paragraph, a
