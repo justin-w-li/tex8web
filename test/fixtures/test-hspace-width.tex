@@ -11,7 +11,10 @@
 % in \underline, \fbox, \mbox, and an \item's label; one after \\ in a
 % paragraph, which TeX drops; and one in a picture, drawn as in the PDF.
 % Paragraphs that wrap at \hspace and \hspace*, a long formula before an
-% \hspace on a phone, and an \hspace in a deep list.
+% \hspace on a phone, and an \hspace in a deep list. Last, a paragraph
+% that wraps at \hspace* with the word space after it in or before a font
+% span or before a formula, and long formulas after an \hspace* or before
+% an \hspace on a phone.
 \documentclass{article}
 \usepackage[normalem]{ulem}
 \usepackage{graphicx}
@@ -205,4 +208,23 @@ Below
 \noindent\begin{tabular}{l@{\gap}l}
     Macro a[ & ]b
 \end{tabular}
+
+% A paragraph that wraps at word spaces before \hspace*, with the word
+% space after each \hspace* in a font's span, before a font's span, and
+% before a formula, where TeX does not break a line.
+\noindent Wrapped fonts \textit{alpha \hspace*{3em} beta} \hspace*{1cm} \textbf{Note} \hspace*{1em} $x$ \textit{alpha \hspace*{3em} beta} \hspace*{1cm} \textbf{Note} \hspace*{1em} $x$ \textit{alpha \hspace*{3em} beta} \hspace*{1cm} \textbf{Note} \hspace*{1em} $x$ \textit{alpha \hspace*{3em} beta} \hspace*{1cm} \textbf{Note} \hspace*{1em} $x$ \textit{alpha \hspace*{3em} beta} \hspace*{1cm} \textbf{Note} \hspace*{1em} $x$ \textit{alpha \hspace*{3em} beta} \hspace*{1cm} \textbf{Note} \hspace*{1em} $x$ \textit{alpha \hspace*{3em} beta} \hspace*{1cm} \textbf{Note} \hspace*{1em} $x$ \textit{alpha \hspace*{3em} beta} \hspace*{1cm} \textbf{Note} \hspace*{1em} $x$.
+
+% Formulas with an \hspace and text after them, kept on their line, that
+% still fit a phone: one that breaks only at its + signs, and one whose
+% last part after its = is a root.
+\noindent Sum $a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}$\hspace{3cm}(3)
+
+\noindent Equation $x=\sqrt{a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}}$\hspace{3cm}(4)
+
+% Formulas after an \hspace* and a word space, which TeX keeps on the
+% \hspace*'s line, that still fit a phone: one whose first part before
+% its = is short, and one that does not break.
+\noindent Starred \hspace*{3cm} $\sqrt{a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}}=x$ here.
+
+\noindent Starred root \hspace*{3cm} $\sqrt{a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}}$ here.
 \end{document}

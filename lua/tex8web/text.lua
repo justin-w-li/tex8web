@@ -357,21 +357,43 @@ local function starts_line_after_newline(el)
   return false
 end
 
--- (a word space after an \hspace*, where TeX does not break a line, as
--- it follows the \hspace*'s skip: a no-break space, which no_break_spaces
--- writes as a tex8web-nbsp span)
+-- (the word space after an \hspace*, where TeX does not break a line, as
+-- it follows the \hspace*'s skip, made a no-break space, which
+-- no_break_spaces writes as a tex8web-nbsp span: the first text after the
+-- span in its line, through tex4ht's font spans and links, which ends or
+-- starts them, if it starts with whitespace. A text node that is only
+-- whitespace, as between two font spans or before a formula, is the space.
+-- Anything else after the span, as a formula or a <br>, ends the search)
 local function tie_after(span)
-  local parent, after = span:get_parent(), false
-  for _, node in ipairs(parent:get_children()) do
-    if after then
+  local node = span
+  while node do
+    local parent = node:get_parent()
+    local siblings = parent and parent:get_children() or {}
+    local next_node
+    for i, child in ipairs(siblings) do
+      if child == node then next_node = siblings[i + 1] break end
+    end
+    if next_node then
+      node = next_node
+      -- (into a font span or link, to its first child)
+      while node:is_element() and passes_through(node) and node:get_children()[1] do
+        node = node:get_children()[1]
+      end
       if node:is_text() then
         local text = node:get_text()
-        local rest = text:match("^%s+(%S.*)$")
-        if rest then dom.set_node_text(node, "\u{A0}" .. rest) end
+        if text ~= "" then
+          local rest = text:match("^%s+(.*)$")
+          if rest then dom.set_node_text(node, "\u{A0}" .. rest) end
+          return
+        end
+      elseif not (node:is_element() and passes_through(node)) then
+        return
       end
+    elseif parent and parent:is_element() and passes_through(parent) then
+      node = parent
+    else
       return
     end
-    after = node == span
   end
 end
 
@@ -666,6 +688,14 @@ function M.no_break_spaces(document)
       if inline then
         last = word_end(el, children, inline)
         if inline == i then before = word_start(el, wrapped) end
+        -- (an \hspace*'s box right before the math or its tie, which TeX
+        -- keeps on the math's line, goes in the run, so that widen
+        -- (tex8web.js) gives the math the rest of the line)
+        local box = wrapped[#wrapped]
+        if not before and not is_image(children[i]) and box and is_hspace(box)
+            and dom.has_class(box, "tex8web-hspace-star") then
+          before = table.remove(wrapped)
+        end
       end
       if last and (last ~= i or before) then
         local nowrap = el:create_element("span", {class = "tex8web-nowrap"})

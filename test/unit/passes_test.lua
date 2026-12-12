@@ -126,6 +126,16 @@ return {
       .. [[<span class='tex8web-hspace tex8web-hspace-star' style='--tex8web-hspace: 2'> <span></span></span></p>]])
   end,
 
+  ["text.trailing_hspaces: the word space after an \\hspace* tied, through font spans, also alone before an element"] = function()
+    local star = [[<span class="tex8web-hspace tex8web-hspace-star" style="--tex8web-hspace: 2"> <span></span></span>]]
+    local out = [[<span class='tex8web-hspace tex8web-hspace-star' style='--tex8web-hspace: 2'> <span></span></span>]]
+    local d = parse("<p><span class='cmti-10'>a </span>" .. star .. " <span class='cmti-10'>b </span>" .. star
+      .. "<span class='cmbx-10'> c</span> <span class='cmti-10'>d" .. star .. "</span> e" .. star .. "f" .. star .. "<br />g</p>")
+    text.trailing_hspaces(d)
+    equal(body(d), "<p><span class='cmti-10'>a </span>" .. out .. "\u{A0}<span class='cmti-10'>b </span>" .. out
+      .. "<span class='cmbx-10'>\u{A0}c</span> <span class='cmti-10'>d" .. out .. "</span>\u{A0}e" .. out .. "f" .. out .. "<br />g</p>")
+  end,
+
   ["text.trailing_hspaces: an \\hspace at the end of a box kept, after \\\\ dropped"] = function()
     local h = [[<span class="tex8web-hspace" style="--tex8web-hspace: 2"> <span></span></span>]]
     local box = [[<span class="tex8web-hspace tex8web-hspace-box" style="--tex8web-hspace: 2"> <span></span></span>]]
@@ -176,6 +186,15 @@ return {
     text.no_break_spaces(d)
     equal(body(d), "<p>(a) <span class='tex8web-nowrap'><span class='mathjax-inline'>\\(x\\)</span>" .. hspace .. "(b)</span> and "
       .. "<span class='tex8web-nowrap'><span class='mathjax-inline'>\\(y\\)</span>" .. hspace .. "</span> c</p>")
+  end,
+
+  ["text.no_break_spaces: an \\hspace*'s box kept with the math after it, also after a ~"] = function()
+    local star = "<span class='tex8web-hspace tex8web-hspace-star' style='--tex8web-hspace: 3'> <span></span></span>"
+    local d = parse("<p>a " .. star .. "\u{A0}<span class=\"mathjax-inline\">\\(x\\)</span> b " .. star
+      .. "<span class=\"mathjax-inline\">\\(y\\)</span> c</p>")
+    text.no_break_spaces(d)
+    equal(body(d), "<p>a <span class='tex8web-nowrap'>" .. star .. "<span class='tex8web-nbsp'> </span><span class='mathjax-inline'>\\(x\\)</span></span> b "
+      .. "<span class='tex8web-nowrap'>" .. star .. "<span class='mathjax-inline'>\\(y\\)</span></span> c</p>")
   end,
 
   ["text.no_break_spaces: an image kept with an \\hspace's box after it, up to the next whitespace, and not without one"] = function()

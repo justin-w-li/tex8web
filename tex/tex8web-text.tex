@@ -1255,7 +1255,9 @@
 % \nobreak, and its skip, so TeX may break a line only at a word space
 % before it, and the next line starts with the space: its box has no
 % <wbr>, the word space before it is kept, and a word space after it is
-% made a no-break space (text.trailing_hspaces). In a column spec's material a skip before it of \tabcolsep or
+% made a no-break space (text.trailing_hspaces). Inline math after it,
+% also after that space, is kept on its line (text.no_break_spaces). In a
+% column spec's material a skip before it of \tabcolsep or
 % \arraycolsep, as before a !-expression, is the cell's padding, and is
 % taken out without being added. An \hspace without
 % the star at the end of a line or paragraph, which TeX drops, is taken

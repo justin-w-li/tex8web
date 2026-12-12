@@ -992,13 +992,14 @@ function tex8web(config, tex, sizes) {
     return [count(siblings.slice(0, at)), count(siblings.slice(at + 1))];
   }
   // the width in body ems of the boxes of \hspace (tex8web-text.tex) that
-  // text.no_break_spaces keeps on the line after the math, each at most
-  // the column less 6em, as the stylesheet caps it on a phone
-  function spaced(math, adaptor) {
+  // text.no_break_spaces keeps on the line after the math, or before it
+  // when ahead is false (an \hspace*'s), each at most the column less 6em,
+  // as the stylesheet caps it on a phone
+  function spaced(math, adaptor, ahead = true) {
     const holder = adaptor.parent(math.start.node), nowrap = nowrapOf(math, adaptor);
     if (!nowrap) return 0;
-    const siblings = adaptor.childNodes(nowrap);
-    return siblings.slice(siblings.indexOf(holder) + 1).reduce((sum, node) => {
+    const siblings = adaptor.childNodes(nowrap), at = siblings.indexOf(holder);
+    return (ahead ? siblings.slice(at + 1) : siblings.slice(0, at)).reduce((sum, node) => {
       if (adaptor.kind(node) === '#text' || !hasClass(adaptor, node, 'tex8web-hspace')) return sum;
       const width = parseFloat(((adaptor.getAttribute(node, 'style') || '').match(/--tex8web-hspace:\s*(-?[\d.]+)/) || [])[1]);
       return sum + (width > 0 ? Math.min(width, wideMath + 2.5 - 6) : 0);
@@ -1028,7 +1029,7 @@ function tex8web(config, tex, sizes) {
         const {L, w, R, rscale} = wrapper.getOuterBBox();
         return (L + w + R) * rscale;
       };
-      const limit = room(math, adaptor), space = spaced(math, adaptor);
+      const limit = room(math, adaptor), space = spaced(math, adaptor), lead = spaced(math, adaptor, false);
       const breaks = node => adaptor.tags(node, 'mjx-break').length > 0;
       // An array at the start of a box that scrolls (the math marked
       // tex8web-wide, or an mjx-wide-part), with a rule at its left
@@ -1044,8 +1045,8 @@ function tex8web(config, tex, sizes) {
         }
       };
       if (!breaks(core) && !adaptor.getAttribute(core, 'breakable')) {
-        // (less the room of an \hspace kept after it)
-        if (width(top) <= room(math, adaptor, space)) return;
+        // (less the room of an \hspace kept before or after it)
+        if (width(top) <= room(math, adaptor, lead + space)) return;
         adaptor.setAttribute(math.typesetRoot, 'tex8web-wide', 'true');
         unclip(adaptor.firstChild(core));
         // The text kept on the math's line goes in plain spans, as the
@@ -1062,8 +1063,9 @@ function tex8web(config, tex, sizes) {
         }
         return;
       }
-      // (an \hspace kept after the math takes its width from the last part)
-      const [before, characters] = kept(math, adaptor), after = characters + space;
+      // (an \hspace kept before or after the math takes its width from the
+      // first or the last part)
+      const [characters, following] = kept(math, adaptor), before = characters + lead, after = following + space;
       // the parts of an output element (the math, or an mstyle that
       // MathJax breaks inside) between the breaks of its row, whose
       // wrapper is given, with the row's size in the math's (as 0.7 for
@@ -1084,8 +1086,11 @@ function tex8web(config, tex, sizes) {
         }
         parts.forEach((part, n) => {
           const w = scale * part.reduce((sum, [, wrapper]) => sum + width(wrapper), 0);
-          if (w <= limit || !part.length) return;
           const start = first && n === 0, end = last && n === parts.length - 1;
+          // (the math's first and last parts keep the line's room for an
+          // \hspace before and after it, as a formula with no break does)
+          const exact = (start ? lead : 0) + (end ? space : 0);
+          if (w <= (exact ? room(math, adaptor, exact) : limit) || !part.length) return;
           if (part.some(([node]) => breaks(node))) {
             const [[node, wrapper]] = part;
             if (part.length === 1 && breaksInside(wrapper.node)) {
@@ -1101,9 +1106,12 @@ function tex8web(config, tex, sizes) {
           const box = adaptor.node('mjx-wide-part', {tabindex: '-1'});
           // less the room of the text kept on its line, but at least half
           // the line, so that a long word kept there (as in
-          // $\ce{...}$-functionalization) leaves the part room to show
+          // $\ce{...}$-functionalization) leaves the part room to show;
+          // an \hspace kept before the first part or after the last is
+          // taken from that half too, as its width is exact, where a
+          // character's 1em is not
           const spare = (start ? before : 0) + (end ? after : 0);
-          if (spare) adaptor.setStyle(box, 'max-width', `max(50%, calc(100% - ${spare}em))`);
+          if (spare) adaptor.setStyle(box, 'max-width', `max(calc(50% - ${exact}em), calc(100% - ${spare}em))`);
           adaptor.insert(box, part[0][0]);
           for (const [node] of part) adaptor.append(box, node);
           unclip(part[0][0]);

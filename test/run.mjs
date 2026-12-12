@@ -689,9 +689,10 @@ const typeset = {
     new RegExp(`<h3 [^>]*>(?:(?!<\\/h3>)[^])*${spaced(sub('a', 1), '1em', sub('b', 1)).source}`),
     new RegExp(`<div class='tableofcontents'>(?:(?!<\\/div>)[^])*${spaced(sub('a', 1), '1em', sub('b', 1)).source}`),
     spaced('<mo[^>]*>=<\\/mo>', '1em', sub('y', 2)),
-    // (\hspace*{1em} in cmr10 is 10pt in the fixture's PDF, the quad by
-    // tftopl, and the word space before it 3.33pt, so 1.333 body ems)
-    /Text<span class='tex8web-hspace tex8web-hspace-star' style='--tex8web-hspace: 1.33333'> <span><\/span><\/span><wbr \/> here, and/,
+    // (\hspace*{1em} in cmr10 is 10pt, the quad by tftopl, so 1 body em,
+    // after the word space, where a line may break, and before a word
+    // space, where it may not)
+    /Text <span class='tex8web-hspace tex8web-hspace-star' style='--tex8web-hspace: 1'> <span><\/span><\/span><span class='tex8web-nbsp'> <\/span>here, and/,
     /<code class='verb'><span class='cmtt-10'>\$a\\hspace\*\{1em\}b\$<\/span><\/code>/,
     /<mtext>\(<\/mtext><mtext>1<\/mtext><mtext>\)<\/mtext><\/mtd><mtd>(?:<mspace [^>]*><\/mspace>)?<mspace width='-2mm'><\/mspace><mi>a<\/mi><mo[^>]*>=<\/mo><mspace width='-0\.5mm'><\/mspace><mi>b<\/mi>/,
     /<mtext>\(<\/mtext><mtext>2<\/mtext><mtext>\)<\/mtext><\/mtd><mtd>(?:<mspace [^>]*><\/mspace>)?<mspace width='-2mm'><\/mspace><mi>f<\/mi>(?:(?!<\/math>)[^])*data-tex8web-env='cases'(?:(?!<\/math>)[^])*<mtext>otherwise<\/mtext>/,
