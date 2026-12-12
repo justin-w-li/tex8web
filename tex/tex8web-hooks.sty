@@ -437,6 +437,12 @@
 % sets \ifweb@titlelinks false, and the flag stays true where the wrapper
 % is dropped. \ifweb@titlelinks is true when the marks are linked in the
 % PDF (tex8web-text.tex).
+%
+% authblk loaded before hyperref saves the class's \maketitle in
+% \AB@maketitle, and hyperref wraps authblk's \maketitle, which calls it.
+% tex4ht's authblk.4ht, input at \begin{document}, replaces that
+% \maketitle with one that calls \AB@maketitle, so the wrapper of
+% \AB@maketitle sets the flag too.
 \newif\ifweb@titlelinks
 \AddToHook{package/hyperref/after}{%
     \ifHy@hyperfootnotes\@ifundefined{hyper@nopatch@footnote}{%
@@ -444,6 +450,10 @@
         \ifdefined\maketitle
             \global\let\web@hyorgmaketitle\maketitle
             \gdef\maketitle{\global\web@titlelinksfalse\web@hyorgmaketitle}%
+        \fi
+        \ifdefined\AB@maketitle
+            \global\let\web@aborgmaketitle\AB@maketitle
+            \gdef\AB@maketitle{\global\web@titlelinksfalse\web@aborgmaketitle}%
         \fi}{}\fi
 }
 
