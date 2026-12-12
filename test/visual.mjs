@@ -1,22 +1,19 @@
 // npm run test:visual: each test document and example, prerendered and
 // typeset by MathJax in the browser, compared screen by screen with
 // JavaScript off. Both pages are checked for alignments that line up across
-// an \intertext, unclipped math characters, footnotes in the text's
-// color, the space after characters and the distance between them in
-// some inline formulas, the width of thin spaces and \hspace in text,
-// the sizes of some delimiters, radicals, large operators, and fraction
-// bars, and the weight of some glyphs. The prerendered page is also
-// checked for a hidden
-// theme button, headings spaced as in LaTeX, also right after another
-// heading, tables
-// in the text spaced as paragraphs, the rest of each \hfill at the right,
-// algorithm2e's numbers and captions, list labels on their text's
-// baseline, ties as wide as a space and with no line break after them,
-// the fonts of the table of contents and the space of its part entries,
-// blocks wider than the column scrolling inside it, table cells on one
-// line or at their width as in the PDF, printing,
-// a width that fits a phone, and TikZ pictures that hold a graphic,
-// which dark mode leaves as they are.
+// an \intertext, unclipped math characters, footnotes in the text's color,
+// the space after characters and the distance between them in some inline
+// formulas, the width of thin spaces and \hspace in text, the sizes of some
+// delimiters, radicals, large operators, and fraction bars, and the weight
+// of some glyphs. The prerendered page is also checked for a hidden theme
+// button, headings spaced as in LaTeX, also right after another heading,
+// tables in the text spaced as paragraphs, the rest of each \hfill at the
+// right, algorithm2e's numbers and captions, list labels on their text's
+// baseline, ties as wide as a space and with no line break after them, the
+// fonts of the table of contents and the space of its part entries, blocks
+// wider than the column scrolling inside it, table cells on one line or at
+// their width as in the PDF, printing, a width that fits a phone, and TikZ
+// pictures that hold a graphic, which dark mode leaves as they are.
 // The page for MathJax in the browser is built from the prerendered
 // build's LaTeX runs (CONTRIBUTING.md, "Reused builds").
 // Needs Chrome and the network. Differing screens are saved in
@@ -1321,13 +1318,16 @@ const hspaceLineStarts = `(() => {
 // pdftotext -bbox's gap from the [ to the ], in bp times 72.27/72, over
 // the font's size in pt. TeX's em is the font's quad: 1.15 of the size in
 // cmbx10, 1.125 in cmbx12, 1.022 in cmti10, 1.05 in cmtt10, 1.028 in
-// cmr9, 1.0625 in cmr8, 0.979 in cmr12, and 0.917 in cmr17, by tftopl.
-// The [ and ] of -0.25em make one word, and the space there is the
-// \hspace's -2.5pt.)
+// cmr9, 1.0625 in cmr8, 0.979 in cmr12 and cmss12, and 0.917 in cmr17,
+// by tftopl. The [ and ] of -0.25em make one word, and the space there is
+// the \hspace's -2.5pt. A word space before the \hspace adds 5.25pt in
+// cmtt10 and 3.08pt in cmr9. The report's chapter is in cmbx12 at \Huge,
+// 24.88pt, and its section in cmss12 at \Large, 14.4pt.)
 const hspaceWidths = {
   'test-hspace-width': [1.834, 2.371, 2.25, 2, 2.667, 2.845, 0.5, 0.3, 1.5, 7, -0.25, 2, 2, 1.5, 2.044, 2.3, 2, 2.1,
-    3.161, 2.125, 2.044, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+    3.161, 2.125, 2.044, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1.575, 3.504],
   'test-hspace-width-12pt': [1.958, 2.371],
+  'test-hspace-width-report': [2.25, 1.958, 2],
 };
 // The distance from a character in inline formulas to the next, in ems of
 // the formula, as TeX sets it: each [formula, character, distance], for the

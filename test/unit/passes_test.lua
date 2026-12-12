@@ -117,6 +117,15 @@ return {
       .. [[<h3 class='sectionHead'><span class='titlemark'></span><a id='x1-4'></a>Bare</h3>]])
   end,
 
+  ["text.trailing_hspaces: an \\hspace at the end of a line taken out"] = function()
+    local h = [[<span class="tex8web-hspace" style="--tex8web-hspace: 2"> <span></span></span>]]
+    local star = [[<span class="tex8web-hspace tex8web-hspace-star" style="--tex8web-hspace: 2"> <span></span></span>]]
+    local d = parse("<p>A" .. h .. "<br />B" .. h .. " </p><p><a href='#x'>C" .. h .. "</a></p><p>D" .. h .. "E" .. star .. "</p>")
+    text.trailing_hspaces(d)
+    equal(body(d), [[<p>A<br />B </p><p><a href='#x'>C</a></p><p>D<span class='tex8web-hspace' style='--tex8web-hspace: 2'> <span></span></span>E]]
+      .. [[<span class='tex8web-hspace tex8web-hspace-star' style='--tex8web-hspace: 2'> <span></span></span></p>]])
+  end,
+
   ["text.no_break_spaces: a ~ kept with the math after it"] = function()
     local d = parse("<p>Lemma\u{A0}<span class=\"mathjax-inline\">\\(1\\)</span> and a\u{A0}b</p>")
     text.no_break_spaces(d)

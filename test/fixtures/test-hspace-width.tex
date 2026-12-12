@@ -3,7 +3,10 @@
 % 1em, above 5em, and negative too, in each font and size, in a heading,
 % a footnote, a theorem, a link, a box, and a table cell, and at the start
 % of a line, in a title block, a verse, a list item, a caption, and a
-% justified line that is not the last of its paragraph.
+% justified line that is not the last of its paragraph. After the last
+% such case: a word space before an \hspace in typewriter and small text,
+% an \hspace of no natural width, whose stretched space stays a space, and
+% an \hspace at the end of a centered line, which TeX drops.
 \documentclass{article}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
@@ -91,4 +94,21 @@ screen too, with a few more words to be sure of it.
 \hspace*{3em} pi \hspace{3em} rho \hspace*{3em} sigma \hspace{3em} tau
 \hspace*{3em} upsilon \hspace{3em} phi \hspace*{3em} chi \hspace{3em} psi
 \hspace*{3em} omega.
+
+\noindent \texttt{Typewriter spaced [ \hspace{1em}]}.
+
+\noindent {\small Small spaced [ \hspace{1cm}].}
+
+\noindent \makebox[4cm][l]{Fill\hspace{\fill}box}.
+
+\noindent\begin{tabular}{l}
+    Fill\hspace{\fill}cell
+\end{tabular}
+
+\noindent Fil\hspace{0pt plus 1fil}glue.
+
+\begin{center}
+Centered\hspace{2em}\\
+Below
+\end{center}
 \end{document}

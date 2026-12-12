@@ -738,6 +738,7 @@ local passes = {
   text.same_page_links,
   text.label_space,
   text.hfill,
+  text.trailing_hspaces,
   text.abstract_titles,
   text.fill_first,
   text.cell_align,

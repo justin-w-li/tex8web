@@ -1,0 +1,13 @@
+% An \hspace in the titles of headings that do not use \@startsection: a
+% chapter of the report class, whose title is in \Huge\bfseries, and a
+% section with a titlesec format.
+\documentclass{report}
+\usepackage{titlesec}
+\titleformat{\section}{\normalfont\Large\sffamily}{\thesection}{1em}{}
+\begin{document}
+\chapter{A chapter [\hspace{2em}]}
+
+\section{A section [\hspace{2em}]}
+
+\noindent Two ems [\hspace{2em}].
+\end{document}

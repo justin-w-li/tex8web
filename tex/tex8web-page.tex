@@ -500,6 +500,8 @@
             \let\web@font\web@classfont
             \expandafter\global\expandafter\let\csname web@headfont@#1\endcsname\@empty
         \fi
+        % (the font of an \hspace in the title, tex8web-text.tex)
+        \expandafter\global\expandafter\let\csname web@hspace@font@#1\endcsname\web@font
         % (each font is given an empty group, for a font whose last command
         % takes the title, as memoir's part and chapter fonts may:
         % \MakeUppercase)
@@ -648,6 +650,8 @@
             \expandafter\let\csname ttls@#1\endcsname\@undefined
             \ifdefined#2\let\web@classfont#2\fi
             \web@headsize{#1}{\Huge}%
+            % (report's and book's title is also bold)
+            \ifdefined#2\else\expandafter\gdef\csname web@hspace@font@#1\endcsname{\Huge\bfseries}\fi
             \ifdefined#3
                 % (the roman family named, as inherit would be the title's)
                 \setbox0\vbox{#3{}\web@readfont
@@ -816,6 +820,9 @@
         \begingroup
             \expandafter\let\csname ttls@part\endcsname\@undefined
             \web@headsize{part}{\huge}%
+            \ifcsname web@titlefont@part\endcsname\else
+                \gdef\web@hspace@font@part{\huge\bfseries}%
+            \fi
         \endgroup
         \ifcsname web@titlefont@part\endcsname\else
             \begingroup

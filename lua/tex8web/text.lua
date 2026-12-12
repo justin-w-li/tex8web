@@ -263,6 +263,44 @@ function M.label_space(document)
   end
 end
 
+-- an \hspace without the star (span.tex8web-hspace, tex8web-text.tex) at
+-- the end of a line, before a <br> or at the end of its block, is taken
+-- out, as TeX drops it there: \\ and \par remove a skip that ends the
+-- line, which the special after the skip keeps them from doing in tex4ht's
+-- run, where its box is already written.
+local line_blocks = {p = true, div = true, li = true, dd = true, dt = true, td = true, th = true,
+  h1 = true, h2 = true, h3 = true, h4 = true, h5 = true, h6 = true, figcaption = true}
+local function ends_line_after(el)
+  while el do
+    local parent = el:get_parent()
+    if not parent or not parent:is_element() then return false end
+    local after = false
+    for _, node in ipairs(parent:get_children()) do
+      if after then
+        if node:is_text() and node:get_text():find("%S") then return false end
+        if node:is_element() then return node:get_element_name() == "br" end
+      elseif node == el then
+        after = true
+      end
+    end
+    if line_blocks[parent:get_element_name()] then return true end
+    el = parent
+  end
+  return false
+end
+
+function M.trailing_hspaces(document)
+  for _, span in ipairs(document:query_selector("span.tex8web-hspace")) do
+    if not dom.has_class(span, "tex8web-hspace-star") and ends_line_after(span) then
+      local parent, kept = span:get_parent(), {}
+      for _, node in ipairs(parent:get_children()) do
+        if node ~= span then kept[#kept + 1] = node end
+      end
+      dom.set_children(parent, kept)
+    end
+  end
+end
+
 -- tex4ht's mathjax option puts each formula's source in a <span> or <div>
 -- of class mathjax-inline, mathjax-block or mathjax-env
 local function is_math(el)
