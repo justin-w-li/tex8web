@@ -2604,7 +2604,15 @@ const filledBoxes = {
     // spaces, as measured; the second less one colon's extra space. A
     // \framebox of 5cm and of 6cm, with a colon and with two rules, at
     // its right and center, on one line)
-    ['Held:', 28.453], ['Pre:', 28.342], ['Framed colon:', 14.226], ['Framed center:', 17.072]],
+    ['Held:', 28.453], ['Pre:', 28.342], ['Framed colon:', 14.226], ['Framed center:', 17.072],
+    // (10cm with a nested \makebox of 3cm whose \hfill has before or after
+    // it a ~, a control space, a \quad, no space, or a space on each
+    // side, as \hfill, \hspace{\fill}, and \hspace*{\fill}; and 5cm with
+    // a \quad before its \hrulefill: 10cm and 5cm in the PDF, from
+    // pdflatex, whatever the nested box's text)
+    ['Tied:', 28.453], ['Ctrl:', 28.453], ['Quad:', 28.453], ['Bare:', 28.453], ['Both:', 28.453],
+    ['Both2:', 28.453], ['Both3:', 28.453], ['Tied2:', 28.453], ['Tied3:', 28.453],
+    ['Ctrl2:', 28.453], ['Quad2:', 28.453], ['Quad3:', 14.226]],
   // (10cm, less the extra space after the colon, as above)
   'test-hrulefill-box-first': [['First:', 28.342], ['Again:', 28.342], ['Entry:', 28.342], ['Later:', 28.342]],
   // (with \WebLikePDF, in paragraphs indented by \parindent, which the

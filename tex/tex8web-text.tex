@@ -1010,8 +1010,9 @@
 % in it is a space, as tex4ht writes the glue, in a span that keeps the
 % gap a space inside a box with \hrulefill. The text's width is
 % measured in a second box, set as in the PDF: tex4ht sets a control
-% space and a ~ wider than a space (\:nbsp, latex.4ht), a formula with no
-% width, and a space after a period as any other (\frenchspacing in
+% space and a ~ wider than a space (\:nbsp, latex.4ht), a \quad and a
+% \qquad as several spaces, which the page merges into one, a formula
+% with no width, and a space after a period as any other (\frenchspacing in
 % \HtmlEnv, tex4ht.sty), where the second box has LaTeX's
 % \nonfrenchspacing when the document does (\web@fill@spacing below). The
 % second box sets the text with the counters as they were before the
@@ -1080,12 +1081,15 @@
 % which holds a space in place of the spaces tex4ht writes for the glue.
 % The space is a no-break space, which the page never merges with a space
 % before or after it, as \web@fill@natural measures a space for it. After
-% a space, the gap holds none, and \web@fill@spaces counts the gaps that
-% hold a space.)
+% a space, the gap holds a word joiner, U+2060, which keeps a space after
+% the gap from merging with the one before it, as both are measured.
+% \web@fill@spaces counts the gaps that hold a space. The second box ends
+% ~ and a control space with a kern, as tex4ht's \:nbsp ends them with a
+% character, so that both boxes see the same \lastskip.)
 \def\web@fill@glue#1#2{\web@hspace@skip#1\relax
     \ifnum\gluestretchorder\web@hspace@skip=\tw@ \ifdim\gluestretch\web@hspace@skip>\z@
         \ifdim\lastskip=\z@ \def\web@fill@sp{&\#xA0;}\global\advance\web@fill@spaces\@ne
-        \else \let\web@fill@sp\empty \fi
+        \else \def\web@fill@sp{&\#x2060;}\fi
         \special{t4ht@(}#2\special{t4ht@)}%
         \global\advance\web@fill@count\gluestretch\web@hspace@skip \global\advance\web@fill@gaps\@ne
         \HCode{<span class="tex8web-fillgap"
@@ -1128,7 +1132,8 @@
         \web@fill@save\web@fill@reset \web@fill@before
         \let\web@fill@th\cur:th \let\web@fill@lbl\html:lbl \let\web@fill@haddr\last:haddr
         \setbox\z@\hbox{\web@fill@used@reset \web@measure \web@fill@spacing
-            \let\a:sp\sp:c \def\nobreakspace{\leavevmode\nobreak\sp:c}%
+            \def\a:sp{\sp:c\kern\z@}\def\nobreakspace{\leavevmode\nobreak\sp:c\kern\z@}%
+            \let\quad\sp:c \let\qquad\sp:c
             \let\@footnotetext\@gobble
             \let\a:footnotemark\empty \let\b:footnotemark\empty \let\o:@imakebox:\web@fill@natural
             \let\gobble:fbox\empty \let\gobble:frame\empty
