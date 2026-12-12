@@ -1317,11 +1317,11 @@
         \special{t4ht@[}#2\special{t4ht@]}%
     \fi\endgroup\else #2\fi}
 \catcode58 12
-% (an \hspace in a column spec's @-expression, or array's !-expression,
-% follows the cell's \unskip, so TeX keeps it at the end of a cell: it is
-% marked tex8web-hspace-col, wrapping the expression where the kernel's
-% \@tabclassiv and \@arrayclassiv, and array's \@classv, read it. The
-% kernel's \@classv reads a p column's width)
+% (an \hspace in a column spec's @-expression, or array's !-expression
+% or <-expression, follows the cell's \unskip, so TeX keeps it at the end
+% of a cell: it is marked tex8web-hspace-col, wrapping the expression
+% where the kernel's \@tabclassiv and \@arrayclassiv, and array's \@classv
+% and \@classii, read it. The kernel's \@classv reads a p column's width)
 \let\web@hspace@incol\@empty
 \protected\def\web@hspace@col{\def\web@hspace@incol{ tex8web-hspace-col}}
 \protected\def\web@hspace@colend{\let\web@hspace@incol\@empty}
@@ -1333,7 +1333,7 @@
 \fi}
 \web@hspace@colspec\@tabclassiv
 \web@hspace@colspec\@arrayclassiv
-\@ifpackageloaded{array}{\web@hspace@colspec\@classv}{}
+\@ifpackageloaded{array}{\web@hspace@colspec\@classv\web@hspace@colspec\@classii}{}
 \def\web@hspace@write#1{%
     \ifdim\lastskip=\z@\else\ifnum\gluestretchorder\lastskip=\z@
         \ifx\web@hspace@font\@empty
@@ -1988,13 +1988,13 @@
 % after each label. \descriptionlabel also starts with \hspace\labelsep,
 % which \@item takes back, so the label starts at the margin. tex4ht drops
 % the negative space, so the label's first box is left out. Those in the
-% label's text are kept. The web page indents a description by --tex8web-leftmargin,
-% the first level's \leftmargin unless a config sets it (css/tex8web.css),
-% at any level (\web@descs), a quote and a quotation by a blockquote's
-% margins in the browsers' stylesheets, 40px on each side, or 2.5rem, and
-% the items of a generic list and a trivlist by a <dd>'s, 40px at the
-% start (html4.4ht; tex8web.css has no rule for them), at any level
-% (\web@listindent).
+% label's text are kept. The web page indents a description by
+% --tex8web-leftmargin, the first level's \leftmargin unless a config sets
+% it (css/tex8web.css), at any level (\web@descs), a quote and a
+% quotation by a blockquote's margins in the browsers' stylesheets, 40px
+% on each side, or 2.5rem, and the items of a generic list and a trivlist
+% by a <dd>'s, 40px at the start (html4.4ht; tex8web.css has no rule for
+% them), at any level (\web@listindent).
 \ConfigureList{description}
     {\EndP\HCode{<dl \a:LRdir class="description"
          style="--tex8web-list-labelsep: \web@bodyem\labelsep">}%

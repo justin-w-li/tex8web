@@ -229,10 +229,10 @@ pre.lstlisting, pre.lstinputlisting, pre.listings { white-space: pre; }
    phone a word or two before it fits on its line, which cannot break
    there (not a percentage, which a table cell's width does not count). In an
    underline or another of ulem's lines (html4.4ht), drawn only under
-   text, the width is the letter spacing of a no-break space at 1px, which
-   the line is drawn under. Chrome draws a line through it in the 1px
-   font's place, so in \sout and \xout the space is at the text's size,
-   about 0.3em wide (0.333em in cmr10), less its letter spacing */
+   text, the width is a hidden 0 at 1px and its letter spacing, the
+   width less the 0's (1ch), which the line is drawn under in the color of
+   the text that has the line. Chrome draws a line through it in the 1px
+   font's place, so in \sout and \xout the 0 is at the text's size */
 .tex8web-hspace { white-space: pre; font-size: 0; }
 .tex8web-hspace > span {
     --tex8web-hspace-width: min(calc(var(--tex8web-hspace) * var(--tex8web-text-em)),
@@ -242,9 +242,10 @@ pre.lstlisting, pre.lstinputlisting, pre.listings { white-space: pre; }
         .tex8web-hspace > span { margin-inline-end: 0; }
 :is(.underline, .uline, .uuline, .sout, .xout, .uwave, .dashuline, .dotuline)
         .tex8web-hspace > span::before {
-    content: "\a0"; font-size: 1px; letter-spacing: calc(var(--tex8web-hspace-width) - 0.3px); }
-:is(.sout, .xout) .tex8web-hspace > span::before {
-    font-size: var(--tex8web-text-em); letter-spacing: calc(var(--tex8web-hspace-width) - 0.3em); }
+    content: "0"; content: "0" / ""; font-size: 1px;
+    color: transparent; forced-color-adjust: none;
+    letter-spacing: calc(var(--tex8web-hspace-width) - 1ch); }
+:is(.sout, .xout) .tex8web-hspace > span::before { font-size: var(--tex8web-text-em); }
 /* \TeX and \LaTeX (tex8web-text.tex), kerned and moved as in LaTeX: the E
    down half an ex, the A in \sf@size (7 of 10) with its top at the T's */
 .tex8web-tex, .tex8web-latex { white-space: nowrap; }

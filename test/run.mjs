@@ -676,6 +676,7 @@ const typeset = {
   ],
   'test-hspace-width-report': [
     /Column a\[<span class='tex8web-hspace[^']* tex8web-hspace-col' [^>]*> <span><\/span><\/span><\/td>/,
+    /After a\[<span class='tex8web-hspace[^']* tex8web-hspace-col' [^>]*> <span><\/span><\/span>\s*<\/td>/,
   ],
   'test-hspacemath': [
     spaced(sub('a', 1), '1em', sub('b', 1)),
