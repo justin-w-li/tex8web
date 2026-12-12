@@ -1342,12 +1342,13 @@ function tex8web(config, tex, sizes) {
 
   // amsmath's align with two or more column pairs (amsmath.sty,
   // \calc@shift@align) splits the free width of the line equally between
-  // the left margin, each gap between pairs, and the right margin, here
-  // with 2em as the smallest gap. A numbered row that ends nearer its
-  // number than twice the number's width makes the margin and the gaps
-  // the line less the row and its number, over the row's pairs plus one,
-  // unless the row with gaps of 2em leaves no room for its number. Each
-  // numbered row is tested against the spread without numbers, where
+  // the left margin, each gap between pairs, and the right margin, with
+  // \minalignsep as the smallest gap (--tex8web-minalignsep, written by
+  // tex8web-math.tex). A numbered row that ends nearer its number than
+  // twice the number's width makes the margin and the gaps the line less
+  // the row and its number, over the row's pairs plus one, unless the row
+  // with the smallest gaps leaves no room for its number. Each numbered
+  // row is tested against the spread without numbers, where
   // amsmath tests it against the spread the rows above it left. The parts
   // of an alignment split by an \intertext get one spread, from all their
   // rows. A number is at the line's right edge, or 0.5em after a row that
@@ -1356,7 +1357,9 @@ function tex8web(config, tex, sizes) {
   // expression of the display's width, 100cqi (tex8web.css), and
   // MathJax's padding of 2px on each side (output/chtml.js,
   // mjx-container[display]), and each test is a step: a length clamped to
-  // 0 or 1e6px. The left margin is set inside that padding. The rules go
+  // 0 or 1e6px. A left margin of 2px or more is set inside that padding,
+  // and a smaller one reaches into it, where a table wider than its line
+  // starts inside the padding. The rules go
   // in custom properties, set on the output table by spreadOutput, which
   // the stylesheet registers as lengths, so that each is computed once;
   // a number's shift goes on its cell. An empheq delimiter (MathJax's
@@ -1366,7 +1369,7 @@ function tex8web(config, tex, sizes) {
   // the pair it belongs to, so its column is counted in that pair. A right
   // delimiter spans every row, and empheq.sty sets the numbers after it,
   // so each numbered row then reaches to the delimiter's end.
-  const spreads = ['align', 'align*'], line = '(100cqi + 4px)';
+  const spreads = ['align', 'align*'], line = '(100cqi + 4px)', sep = 'var(--tex8web-minalignsep)';
   function topTable(node) {
     const nodes = [node];
     while (nodes.length) {
@@ -1425,22 +1428,24 @@ function tex8web(config, tex, sizes) {
           const extent = trail ? sum(widths.length)
             : sum(last) + (leftAligned(last) ? cells[last].getBBox().w : widths[last]);
           const n = Math.ceil((column(last) + 1) / 2);
-          const fits = `${line} - ${em(2 * (n - 1) + 1 + extent + number)}`;
+          const fits = `${line} - ${em(1 + extent + number)} - ${n - 1} * ${sep}`;
           const near = `${l0} + ${n - 1} * ${g0} + ${em(extent + 2 * number)} - ${line}`;
           const step = `clamp(0px, min(${fits}, ${near}) * 1e7, 1e6px)`;
           const d = `(${line} - ${em(extent + number)}) / ${n + 1}`;
-          const centered = `(${line} - ${em(extent + number + 2 * (n - 1))}) / 2`;
-          gaps.add(`max(2em, min(${g0}, ${d}), ${g0} - ${step})`);
+          const centered = `(${line} - ${em(extent + number)} - ${n - 1} * ${sep}) / 2`;
+          gaps.add(`max(${sep}, min(${g0}, ${d}), ${g0} - ${step})`);
           lefts.add(`min(max(0px, min(${l0}, ${d}, ${centered}), ${l0} - ${step}), ${l0} + ${step})`);
           shifts.get(math).push(`max(0px, var(--tex8web-pair-left) + ${em(extent + number + 0.5)}`
             + ` + ${n - 1} * var(--tex8web-pair-gap) - 100cqi)`);
         }
       }
-      const spread = `--tex8web-pair-g0: max(2em, (${line} - ${em(sum(widths.length))}) / ${pairs + 1});`
+      const spread = `--tex8web-pair-g0: max(${sep}, (${line} - ${em(sum(widths.length))}) / ${pairs + 1});`
         + ` --tex8web-pair-l0: calc((${line} - ${em(sum(widths.length))} - ${pairs - 1} * ${g0}) / 2);`
-        + ` --tex8web-pair-gap: min(${[...gaps].join(', ')}); --tex8web-pair-left: max(0px, min(${[...lefts].join(', ')}) - 2px);`;
+        + ` --tex8web-pair-gap: min(${[...gaps].join(', ')}); --tex8web-pair-margin: min(${[...lefts].join(', ')});`
+        + ' --tex8web-pair-left: calc(max(0px, var(--tex8web-pair-margin)) - 2px'
+        + ' + clamp(0px, var(--tex8web-pair-margin) * -1e7, 2px));';
       const marks = [left && 'left', right && 'right'].filter(Boolean).join(' ');
-      for (const math of parts) math.tex8webSpread = {spread, marks, shifts: shifts.get(math) || []};
+      for (const math of parts) math.tex8webSpread = {spread, marks, shifts: shifts.get(math) || [], pairs};
     }
   }
   function spreadOutput(math, doc) {
@@ -1450,6 +1455,12 @@ function tex8web(config, tex, sizes) {
     adaptor.setAttribute(table, 'data-tex8web-spread', math.tex8webSpread.marks);
     const style = node => adaptor.getAttribute(node, 'style') || '';
     adaptor.setAttribute(table, 'style', `${style(table)} ${math.tex8webSpread.spread}`);
+    // the smallest width MathJax gives the mjx-table of a numbered table,
+    // its columns with gaps of 2em, less what a narrower gap takes off, so
+    // that the columns stay as wide as measured here
+    const [inner] = adaptor.tags(table, 'mjx-table');
+    const narrower = `${math.tex8webSpread.pairs - 1} * max(0px, 2em - var(--tex8web-pair-gap))`;
+    if (inner) adaptor.setAttribute(inner, 'style', style(inner).replace(/min-width: ([\d.]+em)/, `min-width: calc($1 - ${narrower})`));
     // the numbers' cells, one for each numbered row, in order: the cells
     // of mjx-labels > mjx-itable > mjx-mtr, and none inside a number
     const children = (node, kind) => adaptor.childNodes(node).filter(child => adaptor.kind(child) === kind);

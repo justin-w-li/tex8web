@@ -436,7 +436,7 @@ html body { max-width: var(--tex8web-textwidth); --tex8web-gutter: 1.25rem;
 /* align with two or more column pairs, spread over the display's width
    (tex8web.js, spreadPairs): the gap before each pair after the first,
    the left margin, and the shift of a number after a row that leaves no
-   room for it. The numbers sit at the right edge, as in the PDF. The four
+   room for it. The numbers sit at the right edge, as in the PDF. These
    are registered as lengths, so that each is computed once, on the table.
    Not in a preview card, a table cell, a subfloat, a varwidth box, or a
    framed box, which are as wide as their content and keep MathJax's
@@ -445,6 +445,7 @@ html body { max-width: var(--tex8web-textwidth); --tex8web-gutter: 1.25rem;
 @property --tex8web-pair-g0 { syntax: '<length>'; inherits: true; initial-value: 0px; }
 @property --tex8web-pair-l0 { syntax: '<length>'; inherits: true; initial-value: 0px; }
 @property --tex8web-pair-gap { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --tex8web-pair-margin { syntax: '<length>'; inherits: true; initial-value: 0px; }
 @property --tex8web-pair-left { syntax: '<length>'; inherits: true; initial-value: 0px; }
 mjx-container[display]:has(> mjx-math > mjx-mtable[data-tex8web-spread]):not(:is(.tex8web-preview, td, th,
         .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,

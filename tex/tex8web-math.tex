@@ -194,6 +194,11 @@
     \web@Css{:root { --tex8web-display-above: \web@em\abovedisplayskip;
         --tex8web-display-below: \web@em\belowdisplayskip; }}
 \endgroup
+% amsmath's smallest gap between the column pairs of an align,
+% \minalignsep (10pt), in ems of the body text at every size
+% (tex8web.js, spreadPairs)
+\web@Css{:root { --tex8web-minalignsep: calc(\web@over{\ifdefined\minalignsep
+    \minalignsep\else 10pt\fi}\web@bodysize * var(--tex8web-text-em)); }}
 % \WebMathMacros{definitions}: definitions for MathJax that replace the
 % ones macros.lua reads from the preamble and styles, for macros MathJax
 % cannot read as they are. tex8web-page.tex passes them on to macros.lua
