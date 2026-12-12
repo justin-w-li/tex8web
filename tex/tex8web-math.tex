@@ -84,32 +84,34 @@
     }
 }
 % #1, the design size of the bold math italic font of #2, \scriptfont or
-% \scriptscriptfont, for the kerns of bm's \bm (tex8web.js): of the first
-% family whose font is cmmib's or lmmib's, its design size from 5 to 8pt,
-% else 0. Latin Modern has lmmib only at 5, 7, and 10pt, so a script of
-% 8pt is lmmib10 scaled, and one of 6pt lmmib7 (omllmm.fd), where Computer
-% Modern has cmmib8 and cmmib6. bm adds a family for the bold letters to
-% the normal math version, so its fonts are loaded with the others.
-% Without such a family, as without bm, #1 is #3
-\cs_new_protected:Npn \__web_bold_size:NNn #1 #2 #3 {
-    \tl_gset:Ne #1 {#3}
-    \bool_set_false:N \l_tmpa_bool
-    \int_step_inline:nnn {0} {\int_min:nn {\count18} {255}} {
-        \bool_if:NF \l_tmpa_bool {
-            \str_set:Ne \l_tmpa_str {\fontname #2 ##1}
+% \scriptscriptfont, for the kerns of bold letters (tex8web.js): the font
+% of the letters in the bold math version, when it is cmmib's or lmmib's
+% at 5 to 8pt, else 0. amsbsy's \boldsymbol sets its letters in that
+% version, and bm's \bm in that version's fonts, in a family of its own
+% or, without one (\bmmax), by \boldmath (bm.sty). Latin Modern has lmmib
+% only at 5, 7, and 10pt, so a script of 8pt is lmmib10 scaled, and one of
+% 6pt lmmib7 (omllmm.fd), where Computer Modern has cmmib8 and cmmib6.
+% It loads the bold version's fonts, so it is read after the last page
+% with the other data of each size (below)
+\cs_new_protected:Npn \__web_bold_size:NN #1 #2 {
+    \tl_gset:Nn #1 {0}
+    \bool_lazy_and:nnT {\cs_if_exist_p:c {mv@bold}} {\cs_if_exist_p:N \symletters} {
+        \group_begin:
+            \mathversion{bold}
+            \check@mathfonts
+            \str_set:Ne \l_tmpa_str {\fontname #2 \symletters}
             \regex_extract_once:nVNT {\A[cl]mmib(\d+)} \l_tmpa_str \l_tmpa_seq {
-                \bool_set_true:N \l_tmpa_bool
-                \int_compare:nNnTF {\seq_item:Nn \l_tmpa_seq {2}} < {9}
-                    {\tl_gset:Ne #1 {\seq_item:Nn \l_tmpa_seq {2}}} {\tl_gset:Nn #1 {0}}
+                \int_compare:nNnT {\seq_item:Nn \l_tmpa_seq {2}} < {9}
+                    {\tl_gset:Ne #1 {\seq_item:Nn \l_tmpa_seq {2}}}
             }
-        }
+        \group_end:
     }
 }
 % \web@readmath: math at the current text size, as in a footnote or a
 % heading, in \web@mathdata: script, scriptscript, scriptfont,
 % scriptscriptfont, rulethickness, scriptrulethickness,
-% scriptscriptrulethickness, xheight, exscale, and scriptquad, in ems of
-% that size.
+% scriptscriptrulethickness, xheight, exscale, scriptquad, boldscriptfont,
+% and boldscriptscriptfont, in ems of that size or as design sizes.
 % TeX takes them from the math fonts of each size (\check@mathfonts), as
 % 0.4pt in 9pt text from lmex10, which omxlmex.fd loads at 10pt for every
 % size.
@@ -129,8 +131,8 @@
         \space\fontname\scriptscriptfont\tw@}
     \__web_design_size:N \web@mathfonts
     \__web_design_size:N \web@mathfontss
-    \__web_bold_size:NNn \web@mathboldfonts \scriptfont {\web@mathfonts}
-    \__web_bold_size:NNn \web@mathboldfontss \scriptscriptfont {\web@mathfontss}
+    \__web_bold_size:NN \web@mathboldfonts \scriptfont
+    \__web_bold_size:NN \web@mathboldfontss \scriptscriptfont
     \xdef\web@mathdata{\web@ratio{\sf@size pt}~\web@ratio{\ssf@size pt}~\web@mathfonts\c_space_tl
         \web@mathfontss\c_space_tl\web@ratio{\fontdimen8\textfont3}~\web@ratio{\fontdimen8\scriptfont3}~
         \web@ratio{\fontdimen8\scriptscriptfont3}~\web@ratio{\fontdimen5\textfont2}~

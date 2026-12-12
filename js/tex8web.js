@@ -8,8 +8,9 @@
 //   script, scriptscript: the sizes of scripts and of scripts in scripts
 //   scriptfont, scriptscriptfont: the design size in pt of their fonts
 //     when these are Latin Modern's or Computer Modern's, else 0
-//   boldscriptfont, boldscriptscriptfont: the same of their bold math
-//     italic fonts, for the kerns of \bm
+//   boldscriptfont, boldscriptscriptfont: the design size in pt of their
+//     bold math italic fonts when these are cmmib's or lmmib's, else 0,
+//     for the kerns of \bm and \boldsymbol
 //   rulethickness, xheight: the rules of radicals and fractions, and
 //     their clearances
 //   scriptrulethickness, scriptscriptrulethickness: the rules in scripts

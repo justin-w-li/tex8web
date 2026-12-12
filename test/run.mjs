@@ -353,6 +353,15 @@ const typeset = {
       ['1D47D', 213], ['1D47D', 242]].map(([c, k]) =>
       `<mjx-c class='mjx-c${c}'>.<\\/mjx-c><mjx-mspace style='margin-right: -0\\.${k}em;'>`).join('[^]*'), 'u'),
     /^(?![^]*-0\.(?:204|225)em)/],
+  // (the same without a family of bold letters in the normal math version:
+  // amsbsy's \boldsymbol and bm's \bm by \boldmath, which take the bold
+  // math version's lmmib10 at 8pt, -0.192em, and lmmib7 at 6pt and 7pt,
+  // -0.213em, and lmmib5 at 5pt, -0.242em, read with tftopl; in the body
+  // and in a footnote, in this order)
+  'test-math-bm-kerns-boldmath': [
+    new RegExp([192, 213, 192, 213, 213, 242].map(k =>
+      `<mjx-c class='mjx-c1D47D'>.<\\/mjx-c><mjx-mspace style='margin-right: -0\\.${k}em;'>`).join('[^]*'), 'u'),
+    /^(?![^]*-0\.(?:204|225)em)/],
   // (txfonts's \iint and \idotsint, not amsmath's: MathJax's ∬ glyph, and
   // its \idotsint of \int\cdots\int, not amsmath's ∫ signs and dots)
   'test-math-int-txfonts': [/<mrow><mo>∬<\/mo><mi>x<\/mi><\/mrow>/, /<mo>∫<\/mo>(?:(?!<\/math>)[^])*<mo>⋯<\/mo>/],
