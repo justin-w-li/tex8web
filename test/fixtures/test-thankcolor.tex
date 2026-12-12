@@ -1,10 +1,11 @@
 % The mark of a \thanks in the text's color, as in the PDF, where hyperref
 % with colorlinks links a footnote's mark but not the marks \maketitle
-% sets: on the title, on two authors, one of them in a group colored by
-% \color, where the mark takes that color, and on the date, and the mark
-% that starts each note; and a third author's \footnotemark[2], which
-% shares the first author's note and which hyperref does not link in
-% \maketitle. The mark of a \footnote in the body keeps the link color.
+% sets. The fixture has marks on the title, on two authors, and on the
+% date, and the mark that starts each note. One author is in a group
+% colored by \color, and the mark takes that color. A third author's
+% \footnotemark[2] shares the first author's note, and hyperref does not
+% link it in \maketitle. The mark of a \footnote in the body keeps the
+% link color.
 \documentclass{article}
 \usepackage{xcolor}
 \usepackage[colorlinks,linkcolor=blue]{hyperref}

@@ -2160,14 +2160,14 @@ const thankMarks = {
   'test-thankmark-before': [0.667, 0.667, 0.667, 0.889, 0.667, ...Array(5).fill(0.75)],
 };
 // The mark of each \thanks in the color of the text around it, as in the
-// PDF, where hyperref links a footnote's mark but not the marks
-// \maketitle sets, so they keep the text's color with colorlinks: each
-// link that holds a span.thank-mark in the title block, a \footnotemark's
-// link there, and the link that starts a \thanks note's footnote aside,
-// whose href is a mark's id. A body footnote's mark, which hyperref
-// links, keeps the link color, also in an amsart abstract, which the page
-// puts in the title block but amsart sets before \maketitle. Want: [the
-// number of \thanks marks, the number of body footnote marks].
+// PDF. hyperref links a footnote's mark but not the marks \maketitle sets,
+// so they keep the text's color with colorlinks. The check reads each link
+// that holds a span.thank-mark in the title block, a \footnotemark's link
+// there, and the link that starts a \thanks note's footnote aside, whose
+// href is a mark's id. A body footnote's mark, which hyperref links, keeps
+// the link color. So does one in an amsart abstract: the page puts the
+// abstract in the title block, but amsart sets it before \maketitle.
+// Want: [the number of \thanks marks, the number of body footnote marks].
 // Failures: [what, got, want]
 const thankColor = ([count, linked]) => `(() => {
   const wrong = [], color = el => getComputedStyle(el).color;
