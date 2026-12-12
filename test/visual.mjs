@@ -2167,9 +2167,12 @@ const thankMarks = {
 // href is a mark's id. A body footnote's mark, which hyperref links, keeps
 // the link color. So does one in an amsart abstract: the page puts the
 // abstract in the title block, but amsart sets it before \maketitle.
-// Want: [the number of \thanks marks, the number of body footnote marks].
+// With titling loaded after hyperref, hyperref links the \thanks marks in
+// the title block, which then take the link color.
+// Want: [the number of \thanks marks, the number of body footnote marks,
+// and whether the title block's \thanks marks have the link color].
 // Failures: [what, got, want]
-const thankColor = ([count, linked]) => `(() => {
+const thankColor = ([count, linked, thanksLinked = false]) => `(() => {
   const wrong = [], color = el => getComputedStyle(el).color;
   const titleMarks = [...document.querySelectorAll('a:has(> span.thank-mark), .maketitle span.footnote-mark a:not(.abstract *)')];
   const noteMarks = [...document.querySelectorAll('aside.footnotetext span.footnote-mark a[href]')]
@@ -2183,16 +2186,20 @@ const thankColor = ([count, linked]) => `(() => {
     while (walker.nextNode()) if (walker.currentNode.data.trim()) last = walker.currentNode;
     return last?.parentElement ?? a;
   };
-  marks.forEach(a => {
-    const got = color(glyph(a)), want = color(a.parentElement);
-    if (got !== want) wrong.push([\`\\\\thanks mark \${glyph(a).textContent.trim()} (\${a.id})'s color\`, got, \`\${want}, its text's\`]);
-  });
   // (the link color: a probe colored by --tex8web-link)
   const probe = document.createElement('span');
   probe.style.color = 'var(--tex8web-link, inherit)';
   document.body.append(probe);
   const link = color(probe);
   probe.remove();
+  marks.forEach(a => {
+    if (${thanksLinked} && a.matches('a:has(> span.thank-mark)')) {
+      if (color(glyph(a)) !== link) wrong.push([\`\\\\thanks mark \${glyph(a).textContent.trim()} (\${a.id})'s color\`, color(glyph(a)), \`\${link}, the link color\`]);
+      return;
+    }
+    const got = color(glyph(a)), want = color(a.parentElement);
+    if (got !== want) wrong.push([\`\\\\thanks mark \${glyph(a).textContent.trim()} (\${a.id})'s color\`, got, \`\${want}, its text's\`]);
+  });
   const bodyMarks = [...document.querySelectorAll('p span.footnote-mark a[href]')].filter(a => !a.closest('aside') && !marks.includes(a));
   if (bodyMarks.length !== ${linked}) wrong.push(['body footnote marks', bodyMarks.length, ${linked}]);
   bodyMarks.forEach(a => {
@@ -2204,8 +2211,11 @@ const thankColor = ([count, linked]) => `(() => {
 // and their notes' marks in the text's color, black, and the red author's
 // mark in test-thankcolor red, in its \color group; the body footnote's
 // mark in hyperref's linkcolor, or allcolors in test-thankcolor-koma,
-// and in test-thankcolor-amsart the abstract's footnote mark too)
+// and in test-thankcolor-amsart the abstract's footnote mark too. In
+// test-thankcolor-titling-after, the two \thanks marks in the title block
+// in linkcolor, red, and the \thanksmark and the notes' marks black)
 const thankColors = {
+  'test-thankcolor-titling-after': [5, 1, true],
   'test-thankcolor': [9, 1], 'test-thankcolor-koma': [4, 1], 'test-thankcolor-titling': [4, 1],
   'test-thankcolor-titlepage': [4, 1], 'test-thankcolor-amsart': [0, 2],
 };

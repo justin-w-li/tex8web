@@ -432,10 +432,38 @@
 \protected\def\web@thankmark{%
     \web@thanksize{\ifweb@titlenofonts\f@size pt\else\web@bodysize\fi}{}%
     \web@Css{\#kt-\the\c@footnote{--tex8web-thank-mark: \web@thankem}}%
-    \csname a:thank-mark\endcsname}
+    \ifweb@titlelinks\HCode{<span class="thank-mark tex8web-linked-mark">}%
+    \else\csname a:thank-mark\endcsname\fi}
 \protected\def\web@thanknote{\web@thanksize\web@bodysize\footnotesize
     \HCode{<aside class="footnotetext" role="doc-footnote" style="--tex8web-thank-note-mark:
         \web@thankem"><p class="noindent"><span class="footnote-mark">}}
+% The color of the marks \maketitle sets, as in the PDF, where hyperref
+% with colorlinks gives a linked mark the link color and leaves the others
+% in the text's color. Under hyperref's \maketitle (\ifweb@titlelinks
+% false, set in tex8web-hooks.sty), a \thanks mark is unlinked; otherwise
+% it is linked, and its span has the class tex8web-linked-mark. A
+% footnote's mark that \maketitle sets has the class tex8web-plain-mark
+% where it is unlinked: under hyperref's \maketitle, or by \footnotemark
+% with its optional argument, which hyperref never links
+% (\@xfootnotemark). A footnote's mark set before \maketitle, as in
+% amsart's abstract, is linked and keeps the link color. The mark that
+% starts a \thanks note, which hyperref never links, is in the text's
+% color too (css/tex8web.css).
+\newif\ifweb@intitle
+\newif\ifweb@optmark
+\ifdefined\maketitle
+    \AddToHook{cmd/maketitle/before}{\global\web@intitletrue}
+    \AddToHook{cmd/maketitle/after}{\global\web@intitlefalse}
+\fi
+\let\web@xfootnotemark\@xfootnotemark
+\def\@xfootnotemark{\global\web@optmarktrue\web@xfootnotemark}
+\Configure{footnote-mark}
+    {\ifweb@intitle\ifweb@titlelinks\else\web@optmarktrue\fi
+     \else\web@optmarkfalse\fi
+     \ifweb@optmark\HCode{<span class="footnote-mark tex8web-plain-mark">}%
+     \else\HCode{<span class="footnote-mark">}\fi
+     \global\web@optmarkfalse}
+    {\HCode{</span>}}
 \Configure{thank}
     {\Link{tk-\the\c@footnote}{kt-\the\c@footnote}\web@thankmark}
     {\csname b:thank-mark\endcsname\EndLink}

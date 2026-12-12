@@ -1,0 +1,18 @@
+% The marks of \thanks in the link color, as in the PDF, with titling
+% loaded after hyperref: titling's \maketitle replaces the one hyperref
+% wrapped when it loaded, so hyperref links each \thanks mark, as it
+% links a footnote's mark. The marks on the title and on an author take
+% the link color. A second author's \thanksmark{1}, which hyperref sets
+% unlinked, and the mark that starts each note keep the text's color. The
+% mark of a \footnote in the body keeps the link color.
+\documentclass{article}
+\usepackage[colorlinks,linkcolor=red]{hyperref}
+\usepackage{titling}
+\title{A Title\thanks{A note on the title.}}
+\author{First Author\thanks{A note on the first author.}
+    \and Second Author\thanksmark{1}}
+\date{A Date}
+\begin{document}
+\maketitle
+Some text.\footnote{A footnote in the body.}
+\end{document}
