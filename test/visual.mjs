@@ -2584,8 +2584,14 @@ const filledRulesAt = {
 // The width of each box of fixed width that holds \hrulefill, in ems of
 // the body's text, from the end of the text before it to the start of
 // the "end." after it, less the space on each side, as wide as a space
-// of the text before the box: each [text before the box, width]. A box
-// of 5cm is 14.226em, one of 6cm 17.072em.
+// of the text before the box, and the width of its content, from its
+// first text or rule to its last: each [text before the box, width,
+// content's width, if not the box's]. A box of 5cm is 14.226em, one of
+// 6cm 17.072em. The content is as wide as the box in the PDF, less the
+// space the page drops at the box's start and end, and less 1.11pt,
+// cmr10's \fontdimen7, for each space after a colon, which the PDF
+// widens and the page sets as any other space (the rules are as long as
+// the PDF's)
 const filledBox = text => `(() => {
   ${filledText(text)}
   const at = node.data.indexOf(${JSON.stringify(text)}) + ${text.length}, range = document.createRange();
@@ -2598,31 +2604,46 @@ const filledBox = text => `(() => {
   if (!end) return null;
   const e = end.data.indexOf('end.');
   range.setStart(end, e); range.setEnd(end, e + 1);
-  return (range.getBoundingClientRect().left - before - 2 * space) / parseFloat(getComputedStyle(document.querySelector('main p')).fontSize);
+  const em = parseFloat(getComputedStyle(document.querySelector('main p')).fontSize);
+  const outer = (range.getBoundingClientRect().left - before - 2 * space) / em;
+  // (the content: from the left of its first box with a width to the
+  // right of its last, in the first box of fixed width after the text,
+  // which is the outermost, as an outer box comes before the boxes in it)
+  const box = [...document.querySelectorAll('main .tex8web-fillbox')].find(el => node.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
+  if (!box) return [outer, null];
+  range.selectNodeContents(box);
+  const rects = [...range.getClientRects()].filter(r => r.width > 0);
+  if (!rects.length) return [outer, null];
+  return [outer, (Math.max(...rects.map(r => r.right)) - Math.min(...rects.map(r => r.left))) / em];
 })()`;
 const filledBoxes = {
   'test-hrulefill-box': [['Left:', 14.226], ['Right:', 14.226], ['Spread:', 14.226], ['Two:', 17.072], ['Tilde:', 14.226],
     // (\widthof{a long enough answer}, 94.250pt, 9.425em, from pdflatex,
-    // with a \; at the box's start and end)
-    ['Blank:', 9.425],
+    // with a \; at the box's start and end, a kern of 0.2777em each,
+    // which the page drops: 8.869em of content)
+    ['Blank:', 9.425, 8.869],
     // (10cm, 28.453em, and 8cm, 22.762em, with fill glue in the box. The
     // rules are as long as the PDF's. The page sets a colon's space with
     // \frenchspacing, narrower by cmr10's \fontdimen7, 1.11pt, and the
     // box is as wide as the PDF's all the same)
-    ['Gap:', 28.453], ['Lead:', 22.762], ['Space:', 22.762], ['Stretch:', 22.762],
+    // (with two spaces after a colon in Gap, one in Lead)
+    ['Gap:', 28.453, 28.231], ['Lead:', 22.762, 22.651], ['Space:', 22.762], ['Stretch:', 22.762],
     // (10cm, with a \makebox of 3cm in it that holds fill glue and no
     // \hrulefill, whose gap is a space, as in a box alone, and whose
     // text the outer box's rule fills to the box's width)
     ['Sub:', 28.453],
-    // (a \framebox of 5cm with text and a rule, on one line; and 10cm with
-    // a \makebox of 3cm in it whose gap comes after a space, which the
-    // page shows as one space)
-    ['Framed text:', 14.226], ['Spaced:', 28.453],
+    // (a \framebox of 5cm with text and a rule, on one line, whose
+    // content is narrower by its \fboxsep, 3pt, and \fboxrule, 0.4pt, on
+    // each side, 13.546em; and 10cm with a \makebox of 3cm in it whose gap
+    // comes after a space, which the page shows as one space)
+    ['Framed text:', 14.226, 13.546], ['Spaced:', 28.453],
     // (10cm with a nested \makebox whose gap has a space after it, and
     // one whose gap has a space before the nested box, each shown as two
     // spaces, as measured. A \framebox of 5cm and of 6cm, with a colon
     // and with two rules, at its right and center, on one line)
-    ['Held:', 28.453], ['Pre:', 28.453], ['Framed colon:', 14.226], ['Framed center:', 17.072],
+    // (the frames' content as for Framed text: 13.435em after a colon,
+    // and 16.392em in 6cm)
+    ['Held:', 28.453], ['Pre:', 28.453, 28.342], ['Framed colon:', 14.226, 13.435], ['Framed center:', 17.072, 16.392],
     // (10cm with a nested \makebox of 3cm whose \hfill has before or after
     // it a ~, a control space, a \quad, no space, or a space on each
     // side, as \hfill, \hspace{\fill}, and \hspace*{\fill}; and 5cm with
@@ -2631,15 +2652,19 @@ const filledBoxes = {
     ['Tied:', 28.453], ['Ctrl:', 28.453], ['Quad:', 28.453], ['Bare:', 28.453], ['Both:', 28.453],
     ['Both2:', 28.453], ['Both3:', 28.453], ['Tied2:', 28.453], ['Tied3:', 28.453],
     ['Ctrl2:', 28.453], ['Quad2:', 28.453], ['Quad3:', 14.226]],
-  // (10cm, as above)
-  'test-hrulefill-box-first': [['First:', 28.453], ['Again:', 28.453], ['Entry:', 28.453], ['Later:', 28.453]],
+  // (10cm, as above, with a space after a colon after an acronym. After
+  // a glossaries entry the PDF's space is as any other: "DOF: " is
+  // 28.453em less the rule's 25.647em, 2.806em, the colon's text 2.473em
+  // and a space of 0.333em)
+  'test-hrulefill-box-first': [['First:', 28.453, 28.342], ['Again:', 28.453, 28.342], ['Entry:', 28.453], ['Later:', 28.453]],
   // (with \WebLikePDF, in paragraphs indented by \parindent, which the
   // box does not repeat inside it)
   'test-hrulefill-box-likepdf': [['Left:', 14.226], ['Right:', 14.226]],
   // (6cm, 8cm, and 9cm with fixed space or a formula in the box, as above)
+  // (with two spaces after a colon in Spaced, one in Quad and Formula)
   'test-hrulefill-box-skips': [['Em:', 17.072], ['Two em:', 17.072], ['Half:', 17.072], ['Starred:', 17.072],
-    ['Spaced:', 17.072], ['Enskip:', 17.072], ['Thin:', 17.072], ['Quad:', 17.072], ['Qquad:', 17.072],
-    ['Inner:', 17.072], ['Formula:', 22.762], ['Formulas:', 25.607]],
+    ['Spaced:', 17.072, 16.850], ['Enskip:', 17.072], ['Thin:', 17.072], ['Quad:', 17.072, 16.961], ['Qquad:', 17.072],
+    ['Inner:', 17.072], ['Formula:', 22.762, 22.651], ['Formulas:', 25.607]],
 };
 // At the default width and at 390px, nothing in the paragraphs and headings past the column, and
 // the page no wider than the window: a box of fixed width wider than the
@@ -2653,8 +2678,8 @@ const filledFit = `(() => {
   // (a box narrower than the column on one line, as in the PDF: the
   // middles of its text's boxes and the tops of its rules no more than
   // 0.7em apart, as a frame in it makes its line taller. A box with no
-  // text before it in its paragraph comes after the indent and is
-  // narrower by it, as css/tex8web.css caps it)
+  // text before it in its paragraph, also inside a color or a link, comes
+  // after the indent and is narrower by it, as css/tex8web.css caps it)
   const range = document.createRange();
   for (const box of document.querySelectorAll('main .tex8web-fillbox')) {
     const rects = box.getClientRects(), em = parseFloat(getComputedStyle(box).fontSize), ys = [];
@@ -2666,7 +2691,7 @@ const filledFit = `(() => {
     }
     for (const rule of box.querySelectorAll('.tex8web-hrulefill')) ys.push(rule.getBoundingClientRect().top);
     const lines = ys.sort((a, b) => a - b).filter((y, i, all) => i === 0 || y - all[i - 1] > 0.7 * em).length;
-    const p = box.parentElement;
+    const p = box.parentElement.closest('p') ?? box.parentElement;
     range.setStart(p, 0); range.setEndBefore(box);
     const indent = p.matches('p.indent') && !range.toString().trim() ? parseFloat(getComputedStyle(p).textIndent) : 0;
     if (rects.length > 1 || rects[0].width < main.width - indent - 1 && lines > 1) {
@@ -5651,9 +5676,10 @@ async function compare(chrome, doc, ok) {
           const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width, colorScheme }, at => filledRule(at, want));
           for (const [what, got, want] of wrong) problems.push(`${name}: at ${width}px in ${colorScheme} mode: ${what}: ${got}, not ${want}`);
         }
-        for (const [text, want] of filledBoxes[doc.name] ?? []) {
-          const got = await page.evaluate(filledBox(text));
-          if (got === null || Math.abs(got - want) > 0.15) problems.push(`${name}: the box after "${text}": ${got?.toFixed(3)}em wide, not ${want}em`);
+        for (const [text, want, content = want] of filledBoxes[doc.name] ?? []) {
+          const [got, inside] = await page.evaluate(filledBox(text)) ?? [];
+          if (got == null || Math.abs(got - want) > 0.15) problems.push(`${name}: the box after "${text}": ${got?.toFixed(3)}em wide, not ${want}em`);
+          if (inside == null || Math.abs(inside - content) > 0.15) problems.push(`${name}: the content of the box after "${text}": ${inside?.toFixed(3)}em wide, not ${content}em`);
         }
         if (doc.name in filledBoxes) {
           for (const what of await page.evaluate(filledFit)) problems.push(`${name}: ${what}`);

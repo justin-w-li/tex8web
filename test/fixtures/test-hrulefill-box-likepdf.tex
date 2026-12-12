@@ -1,7 +1,11 @@
 % \hrulefill in a box of fixed width in indented paragraphs, with
 % \WebLikePDF: the box starts at its text, with no indent of its own, and
-% is as wide as in the PDF.
+% is as wide as in the PDF. A box as wide as the column that starts a
+% paragraph, also inside a color, a link, or bold text, ends at the
+% column's edge.
 \documentclass{article}
+\usepackage{xcolor}
+\usepackage{hyperref}
 \begin{document}
 Alone: \makebox[4cm][c]{\hrulefill} end.
 
@@ -12,4 +16,12 @@ Right: \makebox[5cm][r]{\hrulefill\ signed} end.
 \makebox[\linewidth][l]{Signature: \hrulefill}
 
 Sign: \makebox[\linewidth][l]{Here: \hrulefill}
+
+\textcolor{gray}{\makebox[\linewidth][l]{Colored: \hrulefill}}
+
+\href{https://example.com}{\makebox[\linewidth][l]{Linked: \hrulefill}}
+
+\textbf{\textcolor{gray}{\makebox[\linewidth][l]{Bold: \hrulefill}}}
+
+\textcolor{gray}{Then: \makebox[\linewidth][l]{After: \hrulefill}}
 \end{document}

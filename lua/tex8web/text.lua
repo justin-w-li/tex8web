@@ -1318,13 +1318,30 @@ end
 -- a box of fixed width with \hrulefill (tex8web-text.tex) that starts an
 -- indented paragraph, with nothing shown before it, marked as such: the
 -- stylesheet sets it narrower by the indent, as the first line is. A box
--- after text may start a new line, which has no indent.
+-- after text may start a new line, which has no indent. The box may be
+-- inside inline elements, such as a color's span (M.colors), a link, or
+-- a font's span, with nothing shown before it at each level, whose width
+-- is the paragraph's. In an element that is a box of its own, such as a
+-- frame or another box with \hrulefill, it is not first.
+local inline_names = {a = true, span = true, b = true, i = true, em = true, strong = true,
+  u = true, small = true, big = true, code = true, tt = true, s = true, mark = true}
+local function inline(el)
+  return inline_names[el:get_element_name()] and not (dom.class_starts(el, "tex8web-")
+    or dom.class_starts(el, "framebox") or dom.class_starts(el, "tcolorbox")
+    or dom.has_class(el, "fbox") or dom.has_class(el, "colorbox") or dom.has_class(el, "fcolorbox"))
+end
+
 function M.fill_first(document)
-  for _, box in ipairs(document:query_selector("p.indent > span.tex8web-fillbox")) do
-    local first = true
-    for _, node in ipairs(box:get_parent():get_children()) do
-      if node == box then break end
-      if shows(node) then first = false break end
+  for _, box in ipairs(document:query_selector("p.indent span.tex8web-fillbox")) do
+    local first, node = true, box
+    while first do
+      local parent = node:get_parent()
+      for _, child in ipairs(parent:get_children()) do
+        if child == node then break end
+        if shows(child) then first = false break end
+      end
+      if parent:get_element_name() == "p" then break end
+      first, node = first and inline(parent), parent
     end
     if first then box:set_attribute("class", box:get_attribute("class") .. " tex8web-fillbox-first") end
   end
