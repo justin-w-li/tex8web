@@ -12,6 +12,7 @@
 % paragraph, which TeX drops; and one in a picture, drawn as in the PDF.
 \documentclass{article}
 \usepackage[normalem]{ulem}
+\usepackage{graphicx}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
 \title{Title [\hspace{2em}]}
@@ -164,4 +165,16 @@ Below
 \item Signature \hspace{8cm} here.
 \end{enumerate}
 \end{quote}
+% Paragraphs that wrap at an \hspace after inline math and after an
+% image, which a line must not start with, as TeX drops the \hspace at
+% the break.
+\noindent Wrapped math $x_{1}$\hspace{3em}(a) $x_{2}$\hspace{3em}(b) $x_{3}$\hspace{3em}(c) $x_{4}$\hspace{3em}(d) $x_{5}$\hspace{3em}(e) $x_{6}$\hspace{3em}(f) $x_{7}$\hspace{3em}(g) $x_{8}$\hspace{3em}(h) $x_{9}$\hspace{3em}(i) $x_{10}$\hspace{3em}(j) $x_{11}$\hspace{3em}(k) $x_{12}$\hspace{3em}(l) $x_{13}$\hspace{3em}(m) $x_{14}$\hspace{3em}(n) $x_{15}$\hspace{3em}(o) $x_{16}$\hspace{3em}(p) $x_{17}$\hspace{3em}(q) $x_{18}$\hspace{3em}(r) $x_{19}$\hspace{3em}(s) $x_{20}$\hspace{3em}(t) $x_{21}$\hspace{3em}(u) $x_{22}$\hspace{3em}(v) $x_{23}$\hspace{3em}(w) $x_{24}$\hspace{3em}(x) $x_{25}$\hspace{3em}(y) $x_{26}$\hspace{3em}(z).
+
+% An \hspace in a list indented by more than a phone's column less 6em,
+% whose width stays 0 or more there.
+\begin{list}{}{\setlength\leftmargin{16em}\setlength\rightmargin{4em}}
+\item Deep list\hspace{1em}here.
+\end{list}
+
+\noindent Wrapped pictures \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(a) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(b) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(c) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(d) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(e) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(f) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(g) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(h) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(i) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(j) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(k) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(l) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(m) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(n) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(o) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(p) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(q) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(r) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(s) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(t) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(u) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(v) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(w) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(x) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(y) \includegraphics[height=1ex]{test-bare.png}\hspace{3em}(z).
 \end{document}

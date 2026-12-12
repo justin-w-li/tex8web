@@ -169,6 +169,22 @@ return {
       .. "<span class='tex8web-nowrap'><span class='mathjax-inline'>\\(x\\)</span><span class='tex8web-nbsp'> </span>(<a href='#e'>1</a>)</span> and <span class='tex8web-nowrap'><span class='mathjax-inline'>\\(z\\)</span><span class='tex8web-nbsp'> </span></span><em>a phrase</em></p>")
   end,
 
+  ["text.no_break_spaces: math kept with an \\hspace's box after it, up to the next whitespace"] = function()
+    local hspace = "<span class='tex8web-hspace' style='--tex8web-hspace: 3'> <span></span></span>"
+    local d = parse("<p>(a) <span class=\"mathjax-inline\">\\(x\\)</span>" .. hspace .. "(b) and "
+      .. "<span class=\"mathjax-inline\">\\(y\\)</span>" .. hspace .. " c</p>")
+    text.no_break_spaces(d)
+    equal(body(d), "<p>(a) <span class='tex8web-nowrap'><span class='mathjax-inline'>\\(x\\)</span>" .. hspace .. "(b)</span> and "
+      .. "<span class='tex8web-nowrap'><span class='mathjax-inline'>\\(y\\)</span>" .. hspace .. "</span> c</p>")
+  end,
+
+  ["text.no_break_spaces: an image kept with an \\hspace's box after it, up to the next whitespace, and not without one"] = function()
+    local hspace = "<span class='tex8web-hspace' style='--tex8web-hspace: 3'> <span></span></span>"
+    local d = parse("<p>a <img src='x.png' alt='' />" .. hspace .. "(b) and <img src='y.png' alt='' /> c</p>")
+    text.no_break_spaces(d)
+    equal(body(d), "<p>a <span class='tex8web-nowrap'><img alt='' src='x.png' />" .. hspace .. "(b)</span> and <img alt='' src='y.png' /> c</p>")
+  end,
+
   ["text.no_break_spaces: the characters right before and after the math, up to whitespace, kept with it, also in a span of their font"] = function()
     local d = parse("<p>the <span class=\"mathjax-inline\">\\(i\\)</span>th row, an (<span class=\"mathjax-inline\">\\(n\\)</span>-cell) and "
       .. "<span class=\"cmti-10\">the (</span><span class=\"mathjax-inline\">\\(n\\)</span><span class=\"cmti-10\">th row</span></p>")

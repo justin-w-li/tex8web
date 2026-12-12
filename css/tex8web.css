@@ -228,7 +228,8 @@ pre.lstlisting, pre.lstinputlisting, pre.listings { white-space: pre; }
    at most the screen's less the page's gutters, the indents of the lists
    and quotes it is in (--tex8web-hspace-indent, in body ems, from TeX's
    \hsize less \linewidth), and 6em, so that on a phone a word or two
-   before it fits on its line, which cannot break there. Not a
+   before it fits on its line, which cannot break there, and at least 0,
+   so that deep indents on a narrow screen do not make it negative. Not a
    percentage, which a table cell's or another box's width does not count
    and the letter spacing below cannot take. In an
    underline or another of ulem's lines (html4.4ht), drawn only under
@@ -239,8 +240,8 @@ pre.lstlisting, pre.lstinputlisting, pre.listings { white-space: pre; }
 .tex8web-hspace { white-space: pre; font-size: 0; }
 .tex8web-hspace > span {
     --tex8web-hspace-width: min(calc(var(--tex8web-hspace) * var(--tex8web-text-em)),
-        100vw - 2 * var(--tex8web-gutter, 1.25rem)
-        - (6 + var(--tex8web-hspace-indent, 0)) * var(--tex8web-text-em));
+        max(0px, 100vw - 2 * var(--tex8web-gutter, 1.25rem)
+            - (6 + var(--tex8web-hspace-indent, 0)) * var(--tex8web-text-em)));
     margin-inline-end: var(--tex8web-hspace-width); }
 :is(.underline, .uline, .uuline, .sout, .xout, .uwave, .dashuline, .dotuline)
         .tex8web-hspace > span { margin-inline-end: 0; }

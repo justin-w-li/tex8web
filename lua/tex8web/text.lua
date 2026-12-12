@@ -475,6 +475,11 @@ local function is_nbsp(node)
   return node:is_element() and node:get_attribute("class") == "tex8web-nbsp"
 end
 
+-- (an \hspace's box, span.tex8web-hspace, which holds a space)
+local function is_hspace(node)
+  return node:is_element() and dom.has_class(node, "tex8web-hspace")
+end
+
 local function is_narrow(node)
   return node:is_text() and node:get_text() == narrow
 end
@@ -503,9 +508,13 @@ local function is_inline_math(node)
   return node and dom.has_class(node, "mathjax-inline")
 end
 
+local function is_image(node)
+  return node and node:is_element() and node:get_element_name() == "img"
+end
+
 local function has_nbsp_or_math(el)
   for _, child in ipairs(el:get_children()) do
-    if is_inline_math(child) or child:is_text() and next_space(child:get_text(), 1) then return true end
+    if is_inline_math(child) or is_hspace(child) or child:is_text() and next_space(child:get_text(), 1) then return true end
   end
   return false
 end
@@ -547,7 +556,9 @@ end
 -- split at the whitespace. Inline math with a space at its end
 -- (sized_math_spaces) ends the run with it. These end the run before them:
 -- - empty text, where text.hfill took the whitespace out
--- - an element with whitespace in it, other than a ~, or where a line ends
+-- - an element with whitespace in it, other than a ~ or an \hspace's box
+--   (tex8web-text.tex), which a line must not start with, or where a line
+--   ends
 -- - an \hfill's gap, or a qed box, which the stylesheet needs as a child of
 --   its paragraph
 -- (The whitespace in a formula's source is not text.)
@@ -563,11 +574,11 @@ local function word_end(el, children, i)
       return i
     elseif is_inline_math(child) then
       if child:get_text():find("%s$") then return i end
-    elseif child:is_element() and (child:get_text():find("%s") and not is_nbsp(child) or ends_line(child)
-        or dom.has_class(child, "tex8web-hfill-gap") or dom.has_class(child, "tex8web-qed")) then
+    elseif child:is_element() and (child:get_text():find("%s") and not is_nbsp(child) and not is_hspace(child)
+        or ends_line(child) or dom.has_class(child, "tex8web-hfill-gap") or dom.has_class(child, "tex8web-qed")) then
       break
     end
-    if shows(child) or is_nbsp(child) then last = i end
+    if shows(child) or is_nbsp(child) or is_hspace(child) then last = i end
     i = i + 1
   end
   return last
@@ -599,7 +610,9 @@ end
 -- ($i$th, ($x$), $n$-dimensional, $n$\textsuperscript{th}). Safari (26.5
 -- and 27.0) also breaks between inline math and a no-break space after it
 -- ($x$~and), even when the two are wrapped, unless the wrapper reaches the
--- next whitespace.
+-- next whitespace. Safari (26.5) also breaks after an image, so an image
+-- and an \hspace's box after it are wrapped the same way, as a line must
+-- not start with the box.
 -- Verbatim text, alltt, and listings are left as they are.
 function M.no_break_spaces(document)
   document:traverse_elements(function(el)
@@ -613,6 +626,7 @@ function M.no_break_spaces(document)
       local j = next_child(children, i)
       local inline = is_tie(children[i]) and is_inline_math(children[j]) and j
         or is_inline_math(children[i]) and i
+        or is_image(children[i]) and children[j] and is_hspace(children[j]) and i
       local last, before
       if inline then
         last = word_end(el, children, inline)
