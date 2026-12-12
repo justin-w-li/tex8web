@@ -1078,11 +1078,13 @@
     \ifweb@fill \global\advance\web@fill@count\p@ \fi}
 % (#2, which adds glue #1 to the box: fill glue as a gap of its stretch,
 % which holds a space in place of the spaces tex4ht writes for the glue.
-% After a space, the gap holds none, as the page would show the two as
-% one, and \web@fill@spaces counts the gaps that hold a space.)
+% The space is a no-break space, which the page never merges with a space
+% before or after it, as \web@fill@natural measures a space for it. After
+% a space, the gap holds none, and \web@fill@spaces counts the gaps that
+% hold a space.)
 \def\web@fill@glue#1#2{\web@hspace@skip#1\relax
     \ifnum\gluestretchorder\web@hspace@skip=\tw@ \ifdim\gluestretch\web@hspace@skip>\z@
-        \ifdim\lastskip=\z@ \def\web@fill@sp{ }\global\advance\web@fill@spaces\@ne
+        \ifdim\lastskip=\z@ \def\web@fill@sp{&\#xA0;}\global\advance\web@fill@spaces\@ne
         \else \let\web@fill@sp\empty \fi
         \special{t4ht@(}#2\special{t4ht@)}%
         \global\advance\web@fill@count\gluestretch\web@hspace@skip \global\advance\web@fill@gaps\@ne
@@ -1197,9 +1199,11 @@
 % (a \framebox's text and rules in its width less its \fboxsep on each
 % side, as LaTeX draws the frame's rules over the \fboxsep. The page
 % draws them outside it, and lets the box reach over them,
-% css/tex8web.css.)
+% css/tex8web.css. The width is the one the page draws, \frameboxWidth,
+% which latex.4ht's \em:dim cuts to two decimals of an em, so that the
+% text and rules fit in the frame.)
 \long\def\web@fill@frame#1[#2][#3]#4{\let\gobble:frame\web@gobble@frame
-    \hbox{\web@fill@set{\setlength\@tempdima{#2}\advance\@tempdima-2\fboxsep}{#4}}}
+    \hbox{\web@fill@set{\setlength\@tempdima{\frameboxWidth}\advance\@tempdima-2\fboxsep}{#4}}}
 \catcode58 12
 % \hspace and \hspace* with fill or filll stretch, such as \hspace*{\fill}
 % or \hspace{\stretch{1}}, leave the mark of an \hfill. They do \hskip in

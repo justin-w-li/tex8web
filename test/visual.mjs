@@ -2598,7 +2598,13 @@ const filledBoxes = {
     // (a \framebox of 5cm with text and a rule, on one line; and 10cm with
     // a \makebox of 3cm in it whose gap comes after a space, which the
     // page shows as one space)
-    ['Framed text:', 14.226], ['Spaced:', 28.453]],
+    ['Framed text:', 14.226], ['Spaced:', 28.453],
+    // (10cm with a nested \makebox whose gap has a space after it, and
+    // one whose gap has a space before the nested box, each shown as two
+    // spaces, as measured; the second less one colon's extra space. A
+    // \framebox of 5cm and of 6cm, with a colon and with two rules, at
+    // its right and center, on one line)
+    ['Held:', 28.453], ['Pre:', 28.342], ['Framed colon:', 14.226], ['Framed center:', 17.072]],
   // (10cm, less the extra space after the colon, as above)
   'test-hrulefill-box-first': [['First:', 28.342], ['Again:', 28.342], ['Entry:', 28.342], ['Later:', 28.342]],
   // (with \WebLikePDF, in paragraphs indented by \parindent, which the

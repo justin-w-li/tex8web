@@ -510,10 +510,10 @@ p.indent > .tex8web-rule:first-child { max-width: calc(100% - var(--tex8web-pari
     --tex8web-fillgap: inline-block; }
 /* (in a \framebox, the box over the frame's rules on each side, as wide
    as LaTeX's text, the frame's width less its \fboxsep on each side, as
-   LaTeX draws the rules over the \fboxsep, and 2px wider at most, for
-   rules the browser draws a whole pixel wide) */
+   LaTeX draws the rules over the \fboxsep, and 1px more on each side,
+   as the browser draws a rule thinner than a pixel a whole pixel wide) */
 :is(.framebox-c, .framebox-l, .framebox-r) > .tex8web-fillbox {
-    margin-inline: calc(-1 * var(--tex8web-fboxrule, 0.04em));
+    margin-inline: calc(-1 * var(--tex8web-fboxrule, 0.04em) - 1px);
     max-width: calc(100% + 2 * var(--tex8web-fboxrule, 0.04em) + 2px); }
 .tex8web-hrulefill { display: inline-block; max-width: 100%; height: 0;
     width: var(--tex8web-fill, 3em); border-block-start: var(--tex8web-fill-rule, 0.04em) solid; }
