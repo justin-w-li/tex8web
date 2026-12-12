@@ -5,10 +5,13 @@
 % Two letters inside one \bm are both from cmmib10 and take cmmib10's
 % kern. bm is loaded after amsmath, so \boldsymbol is bm's \bm. A plain
 % V after a bold one keeps cmmi10's kern, and a parenthesis has none.
+% A character of cmmi10 before a bold letter takes no kern either, and a
+% comma inside \bm is from cmmib10, with cmmib10's kern after V.
 \documentclass[11pt]{article}
 \usepackage{amsmath}
 \usepackage{bm}
 \newtheorem{theorem}{Theorem}
+\newcommand\vV{\bm V}
 \begin{document}
 \raggedright
 $\bm V,$
@@ -57,6 +60,22 @@ $\bm{df}$
 
 $\bm V)$
 
+$x/\bm A$
+
+$x/\bm N$
+
+$d\bm f$
+
+$x/\bm Y$
+
+$\bm d Y$
+
+$\bm{V,W}$
+
+$\vV,$
+
+$\left(\bm X, \bm Y\right)$
+
 \begin{theorem}
 Text $\bm V, \bm W.$
 \end{theorem}
@@ -67,4 +86,7 @@ Script $a_{\bm V, \bm W}$ and a footnote.\footnote{Note $\bm V, \bm W.$}
 \[
   \bm V, \bm W.
 \]
+\begin{align*}
+  \bm u &= \bm V.
+\end{align*}
 \end{document}
