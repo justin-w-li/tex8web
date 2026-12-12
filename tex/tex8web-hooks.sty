@@ -436,7 +436,10 @@
 % hyperref stops before that code, so the same wrapper is made here: it
 % sets \ifweb@titlelinks false, and the flag stays true where the wrapper
 % is dropped. \ifweb@titlelinks is true when the marks are linked in the
-% PDF (tex8web-text.tex).
+% PDF (tex8web-text.tex). With \DocumentMetadata, LaTeX's footnote code
+% links every footnote mark, the marks of \thanks included
+% (latex-lab-footnotes.ltx, socket fnmark/link). The flag is then true,
+% with no wrapper.
 %
 % authblk loaded before hyperref saves the class's \maketitle in
 % \AB@maketitle, and hyperref wraps authblk's \maketitle, which calls it.
@@ -445,16 +448,18 @@
 % \AB@maketitle sets the flag too.
 \newif\ifweb@titlelinks
 \AddToHook{package/hyperref/after}{%
-    \ifHy@hyperfootnotes\@ifundefined{hyper@nopatch@footnote}{%
+    \ifHy@hyperfootnotes
         \global\web@titlelinkstrue
-        \ifdefined\maketitle
-            \global\let\web@hyorgmaketitle\maketitle
-            \gdef\maketitle{\global\web@titlelinksfalse\web@hyorgmaketitle}%
-        \fi
-        \ifdefined\AB@maketitle
-            \global\let\web@aborgmaketitle\AB@maketitle
-            \gdef\AB@maketitle{\global\web@titlelinksfalse\web@aborgmaketitle}%
-        \fi}{}\fi
+        \@ifundefined{hyper@nopatch@footnote}{%
+            \ifdefined\maketitle
+                \global\let\web@hyorgmaketitle\maketitle
+                \gdef\maketitle{\global\web@titlelinksfalse\web@hyorgmaketitle}%
+            \fi
+            \ifdefined\AB@maketitle
+                \global\let\web@aborgmaketitle\AB@maketitle
+                \gdef\AB@maketitle{\global\web@titlelinksfalse\web@aborgmaketitle}%
+            \fi}{}%
+    \fi
 }
 
 % hyperref's anchors, each name once, as in the PDF, where pdfTeX ignores
