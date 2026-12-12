@@ -49,8 +49,11 @@ a[href^="#X"] { color: var(--tex8web-cite, inherit); }
 /* (the marks \maketitle sets in the text's color, as in the PDF, where
    hyperref links a footnote's mark but not these: a \thanks mark and a
    \footnotemark in the title block, and the mark that starts a \thanks
-   note, tex8web-text.tex. They stay links to their notes and back) */
-a:has(> .thank-mark), .maketitle .footnote-mark a,
+   note, tex8web-text.tex. They stay links to their notes and back. A
+   footnote's mark in amsart's abstract, which the page puts in the title
+   block, keeps the link color: amsart sets the abstract before
+   \maketitle, so hyperref links the mark) */
+a:has(> .thank-mark), .maketitle .footnote-mark a:not(.abstract *),
 aside[style*="--tex8web-thank-note-mark"] .footnote-mark a { color: inherit; }
 /* (hyperref's urlcolor also colors \href to another site, but not the
    controls' link to tex8web's repository) */

@@ -1,0 +1,16 @@
+% The mark of a \footnote in amsart's abstract keeps the link color, as in
+% the PDF: amsart sets the abstract at \begin{abstract}, before
+% \maketitle, so hyperref links its mark, where the page puts the
+% abstract in the title block. The mark of a \footnote in the body keeps
+% the link color too.
+\documentclass{amsart}
+\usepackage[colorlinks,linkcolor=blue]{hyperref}
+\title{A Title}
+\author{First Author}
+\begin{document}
+\begin{abstract}
+The abstract.\footnote{A footnote in the abstract.}
+\end{abstract}
+\maketitle
+Some text.\footnote{A footnote in the body.}
+\end{document}
