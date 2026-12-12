@@ -1,0 +1,25 @@
+% titlesec's \titlerule* as a row of its text across a box: a paragraph
+% of a minipage, where \titleline sets the row in a box of the line's
+% width, and a \makebox of fixed width in running text. titlesec draws
+% the row with \xleaders under another name, \ttl@leaders, before an
+% \hfill. Also \leaders, \cleaders, and \xleaders before an \hfill alone
+% in such a box.
+\documentclass{article}
+\usepackage{titlesec}
+\begin{document}
+Text before the row.
+
+\begin{minipage}{10em}
+\titlerule*[1em]{-}
+\end{minipage}
+
+Text after the row.
+
+Dots: \makebox[8cm][l]{\titlerule*[1pc]{.}} end.
+
+Plain: \makebox[6cm]{\leaders\hbox to 1em{\hss.\hss}\hfill} end.
+
+Centered: \makebox[6cm]{\cleaders\hbox to 1em{\hss.\hss}\hfill} end.
+
+Expanded: \makebox[6cm]{\xleaders\hbox to 1em{\hss.\hss}\hfill} end.
+\end{document}

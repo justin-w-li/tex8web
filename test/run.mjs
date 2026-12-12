@@ -4382,6 +4382,12 @@ const rules = {
   // leaders, as a gap of its share of the box)
   'test-hrulefill-box-skips': [/Ruled: (?:(?!<\/p>)[^])*Name<span class='tex8web-fillgap'/,
     /Twice: (?:(?!<\/p>)[^])*Name<span class='tex8web-fillgap'/],
+  // (titlesec's \titlerule* as its row of text, ten dashes in a minipage
+  // 10em wide and 19 dots in a \makebox of 8cm, as in the PDF, and each
+  // \leaders, \cleaders, and \xleaders of a 6cm box as its 17 dots)
+  'test-titlerule-row': [/class='minipage[^>]*>(?:<[^>]*>|\s)*(?:-\s+){9}-(?:<[^>]*>|\s)*<\/div>/,
+    ...[['Dots', 19], ['Plain', 17], ['Centered', 17], ['Expanded', 17]].map(([name, dots]) =>
+      new RegExp(`${name}: (?:<[^>]*>|\\s)*(?:\\.\\s+){${dots - 1}}\\.(?:<[^>]*>|\\s)*end\\.`))],
 };
 
 // \break, \linebreak, and \linebreak[4] end the line, in a paragraph, a

@@ -1061,6 +1061,8 @@
     \global\web@fill@spaces\z@ \web@filltrue
     \global\web@fill@blockfalse \let\EndP\web@fill@endp
     \let\leaders\web@fill@leaders \let\cleaders\web@fill@cleaders \let\xleaders\web@fill@xleaders
+    \ifx\ttl@leaders\web@xleaders \let\ttl@leaders\web@fill@xleaders \fi
+    \ifx\ttl@leaders\web@leaders \let\ttl@leaders\web@fill@leaders \fi
     \let\quad\web@fill@quad \let\qquad\web@fill@qquad \let\enskip\web@fill@enskip
     \let\enspace\web@fill@enspace \let\web@hspace@do\web@fill@hspace \let\web@hspacer@do\web@fill@hspacer
     \everyhbox\expandafter{\the\everyhbox\web@fillfalse}%
@@ -1071,7 +1073,9 @@
 % \hfill as the glue of leaders stays their glue, and counts as 1fill,
 % as tex4ht draws the leaders, as underscores or the box's text. The
 % leaders leave a kern of -7sp, after one of 7sp, which is the last item
-% only while TeX reads their glue.)
+% only while TeX reads their glue. Taking back the glue of leaders with no
+% such kern would take the leaders too, so the box also sets titlesec's
+% and titletoc's \ttl@leaders, which they \let to \xleaders or \leaders.)
 \def\web@fill@hfill{\unskip\web@fill@glue{\z@\@plus1fill}\web@hfill}
 \let\web@leaders\leaders \let\web@cleaders\cleaders \let\web@xleaders\xleaders
 \protected\def\web@fill@leaders{\web@fill@lead\web@leaders}
