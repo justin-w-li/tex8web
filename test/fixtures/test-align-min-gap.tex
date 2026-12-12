@@ -11,7 +11,9 @@
 % free width gives gaps between 10pt and 2em, and a numbered row whose
 % number leaves less than 10pt, which fits beside the row with gaps of
 % 10pt and not with gaps of 2em, and puts the row and its number in the
-% middle. Last, a picture, which the checks of the spread also look for.
+% middle, also in \small text. Then a quote, and a row wider than the
+% line in \footnotesize text. Last, a picture, which the checks of the
+% spread also look for.
 \documentclass[10pt]{article}
 \usepackage[letterpaper,margin=1in]{geometry}
 \usepackage{amsmath,amsthm,graphicx}
@@ -85,6 +87,28 @@ of 10pt and not with gaps of 2em.
 a + b + c + d + e &= f + g + h, && \text{for } i \tag{1b}
 \end{align}
 \end{minipage}
+
+In small text, a number that leaves less than 10pt, which is 1.111em of
+the 9pt text: the row and its number in the middle with gaps of 10pt.
+
+\noindent\begin{minipage}{17.5em}\small
+\begin{align}
+a + b + c + d + e &= f + g + h, && \text{for } i \tag{1c}
+\end{align}
+\end{minipage}
+
+In a quote, narrower on both sides,
+\begin{quote}
+\begin{align*}
+a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 &= b_1 + b_2 + b_3 + b_4 + b_5 + b_6 + b_7, && \text{for each index $i$ in the set}
+\end{align*}
+\end{quote}
+and in footnote-size text, 8pt, where 10pt is 1.25em,
+{\footnotesize
+\begin{align*}
+a + b + c + d + e + f + g + h + k + m + n + p + q + r + s &= t + u + v + w + x + y + z + a + b + c + d + e + f + g, && \text{for each index $i$ in the set}
+\end{align*}
+\par}
 \begin{figure}[h]
 \centering
 \includegraphics[width=3cm]{test-picture.png}

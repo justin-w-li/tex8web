@@ -3,7 +3,10 @@
 % an 11pt document, 0.913em of its 10.95pt text. In order, without
 % hyperref: rows that nearly fill the line with a third column after &&,
 % three pairs wider than the line, numbered rows with an \eqref, and a
-% theorem with a \ref, shown in a preview card. Last, a picture, which
+% theorem with a \ref, shown in a preview card. Then minipages: a
+% numbered row whose free width gives gaps between 10pt and 2em, and one
+% whose number leaves less than 10pt, which fits beside its row with gaps
+% of 10pt and not with gaps of 2em, in the middle. Last, a picture, which
 % the checks of the spread also look for.
 \documentclass[11pt]{article}
 \usepackage[letterpaper,margin=1in]{geometry}
@@ -34,6 +37,23 @@ f &= 0, && \text{otherwise.}
 \end{align*}
 \end{theorem}
 By Theorem~\ref{thm:min}.
+
+A numbered row whose free width gives gaps between 10pt and 2em.
+
+\noindent\begin{minipage}{24.3em}
+\begin{align}
+a + b + c + d + e &= f + g + h + k, && \text{for } i \text{ in } J \tag{1a}
+\end{align}
+\end{minipage}
+
+A number that leaves less than 10pt, which fits beside its row with gaps
+of 10pt and not with gaps of 2em.
+
+\noindent\begin{minipage}{19.05em}
+\begin{align}
+a + b + c + d + e &= f + g + h, && \text{for } i \tag{1b}
+\end{align}
+\end{minipage}
 \begin{figure}[h]
 \centering
 \includegraphics[width=3cm]{test-picture.png}

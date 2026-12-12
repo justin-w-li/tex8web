@@ -624,7 +624,13 @@ const laps = { 'test-lefteqn': 18 };
 // of 10.95pt. pairSpreads has the numbers of tables spread and of tables
 // left as they are, and pairSizes the document's font size in pt, 10 when
 // it is not listed: 10pt is that size's em, the body's font size, times 10
-// over the size. Failures: [the table's text, what is wrong]
+// over the size. branches has, for each alignment in order, how its gap
+// was set: free (from the free width) or floor (10pt), then for each
+// numbered row that sets it: d (the line less the row and its number,
+// over its pairs plus one), centered (the row and its number in the
+// middle with gaps of 10pt), or unfit (the number on a line of its own).
+// pairBranches pins that list on the wide page. Failures: [the table's
+// text, what is wrong]
 const pairSpread = (size = 10) => `(() => {
   const sep = parseFloat(getComputedStyle(document.body).fontSize) * ${10 / size};
   const content = el => {
@@ -642,7 +648,7 @@ const pairSpread = (size = 10) => `(() => {
   const cells = row => [...row.children].filter(cell => cell.matches('mjx-mtd:not([extra])'));
   const tables = [...document.querySelectorAll('mjx-container[display] mjx-mtable[data-tex8web-env]')]
     .filter(table => !table.parentElement.closest('mjx-mtable'));
-  const checked = [0, 0], wrong = [], groups = new Map();
+  const checked = [0, 0], wrong = [], groups = new Map(), branches = [];
   for (const table of tables) {
     const env = table.getAttribute('data-tex8web-env'), text = table.textContent.slice(0, 20);
     const container = table.closest('mjx-container'), line = content(container.parentElement);
@@ -699,6 +705,7 @@ const pairSpread = (size = 10) => `(() => {
     const widths = most.columns.map(c => c.right - c.left), pairs = most.pairs;
     const sum = n => widths.slice(0, n).reduce((a, b) => a + b, 0);
     let gap = (width - sum(widths.length)) / (pairs + 1), left = gap, fits = true;
+    let branch = gap < min ? 'floor' : 'free';
     if (gap < min) {
       gap = min;
       left = (width - sum(widths.length) - (pairs - 1) * min) / 2;
@@ -714,6 +721,7 @@ const pairSpread = (size = 10) => `(() => {
         const n = Math.ceil((last + 1) / 2);
         if ((n - 1) * min + em + extent + number > width) {
           fits = false;
+          branch += ' unfit';
           continue;
         }
         if (left + extent + (n - 1) * gap + 2 * number <= width) continue;
@@ -721,12 +729,15 @@ const pairSpread = (size = 10) => `(() => {
         if (d < min) {
           gap = min;
           left = (width - extent - number - (n - 1) * min) / 2;
+          branch += ' centered';
         } else {
           left = Math.min(left, Math.max(0, d));
           gap = Math.min(gap, d);
+          branch += ' d';
         }
       }
     }
+    branches.push(branch);
     // each number at the line's right edge, inside MathJax's padding of
     // 2px, or 0.5em after a row that leaves no room for it
     for (const { text, rows, line, label, number } of parts) {
@@ -746,9 +757,13 @@ const pairSpread = (size = 10) => `(() => {
       }
     }
   }
-  return { checked, wrong };
+  return { checked, wrong, branches };
 })()`;
-const pairSpreads = { 'test-align-pair-spread': [23, 3], 'test-align-phantom-spread': [4, 0], 'test-align-min-gap': [11, 0], 'test-align-min-gap-11pt': [4, 0] };
+const pairSpreads = { 'test-align-pair-spread': [23, 3], 'test-align-phantom-spread': [4, 0], 'test-align-min-gap': [14, 0], 'test-align-min-gap-11pt': [6, 0] };
+const pairBranches = {
+  'test-align-min-gap': ['floor', 'floor', 'floor', 'floor', 'floor', 'free d', 'floor', 'free', 'free d', 'free centered', 'free centered', 'floor', 'floor'],
+  'test-align-min-gap-11pt': ['floor', 'floor', 'free d', 'floor', 'free d', 'free centered'],
+};
 const pairSizes = { 'test-align-min-gap-11pt': 10.95 };
 
 // empheq displays (MathJax's empheq extension), whose delimiters MathJax
@@ -774,7 +789,7 @@ const pairSizes = { 'test-align-min-gap-11pt': 10.95 };
 // the brace's 7.47pt; the brace touches "a" (209.99pt). empheqSpreads has
 // the numbers of align and alignat tables checked. Failures: [the table's
 // text, what is wrong]
-const empheqSpread = `(() => {
+const empheqSpread = (size = 10) => `(() => {
   const content = el => {
     const r = el.getBoundingClientRect(), style = getComputedStyle(el);
     return { left: r.left + parseFloat(style.paddingLeft), right: r.right - parseFloat(style.paddingRight) };
@@ -805,8 +820,9 @@ const empheqSpread = `(() => {
     const alignat = /^alignat/.test(env);
     checked[alignat ? 1 : 0]++;
     const line = content(container.parentElement), width = line.right - line.left;
-    // \minalignsep, 10pt: the body's font size in these 10pt documents
-    const em = parseFloat(getComputedStyle(container).fontSize), min = parseFloat(getComputedStyle(document.body).fontSize);
+    // \minalignsep, 10pt: the body's font size times 10 over the
+    // document's size in pt, as in pairSpread
+    const em = parseFloat(getComputedStyle(container).fontSize), min = parseFloat(getComputedStyle(document.body).fontSize) * ${10 / size};
     const rows = [...table.querySelectorAll(':scope > mjx-table > mjx-itable > *')];
     const first = cells(rows[0]);
     const lead = +delimiter(first[0]), trail = +(first.length > 1 && delimiter(first.at(-1)));
@@ -5111,6 +5127,7 @@ async function compare(chrome, doc, ok) {
               : width ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(pairSpread(pairSizes[doc.name]))) : await page.evaluate(pairSpread(pairSizes[doc.name]));
             if (`${tables.checked}` !== `${pairSpreads[doc.name]}`) problems.push(`${where}: ${tables.checked} alignments spread and left as they are, not ${pairSpreads[doc.name]}`);
             for (const [text, what] of tables.wrong) problems.push(`${where}: the alignment "${text}": ${what}`);
+            if (!width && doc.name in pairBranches && `${tables.branches}` !== `${pairBranches[doc.name]}`) problems.push(`${where}: the gaps set as ${tables.branches.join(', ')}, not ${pairBranches[doc.name].join(', ')}`);
           }
           // a spread display copied deeper than an equation alone into a
           // preview card, which is as wide as its content: the display as
@@ -5148,8 +5165,8 @@ async function compare(chrome, doc, ok) {
           for (const width of [undefined, 390, 'print']) {
             const where = width === 'print' ? `${name} printed` : width ? `${name} at ${width}px` : name;
             const tables = width === 'print'
-              ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 740 }, async at => { await at.media('print'); return at.evaluate(empheqSpread); })
-              : width ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(empheqSpread)) : await page.evaluate(empheqSpread);
+              ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 740 }, async at => { await at.media('print'); return at.evaluate(empheqSpread(pairSizes[doc.name])); })
+              : width ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(empheqSpread(pairSizes[doc.name]))) : await page.evaluate(empheqSpread(pairSizes[doc.name]));
             if (`${tables.checked}` !== `${empheqSpreads[doc.name]}`) problems.push(`${where}: ${tables.checked} empheq alignments checked, not ${empheqSpreads[doc.name]}`);
             for (const [text, what] of tables.wrong) problems.push(`${where}: the empheq alignment "${text}": ${what}`);
           }
