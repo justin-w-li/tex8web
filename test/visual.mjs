@@ -2168,11 +2168,13 @@ const thankMarks = {
 // the link color. So does one in an amsart abstract: the page puts the
 // abstract in the title block, but amsart sets it before \maketitle.
 // With titling loaded after hyperref, hyperref links the \thanks marks in
-// the title block, which then take the link color.
+// the title block, which then take the link color. A writer's
+// \hyperlink in the body, outside a footnote's mark, keeps the link color.
 // Want: [the number of \thanks marks, the number of body footnote marks,
-// and whether the title block's \thanks marks have the link color].
+// whether the title block's \thanks marks have the link color, and the
+// number of the writer's \hyperlink links].
 // Failures: [what, got, want]
-const thankColor = ([count, linked, thanksLinked = false]) => `(() => {
+const thankColor = ([count, linked, thanksLinked = false, hyperlinks = 0]) => `(() => {
   const wrong = [], color = el => getComputedStyle(el).color;
   const titleMarks = [...document.querySelectorAll('a:has(> span.thank-mark), .maketitle span.footnote-mark a:not(.abstract *)')];
   const noteMarks = [...document.querySelectorAll('aside.footnotetext span.footnote-mark a[href]')]
@@ -2205,6 +2207,12 @@ const thankColor = ([count, linked, thanksLinked = false]) => `(() => {
   bodyMarks.forEach(a => {
     if (color(glyph(a)) !== link) wrong.push([\`body footnote mark \${a.textContent.trim()}'s color\`, color(glyph(a)), \`\${link}, the link color\`]);
   });
+  const own = [...document.querySelectorAll('p a[href^="#"]')]
+    .filter(a => !a.closest('aside, .maketitle, .footnote-mark'));
+  if (own.length !== ${hyperlinks}) wrong.push(['\\\\hyperlink links', own.length, ${hyperlinks}]);
+  own.forEach(a => {
+    if (color(glyph(a)) !== link) wrong.push([\`\\\\hyperlink to \${a.getAttribute('href')}'s color\`, color(glyph(a)), \`\${link}, the link color\`]);
+  });
   return wrong;
 })()`;
 // (the PDF's colors, from pdflatex's rg and k operators: the \thanks marks
@@ -2216,8 +2224,12 @@ const thankColor = ([count, linked, thanksLinked = false]) => `(() => {
 // in linkcolor, red, and the \thanksmark and the notes' marks black. In
 // test-thankcolor-authblk and test-thankcolor-oldmaketitle, where a later
 // \maketitle calls hyperref's, the \thanks marks and their notes' marks
-// black, with no rg, and only the body footnote's mark in 0 0 1 rg)
+// black, with no rg, and only the body footnote's mark in 0 0 1 rg. In
+// test-thankcolor-nofootlinks, with hyperfootnotes=false, the \thanks
+// marks and their notes' marks black, with no rg, and the two \hyperlink
+// texts in linkcolor, 1 0 0 rg)
 const thankColors = {
+  'test-thankcolor-nofootlinks': [5, 0, false, 2],
   'test-thankcolor-authblk': [4, 1], 'test-thankcolor-oldmaketitle': [4, 1],
   'test-thankcolor-titling-after': [5, 1, true],
   'test-thankcolor': [9, 1], 'test-thankcolor-koma': [4, 1], 'test-thankcolor-titling': [4, 1],

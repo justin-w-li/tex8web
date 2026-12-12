@@ -73,7 +73,7 @@ const switched = {
   'test-pdfprim-hyperref': 'tex8web-plain-links', 'test-thankcolor': 'tex8web-plain-links',
   'test-thankcolor-koma': 'tex8web-plain-links', 'test-thankcolor-titling': 'tex8web-plain-links',
   'test-thankcolor-titlepage': 'tex8web-plain-links', 'test-thankcolor-amsart': 'tex8web-plain-links',
-  'test-thankcolor-titling-after': 'tex8web-plain-links',
+  'test-thankcolor-titling-after': 'tex8web-plain-links', 'test-thankcolor-nofootlinks': 'tex8web-plain-links',
   'test-thankcolor-authblk': 'tex8web-plain-links', 'test-thankcolor-oldmaketitle': 'tex8web-plain-links',
   'test-headspace-largestsep': 'tex8web-largestsep',
 };

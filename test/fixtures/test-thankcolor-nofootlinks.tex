@@ -1,0 +1,20 @@
+% The marks of \thanks in the text's color, as in the PDF, with titling
+% loaded after hyperref and hyperref's option hyperfootnotes=false:
+% hyperref then links no footnote mark, so titling's \maketitle leaves
+% the marks unlinked, unlike test-thankcolor-titling-after. The marks on
+% the title and on an author, a second author's \thanksmark{1}, and the
+% mark that starts each note keep the text's color. Links of the
+% writer's own, to targets named like the page's \thanks anchors, keep
+% the link color.
+\documentclass{article}
+\usepackage[colorlinks,linkcolor=red,hyperfootnotes=false]{hyperref}
+\usepackage{titling}
+\title{A Title\thanks{A note on the title.}}
+\author{First Author\thanks{A note on the first author.}
+    \and Second Author\thanksmark{1}}
+\date{A Date}
+\begin{document}
+\maketitle
+Some text, with \hyperlink{kt-a}{a link} to \hypertarget{kt-a}{one target}
+and \hyperlink{tk-a}{a link} to \hypertarget{tk-a}{another}.
+\end{document}
