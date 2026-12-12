@@ -274,8 +274,10 @@ end
 -- box is not the end of a line: the line's end is looked for through links
 -- and tex4ht's font spans only, and an \hspace in an \hbox or a tabular
 -- cell is marked tex8web-hspace-box (tex8web-text.tex): one so marked is
--- taken out only at the end of a cell, which \unskip ends in TeX. An
--- \item's label (<dt>) is set in a box too.
+-- taken out only at the end of a cell, which \unskip ends in TeX. One in
+-- a column spec's @-expression, marked tex8web-hspace-col, comes after
+-- that \unskip and is kept, as is an \hspace*. An \item's label (<dt>) is
+-- set in a box too.
 local line_blocks = {p = true, div = true, li = true, dd = true, td = true, th = true,
   h1 = true, h2 = true, h3 = true, h4 = true, h5 = true, h6 = true, figcaption = true}
 local function passes_through(el)
@@ -352,7 +354,7 @@ end
 function M.trailing_hspaces(document)
   for _, span in ipairs(document:query_selector("span.tex8web-hspace")) do
     local drop
-    if dom.has_class(span, "tex8web-hspace-star") then
+    if dom.has_class(span, "tex8web-hspace-star") or dom.has_class(span, "tex8web-hspace-col") then
       drop = false
     elseif dom.has_class(span, "tex8web-hspace-box") then
       drop = ends_line_after(span, cells)

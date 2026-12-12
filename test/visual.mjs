@@ -1314,6 +1314,21 @@ const hspaceLineStarts = `(() => {
   }
   return { lines, indented };
 })()`;
+// The lines of \underline and ulem's commands around nothing but an
+// \hspace: each span's box on the page, and the body's background. The
+// span is as wide as the \hspace, and the line, which html4.4ht draws as a
+// text decoration, is drawn only under text, so each column of the box
+// must hold some ink, as the PDF's rule does.
+const decoratedSpaces = `(() => {
+  const [bg] = getComputedStyle(document.body).backgroundColor.match(/\\d+/g).map(Number);
+  return [...document.querySelectorAll('main :is(.underline, .uline, .uuline, .sout, .xout, .uwave, .dashuline, .dotuline)')]
+    .filter(el => el.querySelector('.tex8web-hspace') && !el.textContent.trim())
+    .map(el => {
+      const r = el.getBoundingClientRect();
+      return { name: el.className, left: Math.ceil(r.left), right: Math.floor(r.right),
+        top: Math.floor(r.top + scrollY), height: Math.ceil(r.height) + 2, bg };
+    });
+})()`;
 // (an \hspace between the brackets, from the fixture's PDF by pdflatex:
 // pdftotext -bbox's gap from the [ to the ], in bp times 72.27/72, over
 // the font's size in pt. TeX's em is the font's quad: 1.15 of the size in
@@ -1322,12 +1337,14 @@ const hspaceLineStarts = `(() => {
 // by tftopl. The [ and ] of -0.25em make one word, and the space there is
 // the \hspace's -2.5pt. A word space before the \hspace adds 5.25pt in
 // cmtt10 and 3.08pt in cmr9. The report's chapter is in cmbx12 at \Huge,
-// 24.88pt, and its section in cmss12 at \Large, 14.4pt.)
+// 24.88pt, and its section in cmss12 at \Large, 14.4pt, as are its
+// unnumbered chapter and its appendix. The two columns of a tabular with
+// @{\hspace{2em}} between them are 2em apart, 20pt in cmr10.)
 const hspaceWidths = {
   'test-hspace-width': [1.834, 2.371, 2.25, 2, 2.667, 2.845, 0.5, 0.3, 1.5, 7, -0.25, 2, 2, 1.5, 2.044, 2.3, 2, 2.1,
-    3.161, 2.125, 2.044, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1.575, 3.504],
+    3.161, 2.125, 2.044, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1.575, 3.504, 2],
   'test-hspace-width-12pt': [1.958, 2.371],
-  'test-hspace-width-report': [2.25, 1.958, 2],
+  'test-hspace-width-report': [2.25, 1.958, 2, 2.25, 2.25, 2],
 };
 // The distance from a character in inline formulas to the next, in ems of
 // the formula, as TeX sets it: each [formula, character, distance], for the
@@ -5569,6 +5586,16 @@ async function compare(chrome, doc, ok) {
           gaps.forEach(([text, got], i) => {
             if (Math.abs(got - want[i]) > 0.02) problems.push(`${name}: the space in "${text}": ${got.toFixed(3)}em, not ${want[i]}`);
           });
+          for (const at of await page.evaluate(decoratedSpaces)) {
+            const { width, channels, rows } = decode(Buffer.from(await page.screenshot(at.top, at.height), 'base64'));
+            let bare = 0;
+            for (let x = at.left; x < at.right; x++) {
+              let ink = false;
+              for (let y = 0; y < at.height && !ink; y++) ink = Math.abs(rows[(y * width + x) * channels] - at.bg) > 40;
+              if (!ink) bare++;
+            }
+            if (at.right - at.left < 20 || bare > 1) problems.push(`${name}: the line of ${at.name} over an \\hspace: ${bare} of ${at.right - at.left}px without ink`);
+          }
           for (const width of [undefined, 390]) {
             const where = width ? `${name} at ${width}px` : name;
             const { lines, indented } = width

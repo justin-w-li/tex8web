@@ -1253,10 +1253,10 @@
 % the star at the end of a line or paragraph, which TeX drops, is taken
 % out of the page (text.trailing_hspaces): the special after it keeps
 % \unskip from removing it. One at the end of an \hbox, such as \mbox's,
-% is kept, as in TeX: one in a box or a cell (\ifinner) is marked so, and
-% the cell's \unskip is left to text.trailing_hspaces. A picture, and a formula measured as
-% one (tex8web-math.tex), keeps LaTeX's skip, as \HCode writes nothing
-% there and the DVI is drawn.
+% is kept, as in TeX: one in a box or a cell (\ifinner) is marked so,
+% and the cell's \unskip is left to text.trailing_hspaces. A picture, and
+% a formula measured as one (tex8web-math.tex), keeps LaTeX's skip, as
+% \HCode writes nothing there and the DVI is drawn.
 \newskip\web@hspace@skip
 \def\web@hspace@do#1{\web@hspace@box{#1}{\hskip#1\relax}{}}
 \def\@hspace#1{\ifweb@fill \web@fill@glue{#1}{\web@hspace@do{#1}}\else \web@hspace@do{#1}\fi
@@ -1287,28 +1287,53 @@
         \web@fill@skip\web@hspace@skip{#2}\else #2\fi \else #2\fi}
 \def\@hspacer#1{\ifweb@fill \web@fill@glue{#1}{\web@hspacer@do{#1}}\else \web@hspacer@do{#1}\fi
     \web@hspace@fill{#1}}
-% (set by the heading's title macro, as tex4ht's \no:section or \:chapter,
-% for each name \web@headsize reads)
-\let\web@hspace@font\@empty
-\def\web@hspace@wrap#1#2{\ifcsname#1\endcsname
-    \expandafter\let\csname web@hspace@title#1\expandafter\endcsname\csname#1\endcsname
-    \long\@namedef{#1}##1{\def\web@hspace@font{\csname web@hspace@font@#2\endcsname}%
-        \csname web@hspace@title#1\endcsname{##1}\let\web@hspace@font\@empty}%
-\fi}
-\def\web@hspace@head#1{\web@hspace@wrap{no:#1}{#1}\web@hspace@wrap{no:like#1}{#1}%
-    \web@hspace@wrap{:#1}{#1}\web@hspace@wrap{:like#1}{#1}}
+% (the heading's font, while tex4ht's \:StartSec sets a heading's title,
+% where \title:chs takes its second argument: the one \web@headsize reads
+% for the heading's type, \sec:typ, or for the type it stands for, as
+% chapter for likechapter, an appendix, and KOMA-Script's \addchap; else
+% empty)
+\catcode58 11
+\def\web@hspace@headfont{\let\web@hspace@font\@empty
+    \ifdefined\title:chs\title:chs{}{\ifdefined\sec:typ
+        \edef\web@b{\sec:typ}%
+        \ifcsname web@hspace@alias@\web@b\endcsname
+            \edef\web@b{\csname web@hspace@alias@\web@b\endcsname}\fi
+        \ifcsname web@hspace@font@\web@b\endcsname
+            \edef\web@hspace@font{\expandafter\noexpand\csname web@hspace@font@\web@b\endcsname}%
+        \fi\fi}\fi}
+\catcode58 12
 \@for\web@a:=part,chapter,section,subsection,subsubsection,paragraph,subparagraph\do{%
-    \expandafter\web@hspace@head\expandafter{\web@a}}
+    \expandafter\edef\csname web@hspace@alias@like\web@a\endcsname{\web@a}}
+\def\web@hspace@alias@appendix{chapter}
+\def\web@hspace@alias@addchap{chapter}
 % (an empty group after the font, as in \web@headsize, tex8web-page.tex)
 \catcode58 11
 \def\web@hspace@box#1#2#3{\ifx\EndPicture\:UnDef \leavevmode
+    \begingroup\web@hspace@headfont
     {\setbox\z@\hbox{\web@hspace@font{}\global\web@hspace@skip#1\relax
         \xdef\web@hspace@space{\the\fontdimen2\font}}}%
     \ifdim\web@hspace@skip=\z@ #2\else
-        \web@hspace@write{#3\ifinner\space tex8web-hspace-box\fi}%
+        \web@hspace@write{#3\ifinner\space tex8web-hspace-box\fi\web@hspace@incol}%
         \special{t4ht@[}#2\special{t4ht@]}%
-    \fi\else #2\fi}
+    \fi\endgroup\else #2\fi}
 \catcode58 12
+% (an \hspace in a column spec's @-expression, or array's !-expression,
+% follows the cell's \unskip, so TeX keeps it at the end of a cell: it is
+% marked tex8web-hspace-col, wrapping the expression where the kernel's
+% \@tabclassiv and \@arrayclassiv, and array's \@classv, read it. The
+% kernel's \@classv reads a p column's width)
+\let\web@hspace@incol\@empty
+\protected\def\web@hspace@col{\def\web@hspace@incol{ tex8web-hspace-col}}
+\protected\def\web@hspace@colend{\let\web@hspace@incol\@empty}
+\def\web@hspace@colspec#1{\ifdefined#1%
+    \expandafter\let\csname web@hspace@spec\string#1\endcsname#1%
+    \def#1{\edef\@nextchar{\noexpand\web@hspace@col
+            \unexpanded\expandafter{\@nextchar}\noexpand\web@hspace@colend}%
+        \csname web@hspace@spec\string#1\endcsname}%
+\fi}
+\web@hspace@colspec\@tabclassiv
+\web@hspace@colspec\@arrayclassiv
+\@ifpackageloaded{array}{\web@hspace@colspec\@classv}{}
 \def\web@hspace@write#1{%
     \ifdim\lastskip=\z@\else\ifnum\gluestretchorder\lastskip=\z@
         \ifx\web@hspace@font\@empty

@@ -1,8 +1,10 @@
 % An \hspace in the titles of headings that do not use \@startsection: a
 % chapter of the report class, whose title is in \Huge\bfseries, and a
-% section with a titlesec format.
+% section with a titlesec format; an unnumbered chapter and an appendix;
+% and an \hspace between two columns of a tabular with the array package.
 \documentclass{report}
 \usepackage{titlesec}
+\usepackage{array}
 \titleformat{\section}{\normalfont\Large\sffamily}{\thesection}{1em}{}
 \begin{document}
 \chapter{A chapter [\hspace{2em}]}
@@ -10,4 +12,13 @@
 \section{A section [\hspace{2em}]}
 
 \noindent Two ems [\hspace{2em}].
+
+\chapter*{Unnumbered [\hspace{2em}]}
+
+\appendix
+\chapter{Proofs [\hspace{2em}]}
+
+\noindent\begin{tabular}{l@{\hspace{2em}}l}
+    Column a[ & ]b
+\end{tabular}
 \end{document}

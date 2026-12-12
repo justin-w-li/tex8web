@@ -11,6 +11,7 @@
 % in \underline, \fbox, \mbox, and an \item's label; one after \\ in a
 % paragraph, which TeX drops; and one in a picture, drawn as in the PDF.
 \documentclass{article}
+\usepackage[normalem]{ulem}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
 \title{Title [\hspace{2em}]}
@@ -130,4 +131,20 @@ Below
 \begin{picture}(100,20)
 \put(0,5){a \hspace{1em} b}
 \end{picture}
+% A table whose column spec puts an \hspace between two columns, which
+% TeX keeps; a space wider than a phone's column, in text and underlined;
+% and an \hspace in ulem's lines, which are drawn across it as in the PDF.
+\noindent\begin{tabular}{l@{\hspace{2em}}l}
+    Column a[ & ]b
+\end{tabular}
+
+\noindent\begin{tabular}{p{3cm}@{\hspace{1em}}l}
+    Paragraph & column
+\end{tabular}
+
+\noindent Signature \hspace{10cm} here.
+
+\noindent Wide name: \underline{\hspace{10cm}}
+
+\noindent Lines: \uline{\hspace{2cm}} and \sout{\hspace{2cm}}
 \end{document}

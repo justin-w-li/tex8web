@@ -665,10 +665,17 @@ const typeset = {
     // an \hspace at the end of a box at the end of a paragraph is kept, as
     // in TeX, and one after \\ in a paragraph is dropped
     /Name: <span class='underline'><span class='tex8web-hspace' [^>]*> <span><\/span><\/span><\/span>/,
-    /Framed <span class='fbox' [^>]*><span class='tex8web-hspace(?: tex8web-hspace-box)?' [^>]*> <span><\/span><\/span><\/span>/,
+    /Framed <span class='fbox' [^>]*><span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span><\/span>/,
     /Boxed at the end A<span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span>/,
     /\(a\)<span class='tex8web-hspace tex8web-hspace-box' [^>]*> <span><\/span><\/span>/,
     /First line<br class='newline' \/>Second line\./,
+    // an \hspace in a column spec's @-expression, kept at the end of its
+    // cell, as TeX keeps it after the cell's \unskip
+    /Column a\[<span class='tex8web-hspace[^']* tex8web-hspace-col' [^>]*> <span><\/span><\/span><\/td>/,
+    /Paragraph\s*<span class='tex8web-hspace[^']* tex8web-hspace-col' /,
+  ],
+  'test-hspace-width-report': [
+    /Column a\[<span class='tex8web-hspace[^']* tex8web-hspace-col' [^>]*> <span><\/span><\/span><\/td>/,
   ],
   'test-hspacemath': [
     spaced(sub('a', 1), '1em', sub('b', 1)),
