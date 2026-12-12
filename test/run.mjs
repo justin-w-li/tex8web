@@ -659,8 +659,11 @@ const typeset = {
   // an \hspace of no natural width keeps tex4ht's space for its stretch,
   // and one at the end of a centered line is dropped, as in the PDF
   'test-hspace-width': [
-    /<p class='noindent'>Fill\s+box\./,
+    /<p class='noindent'>(?:<[^>]*>)*Fill(?:<[^>]*>)*\s(?:<[^>]*>)*box(?:<[^>]*>)*\./,
     /<p class='noindent'>Fil\s+glue\./,
+    // an \hspace in a box of fixed width is its box, in the span of the
+    // box's fixed space
+    /Made box \[<span class='tex8web-fillskip' [^>]*><span class='tex8web-hspace tex8web-hspace-box' /,
     /<p class='noindent'>Centered<br \/>/,
     // an \hspace at the end of a box at the end of a paragraph is kept, as
     // in TeX, and one after \\ in a paragraph is dropped (\underline's

@@ -1279,9 +1279,9 @@
     { tex8web-hspace-star}}
 % (fixed space in a box of fixed width, from \hspace, \hspace*, \quad,
 % \qquad, \enskip, or \enspace in text, at any depth in the box, as a
-% span as wide as in the PDF. The span holds what tex4ht writes for the
-% space, spaces and an \:nbsp for each em of an \hspace (\hsp:c,
-% latex.4ht), which css/tex8web.css hides in a box with \hrulefill and
+% span as wide as in the PDF. The span holds what is written for the
+% space, tex4ht's spaces for \quad and the others and an \hspace's box
+% (below), which css/tex8web.css hides in a box with \hrulefill and
 % shows elsewhere. The box that measures the text sets the space as
 % LaTeX does, and ends it with a kern, as the span's end ends it in
 % the first box, so that both boxes see the same \lastskip.)

@@ -1403,10 +1403,11 @@ const decoratedSpaces = `(() => {
 // @{\hspace{2em}} between them are 2em apart, 20pt in cmr10, and with
 // <{\hspace{1em}} 22pt, the \hspace and two \tabcolsep; with an \hspace
 // from a macro, 20pt in @{} and 32pt in !{}. ulem's lines
-// across 2cm and 1cm are 56.9pt and 28.45pt wide.)
+// across 2cm and 1cm are 56.9pt and 28.45pt wide. An \hspace{1cm} in a
+// \makebox, with or without \hrulefill, is 28.45pt.)
 const hspaceWidths = {
   'test-hspace-width': [1.834, 2.371, 2.25, 2, 2.667, 2.845, 0.5, 0.3, 1.5, 7, -0.25, 2, 2, 1.5, 2.044, 2.3, 2, 2.1,
-    3.161, 2.125, 2.044, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1.575, 3.504, 2, 5.69, 2.845, 5.69, 2],
+    3.161, 2.125, 2.044, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1.575, 3.504, 2, 5.69, 2.845, 5.69, 2, 2.845, 2.845],
   'test-hspace-width-12pt': [1.958, 2.371],
   'test-hspace-width-report': [2.25, 1.958, 2, 2.25, 2.25, 2, 2.2, 2, 3.2],
 };
