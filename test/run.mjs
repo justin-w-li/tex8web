@@ -344,6 +344,15 @@ const typeset = {
     /<mjx-c class='mjx-c28 LM-SO'>/, /<mjx-c class='mjx-c28 LM-S3'>/, /<mjx-c class='mjx-c5B LM-S4'>/,
     /<mjx-c class='mjx-c222B LM-LO'>/,
     /<mjx-stretchy-h class='mjx-c23DE'[^>]*><mjx-beg class='LM-S4'>/, /<mjx-stretchy-h class='mjx-c23DF'[^>]*><mjx-beg class='LM-S4'>/],
+  // (Latin Modern's bold kerns in scripts, read with tftopl: lmmib10's V
+  // or d before its comma or f, -0.192em, at 8pt, lmmib7's, -0.213em, at
+  // 6pt and 7pt, and lmmib5's, -0.242em, at 5pt; in the body, in \small
+  // text, and in a footnote, in this order)
+  'test-math-bm-kerns-lm': [
+    new RegExp([['1D47D', 192], ['1D485', 192], ['1D47D', 213], ['1D485', 213], ['1D47D', 192], ['1D47D', 213],
+      ['1D47D', 213], ['1D47D', 242]].map(([c, k]) =>
+      `<mjx-c class='mjx-c${c}'>.<\\/mjx-c><mjx-mspace style='margin-right: -0\\.${k}em;'>`).join('[^]*'), 'u'),
+    /^(?![^]*-0\.(?:204|225)em)/],
   // (txfonts's \iint and \idotsint, not amsmath's: MathJax's ∬ glyph, and
   // its \idotsint of \int\cdots\int, not amsmath's ∫ signs and dots)
   'test-math-int-txfonts': [/<mrow><mo>∬<\/mo><mi>x<\/mi><\/mrow>/, /<mo>∫<\/mo>(?:(?!<\/math>)[^])*<mo>⋯<\/mo>/],

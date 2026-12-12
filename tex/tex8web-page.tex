@@ -41,6 +41,8 @@
 % scriptfont and scriptscriptfont: the design size of the fonts of scripts
 % and of scripts in scripts, when their letters, digits, and symbols are
 % Latin Modern's or Computer Modern's at 5 to 8pt, else 0
+% boldscriptfont and boldscriptscriptfont: the design size of their bold
+% math italic fonts, from 5 to 8pt, else 0 (\__web_bold_size:NNn)
 % scriptquad: the quad of the symbol font of scripts, which sets TeX's mu
 % in script style, for amsmath's thin space after dots in smallmatrix
 % (tex8web.js)
@@ -73,6 +75,9 @@
 \str_if_in:NnTF \l_tmpa_str {env@cases} {\gdef\web@amscases{true}} {\gdef\web@amscases{false}}
 \__web_design_size:N \web@scriptfont
 \__web_design_size:N \web@scriptscriptfont
+\hbox_set:Nn \l_tmpa_box {\everymath{} $
+    \__web_bold_size:NNn \web@boldscriptfont \scriptfont {\web@scriptfont}
+    \__web_bold_size:NNn \web@boldscriptscriptfont \scriptscriptfont {\web@scriptscriptfont} $}
 % heads: \web@mathdata in each heading, by its name (\web@headsize)
 \gdef\web@heads{}
 \str_if_eq:VnTF \encodingdefault {T1} {\gdef\web@textrm{lmr}}
@@ -121,6 +126,7 @@
     {"mathjax":~\web@mathjax,~"tex":~{"exscale":~\web@exscale,
     ~"script":~\web@script,~"scriptscript":~\web@scriptscript,
     ~"scriptfont":~\web@scriptfont,~"scriptscriptfont":~\web@scriptscriptfont,
+    ~"boldscriptfont":~\web@boldscriptfont,~"boldscriptscriptfont":~\web@boldscriptscriptfont,
     ~"rulethickness":~\web@rulethickness,~"xheight":~\web@xheight,
     ~"scriptrulethickness":~\web@scriptrulethickness,~"scriptquad":~\web@scriptquad,
     ~"scriptscriptrulethickness":~\web@scriptscriptrulethickness,

@@ -8,6 +8,8 @@
 //   script, scriptscript: the sizes of scripts and of scripts in scripts
 //   scriptfont, scriptscriptfont: the design size in pt of their fonts
 //     when these are Latin Modern's or Computer Modern's, else 0
+//   boldscriptfont, boldscriptscriptfont: the same of their bold math
+//     italic fonts, for the kerns of \bm
 //   rulethickness, xheight: the rules of radicals and fractions, and
 //     their clearances
 //   scriptrulethickness, scriptscriptrulethickness: the rules in scripts
@@ -71,21 +73,23 @@ function tex8web(config, tex, sizes) {
   // from the math fonts of that size: in a heading, the heading's
   // (tex.heads, by the class tex4ht gives it, as sectionHead), in text of
   // another size, data-tex8web-math on the formula's element, else the
-  // body's. levels: the sizes of the script levels; fonts: the design
-  // sizes of their fonts, or 0; rules: the extension font's default rule
+  // body's. levels: the sizes of the script levels; fonts and boldfonts:
+  // the design sizes of their fonts and bold math italic fonts, or 0 (a
+  // .aux written before boldfonts has none); rules: the extension font's default rule
   // thickness at each level, in ems of the level's size; xheight: the
   // symbol font's x-height; exscale: the extension font's size;
   // scriptquad: the quad of the symbol font of scripts. All in ems of the
   // formula's size.
   const makeSizes = ([script, scriptscript, scriptfont, scriptscriptfont, rule, scriptrule, scriptscriptrule,
-    xheight, exscale, scriptquad]) => {
+    xheight, exscale, scriptquad, boldscriptfont = scriptfont, boldscriptscriptfont = scriptscriptfont]) => {
     const levels = [1, script, scriptscript];
-    return {levels, fonts: [0, scriptfont, scriptscriptfont], xheight, exscale, scriptquad,
+    return {levels, fonts: [0, scriptfont, scriptscriptfont], boldfonts: [0, boldscriptfont, boldscriptscriptfont],
+      xheight, exscale, scriptquad,
       rules: [rule, scriptrule, scriptscriptrule].map((r, level) => r / levels[level])};
   };
   const bodySizes = makeSizes([tex.script, tex.scriptscript, tex.scriptfont, tex.scriptscriptfont,
     tex.rulethickness, tex.scriptrulethickness, tex.scriptscriptrulethickness, tex.xheight, tex.exscale,
-    tex.scriptquad]);
+    tex.scriptquad, tex.boldscriptfont, tex.boldscriptscriptfont]);
   const formulaSizes = new WeakMap();
   const mathSizes = math => {
     const adaptor = MathJax.startup.adaptor;
@@ -792,7 +796,8 @@ function tex8web(config, tex, sizes) {
       const k = font && font === nextFont && font[char]?.[nextChar];
       if (!k) continue;
       const level = children[i].attributes.get('scriptlevel');
-      const space = factory.create('node', 'mspace', [], {width: kernAt(k, parsedSizes.fonts[Math.min(level, 2)]) + 'em', linebreak: 'nobreak'});
+      const size = parsedSizes[font === boldKerns ? 'boldfonts' : 'fonts'][Math.min(level, 2)];
+      const space = factory.create('node', 'mspace', [], {width: kernAt(k, size) + 'em', linebreak: 'nobreak'});
       // (in ems of the script's size: the space is made after the script
       // levels are inherited)
       space.attributes.setInherited('scriptlevel', level);

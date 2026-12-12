@@ -1,0 +1,17 @@
+% Kerns of bold letters of bm's \bm in scripts of a 12pt document in Latin
+% Modern. TeX sets an 8pt script from lmmib10 scaled, and a 6pt script in
+% a script from lmmib7 (omllmm.fd), where Computer Modern has cmmib8 and
+% cmmib6. In 10.95pt text, as \small, the scripts are 8pt and 6pt too, and
+% in 10pt text, as a footnote, they are 7pt and 5pt, from lmmib7 and
+% lmmib5.
+\documentclass[12pt]{article}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{bm}
+\begin{document}
+Scripts $a_{\bm{V,}}$, $a_{\bm{df}}$, $a_{b_{\bm{V,}}}$, and $a_{b_{\bm{df}}}$.
+
+{\small Small $a_{\bm{V,}}$ and $a_{b_{\bm{V,}}}$.}
+
+Note.\footnote{Note $a_{\bm{V,}}$ and $a_{b_{\bm{V,}}}$.}
+\end{document}
