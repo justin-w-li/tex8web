@@ -627,14 +627,15 @@ const laps = { 'test-lefteqn': 18 };
 // \minalignsep to 0pt, the rows wider than the line have no gap between
 // pairs, and in test-align-min-gap.tex two pairs wider than the line, with
 // \minalignsep set to 0pt in a group around the display, have no gap
-// between pairs, and the same rows after the group gaps of 9.96bp. pairSpreads has the numbers of tables spread and of tables left
-// as they are, pairSizes the document's font size in pt, 10 when it is
-// not listed, and pairSeps its \minalignsep in pt, 10 when it is not
-// listed: \minalignsep is the body's font size times the separation
-// over the size. pairLocalSeps has a \minalignsep in pt for an
-// alignment, by its place among the alignments, that a setting in the
-// document gives it in place of the preamble's. branches has, for each alignment in order, how its gap
-// was set: free (from the free width) or floor (10pt), then for each
+// between pairs, and the same rows after the group gaps of 9.96bp.
+// pairSpreads has the numbers of tables spread and of tables left as they
+// are, pairSizes the document's font size in pt, 10 when it is not
+// listed, and pairSeps its \minalignsep in pt, 10 when it is not listed:
+// \minalignsep is the body's font size times the separation over the
+// size. pairLocalSeps has a \minalignsep in pt for an alignment, by its
+// place among the alignments, that a setting in the document gives it in
+// place of the preamble's. branches has, for each alignment in order, how
+// its gap was set: free (from the free width) or floor (10pt), then for each
 // numbered row that sets it: d (the line less the row and its number,
 // over its pairs plus one), centered (the row and its number in the
 // middle with gaps of 10pt), or unfit (the number on a line of its own).

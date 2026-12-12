@@ -1362,13 +1362,14 @@ function tex8web(config, tex, sizes) {
   // edge, as amsmath clamps the shift at 0 (\ifdim\eqnshift@<\z@). The
   // rules go in custom properties, set on the output table by
   // spreadOutput, which the stylesheet registers as lengths, so that each
-  // is computed once; a number's shift goes on its cell. An empheq delimiter (MathJax's
-  // empheq extension, EmpheqUtil.left and right) is set in a column of its
-  // own, before the first column or after the last, which holds a phantom
-  // copy of the table in its first row. empheq.sty sets a delimiter beside
-  // the pair it belongs to, so its column is counted in that pair. A right
-  // delimiter spans every row, and empheq.sty sets the numbers after it,
-  // so each numbered row then reaches to the delimiter's end.
+  // is computed once; a number's shift goes on its cell. An empheq
+  // delimiter (MathJax's empheq extension, EmpheqUtil.left and right) is
+  // set in a column of its own, before the first column or after the
+  // last, which holds a phantom copy of the table in its first row.
+  // empheq.sty sets a delimiter beside the pair it belongs to, so its
+  // column is counted in that pair. A right delimiter spans every row, and
+  // empheq.sty sets the numbers after it, so each numbered row then
+  // reaches to the delimiter's end.
   const spreads = ['align', 'align*'], line = '(100cqi + 4px)', sep = 'var(--tex8web-minalignsep)';
   function topTable(node) {
     const nodes = [node];

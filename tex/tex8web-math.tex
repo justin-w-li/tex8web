@@ -179,7 +179,7 @@
 % \web@mathstyle holds more of the style attribute, for a display only
 % (\web@mathopen)
 \let\web@mathstyle\@empty
-\newcommand\web@mathsize{\ifdim\f@size pt=\web@bodysize
+\newcommand\web@mathsize{\ifdim\f@size pt=\dimexpr\web@bodysize\relax
         \ifx\web@mathstyle\@empty\else\space style="\web@mathstyle"\fi
     \else\space style="--tex8web-math-size: \web@over{\f@size pt}\web@bodysize
         \ifx\web@mathstyle\@empty\else; \web@mathstyle\fi"\fi
