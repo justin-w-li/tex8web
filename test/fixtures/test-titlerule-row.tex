@@ -5,6 +5,8 @@
 % \hfill. Also \leaders, \cleaders, and \xleaders before an \hfill alone
 % in such a box, and \leaders whose copies are half an em apart, which
 % tex4ht writes with no space between them, or 0.7em apart, with one.
+% And \titlerule in a \makebox of 3cm, whose underscores are wider than
+% the box.
 \documentclass{article}
 \usepackage{titlesec}
 \begin{document}
@@ -27,4 +29,6 @@ Expanded: \makebox[6cm]{\xleaders\hbox to 1em{\hss.\hss}\hfill} end.
 Tight: \makebox[6cm]{\leaders\hbox to .5em{\hss.\hss}\hfill} end.
 
 Close: \makebox[6cm]{\leaders\hbox to .7em{\hss.\hss}\hfill} end.
+
+Short: \makebox[3cm]{\titlerule} end.
 \end{document}

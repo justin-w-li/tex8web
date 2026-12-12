@@ -10,10 +10,11 @@
 // tables in the text spaced as paragraphs, the rest of each \hfill at the
 // right, rows of leaders across their boxes, algorithm2e's numbers and
 // captions, list labels on their text's baseline, ties as wide as a
-// space and with no line break after them, the fonts of the table of contents and the space of its part entries, blocks
-// wider than the column scrolling inside it, table cells on one line or at
-// their width as in the PDF, printing, a width that fits a phone, and TikZ
-// pictures that hold a graphic, which dark mode leaves as they are.
+// space and with no line break after them, the fonts of the table of
+// contents and the space of its part entries, blocks wider than the
+// column scrolling inside it, table cells on one line or at their width
+// as in the PDF, printing, a width that fits a phone, and TikZ pictures
+// that hold a graphic, which dark mode leaves as they are.
 // The page for MathJax in the browser is built from the prerendered
 // build's LaTeX runs (CONTRIBUTING.md, "Reused builds").
 // Needs Chrome and the network. Differing screens are saved in
@@ -2824,7 +2825,10 @@ const filledBoxes = {
 // sets each copy in a cell of 0.7em, 1em, or 1pc, where the page spreads
 // the copies to the box's ends, so each end is within half an em of the
 // PDF's. The copies of Tight have no space between them, which the page
-// cannot spread, so only its width is checked.
+// cannot spread, so only its width is checked. Nothing of a row is drawn
+// past its box: where the last glyph ends past the box, as the
+// underscores of Short do, past the text after the box, a point in that
+// glyph is not in the box, as the box cuts the glyphs at its end.
 const leaderRow = text => `(() => {
   ${filledText(text)}
   const box = [...document.querySelectorAll('main .tex8web-fillbox')].find(el => node.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -2840,12 +2844,19 @@ const leaderRow = text => `(() => {
   }
   if (!glyphs.length) return null;
   const lines = new Set(glyphs.map(glyph => Math.round(glyph.top))).size;
-  return [width / em, (glyphs[0].left - left) / em, (glyphs.at(-1).right - left) / em, lines];
+  let past = false;
+  if (glyphs.at(-1).right > left + width + 2) {
+    box.scrollIntoView({ block: 'center' });
+    range.selectNodeContents(box);
+    const last = [...range.getClientRects()].at(-1);
+    past = box.contains(document.elementFromPoint(last.right - 2, (last.top + last.bottom) / 2));
+  }
+  return [width / em, (glyphs[0].left - left) / em, (glyphs.at(-1).right - left) / em, lines, past];
 })()`;
 const leaderRows = {
   'test-titlerule-row': [['Text before the row.', 10, 0.061, 9.940], ['Dots:', 22.762, 0.045, 22.718],
     ['Plain:', 17.072, 0.361, 16.639], ['Centered:', 17.072, 0.398, 16.675], ['Expanded:', 17.072, 0.365, 16.706],
-    ['Close:', 17.072, 0.212, 16.589], ['Tight:', 17.072]],
+    ['Close:', 17.072, 0.212, 16.589], ['Tight:', 17.072], ['Short:', 8.536]],
 };
 // At the default width and at 390px, nothing in the paragraphs and headings past the column, and
 // the page no wider than the window: a box of fixed width wider than the
@@ -5902,8 +5913,8 @@ async function compare(chrome, doc, ok) {
         for (const [text, width, first = null, last = null] of leaderRows[doc.name] ?? []) {
           const got = await page.evaluate(leaderRow(text));
           const ends = first === null || (Math.abs(got?.[1] - first) <= 0.5 && Math.abs(got?.[2] - last) <= 0.5);
-          if (!got || Math.abs(got[0] - width) > 0.15 || !ends || got[3] !== 1) {
-            problems.push(`${name}: the row after "${text}": ${got ? `${got[0].toFixed(3)}em wide, from ${got[1].toFixed(3)}em to ${got[2].toFixed(3)}em, on ${got[3]} lines` : 'not found'}, not ${width}em wide${first === null ? '' : `, from ${first}em to ${last}em`}, on one line`);
+          if (!got || Math.abs(got[0] - width) > 0.15 || !ends || got[3] !== 1 || got[4]) {
+            problems.push(`${name}: the row after "${text}": ${got ? `${got[0].toFixed(3)}em wide, from ${got[1].toFixed(3)}em to ${got[2].toFixed(3)}em, on ${got[3]} lines${got[4] ? ', drawn past its box' : ''}` : 'not found'}, not ${width}em wide${first === null ? '' : `, from ${first}em to ${last}em`}, on one line`);
           }
           const narrow = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 390 }, at => at.evaluate(leaderRow(text)));
           if (narrow?.[3] !== 1) problems.push(`${name}: at 390px: the row after "${text}" on ${narrow?.[3] ?? 'no'} lines, not one`);
