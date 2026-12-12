@@ -994,7 +994,8 @@ function tex8web(config, tex, sizes) {
   // the width in body ems of the boxes of \hspace (tex8web-text.tex) that
   // text.no_break_spaces keeps on the line after the math, or before it
   // when ahead is false (an \hspace*'s), each at most the column less 6em,
-  // as the stylesheet caps it on a phone
+  // or 12em in a box or for an \hspace*, as the stylesheet caps it on a
+  // phone
   function spaced(math, adaptor, ahead = true) {
     const holder = adaptor.parent(math.start.node), nowrap = nowrapOf(math, adaptor);
     if (!nowrap) return 0;
@@ -1002,7 +1003,8 @@ function tex8web(config, tex, sizes) {
     return (ahead ? siblings.slice(at + 1) : siblings.slice(0, at)).reduce((sum, node) => {
       if (adaptor.kind(node) === '#text' || !hasClass(adaptor, node, 'tex8web-hspace')) return sum;
       const width = parseFloat(((adaptor.getAttribute(node, 'style') || '').match(/--tex8web-hspace:\s*(-?[\d.]+)/) || [])[1]);
-      return sum + (width > 0 ? Math.min(width, wideMath + 2.5 - 6) : 0);
+      const room = hasClass(adaptor, node, 'tex8web-hspace-box') || hasClass(adaptor, node, 'tex8web-hspace-star') ? 12 : 6;
+      return sum + (width > 0 ? Math.min(width, wideMath + 2.5 - room) : 0);
     }, 0);
   }
   function widen(math, doc) {

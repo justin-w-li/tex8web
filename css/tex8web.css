@@ -231,7 +231,9 @@ pre.lstlisting, pre.lstinputlisting, pre.listings { white-space: pre; }
    at most the screen's less the page's gutters, the indents of the lists
    and quotes it is in (--tex8web-hspace-indent, in body ems, from TeX's
    \hsize less \linewidth), and 6em, so that on a phone a word or two
-   before it fits on its line, which cannot break there, and at least a
+   before it fits on its line, which cannot break there, or 12em in a box
+   and after an \hspace*, where the line cannot break after it either, so
+   that a word or two fits on each side of it, and at least a
    word space (a third of an em) or its own width if less, so that deep
    indents on a narrow screen do not join the words around it. Not a
    percentage, which a table cell's or another box's width does not count
@@ -247,8 +249,10 @@ pre.lstlisting, pre.lstinputlisting, pre.listings { white-space: pre; }
     --tex8web-hspace-width: min(var(--tex8web-hspace-full),
         max(min(var(--tex8web-hspace-full), 0.333 * var(--tex8web-text-em)),
             100vw - 2 * var(--tex8web-gutter, 1.25rem)
-            - (6 + var(--tex8web-hspace-indent, 0)) * var(--tex8web-text-em)));
+            - (var(--tex8web-hspace-room, 6) + var(--tex8web-hspace-indent, 0))
+            * var(--tex8web-text-em)));
     margin-inline-end: var(--tex8web-hspace-width); }
+.tex8web-hspace:is(.tex8web-hspace-box, .tex8web-hspace-star) > span { --tex8web-hspace-room: 12; }
 :is(.underline, .uline, .uuline, .sout, .xout, .uwave, .dashuline, .dotuline)
         .tex8web-hspace > span { margin-inline-end: 0; }
 :is(.underline, .uline, .uuline, .sout, .xout, .uwave, .dashuline, .dotuline)

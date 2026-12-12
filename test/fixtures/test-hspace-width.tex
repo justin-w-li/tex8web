@@ -15,7 +15,8 @@
 % wraps between \underline's with an \hspace in each. Last, a paragraph
 % that wraps at \hspace* with the word space after it in or before a font
 % span or before a formula, and long formulas after an \hspace* or before
-% an \hspace on a phone.
+% an \hspace on a phone. Then spaces wider than a phone's column between
+% two long words, in boxes and after an \hspace*.
 \documentclass{article}
 \usepackage[normalem]{ulem}
 \usepackage{graphicx}
@@ -233,4 +234,16 @@ Below
 \noindent Starred \hspace*{3cm} $\sqrt{a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}}=x$ here.
 
 \noindent Starred root \hspace*{3cm} $\sqrt{a_{1}+a_{2}+a_{3}+a_{4}+a_{5}+a_{6}}$ here.
+
+% Spaces wider than a phone's column with a long word on each side and no
+% break between them: in an \mbox, an \fbox, and an \underline, which TeX
+% sets in an \hbox, and after an \hspace* with a word space after it,
+% where TeX does not break a line.
+\noindent Boxed long \mbox{Signature\hspace{8cm}Signature}.
+
+\noindent Framed long \fbox{Signature\hspace{8cm}Signature}.
+
+\noindent Underlined long \underline{Signature\hspace{8cm}Signature}.
+
+\noindent Starred long Signature\hspace*{8cm} Signature.
 \end{document}
