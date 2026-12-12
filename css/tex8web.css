@@ -569,8 +569,11 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
     width: var(--tex8web-fill, 3em); border-block-start: var(--tex8web-fill-rule, 0.04em) solid; }
 .tex8web-fillnone { --tex8web-fillgap: inline; }
 /* (a box that holds only leaders, as titlesec's \titlerule*: tex4ht's
-   copies of the leaders' box spread to the box's width, as in the PDF) */
-.tex8web-fillleaders { text-align-last: justify; }
+   copies of the leaders' box, or underscores for a rule, spread to the
+   box's width on one line and cut at its end, as in the PDF, also where
+   the page's font sets them wider than the box) */
+.tex8web-fillleaders { text-align-last: justify; white-space: nowrap; overflow: clip;
+    max-width: min(var(--tex8web-fill-width), var(--tex8web-fill-max)); }
 /* (fixed space in such a box, as wide as in the PDF, in place of the
    spaces and no-break spaces tex4ht writes for it, tex8web-text.tex) */
 .tex8web-fillbox .tex8web-fillskip { display: inline-block; max-width: 100%; width: var(--tex8web-skip); }

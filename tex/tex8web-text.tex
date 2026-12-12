@@ -1006,18 +1006,19 @@
 % of the box's slack each, and \hfill, \hspace{\fill}, and
 % \hspace*{\fill} their stretch, as a gap with no rule. \web@fill@count
 % counts the fill in sp, 65536 to 1fill, \web@fill@rules the
-% \hrulefill, and \web@fill@leads the leaders before an \hfill. The share is in rems on a span around the text, with the
-% rule's 0.4pt. A box with no \hrulefill has no such span, and each gap
-% in it is a space, as tex4ht writes the glue, in a span that keeps the
-% gap a space inside a box with \hrulefill. A box that holds leaders
-% before an \hfill and nothing wider than zero besides them, as the row of
-% titlesec's \titlerule*, has the span too, and its line is spread to the
-% box's width, as tex4ht writes the copies of the leaders' box that the
-% PDF has. In a box with other text, the leaders are left as tex4ht
-% writes them, as spreading the line would also part the text's words.
-% The text's width is measured in a second box, set as in the PDF:
-% tex4ht sets a control
-% space and a ~ wider than a space (\:nbsp, latex.4ht), a \, as an x
+% \hrulefill, and \web@fill@leads the leaders before an \hfill. The
+% share is in rems on a span around the text, with the rule's 0.4pt. A
+% box with no \hrulefill has no such span, and each gap in it is a
+% space, as tex4ht writes the glue, in a span that keeps the gap a space
+% inside a box with \hrulefill. A box that holds leaders before an \hfill
+% and nothing wider than zero besides them, as the row of titlesec's
+% \titlerule*, has the span too. Its line is spread to the box's width
+% and cut at its end, as tex4ht writes the copies of the leaders' box
+% that the PDF has, or underscores for a rule. In a box with other text,
+% the leaders are left as tex4ht writes them, as spreading the line would
+% also part the text's words. The text's width is measured in a second
+% box, set as in the PDF: tex4ht sets a control space and a ~ wider than
+% a space (\:nbsp, latex.4ht), a \, as an x
 % (tex8web's \, below), a formula
 % with no width, and a space after a period as any other (\frenchspacing in
 % \HtmlEnv, tex4ht.sty), where the second box has LaTeX's

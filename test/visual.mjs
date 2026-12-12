@@ -9,9 +9,8 @@
 // button, headings spaced as in LaTeX, also right after another heading,
 // tables in the text spaced as paragraphs, the rest of each \hfill at the
 // right, rows of leaders across their boxes, algorithm2e's numbers and
-// captions, list labels on their text's
-// baseline, ties as wide as a space and with no line break after them, the
-// fonts of the table of contents and the space of its part entries, blocks
+// captions, list labels on their text's baseline, ties as wide as a
+// space and with no line break after them, the fonts of the table of contents and the space of its part entries, blocks
 // wider than the column scrolling inside it, table cells on one line or at
 // their width as in the PDF, printing, a width that fits a phone, and TikZ
 // pictures that hold a graphic, which dark mode leaves as they are.
@@ -2816,13 +2815,16 @@ const filledBoxes = {
     ['Inner:', 17.072], ['Formula:', 22.762, 22.651], ['Formulas:', 25.607]],
 };
 // A row of leaders' copies across its box of fixed width, as titlesec's
-// \titlerule* draws: each [text before the box, the box's width, and the
-// left of its first glyph and the right of its last, from the box's
-// left], in ems of the body's text. From the fixture's PDF (pdflatex,
-// pdftotext -bbox): ten dashes in a minipage 10em wide, 19 dots in 8cm,
-// and 17 dots in 6cm for each of \leaders, \cleaders, and \xleaders. The
-// PDF sets each copy in a cell of 1em or 1pc, where the page spreads the
-// copies to the box's ends, so each end is within half an em of the PDF's
+// \titlerule* draws, on one line, also at 390px: each [text before the
+// box, the box's width, and the left of its first glyph and the right of
+// its last, from the box's left], in ems of the body's text. From the
+// fixture's PDF (pdflatex, pdftotext -bbox): ten dashes in a minipage
+// 10em wide, 19 dots in 8cm, 17 dots in 6cm for each of \leaders,
+// \cleaders, and \xleaders, and 24 dots 0.7em apart in 6cm. The PDF
+// sets each copy in a cell of 0.7em, 1em, or 1pc, where the page spreads
+// the copies to the box's ends, so each end is within half an em of the
+// PDF's. The copies of Tight have no space between them, which the page
+// cannot spread, so only its width is checked.
 const leaderRow = text => `(() => {
   ${filledText(text)}
   const box = [...document.querySelectorAll('main .tex8web-fillbox')].find(el => node.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -2836,11 +2838,14 @@ const leaderRow = text => `(() => {
       glyphs.push(range.getBoundingClientRect());
     }
   }
-  return glyphs.length ? [width / em, (glyphs[0].left - left) / em, (glyphs.at(-1).right - left) / em] : null;
+  if (!glyphs.length) return null;
+  const lines = new Set(glyphs.map(glyph => Math.round(glyph.top))).size;
+  return [width / em, (glyphs[0].left - left) / em, (glyphs.at(-1).right - left) / em, lines];
 })()`;
 const leaderRows = {
   'test-titlerule-row': [['Text before the row.', 10, 0.061, 9.940], ['Dots:', 22.762, 0.045, 22.718],
-    ['Plain:', 17.072, 0.361, 16.639], ['Centered:', 17.072, 0.398, 16.675], ['Expanded:', 17.072, 0.365, 16.706]],
+    ['Plain:', 17.072, 0.361, 16.639], ['Centered:', 17.072, 0.398, 16.675], ['Expanded:', 17.072, 0.365, 16.706],
+    ['Close:', 17.072, 0.212, 16.589], ['Tight:', 17.072]],
 };
 // At the default width and at 390px, nothing in the paragraphs and headings past the column, and
 // the page no wider than the window: a box of fixed width wider than the
@@ -5894,11 +5899,14 @@ async function compare(chrome, doc, ok) {
           if (got == null || Math.abs(got - want) > 0.15) problems.push(`${name}: the box after "${text}": ${got?.toFixed(3)}em wide, not ${want}em`);
           if (inside == null || Math.abs(inside - content) > 0.15) problems.push(`${name}: the content of the box after "${text}": ${inside?.toFixed(3)}em wide, not ${content}em`);
         }
-        for (const [text, ...want] of leaderRows[doc.name] ?? []) {
+        for (const [text, width, first = null, last = null] of leaderRows[doc.name] ?? []) {
           const got = await page.evaluate(leaderRow(text));
-          if (!got || Math.abs(got[0] - want[0]) > 0.15 || Math.abs(got[1] - want[1]) > 0.5 || Math.abs(got[2] - want[2]) > 0.5) {
-            problems.push(`${name}: the row after "${text}": ${got ? `${got[0].toFixed(3)}em wide, from ${got[1].toFixed(3)}em to ${got[2].toFixed(3)}em` : 'not found'}, not ${want[0]}em wide, from ${want[1]}em to ${want[2]}em`);
+          const ends = first === null || (Math.abs(got?.[1] - first) <= 0.5 && Math.abs(got?.[2] - last) <= 0.5);
+          if (!got || Math.abs(got[0] - width) > 0.15 || !ends || got[3] !== 1) {
+            problems.push(`${name}: the row after "${text}": ${got ? `${got[0].toFixed(3)}em wide, from ${got[1].toFixed(3)}em to ${got[2].toFixed(3)}em, on ${got[3]} lines` : 'not found'}, not ${width}em wide${first === null ? '' : `, from ${first}em to ${last}em`}, on one line`);
           }
+          const narrow = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 390 }, at => at.evaluate(leaderRow(text)));
+          if (narrow?.[3] !== 1) problems.push(`${name}: at 390px: the row after "${text}" on ${narrow?.[3] ?? 'no'} lines, not one`);
         }
         if (doc.name in filledBoxes) {
           for (const what of await page.evaluate(filledFit)) problems.push(`${name}: ${what}`);

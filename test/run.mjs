@@ -4383,11 +4383,14 @@ const rules = {
   'test-hrulefill-box-skips': [/Ruled: (?:(?!<\/p>)[^])*Name<span class='tex8web-fillgap'/,
     /Twice: (?:(?!<\/p>)[^])*Name<span class='tex8web-fillgap'/],
   // (titlesec's \titlerule* as its row of text, ten dashes in a minipage
-  // 10em wide and 19 dots in a \makebox of 8cm, as in the PDF, and each
-  // \leaders, \cleaders, and \xleaders of a 6cm box as its 17 dots)
+  // 10em wide and 19 dots in a \makebox of 8cm, as in the PDF, each
+  // \leaders, \cleaders, and \xleaders of a 6cm box as its 17 dots, and
+  // 34 dots of \leaders half an em apart, with no space between them, and
+  // 24 dots 0.7em apart)
   'test-titlerule-row': [/class='minipage[^>]*>(?:<[^>]*>|\s)*(?:-\s+){9}-(?:<[^>]*>|\s)*<\/div>/,
-    ...[['Dots', 19], ['Plain', 17], ['Centered', 17], ['Expanded', 17]].map(([name, dots]) =>
-      new RegExp(`${name}: (?:<[^>]*>|\\s)*(?:\\.\\s+){${dots - 1}}\\.(?:<[^>]*>|\\s)*end\\.`))],
+    ...[['Dots', 19], ['Plain', 17], ['Centered', 17], ['Expanded', 17], ['Close', 24]].map(([name, dots]) =>
+      new RegExp(`${name}: (?:<[^>]*>|\\s)*(?:\\.\\s+){${dots - 1}}\\.(?:<[^>]*>|\\s)*end\\.`)),
+    /Tight: (?:<[^>]*>|\s)*\.{34}(?:<[^>]*>|\s)*end\./],
 };
 
 // \break, \linebreak, and \linebreak[4] end the line, in a paragraph, a

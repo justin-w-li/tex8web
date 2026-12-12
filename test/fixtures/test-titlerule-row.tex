@@ -3,7 +3,8 @@
 % width, and a \makebox of fixed width in running text. titlesec draws
 % the row with \xleaders under another name, \ttl@leaders, before an
 % \hfill. Also \leaders, \cleaders, and \xleaders before an \hfill alone
-% in such a box.
+% in such a box, and \leaders whose copies are half an em apart, which
+% tex4ht writes with no space between them, or 0.7em apart, with one.
 \documentclass{article}
 \usepackage{titlesec}
 \begin{document}
@@ -22,4 +23,8 @@ Plain: \makebox[6cm]{\leaders\hbox to 1em{\hss.\hss}\hfill} end.
 Centered: \makebox[6cm]{\cleaders\hbox to 1em{\hss.\hss}\hfill} end.
 
 Expanded: \makebox[6cm]{\xleaders\hbox to 1em{\hss.\hss}\hfill} end.
+
+Tight: \makebox[6cm]{\leaders\hbox to .5em{\hss.\hss}\hfill} end.
+
+Close: \makebox[6cm]{\leaders\hbox to .7em{\hss.\hss}\hfill} end.
 \end{document}
