@@ -230,7 +230,7 @@ pre.lstlisting, pre.lstinputlisting, pre.listings { white-space: pre; }
    the span does not collapse into it across the empty span. The width is
    at most the screen's less the page's gutters, the indents of the lists
    and quotes it is in (--tex8web-hspace-indent, in body ems, from TeX's
-   \hsize less \linewidth), and 6em, so that on a phone a word or two
+   \hsize less its line width), and 6em, so that on a phone a word or two
    before it fits on its line, which cannot break there, or 12em in a box
    and after an \hspace*, where the line cannot break after it either, so
    that a word or two fits on each side of it, and at least a

@@ -1113,7 +1113,7 @@ function tex8web(config, tex, sizes) {
           // taken from that half too, as its width is exact, where a
           // character's 1em is not
           const spare = (start ? before : 0) + (end ? after : 0);
-          if (spare) adaptor.setStyle(box, 'max-width', `max(calc(50% - ${exact}em), calc(100% - ${spare}em))`);
+          if (spare) adaptor.setStyle(box, 'max-width', `max(${exact ? `calc(50% - ${exact}em)` : '50%'}, calc(100% - ${spare}em))`);
           adaptor.insert(box, part[0][0]);
           for (const [node] of part) adaptor.append(box, node);
           unclip(part[0][0]);
