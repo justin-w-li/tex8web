@@ -625,19 +625,23 @@ const laps = { 'test-lefteqn': 18 };
 // test-align-min-gap-11pt.tex the same rows have gaps of 9.96bp, 0.913em
 // of 10.95pt. In the PDF of test-align-min-gap-0pt.tex, which sets
 // \minalignsep to 0pt, the rows wider than the line have no gap between
-// pairs. pairSpreads has the numbers of tables spread and of tables left
+// pairs, and in test-align-min-gap.tex two pairs wider than the line, with
+// \minalignsep set to 0pt in a group around the display, have no gap
+// between pairs, and the same rows after the group gaps of 9.96bp. pairSpreads has the numbers of tables spread and of tables left
 // as they are, pairSizes the document's font size in pt, 10 when it is
 // not listed, and pairSeps its \minalignsep in pt, 10 when it is not
 // listed: \minalignsep is the body's font size times the separation
-// over the size. branches has, for each alignment in order, how its gap
+// over the size. pairLocalSeps has a \minalignsep in pt for an
+// alignment, by its place among the alignments, that a setting in the
+// document gives it in place of the preamble's. branches has, for each alignment in order, how its gap
 // was set: free (from the free width) or floor (10pt), then for each
 // numbered row that sets it: d (the line less the row and its number,
 // over its pairs plus one), centered (the row and its number in the
 // middle with gaps of 10pt), or unfit (the number on a line of its own).
 // pairBranches pins that list on the wide page. Failures: [the table's
 // text, what is wrong]
-const pairSpread = (size = 10, separation = 10) => `(() => {
-  const sep = parseFloat(getComputedStyle(document.body).fontSize) * ${separation / size};
+const pairSpread = (size = 10, separation = 10, local = {}) => `(() => {
+  const body = parseFloat(getComputedStyle(document.body).fontSize), local = ${JSON.stringify(local)};
   const content = el => {
     const r = el.getBoundingClientRect(), style = getComputedStyle(el);
     return { left: r.left + parseFloat(style.paddingLeft), right: r.right - parseFloat(style.paddingRight) };
@@ -705,7 +709,7 @@ const pairSpread = (size = 10, separation = 10) => `(() => {
       number: row => label(row) ? ink(label(row)) : 0 });
   }
   for (const key of new Set(groups.values())) {
-    const parts = key.parts, { width, em } = parts[0], min = sep;
+    const parts = key.parts, { width, em } = parts[0], min = body * (local[branches.length] ?? ${separation}) / ${size};
     const most = parts.reduce((a, b) => b.columns.length > a.columns.length ? b : a);
     const widths = most.columns.map(c => c.right - c.left), pairs = most.pairs;
     const sum = n => widths.slice(0, n).reduce((a, b) => a + b, 0);
@@ -764,13 +768,14 @@ const pairSpread = (size = 10, separation = 10) => `(() => {
   }
   return { checked, wrong, branches };
 })()`;
-const pairSpreads = { 'test-align-pair-spread': [23, 3], 'test-align-phantom-spread': [4, 0], 'test-align-min-gap': [14, 0], 'test-align-min-gap-11pt': [6, 0], 'test-align-min-gap-0pt': [4, 0] };
+const pairSpreads = { 'test-align-pair-spread': [23, 3], 'test-align-phantom-spread': [4, 0], 'test-align-min-gap': [16, 0], 'test-align-min-gap-11pt': [6, 0], 'test-align-min-gap-0pt': [4, 0] };
 const pairBranches = {
-  'test-align-min-gap': ['floor', 'floor', 'floor', 'floor', 'floor', 'free d', 'floor', 'free', 'free d', 'free centered', 'free centered', 'floor', 'floor'],
+  'test-align-min-gap': ['floor', 'floor', 'floor', 'floor', 'floor', 'free d', 'floor', 'free', 'free d', 'free centered', 'free centered', 'floor', 'floor', 'floor', 'floor'],
   'test-align-min-gap-11pt': ['floor', 'floor', 'free d', 'floor', 'free d', 'free centered'],
 };
 const pairSizes = { 'test-align-min-gap-11pt': 10.95 };
 const pairSeps = { 'test-align-min-gap-0pt': 0 };
+const pairLocalSeps = { 'test-align-min-gap': { 13: 0 } };
 
 // empheq displays (MathJax's empheq extension), whose delimiters MathJax
 // sets in a column of their own: before the first column for a left
@@ -5128,8 +5133,8 @@ async function compare(chrome, doc, ok) {
           for (const width of [undefined, 390, 'print']) {
             const where = width === 'print' ? `${name} printed` : width ? `${name} at ${width}px` : name;
             const tables = width === 'print'
-              ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 740 }, async at => { await at.media('print'); return at.evaluate(pairSpread(pairSizes[doc.name], pairSeps[doc.name])); })
-              : width ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(pairSpread(pairSizes[doc.name], pairSeps[doc.name]))) : await page.evaluate(pairSpread(pairSizes[doc.name], pairSeps[doc.name]));
+              ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 740 }, async at => { await at.media('print'); return at.evaluate(pairSpread(pairSizes[doc.name], pairSeps[doc.name], pairLocalSeps[doc.name])); })
+              : width ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(pairSpread(pairSizes[doc.name], pairSeps[doc.name], pairLocalSeps[doc.name]))) : await page.evaluate(pairSpread(pairSizes[doc.name], pairSeps[doc.name], pairLocalSeps[doc.name]));
             if (`${tables.checked}` !== `${pairSpreads[doc.name]}`) problems.push(`${where}: ${tables.checked} alignments spread and left as they are, not ${pairSpreads[doc.name]}`);
             for (const [text, what] of tables.wrong) problems.push(`${where}: the alignment "${text}": ${what}`);
             if (!width && doc.name in pairBranches && `${tables.branches}` !== `${pairBranches[doc.name]}`) problems.push(`${where}: the gaps set as ${tables.branches.join(', ')}, not ${pairBranches[doc.name].join(', ')}`);

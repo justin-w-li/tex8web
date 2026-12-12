@@ -12,8 +12,11 @@
 % number leaves less than 10pt, which fits beside the row with gaps of
 % 10pt and not with gaps of 2em, and puts the row and its number in the
 % middle, also in \small text. Then a quote, and a row wider than the
-% line in \footnotesize text. Last, a picture, which the checks of the
-% spread also look for.
+% line in \footnotesize text, two pairs wider than the line with
+% \minalignsep set to 0pt in a group around the display, which amsmath
+% reads at each align, so that the display has no gap between its pairs,
+% and the same rows after the group, with gaps of 10pt. Last, a picture,
+% which the checks of the spread also look for.
 \documentclass[10pt]{article}
 \usepackage[letterpaper,margin=1in]{geometry}
 \usepackage{amsmath,amsthm,graphicx}
@@ -109,6 +112,18 @@ and in footnote-size text, 8pt, where 10pt is 1.25em,
 a + b + c + d + e + f + g + h + k + m + n + p + q + r + s &= t + u + v + w + x + y + z + a + b + c + d + e + f + g, && \text{for each index $i$ in the set}
 \end{align*}
 \par}
+With \verb|\minalignsep| set to 0pt in a group around one display, two
+pairs wider than the line,
+{\renewcommand{\minalignsep}{0pt}%
+\begin{align*}
+x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 + x_8 &= y_1 + y_2 + y_3 + y_4, & u_1 + u_2 + u_3 + u_4 + u_5 + u_6 + u_7 &= v_1 + v_2 + v_3 + v_4 \\
+x &= y, & u &= v
+\end{align*}}
+and the same rows after the group.
+\begin{align*}
+x_1 + x_2 + x_3 + x_4 + x_5 + x_6 + x_7 + x_8 &= y_1 + y_2 + y_3 + y_4, & u_1 + u_2 + u_3 + u_4 + u_5 + u_6 + u_7 &= v_1 + v_2 + v_3 + v_4 \\
+x &= y, & u &= v
+\end{align*}
 \begin{figure}[h]
 \centering
 \includegraphics[width=3cm]{test-picture.png}

@@ -176,13 +176,30 @@
     \ifweb@allmathdata\web@mathdatatrue\else\web@mathdatafalse\fi
     \ifdim\f@size pt=\web@bodysize\else\web@mathdatatrue\fi
     \ifweb@mathdata\web@readmath\fi}
-\newcommand\web@mathsize{\ifdim\f@size pt=\web@bodysize\else
-    \space style="--tex8web-math-size: \web@over{\f@size pt}\web@bodysize"\fi
+% \web@mathstyle holds more of the style attribute, for a display only
+% (\web@mathopen)
+\let\web@mathstyle\@empty
+\newcommand\web@mathsize{\ifdim\f@size pt=\web@bodysize
+        \ifx\web@mathstyle\@empty\else\space style="\web@mathstyle"\fi
+    \else\space style="--tex8web-math-size: \web@over{\f@size pt}\web@bodysize
+        \ifx\web@mathstyle\@empty\else; \web@mathstyle\fi"\fi
     \ifweb@mathdata\space data-tex8web-math="\web@mathdata"\fi}
+% a display gets amsmath's \minalignsep as it is there, when it is not
+% the preamble's (below): amsmath reads it at each align
+% (\calc@shift@align), so a setting in a group around a display, or after
+% \begin{document}, holds for that display
 \newcommand\web@mathopen[1]{%
     \ifvmode\IgnorePar\EndP\def\web@mathtag{div}\else\def\web@mathtag{span}\fi
     \web@readmathsize
-    \edef\web@a{\noexpand\HCode{<\web@mathtag\space class="#1"\web@mathsize>}}\web@a}
+    \ifdefined\minalignsep
+        \edef\web@alignsep{\web@over\minalignsep\web@bodysize}%
+        \ifx\web@alignsep\web@minalignsep\else
+            \edef\web@mathstyle{--tex8web-minalignsep: calc(\web@alignsep\space
+                * var(--tex8web-text-em))}%
+        \fi
+    \fi
+    \edef\web@a{\noexpand\HCode{<\web@mathtag\space class="#1"\web@mathsize>}}\web@a
+    \let\web@mathstyle\@empty}
 \Configure{MathjaxInline}
     {\web@readmathsize\edef\web@a{\noexpand\HCode{<span class="mathjax-inline"\web@mathsize>}}\web@a}
     {\HCode{</span>}}
@@ -197,8 +214,10 @@
 % amsmath's smallest gap between the column pairs of an align,
 % \minalignsep (10pt), in ems of the body text at every size
 % (tex8web.js, spreadPairs)
-\web@Css{:root { --tex8web-minalignsep: calc(\web@over{\ifdefined\minalignsep
-    \minalignsep\else 10pt\fi}\web@bodysize * var(--tex8web-text-em)); }}
+\edef\web@minalignsep{\web@over{\ifdefined\minalignsep
+    \minalignsep\else 10pt\fi}\web@bodysize}
+\web@Css{:root { --tex8web-minalignsep: calc(\web@minalignsep\space
+    * var(--tex8web-text-em)); }}
 % \WebMathMacros{definitions}: definitions for MathJax that replace the
 % ones macros.lua reads from the preamble and styles, for macros MathJax
 % cannot read as they are. tex8web-page.tex passes them on to macros.lua
