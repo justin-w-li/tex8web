@@ -1256,7 +1256,10 @@
 % is kept, as in TeX: one in a box or a cell (\ifinner) is marked so,
 % and the cell's \unskip is left to text.trailing_hspaces. A picture, and
 % a formula measured as one (tex8web-math.tex), keeps LaTeX's skip, as
-% \HCode writes nothing there and the DVI is drawn.
+% \HCode writes nothing there and the DVI is drawn. The box also has the
+% indents of the lists and quotes it is in, \hsize less \linewidth, in
+% body ems, so that its width on a phone is at most its line's
+% (css/tex8web.css).
 \newskip\web@hspace@skip
 \def\web@hspace@do#1{\web@hspace@box{#1}{\hskip#1\relax}{}}
 \def\@hspace#1{\ifweb@fill \web@fill@glue{#1}{\web@hspace@do{#1}}\else \web@hspace@do{#1}\fi
@@ -1343,8 +1346,11 @@
         \fi
         \unskip
     \fi\fi
+    \@tempdima\hsize \advance\@tempdima-\linewidth
     \HCode{<span class="tex8web-hspace#1"
-        style="--tex8web-hspace: \web@over\web@hspace@skip\web@bodysize"> <span></span></span>}}
+        style="--tex8web-hspace: \web@over\web@hspace@skip\web@bodysize
+        \ifdim\@tempdima=\z@\else
+            ; --tex8web-hspace-indent: \web@over\@tempdima\web@bodysize\fi"> <span></span></span>}}
 \def\web@hspace@fill#1{\web@hspace@skip#1\relax
     \let\web@hspace@next\relax
     \ifhmode\ifinner\else\ifnum\gluestretchorder\web@hspace@skip>\@ne
