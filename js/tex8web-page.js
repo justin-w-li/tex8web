@@ -328,13 +328,16 @@
       }
       // A multicols block from the window's top to the line may change its
       // number of columns with the width (css/tex8web.css), and a column
-      // after the first then moves below the first. The line is then the
-      // block's first line of text at the window's top or below it, which
-      // stays as far from the text above the block. A text that starts
-      // above the top may run on into the next column, so the place is the
-      // first character of its first line box at the top or below it,
-      // found by a search over the characters' boxes (a point on the line
-      // may be under the bar).
+      // after the first then moves below the first. A line in the same
+      // column as the block's first line of text at the window's top or
+      // below it stays below that first line, so the line is kept. Any
+      // other line, in another column or past the block, may move above
+      // or far below it, so that first line is kept instead, which stays as
+      // far from the text above the block. A text that starts above the top
+      // may run on into the next column, so the place is the first
+      // character of its first line box at the top or below it, found by a
+      // search over the characters' boxes (a point on the line may be under
+      // the bar).
       const block = [...document.querySelectorAll('div.tex8web-multicols')].find(block => {
         const box = block.getBoundingClientRect();
         return box.bottom > 0 && box.top < y;
@@ -368,14 +371,25 @@
             else low = mid + 1;
           }
           after(low);
-          at = range;
-          below = 0;
+          // the block's column at a box's left edge, from its number of
+          // columns as laid out on a screen (the pseudo-algorithm of CSS
+          // Multi-column Layout), each column with half of the gap on
+          // either side, so that a line's start or end is well inside it
+          const style = getComputedStyle(block), edges = block.getBoundingClientRect(), gap = parseFloat(style.columnGap);
+          const start = edges.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+          const room = edges.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight) - start;
+          const n = Math.max(1, Math.min(Number(style.columnCount), Math.floor((room + gap) / (parseFloat(style.columnWidth) + gap))));
+          const column = part => Math.floor((part.getBoundingClientRect().left - start + gap / 2) / ((room + gap) / n));
+          if (!at || !block.contains(at.startContainer ?? at) || column(at) !== column(range)) {
+            at = range;
+            below = 0;
+          }
           break;
         }
       }
       // The line keeps its distance from a quarter of the window, or from
-      // the top in a multicols block, so that a line a quarter down stays a
-      // quarter down when a phone is turned.
+      // the top for a multicols block's first line, so that a line a
+      // quarter down stays a quarter down when a phone is turned.
       if (at) line = { at, fraction: below / innerHeight, top: at.getBoundingClientRect().top - below };
     };
     addEventListener('scroll', () => {

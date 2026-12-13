@@ -384,6 +384,28 @@ async function hiding(chrome, file) {
   });
 }
 
+// the character at the caret a quarter down the window, across the middle
+// of the text, or the element at the caret when the caret is in math, as
+// tex8web-page.js keeps them, marked as __mark: [its top, its text, its
+// height, scrollY, innerHeight]
+const atCaret = `(() => {
+  const box = document.body.getBoundingClientRect();
+  const at = document.caretPositionFromPoint((box.left + box.right) / 2, innerHeight / 4);
+  if (!at) return null;
+  window.__mark = document.createRange();
+  if (at.offsetNode.nodeType === Node.TEXT_NODE && at.offset < at.offsetNode.length) {
+    __mark.setStart(at.offsetNode, at.offset);
+    __mark.setEnd(at.offsetNode, at.offset + 1);
+  }
+  if (!__mark.getBoundingClientRect().height) {
+    const node = at.offsetNode.childNodes[at.offset] ?? at.offsetNode;
+    __mark = node instanceof Element ? node : node.parentElement;
+  }
+  const glyph = __mark.getBoundingClientRect();
+  const text = __mark instanceof Range ? at.offsetNode.data.slice(at.offset, at.offset + 30) : __mark.textContent.trim().slice(0, 30);
+  return [glyph.top, text, glyph.height, scrollY, innerHeight];
+})()`;
+
 // A wide window scrolled partway down, narrowed past the breakpoint to a
 // phone's width, then widened again: the line of text at the window's top
 // stays near the top each time: at most a quarter of the window below it,
@@ -393,12 +415,15 @@ async function hiding(chrome, file) {
 // below the top, outside the controls, the table of contents, and the
 // footnotes, which move between the layouts. place, if given, is where the page is scrolled
 // first, in place of 40% down. again, if given, is where the narrow window
-// is scrolled before its line is marked, and it is then scrolled up 20px,
-// which shows the bar over the line. With again, the line is the first
-// line box that ends below the top, as tex8web-page.js keeps it in a
-// multicols block, even inside a text that starts above the top, and it
-// must stay within 1px of where it was; once wide again, it must be in
-// the second column of the first multicols block.
+// is scrolled before its line is marked. With again, the wide window's
+// line is the first line box that ends below the top, as tex8web-page.js
+// keeps it in a multicols block when the line a quarter down is in another
+// column, even inside a text that starts above the top, and it must stay
+// within 1px of where it was; once wide again, the narrow window's line
+// must be in the second column of the first multicols block. When a
+// quarter down the narrow window is in a multicols block, which is in one
+// column there, the line is the one at the caret a quarter down
+// (atCaret), and it must stay within a line of a quarter of the window.
 async function narrowing(chrome, file, doc, setup, place, again) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600, height: 900, before: setup }, async page => {
     const mark = `(() => {
@@ -420,7 +445,7 @@ async function narrowing(chrome, file, doc, setup, place, again) {
         const box = range.getBoundingClientRect();
         if (box.height && (${Boolean(again)} ? box.bottom > 0 : box.top >= 0)) {
           window.__mark = range;
-          return [Math.round(box.top), text.data.slice(at, at + 30), Math.round(scrollY), box.height];
+          return [Math.round(box.top), text.data.slice(at, at + 30), box.height, Math.round(scrollY)];
         }
       }
       return null;
@@ -435,6 +460,12 @@ async function narrowing(chrome, file, doc, setup, place, again) {
       };
       requestAnimationFrame(frame);
     })`;
+    // whether the point a quarter down, across the middle of the text, is
+    // in a multicols block, which is in one column in the narrow window
+    const inBlock = `(() => {
+      const box = document.body.getBoundingClientRect();
+      return document.elementFromPoint((box.left + box.right) / 2, innerHeight / 4)?.closest('div.tex8web-multicols') != null;
+    })()`;
     const problems = [];
     // (instant: a smooth scroll still running at the resize would move the
     // page after the line is marked)
@@ -448,21 +479,17 @@ async function narrowing(chrome, file, doc, setup, place, again) {
         if (typeof top !== 'number') return [top];
         await page.evaluate(`scrollTo({ top: ${top}, behavior: 'instant' })`);
         await page.frame();
-        await page.evaluate(`scrollBy({ top: -20, behavior: 'instant' })`);
-        await page.frame();
-        await finished(page);
-        if (!await page.evaluate(`document.elementFromPoint(innerWidth / 2, 10)?.closest('.tex8web-controls') != null`)) {
-          return [`narrow: no bar over the window's top after scrolling up`];
-        }
       }
       // (the line is read 150ms after the scrolling stops: tex8web-page.js)
       await page.evaluate('new Promise(done => setTimeout(done, 200))');
-      const before = await page.evaluate(mark);
+      const quarter = from === 'narrow' && await page.evaluate(inBlock);
+      const before = await page.evaluate(quarter ? atCaret : mark);
       if (!before) return [`${from}: no text below the window's top`];
       await page.resize(...size);
       const [after, y] = await page.evaluate(settled);
-      if (again ? Math.abs(after - before[0]) > 1 : after < -2 * before[3] || after > size[1] / 4) {
-        problems.push(`"${before[1]}", ${before[0]}px down a ${from} window, ${after}px down once ${to} (scrolled ${before[2]}px, then ${y}px)`);
+      if (quarter ? Math.abs((after - size[1] / 4) - (before[0] - before[4] / 4)) > before[2]
+        : again ? Math.abs(after - before[0]) > 1 : after < -2 * before[2] || after > size[1] / 4) {
+        problems.push(`"${before[1]}", ${Math.round(before[0])}px down a ${from} window, ${after}px down once ${to} (scrolled ${before[3]}px, then ${y}px)`);
       }
       if (again && to === 'wide' && !await page.evaluate(`(() => {
         const box = document.querySelector('div.tex8web-multicols').getBoundingClientRect();
@@ -490,24 +517,13 @@ const columnsThird = `(() => {
 })()`;
 
 // a place for narrowing's again in the first multicols block, in one
-// column: the line of the first emphasis past half the block that starts
-// in the first third of its line, after the end of the text before it
-// (tex4ht writes \emph as a span). That line is in the second column once
-// there are two (narrowing), and the text's earlier lines run further
-// right than its end.
-// The window's top is put 5px into the line, below the line before it,
-// once the window is scrolled up 20px (narrowing).
-const columnsEnd = `(() => {
+// column: two thirds into the block, less a quarter of the window, so that
+// the line a quarter down is in the second column once there are two
+const columnsTwoThirds = `(() => {
   const block = document.querySelector('div.tex8web-multicols');
   if (!block) return 'no multicols block';
   const box = block.getBoundingClientRect();
-  const range = document.createRange();
-  const em = [...block.querySelectorAll('p > span')]
-    .map(em => (range.selectNodeContents(em.previousSibling), [em.getClientRects()[0], [...range.getClientRects()].at(-1)]))
-    .find(([em, end]) => em.top > box.top + box.height / 2 && em.left < box.left + box.width / 3
-      && Math.abs(end.top - em.top) < 1)?.[0];
-  return em ? em.top + scrollY + 20 + 5
-    : 'no emphasis past half the multicols block in the first third of its line, after the end of a text';
+  return box.top + scrollY + 2 * box.height / 3 - innerHeight / 4;
 })()`;
 
 // a place for narrowing where the window's top quarter, across the middle
@@ -533,26 +549,23 @@ const gap = `(() => {
 // quarter of the window. That line is marked by the character at the
 // caret there, across the middle of the text, which tex8web-page.js keeps.
 // Chrome's anchoring alone keeps the paragraph's top, which moves the
-// line by several lines. A third into a multicols block, the first line
-// box that ends below the window's top stays within 1px of where it was,
-// as tex8web-page.js keeps it there (narrowing). The paragraph is also
-// read with caretPositionFromPoint only, as in Firefox.
+// line by several lines. A third into a multicols block in two columns,
+// on the wide desktop and the phone held sideways, the caret at the middle
+// of the text is in the second column in Chrome, so the first line box
+// that ends below the window's top stays within 1px of where it was, as
+// tex8web-page.js keeps it there (narrowing). In one column, in the narrow
+// window and the phone held upright, the line a quarter down stays within
+// a line of a quarter of the window. With the caret read in the first
+// column, as in Firefox, the line a quarter down the phone held sideways
+// is in the same column as that first line box, and stays within a line
+// of a quarter of the window after the turn back too. The paragraph is
+// also read with caretPositionFromPoint only, as in Firefox.
 async function keeping(chrome, file) {
   const paragraph = `(() => {
     const p = [...document.querySelectorAll('p')].find(p => p.textContent.includes('of the first text'));
     if (!p) return 'no paragraph of the first text';
     const box = p.getBoundingClientRect();
     return box.top + scrollY + box.height / 3 - innerHeight / 4;
-  })()`;
-  const atCaret = `(() => {
-    const box = document.body.getBoundingClientRect();
-    const at = document.caretPositionFromPoint((box.left + box.right) / 2, innerHeight / 4);
-    if (at?.offsetNode.nodeType !== Node.TEXT_NODE || at.offset >= at.offsetNode.length) return null;
-    window.__mark = document.createRange();
-    __mark.setStart(at.offsetNode, at.offset);
-    __mark.setEnd(at.offsetNode, at.offset + 1);
-    const glyph = __mark.getBoundingClientRect();
-    return [glyph.top, at.offsetNode.data.slice(at.offset, at.offset + 30), glyph.height];
   })()`;
   // the first character that is not blank and ends below the top
   const atTop = `(() => {
@@ -574,14 +587,23 @@ async function keeping(chrome, file) {
     }
     return null;
   })()`;
-  const quarter = { place: paragraph, mark: atCaret, below: 1 / 4 };
-  const top = { place: columnsThird, mark: atTop, below: 0 };
+  // the caret read 20px left of the point, so that across the middle of a
+  // block in two columns it is in the first column, as in Firefox, where
+  // the caret at a point in the gap is put at the end of the line before
+  const leftCaret = `for (const name of ['caretRangeFromPoint', 'caretPositionFromPoint']) {
+    const read = Document.prototype[name];
+    Document.prototype[name] = function (x, y) { return read.call(this, x - 20, y); };
+  }`;
+  const caretLine = [atCaret, 1 / 4], topLine = [atTop, 0];
+  const quarter = { place: paragraph, marks: [caretLine, caretLine] };
   const desktop = [[1600, 900], [400, 800], {}];
   const phone = [[390, 844], [844, 390], { mobile: true, touch: true }];
   const problems = [];
-  for (const [name, [first, second, options], { place, mark, below }, before] of [
+  for (const [name, [first, second, options], { place, marks }, before] of [
     ['desktop', desktop, quarter], ['phone', phone, quarter],
-    ['desktop, multicols block', desktop, top], ['phone, multicols block', phone, top],
+    ['desktop, multicols block', desktop, { place: columnsThird, marks: [topLine, caretLine] }],
+    ['phone, multicols block', phone, { place: columnsThird, marks: [caretLine, topLine] }],
+    ['phone, multicols block, caret in the first column', phone, { place: columnsThird, marks: [caretLine, caretLine] }, leftCaret],
     ['desktop, caretPositionFromPoint only', desktop, quarter, 'delete Document.prototype.caretRangeFromPoint']]) {
     problems.push(...await chrome.withPage(pathToFileURL(file).href, { width: first[0], height: first[1], before, ...options }, async page => {
       const y = await page.evaluate(place);
@@ -592,7 +614,7 @@ async function keeping(chrome, file) {
         scrollTo({ top: ${y}, behavior: 'instant' });
       })`);
       const found = [];
-      for (const [from, to] of [[first, second], [second, first]]) {
+      for (const [from, to, [mark, below]] of [[first, second, marks[0]], [second, first, marks[1]]]) {
         const marked = await page.evaluate(mark);
         if (!marked) return [`${name} ${from.join('x')}: no line to mark`];
         const [at, text, room] = marked;
@@ -2379,7 +2401,7 @@ const checks = {
   anchorless: [['test', 'examples/complex'], each(async (chrome, file, doc) => [
     ...await narrowing(chrome, file, doc, anchorless),
     ...(await narrowing(chrome, file, doc, anchorless, gap)).map(problem => `above a display: ${problem}`)])],
-  anchorlessColumns: [['test-multicols-place'], each((chrome, file, doc) => narrowing(chrome, file, doc, anchorless, columnsThird, columnsEnd))],
+  anchorlessColumns: [['test-multicols-place'], each((chrome, file, doc) => narrowing(chrome, file, doc, anchorless, columnsThird, columnsTwoThirds))],
   keep: [['test-multicols-place'], each(keeping)],
   reload: [['test', 'examples/complex'], each(reloading)],
   fade: [['test'], each(fading)],
