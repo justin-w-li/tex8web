@@ -558,8 +558,10 @@ const gap = `(() => {
 // a line of a quarter of the window. With the caret read in the first
 // column, as in Firefox, the line a quarter down the phone held sideways
 // is in the same column as that first line box, and stays within a line
-// of a quarter of the window after the turn back too. The paragraph is
-// also read with caretPositionFromPoint only, as in Firefox.
+// of a quarter of the window after the turn back too. The phone held
+// sideways is also scrolled up 20px first, which shows the bar over that
+// first line box, and turned upright. The paragraph is also read with
+// caretPositionFromPoint only, as in Firefox.
 async function keeping(chrome, file) {
   const paragraph = `(() => {
     const p = [...document.querySelectorAll('p')].find(p => p.textContent.includes('of the first text'));
@@ -588,8 +590,9 @@ async function keeping(chrome, file) {
     return null;
   })()`;
   // the caret read 20px left of the point, so that across the middle of a
-  // block in two columns it is in the first column, as in Firefox, where
-  // the caret at a point in the gap is put at the end of the line before
+  // block in two columns it is in the first column, as in Firefox 162,
+  // where the caret at a point in the gap was found at the end of the
+  // first column's line
   const leftCaret = `for (const name of ['caretRangeFromPoint', 'caretPositionFromPoint']) {
     const read = Document.prototype[name];
     Document.prototype[name] = function (x, y) { return read.call(this, x - 20, y); };
@@ -599,11 +602,13 @@ async function keeping(chrome, file) {
   const desktop = [[1600, 900], [400, 800], {}];
   const phone = [[390, 844], [844, 390], { mobile: true, touch: true }];
   const problems = [];
-  for (const [name, [first, second, options], { place, marks }, before] of [
+  const sideways = [[844, 390], [390, 844], { mobile: true, touch: true }];
+  for (const [name, [first, second, options], { place, marks, up }, before] of [
     ['desktop', desktop, quarter], ['phone', phone, quarter],
     ['desktop, multicols block', desktop, { place: columnsThird, marks: [topLine, caretLine] }],
     ['phone, multicols block', phone, { place: columnsThird, marks: [caretLine, topLine] }],
     ['phone, multicols block, caret in the first column', phone, { place: columnsThird, marks: [caretLine, caretLine] }, leftCaret],
+    ['phone held sideways, multicols block, under the bar', sideways, { place: columnsThird, marks: [topLine, caretLine], up: true }],
     ['desktop, caretPositionFromPoint only', desktop, quarter, 'delete Document.prototype.caretRangeFromPoint']]) {
     problems.push(...await chrome.withPage(pathToFileURL(file).href, { width: first[0], height: first[1], before, ...options }, async page => {
       const y = await page.evaluate(place);
@@ -613,6 +618,16 @@ async function keeping(chrome, file) {
         addEventListener('scroll', () => setTimeout(done, 200), { once: true });
         scrollTo({ top: ${y}, behavior: 'instant' });
       })`);
+      if (up) {
+        await page.evaluate(`new Promise(done => {
+          addEventListener('scroll', () => setTimeout(done, 200), { once: true });
+          scrollBy({ top: -20, behavior: 'instant' });
+        })`);
+        await finished(page);
+        if (!await page.evaluate(`document.elementFromPoint(innerWidth / 2, 10)?.closest('.tex8web-controls') != null`)) {
+          return [`${name}: no bar over the window's top after scrolling up`];
+        }
+      }
       const found = [];
       for (const [from, to, [mark, below]] of [[first, second, marks[0]], [second, first, marks[1]]]) {
         const marked = await page.evaluate(mark);
@@ -2382,8 +2397,8 @@ async function uninverting(chrome, file) {
 // - mirror: mirrored pictures in figures, around and inside rotations
 // - graphic: a TikZ picture that holds an \includegraphics, in a figure
 // - anchorlessColumns: a multicols block in two columns, with a paragraph
-//   that runs from the first column into the second, and a paragraph in
-//   which emphasis ends a text early on a line in the second column
+//   that runs from the first column into the second, and a paragraph
+//   after it in the second column
 // - keep: a plain paragraph of "the first text", several screens long on
 //   a phone held sideways
 const each = check => async (chrome, docs) => {
