@@ -274,7 +274,7 @@ Headings and numbered theorems have a `#` link in the margin, shown when the poi
 
 ### Printing
 
-A printed page contains the document alone, in light mode colors, without the controls or the table of contents. Footnotes are printed after their paragraphs. For a printed copy, use the PDF, with TeX's page breaks and page numbers.
+A printed page contains the document alone, in light mode colors, without the controls or the table of contents. Footnotes are printed after their paragraphs. In Chrome, a heading is printed on the same page as the text after it. In Safari, a heading can be printed alone at the foot of a page. For a printed copy, use the PDF, with TeX's page breaks and page numbers.
 
 ### Without JavaScript
 
