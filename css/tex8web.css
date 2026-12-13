@@ -1447,9 +1447,10 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 .tex8web-toc .tableofcontents > span { padding-top: 0.3em; }
 /* (tex4ht hyphenates links. An entry's link fills its line to the
    chevron, so that the highlight and the area to click are as wide for a
-   short entry as for one that wraps) */
+   short entry as for one that wraps. Its lines are balanced, as a
+   heading's, which shortens the lines and not the link) */
 .tex8web-toc a { color: inherit; hyphens: manual; }
-.tex8web-toc .tableofcontents > span > a { flex: auto; }
+.tex8web-toc .tableofcontents > span > a { flex: auto; text-wrap-style: balance; }
 /* (a link may be narrower than a formula in it too wide for the table
    of contents, which scrolls there. Any other link is as wide as its
    widest part that does not break, as a formula) */
