@@ -289,6 +289,12 @@ p + p { margin-top: var(--tex8web-parskip, 1em); }
 @media (--tex8web-wide) {
     .tex8web-like-pdf body { text-align: justify; hyphens: auto; } }
 :is(.tex8web-toc, .tex8web-sidenote, .tex8web-controls) { text-align: start; hyphens: manual; }
+/* no word alone on the last line of a paragraph or of a heading that
+   wraps, as in the PDF, whose breaks were chosen for its own width.
+   Firefox ignores pretty, and Chrome moves only the last lines' breaks */
+body { text-wrap-style: pretty; }
+:is(h1, h2, h3, h4, h5, h6) { text-wrap-style: balance; }
+:is(.tex8web-toc, .tex8web-controls, table) { text-wrap-style: auto; }
 h1.titleHead { font-size: var(--tex8web-title-size); font-weight: normal; }
 /* (a \thanks is an upright footnote in the PDF; html4.4ht sets it in italic) */
 div.thanks { font-style: normal; }
