@@ -297,8 +297,8 @@
   // The line a quarter down the window, read once the scrolling stops, is
   // put back where it was when the width changes. Scroll anchoring in Chrome
   // and Firefox keeps the top of the block that crosses the window's top,
-  // so in a long paragraph the line moved by up to a screen as the
-  // paragraph rewrapped. Safari has no scroll anchoring. The line is put
+  // so in a long paragraph the line moves by up to a screen as the
+  // paragraph wraps again. Safari has no scroll anchoring. The line is put
   // back after the anchoring, which still keeps the place as fonts and
   // pictures load.
   function anchor() {
@@ -320,7 +320,7 @@
     const read = () => {
       const box = document.body.getBoundingClientRect(), x = (box.left + box.right) / 2, y = innerHeight / 4;
       const range = caret(x, y);
-      let at = range, from = y;
+      let at = range, below = y;
       if (!range?.getBoundingClientRect().height) {
         const node = range ? range.startContainer.childNodes[range.startOffset] ?? range.startContainer
           : document.elementFromPoint(x, y);
@@ -369,14 +369,14 @@
           }
           after(low);
           at = range;
-          from = 0;
+          below = 0;
           break;
         }
       }
       // The line keeps its distance from a quarter of the window, or from
       // the top in a multicols block, so that a line a quarter down stays a
       // quarter down when a phone is turned.
-      if (at) line = { at, from: from / innerHeight, top: at.getBoundingClientRect().top - from };
+      if (at) line = { at, fraction: below / innerHeight, top: at.getBoundingClientRect().top - below };
     };
     addEventListener('scroll', () => {
       clearTimeout(timer);
@@ -388,7 +388,7 @@
       if (innerWidth === width) return;
       width = innerWidth;
       if (!line) return;
-      scrollBy({ top: line.at.getBoundingClientRect().top - line.from * innerHeight - line.top, behavior: 'instant' });
+      scrollBy({ top: line.at.getBoundingClientRect().top - line.fraction * innerHeight - line.top, behavior: 'instant' });
       kept = scrollY;
     });
   }

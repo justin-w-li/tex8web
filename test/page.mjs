@@ -387,8 +387,8 @@ async function hiding(chrome, file) {
 // A wide window scrolled partway down, narrowed past the breakpoint to a
 // phone's width, then widened again: the line of text at the window's top
 // stays near the top each time: at most a quarter of the window below it,
-// or two lines above it, as Chrome keeps the place of a block, and a line
-// inside a paragraph that wraps again may move a little. Without again,
+// or two lines above it. tex8web-page.js keeps the line a quarter down,
+// so the text at the top may move a little as a paragraph wraps again. Without again,
 // the line is marked by the first character of the text that starts
 // below the top, outside the controls, the table of contents, and the
 // footnotes, which move between the layouts. place, if given, is where the page is scrolled
@@ -455,9 +455,8 @@ async function narrowing(chrome, file, doc, setup, place, again) {
           return [`narrow: no bar over the window's top after scrolling up`];
         }
       }
-      // (without scroll anchoring, the line is read 150ms after the
-      // scrolling stops: tex8web-page.js)
-      if (setup) await page.evaluate('new Promise(done => setTimeout(done, 200))');
+      // (the line is read 150ms after the scrolling stops: tex8web-page.js)
+      await page.evaluate('new Promise(done => setTimeout(done, 200))');
       const before = await page.evaluate(mark);
       if (!before) return [`${from}: no text below the window's top`];
       await page.resize(...size);
@@ -527,22 +526,25 @@ const gap = `(() => {
   return at?.contains(display) ? top : \`no space above the display below 40% of the page (\${at?.tagName} there)\`;
 })()`;
 
-// The line a quarter down the window, a third into a plain paragraph
-// several screens long, with the browser's scroll anchoring on: as the
-// window narrows and widens again, and as a phone in Chrome's device mode
-// is turned and turned back, the line stays within a line of a quarter of
-// the window. The line is the character at the caret at a quarter of the
-// window, across the middle of the text, which tex8web-page.js keeps.
-// Chrome's anchoring alone keeps the paragraph's top, and moved the line
-// 161px from wide to narrow.
+// The reader's line with the browser's scroll anchoring on, as the window
+// narrows and widens again, and as a phone in Chrome's device mode is
+// turned and turned back. A third into a plain paragraph several screens
+// long, the line a quarter down the window stays within a line of a
+// quarter of the window. That line is marked by the character at the
+// caret there, across the middle of the text, which tex8web-page.js keeps.
+// Chrome's anchoring alone keeps the paragraph's top, which moves the
+// line by several lines. A third into a multicols block, the first line
+// box that ends below the window's top stays within 1px of where it was,
+// as tex8web-page.js keeps it there (narrowing). The paragraph is also
+// read with caretPositionFromPoint only, as in Firefox.
 async function keeping(chrome, file) {
-  const place = `(() => {
+  const paragraph = `(() => {
     const p = [...document.querySelectorAll('p')].find(p => p.textContent.includes('of the first text'));
     if (!p) return 'no paragraph of the first text';
     const box = p.getBoundingClientRect();
     return box.top + scrollY + box.height / 3 - innerHeight / 4;
   })()`;
-  const mark = `(() => {
+  const atCaret = `(() => {
     const box = document.body.getBoundingClientRect();
     const at = document.caretPositionFromPoint((box.left + box.right) / 2, innerHeight / 4);
     if (at?.offsetNode.nodeType !== Node.TEXT_NODE || at.offset >= at.offsetNode.length) return null;
@@ -550,21 +552,50 @@ async function keeping(chrome, file) {
     __mark.setStart(at.offsetNode, at.offset);
     __mark.setEnd(at.offsetNode, at.offset + 1);
     const glyph = __mark.getBoundingClientRect();
-    return [glyph.top - innerHeight / 4, at.offsetNode.data.slice(at.offset, at.offset + 30), glyph.height];
+    return [glyph.top, at.offsetNode.data.slice(at.offset, at.offset + 30), glyph.height];
   })()`;
+  // the first character that is not blank and ends below the top
+  const atTop = `(() => {
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: text =>
+      /\\S/.test(text.data) && !text.parentElement.closest('.tex8web-controls, #tex8web-toc, mjx-container')
+        ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT });
+    for (let text; (text = walk.nextNode());) {
+      const range = document.createRange();
+      for (let at = 0; at < text.length; at++) {
+        if (/\\s/.test(text.data[at])) continue;
+        range.setStart(text, at);
+        range.setEnd(text, at + 1);
+        const box = range.getBoundingClientRect();
+        if (box.height && box.bottom > 0) {
+          window.__mark = range;
+          return [box.top, text.data.slice(at, at + 30), 1];
+        }
+      }
+    }
+    return null;
+  })()`;
+  const quarter = { place: paragraph, mark: atCaret, below: 1 / 4 };
+  const top = { place: columnsThird, mark: atTop, below: 0 };
+  const desktop = [[1600, 900], [400, 800], {}];
+  const phone = [[390, 844], [844, 390], { mobile: true, touch: true }];
   const problems = [];
-  for (const [device, first, second, options] of [['desktop', [1600, 900], [400, 800], {}],
-    ['phone', [390, 844], [844, 390], { mobile: true, touch: true }]]) {
-    problems.push(...await chrome.withPage(pathToFileURL(file).href, { width: first[0], height: first[1], ...options }, async page => {
-      const top = await page.evaluate(place);
-      if (typeof top !== 'number') return [top];
-      await page.evaluate(`scrollTo({ top: ${top}, behavior: 'instant' })`);
+  for (const [name, [first, second, options], { place, mark, below }, before] of [
+    ['desktop', desktop, quarter], ['phone', phone, quarter],
+    ['desktop, multicols block', desktop, top], ['phone, multicols block', phone, top],
+    ['desktop, caretPositionFromPoint only', desktop, quarter, 'delete Document.prototype.caretRangeFromPoint']]) {
+    problems.push(...await chrome.withPage(pathToFileURL(file).href, { width: first[0], height: first[1], before, ...options }, async page => {
+      const y = await page.evaluate(place);
+      if (typeof y !== 'number') return [`${name}: ${y}`];
+      // (the line is read 150ms after the scrolling stops: tex8web-page.js)
+      await page.evaluate(`new Promise(done => {
+        addEventListener('scroll', () => setTimeout(done, 200), { once: true });
+        scrollTo({ top: ${y}, behavior: 'instant' });
+      })`);
       const found = [];
       for (const [from, to] of [[first, second], [second, first]]) {
-        // (the line is read 150ms after the scrolling stops: tex8web-page.js)
-        await page.evaluate('new Promise(done => setTimeout(done, 200))');
-        const before = await page.evaluate(mark);
-        if (!before) return [`${device} ${from.join('x')}: no text at the caret a quarter down`];
+        const marked = await page.evaluate(mark);
+        if (!marked) return [`${name} ${from.join('x')}: no line to mark`];
+        const [at, text, room] = marked;
         await page.resize(...to);
         const after = await page.evaluate(`new Promise(done => {
           let y = -1, same = 0;
@@ -572,13 +603,15 @@ async function keeping(chrome, file) {
             same = scrollY === y ? same + 1 : 0;
             y = scrollY;
             if (same < 5) requestAnimationFrame(frame);
-            else done(__mark.getBoundingClientRect().top - innerHeight / 4);
+            else done(__mark.getBoundingClientRect().top);
           };
           requestAnimationFrame(frame);
         })`);
-        if (Math.abs(after - before[0]) > before[2]) {
-          found.push(`${device}: "${before[1]}", ${Math.round(before[0])}px from a quarter down at ${from.join('x')}, ${Math.round(after)}px at ${to.join('x')}`);
+        const moved = (after - below * to[1]) - (at - below * from[1]);
+        if (Math.abs(moved) > room) {
+          found.push(`${name}: "${text}" moved ${Math.round(moved)}px against ${below ? 'a quarter of the window' : 'the window\'s top'}, ${from.join('x')} to ${to.join('x')}`);
         }
+        await page.evaluate('new Promise(done => setTimeout(done, 200))');
       }
       return found;
     }));
