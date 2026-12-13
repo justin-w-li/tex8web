@@ -294,11 +294,15 @@ p + p { margin-top: var(--tex8web-parskip, 1em); }
    wide screen, whose column is the PDF's: there Safari 26 breaks lines
    short where a white-space: nowrap span holds an inline around an
    inline-block, as a formula kept with its comma, and more paragraphs
-   end in a word alone. Firefox ignores pretty */
+   end in a word alone. Nor in a paragraph with an \hspace, where Chrome
+   158 may break a line before the \hspace's span, and the next line then
+   starts with its width. Nor in a listing, whose layout with pretty
+   never ends in Chrome 158 at some widths. Firefox ignores pretty */
 :is(h1, h2, h3, h4, h5, h6) { text-wrap-style: balance; }
 @media not (--tex8web-wide) {
     body { text-wrap-style: pretty; }
-    :is(.tex8web-toc, .tex8web-controls, table) { text-wrap-style: auto; } }
+    :is(.tex8web-toc, .tex8web-controls, table, pre, :is(p, li, dd):has(.tex8web-hspace)) {
+        text-wrap-style: auto; } }
 h1.titleHead { font-size: var(--tex8web-title-size); font-weight: normal; }
 /* (a \thanks is an upright footnote in the PDF; html4.4ht sets it in italic) */
 div.thanks { font-style: normal; }

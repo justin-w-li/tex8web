@@ -3031,15 +3031,20 @@ const decimals = { 'test-dcolumn': 19, 'test-dcolumn-hyperref': 1 };
 // is shrunk to the column. The baseline is found with a zero-size
 // inline-block right after the picture, on the picture's line. Checked
 // with JavaScript off, on a wide screen and on a phone. hangs has the
-// shares in the page's order. Failures: [the picture, what is wrong]
+// shares in the page's order. The page's lines break greedily while the
+// probe is in: with text-wrap-style: pretty, Chrome may break a line
+// before the probe, which has no width. Failures: [the picture, what is
+// wrong]
 const hung = `(shares => {
   const pictures = [...document.querySelectorAll('img[style*="vertical-align"]')];
   const wrong = pictures.flatMap((img, i) => {
     const probe = document.createElement('tex8web-probe');
     probe.style.cssText = 'display: inline-block; width: 0; height: 0';
+    document.body.style.textWrapStyle = 'auto';
     img.after(probe);
     const box = img.getBoundingClientRect(), below = box.bottom - probe.getBoundingClientRect().bottom;
     probe.remove();
+    document.body.style.textWrapStyle = '';
     const want = shares[i] * box.height;
     return Math.abs(below - want) > 0.5
       ? [[img.alt || img.getAttribute('src'), \`\${below.toFixed(1)}px of \${box.height.toFixed(1)}px below the baseline, not \${want.toFixed(1)}px\`]] : [];
@@ -3694,15 +3699,18 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {}, f
       }
     } else if (!(start in breaking) && !(start in other) && lines.length === 1) {
       // a short formula: on the text's baseline, as found by a box of no
-      // height after it and one at the start of its math
+      // height after it and one at the start of its math, with the lines
+      // broken greedily, as for hung
       const probe = () => Object.assign(document.createElement('span'),
         { style: 'display: inline-block; width: 0; height: 0; margin: 0; padding: 0; border: 0' });
       const outside = probe(), inside = probe(), core = math.querySelector('mjx-math');
+      document.body.style.textWrapStyle = 'auto';
       math.after(outside);
       core.prepend(inside);
       const off = inside.getBoundingClientRect().bottom - outside.getBoundingClientRect().bottom;
       outside.remove();
       inside.remove();
+      document.body.style.textWrapStyle = '';
       if (Math.abs(off) > 0.5) problems.push(\`\${off.toFixed(2)}px below the text's baseline\`);
       // and not in a box that scrolls, which would clip what it draws past
       // its box, as \\smash and \\mathrlap do
