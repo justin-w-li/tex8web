@@ -23,7 +23,7 @@ if (sharding !== undefined && !(shard >= 1 && shard <= shards)) {
   console.error('usage: node test/run.mjs [--shard k/n] [document names...]');
   process.exit(2);
 }
-// (every document, also in a shard, as the special builds find theirs here)
+// (all documents, also in a shard: the special builds look theirs up here)
 const docs = select(only);
 const once = !only.length && (!shards || shard === 1);
 let failures = 0;
@@ -8242,6 +8242,7 @@ if (builddirspace) {
 }
 
 const mine = shards ? jobs.filter((job, i) => i % shards === shard - 1) : jobs;
+if (!mine.length) report(`shard ${shard} of ${shards}`, ['no job in this shard']);
 await pool(mine, workers, job => job());
 
 if (tools) {
