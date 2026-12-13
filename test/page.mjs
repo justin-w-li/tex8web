@@ -1274,6 +1274,33 @@ async function following(chrome, file) {
   return problems;
 }
 
+// The entry marked at the page's top follows its headings when they move
+// with no scroll, as a late font moves them: a block put before the marked
+// heading pushes it below the reading line, a quarter down the window at
+// the page's top, and the entry before it is marked.
+async function settling(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 390, height: 844 }, async page => {
+    const reached = `[...document.querySelectorAll('#tex8web-toc .tableofcontents a[href^="#"]')]
+      .filter(a => document.getElementById(decodeURIComponent(a.hash.slice(1))).getBoundingClientRect().top <= innerHeight / 4)
+      .map(a => a.hash)`;
+    const marked = want => until(() => page.evaluate(`document.querySelector('#tex8web-toc [aria-current]')?.hash`), h => h === want);
+    const before = await page.evaluate(reached);
+    if (before.length < 2) return [`${before.length} headings above the reading line at the top, not two or more`];
+    if (!await marked(before.at(-1))) return [`at the top, ${before.at(-1)} not marked`];
+    const pushed = await page.evaluate(`(() => {
+      const heading = document.getElementById(decodeURIComponent(${JSON.stringify(before.at(-1))}.slice(1)));
+      const block = document.createElement('div');
+      block.style.height = \`\${innerHeight / 4 - heading.getBoundingClientRect().top + 4}px\`;
+      heading.before(block);
+      return scrollY;
+    })()`);
+    const after = await page.evaluate(reached);
+    if (pushed !== 0) return [`the block scrolled the page to ${pushed}px`];
+    if (after.at(-1) !== before.at(-2)) return [`the block left ${after.at(-1)} the last heading above the line, not ${before.at(-2)}`];
+    return await marked(after.at(-1)) ? [] : [`the headings moved with no scroll: ${after.at(-1)} not marked`];
+  });
+}
+
 // The column follows the reading and the links followed: the marked
 // entry, its section's entry, and the section's last subsection shown end
 // in the column, clear of its fades. A link far down the page opens only
@@ -2322,6 +2349,8 @@ async function uninverting(chrome, file) {
 // - tint: a page with a run-in heading in its table of contents
 // - fit: a short example whose one section with subsections is not the first
 // - jumps: an example with sections and subsections
+// - settle: a short page with two headings above a quarter of a phone's
+//   window at the top
 // - ending: two examples, each with a heading that stays below the window's
 //   top quarter at the end, and one with two
 // - sizes: \WebLikePDF at a size other than 12pt, and a table of contents
@@ -2365,6 +2394,7 @@ const checks = {
   placing: [['test'], each(placing)],
   band: [['test-tocband'], each(banding)],
   browsing: [['test'], each(async (...args) => [...await browsing(...args), ...await following(...args)])],
+  settle: [['test-thechap-culver'], each(settling)],
   ending: [['examples/complex', 'examples/footnotes'], ending],
   jumps: [['examples/complex'], each(jumping)],
   isolated: [['test-tocsub'], each(isolating)],

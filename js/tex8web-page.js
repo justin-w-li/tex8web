@@ -783,11 +783,14 @@
       place();
       wait();
     };
-    addEventListener('scroll', () => {
-      if (aimed) wait();
+    const soon = () => {
       if (pending) return;
       pending = true;
       requestAnimationFrame(() => { pending = false; update(); });
+    };
+    addEventListener('scroll', () => {
+      if (aimed) wait();
+      soon();
     }, { passive: true });
     const follow = heading => {
       followed = entries.find(entry => entry.heading === heading);
@@ -878,6 +881,9 @@
       toc.scrollTop = top;
     };
     document.fonts.addEventListener('loadingdone', fit);
+    // Fonts, pictures, and math that arrive after the first update() move
+    // the headings without a scroll.
+    new ResizeObserver(soon).observe(document.body);
     // The hidden column is not scrolled either, so its entry is scrolled to
     // when the column is shown, or when the window is widened while the
     // drawer is closed: the box's height then grows from 0.
