@@ -1,0 +1,28 @@
+% Forced colors, as in Windows' high-contrast mode (test/visual.mjs,
+% forcedColors): a table of contents with subsections, one with colored
+% text in its title, a labelled tcolorbox, a numbered equation wider than
+% a phone's screen with a reference to it, and a \rule in math.
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{amsmath}
+\usepackage{tcolorbox}
+\newcommand\para{Some text to fill a line or two of the page, and a little more.\par}
+\newcommand\ten{\para\para\para\para\para\para\para\para\para\para}
+\begin{document}
+\tableofcontents
+\section{Start}
+\subsection{The \textcolor{red}{red} part}\ten\ten
+\subsection{Second part}\ten
+\subsection{Third part}\ten
+\subsection{Fourth part}\ten
+\section{Boxes and math}
+\subsection{A box}
+\begin{tcolorbox}[title=A box, label=box]A labelled box.\end{tcolorbox}
+\subsection{An equation}
+\begin{equation}\label{wide}
+a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15} + a_{16}
+\end{equation}
+\subsection{A rule}
+Equation~\eqref{wide} and a rule, $x + \rule{1em}{1pt}$.
+\ten
+\end{document}

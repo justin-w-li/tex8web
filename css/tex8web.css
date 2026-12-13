@@ -1623,9 +1623,9 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 
 /* --- forced colors ----------------------------------------------------- */
 
-/* forced colors, as in Windows' high-contrast mode: the reader's system
-   colors replace the page's, and backgrounds are dropped. A system color
-   the page sets is kept. */
+/* As in Windows' high-contrast mode, the reader's system colors replace
+   the page's, and backgrounds are dropped. A system color the page sets
+   is kept. */
 @media (forced-colors: active) {
     /* the table of contents entry of the section being read, and the
        filter's selected match, in the system's highlight colors. Not
@@ -1635,15 +1635,20 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
     .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a {
         forced-color-adjust: none; color: HighlightText; background-color: Highlight; }
+    /* (as is colored text in them; !important, to outweigh style attributes) */
+    :is(.tex8web-toc a[aria-current],
+        .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
+        .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a) * { color: inherit !important; }
     /* a link's target, outlined, as its highlight is dropped (the
-       selectors of its rules above) */
+       selectors of its rules above). A formula that scrolls sideways
+       drops its fades, whose mask would hide the outline */
     :is(h2, h3, h4, h5, h6, .paragraphHead, .likeparagraphHead, .subparagraphHead, .likesubparagraphHead,
         .tex8web-term):target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target),
     a.tex8web-eq-anchor:target ~ :is(.mathjax-env, .mathjax-block):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *) > mjx-container,
     a.tex8web-eq-anchor:target ~ .mathjax-block:has(> img):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *),
     p:has(> a.tex8web-eq-anchor-end:target) + .mathjax-block:has(> img),
     p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mjx-container {
-        outline: 2px solid Highlight; }
+        outline: 2px solid Highlight; mask-image: none; }
     /* (the page beside the open drawer is not dimmed: the outline's color
        would be forced to the text's, and hide the page) */
     .tex8web-toc { outline: none; }

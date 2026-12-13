@@ -3112,15 +3112,16 @@ const darkSeen = `[...document.images].filter(img => /\\d+x\\.svg$/.test(img.get
 // Forced colors, as in Windows' high-contrast mode, as Chrome emulates
 // it: the computed styles have the system's colors (css/tex8web.css,
 // "forced colors"). What each document checks: toc, the table of
-// contents entry of the section being read and the filter's selected
-// match in the system's highlight colors; target, a heading and a
-// tcolorbox that a link leads to, outlined in the highlight's color;
-// drawer, no outline that hides the page beside the open drawer; theme,
-// no theme button or switch; rule, a \rule in math in the text's color;
-// pictures, each picture as in the system's light or dark mode whatever
-// the theme, with the counts of darkPictures.
-const forcedColors = { 'test-tcolorbox': ['toc', 'target', 'drawer', 'theme'], 'test-color': ['rule'],
-  'test-picgfx': ['pictures'] };
+// contents entry being read, with the colored text in it, the entry of
+// its section once the section is closed, and the filter's selected match,
+// each in the system's highlight colors; target, a heading, a tcolorbox,
+// and an equation that scrolls sideways, which a link leads to, outlined
+// in the highlight's color, with no fade to hide the outline; drawer, no
+// outline that hides the page beside the open drawer; theme, no theme
+// button or switch; rule, a \rule in math in the text's color; pictures,
+// each picture as in the system's light or dark mode whatever the theme,
+// with the counts of darkPictures.
+const forcedColors = { 'test-forced-colors': ['toc', 'target', 'drawer', 'theme', 'rule'], 'test-picgfx': ['pictures'] };
 // a system color's value, which forced colors keep
 const systemColor = `(name => {
   const probe = document.body.appendChild(document.createElement('div'));
@@ -3129,34 +3130,56 @@ const systemColor = `(name => {
   probe.remove();
   return color;
 })`;
+// (test-forced-colors.tex: the subsection with colored text, read in a
+// window too short for every entry, so that its section can be closed)
+const forcedToc = `(async () => {
+  const frames = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const want = ${systemColor}('HighlightText') + ' on ' + ${systemColor}('Highlight');
+  const colors = a => {
+    if (!a) return null;
+    const style = getComputedStyle(a);
+    const odd = [...a.querySelectorAll('*')].filter(el => getComputedStyle(el).color !== style.color).length;
+    return style.color + ' on ' + style.backgroundColor + (odd ? ', ' + odd + ' parts in other colors' : '');
+  };
+  const seen = {};
+  [...document.querySelectorAll('h4')].find(h => h.textContent.includes('red'))?.scrollIntoView();
+  for (let i = 0; i < 20 && !document.querySelector('.tex8web-toc a[aria-current]')?.textContent.includes('red'); i++) await frames();
+  const current = document.querySelector('.tex8web-toc a[aria-current]');
+  seen.current = current?.textContent.includes('red') && colors(current);
+  const more = document.querySelector('.tex8web-toc .tex8web-reading > .tex8web-toc-more[aria-expanded="true"]');
+  more?.click();
+  await frames();
+  seen.closed = more?.getAttribute('aria-expanded') === 'false' && colors(more.parentElement.querySelector(':scope > a'));
+  const input = document.querySelector('.tex8web-toc-filter');
+  input.focus();
+  input.value = 'Second';
+  input.dispatchEvent(new Event('input'));
+  await frames();
+  seen.selected = colors(document.querySelector('.tex8web-toc-results [aria-selected="true"] a'));
+  return { want, ...seen };
+})()`;
 async function forcedColored(chrome, file, doc) {
   const url = pathToFileURL(file).href, checks = forcedColors[doc.name], problems = [];
   const options = { forcedColors: true, javascript: false };
   if (checks.includes('toc')) {
-    const seen = await chrome.withPage(url, { width: 1400, forcedColors: true }, page => page.evaluate(`(async () => {
-      const want = ${systemColor}('HighlightText') + ' on ' + ${systemColor}('Highlight');
-      const colors = a => a && getComputedStyle(a).color + ' on ' + getComputedStyle(a).backgroundColor;
-      const current = colors(document.querySelector('.tex8web-toc a[aria-current]'));
-      const input = document.querySelector('.tex8web-toc-filter');
-      input.focus();
-      input.value = document.querySelector('.tex8web-toc .tableofcontents a').textContent;
-      input.dispatchEvent(new Event('input'));
-      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
-      const selected = colors(document.querySelector('.tex8web-toc-results [aria-selected="true"] a'));
-      return { want, current, selected };
-    })()`));
-    if (seen.current !== seen.want) problems.push(`in forced colors, the entry being read in ${seen.current ?? 'no entry'}, not ${seen.want}`);
-    if (seen.selected !== seen.want) problems.push(`in forced colors, the filter's selected match in ${seen.selected ?? 'no match'}, not ${seen.want}`);
+    const { want, ...seen } = await chrome.withPage(url, { width: 1400, height: 200, forcedColors: true }, page => page.evaluate(forcedToc));
+    for (const [what, name] of [['current', 'the entry being read'], ['closed', 'the entry of the closed section being read'],
+        ['selected', "the filter's selected match"]]) {
+      if (seen[what] !== want) problems.push(`in forced colors, ${name}: ${seen[what] || 'none'}, not ${want}`);
+    }
   }
   if (checks.includes('target')) {
-    for (const selector of ['h3[id]', '.tcolorbox:has(> a[id])']) {
-      const seen = await chrome.withPage(url, options, page => page.evaluate(`(() => {
+    for (const [selector, width, anchor] of [['h3[id]', 1400, 'h3[id]'], ['.tcolorbox', 1400, '.tcolorbox > a[id]'],
+        ['mjx-container[display]', 390, '.tex8web-eq-anchor, .tex8web-eq-anchor-end']]) {
+      const seen = await chrome.withPage(url, { width, forcedColors: true }, page => page.evaluate(`(async () => {
         const box = document.querySelector(${JSON.stringify(selector)});
-        location.hash = (box.matches('h3') ? box : box.querySelector(':scope > a[id]')).id;
-        const style = getComputedStyle(box);
-        return [style.outlineStyle + ' ' + style.outlineColor, 'solid ' + ${systemColor}('Highlight')];
+        location.hash = document.querySelector(${JSON.stringify(anchor)}).id;
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const style = getComputedStyle(box), scrolls = box.classList.contains('tex8web-scrolls');
+        return [style.outlineStyle + ' ' + style.outlineColor + ', mask ' + style.maskImage + (scrolls ? ', scrolls' : ''),
+          'solid ' + ${systemColor}('Highlight') + ', mask none' + (box.matches('mjx-container') ? ', scrolls' : '')];
       })()`));
-      if (seen[0] !== seen[1]) problems.push(`in forced colors, the target ${selector} outlined ${seen[0]}, not ${seen[1]}`);
+      if (seen[0] !== seen[1]) problems.push(`in forced colors at ${width}px, the target ${selector}: ${seen[0]}, not ${seen[1]}`);
     }
   }
   if (checks.includes('drawer')) {
