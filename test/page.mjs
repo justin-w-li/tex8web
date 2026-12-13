@@ -474,11 +474,8 @@ async function narrowing(chrome, file, doc, setup, place, again) {
   });
 }
 
-// narrowing, in a browser without scroll anchoring, as Safari: CSS.supports
-// says so before the page script runs, and the anchoring is turned off
+// narrowing, in a browser without scroll anchoring, as Safari
 const anchorless = `{
-  const supports = CSS.supports;
-  CSS.supports = (...args) => args[0] !== 'overflow-anchor' && supports.apply(CSS, args);
   const sheet = new CSSStyleSheet();
   sheet.replaceSync('html { overflow-anchor: none }');
   document.adoptedStyleSheets = [sheet];
@@ -529,6 +526,65 @@ const gap = `(() => {
   const at = document.elementFromPoint((box.left + box.right) / 2, innerHeight / 4);
   return at?.contains(display) ? top : \`no space above the display below 40% of the page (\${at?.tagName} there)\`;
 })()`;
+
+// The line a quarter down the window, a third into a plain paragraph
+// several screens long, with the browser's scroll anchoring on: as the
+// window narrows and widens again, and as a phone in Chrome's device mode
+// is turned and turned back, the line stays within a line of a quarter of
+// the window. The line is the character at the caret at a quarter of the
+// window, across the middle of the text, which tex8web-page.js keeps.
+// Chrome's anchoring alone keeps the paragraph's top, and moved the line
+// 161px from wide to narrow.
+async function keeping(chrome, file) {
+  const place = `(() => {
+    const p = [...document.querySelectorAll('p')].find(p => p.textContent.includes('of the first text'));
+    if (!p) return 'no paragraph of the first text';
+    const box = p.getBoundingClientRect();
+    return box.top + scrollY + box.height / 3 - innerHeight / 4;
+  })()`;
+  const mark = `(() => {
+    const box = document.body.getBoundingClientRect();
+    const at = document.caretPositionFromPoint((box.left + box.right) / 2, innerHeight / 4);
+    if (at?.offsetNode.nodeType !== Node.TEXT_NODE || at.offset >= at.offsetNode.length) return null;
+    window.__mark = document.createRange();
+    __mark.setStart(at.offsetNode, at.offset);
+    __mark.setEnd(at.offsetNode, at.offset + 1);
+    const glyph = __mark.getBoundingClientRect();
+    return [glyph.top - innerHeight / 4, at.offsetNode.data.slice(at.offset, at.offset + 30), glyph.height];
+  })()`;
+  const problems = [];
+  for (const [device, first, second, options] of [['desktop', [1600, 900], [400, 800], {}],
+    ['phone', [390, 844], [844, 390], { mobile: true, touch: true }]]) {
+    problems.push(...await chrome.withPage(pathToFileURL(file).href, { width: first[0], height: first[1], ...options }, async page => {
+      const top = await page.evaluate(place);
+      if (typeof top !== 'number') return [top];
+      await page.evaluate(`scrollTo({ top: ${top}, behavior: 'instant' })`);
+      const found = [];
+      for (const [from, to] of [[first, second], [second, first]]) {
+        // (the line is read 150ms after the scrolling stops: tex8web-page.js)
+        await page.evaluate('new Promise(done => setTimeout(done, 200))');
+        const before = await page.evaluate(mark);
+        if (!before) return [`${device} ${from.join('x')}: no text at the caret a quarter down`];
+        await page.resize(...to);
+        const after = await page.evaluate(`new Promise(done => {
+          let y = -1, same = 0;
+          const frame = () => {
+            same = scrollY === y ? same + 1 : 0;
+            y = scrollY;
+            if (same < 5) requestAnimationFrame(frame);
+            else done(__mark.getBoundingClientRect().top - innerHeight / 4);
+          };
+          requestAnimationFrame(frame);
+        })`);
+        if (Math.abs(after - before[0]) > before[2]) {
+          found.push(`${device}: "${before[1]}", ${Math.round(before[0])}px from a quarter down at ${from.join('x')}, ${Math.round(after)}px at ${to.join('x')}`);
+        }
+      }
+      return found;
+    }));
+  }
+  return problems;
+}
 
 // A page scrolled partway down and reloaded three times, on a wide screen
 // and a phone's: the line of text at the window's top lands where it was
@@ -2244,6 +2300,8 @@ async function uninverting(chrome, file) {
 // - anchorlessColumns: a multicols block in two columns, with a paragraph
 //   that runs from the first column into the second, and a paragraph in
 //   which emphasis ends a text early on a line in the second column
+// - keep: a plain paragraph of "the first text", several screens long on
+//   a phone held sideways
 const each = check => async (chrome, docs) => {
   const problems = [];
   for (const doc of docs) problems.push(...(await check(chrome, pageFile(doc), doc)).map(p => `${doc.name}: ${p}`));
@@ -2260,6 +2318,7 @@ const checks = {
     ...await narrowing(chrome, file, doc, anchorless),
     ...(await narrowing(chrome, file, doc, anchorless, gap)).map(problem => `above a display: ${problem}`)])],
   anchorlessColumns: [['test-multicols-place'], each((chrome, file, doc) => narrowing(chrome, file, doc, anchorless, columnsThird, columnsEnd))],
+  keep: [['test-multicols-place'], each(keeping)],
   reload: [['test', 'examples/complex'], each(reloading)],
   fade: [['test'], each(fading)],
   theme: [['test-generic'], each(themed)],

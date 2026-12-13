@@ -172,9 +172,11 @@ export async function launch({ fontSize, offline, netLog } = {}) {
     }
   };
 
-  async function attach(targetId, url, { javascript = true, width = 1000, height = 900, colorScheme = 'light', reducedMotion = false, before, touch = false, fontSize }) {
+  async function attach(targetId, url, { javascript = true, width = 1000, height = 900, colorScheme = 'light', reducedMotion = false, before, touch = false, fontSize, mobile = false }) {
     const page = await connect(`ws://127.0.0.1:${port}/devtools/page/${targetId}`);
-    await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    // (mobile: a phone in Chrome's device mode, which reads the page's
+    // viewport meta tag)
+    await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });
     // (a touch screen, without a mouse: hover: none, pointer: coarse)
     if (touch) await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     const features = [{ name: 'prefers-color-scheme', value: colorScheme },
@@ -273,7 +275,7 @@ export async function launch({ fontSize, offline, netLog } = {}) {
       },
       // a new window size, as when a phone is turned
       async resize(w, h) {
-        await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+        await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });
       },
       // the browser's caches emptied, the page's memory cache included, so
       // that a picture already on the page loads again in a new img

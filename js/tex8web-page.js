@@ -294,20 +294,33 @@
       }));
   }
 
-  // In Chrome and Firefox, scroll anchoring keeps the reader's place as the
-  // width changes. Safari has none, so there the line a quarter down the
-  // window, read once the scrolling stops, is put back where it was.
+  // The line a quarter down the window, read once the scrolling stops, is
+  // put back where it was when the width changes. Scroll anchoring in Chrome
+  // and Firefox keeps the top of the block that crosses the window's top,
+  // so in a long paragraph the line moved by up to a screen as the
+  // paragraph rewrapped. Safari has no scroll anchoring. The line is put
+  // back after the anchoring, which still keeps the place as fonts and
+  // pictures load.
   function anchor() {
-    if (CSS.supports('overflow-anchor', 'auto')) return;
     let line, width = innerWidth, timer;
+    // Firefox has only caretPositionFromPoint. A collapsed range there has
+    // a box with height in text, as in Chrome and Safari.
+    const caret = (x, y) => {
+      if (document.caretRangeFromPoint) return document.caretRangeFromPoint(x, y);
+      const at = document.caretPositionFromPoint(x, y);
+      if (!at) return null;
+      const range = document.createRange();
+      range.setStart(at.offsetNode, at.offset);
+      return range;
+    };
     // Between blocks, the caret is put in the nearest text, in Safari as in
     // Chrome. A caret in math has an empty box, so the element at the caret
     // is read instead. The element at the point would be the block around
     // both, as the page's main element when the next block is a display.
     const read = () => {
       const box = document.body.getBoundingClientRect(), x = (box.left + box.right) / 2, y = innerHeight / 4;
-      const range = document.caretRangeFromPoint(x, y);
-      let at = range;
+      const range = caret(x, y);
+      let at = range, from = y;
       if (!range?.getBoundingClientRect().height) {
         const node = range ? range.startContainer.childNodes[range.startOffset] ?? range.startContainer
           : document.elementFromPoint(x, y);
@@ -356,10 +369,14 @@
           }
           after(low);
           at = range;
+          from = 0;
           break;
         }
       }
-      if (at) line = { at, top: at.getBoundingClientRect().top };
+      // The line keeps its distance from a quarter of the window, or from
+      // the top in a multicols block, so that a line a quarter down stays a
+      // quarter down when a phone is turned.
+      if (at) line = { at, from: from / innerHeight, top: at.getBoundingClientRect().top - from };
     };
     addEventListener('scroll', () => {
       clearTimeout(timer);
@@ -371,7 +388,7 @@
       if (innerWidth === width) return;
       width = innerWidth;
       if (!line) return;
-      scrollBy({ top: line.at.getBoundingClientRect().top - line.top, behavior: 'instant' });
+      scrollBy({ top: line.at.getBoundingClientRect().top - line.from * innerHeight - line.top, behavior: 'instant' });
       kept = scrollY;
     });
   }
