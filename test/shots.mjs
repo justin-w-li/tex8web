@@ -31,6 +31,7 @@
 //   --then <expr>   evaluated on each page before the shot; a promise and
 //                   the animations it starts are awaited
 //   --touch         a touch screen without a mouse
+//   --forced-colors Windows' high-contrast mode, as Chrome emulates it
 //   --no-script     with JavaScript off
 //   --window <w>x<h>  only a window of this size
 //   --font-size <px>  the browser's default font size (16 by default)
@@ -57,6 +58,7 @@ const expression = option('--eval');
 const then = option('--then');
 const flag = name => args.includes(name) && Boolean(args.splice(args.indexOf(name), 1));
 const touch = flag('--touch');
+const forcedColors = flag('--forced-colors');
 const javascript = !flag('--no-script');
 const offline = flag('--offline');
 const review = flag('--review');
@@ -68,9 +70,9 @@ const fontSizeOption = option('--font-size');
 const [out, ...builds] = expression === undefined ? args : [undefined, ...args];
 if ((!out && expression === undefined) || !builds.length || builds.length > (expression === undefined ? 2 : 1)
   || (review && (builds.length > 1 || clip !== undefined || expression !== undefined))) {
-  console.error('usage: node test/shots.mjs [--clip <selector> [--pad <px>]] [--then <expression>] [--touch] [--no-script] [--window <width>x<height>] [--font-size <px>] [--offline] <out> <page.html | html directory> [<new html directory>]\n'
+  console.error('usage: node test/shots.mjs [--clip <selector> [--pad <px>]] [--then <expression>] [--touch] [--forced-colors] [--no-script] [--window <width>x<height>] [--font-size <px>] [--offline] <out> <page.html | html directory> [<new html directory>]\n'
     + '       node test/shots.mjs --eval <expression> <page.html | html directory>\n'
-    + '       node test/shots.mjs --review [--then <expression>] [--touch] [--no-script] [--window <width>x<height>] [--font-size <px>] [--offline] <out> <page.html | html directory>');
+    + '       node test/shots.mjs --review [--then <expression>] [--touch] [--forced-colors] [--no-script] [--window <width>x<height>] [--font-size <px>] [--offline] <out> <page.html | html directory>');
   process.exit(2);
 }
 if ((expect !== undefined && expect !== 'look') || (keepOption !== undefined && !/^(\d+|all)$/.test(keepOption))
@@ -131,7 +133,7 @@ const report = (label, differing, before, after, height, early) =>
 // Base64 PNGs of a page's strips by number: those from `from` on, or those
 // in `which`, until stop(number, PNG) is true. `total` is the page height.
 async function shootStrips(file, at, { width, height, colorScheme }, { from = 0, which, stop } = {}) {
-  return chrome.withPage(pathToFileURL(file).href, { width, height, colorScheme, touch, javascript }, async tab => {
+  return chrome.withPage(pathToFileURL(file).href, { width, height, colorScheme, touch, forcedColors, javascript }, async tab => {
     await prepare(tab);
     const total = await tab.evaluate('document.documentElement.scrollHeight');
     const count = Math.ceil(total / (strip * height));
@@ -156,7 +158,7 @@ async function shootStrips(file, at, { width, height, colorScheme }, { from = 0,
 const tool = [import.meta.url, new URL('./lib/chrome.mjs', import.meta.url), new URL('./lib/png.mjs', import.meta.url)]
   .map(url => readFileSync(fileURLToPath(url), 'utf8'));
 const cacheKey = () => createHash('sha256').update(JSON.stringify([hashFiles(builds[0], [''], { outputs: true }),
-  strip, windows, then, touch, javascript, fontSize, offline, ...tool, chrome.version])).digest('hex').slice(0, 16);
+  strip, windows, then, touch, forcedColors, javascript, fontSize, offline, ...tool, chrome.version])).digest('hex').slice(0, 16);
 
 const cached = file => existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 
@@ -326,7 +328,7 @@ try {
         }
         if (review) {
           if (colorScheme === 'dark') continue;
-          await chrome.withPage(pathToFileURL(page).href, { width, height, colorScheme, touch, javascript }, async tab => {
+          await chrome.withPage(pathToFileURL(page).href, { width, height, colorScheme, touch, forcedColors, javascript }, async tab => {
             await prepare(tab);
             await places(tab, label, height);
           });
@@ -339,7 +341,7 @@ try {
           // lib/build.mjs kills a command that prints nothing for too long
           const at = `${label}: ${builds.length === 1 ? '' : file === page ? 'old, ' : 'new, '}`;
           console.error(`${at}loading`);
-          await chrome.withPage(url, { width, height, colorScheme, touch, javascript }, async tab => {
+          await chrome.withPage(url, { width, height, colorScheme, touch, forcedColors, javascript }, async tab => {
             await prepare(tab);
             if (expression !== undefined) console.log(`${label}: ${JSON.stringify(await tab.evaluate(expression))}`);
             else shots.push(clip ? await band(tab, url) : await tab.screens((i, n) => console.error(`${at}screen ${i} of ${n}`)));

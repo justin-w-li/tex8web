@@ -13,8 +13,9 @@
 // space and with no line break after them, the fonts of the table of
 // contents and the space of its part entries, blocks wider than the
 // column scrolling inside it, table cells on one line or at their width
-// as in the PDF, printing, a width that fits a phone, and TikZ pictures
-// that hold a graphic, which dark mode leaves as they are.
+// as in the PDF, printing, a width that fits a phone, TikZ pictures
+// that hold a graphic, which dark mode leaves as they are, and the forced
+// colors of Windows' high-contrast mode.
 // The page for MathJax in the browser is built from the prerendered
 // build's LaTeX runs (CONTRIBUTING.md, "Reused builds").
 // Needs Chrome and the network. Differing screens are saved in
@@ -3108,6 +3109,98 @@ const darkSeen = `[...document.images].filter(img => /\\d+x\\.svg$/.test(img.get
   const style = getComputedStyle(img);
   return [img.classList.contains('tex8web-graphic'), style.filter, style.backgroundColor];
 })`;
+// Forced colors, as in Windows' high-contrast mode, as Chrome emulates
+// it: the computed styles have the system's colors (css/tex8web.css,
+// "forced colors"). What each document checks: toc, the table of
+// contents entry of the section being read and the filter's selected
+// match in the system's highlight colors; target, a heading and a
+// tcolorbox that a link leads to, outlined in the highlight's color;
+// drawer, no outline that hides the page beside the open drawer; theme,
+// no theme button or switch; rule, a \rule in math in the text's color;
+// pictures, each picture as in the system's light or dark mode whatever
+// the theme, with the counts of darkPictures.
+const forcedColors = { 'test-tcolorbox': ['toc', 'target', 'drawer', 'theme'], 'test-color': ['rule'],
+  'test-picgfx': ['pictures'] };
+// a system color's value, which forced colors keep
+const systemColor = `(name => {
+  const probe = document.body.appendChild(document.createElement('div'));
+  probe.style.color = name;
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color;
+})`;
+async function forcedColored(chrome, file, doc) {
+  const url = pathToFileURL(file).href, checks = forcedColors[doc.name], problems = [];
+  const options = { forcedColors: true, javascript: false };
+  if (checks.includes('toc')) {
+    const seen = await chrome.withPage(url, { width: 1400, forcedColors: true }, page => page.evaluate(`(async () => {
+      const want = ${systemColor}('HighlightText') + ' on ' + ${systemColor}('Highlight');
+      const colors = a => a && getComputedStyle(a).color + ' on ' + getComputedStyle(a).backgroundColor;
+      const current = colors(document.querySelector('.tex8web-toc a[aria-current]'));
+      const input = document.querySelector('.tex8web-toc-filter');
+      input.focus();
+      input.value = document.querySelector('.tex8web-toc .tableofcontents a').textContent;
+      input.dispatchEvent(new Event('input'));
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const selected = colors(document.querySelector('.tex8web-toc-results [aria-selected="true"] a'));
+      return { want, current, selected };
+    })()`));
+    if (seen.current !== seen.want) problems.push(`in forced colors, the entry being read in ${seen.current ?? 'no entry'}, not ${seen.want}`);
+    if (seen.selected !== seen.want) problems.push(`in forced colors, the filter's selected match in ${seen.selected ?? 'no match'}, not ${seen.want}`);
+  }
+  if (checks.includes('target')) {
+    for (const selector of ['h3[id]', '.tcolorbox:has(> a[id])']) {
+      const seen = await chrome.withPage(url, options, page => page.evaluate(`(() => {
+        const box = document.querySelector(${JSON.stringify(selector)});
+        location.hash = (box.matches('h3') ? box : box.querySelector(':scope > a[id]')).id;
+        const style = getComputedStyle(box);
+        return [style.outlineStyle + ' ' + style.outlineColor, 'solid ' + ${systemColor}('Highlight')];
+      })()`));
+      if (seen[0] !== seen[1]) problems.push(`in forced colors, the target ${selector} outlined ${seen[0]}, not ${seen[1]}`);
+    }
+  }
+  if (checks.includes('drawer')) {
+    const outline = await chrome.withPage(url, { width: 390, forcedColors: true }, page => page.evaluate(`(() => {
+      const toc = document.getElementById('tex8web-toc');
+      toc.showPopover();
+      return getComputedStyle(toc).outlineStyle;
+    })()`));
+    if (outline !== 'none') problems.push(`in forced colors at 390px, the open drawer has a ${outline} outline over the page`);
+  }
+  if (checks.includes('theme')) {
+    for (const [javascript, selector] of [[true, '.tex8web-theme'], [false, '.tex8web-theme-switch']]) {
+      const display = await chrome.withPage(url, { forcedColors: true, javascript },
+        page => page.evaluate(`getComputedStyle(document.querySelector('${selector}')).display`));
+      if (display !== 'none') problems.push(`in forced colors${javascript ? '' : ' without JavaScript'}, ${selector} displayed as ${display}`);
+    }
+  }
+  if (checks.includes('rule')) {
+    const { rules, wrong } = await chrome.withPage(url, options, page => page.evaluate(`(() => {
+      const rules = [...document.querySelectorAll('mjx-mspace[style*="background-color"]')];
+      const want = ${systemColor}('CanvasText');
+      return { rules: rules.length, wrong: rules.map(rule => getComputedStyle(rule).backgroundColor).filter(color => color !== want) };
+    })()`));
+    if (!rules) problems.push('in forced colors, no \\rule in math');
+    for (const color of wrong) problems.push(`in forced colors, a \\rule in math drawn in ${color}, not the text's color`);
+  }
+  if (checks.includes('pictures')) {
+    const [graphics, others] = darkPictures[doc.name];
+    for (const [colorScheme, theme] of [['dark', 'light'], ['light', 'dark']]) {
+      const seen = await chrome.withPage(url, { ...options, colorScheme }, async page => {
+        await page.evaluate(`document.documentElement.dataset.theme = '${theme}'`);
+        return page.evaluate(darkSeen);
+      });
+      const dark = colorScheme === 'dark';
+      const shown = seen.filter(([graphic, filter, background]) => graphic && filter === 'none'
+        && background === (dark ? 'rgb(255, 255, 255)' : 'rgba(0, 0, 0, 0)')).length;
+      const plain = seen.filter(([graphic, filter]) => !graphic && filter.startsWith('invert(1)') === dark).length;
+      if (shown !== graphics || plain !== others) {
+        problems.push(`in forced colors in ${colorScheme} mode with data-theme="${theme}", ${shown} pictures with a graphic and ${plain} others shown as in ${colorScheme} mode, not ${graphics} and ${others}`);
+      }
+    }
+  }
+  return problems;
+}
 async function hanging(page, doc, where) {
   const shares = hangs[doc.name];
   const { checked, wrong } = await page.evaluate(`${hung}(${JSON.stringify(shares)})`);
@@ -6143,6 +6236,9 @@ async function compare(chrome, doc, ok) {
       if (!svg.svg || svg.svg !== svg.all) problems.push(`${html}: typeset in the browser as SVG, ${svg.svg} of ${svg.all} formulas in SVG`);
       if (svg.left) problems.push(`${html}: typeset in the browser as SVG at 390px, ${svg.left} of ${svg.all} formulas not typeset after scrolling to the end`);
     }
+    if (doc.name in forcedColors) {
+      problems.push(...(await forcedColored(chrome, join(pre, html), doc)).map(p => `${html}: ${p}`));
+    }
     if (scriptless.has(doc.name)) {
       for (const what of await controlsWithout(chrome, pathToFileURL(join(pre, html)).href)) problems.push(`${html}: ${what}`);
     }
@@ -6392,6 +6488,7 @@ stray.push(...strayKeys(cellWraps).map(name => `no document ${name} for its tabl
 stray.push(...strayKeys(descLabels).map(name => `no document ${name} for its description labels`));
 stray.push(...strayKeys(subfloatRows).map(name => `no document ${name} for its subfloats`));
 stray.push(...strayKeys(chapterHeads).map(name => `no document ${name} for its part and chapter headings`));
+stray.push(...strayKeys(forcedColors).map(name => `no document ${name} for its forced colors`));
 for (const problem of [...never, ...stray]) console.log(`not ok - ${problem}`);
 failures += never.length + stray.length;
 const strayLiterals = strayKeys(verbatimFamilies);
