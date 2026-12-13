@@ -1,7 +1,11 @@
 // npm test: the Lua unit tests, then every document in test/fixtures/ and
 // examples/ built with make4ht and checked, while the tests of the test tools
 // run beside them. Pages go to build/test/<document>/html.
-//   node test/run.mjs [document names...]
+//   node test/run.mjs [--shard k/n] [document names...]
+// With --shard, only every n-th job, from the k-th, for CI's parallel jobs:
+// the documents come first, the largest first, then the special builds.
+// The unit tests, the tools' tests, and the check of the tables run in
+// shard 1 only.
 import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
@@ -12,7 +16,16 @@ import { checkLog, checkOutput, checkTexLog } from './lib/check.mjs';
 import { decode } from './lib/png.mjs';
 
 const only = process.argv.slice(2);
+const at = only.indexOf('--shard');
+const sharding = at < 0 ? undefined : only.splice(at, 2)[1] ?? '';
+const [, shard, shards] = sharding?.match(/^(\d+)\/(\d+)$/)?.map(Number) ?? [];
+if (sharding !== undefined && !(shard >= 1 && shard <= shards)) {
+  console.error('usage: node test/run.mjs [--shard k/n] [document names...]');
+  process.exit(2);
+}
+// (every document, also in a shard, as the special builds find theirs here)
 const docs = select(only);
+const once = !only.length && (!shards || shard === 1);
 let failures = 0;
 
 // Problems that test/expected.json allows for a document (allow: substrings
@@ -30,7 +43,7 @@ function report(name, problems) {
 
 // --- unit tests ------------------------------------------------------------
 
-if (!only.length) {
+if (once) {
   const unit = spawnSync('texlua', [join(root, 'test/unit/run.lua')], { encoding: 'utf8' });
   process.stdout.write(unit.stdout + unit.stderr);
   failures += unit.status === 0 ? 0 : 1;
@@ -39,13 +52,13 @@ if (!only.length) {
 // The tests of the test tools take build slots from a separate pool
 // (test/lib/stubs.mjs), so they wait neither for the builds below nor for
 // other sessions. Their report is printed at the end.
-const tools = only.length ? null : new Promise(done => {
+const tools = once ? new Promise(done => {
   const files = ['unit/prerender', 'unit/modern-font', 'slots', 'builds', 'realbuild', 'regress', 'tools'].map(name => join(root, `test/${name}.test.mjs`));
   const child = spawn(process.execPath, ['--test', ...files], { timeout: 300000 });
   let report = '';
   for (const stream of [child.stdout, child.stderr]) stream.on('data', data => { report += data; });
   child.on('close', (code, signal) => done({ report: signal ? `${report}\nthe tools' tests were stopped by ${signal} after their 300 s limit\n` : report, code }));
-});
+}) : null;
 
 // --- builds ----------------------------------------------------------------
 
@@ -6425,7 +6438,7 @@ function check(doc, result, out, aux) {
   return [...problems, ...checkTexLog(texLog), ...checkLog(result.log), ...checkOutput(out)];
 }
 
-if (!only.length) {
+if (once) {
   const stray = strayKeys(measured, preloads, families, tikz, nested, boxmath, boxgfx, picgfx, picgfxTexts, boxcenter, coveredPictures, tablePictures, glyphs, logs, untouched, ligatures, texWarnings, texLines, copied, pixelSizes, unspaced, pdfPages, expected, hypcap, ...patterns.map(([table]) => table));
   report('the documents the tables name', stray.map(name => `no document ${name}`));
 }
@@ -8228,7 +8241,8 @@ if (builddirspace) {
   });
 }
 
-await pool(jobs, workers, job => job());
+const mine = shards ? jobs.filter((job, i) => i % shards === shard - 1) : jobs;
+await pool(mine, workers, job => job());
 
 if (tools) {
   const { report, code } = await tools;
