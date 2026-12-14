@@ -1,5 +1,6 @@
-// Tests of tex8web --version, diff.mjs, png.mjs, and the name checks of
-// the test scripts. Run by npm test, or alone:
+// Tests of tex8web --version, diff.mjs, png.mjs, the name checks of
+// the test scripts, and the copy of biber they run. Run by npm test, or
+// alone:
 //   node --test test/tools.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -131,4 +132,15 @@ for (const script of ['run', 'visual', 'page']) {
 
 test('a table keyed by a document that does not exist is found', () => {
   assert.deepEqual(strayKeys({ test: 1, 'test-generic (MathJax in the browser)': 1 }, { 'no-such-document': 1 }), ['no-such-document']);
+});
+
+// (of eight universal bibers started at once on macOS, about four failed
+// with "cannot execute thin binary", in each of 25 tries)
+test('the tools run a thin copy of biber on macOS, which eight runs at once can share', { skip: process.platform !== 'darwin' }, () => {
+  const found = spawnSync('sh', ['-c', 'command -v biber'], { encoding: 'utf8' }).stdout.trim();
+  assert.equal(dirname(dirname(found)), join(tmpdir(), 'tex8web-biber'));
+  assert.notEqual(readFileSync(found).readUInt32BE(), 0xcafebabe);
+  const result = spawnSync('sh', ['-c', 'for i in 1 2 3 4 5 6 7 8; do biber --version >/dev/null 2>&1 || echo failed & done; wait'],
+    { encoding: 'utf8', timeout: deadline });
+  assert.equal(result.stdout, '');
 });

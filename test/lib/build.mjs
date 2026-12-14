@@ -3,13 +3,41 @@
 // described in CONTRIBUTING.md, "Reused builds".
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { availableParallelism, constants } from 'node:os';
+import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { availableParallelism, constants, tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inSlots, lock, noLockf, slotCount } from './slots.mjs';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+
+// biber in TeX Live for macOS is a universal binary packed with PAR. In each
+// run, PAR's loader has lipo write the binary for this machine's
+// architecture in place, to thin/biber in its cache in $TMPDIR, and then
+// runs that file. A biber that starts while another rewrites the file fails
+// with "cannot execute thin binary ... (errno=8)" (PAR::Packer's
+// myldr/boot.c). So the commands of these tools find a thin copy of biber
+// first on their PATH. The copy is made once for each biber, under another
+// name and then renamed, so that a run never finds it half written
+function thinBiber() {
+  const found = spawnSync('sh', ['-c', 'command -v biber'], { encoding: 'utf8' }).stdout.trim();
+  if (!found) return;
+  const fat = realpathSync(found), magic = Buffer.alloc(4), fd = openSync(fat, 'r');
+  readSync(fd, magic, 0, 4, 0);
+  closeSync(fd);
+  if (magic.readUInt32BE() !== 0xcafebabe) return;
+  const { size, mtimeMs } = statSync(fat);
+  const dir = join(tmpdir(), 'tex8web-biber', createHash('sha256').update(`${fat}\n${size}\n${mtimeMs}`).digest('hex').slice(0, 16));
+  if (!existsSync(join(dir, 'biber'))) {
+    mkdirSync(dir, { recursive: true });
+    const part = join(dir, `biber.${process.pid}`), arch = process.arch === 'arm64' ? 'arm64' : 'x86_64';
+    const lipo = spawnSync('lipo', ['-thin', arch, '-output', part, fat], { encoding: 'utf8' });
+    if (lipo.status !== 0) throw new Error(`lipo could not extract the ${arch} binary of ${fat}: ${lipo.stderr}`);
+    renameSync(part, join(dir, 'biber'));
+  }
+  process.env.PATH = `${dir}:${process.env.PATH}`;
+}
+if (process.platform === 'darwin') thinBiber();
 
 // the problems a document is known to have (test/expected.json)
 export const expected = JSON.parse(readFileSync(join(root, 'test/expected.json'), 'utf8'));
