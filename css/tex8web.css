@@ -29,12 +29,11 @@ html body { color-scheme: inherit; }
    section being read. Hover: what is under the mouse. The dark highlight
    is a grayed mauve, distinct from yellow and pink highlighters */
 :root { --tex8web-highlight: light-dark(#E4E6F5, #473F41); --tex8web-hover: light-dark(#EEEEEE, #3A3634); }
-/* grays of the page's own marks, which turn to the text's color on hover
-   or focus. Muted: the controls, the search field's placeholder, and the
-   notes in the table of contents, with a contrast of 4.5 to the
-   background. Faint: the chevrons, the # links, and the search field's
-   line, with a contrast of 3 */
-:root { --tex8web-muted: light-dark(#777777, #8C847F); --tex8web-faint: light-dark(#949494, #6F6763); }
+/* grays of the page's own marks. Muted: the controls, the search field's
+   placeholder, and the notes in the table of contents, with a contrast of
+   4.5 to the background. Faint: the chevrons, the # links, and the search
+   field's line, with a contrast of 3 */
+:root { --tex8web-muted: light-dark(#767676, #8C847F); --tex8web-faint: light-dark(#949494, #6F6763); }
 html body { background-color: var(--tex8web-bg); color: var(--tex8web-text); }
 /* links: hyperref's colors with colorlinks (tex8web-page.tex), in dark
    mode as above. Otherwise
@@ -1519,6 +1518,10 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 .tex8web-toc-results { margin: 0; padding: 0; list-style: none; font-size: 0.875em; line-height: 1.25; }
 .tex8web-toc-results li { padding-top: 0.6em; }
 .tex8web-toc-where, .tex8web-toc-none { color: var(--tex8web-muted); }
+/* (on the highlight or the hover tint, the muted gray falls under a
+   contrast of 4.5) */
+.tex8web-toc-results :is([aria-selected="true"], :hover) > a .tex8web-toc-where {
+    color: color-mix(in srgb, currentColor 75%, transparent); }
 .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a { border-radius: 0.2em;
     background-color: var(--tex8web-highlight); }
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > :is(.subsectionToc, .likesubsectionToc,

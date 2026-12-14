@@ -272,7 +272,7 @@ Readers click a picture in a figure or in display math, or any picture much tall
 
 ### Links to headings
 
-Headings and numbered theorems have a `#` link in the margin, shown when the pointer is over them. So does a tcolorbox with a title and a number or a label. On a narrow screen, the heading or the theorem head is the link.
+Headings and numbered theorems have a `#` link in the margin, shown when the pointer is over them, and always on a touch screen. So does a tcolorbox with a title and a number or a label. On a narrow screen, the heading or the theorem head is the link.
 
 ### Printing
 

@@ -127,8 +127,8 @@ local icons = {
   theme = '<path class="tex8web-sun" d="M17.49 12.35C17.3 15.29 14.83 17.56 11.88 17.5C8.94 17.44 6.56 15.06 6.5 12.12C6.44 9.17 8.71 6.7 11.65 6.51C13.23 6.41 14.77 6.99 15.89 8.11C17.01 9.23 17.59 10.77 17.49 12.35Z"/>'
     .. '<path class="tex8web-sun" d="M20 12L21.9 12M17.66 17.66L19 19M12 20L12 21.9M6.34 17.66L5 19M4 12L2.1 12M6.34 6.34L5 5M12 4L12 2.1M17.66 6.34L19 5"/>'
     .. '<path class="tex8web-moon" d="M20.58 12.01C20.31 16.28 16.72 19.59 12.43 19.5C8.15 19.41 4.69 15.95 4.6 11.67C4.51 7.38 7.82 3.79 12.09 3.52C11.09 5.94 11.65 8.74 13.5 10.6C15.36 12.45 18.16 13.01 20.58 12.01Z"/>',
-  -- (Feather's, MIT License; at 80%, as it fills the box, with stroke-width
-  -- raised to match the others)
+  -- (Feather's, MIT License; at 80%, as it fills the box, with a
+  -- stroke-width that makes it look as heavy as the others)
   github = '<g transform="translate(2.4 3.2) scale(0.8)" stroke-width="1.65"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7'
     .. 'A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0'
     .. 'C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7'

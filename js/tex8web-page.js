@@ -134,7 +134,7 @@
     const at = (r, a) => `${round(12 + r * Math.cos(a))} ${round(12 + r * Math.sin(a))}`;
     const draw = s => {
       let i = 0;
-      disc.setAttribute('d', sun.replace(/-?[\d.]+/g, () => round(from[i] + (to[i] - from[i++]) * s)));
+      disc.setAttribute('d', sun.replace(/-?[\d.]+/g, () => { const v = from[i] + (to[i] - from[i]) * s; i++; return round(v); }));
       let d = '';
       for (let k = 0; k < 8; k++) d += `M${at(8, (k + s) * Math.PI / 4)}L${at(8 + 1.9 * (1 - s), (k + s) * Math.PI / 4)}`;
       rays.setAttribute('d', d);
