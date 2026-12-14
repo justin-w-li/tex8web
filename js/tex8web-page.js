@@ -109,7 +109,8 @@
 
   // the theme: as the reader last chose on any tex8web page (applied by
   // tex8web-head.js before the page is drawn), or else the system's. The
-  // switch fades unless the reader prefers reduced motion.
+  // switch fades, and its icon's sun and moon reshape into each other,
+  // unless the reader prefers reduced motion.
   function theme() {
     const button = document.querySelector('.tex8web-theme');
     if (!button) return;
@@ -121,16 +122,79 @@
       button.setAttribute('aria-label', button.title);
     };
     const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    // the icon at s from 0 (sun) to 1 (moon): each number of the sun's disc
+    // moved toward the moon's (page.lua), and the rays turned by up to 45
+    // degrees as they shrink. d is set frame by frame, as Safari does not
+    // animate CSS d
+    const icon = button.querySelector('svg');
+    const [disc, rays] = icon.querySelectorAll('.tex8web-sun');
+    const sun = disc.getAttribute('d'), numbers = d => d.match(/-?[\d.]+/g).map(Number);
+    const from = numbers(sun), to = numbers(icon.querySelector('.tex8web-moon').getAttribute('d'));
+    const round = v => +v.toFixed(2);
+    const at = (r, a) => `${round(12 + r * Math.cos(a))} ${round(12 + r * Math.sin(a))}`;
+    const draw = s => {
+      let i = 0;
+      disc.setAttribute('d', sun.replace(/-?[\d.]+/g, () => round(from[i] + (to[i] - from[i++]) * s)));
+      let d = '';
+      for (let k = 0; k < 8; k++) d += `M${at(8, (k + s) * Math.PI / 4)}L${at(8 + 1.9 * (1 - s), (k + s) * Math.PI / 4)}`;
+      rays.setAttribute('d', d);
+      rays.setAttribute('opacity', Math.min(1, (1 - s) * 5));
+    };
+    // over 300 ms, slow at both ends and timed from the first frame drawn,
+    // as the frames right after the restyle can come late. A switch during
+    // a reshaping starts from where it got to. Between reshapings,
+    // css/tex8web.css shows the sun or the moon by the color scheme.
+    let shown = current() === 'dark' ? 1 : 0, run = 0;
+    const reshape = ready => {
+      const start = shown, end = current() === 'dark' ? 1 : 0, mine = ++run;
+      const settle = () => {
+        shown = end;
+        icon.classList.remove('tex8web-morphing');
+        draw(0);
+      };
+      if (!motion.matches) return settle();
+      icon.classList.add('tex8web-morphing');
+      draw(start);
+      const ease = t => t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
+      let t0;
+      const frame = now => {
+        if (run !== mine) return;
+        t0 ??= now;
+        const t = Math.min(1, (now - t0) / 300);
+        shown = start + (end - start) * ease(t);
+        if (t < 1) {
+          draw(shown);
+          requestAnimationFrame(frame);
+        } else settle();
+      };
+      const go = () => requestAnimationFrame(frame);
+      ready.then(go, go);
+    };
     const flip = () => {
       root.dataset.theme = current() === 'dark' ? 'light' : 'dark';
       try { localStorage.setItem('tex8web-theme', root.dataset.theme); } catch {}
       label();
     };
+    // (with a view transition type, css/tex8web.css keeps the theme button
+    // out of the page's cross-fade, and the reshaping starts once the new
+    // colors show. A browser without types fades the button with the page)
+    const types = 'types' in (window.ViewTransition?.prototype ?? {});
     button.addEventListener('click', () => {
-      if (document.startViewTransition && motion.matches) document.startViewTransition(flip);
-      else flip();
+      if (document.startViewTransition && motion.matches) {
+        const update = () => {
+          flip();
+          reshape(transition.ready);
+        };
+        const transition = document.startViewTransition(types ? { update, types: ['tex8web-theme'] } : update);
+      } else {
+        flip();
+        reshape(Promise.resolve());
+      }
     });
-    system.addEventListener('change', label);
+    system.addEventListener('change', () => {
+      label();
+      if (!root.dataset.theme) reshape(Promise.resolve());
+    });
     label();
   }
 

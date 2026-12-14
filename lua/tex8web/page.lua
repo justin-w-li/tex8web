@@ -110,14 +110,26 @@ end
 -- line icons for the controls (24 by 24, drawn with css/tex8web.css's
 -- stroke)
 local icons = {
-  up = '<path d="M19 12H5M11 6l-6 6 6 6"/>',
-  contents = '<path d="M4 6h16M4 12h16M4 18h10"/>',
-  pdf = '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/>'
-    .. '<path d="M14 3v5h5M9 13h6M9 17h4"/>',
-  theme = '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>',
+  up = '<path d="M20.5 12H5.75M12.25 5.5 5.75 12l6.5 6.5"/>',
+  contents = '<g fill="currentColor" stroke="none"><circle cx="4.4" cy="6" r="0.95"/>'
+    .. '<circle cx="4.4" cy="12" r="0.95"/><circle cx="4.4" cy="18" r="0.95"/></g>'
+    .. '<path d="M8.4 6h11.2M8.4 12h11.2M8.4 18h11.2"/>',
+  -- (the top of a page, above the letters. The letters are outlines of
+  -- Inter SemiBold, under the SIL Open Font License, so that they look the
+  -- same in every browser)
+  pdf = '<path stroke-width="1.3" d="M13.75 3H8a2 2 0 0 0-2 2V11M13.75 3v4.25H18M13.75 3 18 7.25V11"/>'
+    .. '<path fill="currentColor" stroke="none" d="M3.85 21.5H4.99V19.33H6.22C7.7 19.33 8.5 18.44 8.5 17.22C8.5 16 7.71 15.1 6.24 15.1H3.85ZM4.99 18.39V16.06H6.06C6.94 16.06 7.32 16.53 7.32 17.22C7.32 17.9 6.94 18.39 6.07 18.39ZM11.92 21.5C13.87 21.5 15.02 20.29 15.02 18.29C15.02 16.3 13.87 15.1 11.97 15.1H9.76V21.5ZM10.91 20.51V16.09H11.9C13.21 16.09 13.89 16.82 13.89 18.29C13.89 19.77 13.21 20.51 11.87 20.51ZM16.35 21.5H17.5V18.94H20.16V17.99H17.5V16.06H20.45V15.1H16.35Z"/>',
+  -- (the sun, with its rays, and the moon: css/tex8web.css shows one by the
+  -- theme. The sun's disc, of radius 5.5, and the moon have the same
+  -- commands, so that tex8web-page.js reshapes one into the other by moving
+  -- each number. The moon is a disc of radius 8 at (12, 12) less one of 6.5
+  -- at (17.5, 6.5), moved by (0.6, -0.5) to look centered)
+  theme = '<path class="tex8web-sun" d="M17.49 12.35C17.3 15.29 14.83 17.56 11.88 17.5C8.94 17.44 6.56 15.06 6.5 12.12C6.44 9.17 8.71 6.7 11.65 6.51C13.23 6.41 14.77 6.99 15.89 8.11C17.01 9.23 17.59 10.77 17.49 12.35Z"/>'
+    .. '<path class="tex8web-sun" d="M20 12L21.9 12M17.66 17.66L19 19M12 20L12 21.9M6.34 17.66L5 19M4 12L2.1 12M6.34 6.34L5 5M12 4L12 2.1M17.66 6.34L19 5"/>'
+    .. '<path class="tex8web-moon" d="M20.58 12.01C20.31 16.28 16.72 19.59 12.43 19.5C8.15 19.41 4.69 15.95 4.6 11.67C4.51 7.38 7.82 3.79 12.09 3.52C11.09 5.94 11.65 8.74 13.5 10.6C15.36 12.45 18.16 13.01 20.58 12.01Z"/>',
   -- (Feather's, MIT License; at 80%, as it fills the box, with stroke-width
   -- raised to match the others)
-  github = '<g transform="translate(2.4 2.4) scale(0.8)" stroke-width="1.875"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7'
+  github = '<g transform="translate(2.4 3.2) scale(0.8)" stroke-width="1.65"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7'
     .. 'A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0'
     .. 'C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7'
     .. 'A3.37 3.37 0 0 0 9 18.13V22"/></g>',

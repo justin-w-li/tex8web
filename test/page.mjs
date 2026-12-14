@@ -954,6 +954,48 @@ async function themed(chrome, file) {
   }
 }
 
+// The theme button's icon, switched twice from light mode: the sun and its
+// rays in light mode, the moon in dark, as page.lua draws them. A switch
+// reshapes one into the other through shapes between them, and ends at the
+// new theme's shape. With reduced motion, the icon changes at once.
+const switching = reduced => `(async () => {
+  const button = document.querySelector('.tex8web-theme'), svg = button.querySelector('svg');
+  const paths = [...svg.querySelectorAll('path')], [sun, rays, moon] = paths.map(p => p.getAttribute('d'));
+  const want = { light: [sun, rays], dark: [moon] };
+  const shown = () => paths.filter(p => getComputedStyle(p).stroke !== 'rgba(0, 0, 0, 0)').map(p => p.getAttribute('d'));
+  const ends = [];
+  for (let i = 0; i < 2; i++) {
+    let morphed = false, between = false;
+    button.click();
+    // (at most 4 s, or one frame with reduced motion)
+    for (let n = 0; n < (${reduced} ? 1 : 240) && !(morphed && !svg.classList.contains('tex8web-morphing')); n++) {
+      await new Promise(requestAnimationFrame);
+      const d = paths[0].getAttribute('d');
+      morphed ||= svg.classList.contains('tex8web-morphing');
+      between ||= morphed && d !== sun && d !== moon;
+    }
+    const theme = document.documentElement.dataset.theme;
+    ends.push({ theme, morphed, between, at: JSON.stringify(shown()) === JSON.stringify(want[theme]) });
+  }
+  return ends;
+})()`;
+async function reshaping(chrome, file) {
+  const problems = [];
+  for (const reduced of [false, true]) {
+    const ends = await chrome.withPage(pathToFileURL(file).href, { reducedMotion: reduced },
+      page => page.evaluate(switching(reduced)));
+    const how = reduced ? 'with reduced motion' : 'with motion';
+    ends.forEach(({ theme, morphed, between, at }, i) => {
+      const where = `${how}, switch ${i + 1} to ${theme} mode`;
+      if (theme !== ['dark', 'light'][i]) problems.push(`${where}: not ${['dark', 'light'][i]} mode`);
+      if (!at) problems.push(`${where}: the icon not at the ${theme === 'dark' ? 'moon' : 'sun'}`);
+      if (reduced && morphed) problems.push(`${where}: the icon reshaped`);
+      if (!reduced && !(morphed && between)) problems.push(`${where}: the icon not reshaped through the shapes between`);
+    });
+  }
+  return problems;
+}
+
 // A link to a heading tints the heading, also a run-in one, which tex4ht
 // writes as a span in the paragraph (\paragraph and \subparagraph).
 async function tinting(chrome, file) {
@@ -2421,6 +2463,7 @@ const checks = {
   reload: [['test', 'examples/complex'], each(reloading)],
   fade: [['test'], each(fading)],
   theme: [['test-generic'], each(themed)],
+  reshape: [['test-generic'], each(reshaping)],
   target: [['test-generic', 'test-index'], each(targeting)],
   tint: [['examples/footnotes'], each(tinting)],
   filter: [['test', 'test-tcolorbox'], each(filtering)],
