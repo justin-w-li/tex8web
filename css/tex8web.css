@@ -2,7 +2,11 @@
    stylesheet where tex8web-core.tex marks their place: after tex4ht's
    rules, which they override, and before a config's \Css, which overrides
    them. A --tex8web-* property without a default here is a length or color
-   of the document, set by the tex/ files */
+   of the document, set by the tex/ files. Selector lists are written
+   out: browsers index a rule by the class, tag, id, or attribute in its
+   last compound selector. A last compound of :is() with several arguments
+   has none, so the rule is tried on every element at each restyle, which
+   slows a theme switch on a long page */
 
 /* --- colors ------------------------------------------------------------ */
 
@@ -165,10 +169,11 @@ code.lstinline { font: inherit; }
    printed page. */
 code.verb, code.lstinline { white-space: nowrap; }
 @media screen and not (--tex8web-wide) {
-    .tex8web-long-literal > :is(code.verb, code.lstinline) {
+    .tex8web-long-literal > code.verb, .tex8web-long-literal > code.lstinline {
         display: inline-block; width: max-content; max-width: 100%; white-space: normal; overflow-wrap: anywhere; } }
 @media (--tex8web-wide) {
-    .tex8web-sidenote .tex8web-long-literal > :is(code.verb, code.lstinline) {
+    .tex8web-sidenote .tex8web-long-literal > code.verb,
+    .tex8web-sidenote .tex8web-long-literal > code.lstinline {
         display: inline-block; width: max-content; max-width: 100%; white-space: normal; overflow-wrap: anywhere; } }
 /* moreverb's listing and tabbed file lines end in source newlines only
    (latex.4ht's \v:par), without the <br> of an obeylines-v wrapper. In a
@@ -207,7 +212,11 @@ pre.lstlisting, pre.lstinputlisting, pre.listings { white-space: pre; }
     font-family: var(--tex8web-mono);
     margin: max(0em, -1 * var(--tex8web-shadow-y, 0em)) max(0em, var(--tex8web-shadow-x, 0em))
         max(0em, var(--tex8web-shadow-y, 0em)) max(0em, -1 * var(--tex8web-shadow-x, 0em)); }
-:is(span.fbox, span.colorbox, .framebox-c, .framebox-l, .framebox-r):has(.tex8web-boxed-listing) {
+span.fbox:has(.tex8web-boxed-listing),
+span.colorbox:has(.tex8web-boxed-listing),
+span.framebox-c:has(.tex8web-boxed-listing),
+span.framebox-l:has(.tex8web-boxed-listing),
+span.framebox-r:has(.tex8web-boxed-listing) {
     max-width: 100%; box-sizing: border-box; }
 /* (the caption skips, as for a caption outside a box) */
 .tex8web-boxed-listing .caption { display: block; white-space: normal;
@@ -290,7 +299,7 @@ p.indent { text-indent: var(--tex8web-parindent, 0); }
 p + p { margin-top: var(--tex8web-parskip, 1em); }
 @media (--tex8web-wide) {
     .tex8web-like-pdf body { text-align: justify; hyphens: auto; } }
-:is(.tex8web-toc, .tex8web-sidenote, .tex8web-controls) { text-align: start; hyphens: manual; }
+.tex8web-toc, .tex8web-sidenote, .tex8web-controls { text-align: start; hyphens: manual; }
 /* no word alone on the last line of a paragraph or of a heading that
    wraps, as in the PDF, whose breaks were chosen for its width. Not on a
    wide screen, whose column is the PDF's: there Safari 26 breaks lines
@@ -300,10 +309,11 @@ p + p { margin-top: var(--tex8web-parskip, 1em); }
    158 may break a line before the \hspace's span, and the next line then
    starts with its width. Nor in a listing, whose layout with pretty
    never ends in Chrome 158 at some widths. Firefox ignores pretty */
-:is(h1, h2, h3, h4, h5, h6) { text-wrap-style: balance; }
+h1, h2, h3, h4, h5, h6 { text-wrap-style: balance; }
 @media not (--tex8web-wide) {
     body { text-wrap-style: pretty; }
-    :is(.tex8web-toc, .tex8web-controls, table, pre, :is(p, li, dd):has(.tex8web-hspace)) {
+    .tex8web-toc, .tex8web-controls, table, pre, p:has(.tex8web-hspace), li:has(.tex8web-hspace),
+    dd:has(.tex8web-hspace) {
         text-wrap-style: auto; } }
 h1.titleHead { font-size: var(--tex8web-title-size); font-weight: normal; }
 /* (a \thanks is an upright footnote in the PDF; html4.4ht sets it in italic) */
@@ -422,8 +432,13 @@ h1:is(.partHead, .likepartHead) { text-align: var(--tex8web-part-align, center);
    outweighs a theorem's inline margin from text.lua, which also removes
    the empty paragraph before a list there */
 :is(.sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead, .subsubsectionHead,
-    .likesubsubsectionHead) + :is(div.newtheorem, .tex8web-list, dl.description,
-    dl.thebibliography) { margin-top: 0 !important; }
+    .likesubsubsectionHead) + div.newtheorem,
+:is(.sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead, .subsubsectionHead,
+    .likesubsubsectionHead) + .tex8web-list,
+:is(.sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead, .subsubsectionHead,
+    .likesubsubsectionHead) + dl.description,
+:is(.sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead, .subsubsectionHead,
+    .likesubsubsectionHead) + dl.thebibliography { margin-top: 0 !important; }
 /* a heading right after a part in the text, a chapter, or a section:
    only the first heading's space below, as LaTeX's \@startsection and
    titlesec's \ttl@straight@ii add no space above while \if@nobreak
@@ -436,9 +451,26 @@ h1:is(.partHead, .likepartHead) { text-align: var(--tex8web-part-align, center);
    the paragraph */
 :root:not(.tex8web-largestsep) :is(.partHead, .likepartHead, .chapterHead, .likechapterHead,
     .appendixHead, .sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead,
-    .subsubsectionHead, .likesubsubsectionHead) + :is(.sectionHead, .likesectionHead,
-    .subsectionHead, .likesubsectionHead, .subsubsectionHead, .likesubsubsectionHead,
-    p:has(> :is(.paragraphHead, .likeparagraphHead, .subparagraphHead, .likesubparagraphHead):first-child)) {
+    .subsubsectionHead, .likesubsubsectionHead) + .sectionHead,
+:root:not(.tex8web-largestsep) :is(.partHead, .likepartHead, .chapterHead, .likechapterHead,
+    .appendixHead, .sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead,
+    .subsubsectionHead, .likesubsubsectionHead) + .likesectionHead,
+:root:not(.tex8web-largestsep) :is(.partHead, .likepartHead, .chapterHead, .likechapterHead,
+    .appendixHead, .sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead,
+    .subsubsectionHead, .likesubsubsectionHead) + .subsectionHead,
+:root:not(.tex8web-largestsep) :is(.partHead, .likepartHead, .chapterHead, .likechapterHead,
+    .appendixHead, .sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead,
+    .subsubsectionHead, .likesubsubsectionHead) + .likesubsectionHead,
+:root:not(.tex8web-largestsep) :is(.partHead, .likepartHead, .chapterHead, .likechapterHead,
+    .appendixHead, .sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead,
+    .subsubsectionHead, .likesubsubsectionHead) + .subsubsectionHead,
+:root:not(.tex8web-largestsep) :is(.partHead, .likepartHead, .chapterHead, .likechapterHead,
+    .appendixHead, .sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead,
+    .subsubsectionHead, .likesubsubsectionHead) + .likesubsubsectionHead,
+:root:not(.tex8web-largestsep) :is(.partHead, .likepartHead, .chapterHead, .likechapterHead,
+    .appendixHead, .sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead,
+    .subsubsectionHead, .likesubsubsectionHead) + p:has(> :is(.paragraphHead, .likeparagraphHead, .subparagraphHead,
+    .likesubparagraphHead):first-child) {
     --tex8web-head-before: 0px; --tex8web-paragraph-before: 0px; --tex8web-subparagraph-before: 0px;
     margin-top: 0; }
 /* (run into their paragraph, unless titlesec puts them on a separate line,
@@ -602,11 +634,12 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
    Margins collapse to the larger, so the first float of two has none
    below. A float is a block formatting context, so that a caption's margin
    at its top or bottom adds to the float's, as in TeX */
-:is(figure.figure, div.table) { margin-block: var(--tex8web-intextsep); }
-:is(figure.figure, div.table) + :is(figure.figure, div.table) { margin-top: var(--tex8web-floatsep); }
-:is(figure.figure, div.table):has(+ :is(figure.figure, div.table)) { margin-bottom: 0; }
+figure.figure, div.table { margin-block: var(--tex8web-intextsep); }
+:is(figure.figure, div.table) + figure.figure,
+:is(figure.figure, div.table) + div.table { margin-top: var(--tex8web-floatsep); }
+figure.figure:has(+ :is(figure.figure, div.table)), div.table:has(+ :is(figure.figure, div.table)) { margin-bottom: 0; }
 div.table > figure.float { margin-block: 0; }
-:is(figure.figure, figure.float) { display: flow-root; }
+figure.figure, figure.float { display: flow-root; }
 /* (tex4ht's div + p would add to the float's margin) */
 div.table + p { margin-top: 0; }
 /* center, flushleft, flushright, and verbatim with \topsep between them
@@ -616,9 +649,21 @@ div.table + p { margin-top: 0; }
    paragraph, so it has the same space. As with tex4ht's p + div, the space
    is set between siblings: a block's own margins would stay inside a list
    item, a box, or a float, where TeX sets no space at the edges */
-:is(div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput) { margin-block: 0; }
-:is(p, div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput) + :is(div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput),
-:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + :is(div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput),
+div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput { margin-block: 0; }
+:is(p, div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput) + div.center,
+:is(p, div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput) + div.flushleft,
+:is(p, div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput) + div.flushright,
+:is(p, div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput) + pre.verbatim,
+:is(p, div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput) + div.listing,
+:is(p, div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput) + div.listinginput,
+:is(p, div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput) + div.verbatimtabinput,
+:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + div.center,
+:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + div.flushleft,
+:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + div.flushright,
+:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + pre.verbatim,
+:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + div.listing,
+:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + div.listinginput,
+:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + div.verbatimtabinput,
 :is(div.center, div.flushleft, div.flushright, pre.verbatim, div.listing, div.listinginput, div.verbatimtabinput) + :is(p, div.tabular) {
     margin-top: calc(var(--tex8web-list-sep) + var(--tex8web-parskip, 0em)); }
 /* LaTeX's center is a trivlist with no side margins, where html4.4ht
@@ -642,7 +687,7 @@ figure { margin-inline: 0; }
    between two rules, and a third rule at the end. Each rule is 2pt from
    the text, as in float.sty. In algorithm2e, the rules around the caption
    are \interspacetitleruled away, the others \interspacealgoruled */
-:is(figure.tex8web-float-ruled, .tex8web-a2e-ruled, .tex8web-a2e-algoruled) {
+figure.tex8web-float-ruled, figure.tex8web-a2e-ruled, figure.tex8web-a2e-algoruled {
     display: flex; flex-direction: column;
     padding-block-end: var(--tex8web-float-bodysep);
     border-block: var(--tex8web-float-endrule) solid;
@@ -744,7 +789,8 @@ figure .tex8web-minipages { justify-content: space-evenly; }
     grid-template-columns: 1fr auto 1fr; column-gap: 1em; align-items: end;
     margin-block: var(--tex8web-display-above) var(--tex8web-display-below); }
 .mathjax-block > img:has(+ :is(.tex8web-picture-punct, .tex8web-picture-tag, .tex8web-qed)) { grid-area: 1 / 2; margin: 0; }
-.mathjax-block > :is(img, img + .tex8web-picture-punct) + :is(.tex8web-picture-tag, .tex8web-qed) { grid-area: 1 / -2;
+.mathjax-block > :is(img, img + .tex8web-picture-punct) + .tex8web-picture-tag,
+.mathjax-block > :is(img, img + .tex8web-picture-punct) + .tex8web-qed { grid-area: 1 / -2;
     justify-self: end; white-space: nowrap; float: none; margin: 0; }
 .mathjax-block > :is(img, img + .tex8web-picture-punct) + .tex8web-picture-tag + .tex8web-qed { grid-area: 2 / -2;
     justify-self: end; float: none; margin: 0; }
@@ -752,10 +798,11 @@ figure .tex8web-minipages { justify-content: space-evenly; }
    right, on the baseline of its bottom, centered with it */
 .mathjax-block:has(> img + .tex8web-picture-punct) { grid-template-columns: 1fr auto auto 1fr; column-gap: 0; }
 .mathjax-block > img + .tex8web-picture-punct { grid-area: 1 / 3; align-self: last baseline; }
-.mathjax-block > img + .tex8web-picture-punct + :is(.tex8web-picture-tag, .tex8web-qed) { margin-left: 1em; }
+.mathjax-block > img + .tex8web-picture-punct + .tex8web-picture-tag,
+.mathjax-block > img + .tex8web-picture-punct + .tex8web-qed { margin-left: 1em; }
 /* a formula in resized text at the text's size (tex8web-math.tex), and
    the space after a formula the page drops (macros.lua) */
-:is(.mathjax-inline, .mathjax-block, .mathjax-env, .tex8web-math-space) { font-size: calc(var(--tex8web-math-size, 1) * 1em); }
+.mathjax-inline, .mathjax-block, .mathjax-env, .tex8web-math-space { font-size: calc(var(--tex8web-math-size, 1) * 1em); }
 /* a table where it sits in the PDF, as its class says (tex8web-text.tex),
    in place of html4.4ht's centering of every tabular and longtable.
    html4.4ht also puts 0.5em around a tabular. Here a tabular in a
@@ -946,14 +993,17 @@ span.tcolorbox > .tcolorbox-title { display: block; }
 .tex8web-hfill-gap { padding-inline-end: 1em; }
 .tex8web-hfill-line { display: flow-root; }
 .tex8web-hfill-line:not(:first-child) { text-indent: 0; }
-:is(p, h1, h2, h3, h4, h5, h6, .caption):has(.tex8web-hfill) { display: flow-root; }
+p:has(.tex8web-hfill), h1:has(.tex8web-hfill), h2:has(.tex8web-hfill), h3:has(.tex8web-hfill),
+h4:has(.tex8web-hfill), h5:has(.tex8web-hfill), h6:has(.tex8web-hfill), .caption:has(.tex8web-hfill) { display: flow-root; }
 /* (\hfill outstretches the fill of \centering and \raggedleft, so the
    line starts at the left. This applies in a center or flushright
    environment and in a figure, which tex4ht centers, to the line alone,
    or to the paragraph when text.hfill made no line; and in a centered
    heading) */
-:is(div.center, div.flushright, figure) :is(.tex8web-hfill-line, p:has(.tex8web-hfill):not(:has(.tex8web-hfill-line))),
-:is(h1, h2, h3, h4, h5, h6):has(.tex8web-hfill) { text-align: start; }
+:is(div.center, div.flushright, figure) .tex8web-hfill-line,
+:is(div.center, div.flushright, figure) p:has(.tex8web-hfill):not(:has(.tex8web-hfill-line)),
+h1:has(.tex8web-hfill), h2:has(.tex8web-hfill), h3:has(.tex8web-hfill),
+h4:has(.tex8web-hfill), h5:has(.tex8web-hfill), h6:has(.tex8web-hfill) { text-align: start; }
 /* mdframed (tex8web-text.tex): rules, inner space, and outer space from
    the box's options, with no extra space inside at the top and bottom, as
    in the PDF. !important outweighs a theorem's inline margin from
@@ -968,7 +1018,7 @@ span.tcolorbox > .tcolorbox-title { display: block; }
    a block in that line, as TeX's box is, so the line makes room for the
    box, and a \framebox has its width. The paragraph's indent stays outside
    the box */
-:is(span.fbox, span.colorbox, .framebox-c, .framebox-l, .framebox-r) { display: inline-block;
+span.fbox, span.colorbox, span.framebox-c, span.framebox-l, span.framebox-r { display: inline-block;
     text-indent: 0; }
 .fbox, div.center div.fbox, .framebox-c, .framebox-l, .framebox-r, .colorbox, div.colorbox {
     padding: var(--tex8web-fboxsep); }
@@ -976,13 +1026,13 @@ span.tcolorbox > .tcolorbox-title { display: block; }
     border-width: var(--tex8web-fboxrule); }
 /* (a \framebox's width includes its \fboxsep and \fboxrule, as in
    latex.ltx's \@iframebox, and is at most the text's) */
-:is(.framebox-c, .framebox-l, .framebox-r) { box-sizing: border-box; max-width: 100%; }
+.framebox-c, .framebox-l, .framebox-r { box-sizing: border-box; max-width: 100%; }
 /* a box around a table is no wider than the column, and a table wider
    than the box scrolls inside it (div.tabular above), so that the page
    does not widen. Each frame around the table is limited, as for a
    listing. A div.fbox is a block as wide as its content, in place of
    tex4ht's display: table, which cannot be narrower than its table */
-:is(.fbox, .colorbox):has(div.tabular) { box-sizing: border-box; max-width: 100%; }
+.fbox:has(div.tabular), .colorbox:has(div.tabular) { box-sizing: border-box; max-width: 100%; }
 div.fbox:has(div.tabular) { display: block; width: fit-content; }
 /* a table cell's space at each side, \tabcolsep (tex8web-text.tex): at the
    left of td10, at the right of td01 */
@@ -991,13 +1041,13 @@ td.td10 { padding-left: var(--tex8web-tabcolsep); }
 td.td01 { padding-right: var(--tex8web-tabcolsep); }
 /* a minipage in a cell of one line (tex8web-text.tex) wraps at its width,
    as a share of the column. A \parbox's box sets this itself (below). */
-td :is(div.tex8web-minipages, div.minipage) { white-space: normal; }
+td div.tex8web-minipages, td div.minipage { white-space: normal; }
 /* a formula in a cell of one line stays on it, as MathJax's CSS lets a
    line break at each mjx-break even inside nowrap. A cell or box that
    wraps nearer to the formula lets it break. */
 :is(td, div.multicolumn)[style*="white-space:nowrap"] { --tex8web-math-wrap: nowrap; }
-:is(td[style*="white-space:normal"], div.multicolumn[style*="white-space:normal"], .tex8web-parbox,
-    .tex8web-varwidth, div.tex8web-minipages, div.minipage) { --tex8web-math-wrap: normal; }
+td[style*="white-space:normal"], div.multicolumn[style*="white-space:normal"], .tex8web-parbox,
+    .tex8web-varwidth, div.tex8web-minipages, div.minipage { --tex8web-math-wrap: normal; }
 td mjx-container[jax="CHTML"] mjx-break { white-space: var(--tex8web-math-wrap, normal); }
 /* a p, m, or b cell, or its \multicolumn (tex8web-text.tex): its share
    of the column, also in a table wider than the column, which would
@@ -1061,7 +1111,7 @@ table[style*="--tex8web-table-share"] { max-width: calc(var(--tex8web-column) * 
     margin-top: calc(var(--tex8web-toc-part-skip) / 2 / var(--tex8web-toc-scale)); }
 .chapterToc, .likechapterToc, .appendixToc {
     margin-top: calc(var(--tex8web-toc-chapter-skip) / 2 / var(--tex8web-toc-scale)); }
-:is(.partToc, .likepartToc, .chapterToc, .likechapterToc, .appendixToc),
+.partToc, .likepartToc, .chapterToc, .likechapterToc, .appendixToc,
     :is(.partToc, .likepartToc, .chapterToc, .likechapterToc, .appendixToc) a { line-height: inherit; }
 :is(.partToc, .likepartToc) a { font-size: inherit; }
 :is(.partToc, .likepartToc, .chapterToc, .likechapterToc, .appendixToc) a { font-weight: inherit; }
@@ -1199,7 +1249,7 @@ table[style*="--tex8web-table-share"] { max-width: calc(var(--tex8web-column) * 
 .tex8web-a2e:has(.tex8web-a2e-nl-right) > :not(figcaption) { margin-inline-end: 1.5em; }
 .tex8web-a2e > .tex8web-a2e-block {
     margin-inline-start: calc(var(--tex8web-a2e-margin) + var(--tex8web-a2e-rule)); }
-.tex8web-a2e :is(p, div) { margin-block: 0; }
+.tex8web-a2e p, .tex8web-a2e div { margin-block: 0; }
 .tex8web-a2e p { text-indent: calc(-1 * var(--tex8web-a2e-hang));
     padding-inline-start: var(--tex8web-a2e-hang); }
 .tex8web-a2e-block { margin-inline-start: var(--tex8web-a2e-rule);
@@ -1228,7 +1278,7 @@ dl.description > dd { margin-left: 0; margin-bottom: var(--tex8web-item-sep); }
    column as wide as the widest, and entries spaced by the lengths on
    the list (tex/tex8web-text.tex). The same for tex4ht's two forms: a
    <dl> in a <section>, and biblatex's */
-:is(.thebibliography > dl, dl.thebibliography) { display: grid; grid-auto-flow: row;
+.thebibliography > dl, dl.thebibliography { display: grid; grid-auto-flow: row;
     grid-template-columns: max-content minmax(0, 1fr); column-gap: var(--tex8web-biblabelsep);
     row-gap: var(--tex8web-bibitem-sep); }
 :is(.thebibliography > dl, dl.thebibliography) > dt { grid-column: 1; justify-self: end;
@@ -1273,10 +1323,11 @@ dl.description > dd { margin-left: 0; margin-bottom: var(--tex8web-item-sep); }
    nothing above the heading shows (--tex8web-head-before, above) */
 :root { --tex8web-text-em: calc(var(--tex8web-pdf-scale, 1) * 1rem); }
 :target { scroll-margin-top: var(--tex8web-text-em); }
-:is(h1, h2, h3, h4, h5, h6):target {
+h1:target, h2:target, h3:target, h4:target, h5:target, h6:target {
     scroll-margin-top: min(var(--tex8web-head-before, var(--tex8web-text-em)), var(--tex8web-text-em)); }
-:is(h2, h3, h4, h5, h6, .paragraphHead, .likeparagraphHead, .subparagraphHead, .likesubparagraphHead,
-    .tex8web-term):target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target) {
+h2:target, h3:target, h4:target, h5:target, h6:target, .paragraphHead:target,
+    .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
+    .tex8web-term:target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target) {
     background-color: var(--tex8web-highlight); }
 /* an equation's anchors (marked in page.lua) come right before it, or for
    a gather and for a numbered picture after a blank line at the end of the
@@ -1361,7 +1412,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     /* (no room for a # in the margin: its link covers the heading,
        theorem head, or box title instead, under the links in it but over
        its math, which MathJax positions) */
-    :is(h2, h3, h4, h5, h6, .newtheorem .head, .tcolorbox-title) { position: relative; }
+    h2, h3, h4, h5, h6, .newtheorem .head, .tcolorbox-title { position: relative; }
     .tex8web-permalink { z-index: 1; inset: 0; transform: none; color: transparent; }
     :is(h2, h3, h4, h5, h6, .newtheorem .head, .tcolorbox-title) a[href]:not(.tex8web-permalink) { position: relative;
         z-index: 2; }
@@ -1524,9 +1575,14 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     color: color-mix(in srgb, currentColor 75%, transparent); }
 .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a { border-radius: 0.2em;
     background-color: var(--tex8web-highlight); }
-.tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > :is(.subsectionToc, .likesubsectionToc,
-    .subsubsectionToc, .likesubsubsectionToc, .paragraphToc, .likeparagraphToc,
-    .subparagraphToc, .likesubparagraphToc):not(.tex8web-open) { display: none; }
+.tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .subsectionToc:not(.tex8web-open),
+.tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .likesubsectionToc:not(.tex8web-open),
+.tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .subsubsectionToc:not(.tex8web-open),
+.tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .likesubsubsectionToc:not(.tex8web-open),
+.tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .paragraphToc:not(.tex8web-open),
+.tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .likeparagraphToc:not(.tex8web-open),
+.tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .subparagraphToc:not(.tex8web-open),
+.tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .likesubparagraphToc:not(.tex8web-open) { display: none; }
 /* (all entries shown, when all fit: tex8web-page.js) */
 .tex8web-toc-all .tex8web-toc-more { display: none; }
 @media (--tex8web-wide) {
@@ -1569,10 +1625,13 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1lh); }
 .footnote-mark sup { line-height: 0; }
 /* (in place of tex4ht's p + p, p + div, and p + pre, which fail when a
-   footnote comes between; :is, to outweigh tex4ht's p { margin-top: 0 }) */
-:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + :is(div, pre) {
+   footnote comes between. The tag stays outside :where, to outweigh
+   tex4ht's p { margin-top: 0 }) */
+:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + div,
+:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + pre {
     margin-top: 1em; }
-:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + :is(p, div.tabular) {
+:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + p,
+:where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + div.tabular {
     margin-top: var(--tex8web-parskip, 1em); }
 @media (--tex8web-wide) {
     .tex8web-sidenote { float: right; clear: right; position: relative;
@@ -1662,8 +1721,9 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     /* a link's target, outlined, as its highlight is dropped (the
        selectors of its rules above). A formula that scrolls sideways
        drops its fades, whose mask would hide the outline */
-    :is(h2, h3, h4, h5, h6, .paragraphHead, .likeparagraphHead, .subparagraphHead, .likesubparagraphHead,
-        .tex8web-term):target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target),
+    h2:target, h3:target, h4:target, h5:target, h6:target, .paragraphHead:target,
+        .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
+        .tex8web-term:target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target),
     a.tex8web-eq-anchor:target ~ :is(.mathjax-env, .mathjax-block):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *) > mjx-container,
     a.tex8web-eq-anchor:target ~ .mathjax-block:has(> img):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *),
     p:has(> a.tex8web-eq-anchor-end:target) + .mathjax-block:has(> img),
@@ -1720,9 +1780,13 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     .tex8web-boxed-listing > code { overflow: visible !important; }
     table.boxedverbatim { table-layout: auto; }
     .tex8web-boxed-listing,
-    :is(span.fbox, span.colorbox, .framebox-c, .framebox-l, .framebox-r):has(.tex8web-boxed-listing) {
+    span.fbox:has(.tex8web-boxed-listing),
+    span.colorbox:has(.tex8web-boxed-listing),
+    span.framebox-c:has(.tex8web-boxed-listing),
+    span.framebox-l:has(.tex8web-boxed-listing),
+    span.framebox-r:has(.tex8web-boxed-listing) {
         max-width: none; }
-    :is(.fbox, .colorbox):has(div.tabular) { max-width: none; }
+    .fbox:has(div.tabular), .colorbox:has(div.tabular) { max-width: none; }
     .tex8web-scrolls { mask-image: none; }
     .tcolorbox, mjx-container[display], figure, div.table, table { break-inside: avoid; }
     h1, h2, h3, h4, h5, h6 { break-after: avoid; }
