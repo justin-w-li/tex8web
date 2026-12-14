@@ -315,7 +315,7 @@ A build slot is a lock file in `$TMPDIR/tex8web-slots`, taken with `lockf` (`tes
 - No build slots without `lockf`, as on Linux
 - A separate pool of two build slots for the tests of the test tools, set up in `test/lib/stubs.mjs`
 
-On macOS, the test tools put a copy of biber for the machine's architecture first on the `PATH` of their commands, in `$TMPDIR/tex8web-biber` (`test/lib/build.mjs`). TeX Live's biber there is a universal binary. Each of its runs rewrites the binary it then runs, in a cache that all runs share, so two runs that start at once can fail.
+On macOS, the test tools put a copy of biber with only the architecture that Node runs on first on the `PATH` of their commands, in `$TMPDIR/tex8web-biber` (`test/lib/build.mjs`). TeX Live's biber there is a universal binary. Each of its runs rewrites the binary it then runs, in a cache that all runs share, so two runs that start at once can fail.
 
 ### Reused builds
 

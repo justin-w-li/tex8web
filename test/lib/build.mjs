@@ -31,8 +31,11 @@ function thinBiber() {
   if (!existsSync(join(dir, 'biber'))) {
     mkdirSync(dir, { recursive: true });
     const part = join(dir, `biber.${process.pid}`), arch = process.arch === 'arm64' ? 'arm64' : 'x86_64';
-    const lipo = spawnSync('lipo', ['-thin', arch, '-output', part, fat], { encoding: 'utf8' });
-    if (lipo.status !== 0) throw new Error(`lipo could not extract the ${arch} binary of ${fat}: ${lipo.stderr}`);
+    const lipo = spawnSync('/usr/bin/lipo', ['-thin', arch, '-output', part, fat], { encoding: 'utf8' });
+    if (lipo.status !== 0) {
+      rmSync(part, { force: true });
+      throw new Error(`lipo could not extract the ${arch} binary of ${fat}: ${lipo.stderr}`);
+    }
     renameSync(part, join(dir, 'biber'));
   }
   process.env.PATH = `${dir}:${process.env.PATH}`;

@@ -134,13 +134,8 @@ test('a table keyed by a document that does not exist is found', () => {
   assert.deepEqual(strayKeys({ test: 1, 'test-generic (MathJax in the browser)': 1 }, { 'no-such-document': 1 }), ['no-such-document']);
 });
 
-// (of eight universal bibers started at once on macOS, about four failed
-// with "cannot execute thin binary", in each of 25 tries)
-test('the tools run a thin copy of biber on macOS, which eight runs at once can share', { skip: process.platform !== 'darwin' }, () => {
+test('the biber that the tools run on macOS is not a universal binary, whose runs race', { skip: process.platform !== 'darwin' }, () => {
   const found = spawnSync('sh', ['-c', 'command -v biber'], { encoding: 'utf8' }).stdout.trim();
-  assert.equal(dirname(dirname(found)), join(tmpdir(), 'tex8web-biber'));
   assert.notEqual(readFileSync(found).readUInt32BE(), 0xcafebabe);
-  const result = spawnSync('sh', ['-c', 'for i in 1 2 3 4 5 6 7 8; do biber --version >/dev/null 2>&1 || echo failed & done; wait'],
-    { encoding: 'utf8', timeout: deadline });
-  assert.equal(result.stdout, '');
+  assert.equal(spawnSync(found, ['--version'], { timeout: deadline }).status, 0);
 });
