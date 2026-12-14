@@ -3,10 +3,10 @@
    rules, which they override, and before a config's \Css, which overrides
    them. A --tex8web-* property without a default here is a length or color
    of the document, set by the tex/ files. Selector lists are written
-   out: browsers index a rule by the class, tag, id, or attribute in its
-   last compound selector. A last compound of :is() with several arguments
-   has none, so the rule is tried on every element at each restyle, which
-   slows a theme switch on a long page */
+   out where the specificity allows: browsers index a rule by the class,
+   tag, id, or attribute in its last compound selector. A last compound of
+   :is() with several arguments has none, so the rule is tried on every
+   element at each restyle, which slows a theme switch on a long page */
 
 /* --- colors ------------------------------------------------------------ */
 
@@ -1625,7 +1625,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1lh); }
 .footnote-mark sup { line-height: 0; }
 /* (in place of tex4ht's p + p, p + div, and p + pre, which fail when a
-   footnote comes between. The tag stays outside :where, to outweigh
+   footnote comes between. The p stays outside :where, to outweigh
    tex4ht's p { margin-top: 0 }) */
 :where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + div,
 :where(p + .tex8web-sidenote, .tex8web-sidenote + .tex8web-sidenote) + pre {
