@@ -134,7 +134,7 @@
     // a reshaping starts from where it got to. Between reshapings,
     // css/tex8web.css shows the sun or the moon by the color scheme.
     let shown = current() === 'dark' ? 1 : 0, run = 0;
-    const reshape = ready => {
+    const reshape = () => {
       const start = shown, end = current() === 'dark' ? 1 : 0, mine = ++run;
       const settle = () => {
         shown = end;
@@ -156,8 +156,7 @@
           requestAnimationFrame(frame);
         } else settle();
       };
-      const go = () => requestAnimationFrame(frame);
-      ready.then(go, go);
+      requestAnimationFrame(frame);
     };
     const flip = () => {
       root.dataset.theme = current() === 'dark' ? 'light' : 'dark';
@@ -165,29 +164,31 @@
       label();
     };
     // the switch fades from a cover over the page (css/tex8web.css) that
-    // makes the new theme look like the old. The cover starts to fade two
-    // frames later, once the restyled page is drawn under it
-    const controls = button.closest('.tex8web-controls');
+    // makes the new theme look like the old. The root's class names the old
+    // theme while the cover is there. The cover starts to fade two frames
+    // later, once the restyled page is drawn under it
+    const fromThemes = ['tex8web-from-light', 'tex8web-from-dark'];
     let cover;
     button.addEventListener('click', () => {
       cover?.remove();
+      root.classList.remove(...fromThemes);
       if (motion.matches) {
         const mine = cover = document.createElement('div');
-        cover.className = `tex8web-cover tex8web-from-${current()}`;
+        cover.className = 'tex8web-cover';
+        root.classList.add(`tex8web-from-${current()}`);
         document.body.append(cover);
-        controls.classList.add('tex8web-fading');
         cover.addEventListener('transitionend', () => {
           mine.remove();
-          if (cover === mine) controls.classList.remove('tex8web-fading');
+          if (cover === mine) root.classList.remove(...fromThemes);
         });
         requestAnimationFrame(() => requestAnimationFrame(() => mine.classList.add('tex8web-fading')));
       }
       flip();
-      reshape(Promise.resolve());
+      reshape();
     });
     system.addEventListener('change', () => {
       label();
-      if (!root.dataset.theme) reshape(Promise.resolve());
+      if (!root.dataset.theme) reshape();
     });
     label();
   }

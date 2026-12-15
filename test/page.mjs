@@ -957,8 +957,9 @@ async function themed(chrome, file) {
 // The theme button's icon, switched twice from light mode: the sun and its
 // rays in light mode, the moon in dark, as page.lua draws them. A switch
 // reshapes one into the other through shapes between them, and ends at the
-// new theme's shape. The page fades from a cover, which is gone once the
-// switch ends. With reduced motion, the icon changes at once, with no cover.
+// new theme's shape. The page fades from a cover with a filter, which is
+// gone once the switch ends, with its class on the root. With reduced
+// motion, the icon changes at once, with no cover.
 const switching = reduced => `(async () => {
   const button = document.querySelector('.tex8web-theme'), svg = button.querySelector('svg');
   const paths = [...svg.querySelectorAll('path')], [sun, rays, moon] = paths.map(p => p.getAttribute('d'));
@@ -968,7 +969,8 @@ const switching = reduced => `(async () => {
   for (let i = 0; i < 2; i++) {
     let morphed = false, between = false;
     button.click();
-    const covered = !!document.querySelector('.tex8web-cover');
+    const cover = document.querySelector('.tex8web-cover');
+    const covered = !!cover && getComputedStyle(cover).backdropFilter !== 'none';
     // (at most 4 s, or one frame with reduced motion)
     for (let n = 0; n < (${reduced} ? 1 : 240) && !(morphed && !svg.classList.contains('tex8web-morphing')); n++) {
       await new Promise(requestAnimationFrame);
@@ -979,7 +981,7 @@ const switching = reduced => `(async () => {
     // (the cover's fade of 0.2 s starts two frames after the click)
     for (let n = 0; n < 60 && document.querySelector('.tex8web-cover'); n++) await new Promise(requestAnimationFrame);
     const theme = document.documentElement.dataset.theme;
-    ends.push({ theme, morphed, between, covered, left: document.querySelectorAll('.tex8web-cover').length,
+    ends.push({ theme, morphed, between, covered, left: document.querySelectorAll('.tex8web-cover, .tex8web-from-light, .tex8web-from-dark').length,
       at: JSON.stringify(shown()) === JSON.stringify(want[theme]) });
   }
   return ends;
@@ -996,8 +998,8 @@ async function reshaping(chrome, file) {
       if (!at) problems.push(`${where}: the icon not at the ${theme === 'dark' ? 'moon' : 'sun'}`);
       if (reduced && morphed) problems.push(`${where}: the icon reshaped`);
       if (!reduced && !(morphed && between)) problems.push(`${where}: the icon not reshaped through the shapes between`);
-      if (reduced === covered) problems.push(`${where}: ${covered ? 'a' : 'no'} cover over the page`);
-      if (left) problems.push(`${where}: the cover still there after the switch`);
+      if (reduced === covered) problems.push(`${where}: ${covered ? 'a' : 'no'} filtered cover over the page`);
+      if (left) problems.push(`${where}: the cover or its class still there after the switch`);
     });
   }
   return problems;
