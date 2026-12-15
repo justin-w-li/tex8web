@@ -1559,9 +1559,10 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 .tex8web-toc-filter { display: block; box-sizing: border-box; width: 100%; margin-block: 0 0.75em;
     padding: 0.25em 0; border: 0; border-radius: 0;
     border-bottom: 1px solid var(--tex8web-faint);
-    font: inherit; font-size: 0.875em; color: inherit; background: none; appearance: none; }
+    font: inherit; font-size: 0.875em; color: inherit; background: none; appearance: none;
+    --tex8web-placeholder: var(--tex8web-muted); }
 .tex8web-toc-filter:focus { outline: none; border-bottom-color: currentColor; }
-.tex8web-toc-filter::placeholder { color: var(--tex8web-muted); opacity: 1; }
+.tex8web-toc-filter::placeholder { color: var(--tex8web-placeholder); opacity: 1; }
 /* (Chrome's and Safari's clear button in the text's color, not the
    system accent) */
 .tex8web-toc-filter::-webkit-search-cancel-button { filter: grayscale(1); opacity: 0.6; }
@@ -1731,6 +1732,133 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     .tex8web-cover { z-index: 9; }
     .tex8web-from-light .tex8web-controls, .tex8web-from-dark .tex8web-controls {
         background-color: transparent; }
+}
+/* the page's grays and tints under the cover: from the switch until the
+   cover fades, each shows the color that the cover's filter turns into
+   the old theme's color, then moves to its new color with the cover.
+   tex8web-page.js starts these moves as the cover starts to fade. Each
+   such color is the sRGB color whose image under the filter, clamped
+   after each step as in Filter Effects, is nearest the old color in
+   OKLab. A change to a filter or to these colors makes them wrong:
+   test/page.mjs's recolor check then fails and names the nearest. The
+   text, which the cover keeps, is the new theme's as a hex: Chrome does
+   not resolve a light-dark() again as the theme changes under a running
+   animation, in a second switch as the first fades. Three colors are
+   left to change on the first frame, for their cost on a long page in
+   WebKit. A linked equation's highlight: its selectors, tried on each
+   display as the class changes, took 5 ms more. A link's underline: a
+   move on each of 486 links took 12 ms more and dropped a frame. A
+   footnote's line on a phone: a move on each of 200 footnotes took 9 ms
+   more */
+@keyframes tex8web-recolor-color { from { color: var(--tex8web-x-color); } }
+@keyframes tex8web-recolor-background { from { background-color: var(--tex8web-x-background); } }
+@keyframes tex8web-recolor-border { from { border-bottom-color: var(--tex8web-x-border); } }
+@media not (--tex8web-wide) {
+    .tex8web-from-light:not(.tex8web-top) .tex8web-controls {
+        --tex8web-x-border: #757575; animation: tex8web-recolor-border var(--tex8web-fade) ease-out backwards; }
+    .tex8web-from-dark:not(.tex8web-top) .tex8web-controls {
+        --tex8web-x-border: #F1EFEE; animation: tex8web-recolor-border var(--tex8web-fade) ease-out backwards; }
+    .tex8web-from-light .tex8web-control {
+        --tex8web-x-color: #ABAAAA; --tex8web-x-background: transparent;
+        animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
+        tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
+    .tex8web-from-dark .tex8web-control {
+        --tex8web-x-color: #ACA5A1; --tex8web-x-background: transparent;
+        animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
+        tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
+    .tex8web-from-light .tex8web-control:hover,
+    .tex8web-from-light .tex8web-control:focus-visible,
+    .tex8web-from-light .tex8web-control:has(:focus-visible) {
+        --tex8web-x-color: #E3E3E3; --tex8web-x-background: #717171; }
+    .tex8web-from-dark .tex8web-control:hover,
+    .tex8web-from-dark .tex8web-control:focus-visible,
+    .tex8web-from-dark .tex8web-control:has(:focus-visible) {
+        --tex8web-x-color: #000000; --tex8web-x-background: #EEEBE9; }
+}
+/* (a narrow screen's # is transparent. With a mouse, a # shows only on
+   hover, and the mouse is on the theme button) */
+@media (--tex8web-wide) and (hover: none) {
+    .tex8web-from-light .tex8web-permalink {
+        --tex8web-x-color: #9C9C9C; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
+    .tex8web-from-dark .tex8web-permalink {
+        --tex8web-x-color: #C6BFBB; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
+}
+.tex8web-from-light .tex8web-toc-where,
+.tex8web-from-light .tex8web-toc-none {
+    --tex8web-x-color: #ABAAAA; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-dark .tex8web-toc-where,
+.tex8web-from-dark .tex8web-toc-none {
+    --tex8web-x-color: #ACA5A1; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
+/* (a match's place on the highlight or the hover tint: the text at 75%) */
+.tex8web-from-light .tex8web-toc-results [aria-selected="true"] > a .tex8web-toc-where,
+.tex8web-from-light .tex8web-toc-results :hover > a .tex8web-toc-where {
+    --tex8web-x-color: #C4C4C4; }
+.tex8web-from-dark .tex8web-toc-results [aria-selected="true"] > a .tex8web-toc-where,
+.tex8web-from-dark .tex8web-toc-results :hover > a .tex8web-toc-where {
+    --tex8web-x-color: #808080; }
+.tex8web-from-light .tex8web-toc-more {
+    --tex8web-x-color: #9C9C9C; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-dark .tex8web-toc-more {
+    --tex8web-x-color: #C6BFBB; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
+/* (the placeholder's color moves as a property of the field:
+   tex8web-page.js cannot reach an animation of a ::placeholder, and
+   Chrome starts one a frame before the cover fades. A rule for
+   ::placeholder under the root's class also restyled the whole page as
+   the class changed, 80 ms on a long page in Chrome. The focused field's
+   line is the text's color) */
+@property --tex8web-placeholder { syntax: '<color>'; inherits: true; initial-value: transparent; }
+@keyframes tex8web-recolor-placeholder { from { --tex8web-placeholder: var(--tex8web-x-color); } }
+.tex8web-from-light .tex8web-toc-filter {
+    --tex8web-x-color: #ABAAAA; --tex8web-x-border: #9C9C9C;
+    animation: tex8web-recolor-border var(--tex8web-fade) ease-out backwards,
+        tex8web-recolor-placeholder var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-dark .tex8web-toc-filter {
+    --tex8web-x-color: #ACA5A1; --tex8web-x-border: #C6BFBB;
+    animation: tex8web-recolor-border var(--tex8web-fade) ease-out backwards,
+        tex8web-recolor-placeholder var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-light .tex8web-toc-filter:focus { --tex8web-x-border: #E3E3E3; }
+.tex8web-from-dark .tex8web-toc-filter:focus { --tex8web-x-border: #000000; }
+.tex8web-from-light .partHead:target,
+.tex8web-from-light .likepartHead:target,
+.tex8web-from-light h2:target,
+.tex8web-from-light h3:target,
+.tex8web-from-light h4:target,
+.tex8web-from-light h5:target,
+.tex8web-from-light h6:target,
+.tex8web-from-light .paragraphHead:target,
+.tex8web-from-light .likeparagraphHead:target,
+.tex8web-from-light .subparagraphHead:target,
+.tex8web-from-light .likesubparagraphHead:target,
+.tex8web-from-light .tex8web-term:target,
+.tex8web-from-light .newtheorem:has(.head > a:target),
+.tex8web-from-light .tcolorbox:has(> a:target),
+.tex8web-from-light .tex8web-toc a[aria-current],
+.tex8web-from-light .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
+.tex8web-from-light .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a {
+    --tex8web-x-background: #73747B; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-dark .partHead:target,
+.tex8web-from-dark .likepartHead:target,
+.tex8web-from-dark h2:target,
+.tex8web-from-dark h3:target,
+.tex8web-from-dark h4:target,
+.tex8web-from-dark h5:target,
+.tex8web-from-dark h6:target,
+.tex8web-from-dark .paragraphHead:target,
+.tex8web-from-dark .likeparagraphHead:target,
+.tex8web-from-dark .subparagraphHead:target,
+.tex8web-from-dark .likesubparagraphHead:target,
+.tex8web-from-dark .tex8web-term:target,
+.tex8web-from-dark .newtheorem:has(.head > a:target),
+.tex8web-from-dark .tcolorbox:has(> a:target),
+.tex8web-from-dark .tex8web-toc a[aria-current],
+.tex8web-from-dark .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
+.tex8web-from-dark .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a {
+    --tex8web-x-background: #E8E1E3; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
+@media (hover: hover) {
+    .tex8web-from-light .tex8web-toc a:not([aria-current]):hover {
+        --tex8web-x-background: #717171; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
+    .tex8web-from-dark .tex8web-toc a:not([aria-current]):hover {
+        --tex8web-x-background: #EEEBE9; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 }
 @keyframes tex8web-to-left { to { opacity: 0; translate: -1.5rem; } }
 @keyframes tex8web-from-right { from { opacity: 0; translate: 1.5rem; } }

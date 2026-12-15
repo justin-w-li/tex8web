@@ -166,12 +166,26 @@
     // the switch fades from a cover over the page (css/tex8web.css) that
     // makes the new theme look like the old. The root's class names the old
     // theme while the cover is there. The cover starts to fade two frames
-    // later, once the restyled page is drawn under it
+    // later, once the restyled page is drawn under it. The page's grays
+    // then move to their new colors with the fade. Holding and starting
+    // their animations restyles only the animated elements
     const fromThemes = ['tex8web-from-light', 'tex8web-from-dark'];
-    let cover;
+    // (a move cancelled since, as its element lost :hover or a theme's
+    // class, would apply again if paused or started)
+    const hold = moves => {
+      for (const move of moves) {
+        if (move.playState === 'idle') continue;
+        move.pause();
+        move.currentTime = 0;
+      }
+    };
+    let cover, moves = [];
     button.addEventListener('click', () => {
       cover?.remove();
       root.classList.remove(...fromThemes);
+      // (the moves of a switch still fading go on under the new class, as
+      // their names stay: they start again from the new cover)
+      hold(moves);
       if (motion.matches) {
         const mine = cover = document.createElement('div');
         cover.className = 'tex8web-cover';
@@ -181,7 +195,16 @@
           mine.remove();
           if (cover === mine) root.classList.remove(...fromThemes);
         });
-        requestAnimationFrame(() => requestAnimationFrame(() => mine.classList.add('tex8web-fading')));
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          const mineMoves = moves = document.getAnimations().filter(move => move.animationName?.startsWith('tex8web-recolor'));
+          hold(mineMoves);
+          mine.classList.add('tex8web-fading');
+          // (a fade's start time can be a frame later than this frame's. A
+          // click before then removes the cover, and its fade never starts)
+          mine.getAnimations()[0]?.ready.then(fade => {
+            for (const move of mineMoves) if (move.playState !== 'idle') move.startTime = fade.startTime;
+          }, () => {});
+        }));
       }
       flip();
       reshape();

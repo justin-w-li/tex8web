@@ -1019,6 +1019,280 @@ async function reshaping(chrome, file) {
   return problems;
 }
 
+// The page's grays and tints on the first frame of a theme switch, under
+// the cover: each, drawn over the page's background and put through the
+// cover's backdrop filter, shows the old theme's color. Each that changes
+// moves to its new color in an animation that starts with the cover's
+// fade. The filter is modeled as Filter Effects defines it, in sRGB,
+// clamped after each step. For the grays here, a level of 255 is up to
+// 0.0045 in OKLab, so the limit of 0.01 allows for a level of rounding in
+// the raster and in the colors, under the 0.015 of the smallest jump to
+// the new colors. Each subject: a selector, its property, a
+// pseudo-element, the animation that moves it (on the element itself),
+// and the layout in which the fixture must have one that is not
+// transparent in one of the switches. Run in each width with a heading as
+// the link's target: to dark mode and back, then back again as dark mode
+// fades in, and on a wide screen with a match of the filter selected, with
+// no match, and with a match highlighted in the focused field. A linked
+// equation's highlight, a link's underline, and a footnote's line are not
+// subjects: they change on the first frame, for their cost on a long page
+// (css/tex8web.css).
+const recolorSubjects = [
+  ['.tex8web-controls', 'border-bottom-color', '', 'border', 'narrow'],
+  ['.tex8web-control', 'color', '', 'color', 'narrow'],
+  ['.tex8web-control', 'background-color', '', 'background', 'narrow'],
+  ['.tex8web-permalink', 'color', '', 'color', 'wide'],
+  ['.tex8web-toc-more', 'color', '', 'color', 'wide'],
+  ['.tex8web-toc-where, .tex8web-toc-none', 'color', '', 'color', 'wide'],
+  ['.tex8web-toc-filter', 'border-bottom-color', '', 'border', 'wide'],
+  ['.tex8web-toc-filter', 'color', '::placeholder', 'placeholder', 'wide'],
+  ['.tex8web-toc a', 'background-color', '', 'background', 'wide'],
+  ['main :target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target)', 'background-color', '', 'background', 'both'],
+];
+// (the colors at the click after skip others, before which the old ones
+// are read, or are rest, the colors of the same subjects at rest)
+const recolorSwitch = (skip = 0, rest = null) => `(() => {
+  const root = document.documentElement, button = document.querySelector('.tex8web-theme');
+  const frame = () => new Promise(requestAnimationFrame);
+  // (true once ok() holds, read each frame, or false after 5 s: a frame
+  // count can run out first on a busy machine)
+  const until = async ok => {
+    for (const end = performance.now() + 5000; !ok(); await frame()) if (performance.now() > end) return false;
+    return true;
+  };
+  // (on a wide screen the controls are above the cover)
+  const wide = getComputedStyle(root).getPropertyValue('--tex8web-layout').trim() === 'wide';
+  const subjects = ${JSON.stringify(recolorSubjects)}.map(([selector, property, pseudo]) => [property, pseudo || null,
+    [...document.querySelectorAll(selector)]
+      .filter(el => el.checkVisibility({ opacityProperty: true }) && !(wide && el.closest('.tex8web-controls')))]);
+  const read = () => ({ background: getComputedStyle(document.body).backgroundColor,
+    values: subjects.map(([property, pseudo, els]) => els.map(el => getComputedStyle(el, pseudo).getPropertyValue(property))) });
+  const old = ${JSON.stringify(rest)} ?? read();
+  let clicks = 0;
+  window.recolored = new Promise(done => button.addEventListener('click', async function switched() {
+    if (clicks++ < ${skip}) return;
+    button.removeEventListener('click', switched);
+    // (an error here, such as a cancelled fade's ready, is reported as a
+    // problem, as is a state not reached)
+    try {
+      const cover = document.querySelector('.tex8web-cover');
+      const first = { ...read(), filter: cover && getComputedStyle(cover).backdropFilter,
+        early: cover?.classList.contains('tex8web-fading') };
+      if (!await until(() => !cover || cover.classList.contains('tex8web-fading'))) return done({ error: 'the cover not fading in 5 s' });
+      // (once the fade has its start time, before a frame that could end it)
+      const fade = (await cover?.getAnimations().find(a => a.transitionProperty === 'opacity')?.ready)?.startTime;
+      const moving = subjects.map(([, , els], i) => els.map(el => el.getAnimations()
+        .some(a => a.animationName === 'tex8web-recolor-' + ${JSON.stringify(recolorSubjects.map(s => s[3]))}[i]
+          && Math.abs(a.startTime - fade) < 0.5)));
+      if (!await until(() => !document.querySelector('.tex8web-cover'))) return done({ error: 'the cover still there after 5 s' });
+      done({ old, first, moving, last: read() });
+    } catch (error) { done({ error: String(error) }); }
+  }));
+})()`;
+// the selectors of the stylesheet's highlights that have no color under
+// the cover in each theme or no move with the fade. A linked equation's
+// highlight is left out on purpose (css/tex8web.css). (The rules of a
+// page's stylesheet are hidden from a file: page's script)
+const uncoveredHighlights = `(() => {
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync(${JSON.stringify(readFileSync(new URL('../css/tex8web.css', import.meta.url), 'utf8'))});
+  const rules = [], walk = list => { for (const rule of list) { if (rule.style) rules.push(rule); if (rule.cssRules) walk(rule.cssRules); } };
+  walk(sheet.cssRules);
+  const split = text => { const out = ['']; let depth = 0;
+    for (const c of text) { depth += '(['.includes(c) - ')]'.includes(c); if (c === ',' && !depth) out.push(''); else out[out.length - 1] += c; }
+    return out.map(part => part.trim()); };
+  const selectors = test => new Set(rules.filter(test).flatMap(rule => split(rule.selectorText)));
+  const lit = selectors(rule => rule.style.backgroundColor === 'var(--tex8web-highlight)');
+  const kept = selectors(rule => rule.style.getPropertyValue('--tex8web-x-background')
+    && rule.style.animation.includes('tex8web-recolor-background'));
+  return [...lit].filter(lit => !lit.includes('tex8web-eq-anchor')
+    && !(kept.has('.tex8web-from-light ' + lit) && kept.has('.tex8web-from-dark ' + lit)));
+})()`;
+const clamp = v => Math.min(1, Math.max(0, v));
+const hueRotate = deg => {
+  const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t);
+  const m = [[0.213 + c * 0.787 - s * 0.213, 0.715 - c * 0.715 - s * 0.715, 0.072 - c * 0.072 + s * 0.928],
+    [0.213 - c * 0.213 + s * 0.143, 0.715 + c * 0.285 + s * 0.140, 0.072 - c * 0.072 - s * 0.283],
+    [0.213 - c * 0.213 - s * 0.787, 0.715 - c * 0.715 + s * 0.715, 0.072 + c * 0.928 + s * 0.072]];
+  return v => m.map(row => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]);
+};
+const filterSteps = { invert: a => v => v.map(x => x * (1 - a) + (1 - x) * a), 'hue-rotate': hueRotate,
+  contrast: k => v => v.map(x => (x - 0.5) * k + 0.5), brightness: b => v => v.map(x => x * b) };
+const filtered = (filter, rgb) => [...filter.matchAll(/([a-z-]+)\(([\d.]+)/g)]
+  .reduce((v, [, step, a]) => filterSteps[step](Number(a))(v).map(clamp), rgb.map(x => x / 255)).map(x => x * 255);
+const oklab = rgb => {
+  const [r, g, b] = rgb.map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+};
+const oklabDistance = (a, b) => Math.hypot(...oklab(a).map((v, i) => v - oklab(b)[i]));
+// a computed color, rgb(), color(srgb), or oklab() (an animated one), as
+// 0 to 255 and its alpha
+const fromOklab = ([L, a, b]) => {
+  const [l, m, s] = [L + 0.3963377774 * a + 0.2158037573 * b, L - 0.1055613458 * a - 0.0638541728 * b,
+    L - 0.0894841775 * a - 1.291485548 * b].map(v => v ** 3);
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s]
+    .map(v => 255 * clamp(v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055));
+};
+const rgba = css => {
+  const n = css.match(/-?[\d.]+(e-?\d+)?/g).map(Number);
+  if (css.startsWith('oklab(')) return [...fromOklab(n), n[3] ?? 1];
+  return css.startsWith('color(') ? [...n.slice(0, 3).map(v => v * 255), n[3] ?? 1] : [...n.slice(0, 3), n[3] ?? 1];
+};
+const over = (css, background) => { const [r, g, b, a] = rgba(css);
+  return [r, g, b].map((v, i) => v * a + rgba(background)[i] * (1 - a)); };
+const hex = rgb => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('').toUpperCase();
+// the color whose image under the filter is nearest the target: the
+// nearest on a grid, then the nearest around it
+const nearests = new Map();
+const nearest = (filter, target) => {
+  const key = filter + hex(target);
+  if (nearests.has(key)) return nearests.get(key);
+  let best = [Infinity];
+  const at = rgb => { const d = oklabDistance(filtered(filter, rgb), target); if (d < best[0]) best = [d, rgb]; };
+  const range = (from, to, step) => Array.from({ length: Math.floor((Math.min(255, to) - Math.max(0, from)) / step) + 1 },
+    (_, i) => Math.max(0, from) + i * step);
+  for (const r of range(0, 255, 4)) for (const g of range(0, 255, 4)) for (const b of range(0, 255, 4)) at([r, g, b]);
+  const [r0, g0, b0] = best[1];
+  for (const r of range(r0 - 4, r0 + 4, 1)) for (const g of range(g0 - 4, g0 + 4, 1)) for (const b of range(b0 - 4, b0 + 4, 1)) at([r, g, b]);
+  nearests.set(key, hex(best[1]));
+  return nearests.get(key);
+};
+async function recoloring(chrome, file) {
+  const problems = [];
+  // (the wide window too low for all of the table of contents, which then
+  // has its chevrons, on a touch screen, which shows the #s. The narrow one
+  // with a mouse, which hovers the theme button)
+  for (const [layout, width, height, touch] of [['wide', 1400, 700, true], ['narrow', 390, 844, false]]) {
+    // (from light mode, whatever theme an earlier check saved for the
+    // pages of the origin)
+    const unsaved = `localStorage.removeItem('tex8web-theme')`;
+    await chrome.withPage(pathToFileURL(file).href, { width, height, touch, before: unsaved }, async page => {
+      if (layout === 'wide') {
+        for (const selector of await page.evaluate(uncoveredHighlights)) problems.push(`the highlight of ${selector} not kept under the cover`);
+      }
+      const hash = await page.evaluate(`(() => { const a = document.querySelector('main h4[id]'); return a && '#' + a.id; })()`);
+      if (!hash) return problems.push(`${layout}: no heading to link to`);
+      await page.evaluate(`location.hash = '${hash}'`);
+      await page.frame();
+      // (the bar, hidden after a link's jump, shown again as the reader
+      // scrolls up)
+      await page.mouse('wheel', width / 2, height / 2, { deltaY: -100 });
+      const barShown = `!document.querySelector('.tex8web-away, .tex8web-top .tex8web-controls')`;
+      if (!await until(() => page.evaluate(barShown))) return problems.push(`${layout}, ${hash}: the bar not shown below the top`);
+      // (the bar at rest before the theme button's place is read: read as
+      // the bar slid in, it was above the button, which was then neither
+      // hovered nor clicked)
+      await finished(page);
+      const found = recolorSubjects.map(() => 0);
+      const judge = (where, { old, first, moving, last }) => {
+        if (!first.filter || first.filter === 'none' || first.early) {
+          return problems.push(`${where}: ${first.early ? 'the cover fading' : 'no filtered cover'} on the first frame`);
+        }
+        recolorSubjects.forEach(([selector, property, pseudo], i) => old.values[i].forEach((was, j) => {
+          const now = first.values[i][j];
+          if (rgba(was)[3] === 0 && rgba(now)[3] === 0) return;
+          found[i]++;
+          const before = over(was, old.background), shown = filtered(first.filter, over(now, first.background));
+          const jump = oklabDistance(shown, before);
+          if (jump >= 0.01) {
+            problems.push(`${where}: ${selector}${pseudo} ${j + 1}'s ${property}, ${was} on ${old.background}, then ${now}`
+              + ` on ${first.background} under the cover: ${jump.toFixed(3)} in OKLab from ${hex(before)}; under the cover,`
+              + ` ${nearest(first.filter, before)} is nearest it`);
+          }
+          if (now !== last.values[i][j] && !moving[i][j]) {
+            problems.push(`${where}: ${selector}${pseudo} ${j + 1}'s ${property} not moving to ${last.values[i][j]} with the cover's fade`);
+          }
+        }));
+      };
+      // (the mouse on the theme button before the switch, so that it is
+      // hovered in both themes)
+      const [x, y] = await page.evaluate(`(box => [box.x + box.width / 2, box.y + box.height / 2])(
+        document.querySelector('.tex8web-theme').getBoundingClientRect())`);
+      if (!touch) await page.mouse('moved', x, y);
+      const press = async () => {
+        if (touch) await page.tap(x, y);
+        else for (const type of ['pressed', 'released']) await page.mouse(type, x, y);
+      };
+      const click = `document.querySelector('.tex8web-theme').click()`;
+      const type = (query, focused, down = 0) => page.evaluate(`(() => {
+        const input = document.querySelector('.tex8web-toc-filter');
+        input.focus();
+        input.value = '${query}';
+        input.dispatchEvent(new Event('input'));
+        for (let i = 0; i < ${down}; i++) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
+        if (!${focused}) input.blur();
+        return !!document.querySelector('.tex8web-toc-results [aria-selected="true"] .tex8web-toc-where');
+      })()`);
+      // (the colors at rest: in headless Chrome the cover's fade, and so
+      // the switch, ends a frame after it starts in about one switch in
+      // 10, with the colors' moves still running)
+      // (act returns false when its switch is not the one meant)
+      const run = async (where, before, script, act) => {
+        await finished(page);
+        await before();
+        await page.evaluate(script);
+        const meant = await act();
+        const switched = await page.evaluate(`Promise.race([window.recolored,
+          new Promise(done => setTimeout(() => done({ error: 'the theme button not clicked in 15 s' }), 15000))])`);
+        if (switched.error) {
+          problems.push(`${where}: ${switched.error}`);
+          return { meant };
+        }
+        if (meant !== false) judge(where, switched);
+        return { ...switched, meant };
+      };
+      const none = async () => {};
+      const { last: dark } = await run(`${layout}, ${hash}, to dark mode`, none, recolorSwitch(), press);
+      await run(`${layout}, ${hash}, to light mode`, none, recolorSwitch(), press);
+      // (a second click as the first switch fades: the second cover shows
+      // dark mode at rest. Clicked on the first frame after the fade has
+      // its start time, up to 5 s after the first click. Tried again when
+      // the fade ends before then)
+      const twice = () => page.evaluate(`(async () => {
+        ${click};
+        const cover = document.querySelector('.tex8web-cover');
+        const fading = () => cover.isConnected && cover.getAnimations().some(a => a.startTime !== null);
+        for (const end = performance.now() + 5000; cover.isConnected && !fading() && performance.now() < end;) {
+          await new Promise(requestAnimationFrame);
+        }
+        const meant = fading();
+        ${click};
+        return meant;
+      })()`);
+      // (none without the colors at rest, whose switch failed above)
+      if (dark) {
+        let fading = false;
+        for (let i = 0; i < 4 && !fading; i++) {
+          ({ meant: fading } = await run(`${layout}, ${hash}, back to light mode as dark mode fades in`, none, recolorSwitch(1, dark), twice));
+        }
+        if (!fading) problems.push(`${layout}: no second click as the first switch faded, in four tries`);
+      }
+      if (layout === 'wide') {
+        // (a match stays selected as the field loses focus to the button.
+        // The field keeps it in a browser that does not focus a clicked
+        // button, as Safari)
+        const placed = async () => {
+          if (!await type('inner product', false, 1)) problems.push(`${layout}: no selected match with its place`);
+        };
+        await run(`${layout}, a match selected, to dark mode`, placed, recolorSwitch(), press);
+        await run(`${layout}, no match, the field focused, to light mode`, () => type('zqzq', true), recolorSwitch(),
+          () => page.evaluate(click));
+        await run(`${layout}, a match highlighted, the field focused, to dark mode`, () => type('inner product', true, 1),
+          recolorSwitch(), () => page.evaluate(click));
+      }
+      recolorSubjects.forEach(([selector, property, pseudo, , need], i) => {
+        if (!found[i] && [layout, 'both'].includes(need)) problems.push(`${layout}: no ${selector}${pseudo} with a ${property}`);
+      });
+    });
+  }
+  return problems;
+}
+
 // A link to a heading tints the heading, also a run-in one, which tex4ht
 // writes as a span in the paragraph (\paragraph and \subparagraph).
 async function tinting(chrome, file) {
@@ -2531,9 +2805,9 @@ async function uninverting(chrome, file) {
 
 // Each check, with the fixtures it runs on, which must have its feature:
 // - viewer: an SVG and a raster picture
-// - bar, fade, browsing, wheel, and one filter: test.tex's long page, with
-//   its display that scrolls, its previews, its term, and its sections'
-//   subsections
+// - bar, fade, browsing, wheel, recolor, and one filter: test.tex's long
+//   page, with its display that scrolls, its previews, its term, and its
+//   sections' subsections
 // - the other filter: a titled box
 // - partTerm: a term in a part's heading
 // - transitions: an example and the page that links to it
@@ -2582,6 +2856,7 @@ const checks = {
   fade: [['test'], each(fading)],
   theme: [['test-generic'], each(themed)],
   reshape: [['test-generic'], each(reshaping)],
+  recolor: [['test'], each(recoloring)],
   target: [['test-generic', 'test-index'], each(targeting)],
   tint: [['examples/footnotes'], each(tinting)],
   filter: [['test', 'test-tcolorbox'], each(filtering)],
