@@ -430,8 +430,9 @@ end
 -- - tex8web-fonts.js, inline before the stylesheet link: inserts the font
 --   preloads, so the fonts are requested as soon as the parser reaches it.
 --   It must stay small: a large script there delays the stylesheet request.
--- - tex8web-head.js (the reader's theme before the page is drawn, and the
---   transition from the previous page), a file after the link. Inline
+-- - tex8web-head.js (the reader's theme before the page is drawn, the
+--   transition from the previous page, and the listeners for the reader's
+--   scrolling before the page is styled), a file after the link. Inline
 --   before the link, it delayed the stylesheet. A script after the link
 --   waits for the stylesheet, so the preloads are not in this file.
 -- - tex8web-page.js: the controls, the table of contents and its filter,

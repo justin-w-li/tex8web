@@ -71,19 +71,8 @@
   // the folder, as a server gives it (same as in tex8web-head.js)
   const page = url => url.split('#')[0].replace(/\/index\.html$/, '/');
 
-  // the reader's own scrolling, told apart from a followed link's smooth
-  // scroll, which fires only scroll events. A tap, as on the bar, and
-  // scrolling the table of contents leave the page where the link led.
-  const keys = [' ', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
-  const scrolled = handler => {
-    for (const type of ['wheel', 'touchmove', 'keydown']) {
-      addEventListener(type, event => {
-        if (type === 'keydown' ? !keys.includes(event.key) || event.target.closest?.('input, textarea')
-          : event.target.closest?.('#tex8web-toc')) return;
-        handler();
-      }, { passive: true });
-    }
-  };
+  // the reader's own scrolling (tex8web-head.js)
+  const scrolled = handler => addEventListener('tex8web-scrolled', () => handler());
 
   // the scroll position set by restore() or anchor(), which is not the
   // reader's scrolling. bar() reads it at the next scroll event only.

@@ -12,6 +12,25 @@ try {
   }
 } catch {}
 
+// the reader's own scrolling, told apart from a followed link's smooth
+// scroll, which fires only scroll events: a tex8web-scrolled event on the
+// window, which tex8web-page.js listens to. A tap, as on the bar, and
+// scrolling the table of contents leave the page where the link led. The
+// listeners are added here, before the page is styled: WebKit restyles
+// every element when the window's first wheel listener is added, as its
+// event regions are part of each element's style (about 200 ms for a long
+// page on an iPhone).
+{
+  const keys = [' ', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
+  for (const type of ['wheel', 'touchmove', 'keydown']) {
+    addEventListener(type, event => {
+      if (type === 'keydown' ? !keys.includes(event.key) || event.target.closest?.('input, textarea')
+        : event.target.closest?.('#tex8web-toc')) return;
+      dispatchEvent(new Event('tex8web-scrolled'));
+    }, { passive: true });
+  }
+}
+
 // direction of the view transition between two tex8web pages of a site
 // (@view-transition in css/tex8web.css): back to the page above (\WebUp) or
 // back in history, else forward. The direction is known only on the old

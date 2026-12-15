@@ -442,7 +442,7 @@ Open an issue with the bug report template in [`.github/ISSUE_TEMPLATE`](.github
 | `lua/tex8web/files.lua`, `dom.lua` | file and DOM helpers |
 | `js/tex8web.js` | MathJax sizes set as in TeX |
 | `js/tex8web-fonts.js` | the font preload links, written inline in the head of each page, before the stylesheet link |
-| `js/tex8web-head.js` | the reader's theme and table of contents settings, applied before the page is drawn, and the direction of the transition to the next page. The settings are saved in `localStorage` as `tex8web-theme` and `tex8web-contents`. |
+| `js/tex8web-head.js` | the reader's theme and table of contents settings, applied before the page is drawn, the direction of the transition to the next page, and the listeners that tell the reader's scrolling from a link's, added before the page is styled. The settings are saved in `localStorage` as `tex8web-theme` and `tex8web-contents`. |
 | `js/tex8web-page.js` | the page controls (the up button is a step back in history), footnotes, table of contents, [search field](DOCUMENTATION.md#search-field), [preview cards](DOCUMENTATION.md#preview-cards), and [opened pictures](DOCUMENTATION.md#opening-a-picture) |
 | `js/prerender.mjs`, `prerender-rules.mjs` | MathJax in Node, and the MathJax CSS rules that the removal of elements depends on |
 | `fonts/` | Latin Modern as WOFF2, the math glyphs of lmsy10, lmbsy10, and lmex10, and of lmmi, lmr, and lmsy at 5 to 8pt, with `make-math-fonts.py`, which makes them, `make-thin-spaces.py`, which writes the fonts of thin spaces into the stylesheet and `assets.lua`, and `LICENSE.txt`, which is copied with every page |

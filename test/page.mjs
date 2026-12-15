@@ -2230,6 +2230,29 @@ async function preloading(chrome, file) {
   return problems;
 }
 
+// The first wheel listener on the window, the document, or its root is
+// added in the head, before the page is styled: WebKit restyles every
+// element when it is added (tex8web-head.js)
+const wheelListeners = `{
+  window.wheelListeners = [];
+  const add = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function (type, ...rest) {
+    if (type === 'wheel' && [window, document, document.documentElement, document.body].includes(this)) {
+      wheelListeners.push(document.body ? new Error().stack.split('\\n')[2]?.trim() : 'the head');
+    }
+    return add.call(this, type, ...rest);
+  };
+}`;
+async function wheeling(chrome, file) {
+  const problems = [];
+  for (const width of [390, 1600]) {
+    const [first] = await chrome.withPage(pathToFileURL(file).href, { width, before: wheelListeners },
+      page => page.evaluate('wheelListeners'));
+    if (first !== 'the head') problems.push(`${width}px: the first wheel listener ${first ? `added ${first}` : 'missing'}`);
+  }
+  return problems;
+}
+
 // For a reader whose default font size is 20px: the text at \WebLikePDF's
 // size, 10.95pt over 12pt of that default, and the controls and the table
 // of contents at the default. The wide layout starts where the text and,
@@ -2486,8 +2509,8 @@ async function uninverting(chrome, file) {
 
 // Each check, with the fixtures it runs on, which must have its feature:
 // - viewer: an SVG and a raster picture
-// - bar, fade, browsing, and one filter: test.tex's long page, with its
-//   display that scrolls, its previews, its term, and its sections'
+// - bar, fade, browsing, wheel, and one filter: test.tex's long page, with
+//   its display that scrolls, its previews, its term, and its sections'
 //   subsections
 // - the other filter: a titled box
 // - transitions: an example and the page that links to it
@@ -2553,6 +2576,7 @@ const checks = {
   isolated: [['test-tocsub'], each(isolating)],
   fit: [['examples/footnotes'], each(fitting)],
   preloads: [['test'], each(preloading)],
+  wheel: [['test'], each(wheeling)],
   transitions: [['examples/basic', 'test-generic'], navigating],
   sizes: [['test-likepdf'], each(sizing)],
   spaces: [['test-boxseps'], each(spacing)],
