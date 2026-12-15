@@ -69,13 +69,25 @@ local function anchor(el)
   end
 end
 
+-- a heading's label on a line of its own, as a part's (html4.4ht ends it
+-- with a <br />)
+local function label_line(head)
+  local mark = dom.elements(head)[1]
+  if not (mark and mark:get_attribute("class") == "titlemark") then return end
+  for _, child in ipairs(dom.elements(mark)) do
+    if child:get_element_name() == "br" then return mark end
+  end
+end
+
 -- a # link before each heading, theorem head, and box title, to its anchor
 -- (make4ht later gives headings ids from their titles, and rewrites links
--- to their anchors to use those ids)
+-- to their anchors to use those ids). A part's heading is an h1, as is the
+-- document's title (html4.4ht). The # of a label on a line of its own
+-- starts that line, in the label's size, also when the label is centered.
 function M.permalinks(document)
-  for _, head in ipairs(document:query_selector(".newtheorem span.head, h2, h3, h4, h5, h6")) do
+  for _, head in ipairs(document:query_selector(".newtheorem span.head, h1.partHead, h1.likepartHead, h2, h3, h4, h5, h6")) do
     local id = anchor(head)
-    if id then permalink(head, id) end
+    if id then permalink(label_line(head) or head, id) end
   end
   -- (a box's anchors are in the box, before its title; with a label,
   -- tcolorbox.4ht can make two, and \ref leads to the last)

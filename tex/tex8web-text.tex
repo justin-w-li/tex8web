@@ -1792,13 +1792,15 @@
 % sections'), with the space above each entry from tocloft or the class.
 % Without tocloft, entries are bold as in the PDF. With tocloft, they are in
 % its fonts (tex8web-page.tex). The third argument, for page numbers, is
-% empty: a page has none.
+% empty: a page has none. A part's number is boxed in place of html4.4ht's
+% \toc:Mark, and the stylesheet puts 1em after it.
 \def\web@toc#1{%
     \ConfigureToc{#1}
         {\HCode{<span class="#1Toc"><span class="tocnumber">}}
         {\HCode{</span>}}
         {}
         {\HCode{</span><br />}}}
+\web@toc{part}
 \web@toc{chapter}
 \web@toc{appendix}
 \web@toc{section}

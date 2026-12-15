@@ -1118,6 +1118,9 @@ table[style*="--tex8web-table-share"] { max-width: calc(var(--tex8web-column) * 
 .sectionToc, .likesectionToc { margin-top: calc(var(--tex8web-toc-section-skip) / 2 / var(--tex8web-toc-scale)); }
 .subsectionToc, .likesubsectionToc {
     margin-top: calc(var(--tex8web-toc-subsection-skip) / 2 / var(--tex8web-toc-scale)); }
+/* (a part's number 1em before its title, as the standard classes' \@part
+   writes it) */
+.partToc .tocnumber { margin-inline-end: 1em; }
 :is(.chapterToc, .appendixToc) .tocnumber {
     min-width: calc(var(--tex8web-toc-chapter-number) / var(--tex8web-toc-scale)); }
 .sectionToc { margin-left: calc(var(--tex8web-toc-section-indent, 0em) / var(--tex8web-toc-scale)); }
@@ -1299,7 +1302,7 @@ dl.description > dd { margin-left: 0; margin-bottom: var(--tex8web-item-sep); }
    and always on touch screens */
 .tex8web-permalink { position: absolute; transform: translateX(-100%);
     padding-inline-end: 0.3em; color: var(--tex8web-faint); font-weight: normal; opacity: 0; }
-:is(h2, h3, h4, h5, h6, .newtheorem):hover .tex8web-permalink,
+:is(.partHead, .likepartHead, h2, h3, h4, h5, h6, .newtheorem):hover .tex8web-permalink,
     .tcolorbox:hover > .tcolorbox-title > .tex8web-permalink, .tex8web-permalink:focus { opacity: 1; }
 @media (hover: none) { .tex8web-permalink { opacity: 1; } }
 /* (a box's #, also in the margin: shifted back past the title's padding,
@@ -1325,8 +1328,8 @@ dl.description > dd { margin-left: 0; margin-bottom: var(--tex8web-item-sep); }
 :target { scroll-margin-top: var(--tex8web-text-em); }
 h1:target, h2:target, h3:target, h4:target, h5:target, h6:target {
     scroll-margin-top: min(var(--tex8web-head-before, var(--tex8web-text-em)), var(--tex8web-text-em)); }
-h2:target, h3:target, h4:target, h5:target, h6:target, .paragraphHead:target,
-    .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
+.partHead:target, .likepartHead:target, h2:target, h3:target, h4:target, h5:target, h6:target,
+    .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
     .tex8web-term:target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target) {
     background-color: var(--tex8web-highlight); }
 /* an equation's anchors (marked in page.lua) come right before it, or for
@@ -1412,9 +1415,9 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     /* (no room for a # in the margin: its link covers the heading,
        theorem head, or box title instead, under the links in it but over
        its math, which MathJax positions) */
-    h2, h3, h4, h5, h6, .newtheorem .head, .tcolorbox-title { position: relative; }
+    .partHead, .likepartHead, h2, h3, h4, h5, h6, .newtheorem .head, .tcolorbox-title { position: relative; }
     .tex8web-permalink { z-index: 1; inset: 0; transform: none; color: transparent; }
-    :is(h2, h3, h4, h5, h6, .newtheorem .head, .tcolorbox-title) a[href]:not(.tex8web-permalink) { position: relative;
+    :is(.partHead, .likepartHead, h2, h3, h4, h5, h6, .newtheorem .head, .tcolorbox-title) a[href]:not(.tex8web-permalink) { position: relative;
         z-index: 2; }
     /* (transparent, as hidden buttons cannot be reached by keyboard; the
        transition below slides the bar away, then makes it transparent) */
@@ -1755,8 +1758,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     /* a link's target, outlined, as its highlight is dropped (the
        selectors of its rules above). A formula that scrolls sideways
        drops its fades, whose mask would hide the outline */
-    h2:target, h3:target, h4:target, h5:target, h6:target, .paragraphHead:target,
-        .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
+    .partHead:target, .likepartHead:target, h2:target, h3:target, h4:target, h5:target, h6:target,
+        .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
         .tex8web-term:target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target),
     a.tex8web-eq-anchor:target ~ :is(.mathjax-env, .mathjax-block):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *) > mjx-container,
     a.tex8web-eq-anchor:target ~ .mathjax-block:has(> img):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *),

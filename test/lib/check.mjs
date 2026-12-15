@@ -75,9 +75,10 @@ const pageChecks = [
     return toc(html) && !/<input[^>]*class=['"]tex8web-toc-filter['"]/.test(toc(html))
       ? ['a table of contents without its filter'] : [];
   },
-  // (an entry's number in its box, which lines up the titles)
+  // (an entry's number in its box, which lines up the titles, and a
+  // part's, which is spaced from its title)
   function tocNumbers(html) {
-    return [...toc(html).matchAll(/<span class=['"](chapter|appendix|(?:sub)*(?:section|paragraph))Toc['"]>(?!<span class=['"]tocnumber)/g)]
+    return [...toc(html).matchAll(/<span class=['"](part|chapter|appendix|(?:sub)*(?:section|paragraph))Toc['"]>(?!<span class=['"]tocnumber)/g)]
       .map(([, level]) => `a ${level} entry in the table of contents without its number box`);
   },
   // (an entry links to a heading, to an element in one, or to a run-in
@@ -100,8 +101,11 @@ const pageChecks = [
     const problems = [];
     for (const [, number, id] of toc(html).matchAll(/<span class=['"]tocnumber['"]>([^<]+)<\/span><a href=['"]#([^'"]+)['"]/g)) {
       const at = html.search(new RegExp(` id=['"]${id}['"]`));
-      const mark = html.slice(at, at + 500).match(/<span class=['"]titlemark['"]>((?:<span[^>]*>[^<]*<\/span>|[^<])*)<\/span>/)?.[1].replace(/<[^>]+>/g, '');
-      if (at >= 0 && !mark?.includes(number.trim())) problems.push(`heading #${id} numbered ${mark?.trim()}, not ${number}`);
+      // (a part's label ends with a <br />, and its # link starts it)
+      const mark = html.slice(at, at + 500).replace(/<a [^>]*class=['"]tex8web-permalink['"][^>]*>#<\/a>|<br \/>/g, '').match(/<span class=['"]titlemark['"]>((?:<span[^>]*>[^<]*<\/span>|[^<])*)<\/span>/)?.[1].replace(/<[^>]+>/g, '');
+      // (as a word, so that a part's I is not found in II)
+      const word = new RegExp(`(?:^|\\W)${number.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:\\W|$)`);
+      if (at >= 0 && !word.test(mark ?? '')) problems.push(`heading #${id} numbered ${mark?.trim()}, not ${number}`);
     }
     return problems;
   },

@@ -1087,7 +1087,7 @@
       // not a term in a heading or a theorem's head, which is found as that
       // heading or theorem
       for (const term of document.querySelectorAll('.tex8web-term[id]')) {
-        if (!term.closest('h2, h3, h4, h5, h6, .head, .tcolorbox-title')) {
+        if (!term.closest('.partHead, .likepartHead, h2, h3, h4, h5, h6, .head, .tcolorbox-title')) {
           all.push({ el: term, href: `#${term.id}`, kind: 'term', label: text(term), show: () => shown(term) });
         }
       }

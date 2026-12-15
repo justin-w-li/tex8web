@@ -1598,7 +1598,8 @@ const komaDrawer = (wanted, optional = []) => ({
 const komaHead = (tag, ids, num, title) => new RegExp(`<${tag} class='[^']*' id='(?:${ids})'>` +
   (num === null ? `(?:<a [^>]*>[^<]*</a>)*` : `(?:(?!</${tag}>)[^])*<span class='titlemark'>${num}</span>(?:(?!</${tag}>)[^])*`) +
   `${title}</${tag}>`);
-const komaPart = num => `Part<span class='tex8web-nbsp'> </span>${num}<br />`;
+// (a part's label, on a line of its own, starts with the heading's # link)
+const komaPart = num => `<a [^>]*class='tex8web-permalink'[^>]*>#</a>Part<span class='tex8web-nbsp'> </span>${num}<br />`;
 // the table of contents' heading, which titles the drawer and leaves the
 // text, as for a \chapter* above it
 const komaContents = /<p class='tex8web-toc-title' id='tex8web-toc-title'>Contents<\/p>(?![^]*<h2[^>]*>(?:<a [^>]*>[^<]*<\/a>)*Contents<\/h2>)/;
@@ -3855,6 +3856,12 @@ const terms = {
 // labelled boxes, to the anchor that a \ref to them leads to. Unnumbered
 // theorems and boxes have none.
 const permalinks = {
+  // (a part's heading, an h1 as the title is: the # starts the label's
+  // line, or the title's for an unnumbered part)
+  'test-part': [
+    /<h1 class='partHead' id='beginnings'><span class='titlemark'><a [^>]*class='tex8web-permalink' href='#beginnings'>#<\/a>Part<span class='tex8web-nbsp'> <\/span>I<br \/><\/span>/,
+    /<h1 class='likepartHead' id='an-unnumbered-part'><a [^>]*class='tex8web-permalink' href='#an-unnumbered-part'>#<\/a><a id='[^']+'><\/a>An unnumbered part<\/h1>/,
+  ],
   'test-tcolorbox': [
     /<a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*Theorem<span class='tex8web-nbsp'>.<\/span>1:[^]*<a href='#\1'>1</,
     /<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink'[^>]*>#<\/a>\s*<p[^>]*>\s*Theorem<span class='tex8web-nbsp'>.<\/span>2:/,

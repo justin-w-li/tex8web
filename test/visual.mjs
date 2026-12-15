@@ -263,9 +263,11 @@ const headGaps = {
 // A part's entry in the table of contents: half the PDF's space above it,
 // as for the other levels (css/tex8web.css), in ems of the table of
 // contents, and its line height, in ems of each entry, also on the
-// entry's link. tocParts has the PDF's space above a part's
-// entry, \cftbeforepartskip or the class's \l@part, in ems of the text,
-// and the number of part entries. Failures: [title, what is wrong]
+// entry's link. A part's number is 1em before its title, as the
+// standard classes' \@part writes it (\thepart\hspace{1em}). tocParts
+// has the PDF's space above a part's entry, \cftbeforepartskip or the
+// class's \l@part, in ems of the text, and the number of part entries.
+// Failures: [title, what is wrong]
 const partEntries = skip => `(() => {
   const toc = document.querySelector('nav .tableofcontents');
   const em = parseFloat(getComputedStyle(toc).fontSize);
@@ -274,7 +276,14 @@ const partEntries = skip => `(() => {
   const entries = [...toc.querySelectorAll(':scope > :is(.partToc, .likepartToc)')];
   return { checked: entries.length, wrong: entries.flatMap(entry => {
     const above = parseFloat(getComputedStyle(entry).marginTop) / em;
+    // (what comes before the link is the number; the drawer may be
+    // closed, so the space is read from the number's style)
+    const number = entry.querySelector('a').previousSibling;
+    const boxed = number?.matches?.('.tocnumber');
+    const gap = boxed && parseFloat(getComputedStyle(number).marginInlineEnd) / parseFloat(getComputedStyle(entry).fontSize);
     return [...Math.abs(above - ${skip} / 2) > 0.01 ? [[entry.textContent.trim(), \`\${above.toFixed(3)}em above it, not \${${skip} / 2}em\`]] : [],
+      ...number?.textContent.trim() && !boxed ? [[entry.textContent.trim(), 'its number outside a box']] : [],
+      ...boxed && number.textContent && Math.abs(gap - 1) > 0.01 ? [[entry.textContent.trim(), \`\${gap.toFixed(3)}em after its number, not 1em\`]] : [],
       ...[entry, entry.querySelector('a')].filter(el => Math.abs(leading(el) - want) > 0.01)
         .map(el => [entry.textContent.trim(), \`line height \${leading(el).toFixed(3)} on its \${el.localName}, not \${want}\`])];
   }) };
@@ -4498,8 +4507,8 @@ const chapterGaps = `(() => {
   return { checked: heads.length, wrong };
 })()`;
 // A link to each such heading, on a wide screen with the page script:
-// the heading, as the link's target, is in view from its top when
-// scrolled to the top of the window, as its space above
+// the heading, as the link's target, is highlighted, and in view from its
+// top when scrolled to the top of the window, as its space above
 // (scroll-margin-top) is not negative. Failures: [the heading's id, what
 // is wrong]
 const chapterLanding = `(() => {
@@ -4511,7 +4520,8 @@ const chapterLanding = `(() => {
     location.hash = h.id;
     h.scrollIntoView();
     const top = h.getBoundingClientRect().top;
-    return top < -0.5 ? [[h.id, \`starts \${(-top).toFixed(1)}px above the window after a link to it\`]] : [];
+    return [...top < -0.5 ? [[h.id, \`starts \${(-top).toFixed(1)}px above the window after a link to it\`]] : [],
+      ...getComputedStyle(h).backgroundColor === 'rgba(0, 0, 0, 0)' ? [[h.id, 'not highlighted as the target of a link']] : []];
   });
   return wrong;
 })()`;

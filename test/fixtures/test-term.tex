@@ -1,7 +1,7 @@
 % Terms (\WebTerm, in test-term.cfg) in a heading: the heading's id and
 % table of contents entry have only the term's text, also for a term made
 % with a robust command (\defn). A term with a ~ has a - in its id, as
-% for a space.
+% for a space. A term in a part's heading is found as the part only.
 \documentclass{article}
 \newcommand{\term}[1]{\textbf{#1}}
 \NewDocumentCommand\defn{m}{\textbf{#1}}
@@ -12,4 +12,6 @@ A \term{group} is a set with an operation.
 \section{The \defn{ring} law}
 A \defn{ring} has two.
 A \term{normal~subgroup} is a subgroup.
+\part{The \term{field} part}
+A field has inverses.
 \end{document}

@@ -290,6 +290,20 @@ async function filtering(chrome, file, doc) {
   });
 }
 
+// A term in a part's heading, found in the table of contents filter as
+// that part only, as a term in another heading is
+async function partTerm(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1600 }, async page => {
+    const found = await page.evaluate(`(() => {
+      const input = document.querySelector('.tex8web-toc-filter');
+      input.value = 'field';
+      input.dispatchEvent(new Event('input'));
+      return [...document.querySelectorAll('.tex8web-toc-results a')].map(a => a.hash);
+    })()`);
+    return found.join() === '#the-field-part' ? [] : [`filter: "field" found ${found.join(', ') || 'nothing'}, not the part #the-field-part alone`];
+  });
+}
+
 // On a phone screen, the bar naming the section being read: empty before
 // the first heading; a section halfway down named once it is scrolled a
 // little above the top quarter (with a higher line, the next heading after a
@@ -2521,6 +2535,7 @@ async function uninverting(chrome, file) {
 //   its display that scrolls, its previews, its term, and its sections'
 //   subsections
 // - the other filter: a titled box
+// - partTerm: a term in a part's heading
 // - transitions: an example and the page that links to it
 // - band: a long page with a long table of contents, a section taller
 //   than the column, and cross-references (test-tocband.tex)
@@ -2570,6 +2585,7 @@ const checks = {
   target: [['test-generic', 'test-index'], each(targeting)],
   tint: [['examples/footnotes'], each(tinting)],
   filter: [['test', 'test-tcolorbox'], each(filtering)],
+  partTerm: [['test-term'], each(partTerm)],
   keyboard: [['examples/basic'], each(keying)],
   lazy: [['test-tocsub'], lazily],
   contents: [['test-tocsub'], each(opening)],
