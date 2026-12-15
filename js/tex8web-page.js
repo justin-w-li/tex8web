@@ -164,21 +164,26 @@
       try { localStorage.setItem('tex8web-theme', root.dataset.theme); } catch {}
       label();
     };
-    // (with a view transition type, css/tex8web.css keeps the theme button
-    // out of the page's cross-fade, and the reshaping starts once the new
-    // colors show. A browser without types fades the button with the page)
-    const types = 'types' in (window.ViewTransition?.prototype ?? {});
+    // the switch fades from a cover over the page (css/tex8web.css) that
+    // makes the new theme look like the old. The cover starts to fade two
+    // frames later, once the restyled page is drawn under it
+    const controls = button.closest('.tex8web-controls');
+    let cover;
     button.addEventListener('click', () => {
-      if (document.startViewTransition && motion.matches) {
-        const update = () => {
-          flip();
-          reshape(transition.ready);
-        };
-        const transition = document.startViewTransition(types ? { update, types: ['tex8web-theme'] } : update);
-      } else {
-        flip();
-        reshape(Promise.resolve());
+      cover?.remove();
+      if (motion.matches) {
+        const mine = cover = document.createElement('div');
+        cover.className = `tex8web-cover tex8web-from-${current()}`;
+        document.body.append(cover);
+        controls.classList.add('tex8web-fading');
+        cover.addEventListener('transitionend', () => {
+          mine.remove();
+          if (cover === mine) controls.classList.remove('tex8web-fading');
+        });
+        requestAnimationFrame(() => requestAnimationFrame(() => mine.classList.add('tex8web-fading')));
       }
+      flip();
+      reshape(Promise.resolve());
     });
     system.addEventListener('change', () => {
       label();
