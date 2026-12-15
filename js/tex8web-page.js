@@ -72,7 +72,7 @@
   const page = url => url.split('#')[0].replace(/\/index\.html$/, '/');
 
   // the reader's own scrolling (tex8web-head.js)
-  const scrolled = handler => addEventListener('tex8web-scrolled', () => handler());
+  const scrolled = handler => addEventListener('tex8web-scrolled', handler);
 
   // the scroll position set by restore() or anchor(), which is not the
   // reader's scrolling. bar() reads it at the next scroll event only.

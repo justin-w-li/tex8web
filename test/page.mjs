@@ -2230,9 +2230,8 @@ async function preloading(chrome, file) {
   return problems;
 }
 
-// The first wheel listener on the window, the document, or its root is
-// added in the head, before the page is styled: WebKit restyles every
-// element when it is added (tex8web-head.js)
+// The first wheel listener on the window, the document, its root, or the
+// body is added in the head, before the page is styled (tex8web-head.js)
 const wheelListeners = `{
   window.wheelListeners = [];
   const add = EventTarget.prototype.addEventListener;

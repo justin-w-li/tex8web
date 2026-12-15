@@ -18,8 +18,7 @@ try {
 // scrolling the table of contents leave the page where the link led. The
 // listeners are added here, before the page is styled: WebKit restyles
 // every element when the window's first wheel listener is added, as its
-// event regions are part of each element's style (about 200 ms for a long
-// page on an iPhone).
+// event regions are part of each element's style.
 {
   const keys = [' ', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown', 'Home', 'End'];
   for (const type of ['wheel', 'touchmove', 'keydown']) {
