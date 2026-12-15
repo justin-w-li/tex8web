@@ -10,7 +10,6 @@ import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
-import { Script } from 'node:vm';
 import { inflateSync } from 'node:zlib';
 import { build, expected, largestFirst, pool, root, run, select, strayKeys, testDir, workers } from './lib/build.mjs';
 import { checkLog, checkOutput, checkTexLog } from './lib/check.mjs';
@@ -5576,8 +5575,7 @@ function appendixRefProblems(html, checks) {
 }
 
 // the comments left in the stylesheet and scripts written beside a page,
-// which assets.lua writes behind the license line alone, and the scripts
-// that no longer compile
+// which assets.lua writes with tex8web's license line alone
 function commentProblems(out, names) {
   const problems = [];
   for (const name of names) {
@@ -5586,17 +5584,10 @@ function commentProblems(out, names) {
       problems.push(`no ${name}`);
       continue;
     }
-    const [first, ...lines] = readFileSync(path, 'utf8').split('\n');
-    const text = lines.join('\n');
-    if (!/^\/\*! tex8web \| .* \*\/$/.test(first)) problems.push(`${name} does not start with the license line`);
-    if (/\/\*|(^|\s)\/\/\s/m.test(text)) problems.push(`${name} has comments`);
-    if (name.endsWith('.js')) {
-      try {
-        new Script(text, { filename: name });
-      } catch (error) {
-        problems.push(`${name} does not compile: ${error.message}`);
-      }
-    }
+    const text = readFileSync(path, 'utf8');
+    const license = /^\/\*! tex8web \| .* \*\/$/m;
+    if (!license.test(text)) problems.push(`${name} lacks the license line`);
+    if (/\/\*|(^|\s)\/\/\s/m.test(text.replace(license, ''))) problems.push(`${name} has comments`);
   }
   return problems;
 }

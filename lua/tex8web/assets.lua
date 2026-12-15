@@ -200,11 +200,12 @@ function M.add(source, path)
   Make:add_file(path)
 end
 
--- the first line of the stylesheet and scripts, which are written without
--- tex8web's comments
+-- the first line of tex8web's scripts, and the line before its rules in
+-- the stylesheet
 local license = "/*! tex8web | (c) 2026 Justin Li | MIT License */"
 
--- css without its comments. A /* in a quoted string is not a comment.
+-- css without its comments, except those that start with /*!, such as a
+-- font's license. A /* in a quoted string is not a comment.
 function M.without_comments(css)
   local kept, i = {}, 1
   while true do
@@ -222,8 +223,9 @@ function M.without_comments(css)
       until not escape
       kept[#kept + 1], i = css:sub(i, k - 1), k
     elseif css:sub(j + 1, j + 1) == "*" then
-      kept[#kept + 1] = css:sub(i, j - 1)
-      i = (select(2, css:find("*/", j + 2, true)) or #css) + 1
+      local e = (select(2, css:find("*/", j + 2, true)) or #css) + 1
+      kept[#kept + 1] = css:sub(i, css:sub(j + 2, j + 2) == "!" and e - 1 or j - 1)
+      i = e
     else
       kept[#kept + 1], i = css:sub(i, j), j + 1
     end
@@ -787,15 +789,15 @@ end
 
 -- inserts css/tex8web.css and the font rules where tex8web-core.tex marks
 -- their place in the document's stylesheet, then adjusts the colors and the
--- wide-screen query, and removes the comments
+-- wide-screen query, and removes the comments but tex8web's license line
 function M.stylesheet(context)
   local path = context.dir .. "/" .. context.input .. ".css"
   local css = assert(files.read(path))
   local i, j = assert(css:find("/* tex8web.css */", 1, true))
-  css = M.other_lists(css:sub(1, i - 1)) .. assert(files.read(context.root .. "/css/tex8web.css"))
-    .. font_css(context.roles) .. css:sub(j + 1)
+  css = M.other_lists(css:sub(1, i - 1)) .. license .. "\n"
+    .. assert(files.read(context.root .. "/css/tex8web.css")) .. font_css(context.roles) .. css:sub(j + 1)
   local f = assert(io.open(path, "w"))
-  f:write(license, "\n", M.without_comments(M.wide_screens(M.colors_in_dark_mode(M.rules_in_text_color(css)))))
+  f:write(M.without_comments(M.wide_screens(M.colors_in_dark_mode(M.rules_in_text_color(css)))))
   f:close()
 end
 

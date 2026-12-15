@@ -129,10 +129,10 @@ return {
       .. ".border:hover{color:black}")
   end,
 
-  ["assets.without_comments: comments removed, quoted strings kept"] = function()
-    equal(assets.without_comments("/* the page's */a{x:1}/* \"b\" */\n"
+  ["assets.without_comments: comments removed, /*! comments and quoted strings kept"] = function()
+    equal(assets.without_comments("/* the page's */a{x:1}/* \"b\" *//*! (c) x */\n"
       .. "c::after{content:\"/* d */\\\"/*\"}e{content:'/*\\'*/'}f/**/g{}/* open"),
-      "a{x:1}\nc::after{content:\"/* d */\\\"/*\"}e{content:'/*\\'*/'}fg{}")
+      "a{x:1}/*! (c) x */\nc::after{content:\"/* d */\\\"/*\"}e{content:'/*\\'*/'}fg{}")
   end,
 
   ["assets.other_lists: html4.4ht's rules for an li's paragraphs, not in tex8web's lists"] = function()
