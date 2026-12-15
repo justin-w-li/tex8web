@@ -58,7 +58,8 @@ function tex8web(config, tex, sizes) {
   function sizeBigDelimiters() {
     // (internal: the macro map, and a macro's arguments)
     const macros = MathJax._.input.tex.MapHandler.MapHandler.getMap('macros');
-    const factor = macros.lookup('big')._args[1] / 1.2;  // MathJax's size per em
+    // (MathJax's size per em)
+    const factor = macros.lookup('big')._args[1] / 1.2;
     for (const [name, size] of Object.entries(bigSizes)) {
       for (const suffix of ['', 'l', 'r', 'm']) {
         const token = macros.lookup(name + suffix);

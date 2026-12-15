@@ -10,6 +10,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
+import { Script } from 'node:vm';
 import { inflateSync } from 'node:zlib';
 import { build, expected, largestFirst, pool, root, run, select, strayKeys, testDir, workers } from './lib/build.mjs';
 import { checkLog, checkOutput, checkTexLog } from './lib/check.mjs';
@@ -5574,6 +5575,32 @@ function appendixRefProblems(html, checks) {
   return problems;
 }
 
+// the comments left in the stylesheet and scripts written beside a page,
+// which assets.lua writes behind the license line alone, and the scripts
+// that no longer compile
+function commentProblems(out, names) {
+  const problems = [];
+  for (const name of names) {
+    const path = join(out, name);
+    if (!existsSync(path)) {
+      problems.push(`no ${name}`);
+      continue;
+    }
+    const [first, ...lines] = readFileSync(path, 'utf8').split('\n');
+    const text = lines.join('\n');
+    if (!/^\/\*! tex8web \| .* \*\/$/.test(first)) problems.push(`${name} does not start with the license line`);
+    if (/\/\*|(^|\s)\/\/\s/m.test(text)) problems.push(`${name} has comments`);
+    if (name.endsWith('.js')) {
+      try {
+        new Script(text, { filename: name });
+      } catch (error) {
+        problems.push(`${name} does not compile: ${error.message}`);
+      }
+    }
+  }
+  return problems;
+}
+
 // the problems in a built page's logs, the page, and the files beside it
 function check(doc, result, out, aux) {
   const problems = [];
@@ -6423,6 +6450,7 @@ function check(doc, result, out, aux) {
     problems.push(`Latin Modern Roman ${size ? 'not cut down to the page\'s characters' : 'missing'}`);
   }
   if (!existsSync(join(out, 'fonts/LICENSE.txt'))) problems.push('no fonts/LICENSE.txt with the fonts');
+  problems.push(...commentProblems(out, [basename(css), 'tex8web-head.js', 'tex8web-page.js']));
   // (once one formula has it, checkOutput checks that every formula does)
   if (html.includes('<mjx-container') && !html.includes('<mjx-assistive-mml')) {
     problems.push('no MathML for screen readers, with TEX8WEB_MATHML');
@@ -6494,7 +6522,7 @@ if (!only.length) jobs.push(async () => {
   for (const needed of ['id=\'tex8web-config\'', 'src=\'tex8web.js\'', 'data-mathjax=\'', '/tex-chtml.js']) {
     if (!html.includes(needed)) problems.push(`page lacks ${needed}`);
   }
-  if (!existsSync(join(out, 'tex8web.js'))) problems.push('no tex8web.js next to the page');
+  problems.push(...commentProblems(out, ['tex8web.js']));
   if (html.includes('<mjx-container')) problems.push('math typeset at build time');
   problems.push(...checkLog(result.log));
   report(`${doc.name} (MathJax in the browser)`, problems);

@@ -143,7 +143,7 @@ The other passes are for:
 - the removal of tex4ht's source-line comments
 - meta tags and the page controls
 - the `<main>` element around the text. tex8web runs make4ht's `fixinlines` filter immediately before this pass, because the filter is applied only to the top level of the body.
-- the files the page needs, copied next to the page
+- the files the page needs, copied next to the page. The stylesheet and tex8web's scripts are written without their comments, behind a line with tex8web's license (`assets.lua`). In a script, only lines that start with `//` are removed, as tex8web's scripts have no other comments.
 - the font faces used in the text, listed for preloading by the inline script: those of Latin Modern, or of TeX Live for a document in Times, Charter, or similar fonts. The faces are found from the font families named in the build element and from the font classes in the page.
 
 ### 3. MathJax sizes

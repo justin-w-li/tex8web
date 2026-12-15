@@ -200,6 +200,50 @@ function M.add(source, path)
   Make:add_file(path)
 end
 
+-- the first line of the stylesheet and scripts, which are written without
+-- tex8web's comments
+local license = "/*! tex8web | (c) 2026 Justin Li | MIT License */"
+
+-- css without its comments. A /* in a quoted string is not a comment.
+function M.without_comments(css)
+  local kept, i = {}, 1
+  while true do
+    local j = css:find("[\"'/]", i)
+    if not j then break end
+    local c = css:sub(j, j)
+    if c ~= "/" then
+      -- (the string ends at the next quote of its kind after j that no \
+      -- escapes)
+      local k = j + 1
+      repeat
+        local e = css:find("[\\" .. c .. "]", k)
+        local escape = e and css:sub(e, e) == "\\"
+        k = e and e + (escape and 2 or 1) or #css + 1
+      until not escape
+      kept[#kept + 1], i = css:sub(i, k - 1), k
+    elseif css:sub(j + 1, j + 1) == "*" then
+      kept[#kept + 1] = css:sub(i, j - 1)
+      i = (select(2, css:find("*/", j + 2, true)) or #css) + 1
+    else
+      kept[#kept + 1], i = css:sub(i, j), j + 1
+    end
+  end
+  kept[#kept + 1] = css:sub(i)
+  return table.concat(kept)
+end
+
+-- writes tex8web's script source to path without its comments, and lists
+-- path among the page's files. Only lines that start with // are removed,
+-- as tex8web's scripts have no other comments. Such a line inside a
+-- template literal would be removed too.
+function M.add_script(source, path)
+  local code = ("\n" .. assert(files.read(source))):gsub("\n[ \t]*//[^\n]*", "")
+  local f = assert(io.open(path, "w"))
+  f:write(license, code)
+  f:close()
+  Make:add_file(path)
+end
+
 -- the last value the stylesheet gives --tex8web-<name>, or nil
 local function custom(css, name)
   local value
@@ -743,7 +787,7 @@ end
 
 -- inserts css/tex8web.css and the font rules where tex8web-core.tex marks
 -- their place in the document's stylesheet, then adjusts the colors and the
--- wide-screen query
+-- wide-screen query, and removes the comments
 function M.stylesheet(context)
   local path = context.dir .. "/" .. context.input .. ".css"
   local css = assert(files.read(path))
@@ -751,7 +795,7 @@ function M.stylesheet(context)
   css = M.other_lists(css:sub(1, i - 1)) .. assert(files.read(context.root .. "/css/tex8web.css"))
     .. font_css(context.roles) .. css:sub(j + 1)
   local f = assert(io.open(path, "w"))
-  f:write(M.wide_screens(M.colors_in_dark_mode(M.rules_in_text_color(css))))
+  f:write(license, "\n", M.without_comments(M.wide_screens(M.colors_in_dark_mode(M.rules_in_text_color(css)))))
   f:close()
 end
 

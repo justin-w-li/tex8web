@@ -448,7 +448,7 @@ function M.scripts(document, context)
     head:add_child_node(el)
   end
   for _, name in ipairs({"tex8web-head.js", "tex8web-page.js"}) do
-    assets.add(context.root .. "/js/" .. name, context.dir .. "/" .. name)
+    assets.add_script(context.root .. "/js/" .. name, context.dir .. "/" .. name)
   end
   local inline = head:create_element("script", {id = "tex8web-fonts"})
   -- (in a CDATA section behind comment marks: the serializer would escape

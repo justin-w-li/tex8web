@@ -129,6 +129,12 @@ return {
       .. ".border:hover{color:black}")
   end,
 
+  ["assets.without_comments: comments removed, quoted strings kept"] = function()
+    equal(assets.without_comments("/* the page's */a{x:1}/* \"b\" */\n"
+      .. "c::after{content:\"/* d */\\\"/*\"}e{content:'/*\\'*/'}f/**/g{}/* open"),
+      "a{x:1}\nc::after{content:\"/* d */\\\"/*\"}e{content:'/*\\'*/'}fg{}")
+  end,
+
   ["assets.other_lists: html4.4ht's rules for an li's paragraphs, not in tex8web's lists"] = function()
     equal(assets.other_lists("li p.indent { text-indent: 0em }\n"
       .. "li p:last-child, li div:last-child { margin-bottom:0.5em; }\nul li { x }"),
