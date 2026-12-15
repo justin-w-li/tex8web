@@ -615,12 +615,12 @@
 
   // the table of contents: the entry of the section being read (the last
   // heading above a line, or the heading a link led to) is marked, and its
-  // section's subsections shown. On a narrow screen, that entry is copied
-  // into the bar (css/tex8web.css) once the first heading is reached. The
-  // drawer closes when a link is followed. A chevron after each section with
-  // subsections shows or hides them with a slide. Sections the reader opens
-  // stay open. The section being read opens on reaching it and closes on
-  // leaving it.
+  // section's subsections shown. Above the first heading, no entry is
+  // marked. On a narrow screen, the marked entry is copied into the bar
+  // (css/tex8web.css). The drawer closes when a link is followed. A
+  // chevron after each section with subsections shows or hides them with a
+  // slide. Sections the reader opens stay open. The section being read
+  // opens on reaching it and closes on leaving it.
   function contents() {
     const toc = document.getElementById('tex8web-toc');
     if (!toc) return;
@@ -700,6 +700,11 @@
       while (section.previousElementSibling && !isSection(section)) section = section.previousElementSibling;
       return section;
     };
+    // the first entry's row when it is not a section: its rows and those of
+    // the entries after it, up to the first section, are shown while no
+    // entry is marked
+    let lead = sectionOf(entries[0].a);
+    if (isSection(lead)) lead = null;
     // clock: the motion of place(), whose progress the box's scrolling
     // follows. again: place() is called again when it ends. still: no
     // motion before the reader's first input, as the page loads and is
@@ -731,18 +736,18 @@
         return;
       }
       const entry = !aimed ? current : entries.findLast(entry => entry.heading === aimed
-        || entry.heading.compareDocumentPosition(aimed) & Node.DOCUMENT_POSITION_FOLLOWING) ?? entries[0];
-      const section = sectionOf(entry.a), from = toc.scrollTop, slides = [];
+        || entry.heading.compareDocumentPosition(aimed) & Node.DOCUMENT_POSITION_FOLLOWING);
+      const section = entry ? sectionOf(entry.a) : lead, from = toc.scrollTop, slides = [];
       if (section !== opened) {
         if (opened && !kept.has(opened)) slides.push(show(opened, false));
-        if (!kept.has(section)) slides.push(show(section, true));
+        if (section && !kept.has(section)) slides.push(show(section, true));
         opened = section;
       }
       // Nothing to scroll in the hidden column or the closed drawer, which
       // are not drawn, or while search results replace the entries. Their
       // entries' boxes would lay out the whole page.
       if (wide ? root.classList.contains('tex8web-toc-hidden') : !toc.matches(':popover-open')) return;
-      if (!section.getClientRects().length) return;
+      if (!(section ?? toc.querySelector('.tableofcontents')).getClientRects().length) return;
       cancelAnimationFrame(frame);
       const edge = parseFloat(getComputedStyle(toc).scrollPaddingTop);
       const origin = toc.getBoundingClientRect().top + toc.clientTop - toc.scrollTop;
@@ -750,22 +755,25 @@
         const box = el.getBoundingClientRect();
         return [box.top - origin - edge, box.bottom - origin + edge - toc.clientHeight];
       };
-      const shown = under(section).filter(row => row.getClientRects().length);
-      const [top] = span(section), [, bottom] = span(shown.at(-1) ?? section);
-      const row = rowOf(entry.a).getClientRects().length ? rowOf(entry.a) : section, [first, last] = span(row);
-      // the entry's top in the box, and the box's height
-      const box = row.getBoundingClientRect(), at = box.top - origin - from, high = toc.clientHeight;
-      // (kept while a link scrolls the page: its entry may be out of view
-      // only as the section above it closes, and the box shows it below)
-      if (now || (!aimed && (at < edge || at + box.height > high - edge)) || section !== browsed) browsed = null;
-      const want = browsed || aimed || (at >= high / 5 && at <= 3 * high / 5) ? from : from + at - high / 3;
-      // (the title, at the box's top, for a link to the page's top. A
-      // section taller than the box keeps its entry in view until the
-      // marked entry is three fifths of the box down it, so that the box
-      // does not move at each of its headings.)
-      let to = aimed === root || (atTop && !aimed && !followed) ? Math.max(0, last)
-        : bottom <= top ? Math.min(top, Math.max(want, bottom))
-        : Math.min(first, Math.max(last, from + at - top <= 3 * high / 5 ? Math.min(want, top) : want));
+      // (no entry marked: the box at its top)
+      let to = 0;
+      if (entry) {
+        const shown = under(section).filter(row => row.getClientRects().length);
+        const [top] = span(section), [, bottom] = span(shown.at(-1) ?? section);
+        const row = rowOf(entry.a).getClientRects().length ? rowOf(entry.a) : section, [first, last] = span(row);
+        // the entry's top in the box, and the box's height
+        const box = row.getBoundingClientRect(), at = box.top - origin - from, high = toc.clientHeight;
+        // (kept while a link scrolls the page: its entry may be out of view
+        // only as the section above it closes, and the box shows it below)
+        if (now || (!aimed && (at < edge || at + box.height > high - edge)) || section !== browsed) browsed = null;
+        const want = browsed || aimed || (at >= high / 5 && at <= 3 * high / 5) ? from : from + at - high / 3;
+        // (a section taller than the box keeps its entry in view until the
+        // marked entry is three fifths of the box down it, so that the box
+        // does not move at each of its headings)
+        to = atTop && !aimed && !followed ? Math.max(0, last)
+          : bottom <= top ? Math.min(top, Math.max(want, bottom))
+          : Math.min(first, Math.max(last, from + at - top <= 3 * high / 5 ? Math.min(want, top) : want));
+      }
       to = Math.max(0, Math.min(to, toc.scrollHeight - toc.clientHeight));
       if (!slides.length && Math.abs(to - from) < 2) to = from;
       const moving = !now && !still && motion.matches && !toc.classList.contains('tex8web-toc-all');
@@ -821,7 +829,7 @@
       }
       const before = reading.heading.getBoundingClientRect().top > line;
       if (where) where.hidden = !followed && before;
-      reading = followed || reading;
+      reading = followed || (before ? null : reading);
       // (the box goes to its top as the page reaches its top, once, so that
       // Safari's bounce there moves nothing)
       const above = scrollY <= 0 || before;
@@ -835,10 +843,10 @@
       atTop = above;
       current?.a.removeAttribute('aria-current');
       current = reading;
-      current.a.setAttribute('aria-current', 'location');
-      if (where) where.replaceChildren(entryShown(current.a));
+      current?.a.setAttribute('aria-current', 'location');
+      if (where && current) where.replaceChildren(entryShown(current.a));
       toc.querySelector('.tex8web-reading')?.classList.remove('tex8web-reading');
-      sectionOf(current.a).classList.add('tex8web-reading');
+      if (current) sectionOf(current.a).classList.add('tex8web-reading');
       place();
     };
     // A followed link: the entries track the page as it scrolls there, and
@@ -923,7 +931,9 @@
     // MathJax in the browser typesets an entry's math after the bar's copy
     // is made, and an entry in the closed drawer only when the drawer opens
     if (where) {
-      new MutationObserver(() => where.replaceChildren(entryShown(current.a)))
+      new MutationObserver(() => {
+        if (current) where.replaceChildren(entryShown(current.a));
+      })
         .observe(toc.querySelector('.tableofcontents'), { childList: true, subtree: true });
     }
     toc.addEventListener('click', event => {

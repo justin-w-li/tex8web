@@ -1170,9 +1170,10 @@ async function lazily(chrome, [doc]) {
 }
 
 // The table of contents of a page whose first headings are subsections,
-// before its first section, in a window too short for all entries: while
-// one of those subsections is read, they and the first section are shown,
-// and later only the subsections of the section being read
+// before its first section, in a window too short for all entries: at
+// the top, where no entry is marked, those subsections and the first
+// section are shown, later only the subsections of the section being
+// read, and the first ones again once the page is back at its top
 async function opening(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600, height: 200 }, async page => {
     const shown = () => page.evaluate(`[...document.querySelectorAll('#tex8web-toc .tableofcontents > span')]
@@ -1180,10 +1181,17 @@ async function opening(chrome, file) {
     const problems = [];
     const leads = await shown();
     if (!/First.*lead.*Second lead.*Third lead.*First section$/.test(leads)) problems.push(`contents at the top show "${leads}"`);
+    const marked = await page.evaluate(`document.querySelector('#tex8web-toc [aria-current]')?.hash`);
+    if (marked) problems.push(`at the top, ${marked} marked`);
     await page.evaluate(`scrollTo(0, scrollY + document.getElementById([...document.querySelectorAll(
       '#tex8web-toc .tableofcontents a')].at(-1).hash.slice(1)).getBoundingClientRect().top)`);
     const last = await until(shown, s => !s.includes('lead'));
     if (!last || !/First section\|.*Under the first$/.test(last)) problems.push(`contents at the last subsection show "${last ?? await shown()}"`);
+    await page.evaluate('scrollTo(0, 0)');
+    const again = await until(shown, s => s === leads);
+    if (!again) problems.push(`contents back at the top show "${await shown()}"`);
+    const back = await page.evaluate(`document.querySelector('#tex8web-toc [aria-current]')?.hash`);
+    if (back) problems.push(`back at the top, ${back} marked`);
     return problems;
   });
 }
@@ -1385,11 +1393,11 @@ async function settling(chrome, file) {
 // in the column, clear of its fades. A link far down the page opens only
 // its target's section, not each section the page scrolls past. Then the
 // page is read up into the previous section's last subsection, and down
-// into the next section. The title's link scrolls the column to its top
-// and opens only the first section. The links change the address and add
-// no entry to the history. The table of contents moves only after the
-// reader's first input, which a pointerdown stands for, and its motion
-// throws no error.
+// into the next section. The title's link leaves no entry marked, the
+// column at its top, and every section closed. The links change
+// the address and add no entry to the history. The table of contents
+// moves only after the reader's first input, which a pointerdown stands
+// for, and its motion throws no error.
 async function placing(chrome, file) {
   const before = `window.tex8webErrors = [];
     addEventListener('error', event => tex8webErrors.push(event.message));`;
@@ -1404,17 +1412,22 @@ async function placing(chrome, file) {
       }
       return rows;
     })()`;
+    // once the page and the column stop moving
+    const still = `(async () => {
+      const toc = document.getElementById('tex8web-toc');
+      for (let y = -1, s = -1, same = 0; same < 10; same = scrollY === y && toc.scrollTop === s ? same + 1 : 0) {
+        [y, s] = [scrollY, toc.scrollTop];
+        await new Promise(requestAnimationFrame);
+      }
+      await new Promise(done => setTimeout(done, 300));
+    })()`;
     // what of the marked entry's section is outside the column or under a
-    // fade, once the page and the column stop moving
+    // fade, once still
     const placed = async i => {
       await finished(page);
-      return page.evaluate(`(async () => {
+      await page.evaluate(still);
+      return page.evaluate(`(() => {
         const toc = document.getElementById('tex8web-toc'), rows = ${rows(i)};
-        for (let y = -1, s = -1, same = 0; same < 10; same = scrollY === y && toc.scrollTop === s ? same + 1 : 0) {
-          [y, s] = [scrollY, toc.scrollTop];
-          await new Promise(requestAnimationFrame);
-        }
-        await new Promise(done => setTimeout(done, 300));
         const a = toc.querySelector('[aria-current]'), edge = parseFloat(getComputedStyle(toc).scrollPaddingTop);
         if (!rows.includes(a.parentElement)) return 'the entry marked: ' + a.textContent.trim();
         const box = toc.getBoundingClientRect();
@@ -1464,15 +1477,59 @@ async function placing(chrome, file) {
     out = await placed(last);
     if (out) problems.push(`read down into a section: outside the column, ${out}`);
     await page.evaluate(`tex8webOpened.clear(); document.querySelector('.tex8web-toc-doctitle').click()`);
-    out = await placed(0);
-    if (out) problems.push(`the title's link followed: outside the column, ${out}`);
-    const [scroll, first] = await page.evaluate(`[document.getElementById('tex8web-toc').scrollTop, [...tex8webOpened].join()]`);
+    await finished(page);
+    await page.evaluate(still);
+    const [marked, scroll, slid, open] = await page.evaluate(`(() => {
+      const toc = document.getElementById('tex8web-toc');
+      return [toc.querySelector('[aria-current]')?.textContent.trim(), toc.scrollTop, [...tex8webOpened].join(),
+        toc.querySelectorAll('[aria-expanded="true"], .tex8web-reading').length];
+    })()`);
+    if (marked) problems.push(`the title's link followed: ${marked} marked`);
     if (scroll !== 0) problems.push(`the title's link followed: the column scrolled to ${scroll}px`);
-    if (first !== await page.evaluate(`${sections}[0].textContent.trim()`)) problems.push(`the title's link followed: opened ${first || 'none'}`);
+    if (slid || open) problems.push(`the title's link followed: ${slid ? `opened ${slid}` : `${open} sections open or read`}`);
     const added = await page.evaluate('history.length') - entries;
     if (added) problems.push(`the links followed: ${added} entries added to the history`);
     problems.push(...(await page.evaluate('tex8webErrors')).map(error => `an error: ${error}`));
     return problems;
+  });
+}
+
+// A link followed from the end of the page up to a spot above the first
+// heading, an equation in the opening text: once the page and the column
+// stop moving, no entry is marked, no section is open or read, and the
+// column, scrolled down before, is at its top.
+async function rising(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1600, height: 400 }, async page => {
+    const frames = 'for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);';
+    const link = await page.evaluate(`(async () => {
+      const toc = document.getElementById('tex8web-toc'), target = a => document.getElementById(decodeURIComponent(a.hash.slice(1)));
+      const first = target(toc.querySelector('.tableofcontents a'));
+      const a = [...document.querySelectorAll('main a[href^="#"]')]
+        .find(a => target(a)?.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (!a) return null;
+      scrollTo({ top: scrollY + a.getBoundingClientRect().top - innerHeight / 2, behavior: 'instant' });
+      ${frames}
+      const box = a.getBoundingClientRect();
+      return [box.left + box.width / 2, box.top + box.height / 2, toc.scrollTop];
+    })()`);
+    if (!link) return ['no link to a spot above the first heading'];
+    if (!(link[2] > 0)) return [`at the link, the column at ${link[2]}px, not scrolled down`];
+    await page.mouse('pressed', link[0], link[1]);
+    await page.mouse('released', link[0], link[1]);
+    await finished(page);
+    const [marked, scroll, open] = await page.evaluate(`(async () => {
+      const toc = document.getElementById('tex8web-toc');
+      for (let y = -1, s = -1, same = 0; same < 20; same = scrollY === y && toc.scrollTop === s ? same + 1 : 0) {
+        [y, s] = [scrollY, toc.scrollTop];
+        await new Promise(requestAnimationFrame);
+      }
+      await new Promise(done => setTimeout(done, 300));
+      return [toc.querySelector('[aria-current]')?.hash, toc.scrollTop,
+        toc.querySelectorAll('[aria-expanded="true"], .tex8web-reading').length];
+    })()`);
+    return [[`${marked} marked`, marked], [`the column at ${scroll}px`, scroll !== 0],
+      [`${open} sections open or read`, open]]
+      .filter(([, out]) => out).map(([what]) => `the link followed up: ${what}`);
   });
 }
 
@@ -1484,7 +1541,8 @@ async function placing(chrome, file) {
 //   In a section taller than the column, the column does not move at two
 //   stops in a row. Read back up, the column is at its top once the
 //   first entry is marked, and at the page's top, also after the wheel
-//   over the column scrolled it;
+//   over the column scrolled it. Above the first heading, no entry is
+//   marked;
 // - the same after a click on the third entry from the top;
 // - a click on an entry of the section being read, below the band, leaves
 //   the column unmoved while the page scrolls and after;
@@ -1504,20 +1562,21 @@ async function banding(chrome, file) {
   const before = `window.tex8webErrors = [];
     addEventListener('error', event => tex8webErrors.push(event.message));`;
   // state(): the marked entry's row, or its section's while closed, from
-  // the column's top, in px, and the column's place. still(): the state
-  // once the page and the column have not moved for 20 frames, which is
-  // longer than the page script's wait for a link's scroll to end
+  // the column's top, in px, or 0 with no entry marked, and the column's
+  // place. still(): the state once the page and the column have not moved
+  // for 20 frames, which is longer than the page script's wait for a
+  // link's scroll to end
   const setup = `const toc = document.getElementById('tex8web-toc');
     const named = a => a.textContent.replace(/\\s+/g, ' ').trim();
     const frame = () => new Promise(requestAnimationFrame);
     const state = () => {
       const a = toc.querySelector('[aria-current]'), reading = toc.querySelector('.tex8web-reading > a');
-      const row = (a.checkVisibility() ? a : reading).closest('.tableofcontents > span').getBoundingClientRect();
+      const row = a && (a.checkVisibility() ? a : reading).closest('.tableofcontents > span').getBoundingClientRect();
       const top = toc.getBoundingClientRect().top + toc.clientTop;
-      return { y: scrollY, max: document.documentElement.scrollHeight - innerHeight, entry: named(a), hash: a.hash,
-        section: named(reading), first: a === toc.querySelector('.tableofcontents a'),
+      return { y: scrollY, max: document.documentElement.scrollHeight - innerHeight, entry: a ? named(a) : 'no entry', hash: a?.hash,
+        section: reading && named(reading), first: a === toc.querySelector('.tableofcontents a'), none: !a && !reading,
         scroll: toc.scrollTop, end: toc.scrollHeight - toc.clientHeight, high: toc.clientHeight,
-        top: row.top - top, bottom: row.bottom - top };
+        top: row ? row.top - top : 0, bottom: row ? row.bottom - top : 0 };
     };
     const still = async () => {
       for (let y = -1, s = -1, same = 0; same < 20; same = scrollY === y && toc.scrollTop === s ? same + 1 : 0) {
@@ -1587,6 +1646,8 @@ async function banding(chrome, file) {
     await run(page, `scrollTo({ top: 0, behavior: 'instant' }); await still();`);
     [x, y] = await run(page, 'return centre(toc);');
     const stops = await readDown(page);
+    if (!stops[0].none) problems.push(`at the top, ${stops[0].entry} marked or ${stops[0].section} read`);
+    if (!stops.slice(1).some(s => s.first)) problems.push('read down, the first entry never marked');
     checkStops(stops, 'read down');
     // back up from the third section
     await run(page, `reach(entry('Section 3')); await still();`);
@@ -1598,7 +1659,7 @@ async function banding(chrome, file) {
       if (s.y <= 0) break;
     }
     if (first) problems.push(`read up to ${first.y}px, the first entry marked, the column at ${first.scroll}px`);
-    if (s.y > 0 || s.scroll !== 0) problems.push(`read up to ${s.y}px, the column at ${s.scroll}px`);
+    if (s.y > 0 || s.scroll !== 0 || !s.none) problems.push(`read up to ${s.y}px, ${s.entry} marked, the column at ${s.scroll}px`);
     // the column scrolled by the wheel with the first entry marked, then
     // the page scrolled to its top
     await run(page, `reach(entry('Preface')); await still();`);
@@ -1606,7 +1667,7 @@ async function banding(chrome, file) {
     s = await run(page, 'return still();');
     if (!(s.scroll > 0) || !s.first) problems.push(`the first entry marked, the wheel over the column: ${say(s)}`);
     s = await run(page, `scrollTo({ top: 0, behavior: 'instant' }); return still();`);
-    if (s.scroll !== 0) problems.push(`the column scrolled, then the page to its top: the column at ${s.scroll}px`);
+    if (s.scroll !== 0 || !s.none) problems.push(`the column scrolled, then the page to its top: ${s.entry} marked, the column at ${s.scroll}px`);
     // the wheel over the column scrolled to its end, in the tall section
     await run(page, `reach(entry('Part 10 of the long section')); await still(); toc.scrollTop = toc.scrollHeight; await still();`);
     const end = await run(page, 'return state();');
@@ -1757,9 +1818,10 @@ async function reaching(chrome, file) {
 }
 
 // The table of contents chevrons, by mouse. Each section with subsections
-// has one, at the column's inner edge. A section the reader opens slides
-// open, and stays open as the page scrolls to a third section. The third
-// slides open, and the first, as the reader leaves it, slides closed.
+// has one, at the column's inner edge. At the page's top, every section is
+// closed, and the first opens as it is read. A section the reader opens
+// slides open, and stays open as the page scrolls to a third section. The
+// third slides open, and the first, as the reader leaves it, slides closed.
 // The section being read, once closed, stays closed while it is read, with
 // its entry marked. The opened section stays open when a link in the table
 // of contents leads back. The window is too short for all entries, which
@@ -1779,13 +1841,19 @@ async function browsing(chrome, file) {
       .filter((el, i, all) => el.matches('.sectionToc') && all[i + 1]?.matches('.subsectionToc')).length`);
     let now = await page.evaluate(state);
     if (sections < 3 || now.length !== sections) return [`${now.length} chevrons for ${sections} sections with subsections (3 at least wanted)`];
-    if (!(now[0] > 0 && now.slice(1).every(n => n === 0))) problems.push(`at the top, the sections show ${now} subsections`);
+    if (!now.every(n => n === 0)) problems.push(`at the top, the sections show ${now} subsections`);
     const off = await page.evaluate(`(() => {
       const toc = document.getElementById('tex8web-toc');
       const edge = toc.getBoundingClientRect().right - parseFloat(getComputedStyle(toc).paddingRight);
       return Math.max(...[...toc.querySelectorAll('.tex8web-toc-more')].map(b => Math.abs(b.getBoundingClientRect().right - edge)));
     })()`);
     if (off > 0.5) problems.push(`a chevron ${off}px off the edge of the contents' text`);
+    await page.evaluate(`(() => {
+      const a = document.querySelector('#tex8web-toc .tex8web-toc-more').parentElement.querySelector('a');
+      scrollTo(0, scrollY + document.getElementById(decodeURIComponent(a.hash.slice(1))).getBoundingClientRect().top);
+    })()`);
+    if (!await until(() => page.evaluate(state), n => n[0] > 0)) problems.push('scrolled to the first section, its subsections not shown');
+    await finished(page);
     const click = async i => {
       const [x, y] = await page.evaluate(`(() => {
         const box = document.querySelectorAll('#tex8web-toc .tex8web-toc-more')[${i}].getBoundingClientRect();
@@ -1852,9 +1920,9 @@ async function browsing(chrome, file) {
 // turn, never one past its entry, then its entry once the smooth scroll
 // ends and after a tap, until the reader turns the mouse wheel. A page
 // loaded with that hash marks its entry, but not when it is reloaded at
-// the top. Fails unless a heading stays below the line on each
-// page at one size, and two do on one page. A size where every heading
-// reaches the line is skipped.
+// the top, where no entry is marked. Fails unless a heading stays below
+// the line on each page at one size, and two do on one page. A size where
+// every heading reaches the line is skipped.
 async function ending(chrome, docs) {
   const problems = [];
   const tested = new Set();
@@ -1958,8 +2026,9 @@ async function ending(chrome, docs) {
       // reloaded at the top, the hash still in the address
       await page.evaluate(`scrollTo({ top: 0, behavior: 'instant' }); window.tex8webOld = true; setTimeout(() => location.reload())`);
       if (!await until(() => page.evaluate(`!window.tex8webOld && document.readyState === 'complete'`).catch(() => false))) return say('not reloaded');
-      const reloaded = await page.evaluate(`(async () => { ${setup} await ${settled}; return [scrollY, marked()]; })()`);
-      if (reloaded[0] !== 0 || reloaded[1] !== 0) say(`reloaded at the top, at ${reloaded[0]}px with entry ${reloaded[1]} marked`);
+      const reloaded = await page.evaluate(`(async () => { ${setup} await ${settled};
+        return [scrollY, document.querySelectorAll('#tex8web-toc [aria-current]').length]; })()`);
+      if (reloaded[0] !== 0 || reloaded[1]) say(`reloaded at the top, at ${reloaded[0]}px with ${reloaded[1]} entries marked`);
       hashes.push([doc, how, size, entry, await page.evaluate(`location.hash`)]);
     });
   }
@@ -1972,8 +2041,9 @@ async function ending(chrome, docs) {
   }
   // a hash that does not decode, as a reader may type
   await chrome.withPage(`${pathToFileURL(pageFile(docs[0])).href}#50%`, {}, async page => {
-    const n = await page.evaluate(`(async () => { ${setup} await ${settled}; return marked(); })()`);
-    if (n !== 0) problems.push(`${docs[0].name}: loaded with the hash #50%, entry ${n} marked`);
+    const n = await page.evaluate(`(async () => { ${setup} await ${settled};
+      return document.querySelectorAll('#tex8web-toc [aria-current]').length; })()`);
+    if (n) problems.push(`${docs[0].name}: loaded with the hash #50%, ${n} entries marked`);
   });
   for (const doc of docs) if (!tested.has(doc.name)) problems.push(`${doc.name}: at no size a heading below the top quarter at the end`);
   if (!followed) problems.push('on no page two headings below the top quarter at the end, to follow a link to');
@@ -2423,6 +2493,8 @@ async function uninverting(chrome, file) {
 // - transitions: an example and the page that links to it
 // - band: a long page with a long table of contents, a section taller
 //   than the column, and cross-references (test-tocband.tex)
+// - above: a page with a link to an equation before its first heading
+//   (test-tocabove.tex)
 // - contents, isolated, and lazy: a page with subsections before its first
 //   section
 // - tint: a page with a run-in heading in its table of contents
@@ -2472,6 +2544,7 @@ const checks = {
   contents: [['test-tocsub'], each(opening)],
   reach: [['test-tocsub'], each(reaching)],
   placing: [['test'], each(placing)],
+  above: [['test-tocabove'], each(rising)],
   band: [['test-tocband'], each(banding)],
   browsing: [['test'], each(async (...args) => [...await browsing(...args), ...await following(...args)])],
   settle: [['test-thechap-culver'], each(settling)],

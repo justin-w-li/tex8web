@@ -1,0 +1,27 @@
+% A page whose opening text, before its first heading, holds a numbered
+% equation that its last section refers to, and whose table of contents
+% does not fit a short window: for a link followed up to a spot above the
+% first heading (test/page.mjs, above).
+\documentclass{article}
+\usepackage{amsmath}
+\newcommand\para{Some text to fill a line or two of the page, and a little more.\par}
+\newcommand\ten{\para\para\para\para\para\para\para\para\para\para}
+\newcommand\sect[1]{\section{#1}\ten\subsection{#1, first part}\ten\subsection{#1, second part}\ten}
+\title{A Page With Opening Text}
+\author{A. Writer}
+\date{}
+\begin{document}
+\maketitle
+\tableofcontents
+The opening text has an equation,
+\begin{equation}\label{eq:open}
+  a + b = c,
+\end{equation}
+and more text after it.
+\ten\ten
+\sect{One}\sect{Two}\sect{Three}\sect{Four}\sect{Five}\sect{Six}
+\sect{Seven}\sect{Eight}\sect{Nine}\sect{Ten}\sect{Eleven}\sect{Twelve}
+\section{Last}
+Equation~\eqref{eq:open} is in the opening text.
+\ten\ten
+\end{document}
