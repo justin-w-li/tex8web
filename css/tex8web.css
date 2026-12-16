@@ -1693,6 +1693,9 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
         animation: var(--tex8web-fade) ease-in both tex8web-to-right; }
     :root:active-view-transition-type(tex8web-back)::view-transition-new(root) {
         animation: var(--tex8web-fade) ease-out both tex8web-from-left; }
+    /* the transition ends with its longest animation, and the group's
+       is 0.25 s by default */
+    ::view-transition-group(root) { animation-duration: var(--tex8web-fade); }
 }
 /* a theme switch (tex8web-page.js) fades from a cover whose backdrop
    filter turns the new page's light and dark over and keeps its hues. As

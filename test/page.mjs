@@ -2467,11 +2467,20 @@ async function serve(site) {
 // instead of adding an entry (tex8web-page.js). Then by history: forward
 // is forward, and back is back, whichever page it leads to.
 // seenTypes records each page's transition types after a timeout, once
-// tex8web-head.js, whose listener is added later, has set them.
+// tex8web-head.js, whose listener is added later, has set them, and the
+// durations of the transition's animations once they start: the
+// transition lasts as long as the longest.
 const seenTypes = `addEventListener('pagereveal', event => setTimeout(() => {
   const types = event.viewTransition ? [...event.viewTransition.types].join() || 'untyped' : 'none';
   const seen = JSON.parse(sessionStorage.getItem('seen') ?? '[]');
   sessionStorage.setItem('seen', JSON.stringify([...seen, types]));
+}));
+addEventListener('pagereveal', event => event.viewTransition?.ready.then(() => {
+  const durations = document.documentElement.getAnimations({ subtree: true })
+    .filter(animation => animation.effect.pseudoElement?.startsWith('::view-transition'))
+    .map(animation => animation.effect.pseudoElement + ' ' + animation.effect.getComputedTiming().duration);
+  const all = JSON.parse(sessionStorage.getItem('durations') ?? '[]');
+  sessionStorage.setItem('durations', JSON.stringify([...all, durations]));
 }));`;
 async function navigating(chrome, [example, index]) {
   const site = join(testDir(example, 'page'), 'site');
@@ -2512,6 +2521,14 @@ async function navigating(chrome, [example, index]) {
         problems.push(`view transitions ${seen.join(', ')}`);
       }
       if (entry !== 0) problems.push(`the up link went to history's entry ${entry}, not back to 0`);
+      // the group's animation as long as the fades, so the transition
+      // ends with them
+      const fade = 1000 * parseFloat(await page.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--tex8web-fade')`));
+      const durations = await page.evaluate(`JSON.parse(sessionStorage.getItem('durations'))`);
+      if (durations.length !== 5) problems.push(`${durations.length} view transitions timed, not 5`);
+      for (const animation of durations.flat()) {
+        if (!animation.endsWith(` ${fade}`)) problems.push(`view transition animation ${animation} ms, not ${fade}`);
+      }
       return problems;
     });
   } finally {
