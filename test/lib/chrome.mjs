@@ -284,6 +284,14 @@ export async function launch({ fontSize, offline, netLog } = {}) {
       async clearCache() {
         await page.send('Network.clearBrowserCache');
       },
+      // the text on the clipboard, read by the page once it may (in
+      // headless Chrome, a page may write the clipboard but not read it).
+      // The grant denies every permission it does not name, writeText's
+      // clipboardSanitizedWrite among them
+      async clipboard() {
+        await browser.send('Browser.grantPermissions', { permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
+        return evaluate('navigator.clipboard.readText()');
+      },
       // the page on another medium ('print')
       async media(type) {
         await page.send('Emulation.setEmulatedMedia', { media: type, features });

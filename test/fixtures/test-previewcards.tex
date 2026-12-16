@@ -6,7 +6,9 @@
 % a footnote in a table, which stays at the end of the page; and text to
 % scroll by.
 % Then a citation, right before the bibliography it links to, and a
-% reference to the label in the footnote beside the text.
+% reference to the label in the footnote beside the text. A reference to
+% the first section from the second, whose link still scrolls there,
+% while a click on a heading's # link copies its address.
 \documentclass{article}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
@@ -15,6 +17,7 @@
 \begin{document}
 \maketitle
 \section{Results}
+\label{sec:results}
 \begin{theorem}\label{thm:long}
 Every bounded sequence of real numbers has a subsequence that converges.
 The limit of that subsequence lies between the lower and the upper bound
@@ -42,6 +45,8 @@ A cell with a footnote.\footnote{A footnote in a table, at the end of the page.}
 \end{tabular}
 
 \section{More text}
+Section~\ref{sec:results} has the theorem and the equation.
+
 A paragraph of text to scroll by, long enough to fill several lines of the
 column on any screen. It says nothing more than that it is here so that
 the page is longer than a window, and that the links above can be moved

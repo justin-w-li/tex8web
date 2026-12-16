@@ -648,6 +648,103 @@ async function targetReloading(chrome, file) {
   });
 }
 
+// the # links of the first section's heading, the theorem, and the second
+// section's heading, and the reference to the first section from the text
+const hashLinks = `(() => {
+  const all = [...document.querySelectorAll('.tex8web-permalink')];
+  return { results: all.find(a => a.parentElement.id === 'results'), theorem: all.find(a => a.closest('.newtheorem')),
+    more: all.find(a => a.parentElement.id === 'more-text'),
+    reference: [...document.querySelectorAll('main a[href="#results"]:not(.tex8web-permalink)')][0] };
+})()`;
+// the page's place and history, the link's address and box (the box of
+// its heading: on a narrow screen the link covers the heading), and the
+// text, live region, opacity, and box of a note that says "copied", if any
+const copyState = name => `(() => {
+  const a = ${hashLinks}.${name}, box = r => [r.left, r.top, r.right, r.bottom];
+  const note = [...document.querySelectorAll('body *')].find(el => !el.children.length
+    && /copied/i.test(el.textContent) && !el.closest('main'));
+  return { y: scrollY, n: history.length, href: location.href, want: a.href, link: box(a.getBoundingClientRect()),
+    head: box(a.parentElement.getBoundingClientRect()),
+    note: note && { text: note.textContent.trim(), live: note.closest('[aria-live], [role="status"], [role="alert"]') !== null,
+      opacity: getComputedStyle(note.closest('[role="status"], [aria-live]') ?? note).opacity, box: box(note.getBoundingClientRect()) } };
+})()`;
+
+// A click on the # link of a heading and of a theorem at 1400px, and a tap
+// on a heading at 390px, where the heading is the link: no frame is drawn
+// at another scroll, the history has no new entry, and the address and
+// the clipboard hold the link's address. "Link copied" shows in a live
+// region, within 10px above or below the link. Where the clipboard is
+// refused, the address changes and no note shows. A reference to a
+// section from the text still scrolls to the section, which is the
+// target.
+async function linkCopying(chrome, file) {
+  const url = pathToFileURL(file).href;
+  const problems = [];
+  // name's link put in the middle of the window, then clicked or tapped
+  // on the middle of its heading
+  const copy = async (page, what, name, input, refused = false) => {
+    // (the last copy's note gone)
+    await until(() => page.evaluate(`!${copyState(name)}.note`));
+    await page.evaluate(`${hashLinks}.${name}.parentElement.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    await page.frame();
+    const before = await page.evaluate(copyState(name));
+    const at = [(before.head[0] + before.head[2]) / 2, (before.head[1] + before.head[3]) / 2];
+    if (input === 'mouse') at[0] = (before.link[0] + before.link[2]) / 2;
+    await page.evaluate(recording);
+    if (input === 'tap') await page.tap(...at);
+    else {
+      await page.mouse('moved', ...at, { button: 'none', buttons: 0 });
+      await page.mouse('pressed', ...at);
+      await page.mouse('released', ...at);
+    }
+    const frames = await page.evaluate(stillFrames);
+    const after = refused ? await page.evaluate(copyState(name))
+      : await until(() => page.evaluate(copyState(name)), s => s.note?.opacity === '1') ?? await page.evaluate(copyState(name));
+    const moved = [...new Set(frames.filter(y => Math.abs(y - before.y) > 1).map(Math.round))];
+    if (moved.length) problems.push(`${what}: frames drawn at ${moved.join(', ')}px, not ${Math.round(before.y)}px`);
+    if (after.n !== before.n) problems.push(`${what}: ${after.n - before.n} new history entries`);
+    if (after.href !== before.want) problems.push(`${what}: the address ${after.href}, not ${before.want}`);
+    if (refused) {
+      if (after.note) problems.push(`${what}, the clipboard refused: a note "${after.note.text}"`);
+      return;
+    }
+    const copied = await page.clipboard();
+    if (copied !== before.want) problems.push(`${what}: "${copied}" on the clipboard, not ${before.want}`);
+    const { note } = after;
+    if (note?.text !== 'Link copied' || !note.live) {
+      problems.push(`${what}: ${note ? `the note "${note.text}"${note.live ? '' : ', not in a live region'}` : 'no note'}`);
+    } else if (!(note.box[3] <= after.link[1] && note.box[3] >= after.link[1] - 10 || note.box[1] >= after.link[3] && note.box[1] <= after.link[3] + 10)) {
+      problems.push(`${what}: the note from ${Math.round(note.box[1])}px to ${Math.round(note.box[3])}px, the link from ${Math.round(after.link[1])}px to ${Math.round(after.link[3])}px`);
+    }
+  };
+  await chrome.withPage(url, { width: 1400, height: 500 }, async page => {
+    await copy(page, "1400px, a heading's # clicked", 'results', 'mouse');
+    await copy(page, "1400px, a theorem's # clicked", 'theorem', 'mouse');
+    // the reference, near the window's bottom, scrolled to the heading
+    // at the window's top, as the target
+    await page.evaluate(`${hashLinks}.reference.scrollIntoView({ block: 'end', behavior: 'instant' })`);
+    await page.frame();
+    const [left, top, right, bottom] = await page.evaluate(`(r => [r.left, r.top, r.right, r.bottom])(${hashLinks}.reference.getBoundingClientRect())`);
+    const at = [(left + right) / 2, (top + bottom) / 2];
+    await page.evaluate(recording);
+    await page.mouse('moved', ...at, { button: 'none', buttons: 0 });
+    await page.mouse('pressed', ...at);
+    await page.mouse('released', ...at);
+    await page.evaluate(stillFrames);
+    const [head, target] = await page.evaluate(`(h => [h.getBoundingClientRect().top, h.matches(':target')])(document.getElementById('results'))`);
+    if (!(head >= 0 && head <= 40) || !target) problems.push(`1400px, the reference to the section clicked: the heading at ${Math.round(head)}px${target ? '' : ', not the target'}`);
+  });
+  await chrome.withPage(url, { width: 390, height: 844 }, async page => {
+    await copy(page, '390px, a heading tapped', 'more', 'tap');
+  });
+  // (writing to the clipboard rejected, as for some pages opened from a file)
+  await chrome.withPage(url, { width: 1400, height: 500,
+    before: `navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError'))` }, async page => {
+    await copy(page, "1400px, a heading's # clicked", 'results', 'mouse', true);
+  });
+  return problems;
+}
+
 // The table of contents filter: a named theorem found by its head (or a
 // numbered box by its title), first among the results, and Enter going to
 // it; then, with "e" typed, which many entries match, ArrowDown twice and
@@ -3432,6 +3529,7 @@ const checks = {
   noteTarget: [['test-previewcards'], each(noteTargeting)],
   noteScroll: [['test-previewcards'], each(noteScrolling)],
   targetReload: [['test-previewcards'], each(targetReloading)],
+  copyLink: [['test-previewcards'], each(linkCopying)],
   entryTarget: [['test-previewcards', 'test-biblatex-authoryear', 'test-natbib'], each(entryTargeting)],
 };
 

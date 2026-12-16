@@ -2,10 +2,11 @@
 // contents (its button, the bar on a narrow screen, the current entry, and
 // the search field), smooth scrolling to links, the short scroll to a
 // footnote or a bibliography entry, footnotes beside their marks, preview
-// cards, opened pictures, the fade at the edges of what scrolls sideways,
-// the reader's place on a reload, and, in Safari, the reader's place as
-// the width changes. page.lua and text.lua build the elements used here,
-// and tex8web-head.js adds tex8web-js to <html> before the page is drawn.
+// cards, copying a heading's # link, opened pictures, the fade at the edges
+// of what scrolls sideways, the reader's place on a reload, and, in Safari,
+// the reader's place as the width changes. page.lua and text.lua build the
+// elements used here, and tex8web-head.js adds tex8web-js to <html> before
+// the page is drawn.
 // The page is readable without this script (css/tex8web.css).
 (() => {
   const root = document.documentElement;
@@ -1430,6 +1431,47 @@
     addEventListener('scroll', () => { if (shown !== document.activeElement) hide(); }, { passive: true });
   }
 
+  // A click on a # link, or a tap on the heading that is its link on a
+  // narrow screen (css/tex8web.css), copies the link's address and puts it
+  // in the address bar, in place of the history entry's, with no scroll:
+  // the heading is already on screen. :target does not change, so the
+  // highlight stays on the last link's target. "Link copied" shows beside
+  // the link only once the copy is done, as a page opened from a file may
+  // be refused the clipboard. A click with a modifier key, as to open a new
+  // tab, is left to the browser. The note is a live region, so screen
+  // readers say it; it is emptied once it fades.
+  function permalinks() {
+    const note = document.createElement('div');
+    note.className = 'tex8web-copied';
+    note.setAttribute('role', 'status');
+    document.body.append(note);
+    let timer;
+    const show = a => {
+      clearTimeout(timer);
+      note.textContent = 'Link copied';
+      const box = a.getBoundingClientRect(), width = note.offsetWidth, height = note.offsetHeight;
+      const top = Math.max(0, document.querySelector('.tex8web-controls')?.getBoundingClientRect().bottom ?? 0);
+      const y = box.top - 6 - height >= top ? box.top - 6 - height : box.bottom + 6;
+      note.style.left = `${scrollX + Math.max(0, Math.min(box.left, root.clientWidth - width))}px`;
+      note.style.top = `${scrollY + y}px`;
+      note.classList.add('tex8web-shown');
+      timer = setTimeout(() => {
+        note.classList.remove('tex8web-shown');
+        timer = setTimeout(() => { note.textContent = ''; }, faded());
+      }, 1500);
+    };
+    // (in the capture phase, so that the other features' click listeners
+    // see the click as handled; after previews(), whose tap that closes a
+    // card is not followed)
+    document.addEventListener('click', event => {
+      const a = event.target.closest?.('a.tex8web-permalink');
+      if (!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.replaceState(history.state, '', a.href);
+      navigator.clipboard?.writeText(a.href).then(() => show(a), () => {});
+    }, true);
+  }
+
   // opened pictures: a picture in a figure or display math, or over twice as
   // tall as the text (not an icon in a line), and not a link, opens on a
   // click over the page, as large as the screen allows (css/tex8web.css).
@@ -1687,7 +1729,7 @@
   // each feature separately: tex8web-head.js has already marked the page as
   // scripted, so one failed feature would leave the other features'
   // controls dead and the table of contents collapsed
-  for (const feature of [up, theme, column, bar, restore, anchor, smooth, sidenotes, edges, filter, contents, near, previews, viewer]) {
+  for (const feature of [up, theme, column, bar, restore, anchor, smooth, sidenotes, edges, filter, contents, near, previews, permalinks, viewer]) {
     try {
       feature();
     } catch (error) {
