@@ -1,12 +1,12 @@
 // tex8web's page script: the up link, the theme button, the table of
 // contents (its button, the bar on a narrow screen, the current entry, and
-// the search field), smooth scrolling to links, footnotes beside their
-// marks, preview cards, opened pictures, the fade at the edges of what
-// scrolls sideways, the reader's place on a reload, and, in Safari, the
-// reader's place as the width changes. page.lua and text.lua build the
-// elements used here, and tex8web-head.js adds tex8web-js to <html> before
-// the page is drawn. The page is readable without this script
-// (css/tex8web.css).
+// the search field), smooth scrolling to links, the short scroll to a
+// footnote or a bibliography entry, footnotes beside their marks, preview
+// cards, opened pictures, the fade at the edges of what scrolls sideways,
+// the reader's place on a reload, and, in Safari, the reader's place as
+// the width changes. page.lua and text.lua build the elements used here,
+// and tex8web-head.js adds tex8web-js to <html> before the page is drawn.
+// The page is readable without this script (css/tex8web.css).
 (() => {
   const root = document.documentElement;
   const target = a => document.getElementById(decodeURIComponent(a.hash.slice(1)));
@@ -495,6 +495,52 @@
   function smooth() {
     document.addEventListener('click', event => {
       if (event.target.closest?.('a[href*="#"]')) root.classList.add('tex8web-smooth');
+    });
+  }
+
+  // A link to a footnote, a \thanks note, a mark in the text on the way
+  // back, or a bibliography entry scrolls the page only as far as it takes
+  // to show the target whole, two lines of text from the window's edges,
+  // and not at all when the target is all on screen. On a wide screen a
+  // footnote is beside its mark, and the jump to the note's top would take
+  // the line being read off the screen. A target taller than the window
+  // keeps the jump. The link is followed here, so that :target, the
+  // history, and hashchange are as for any link; its instant jump is undone
+  // before the next frame is drawn, and the shorter scroll is smooth when
+  // the page's jumps are (css/tex8web.css).
+  function near() {
+    // the target's parts to show: the note, the mark, or the entry's label
+    // and text (the targets highlighted in css/tex8web.css)
+    const parts = el => {
+      const note = el.closest('.footnotetext');
+      if (note) return [note];
+      if (el.matches('.footnote-mark > a, a:has(> .thank-mark)')) return [el];
+      const entry = el.closest('.thebibliography dt, .thebibliography dd');
+      if (!entry) return null;
+      return entry.matches('dt') ? [entry, entry.nextElementSibling] : [entry.previousElementSibling, entry];
+    };
+    document.addEventListener('click', event => {
+      const a = event.target.closest?.('a[href*="#"]');
+      if (!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const shown = here(a) && parts(target(a));
+      if (!shown) return;
+      const boxes = shown.map(el => el.getBoundingClientRect());
+      const top = Math.min(...boxes.map(box => box.top)), bottom = Math.max(...boxes.map(box => box.bottom));
+      if (bottom - top > innerHeight) return;
+      // two lines of the text, or less where the window has no room for them
+      const probe = document.createElement('div');
+      probe.style.cssText = 'position: absolute; height: 2lh';
+      document.body.append(probe);
+      const margin = Math.min(probe.offsetHeight, (innerHeight - bottom + top) / 2);
+      probe.remove();
+      const by = top < 0 ? top - margin : bottom > innerHeight ? bottom - innerHeight + margin : 0;
+      const y = scrollY;
+      event.preventDefault();
+      root.style.scrollBehavior = 'auto';
+      location.href = a.href;
+      scrollTo({ top: y, behavior: 'instant' });
+      root.style.removeProperty('scroll-behavior');
+      if (by) scrollBy({ top: by });
     });
   }
 
@@ -1641,7 +1687,7 @@
   // each feature separately: tex8web-head.js has already marked the page as
   // scripted, so one failed feature would leave the other features'
   // controls dead and the table of contents collapsed
-  for (const feature of [up, theme, column, bar, restore, anchor, smooth, sidenotes, edges, filter, contents, previews, viewer]) {
+  for (const feature of [up, theme, column, bar, restore, anchor, smooth, sidenotes, edges, filter, contents, near, previews, viewer]) {
     try {
       feature();
     } catch (error) {

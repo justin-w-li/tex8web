@@ -240,7 +240,7 @@ const cardLinks = `(() => {
   const links = [...document.querySelectorAll('a[href^="#"]:not(.tex8web-permalink, #tex8web-toc a, .tex8web-preview a, aside a)')];
   const marks = links.filter(a => to(a)?.closest('aside.footnotetext'));
   return { theorem: links.find(a => to(a)?.closest('.newtheorem')),
-    equation: links.find(a => a.textContent.trim() === '1' && !to(a)?.closest('.newtheorem')),
+    equation: links.find(a => a.textContent.trim() === '1' && to(a)?.matches('.tex8web-eq-anchor')),
     wrapped: links.find(a => a.textContent.startsWith('this link')),
     thanks: marks[0], footnote: marks[1], table: marks.find(a => a.closest('td')) };
 })()`;
@@ -447,6 +447,203 @@ async function cardFocusing(chrome, file) {
       await page.frame();
       if (await page.evaluate(cardOpen)) problems.push('Enter on a footnote\'s link back: a card for its mark');
     }
+    return problems;
+  });
+}
+
+// the targets of test-previewcards's links, for the highlight and the
+// scroll: by name, the element a link's target highlights, and the link
+// to follow there. The notes are highlighted whole, also by a \label in
+// one, a footnote's mark by its raised number, and a bibliography entry
+// by its label and its text.
+const noteTargets = `(() => {
+  const links = ${cardLinks}, to = a => document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const back = name => to(links[name]).closest('.footnote-mark').querySelector('a');
+  const cite = document.querySelector('a[href^="#X"]'), entry = to(cite).closest('dt, dd');
+  const label = [...document.querySelectorAll('a[href^="#"]:not(aside a)')].find(a => to(a)?.matches('aside :empty'));
+  return { footnote: [[to(links.footnote).closest('aside')], links.footnote],
+    thanks: [[to(links.thanks).closest('aside')], links.thanks],
+    footnoteBack: [[links.footnote.querySelector('sup')], back('footnote')],
+    thanksBack: [[links.thanks], back('thanks')],
+    label: [[to(label).closest('aside')], label],
+    entry: [entry.matches('dt') ? [entry, entry.nextElementSibling] : [entry.previousElementSibling, entry], cite] };
+})()`;
+// whether each element of a target is in the highlight's color, beside the
+// page's scroll and the target's box
+const noteState = name => `(() => {
+  const [els, a] = ${noteTargets}.${name};
+  const probe = document.createElement('div');
+  probe.style.backgroundColor = 'var(--tex8web-highlight)';
+  document.body.append(probe);
+  const highlight = getComputedStyle(probe).backgroundColor;
+  probe.remove();
+  const boxes = els.map(el => el.getBoundingClientRect());
+  return { lit: els.map(el => getComputedStyle(el).backgroundColor === highlight), y: scrollY, hash: location.hash,
+    box: [Math.min(...boxes.map(b => b.top)), Math.max(...boxes.map(b => b.bottom))],
+    link: (r => [r.left, r.top, r.right, r.bottom])(a.getClientRects()[0]), window: innerHeight };
+})()`;
+// the page still for 10 frames, with the scrollY of each frame since
+// recording() began
+const recording = `window.__frames = []; (function frame() { __frames.push(scrollY); window.__frame = requestAnimationFrame(frame); })()`;
+const stillFrames = `new Promise(done => {
+  let same = 0;
+  const frame = () => {
+    const n = __frames.length;
+    same = n > 1 && __frames[n - 1] === __frames[n - 2] ? same + 1 : 0;
+    if (same < 10) requestAnimationFrame(frame);
+    else { cancelAnimationFrame(__frame); done(__frames); }
+  };
+  requestAnimationFrame(frame);
+})`;
+
+// a click with the mouse on the middle of a target's link
+async function follow(page, name) {
+  const [left, top, right, bottom] = (await page.evaluate(noteState(name))).link;
+  const at = [(left + right) / 2, (top + bottom) / 2];
+  await page.mouse('moved', ...at, { button: 'none', buttons: 0 });
+  await page.mouse('pressed', ...at);
+  await page.mouse('released', ...at);
+}
+
+// A link followed by a click to a footnote, a \thanks note, the mark in
+// the text on the way back from each, and a \label in a footnote
+// highlights the target, on a wide screen and on a phone's
+async function noteTargeting(chrome, file) {
+  const problems = [];
+  for (const [width, height] of [[1400, 500], [390, 844]]) {
+    await chrome.withPage(pathToFileURL(file).href, { width, height }, async page => {
+      for (const name of ['footnote', 'footnoteBack', 'thanks', 'thanksBack', 'label']) {
+        await page.evaluate(`${noteTargets}.${name}[1].scrollIntoView({ block: 'center', behavior: 'instant' })`);
+        await follow(page, name);
+        const lit = await until(() => page.evaluate(noteState(name)), s => s.lit.every(Boolean));
+        if (!lit) problems.push(`${width}px, the link to the ${name} followed: ${JSON.stringify((await page.evaluate(noteState(name))).lit)} in the highlight, with the hash "${await page.evaluate('location.hash')}"`);
+      }
+    });
+  }
+  return problems;
+}
+
+// A citation followed by a click highlights its bibliography entry, its
+// label and its text, in each form of tex4ht's: a <section> with the
+// anchor at the start of the text, biblatex's list with the anchor on the
+// label, and natbib's without hyperref, with the anchor in both
+async function entryTargeting(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 500 }, async page => {
+    const cite = `document.querySelector('main a[href^="#X"]')`;
+    const state = `(() => {
+      const probe = document.createElement('div');
+      probe.style.backgroundColor = 'var(--tex8web-highlight)';
+      document.body.append(probe);
+      const highlight = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const entry = document.getElementById(decodeURIComponent(${cite}.hash.slice(1))).closest('dt, dd');
+      const both = entry.matches('dt') ? [entry, entry.nextElementSibling] : [entry.previousElementSibling, entry];
+      return both.map(el => [el.localName, getComputedStyle(el).backgroundColor === highlight]);
+    })()`;
+    if (!await page.evaluate(cite)) return ['no citation'];
+    await page.evaluate(`${cite}.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    const [left, top, right, bottom] = await page.evaluate(`(r => [r.left, r.top, r.right, r.bottom])(${cite}.getClientRects()[0])`);
+    await page.mouse('pressed', (left + right) / 2, (top + bottom) / 2);
+    await page.mouse('released', (left + right) / 2, (top + bottom) / 2);
+    if (await until(() => page.evaluate(state), s => s.every(([, lit]) => lit))) return [];
+    return [`a citation clicked: its entry's ${(await page.evaluate(state)).map(([name, lit]) => `${name} ${lit ? '' : 'not '}highlighted`).join(', ')}`];
+  });
+}
+
+// The scroll of a link followed by a click to a footnote, a \thanks note,
+// a mark on the way back, or a bibliography entry. A target wholly on
+// screen is highlighted with no scroll. One a little off screen is scrolled
+// in by as much as it takes, with two lines of the text, measured, between
+// it and the window's edge, and on a wide screen the line of the footnote's
+// mark stays on screen. No frame is drawn at the browser's jump to the
+// target's top: each frame's scrollY, from the click on, is on the way
+// from the start to the end.
+async function noteScrolling(chrome, file) {
+  const problems = [];
+  const lines = `(() => {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position: absolute; height: 2lh';
+    document.body.append(probe);
+    const h = probe.offsetHeight;
+    probe.remove();
+    return h;
+  })()`;
+  // name's link clicked after the page is scrolled by place(state), from
+  // the target in view; then the scroll wanted, from the state before
+  const run = async (page, what, name, place, wanted) => {
+    await page.evaluate(`history.replaceState(null, '', location.pathname); ${noteTargets}.${name}[1].scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    await page.evaluate(`scrollBy({ top: (${place})(${noteState(name)}), behavior: 'instant' })`);
+    await page.frame();
+    const before = await page.evaluate(noteState(name)), margin = await page.evaluate(lines);
+    const shown = before.box[0] >= 0 && before.box[1] <= before.window;
+    if (shown !== what.endsWith('on screen')) problems.push(`${what}: the target from ${Math.round(before.box[0])}px to ${Math.round(before.box[1])}px before the click, in a window ${before.window}px high`);
+    await page.evaluate(recording);
+    await follow(page, name);
+    const frames = await page.evaluate(stillFrames);
+    const after = await page.evaluate(noteState(name));
+    const end = await page.evaluate('document.documentElement.scrollHeight - innerHeight');
+    const want = Math.max(0, Math.min(end, before.y + wanted(before, margin)));
+    if (after.hash !== (await page.evaluate(`${noteTargets}.${name}[1].hash`))) problems.push(`${what}: the hash "${after.hash}"`);
+    if (Math.abs(after.y - want) > 1) problems.push(`${what}: scrolled ${Math.round(after.y - before.y)}px, not ${Math.round(want - before.y)}px (${margin}px of two lines)`);
+    // (a frame off the way from the start to the end, as at the jump)
+    const off = frames.filter(y => y < Math.min(before.y, want) - 1 || y > Math.max(before.y, want) + 1);
+    if (off.length) problems.push(`${what}: frames drawn at ${[...new Set(off.map(Math.round))].join(', ')}px, off the way from ${Math.round(before.y)}px to ${Math.round(want)}px`);
+    return after;
+  };
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 500 }, async page => {
+    await run(page, '1400px, a footnote beside the text on screen', 'footnote', 's => 0', () => 0);
+    await run(page, '1400px, a \\thanks note on screen', 'thanks', 's => 0', () => 0);
+    // (the note's bottom 30px below the window)
+    const low = await run(page, '1400px, a footnote 30px below the window', 'footnote', 's => s.box[1] - s.window - 30',
+      (s, margin) => s.box[1] - s.window + margin);
+    if (!(low.link[1] >= 0 && low.link[3] <= low.window)) problems.push(`1400px, a footnote 30px below the window: its mark's line at ${Math.round(low.link[1])}px to ${Math.round(low.link[3])}px, off the screen`);
+    await run(page, '1400px, a bibliography entry on screen', 'entry', 's => 0', () => 0);
+  });
+  // (not as tall as a phone, so that the footnote can be below the window)
+  await chrome.withPage(pathToFileURL(file).href, { width: 390, height: 600 }, async page => {
+    await run(page, '390px, a footnote on screen', 'footnote', 's => 0', () => 0);
+    await run(page, '390px, a footnote 30px below the window', 'footnote', 's => s.box[1] - s.window - 30',
+      (s, margin) => s.box[1] - s.window + margin);
+    // (the \thanks mark in the title 10px above the window, its note's mark
+    // below the title block)
+    await run(page, '390px, a mark 10px above the window', 'thanksBack', 's => s.box[0] + 10',
+      (s, margin) => s.box[0] - margin);
+    await run(page, '390px, a bibliography entry 30px below the window', 'entry', 's => s.box[1] - s.window - 30',
+      (s, margin) => s.box[1] - s.window + margin);
+  });
+  return problems;
+}
+
+// After a reload, no target is highlighted, the address keeps its hash,
+// and the page keeps its place; a fresh load with the hash highlights the
+// theorem it links to, and so do a click on the reference to the theorem
+// after the reload, and Back to the page from another
+async function targetReloading(chrome, file) {
+  const url = pathToFileURL(file).href;
+  const hash = await chrome.withPage(url, {}, page => page.evaluate(`${cardLinks}.theorem.hash`));
+  const lit = `getComputedStyle(document.querySelector('.newtheorem')).backgroundColor !== 'rgba(0, 0, 0, 0)'`;
+  return chrome.withPage(`${url}${hash}`, { width: 1400, height: 500 }, async page => {
+    const problems = [];
+    if (!await page.evaluate(lit)) return ['a fresh load with the hash: the theorem not highlighted'];
+    const place = await page.evaluate('scrollTo(0, 400); scrollY');
+    await page.evaluate('window.__old = true; location.reload()');
+    if (!await until(() => page.evaluate(`!window.__old && document.readyState === 'complete'`))) return ['not loaded again'];
+    await page.evaluate('document.fonts.ready');
+    await page.frame();
+    const y = await page.evaluate('scrollY');
+    if (Math.abs(y - place) > 1) problems.push(`after a reload: the page at ${y}px, not ${place}px`);
+    if (await page.evaluate(lit)) problems.push('after a reload: the theorem highlighted');
+    if (await page.evaluate('location.hash') !== hash) problems.push(`after a reload: the hash "${await page.evaluate('location.hash')}", not ${hash}`);
+    await page.evaluate(`${cardLinks}.theorem.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    const at = await page.evaluate(`(r => [r.left + r.width / 2, r.top + r.height / 2])(${cardLinks}.theorem.getBoundingClientRect())`);
+    await page.mouse('pressed', ...at);
+    await page.mouse('released', ...at);
+    if (!await until(() => page.evaluate(lit))) problems.push('after a reload, the reference to the theorem clicked: the theorem not highlighted');
+    await page.evaluate(`location.href = 'about:blank'`);
+    await until(() => page.evaluate(`location.href === 'about:blank'`));
+    await page.evaluate('history.back()');
+    if (!await until(() => page.evaluate(`location.hash === '${hash}' && document.readyState === 'complete' && ${lit}`)))
+      problems.push('Back to the page from another: the theorem not highlighted');
     return problems;
   });
 }
@@ -3176,6 +3373,9 @@ async function uninverting(chrome, file) {
 // - cardPlace, cardNote, cardTap, cardCopy, and cardFocus: links to a
 //   long theorem, to an equation, one that wraps, footnote marks and a
 //   \thanks mark, and a footnote in a table (test-previewcards.tex)
+// - noteTarget, noteScroll, and targetReload: the same, with a citation
+//   right before its bibliography
+// - entryTarget: a citation in each of tex4ht's forms of a bibliography
 const each = check => async (chrome, docs) => {
   const problems = [];
   for (const doc of docs) problems.push(...(await check(chrome, pageFile(doc), doc)).map(p => `${doc.name}: ${p}`));
@@ -3229,6 +3429,10 @@ const checks = {
   cardTap: [['test-previewcards'], each(cardTapping)],
   cardCopy: [['test-previewcards'], each(cardCopying)],
   cardFocus: [['test-previewcards'], each(cardFocusing)],
+  noteTarget: [['test-previewcards'], each(noteTargeting)],
+  noteScroll: [['test-previewcards'], each(noteScrolling)],
+  targetReload: [['test-previewcards'], each(targetReloading)],
+  entryTarget: [['test-previewcards', 'test-biblatex-authoryear', 'test-natbib'], each(entryTargeting)],
 };
 
 const unknown = process.argv.slice(2).filter(name => !(name in checks));

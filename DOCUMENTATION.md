@@ -266,6 +266,12 @@ On a wide screen, a footnote is beside the paragraph, list, or theorem that has 
 
 When a reader points at a reference, a citation, a footnote mark, or a link to a section, or reaches it with Tab, its target is shown in a card, no wider than the text. A link that runs over two lines has its card by the line under the pointer. On a touch screen, the card is shown on the first tap, and the link is followed on a second tap or on a tap on the card. With a mouse, readers can select and copy text in the card. In a footnote's card, the footnote's mark is not a link, as it would lead back to the mark in the text.
 
+### Following a link
+
+A link's target is highlighted when readers follow the link: a heading, a theorem, a box, an equation, a term, a footnote, a `\thanks` note, a bibliography entry, or the mark in the text on the way back from a note. The highlight stays until readers follow another link. After a reload, no target is highlighted.
+
+A link to a footnote, a `\thanks` note, a mark on the way back, or a bibliography entry scrolls the page only as far as it takes to show the whole target, clear of the window's edge. A target already on the screen is highlighted without a scroll.
+
 ### Opening a picture
 
 Readers click a picture in a figure or in display math, or any picture much taller than a line, to open it over the page. A picture that is a link opens the link. Readers zoom the opened picture with the mouse wheel, a pinch, or a double-click, move it by dragging, and close it with Escape or a click beside it. A picture can also be reached with Tab and opened with Enter or Space. When the picture is closed, the focus returns to it.

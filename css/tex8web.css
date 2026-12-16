@@ -1308,6 +1308,18 @@ h1:target, h2:target, h3:target, h4:target, h5:target, h6:target {
     .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
     .tex8web-term:target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target) {
     background-color: var(--tex8web-highlight); }
+/* a footnote or \thanks note, by its mark's link back (tex8web-text.tex)
+   or a \label in it; a mark in the text on the way back, a footnote's by
+   its raised number, which sits higher than its link's box; and a
+   bibliography entry, its label and text. An entry's anchor is its label
+   in biblatex's list, the start of its text in tex4ht's <section>, and,
+   where natbib writes it twice without hyperref, its label's first child */
+.footnotetext:has(a:target),
+    .footnote-mark > a:target:not(.footnotetext *) > sup, a:target:has(> .thank-mark),
+    dl.thebibliography > dt:target, dl.thebibliography > dt:target + dd,
+    .thebibliography > dl > dt:has(+ dd > a:target), .thebibliography > dl > dd:has(> a:target),
+    .thebibliography > dl > dt:has(> a:target), .thebibliography > dl > dt:has(> a:target) + dd {
+    background-color: var(--tex8web-highlight); }
 /* an equation's anchors (marked in page.lua) come right before it, or for
    a gather and for a numbered picture after a blank line at the end of the
    paragraph before. The highlight goes on the first display after them,
@@ -1815,6 +1827,15 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-from-light .tex8web-term:target,
 .tex8web-from-light .newtheorem:has(.head > a:target),
 .tex8web-from-light .tcolorbox:has(> a:target),
+.tex8web-from-light .footnotetext:has(a:target),
+.tex8web-from-light .footnote-mark > a:target:not(.footnotetext *) > sup,
+.tex8web-from-light a:target:has(> .thank-mark),
+.tex8web-from-light dl.thebibliography > dt:target,
+.tex8web-from-light dl.thebibliography > dt:target + dd,
+.tex8web-from-light .thebibliography > dl > dt:has(+ dd > a:target),
+.tex8web-from-light .thebibliography > dl > dd:has(> a:target),
+.tex8web-from-light .thebibliography > dl > dt:has(> a:target),
+.tex8web-from-light .thebibliography > dl > dt:has(> a:target) + dd,
 .tex8web-from-light .tex8web-toc a[aria-current],
 .tex8web-from-light .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
 .tex8web-from-light .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a {
@@ -1833,6 +1854,15 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-from-dark .tex8web-term:target,
 .tex8web-from-dark .newtheorem:has(.head > a:target),
 .tex8web-from-dark .tcolorbox:has(> a:target),
+.tex8web-from-dark .footnotetext:has(a:target),
+.tex8web-from-dark .footnote-mark > a:target:not(.footnotetext *) > sup,
+.tex8web-from-dark a:target:has(> .thank-mark),
+.tex8web-from-dark dl.thebibliography > dt:target,
+.tex8web-from-dark dl.thebibliography > dt:target + dd,
+.tex8web-from-dark .thebibliography > dl > dt:has(+ dd > a:target),
+.tex8web-from-dark .thebibliography > dl > dd:has(> a:target),
+.tex8web-from-dark .thebibliography > dl > dt:has(> a:target),
+.tex8web-from-dark .thebibliography > dl > dt:has(> a:target) + dd,
 .tex8web-from-dark .tex8web-toc a[aria-current],
 .tex8web-from-dark .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
 .tex8web-from-dark .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a {
@@ -1872,6 +1902,11 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     .partHead:target, .likepartHead:target, h2:target, h3:target, h4:target, h5:target, h6:target,
         .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
         .tex8web-term:target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target),
+    .footnotetext:has(a:target),
+        .footnote-mark > a:target:not(.footnotetext *) > sup, a:target:has(> .thank-mark),
+        dl.thebibliography > dt:target, dl.thebibliography > dt:target + dd,
+        .thebibliography > dl > dt:has(+ dd > a:target), .thebibliography > dl > dd:has(> a:target),
+        .thebibliography > dl > dt:has(> a:target), .thebibliography > dl > dt:has(> a:target) + dd,
     a.tex8web-eq-anchor:target ~ :is(.mathjax-env, .mathjax-block):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *) > mjx-container,
     a.tex8web-eq-anchor:target ~ .mathjax-block:has(> img):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *),
     p:has(> a.tex8web-eq-anchor-end:target) + .mathjax-block:has(> img),

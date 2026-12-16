@@ -1,8 +1,8 @@
 // tex8web: loaded in <head> without defer (page.lua), so that the reader's
 // theme and hidden table of contents, saved by tex8web-page.js, apply before
-// the page is drawn, and the pagereveal listener exists before pagereveal
-// fires. tex8web-top marks the page as scrolled to its top; tex8web-page.js
-// updates the class on scroll.
+// the page is drawn, the pagereveal listener exists before pagereveal
+// fires, and a reload's target is not highlighted. tex8web-top marks the
+// page as scrolled to its top; tex8web-page.js updates the class on scroll.
 document.documentElement.classList.add('tex8web-js', 'tex8web-top');
 try {
   const theme = localStorage.getItem('tex8web-theme');
@@ -11,6 +11,19 @@ try {
     document.documentElement.classList.add('tex8web-toc-hidden');
   }
 } catch {}
+
+// A reload returns the reader to their place, not to the address's target,
+// so no target is highlighted until the next link. Chrome sets :target from
+// the address after the DOMContentLoaded listeners run, before the next
+// task, so the hash is left out of the address until that task, unless a
+// link changed the address first.
+if (performance.getEntriesByType('navigation')[0]?.type === 'reload' && location.hash) {
+  const url = location.href, bare = url.split('#')[0];
+  history.replaceState(history.state, '', bare);
+  addEventListener('DOMContentLoaded', () => setTimeout(() => {
+    if (location.href === bare) history.replaceState(history.state, '', url);
+  }), { once: true });
+}
 
 // the reader's own scrolling, told apart from a followed link's smooth
 // scroll, which fires only scroll events: a tex8web-scrolled event on the
