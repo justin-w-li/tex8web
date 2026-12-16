@@ -737,9 +737,11 @@ const copyState = name => `(() => {
       opacity: getComputedStyle(note.closest('[role="status"], [aria-live]') ?? note).opacity, box: box(note.getBoundingClientRect()) } };
 })()`;
 
-// A copy of each paragraph, of a fraction alone, and of the end of an
-// alignment from its second row, at 1400px: each formula's characters as
-// shown, in the line, with nothing added (x squared as x2, a half as 12);
+// A copy of each paragraph, of a fraction alone, of an equation number
+// alone, and of the end of an alignment from its second row, at 1400px:
+// each formula's characters as shown, in the line, with nothing added (x
+// squared as x2, a half as 12), and no space at a break point or from a
+// phantom; a delimiter or a brace drawn in pieces as its one character;
 // a display on lines of its own, one for each row, with its number after
 // a space. The copy is the browser's copy command, run with the reader's
 // activation of a click, and read from the clipboard. Its HTML, read in a
@@ -758,6 +760,9 @@ async function mathCopying(chrome, file) {
     ['the matrices', `document.querySelectorAll('main > p')[4]`, 'and the matrix\n𝑀=(12\n34),\nalso (5678) in the text.'],
     ['the half alone', `document.querySelectorAll('main > p')[1].querySelectorAll('mjx-container')[2]`, '12'],
     ['the alignment from its second row', `document.querySelectorAll('main > p')[3].querySelectorAll('mjx-mtr')[0]`, '=𝑤+𝑣\n𝑝=𝑞𝑟 (3)'],
+    ['the number alone', `document.querySelectorAll('main > p')[2].querySelector('mjx-labels')`, '(1)'],
+    ['the paragraph with breaks, a phantom, and pieces', `document.querySelectorAll('main > p')[6]`,
+      'Then 𝑎+𝑏=𝑐, 𝑦, and\n(1\n2\n3\n4)=𝑒+𝑓+𝑔+ℎ⏟𝑘\nend it.'],
     ['the last paragraph', `document.querySelectorAll('main > p')[5]`, 'By (1), the bold 𝑧 and the italic 𝑤 follow.'],
   ];
   await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
@@ -3795,9 +3800,10 @@ async function uninverting(chrome, file) {
 // - noteTarget, noteScroll, and targetReload: the same, with a citation
 //   right before its bibliography
 // - entryTarget: a citation in each of tex4ht's forms of a bibliography
-// - copyMath: inline formulas with a fraction and scripts, displays, a
-//   numbered alignment, matrices, and a reference, bold, and italic text
-//   beside formulas (test-copymath.tex)
+// - copyMath: inline formulas with a fraction, scripts, break points, and
+//   a phantom, displays, a numbered alignment, matrices, tall delimiters
+//   and a brace, and a reference, bold, and italic text beside formulas
+//   (test-copymath.tex)
 const each = check => async (chrome, docs) => {
   const problems = [];
   for (const doc of docs) problems.push(...(await check(chrome, pageFile(doc), doc)).map(p => `${doc.name}: ${p}`));

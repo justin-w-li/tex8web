@@ -284,7 +284,7 @@ A click on a `#` link, or a tap on a heading that is the link, copies the link's
 
 ### Copying text with math
 
-A copy of text with math holds each formula as its characters, in the line of the text around it. Nothing is added. A fraction, or a symbol with scripts, is copied from top to bottom: x² is copied as `x2`, and ½ as `12`. A display is copied on lines of its own, one for each row, with its equation number after a space. In apps that paste formatted text, the copy keeps its links, bold, and italic, and each formula is pasted as its characters.
+A copy of text with math holds each formula as its characters, in the line of the text around it. Nothing is added. A fraction, or a symbol with scripts, is copied from top to bottom: x² is copied as `𝑥2`, and ½ as `12`. A letter in math is copied as Unicode's math italic letter, as `𝑥` for x. A display is copied on lines of its own, one for each row, with its equation number after a space. In apps that paste formatted text, the copy keeps its links, bold, and italic, and each formula is pasted as its characters.
 
 ### Printing
 
@@ -303,7 +303,7 @@ These do not work:
 - the search field
 - preview cards
 - copying a heading's address with its `#` link, which goes to the heading instead
-- copying a formula in the line of its text, as a fraction and a number start new lines
+- copying a formula in the line of its text, as a fraction and an equation number start new lines
 - opening a picture over the page
 - the mark on the section being read
 - saving the theme or the column's state for other pages

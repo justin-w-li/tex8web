@@ -1503,26 +1503,36 @@
   // stacked, as a fraction's numerator before its denominator. Nothing is
   // added, and an inline formula stays in its line. A display has lines of
   // its own, a line for each row of its tables, with each number a space
-  // after its row (before it, for numbers on the left). A browser's copy
-  // follows the boxes of the layout, so each stacked part, each number,
-  // and the assistive MathML MathJax may add start a line of their own.
-  // So the copy is made here, from a copy of the selection with each
-  // formula replaced by its text, laid out off the screen for its
-  // innerText.
+  // after its row. A browser's copy follows the boxes of the layout, so
+  // each stacked part, each number, and the assistive MathML MathJax may
+  // add start a line of their own. So the copy is made here, from a copy
+  // of the selection with each formula replaced by its text, laid out off
+  // the screen for its innerText.
   function copying() {
-    // a formula's text, or a display's lines
+    // a formula's text, or a display's lines. Left out: the assistive
+    // MathML, a \phantom, which is hidden, and the space in each of
+    // MathJax's break points. A tall delimiter, radical, or brace is drawn
+    // in pieces, each a character, and is copied as the one character it
+    // stands for, named in its class.
     const flat = math => {
-      math.querySelectorAll('mjx-assistive-mml').forEach(el => el.remove());
+      math.querySelectorAll('mjx-assistive-mml, mjx-mphantom, mjx-break').forEach(el => el.remove());
+      for (const piece of math.querySelectorAll('mjx-stretchy-v, mjx-stretchy-h')) {
+        piece.replaceWith(String.fromCodePoint(parseInt(piece.className.match(/\bmjx-c([0-9A-F]+)\b/i)[1], 16)));
+      }
       if (!math.hasAttribute('display')) return document.createTextNode(math.textContent);
       // (mjx-labels has a row for each row of its table, empty for a row
       // without a number. A copy of a selection that starts in the table
-      // holds only its last rows, so the rows are paired from the end)
+      // holds only its last rows, so the rows are paired from the end. One
+      // that starts after the table holds numbers alone)
       for (const labels of math.querySelectorAll('mjx-labels')) {
-        const table = labels.parentElement, left = table.getAttribute('side') === 'left';
-        const rows = [...table.querySelectorAll(':scope > mjx-table > mjx-itable > *')].reverse();
-        [...labels.querySelectorAll(':scope > mjx-itable > *')].reverse().forEach((label, i) => {
-          const number = label.textContent;
-          if (number && rows[i]) left ? rows[i].prepend(`${number} `) : rows[i].append(` ${number}`);
+        const rows = [...labels.parentElement.querySelectorAll(':scope > mjx-table > mjx-itable > *')].reverse();
+        const numbers = [...labels.querySelectorAll(':scope > mjx-itable > *')].map(label => label.textContent);
+        if (!rows.length) {
+          labels.replaceWith(numbers.filter(Boolean).join('\n'));
+          continue;
+        }
+        numbers.reverse().forEach((number, i) => {
+          if (number && rows[i]) rows[i].append(` ${number}`);
         });
         labels.remove();
       }
@@ -1548,16 +1558,18 @@
           math.append(part);
           part = flat(math);
           found = true;
-        }
-        for (const math of part.querySelectorAll?.('mjx-container') ?? []) {
-          math.replaceWith(flat(math));
-          found = true;
+        } else {
+          for (const math of part.querySelectorAll('mjx-container')) {
+            math.replaceWith(flat(math));
+            found = true;
+          }
         }
         box.append(part);
       }
       if (!found) return;
       // (fixed, so that the page's height and scrolling stay as they are;
-      // with the white space of the text the selection is in, as a pre)
+      // with the white space of the element the selection is in, which
+      // keeps the lines of a selection inside a pre element)
       box.style.cssText = `position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none;
         white-space: ${getComputedStyle(element(selection.getRangeAt(0).commonAncestorContainer)).whiteSpace}`;
       document.body.append(box);

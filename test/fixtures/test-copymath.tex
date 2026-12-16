@@ -2,8 +2,10 @@
 % symbol, with a fence and dots, before punctuation and inside
 % parentheses; a fraction and scripts in the text; a display between two
 % lines of a paragraph; a numbered equation; an alignment with a row left
-% unnumbered; a matrix in a display and in the text; and a reference,
-% bold, and italic text beside a formula, for the copy's HTML.
+% unnumbered; a matrix in a display and in the text; a reference, bold,
+% and italic text beside a formula, for the copy's HTML; and break points
+% of an inline formula, a phantom, and delimiters and a brace drawn in
+% pieces.
 \documentclass{article}
 \usepackage{amsmath,amssymb}
 \begin{document}
@@ -33,4 +35,8 @@ also $\bigl(\begin{smallmatrix} 5 & 6 \\ 7 & 8 \end{smallmatrix}\bigr)$
 in the text.
 
 By~\eqref{t}, \textbf{the bold $z$} and \emph{the italic $w$} follow.
+
+Then $a + b = c$, $\phantom{x}y$, and
+\[ \begin{pmatrix} 1 \\ 2 \\ 3 \\ 4 \end{pmatrix} = \underbrace{e + f + g + h}_{k} \]
+end it.
 \end{document}
