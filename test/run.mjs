@@ -6550,11 +6550,13 @@ if (failing) jobs.push(async () => {
 const ordered = docs.find(d => d.name === 'test-pagella');
 if (ordered) jobs.push(async () => {
   const out = join(testDir(ordered), 'ordered'), aux = join(testDir(ordered), 'orderedaux');
-  const result = await build(ordered, out, aux, { TEX8WEB_NO_PRERENDER: '1' });
+  const result = await build(ordered, out, aux, { TEX8WEB_NO_PRERENDER: '1' },
+    { out: join(testDir(ordered), 'html'), aux: join(testDir(ordered), 'aux') });
   const problems = [];
   if (result.code !== 0) problems.push(`make4ht exited with ${result.code}`);
   const usual = '"[tex]/bbm", "[tex]/bboldx"';
-  const html = readFileSync(join(out, 'test-pagella.html'), 'utf8');
+  const page = join(out, 'test-pagella.html');
+  const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
   if (!html.includes(usual)) problems.push(`no ${usual} in the page's config`);
   const fonts = [];
   for (const [order, load] of [['usual', usual], ['swapped', '"[tex]/bboldx", "[tex]/bbm"']]) {
