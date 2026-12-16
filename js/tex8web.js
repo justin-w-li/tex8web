@@ -2857,6 +2857,22 @@ function tex8web(config, tex, sizes) {
     Font.defaultStyles['mjx-mtext mjx-c[class=mjx-c221A]'] = {'vertical-align': `${raise}em`};
   }
 
+  // The font extensions of bbm and bboldx 4.1.3 both name a font MJX-MB-BB,
+  // for bbm's bold \mathbbm and bboldx's \mathbb. With both packages, the
+  // face of MJX-MB-BB is that of the extension added last, which in the
+  // browser is the one whose script arrived last. The face is set to
+  // bboldx's, as a LaTeX document cannot reach MathJax's bold \mathbbm:
+  // \boldmath, \boldsymbol, and bold headings give bbm's normal font
+  // (internal: the class's defaultStyles, from addDynamicFontCss).
+  function chooseBboldxFace() {
+    const name = MathJax.config.output.font;
+    const Font = MathJax._.output.fonts[name].chtml_ts[
+      name.replace(/^mathjax-/, 'MathJax-').replace(/-(.)/g, (_, c) => c.toUpperCase()) + 'Font'];
+    if (!Font.dynamicExtensions.has('mathjax-bbm') || !Font.dynamicExtensions.has('mathjax-bboldx')) return;
+    const url = MathJax._.components.package.Package.resolvePath('[mathjax-bboldx-extension]/chtml/woff2', false);
+    Font.defaultStyles['@font-face /* MB-BB */'].src = `url("${url}/mjx-mb-bb.woff2") format("woff2")`;
+  }
+
   // Limits with fill glue at a start or end (placeFills): each child of
   // an munder, mover, or munderover set at its own side of the widest
   // one's width, where MathJax's align attribute sets every child at one
@@ -2900,6 +2916,7 @@ function tex8web(config, tex, sizes) {
     classifyFractions();
     clearNumbers();
     matchModernFont();
+    chooseBboldxFace();
     TEXCLASS = MathJax._.core.MmlTree.MmlNode.TEXCLASS;
     if (ready) ready(); else MathJax.startup.defaultReady();
     const input = MathJax.startup.document.inputJax.find(jax => jax.name === 'TeX');
