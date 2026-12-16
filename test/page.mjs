@@ -2562,7 +2562,8 @@ async function preloading(chrome, file) {
 
 // What tex8web-page.js needs to lay out the page once, there before it
 // runs. No stylesheet is linked after a script in the head, apart from
-// the inline font script (prerender.mjs says why). The faces of thin
+// the inline font script (prerender.mjs says why), and the empty deferred
+// script comes right before tex8web-page.js (page.lua). The faces of thin
 // spaces, in the page's <noscript> block (assets.lua), are loaded: with
 // scripts on, no face of a stylesheet has a data: source, as such a face
 // loads at the first glyph lookup and its arrival restyles the whole page,
@@ -2610,10 +2611,12 @@ async function fontsFirst(chrome, file) {
   const server = await serve(dirname(file));
   try {
     await chrome.withPage(`http://127.0.0.1:${server.address().port}/${basename(file)}`, { before: thinLoaded }, async page => {
-      const [loaded, data, late] = await page.evaluate(`[window.thinLoaded, [...document.styleSheets]
+      const [loaded, data, late, turn] = await page.evaluate(`[window.thinLoaded, [...document.styleSheets]
         .flatMap(sheet => [...sheet.cssRules]).filter(rule => /@font-face[^}]*url\\("?data:/.test(rule.cssText)).length,
-        [...document.querySelectorAll('head script:not(#tex8web-fonts) ~ link[rel=stylesheet]')].map(link => link.getAttribute('href'))]`);
+        [...document.querySelectorAll('head script:not(#tex8web-fonts) ~ link[rel=stylesheet]')].map(link => link.getAttribute('href')),
+        document.querySelector('script[src="tex8web-page.js"]').previousElementSibling?.matches('script[defer][src="data:text/javascript,"]')]`);
       if (late.length) problems.push(`linked after a script: ${late.join(', ')}`);
+      if (!turn) problems.push('no empty deferred script right before tex8web-page.js');
       if (loaded !== off.length) problems.push(`${loaded} of ${off.length} faces of thin spaces loaded at DOMContentLoaded`);
       if (data) problems.push(`${data} faces with a data: source in the stylesheets`);
       widths(await page.evaluate(thinWidths), 'scripts on');

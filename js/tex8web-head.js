@@ -12,18 +12,6 @@ try {
   }
 } catch {}
 
-// the faces of thin spaces, inactive in their <noscript> while scripts run
-// (assets.lua), added from their bytes, so that they are loaded before the
-// page is styled. Faces added by script are taken before the stylesheet's
-// of the same family (CSS Fonts 4, "font face set").
-for (const [, family, descriptors, data] of document.getElementById('tex8web-thin-spaces').textContent
-  .matchAll(/font-family: "([^"]+)";([^{}]*?) unicode-range: [^;]+; src: url\("data:[^,]+,([^"]+)"\)/g)) {
-  document.fonts.add(new FontFace(family, Uint8Array.from(atob(data), c => c.charCodeAt(0)), {
-    weight: /font-weight: (\w+)/.exec(descriptors)?.[1] ?? 'normal',
-    style: /font-style: (\w+)/.exec(descriptors)?.[1] ?? 'normal',
-    unicodeRange: 'U+2009, U+202F' }));
-}
-
 // the reader's own scrolling, told apart from a followed link's smooth
 // scroll, which fires only scroll events: a tex8web-scrolled event on the
 // window, which tex8web-page.js listens to. A tap, as on the bar, and
@@ -65,4 +53,16 @@ for (const [, family, descriptors, data] of document.getElementById('tex8web-thi
       if (event.viewTransition && to === page(location.href)) event.viewTransition.types.add(`tex8web-${type}`);
     } catch {}
   });
+}
+
+// the faces of thin spaces, inactive in their <noscript> while scripts run
+// (assets.lua), added from their bytes, so that they are loaded before the
+// page is styled. Faces added by script are taken before the stylesheet's
+// of the same family (CSS Fonts 4, "font face set").
+for (const [, family, descriptors, unicodeRange, data] of document.getElementById('tex8web-thin-spaces').textContent
+  .matchAll(/font-family: "([^"]+)";([^{}]*?) unicode-range: ([^;]+); src: url\("data:[^,]+,([^"]+)"\)/g)) {
+  document.fonts.add(new FontFace(family, Uint8Array.from(atob(data), c => c.charCodeAt(0)), {
+    weight: /font-weight: (\w+)/.exec(descriptors)?.[1] ?? 'normal',
+    style: /font-style: (\w+)/.exec(descriptors)?.[1] ?? 'normal',
+    unicodeRange }));
 }

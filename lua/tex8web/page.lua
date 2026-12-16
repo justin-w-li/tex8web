@@ -449,9 +449,9 @@ end
 --   waits for the stylesheet, so the preloads are not in this file.
 -- - an empty deferred script before tex8web-page.js, which gives the
 --   event loop one turn between the end of parsing and tex8web-page.js.
---   Without the turn, fonts preloaded during parsing are handled only
---   after tex8web-page.js has laid out the page, and each one's arrival
---   restyles the whole page again.
+--   Without the turn, in WebKit, fonts preloaded during parsing are
+--   handled only after tex8web-page.js has laid out the page, and each
+--   one's arrival restyles the whole page again.
 -- - tex8web-page.js: the controls, the table of contents and its filter,
 --   previews, the picture viewer, and the fade at an edge
 -- - for MathJax in the browser: MathJax, and tex8web.js, which configures
