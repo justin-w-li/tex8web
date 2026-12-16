@@ -3236,20 +3236,60 @@ async function fontsFirst(chrome, file) {
   return problems;
 }
 
-// While a face of text is loading, Chrome takes a loaded face of its family
-// for a line's height (font_fallback_list.cc), such as a face of thin
-// spaces added by tex8web-head.js. On a page whose paragraphs hold only
-// math, the text's face is never loaded, as none of its glyphs is drawn.
-// The paragraphs are as tall as they are once the face is loaded.
-const paragraphHeights = `[...document.querySelectorAll('main p')].map(p => p.getBoundingClientRect().height.toFixed(1)).join(', ')`;
+// Each face of thin spaces has the heights of the face it stands in for
+// (fonts/make-thin-spaces.py), so that a line is as tall in either. While
+// a face is loading, Chrome takes a loaded face of its family for a line's
+// heights (font_fallback_list.cc), such as a face of thin spaces added by
+// tex8web-head.js, and keeps it in a paragraph that draws no glyph of the
+// face, such as one of math alone. Each face is loaded under a family of
+// its own and measured in a line of its own. Faces of the stylesheet whose
+// file the page leaves out, as it cuts its fonts down to the faces its
+// text uses, are skipped. Over HTTP, for the stylesheet's cssRules.
+const thinLines = `(async () => {
+  const shape = (weight, style) => (/bold|700/.test(weight) ? 'bold' : 'normal') + ' ' + (/italic/.test(style) ? 'italic' : 'normal');
+  const files = new Map([...document.styleSheets].flatMap(sheet => [...sheet.cssRules])
+    .filter(rule => rule instanceof CSSFontFaceRule && !rule.style.getPropertyValue('unicode-range'))
+    .map(rule => [rule.style.getPropertyValue('font-family').replace(/"/g, '') + ' '
+      + shape(rule.style.getPropertyValue('font-weight'), rule.style.getPropertyValue('font-style')),
+      /url\\("?([^")]+)/.exec(rule.style.getPropertyValue('src'))[1]]));
+  let probes = 0;
+  const height = async source => {
+    const family = 'tex8web-probe-' + probes++;
+    const face = new FontFace(family, source);
+    if (!await face.load().then(() => true, () => false)) return;
+    document.fonts.add(face);
+    const line = document.body.appendChild(document.createElement('div'));
+    Object.assign(line.style, { font: '400px ' + family, lineHeight: 'normal' });
+    line.appendChild(document.createElement('span')).style.display = 'inline-block';
+    const result = line.getBoundingClientRect().height;
+    line.remove();
+    document.fonts.delete(face);
+    return result;
+  };
+  const block = document.getElementById('tex8web-thin-spaces').textContent;
+  const lines = [];
+  for (const [, family, descriptors, data] of block.matchAll(/font-family: "([^"]+)";([^{}]*?) unicode-range: [^;]+; src: url\\("([^"]+)"\\)/g)) {
+    const name = family + ' ' + shape(/font-weight: (\\w+)/.exec(descriptors)?.[1], /font-style: (\\w+)/.exec(descriptors)?.[1]);
+    const file = files.get(name);
+    const whole = file && await height('url(' + file + ')');
+    if (whole !== undefined) lines.push([name, await height('url(' + data + ')'), whole]);
+  }
+  return lines;
+})()`;
 async function thinHeights(chrome, file) {
-  return chrome.withPage(pathToFileURL(file).href, {}, async page => {
-    const font = `getComputedStyle(document.querySelector('main p')).font`;
-    const [before, loaded] = await page.evaluate(`[${paragraphHeights}, document.fonts.check(${font}, 'a')]`);
-    if (loaded) return ["the paragraphs' face loaded before they were measured"];
-    const after = await page.evaluate(`document.fonts.load(${font}, 'a').then(() => ${paragraphHeights})`);
-    return before === after ? [] : [`paragraphs ${before} px tall, and ${after} px with their face loaded`];
-  });
+  const server = await serve(dirname(file));
+  try {
+    const lines = await chrome.withPage(`http://127.0.0.1:${server.address().port}/${basename(file)}`, {}, page => page.evaluate(thinLines));
+    const problems = lines.filter(([, thin, whole]) => Math.abs(thin - whole) > 0.5)
+      .map(([name, thin, whole]) => `a line in ${name} ${thin.toFixed(1)}px tall in its face of thin spaces, ${whole.toFixed(1)}px in its own face`);
+    // (a face of Latin Modern and one of the document's other font, at least)
+    if (!lines.some(([name]) => name.startsWith('Latin Modern')) || !lines.some(([name]) => !name.startsWith('Latin Modern'))) {
+      problems.push(`faces measured: ${lines.map(([name]) => name).join(', ')}, not one of Latin Modern and one of another font`);
+    }
+    return problems;
+  } finally {
+    server.close();
+  }
 }
 
 // The first wheel listener on the window, the document, its root, or the
@@ -3607,7 +3647,7 @@ const checks = {
   fit: [['examples/footnotes'], each(fitting)],
   preloads: [['test'], each(preloading)],
   fontsFirst: [['test-thinspace-times'], each(fontsFirst)],
-  thinHeights: [['test-math-italic-correction'], each(thinHeights)],
+  thinHeights: [['test-thinspace-times'], each(thinHeights)],
   wheel: [['test'], each(wheeling)],
   transitions: [['examples/basic', 'test-generic'], navigating],
   sizes: [['test-likepdf'], each(sizing)],
