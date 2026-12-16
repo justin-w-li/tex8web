@@ -1913,6 +1913,120 @@ async function recoloring(chrome, file) {
   return problems;
 }
 
+// On a wide screen the controls are above the cover, so at a theme switch
+// each shows the old theme's colors on the first frame, unfiltered, and
+// moves to the new ones with the cover's fade: the theme button's icon and
+// fill when hovered or focused, its focus ring, and an idle control's
+// icon. Run with the mouse on the button, to dark mode and back, then back
+// again as dark mode fades in, and with the button focused from the
+// keyboard, as a fresh page's focus() does. The limit is the recolor
+// check's, over the old page's background, which the cover shows.
+const controlProperties = [['color', 'color'], ['background-color', 'background'], ['outline-color', 'outline']];
+const controlSwitch = (skip = 0, rest = null) => `(() => {
+  const frame = () => new Promise(requestAnimationFrame);
+  const until = async ok => {
+    for (const end = performance.now() + 5000; !ok(); await frame()) if (performance.now() > end) return false;
+    return true;
+  };
+  const button = document.querySelector('.tex8web-theme');
+  const idle = [...document.querySelectorAll('.tex8web-controls .tex8web-control')].find(el => el !== button && el.checkVisibility());
+  const els = [button, idle];
+  // (an outline is read only where it is drawn)
+  const read = () => ({ background: getComputedStyle(document.body).backgroundColor,
+    values: els.map(el => ${JSON.stringify(controlProperties)}.map(([property]) => {
+      const style = getComputedStyle(el);
+      return property === 'outline-color' && style.outlineStyle === 'none' ? null : style.getPropertyValue(property);
+    })) });
+  const old = ${JSON.stringify(rest)} ?? read();
+  let clicks = 0;
+  window.recolored = new Promise(done => button.addEventListener('click', async function switched() {
+    if (clicks++ < ${skip}) return;
+    button.removeEventListener('click', switched);
+    try {
+      const cover = document.querySelector('.tex8web-cover');
+      if (!cover || cover.classList.contains('tex8web-fading')) return done({ error: 'no unfaded cover on the first frame' });
+      const first = read();
+      // (the moves held at their start until the fade: WebKit starts their
+      // clocks at the restyle, and a move let run until then was drawn part
+      // way on the first frame)
+      first.running = els.flatMap(el => el.getAnimations())
+        .filter(a => a.animationName.startsWith('tex8web-recolor') && (a.playState !== 'paused' || a.currentTime !== 0)).length;
+      if (!await until(() => cover.classList.contains('tex8web-fading'))) return done({ error: 'the cover not fading in 5 s' });
+      const fade = (await cover.getAnimations().find(a => a.transitionProperty === 'opacity')?.ready)?.startTime;
+      const moving = els.map(el => ${JSON.stringify(controlProperties)}.map(([, move]) => el.getAnimations()
+        .some(a => a.animationName === 'tex8web-recolor-' + move && Math.abs(a.startTime - fade) < 0.5)));
+      if (!await until(() => !document.querySelector('.tex8web-cover'))) return done({ error: 'the cover still there after 5 s' });
+      done({ old, first, moving, last: read() });
+    } catch (error) { done({ error: String(error) }); }
+  }));
+})()`;
+async function controlRecoloring(chrome, file) {
+  const problems = [];
+  // (hovered fills, rings, and idle icons that are not transparent)
+  const found = { fill: 0, ring: 0, idle: 0 };
+  const judge = (where, { old, first, moving, last }) => {
+    if (first.running) problems.push(`${where}: ${first.running} of the controls' moves not held at their start after the click`);
+    old.values.forEach((values, i) => values.forEach((was, j) => {
+      const now = first.values[i][j], [property] = controlProperties[j];
+      if (was === null || now === null || (rgba(was)[3] === 0 && rgba(now)[3] === 0)) return;
+      if (i === 1) found.idle++;
+      else if (property === 'outline-color') found.ring++;
+      else if (property === 'background-color') found.fill++;
+      const what = `${where}: the ${i ? 'idle control' : 'theme button'}'s ${property}`;
+      const jump = oklabDistance(over(now, old.background), over(was, old.background));
+      if (jump >= 0.01) problems.push(`${what}, ${was}, then ${now} on the first frame: ${jump.toFixed(3)} in OKLab`);
+      if (now !== last.values[i][j] && !moving[i][j]) problems.push(`${what} not moving to ${last.values[i][j]} with the cover's fade`);
+    }));
+  };
+  const unsaved = `localStorage.removeItem('tex8web-theme')`;
+  const run = async (page, where, script, act) => {
+    await finished(page);
+    await page.evaluate(script);
+    const meant = await act();
+    const switched = await page.evaluate(`Promise.race([window.recolored,
+      new Promise(done => setTimeout(() => done({ error: 'the theme button not clicked in 15 s' }), 15000))])`);
+    if (switched.error) problems.push(`${where}: ${switched.error}`);
+    else if (meant !== false) judge(where, switched);
+    return { ...switched, meant };
+  };
+  const click = `document.querySelector('.tex8web-theme').click()`;
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 700, before: unsaved }, async page => {
+    const [x, y] = await page.evaluate(`(box => [box.x + box.width / 2, box.y + box.height / 2])(
+      document.querySelector('.tex8web-theme').getBoundingClientRect())`);
+    await page.mouse('moved', x, y);
+    const press = async () => { for (const type of ['pressed', 'released']) await page.mouse(type, x, y); };
+    const { last: dark } = await run(page, 'the mouse on the button, to dark mode', controlSwitch(), press);
+    await run(page, 'the mouse on the button, to light mode', controlSwitch(), press);
+    // (a second click once the first switch's fade has its start time, as
+    // in the recolor check)
+    const twice = () => page.evaluate(`(async () => {
+      ${click};
+      const cover = document.querySelector('.tex8web-cover');
+      const fading = () => cover.isConnected && cover.getAnimations().some(a => a.startTime !== null);
+      for (const end = performance.now() + 5000; cover.isConnected && !fading() && performance.now() < end;) {
+        await new Promise(requestAnimationFrame);
+      }
+      const meant = fading();
+      ${click};
+      return meant;
+    })()`);
+    if (dark) {
+      let fading = false;
+      for (let i = 0; i < 4 && !fading; i++) {
+        ({ meant: fading } = await run(page, 'the mouse on the button, back to light mode as dark mode fades in',
+          controlSwitch(1, dark), twice));
+      }
+      if (!fading) problems.push('no second click as the first switch faded, in four tries');
+    }
+  });
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 700, before: unsaved }, async page => {
+    await page.evaluate(`document.querySelector('.tex8web-theme').focus()`);
+    for (const theme of ['dark', 'light']) await run(page, `the button focused, to ${theme} mode`, controlSwitch(), () => page.evaluate(click));
+  });
+  for (const [kind, count] of Object.entries(found)) if (!count) problems.push(`no ${kind} that is not transparent`);
+  return problems;
+}
+
 // A link to a heading tints the heading, also a run-in one, which tex4ht
 // writes as a span in the paragraph (\paragraph and \subparagraph).
 async function tinting(chrome, file) {
@@ -3570,9 +3684,9 @@ async function uninverting(chrome, file) {
 
 // Each check, with the fixtures it runs on, which must have its feature:
 // - viewer: an SVG and a raster picture
-// - bar, fade, browsing, wheel, recolor, and one filter: test.tex's long
-//   page, with its display that scrolls, its previews, its term, and its
-//   sections' subsections
+// - bar, fade, browsing, wheel, recolor, recolorControls, and one filter:
+//   test.tex's long page, with its display that scrolls, its previews,
+//   its term, and its sections' subsections
 // - the other filter: a titled box
 // - partTerm: a term in a part's heading
 // - transitions: an example and the page that links to it
@@ -3628,6 +3742,7 @@ const checks = {
   theme: [['test-generic'], each(themed)],
   reshape: [['test-generic'], each(reshaping)],
   recolor: [['test'], each(recoloring)],
+  recolorControls: [['test'], each(controlRecoloring)],
   target: [['test-generic', 'test-index'], each(targeting)],
   tint: [['examples/footnotes'], each(tinting)],
   filter: [['test', 'test-tcolorbox'], each(filtering)],

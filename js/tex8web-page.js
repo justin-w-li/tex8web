@@ -180,8 +180,12 @@
         move.currentTime = 0;
       }
     };
+    const recolors = () => document.getAnimations().filter(move => move.animationName?.startsWith('tex8web-recolor'));
     let cover, moves = [];
     button.addEventListener('click', () => {
+      // (the focus ring's color as shown, which the browser sets by the
+      // theme: on a wide screen the ring moves from it with the fade)
+      button.style.setProperty('--tex8web-x-outline', getComputedStyle(button).outlineColor);
       cover?.remove();
       root.classList.remove(...fromThemes);
       // (the moves of a switch still fading go on under the new class, as
@@ -197,7 +201,7 @@
           if (cover === mine) root.classList.remove(...fromThemes);
         });
         requestAnimationFrame(() => requestAnimationFrame(() => {
-          const mineMoves = moves = document.getAnimations().filter(move => move.animationName?.startsWith('tex8web-recolor'));
+          const mineMoves = moves = recolors();
           hold(mineMoves);
           mine.classList.add('tex8web-fading');
           // (a fade's start time can be a frame later than this frame's. A
@@ -209,6 +213,9 @@
       }
       flip();
       reshape();
+      // (held from the click, as WebKit starts their clocks at the restyle:
+      // the first frame drew them part way, and the hold then put them back)
+      if (motion.matches) hold(moves = recolors());
     });
     system.addEventListener('change', () => {
       label();

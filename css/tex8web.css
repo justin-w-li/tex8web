@@ -1756,19 +1756,16 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 @keyframes tex8web-recolor-color { from { color: var(--tex8web-x-color); } }
 @keyframes tex8web-recolor-background { from { background-color: var(--tex8web-x-background); } }
 @keyframes tex8web-recolor-border { from { border-bottom-color: var(--tex8web-x-border); } }
+.tex8web-from-light .tex8web-control, .tex8web-from-dark .tex8web-control {
+    animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
+        tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 @media not (--tex8web-wide) {
     .tex8web-from-light:not(.tex8web-top) .tex8web-controls {
         --tex8web-x-border: #757575; animation: tex8web-recolor-border var(--tex8web-fade) ease-out backwards; }
     .tex8web-from-dark:not(.tex8web-top) .tex8web-controls {
         --tex8web-x-border: #F1EFEE; animation: tex8web-recolor-border var(--tex8web-fade) ease-out backwards; }
-    .tex8web-from-light .tex8web-control {
-        --tex8web-x-color: #ABAAAA; --tex8web-x-background: transparent;
-        animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
-        tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
-    .tex8web-from-dark .tex8web-control {
-        --tex8web-x-color: #ACA5A1; --tex8web-x-background: transparent;
-        animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
-        tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
+    .tex8web-from-light .tex8web-control { --tex8web-x-color: #ABAAAA; --tex8web-x-background: transparent; }
+    .tex8web-from-dark .tex8web-control { --tex8web-x-color: #ACA5A1; --tex8web-x-background: transparent; }
     .tex8web-from-light .tex8web-control:hover,
     .tex8web-from-light .tex8web-control:focus-visible,
     .tex8web-from-light .tex8web-control:has(:focus-visible) {
@@ -1777,6 +1774,26 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     .tex8web-from-dark .tex8web-control:focus-visible,
     .tex8web-from-dark .tex8web-control:has(:focus-visible) {
         --tex8web-x-color: #000000; --tex8web-x-background: #EEEBE9; }
+}
+/* (on a wide screen the controls are above the cover, so each starts
+   from the old theme's own colors. A focus ring has the browser's color,
+   which tex8web-page.js reads at the click) */
+@keyframes tex8web-recolor-outline { from { outline-color: var(--tex8web-x-outline); } }
+@media (--tex8web-wide) {
+    .tex8web-from-light .tex8web-control { --tex8web-x-color: #767676; --tex8web-x-background: transparent; }
+    .tex8web-from-dark .tex8web-control { --tex8web-x-color: #8C847F; --tex8web-x-background: transparent; }
+    .tex8web-from-light .tex8web-control:hover,
+    .tex8web-from-light .tex8web-control:focus-visible,
+    .tex8web-from-light .tex8web-control:has(:focus-visible) {
+        --tex8web-x-color: #000000; --tex8web-x-background: #EEEEEE; }
+    .tex8web-from-dark .tex8web-control:hover,
+    .tex8web-from-dark .tex8web-control:focus-visible,
+    .tex8web-from-dark .tex8web-control:has(:focus-visible) {
+        --tex8web-x-color: #E3E3E3; --tex8web-x-background: #3A3634; }
+    .tex8web-from-light .tex8web-theme:focus-visible, .tex8web-from-dark .tex8web-theme:focus-visible {
+        animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
+            tex8web-recolor-background var(--tex8web-fade) ease-out backwards,
+            tex8web-recolor-outline var(--tex8web-fade) ease-out backwards; }
 }
 /* (a narrow screen's # is transparent. With a mouse, a # shows only on
    hover, and the mouse is on the theme button) */
