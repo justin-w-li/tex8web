@@ -305,10 +305,11 @@ async function partTerm(chrome, file) {
 }
 
 // On a phone screen, the bar naming the section being read: empty before
-// the first heading; a section halfway down named once it is scrolled a
-// little above the top quarter (with a higher line, the next heading after a
-// short section would cross the line too); and the bar, tapped, opening the
-// table of contents
+// the first heading; unchanged while the page scrolls down and the bar is
+// hidden; a section halfway down named once the page scrolls back up and
+// the section is a little above the top quarter (with a higher line, the
+// next heading after a short section would cross the line too); and the
+// bar, tapped, opening the table of contents
 async function naming(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 390, height: 844 }, async page => {
     const problems = [];
@@ -316,21 +317,31 @@ async function naming(chrome, file) {
       const where = document.querySelector('.tex8web-where');
       return where.hidden ? '' : where.textContent.replace(/\\s+/g, ' ').trim();
     })()`;
-    const [before, want] = await page.evaluate(`(() => {
+    const [before, want, start, held] = await page.evaluate(`(async () => {
+      const frames = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      // (the load, and the frames page.js waits for after it)
+      await frames();
+      await frames();
       const links = [...document.querySelectorAll('#tex8web-toc .tableofcontents a')];
       const a = links[links.length >> 1];
       if (!a) return [];
       const first = document.getElementById(decodeURIComponent(links[0].hash.slice(1)));
       const before = first.getBoundingClientRect().top > innerHeight / 4 ? ${shown} : '';
+      const start = ${shown};
       const el = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+      scrollTo(0, scrollY + el.getBoundingClientRect().top - (innerHeight / 4 - 40));
+      await frames();
+      const held = document.querySelector('.tex8web-controls.tex8web-away') ? ${shown} : null;
       scrollTo(0, scrollY + el.getBoundingClientRect().top - (innerHeight / 4 - 10));
       if (el.getBoundingClientRect().top > innerHeight / 4) return [];
       const copy = a.cloneNode(true);
       copy.querySelectorAll('mjx-assistive-mml').forEach(n => n.remove());
-      return [before, copy.textContent.replace(/\\s+/g, ' ').trim()];
+      return [before, copy.textContent.replace(/\\s+/g, ' ').trim(), start, held];
     })()`);
     if (want === undefined) return ['bar: no section halfway down that scrolls to the top quarter'];
     if (before) problems.push(`bar: "${before}" before the first heading`);
+    if (held === null) problems.push('bar: not hidden on scrolling down');
+    else if (held !== start) problems.push(`bar: "${held}" while hidden, changed from "${start}"`);
     const got = await until(() => page.evaluate(shown), name => name.endsWith(want));
     if (got === null) problems.push(`bar: "${await page.evaluate(shown)}", not the section "${want}"`);
     // (a change to the entry, as MathJax typesetting it would make)
@@ -2237,11 +2248,12 @@ async function ending(chrome, docs) {
     const marked = () => entries.findIndex(a => a.hasAttribute('aria-current'));
     const max = document.documentElement.scrollHeight - innerHeight;
     const frames = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
-    // the bar's text and the marked entry's, as the bar shows it
+    // the bar's text and the marked entry's, as the bar shows it; none
+    // while the bar is hidden, which keeps its text
     const bar = () => {
       const where = document.querySelector('.tex8web-where'), a = entries[marked()];
       const squeeze = s => s.replace(/\\s+/g, '').replace(/\\.$/, '');
-      return where && getComputedStyle(where).display !== 'none'
+      return where && !where.closest('.tex8web-away') && getComputedStyle(where).display !== 'none'
         && [squeeze(where.textContent), squeeze((a.parentElement.querySelector('.tocnumber')?.textContent ?? '') + a.textContent)];
     };`;
   for (const doc of docs) for (const [how, size] of [['wide', { width: 1600, height: 900 }], ['narrow', { width: 400, height: 800 }]]) {
@@ -2254,10 +2266,14 @@ async function ending(chrome, docs) {
       const end = await page.evaluate(`(async () => { ${setup}
         scrollTo(0, max);
         await frames();
-        return [marked(), bar()]; })()`);
+        const at = marked();
+        // (the bar, hidden on the way down, shown by a scroll back up)
+        scrollTo(0, max - 20);
+        await frames();
+        return [at, bar()]; })()`);
       if (end[0] !== count - 1) say(`scrolled to the end, entry ${end[0]} of ${count} marked, not the last`);
-      if (how === 'narrow' && !end[1]) say('scrolled to the end, no bar');
-      if (end[1] && end[1][0] !== end[1][1]) say(`scrolled to the end, the bar names ${end[1][0]}, not ${end[1][1]}`);
+      if (how === 'narrow' && !end[1]) say('scrolled back from the end, no bar');
+      if (end[1] && end[1][0] !== end[1][1]) say(`scrolled back from the end, the bar names ${end[1][0]}, not ${end[1][1]}`);
       const steps = await page.evaluate(`(async () => { ${setup}
         const steps = [];
         for (let y = Math.max(0, max - innerHeight); y <= max; y += innerHeight / 100) {

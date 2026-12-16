@@ -706,6 +706,25 @@
     // or the root for a link to the page's top, such as the title's;
     // down: the page scrolls down to it
     let aimed, down;
+    // The bar's text stays as it is while the bar is out of view on a
+    // narrow screen, so that it does not change as the bar slides away. It
+    // is written again as the bar comes back: the class changes in a scroll
+    // event, and the observer runs before the next frame is drawn. A bar
+    // with keyboard focus stays in view (css/tex8web.css).
+    const controls = where?.closest('.tex8web-controls');
+    let stale = false;
+    const name = () => {
+      if (!where) return;
+      stale = controls.classList.contains('tex8web-away') && !controls.querySelector(':focus-visible');
+      if (stale) return;
+      where.hidden = !current;
+      if (current) where.replaceChildren(entryShown(current.a));
+    };
+    if (where) {
+      const shown = () => { if (stale) name(); };
+      new MutationObserver(shown).observe(controls, { attributeFilter: ['class'] });
+      controls.addEventListener('focusin', shown);
+    }
     // the layout, read once and on each resize: layout() in update(), after
     // its changes, would restyle the whole page
     let wide = layout() === 'wide';
@@ -846,7 +865,6 @@
         if (down && entry.heading === aimed) break;
       }
       const before = reading.heading.getBoundingClientRect().top > line;
-      if (where) where.hidden = !followed && before;
       reading = followed || (before ? null : reading);
       // (the box goes to its top as the page reaches its top, once, so that
       // Safari's bounce there moves nothing)
@@ -862,7 +880,7 @@
       current?.a.removeAttribute('aria-current');
       current = reading;
       current?.a.setAttribute('aria-current', 'location');
-      if (where && current) where.replaceChildren(entryShown(current.a));
+      name();
       toc.querySelector('.tex8web-reading')?.classList.remove('tex8web-reading');
       if (current) sectionOf(current.a).classList.add('tex8web-reading');
       place();
@@ -949,9 +967,7 @@
     // MathJax in the browser typesets an entry's math after the bar's copy
     // is made, and an entry in the closed drawer only when the drawer opens
     if (where) {
-      new MutationObserver(() => {
-        if (current) where.replaceChildren(entryShown(current.a));
-      })
+      new MutationObserver(name)
         .observe(toc.querySelector('.tableofcontents'), { childList: true, subtree: true });
     }
     toc.addEventListener('click', event => {
