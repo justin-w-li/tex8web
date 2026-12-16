@@ -2,11 +2,11 @@
 // contents (its button, the bar on a narrow screen, the current entry, and
 // the search field), smooth scrolling to links, the short scroll to a
 // footnote or a bibliography entry, footnotes beside their marks, preview
-// cards, copying a heading's # link, opened pictures, the fade at the edges
-// of what scrolls sideways, the reader's place on a reload, and, in Safari,
-// the reader's place as the width changes. page.lua and text.lua build the
-// elements used here, and tex8web-head.js adds tex8web-js to <html> before
-// the page is drawn.
+// cards, copying a heading's # link, copying text with math, opened
+// pictures, the fade at the edges of what scrolls sideways, the reader's
+// place on a reload, and, in Safari, the reader's place as the width
+// changes. page.lua and text.lua build the elements used here, and
+// tex8web-head.js adds tex8web-js to <html> before the page is drawn.
 // The page is readable without this script (css/tex8web.css).
 (() => {
   const root = document.documentElement;
@@ -1498,6 +1498,86 @@
     }, true);
   }
 
+  // A copy of a selection with math holds each formula as the characters
+  // shown, in order: left to right, and top to bottom where they are
+  // stacked, as a fraction's numerator before its denominator. Nothing is
+  // added, and an inline formula stays in its line. A display has lines of
+  // its own, a line for each row of its tables, with each number a space
+  // after its row (before it, for numbers on the left). A browser's copy
+  // follows the boxes of the layout, so each stacked part, each number,
+  // and the assistive MathML MathJax may add start a line of their own.
+  // So the copy is made here, from a copy of the selection with each
+  // formula replaced by its text, laid out off the screen for its
+  // innerText.
+  function copying() {
+    // a formula's text, or a display's lines
+    const flat = math => {
+      math.querySelectorAll('mjx-assistive-mml').forEach(el => el.remove());
+      if (!math.hasAttribute('display')) return document.createTextNode(math.textContent);
+      // (mjx-labels has a row for each row of its table, empty for a row
+      // without a number. A copy of a selection that starts in the table
+      // holds only its last rows, so the rows are paired from the end)
+      for (const labels of math.querySelectorAll('mjx-labels')) {
+        const table = labels.parentElement, left = table.getAttribute('side') === 'left';
+        const rows = [...table.querySelectorAll(':scope > mjx-table > mjx-itable > *')].reverse();
+        [...labels.querySelectorAll(':scope > mjx-itable > *')].reverse().forEach((label, i) => {
+          const number = label.textContent;
+          if (number && rows[i]) left ? rows[i].prepend(`${number} `) : rows[i].append(` ${number}`);
+        });
+        labels.remove();
+      }
+      for (const row of math.querySelectorAll('mjx-mtr, mjx-mlabeledtr')) if (row.nextElementSibling) row.append('\n');
+      const lines = document.createElement('div');
+      for (const line of math.textContent.split('\n').filter(line => line.trim())) {
+        lines.append(Object.assign(document.createElement('div'), { textContent: line }));
+      }
+      return lines;
+    };
+    const element = node => node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    document.addEventListener('copy', event => {
+      const selection = getSelection();
+      if (!event.clipboardData || selection.isCollapsed) return;
+      const box = document.createElement('div');
+      let found = false;
+      for (let i = 0; i < selection.rangeCount; i++) {
+        const range = selection.getRangeAt(i);
+        let part = range.cloneContents();
+        const within = element(range.commonAncestorContainer).closest('mjx-container');
+        if (within) {
+          const math = within.cloneNode(false);
+          math.append(part);
+          part = flat(math);
+          found = true;
+        }
+        for (const math of part.querySelectorAll?.('mjx-container') ?? []) {
+          math.replaceWith(flat(math));
+          found = true;
+        }
+        box.append(part);
+      }
+      if (!found) return;
+      // (fixed, so that the page's height and scrolling stay as they are;
+      // with the white space of the text the selection is in, as a pre)
+      box.style.cssText = `position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none;
+        white-space: ${getComputedStyle(element(selection.getRangeAt(0).commonAncestorContainer)).whiteSpace}`;
+      document.body.append(box);
+      // The HTML keeps the links and pictures, by their full address, and
+      // the bold and italic text, which tex4ht marks by a class.
+      // (all read before any is set, which would restyle the box each time)
+      const fonts = [...box.querySelectorAll('*')].map(el => {
+        const { fontWeight, fontStyle } = getComputedStyle(el);
+        return [el, { fontWeight, fontStyle }];
+      });
+      for (const [el, font] of fonts) Object.assign(el.style, font);
+      box.querySelectorAll('a[href]').forEach(a => { a.href = a.href; });
+      box.querySelectorAll('img[src]').forEach(img => { img.src = img.src; });
+      event.clipboardData.setData('text/plain', box.innerText);
+      event.clipboardData.setData('text/html', box.innerHTML);
+      box.remove();
+      event.preventDefault();
+    });
+  }
+
   // opened pictures: a picture in a figure or display math, or over twice as
   // tall as the text (not an icon in a line), and not a link, opens on a
   // click over the page, as large as the screen allows (css/tex8web.css).
@@ -1755,7 +1835,7 @@
   // each feature separately: tex8web-head.js has already marked the page as
   // scripted, so one failed feature would leave the other features'
   // controls dead and the table of contents collapsed
-  for (const feature of [up, theme, column, bar, restore, anchor, smooth, sidenotes, edges, filter, contents, near, previews, permalinks, viewer]) {
+  for (const feature of [up, theme, column, bar, restore, anchor, smooth, sidenotes, edges, filter, contents, near, previews, permalinks, copying, viewer]) {
     try {
       feature();
     } catch (error) {

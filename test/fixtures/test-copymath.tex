@@ -1,0 +1,36 @@
+% Copied text with math (test/page.mjs, copy). Inline formulas of one
+% symbol, with a fence and dots, before punctuation and inside
+% parentheses; a fraction and scripts in the text; a display between two
+% lines of a paragraph; a numbered equation; an alignment with a row left
+% unnumbered; a matrix in a display and in the text; and a reference,
+% bold, and italic text beside a formula, for the copy's HTML.
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\begin{document}
+$\mathbb{N}$ denotes the set $\{1,2,3,\dots\}$ of natural numbers
+(excluding $0$).
+
+The square $x^2$, the entry $a_{ij}$, the half $\frac{1}{2}$, the sum
+$\sum_{i=1}^n x_i^2$, and the root $\sqrt{y}$ are in the text.
+
+The sum is
+\[ s = a + b \]
+for each pair, and
+\begin{equation}
+t = c - d \label{t}
+\end{equation}
+ends the paragraph.
+
+The rows
+\begin{align}
+u &= v + w \\
+  &= w + v \nonumber \\
+p &= \frac{q}{r}
+\end{align}
+and the matrix
+\[ M = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}, \]
+also $\bigl(\begin{smallmatrix} 5 & 6 \\ 7 & 8 \end{smallmatrix}\bigr)$
+in the text.
+
+By~\eqref{t}, \textbf{the bold $z$} and \emph{the italic $w$} follow.
+\end{document}

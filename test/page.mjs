@@ -737,6 +737,73 @@ const copyState = name => `(() => {
       opacity: getComputedStyle(note.closest('[role="status"], [aria-live]') ?? note).opacity, box: box(note.getBoundingClientRect()) } };
 })()`;
 
+// A copy of each paragraph, of a fraction alone, and of the end of an
+// alignment from its second row, at 1400px: each formula's characters as
+// shown, in the line, with nothing added (x squared as x2, a half as 12);
+// a display on lines of its own, one for each row, with its number after
+// a space. The copy is the browser's copy command, run with the reader's
+// activation of a click, and read from the clipboard. Its HTML, read in a
+// listener after the page's, holds no MathJax element, the bold and italic
+// text, and the reference's full address.
+async function mathCopying(chrome, file) {
+  const problems = [];
+  const want = [
+    ['the first paragraph', `document.querySelectorAll('main > p')[0]`,
+      'ℕ denotes the set {1,2,3,. . .} of natural numbers (excluding 0).'],
+    ['the paragraph with scripts', `document.querySelectorAll('main > p')[1]`,
+      'The square 𝑥2, the entry 𝑎𝑖𝑗, the half 12, the sum ∑𝑛𝑖=1𝑥2𝑖, and the root √𝑦 are in the text.'],
+    ['the paragraph with displays', `document.querySelectorAll('main > p')[2]`,
+      'The sum is\n𝑠=𝑎+𝑏\nfor each pair, and\n𝑡=𝑐−𝑑 (1)\nends the paragraph.'],
+    ['the alignment', `document.querySelectorAll('main > p')[3]`, 'The rows\n𝑢=𝑣+𝑤 (2)\n=𝑤+𝑣\n𝑝=𝑞𝑟 (3)'],
+    ['the matrices', `document.querySelectorAll('main > p')[4]`, 'and the matrix\n𝑀=(12\n34),\nalso (5678) in the text.'],
+    ['the half alone', `document.querySelectorAll('main > p')[1].querySelectorAll('mjx-container')[2]`, '12'],
+    ['the alignment from its second row', `document.querySelectorAll('main > p')[3].querySelectorAll('mjx-mtr')[0]`, '=𝑤+𝑣\n𝑝=𝑞𝑟 (3)'],
+    ['the last paragraph', `document.querySelectorAll('main > p')[5]`, 'By (1), the bold 𝑧 and the italic 𝑤 follow.'],
+  ];
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    await page.evaluate(`addEventListener('copy', event => { window.copiedHTML = event.clipboardData.getData('text/html'); })`);
+    for (const [what, el, text] of want) {
+      const at = await page.evaluate(`(() => {
+        const el = ${el}, p = el.closest('p');
+        p.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const box = p.getBoundingClientRect();
+        return [box.left + 2, box.top + 2];
+      })()`);
+      await page.mouse('pressed', ...at);
+      await page.mouse('released', ...at);
+      // (the second row's start to the paragraph's end, or the whole element)
+      const copied = await page.evaluate(`(() => {
+        const el = ${el}, range = document.createRange();
+        if (el.matches('mjx-mtr')) {
+          range.setStart(el.closest('mjx-itable').children[1], 0);
+          range.setEndAfter(el.closest('p').lastChild);
+        } else range.selectNodeContents(el);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        return document.execCommand('copy');
+      })()`);
+      if (!copied) {
+        problems.push(`${what}: not copied`);
+        continue;
+      }
+      const got = await page.clipboard();
+      if (got !== text) problems.push(`${what}: ${JSON.stringify(got)} copied, not ${JSON.stringify(text)}`);
+    }
+    const html = await page.evaluate('window.copiedHTML');
+    const href = new URL('#x1-2r1', pathToFileURL(file)).href;
+    const marked = await page.evaluate(`(() => {
+      const box = document.createElement('div');
+      box.innerHTML = window.copiedHTML;
+      return { bold: box.querySelector('.cmbx-10')?.style.fontWeight, italic: box.querySelector('.cmti-10')?.style.fontStyle,
+        href: box.querySelector('a')?.getAttribute('href') };
+    })()`);
+    if (/<mjx-/.test(html)) problems.push(`the last paragraph's HTML holds MathJax's elements: ${html}`);
+    if (marked.bold !== '700' || marked.italic !== 'italic') problems.push(`the last paragraph's HTML: bold ${marked.bold}, italic ${marked.italic}`);
+    if (marked.href !== href) problems.push(`the last paragraph's HTML: a link to ${marked.href}, not ${href}`);
+  });
+  return problems;
+}
+
 // A click on the # link of a heading and of a theorem at 1400px, and a tap
 // on a heading at 390px, where the heading is the link: no frame is drawn
 // at another scroll, the history has no new entry, and the address and
@@ -3728,6 +3795,9 @@ async function uninverting(chrome, file) {
 // - noteTarget, noteScroll, and targetReload: the same, with a citation
 //   right before its bibliography
 // - entryTarget: a citation in each of tex4ht's forms of a bibliography
+// - copyMath: inline formulas with a fraction and scripts, displays, a
+//   numbered alignment, matrices, and a reference, bold, and italic text
+//   beside formulas (test-copymath.tex)
 const each = check => async (chrome, docs) => {
   const problems = [];
   for (const doc of docs) problems.push(...(await check(chrome, pageFile(doc), doc)).map(p => `${doc.name}: ${p}`));
@@ -3786,6 +3856,7 @@ const checks = {
   noteScroll: [['test-previewcards'], each(noteScrolling)],
   targetReload: [['test-previewcards'], each(targetReloading)],
   copyLink: [['test-previewcards'], each(linkCopying)],
+  copyMath: [['test-copymath'], each(mathCopying)],
   entryTarget: [['test-previewcards', 'test-biblatex-authoryear', 'test-natbib'], each(entryTargeting)],
 };
 

@@ -282,6 +282,10 @@ Headings and numbered theorems have a `#` link in the margin, shown when the poi
 
 A click on a `#` link, or a tap on a heading that is the link, copies the link's address and puts it in the address bar. The page does not move, and no step is added to the browser's history. "Link copied" shows beside the link for a moment, and screen readers say it. Where the browser refuses the clipboard, as for some pages opened from a file, only the address changes. A highlighted target stays highlighted. To open the link in a new tab, Ctrl-click or Cmd-click it.
 
+### Copying text with math
+
+A copy of text with math holds each formula as its characters, in the line of the text around it. Nothing is added. A fraction, or a symbol with scripts, is copied from top to bottom: x² is copied as `x2`, and ½ as `12`. A display is copied on lines of its own, one for each row, with its equation number after a space. In apps that paste formatted text, the copy keeps its links, bold, and italic, and each formula is pasted as its characters.
+
 ### Printing
 
 A printed page contains the document alone, in light mode colors, without the controls or the table of contents. Footnotes are printed after their paragraphs. In Chrome, a heading is printed on the same page as the text after it. In Safari, a heading can be printed alone at the foot of a page. For a printed copy, use the PDF, with TeX's page breaks and page numbers.
@@ -299,6 +303,7 @@ These do not work:
 - the search field
 - preview cards
 - copying a heading's address with its `#` link, which goes to the heading instead
+- copying a formula in the line of its text, as a fraction and a number start new lines
 - opening a picture over the page
 - the mark on the section being read
 - saving the theme or the column's state for other pages
