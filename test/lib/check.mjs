@@ -47,11 +47,11 @@ export function checkOutput(out) {
 const toc = html => html.match(/<nav[^>]*id=['"]tex8web-toc['"][^]*?<\/nav>/)?.[0] ?? '';
 const count = (html, pattern) => (html.match(pattern) || []).length;
 const pageChecks = [
-  // (only tex8web's: the inline font script, tex8web-head.js, and
-  // tex8web-page.js)
+  // (only tex8web's: the inline font script, tex8web-head.js, the empty
+  // deferred script, and tex8web-page.js)
   function scripts(html) {
     const scripts = [...html.matchAll(/<script([^>]*)>/g)].map(m => m[1]);
-    return scripts.some(s => !/src=['"]tex8web-(head|page)\.js['"]|id=['"]tex8web-fonts['"]/.test(s)) ? ["has a <script> besides tex8web's"] : [];
+    return scripts.some(s => !/src=['"](tex8web-(head|page)\.js|data:text\/javascript,)['"]|id=['"]tex8web-fonts['"]/.test(s)) ? ["has a <script> besides tex8web's"] : [];
   },
   // (the inline script's text, unescaped and all in its CDATA section: the
   // serializer escapes <, >, and & in a script's text)

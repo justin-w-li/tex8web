@@ -146,8 +146,28 @@ end
 -- a font of U+2009 and U+202F, blank and a sixth of an em wide: TeX's thin
 -- space in a font whose quad is an em, as in TeX Gyre and XCharter (TeX
 -- Gyre Cursor's own TFM files have a quad of 1.2em)
--- (fonts/make-thin-spaces.py, css/tex8web.css)
+-- (fonts/make-thin-spaces.py)
 local thin_space = "data:font/woff2;base64,d09GMgABAAAAAAE4AAoAAAAAAqAAAADvAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoYOAE2AiQDCgsIAAQgBYEQByAbBwIgLgbsRvkykiuzcxGMV5aDwbckGs/zXb/7ZqbvXxejMA0kw44vU5pg2Iq1OlcyeqmQ+9nI58IAcPMsQs7KF7j6/Mef1snxAfDiAdUiC8giK+Isk0AgtzGHwyt2mtGpKWodkpFG3IOHFOhmSk0HUFBxxIIjcQXGmihN4o943vdvAoAKxggaRoAGAi1ZkAQIwifZbMNTvgTAz3v3eEIEVQEBqAN/IgCAAnUAQdUEFAAANHcI4gIEFBMXLG0mbkyZF2vPV/PHX1PqCYrtcjoW/Z9UI9wav9inUVK33mClLrtCpaEc1tanGp3HrHBiBAAA"
+
+-- each face of Latin Modern (css/tex8web.css) for U+2009 and U+202F, from
+-- a font like thin_space, a sixth of the face's quad wide
+-- (fonts/make-thin-spaces.py)
+local latin_modern_thin_spaces = [[
+@font-face { font-family: "Latin Modern Roman"; unicode-range: U+2009, U+202F; src: url("data:font/woff2;base64,d09GMgABAAAAAAE4AAoAAAAAAqAAAADvAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoYOAE2AiQDCgsIAAQgBYEQByAbBwIgLgbsRvkykiuzcxGMV5aDwbckGs/zXb/7ZqbvXxejMA0kw44vU5pg2Iq1OlcyeqmQ+9nI58IAcPMsQs7KF7j6/Mef1snxAfDiAdUiC8giK+Isk0AgtzGHwyt2mtGpKWodkpFG3IOHFOhmSk0HUFBxxIIjcQXGmihN4o943vdvAoAKxggaRoAGAi1ZkAQIwifZbMNTvgTAz3v3eEIEVQEBqAN/IgCAAnUAQdUEFAAANHcI4gIEFBMXLG0mbkyZF2vPV/PHX1PqCYrtcjoW/Z9UI9wav9inUVK33mClLrtCpaEc1tanGp3HrHBiBAAA") format("woff2"); }
+@font-face { font-family: "Latin Modern Roman"; font-weight: bold; unicode-range: U+2009, U+202F; src: url("data:font/woff2;base64,d09GMgABAAAAAAE4AAoAAAAAAqAAAADwAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoYOAE2AiQDCgsIAAQgBYEQByAbBwIALgps5xUJDcM45j4cG52CabiK5///3tznvTulUrNkMFSqBiQU0mp/jVNEByP4lZ0rj8/xLsfr8X1CCyVJlOKBzBe4+n71ncbnBscBYOKBRfpANNnkmy2DwJ4ymyJTZOWfoteQJor4DN5UnBak5wQaOna6YKfcYKpEa4lxxJ93+ZIAoIMpgsIEUCBQyYokQBD+PNfJ2fZjAP/BM54QQddAAGqAcRQBADSoARB0JaABAKC8CogjApqZoy61ELeuct1svX/px18V3qB4zOXDw8v9Q6nt45Iv+iUFfemGhT5tWSX04MGLex+keabsMAgA") format("woff2"); }
+@font-face { font-family: "Latin Modern Roman"; font-style: italic; unicode-range: U+2009, U+202F; src: url("data:font/woff2;base64,d09GMgABAAAAAAE8AAoAAAAAAqAAAAD1AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoYOAE2AiQDCgsIAAQgBYEQByAbBwIALgfsJvwjiElRzK4Oq7roXU0fsWcTz////e/nOnv3+dJPwyhMA8mw4QGGHkH4xO7zea8teWB7H3BxJXwgEZ080/j5AlffADAy/2rWt1YA3eA4AEw8sEgfiCabfLNlENhTZlNkiqz8U1RN+ZCa+I3goYJcVkDPBcFA4YALDoQrYq7FaInHn/f7lwCgwBxBYwZoEOhkQxIgCF+QKS/rHCH8+fGECMoAAaiJ/0UAAANqAkFpAQMAAO2OgjgjAoaFMy69Ejc618Pe89X8ydeUuEHxmEtrPZTaPrk1folPowS33mAFl12h0gDLcJxUo/OYFU4cAQ==") format("woff2"); }
+@font-face { font-family: "Latin Modern Roman"; font-weight: bold; font-style: italic; unicode-range: U+2009, U+202F; src: url("data:font/woff2;base64,d09GMgABAAAAAAE8AAoAAAAAAqAAAADyAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoYOAE2AiQDCgsIAAQgBYEQByAbBwIArgZsYyL2MDYHMzksi/34yh8Pw6tGlE02+38tNCRgmrytRCGxCIOTxFepKo9TGIlv3vt6qXAvYB0U4Q82xgKWz0keSN/+mpzGVzPeCeD67QbHAWDigUX6QDTZ5Jstg8CeMpsiU2Tln6LXkUyKeAcvFbAt7NGzARo6ViRYWXcwK9FaQhV/3p8AoIMZQWECFAhUciEJEITv5OY/09gAft7xhAi6BgJQB38VAQA0qAMEXQloAAAoTwbEAAHNyUBSi3hwuW6u3p/6k7cu+AbFYy5jlPRQavu41D7iVSuwS6e3YKdNrlRjUSSSTK11m+QOhAAAAA==") format("woff2"); }
+@font-face { font-family: "Latin Modern Mono"; unicode-range: U+2009, U+202F; src: url("data:font/woff2;base64,d09GMgABAAAAAAE0AAoAAAAAAqAAAADtAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoYOAE2AiQDCgsIAAQgBYEQByAbBwIAngVO2S2iLkNvndvQ+DEEpxFFy1a9O4QUJCpEizAolArJvlZIlM0Wfeq2w1NZiW9NfhkqiIgovESb53UaXwLIfrvBcQCYeGCRPhBNNvlmyyCwp8ymyBRZ+afotZ1vTBGPwI2Kwymc6DkEDR2rumBVOcK4Eq0lhgF/3p8AoINxBIUxQIFAJTMkAYLw8Zdlgf/JvnEvwufF+whPiKBrIAC1zTCIAAAa1DYIuhLQAABQrgXEBgKaCRu61JQ4tp/rZt7tM9PeGLhB8ZjLs9Or04dS25eLknlDAZ51wwJPNlcRnDl15dQdap7JHYo=") format("woff2"); }
+@font-face { font-family: "Latin Modern Sans"; unicode-range: U+2009, U+202F; src: url("data:font/woff2;base64,d09GMgABAAAAAAE4AAoAAAAAAqAAAADvAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoYOAE2AiQDCgsIAAQgBYEQByAbBwIgLgbsRvkykiuzcxGMV5aDwbckGs/zXb/7ZqbvXxejMA0kw44vU5pg2Iq1OlcyeqmQ+9nI58IAcPMsQs7KF7j6/Mef1snxAfDiAdUiC8giK+Isk0AgtzGHwyt2mtGpKWodkpFG3IOHFOhmSk0HUFBxxIIjcQXGmihN4o943vdvAoAKxggaRoAGAi1ZkAQIwifZbMNTvgTAz3v3eEIEVQEBqAN/IgCAAnUAQdUEFAAANHcI4gIEFBMXLG0mbkyZF2vPV/PHX1PqCYrtcjoW/Z9UI9wav9inUVK33mClLrtCpaEc1tanGp3HrHBiBAAA") format("woff2"); }
+@font-face { font-family: "Latin Modern Sans"; font-weight: bold; unicode-range: U+2009, U+202F; src: url("data:font/woff2;base64,d09GMgABAAAAAAE4AAoAAAAAAqAAAADwAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoYOAE2AiQDCgsIAAQgBYEQByAbBwIALgbsJnkYm4OZtEhjzPHLjZcJq/H8/9//fq5zdt+/hlGYBnINGx5TmGj4BJ/vd/pvCPcFrImdcEHG2MBSTvFA9us0/r6aMXSD4wAw8cAifSCabPLNlkFgT5lNkSmy8k/Ra0iMFPEb8FQB1xnF6LkCGjqOnODIu4GxEq0lVPHn/fqJAKCDMYLCCFAgUMmCJEAQvjnd+KfusgH8+bzxhAi6BgJQA/yrCACgQQ2AoCsBDQAA5cGAuICAZuLCSc3EXZTrZm141V9464JuUDzmUoT5odT2cal9gletQC6d3oKcNrlSjQjBWKLWuk1yB4cA") format("woff2"); }
+@font-face { font-family: "Latin Modern Sans"; font-style: italic; unicode-range: U+2009, U+202F; src: url("data:font/woff2;base64,d09GMgABAAAAAAE4AAoAAAAAAqAAAADvAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoYOAE2AiQDCgsIAAQgBYEQByAbBwIgLgbsRvkykiuzcxGMV5aDwbckGs/zXb/7ZqbvXxejMA0kw44vU5pg2Iq1OlcyeqmQ+9nI58IAcPMsQs7KF7j6/Mef1snxAfDiAdUiC8giK+Isk0AgtzGHwyt2mtGpKWodkpFG3IOHFOhmSk0HUFBxxIIjcQXGmihN4o943vdvAoAKxggaRoAGAi1ZkAQIwifZbMNTvgTAz3v3eEIEVQEBqAN/IgCAAnUAQdUEFAAANHcI4gIEFBMXLG0mbkyZF2vPV/PHX1PqCYrtcjoW/Z9UI9wav9inUVK33mClLrtCpaEc1tanGp3HrHBiBAAA") format("woff2"); }
+@font-face { font-family: "Latin Modern Sans"; font-weight: bold; font-style: italic; unicode-range: U+2009, U+202F; src: url("data:font/woff2;base64,d09GMgABAAAAAAE4AAoAAAAAAqAAAADwAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAPAoYOAE2AiQDCgsIAAQgBYEQByAbBwIALgbsJnkYm4OZtEhjzPHLjZcJq/H8/9//fq5zdt+/hlGYBnINGx5TmGj4BJ/vd/pvCPcFrImdcEHG2MBSTvFA9us0/r6aMXSD4wAw8cAifSCabPLNlkFgT5lNkSmy8k/Ra0iMFPEb8FQB1xnF6LkCGjqOnODIu4GxEq0lVPHn/fqJAKCDMYLCCFAgUMmCJEAQvjnd+KfusgH8+bzxhAi6BgJQA/yrCACgQQ2AoCsBDQAA5cGAuICAZuLCSc3EXZTrZm141V9464JuUDzmUoT5odT2cal9gletQC6d3oKcNrlSjQjBWKLWuk1yB4cA") format("woff2"); }
+]]
+
+-- a face's descriptors for a shape
+local function descriptors(shape)
+  return (shape:find("bold") and " font-weight: bold;" or "") .. (shape:find("italic") and " font-style: italic;" or "")
+end
 
 -- the stylesheet rules for those fonts: each font's faces (as WOFF2 cut
 -- down by prerender.mjs, or else whole, M.originals), the roles' custom
@@ -162,12 +182,8 @@ local function font_css(roles)
   local function faces(font)
     for _, shape in ipairs(shapes) do
       local file = font.files[shape]
-      local descriptors = (shape:find("bold") and " font-weight: bold;" or "")
-        .. (shape:find("italic") and " font-style: italic;" or "")
       css[#css + 1] = ('@font-face { font-family: "%s";%s src: url("fonts/%s.woff2") format("woff2"),'
-        .. ' url("fonts/%s.otf") format("opentype"); }'):format(font.name, descriptors, file, file)
-      css[#css + 1] = ('@font-face { font-family: "%s";%s unicode-range: U+2009, U+202F; src: url("%s")'
-        .. ' format("woff2"); }'):format(font.name, descriptors, thin_space)
+        .. ' url("fonts/%s.otf") format("opentype"); }'):format(font.name, descriptors(shape), file, file)
     end
   end
   for _, role in ipairs({"roman", "sans", "mono"}) do
@@ -188,6 +204,31 @@ local function font_css(roles)
     css[#css + 1] = ("%s { font-family: var(--tex8web-roman); }"):format(selector(roman_classes))
   end
   return table.concat(css, "\n")
+end
+
+-- Each face of the page's fonts again for U+2009 and U+202F (\, in text),
+-- which they have no glyph for or draw at another width than TeX's: in a
+-- <noscript><style> after the stylesheet's link, as the later of two faces
+-- is taken first where their unicode-ranges overlap (CSS Fonts 4), and in
+-- data URIs, so the width is right before any font file arrives. With
+-- scripts on, tex8web-head.js adds the same faces from their bytes. A face
+-- in a stylesheet would load only at the first glyph lookup, and finish in
+-- a later task, where each face's arrival restyles the whole page
+-- (WebKit's CSSFontSelector::fontLoaded).
+function M.thin_spaces(document, context)
+  local css = {latin_modern_thin_spaces}
+  for _, font in ipairs(fonts_of(context.roles)) do
+    for _, shape in ipairs(shapes) do
+      css[#css + 1] = ('@font-face { font-family: "%s";%s unicode-range: U+2009, U+202F; src: url("%s")'
+        .. ' format("woff2"); }\n'):format(font.name, descriptors(shape), thin_space)
+    end
+  end
+  local head = document:query_selector("head")[1]
+  local noscript = head:create_element("noscript", {id = "tex8web-thin-spaces"})
+  local style = noscript:create_element("style")
+  style:add_child_node(style:create_text_node(table.concat(css)))
+  noscript:add_child_node(style)
+  head:add_child_node(noscript, head:query_selector("link[rel='stylesheet']")[1]:find_element_pos() + 1)
 end
 
 local function exists(path)

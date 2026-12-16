@@ -2560,6 +2560,70 @@ async function preloading(chrome, file) {
   return problems;
 }
 
+// What tex8web-page.js needs to lay out the page once, there before it
+// runs. No stylesheet is linked after a script in the head, apart from
+// the inline font script (prerender.mjs says why). The faces of thin
+// spaces, in the page's <noscript> block (assets.lua), are loaded: with
+// scripts on, no face of a stylesheet has a data: source, as such a face
+// loads at the first glyph lookup and its arrival restyles the whole page,
+// and each face of the block is added by tex8web-head.js and loaded at
+// DOMContentLoaded. With scripts on and off, U+2009 is a sixth of each
+// face's quad wide, measured at 400px: the quad of Latin Modern's 10pt TFM
+// files, and an em in TeX Gyre and XCharter (fonts/make-thin-spaces.py).
+// Over HTTP, as Chrome refuses a stylesheet's cssRules on a page opened
+// from a file.
+const thinFaces = `(() => {
+  const block = document.getElementById('tex8web-thin-spaces').textContent;
+  return [...block.matchAll(/font-family: "([^"]+)";([^{}]*?) unicode-range/g)].map(([, family, descriptors]) =>
+    [family, /bold/.test(descriptors) ? 'bold' : 'normal', /italic/.test(descriptors) ? 'italic' : 'normal']);
+})()`;
+const thinWidths = `Promise.all((${thinFaces}).map(async ([family, weight, style]) => {
+  const span = document.body.appendChild(document.createElement('span'));
+  Object.assign(span.style, { fontFamily: '"' + family + '"', fontWeight: weight, fontStyle: style, fontSize: '400px' });
+  span.textContent = '\\u2009';
+  // (rejected when a face for all characters is missing, as the page's
+  // fonts are cut down to the faces and characters its text uses)
+  await document.fonts.load(getComputedStyle(span).font, '\\u2009').catch(() => {});
+  const width = span.getBoundingClientRect().width / 400;
+  span.remove();
+  return [family, weight, style, width];
+}))`;
+const thinLoaded = `addEventListener('DOMContentLoaded', () => {
+  window.thinLoaded = [...document.fonts].filter(face => /2009/i.test(face.unicodeRange) && face.status === 'loaded').length;
+});`;
+const quads = { 'Latin Modern Roman normal normal': 1, 'Latin Modern Roman bold normal': 1.15,
+  'Latin Modern Roman normal italic': 1.022211, 'Latin Modern Roman bold italic': 1.1822,
+  'Latin Modern Mono normal normal': 1.05, 'Latin Modern Sans normal normal': 1, 'Latin Modern Sans bold normal': 1.1,
+  'Latin Modern Sans normal italic': 1, 'Latin Modern Sans bold italic': 1.1 };
+async function fontsFirst(chrome, file) {
+  const problems = [];
+  const widths = (measured, when) => {
+    for (const [family, weight, style, width] of measured) {
+      const want = (quads[`${family} ${weight} ${style}`] ?? (family.startsWith('Latin Modern') ? NaN : 1)) / 6;
+      if (!(Math.abs(width - want) <= 0.003)) problems.push(`${when}, U+2009 in ${family} ${weight} ${style}: ${width.toFixed(4)}em, not ${want.toFixed(4)}`);
+    }
+  };
+  const off = await chrome.withPage(pathToFileURL(file).href, { javascript: false }, page => page.evaluate(thinWidths));
+  // (Latin Modern's nine faces, and those of the document's other font)
+  if (off.length <= 9) return [`${off.length} faces of thin spaces, not more than Latin Modern's nine`];
+  widths(off, 'scripts off');
+  const server = await serve(dirname(file));
+  try {
+    await chrome.withPage(`http://127.0.0.1:${server.address().port}/${basename(file)}`, { before: thinLoaded }, async page => {
+      const [loaded, data, late] = await page.evaluate(`[window.thinLoaded, [...document.styleSheets]
+        .flatMap(sheet => [...sheet.cssRules]).filter(rule => /@font-face[^}]*url\\("?data:/.test(rule.cssText)).length,
+        [...document.querySelectorAll('head script:not(#tex8web-fonts) ~ link[rel=stylesheet]')].map(link => link.getAttribute('href'))]`);
+      if (late.length) problems.push(`linked after a script: ${late.join(', ')}`);
+      if (loaded !== off.length) problems.push(`${loaded} of ${off.length} faces of thin spaces loaded at DOMContentLoaded`);
+      if (data) problems.push(`${data} faces with a data: source in the stylesheets`);
+      widths(await page.evaluate(thinWidths), 'scripts on');
+    });
+  } finally {
+    server.close();
+  }
+  return problems;
+}
+
 // The first wheel listener on the window, the document, its root, or the
 // body is added in the head, before the page is styled (tex8web-head.js)
 const wheelListeners = `{
@@ -2908,6 +2972,7 @@ const checks = {
   isolated: [['test-tocsub'], each(isolating)],
   fit: [['examples/footnotes'], each(fitting)],
   preloads: [['test'], each(preloading)],
+  fontsFirst: [['test-thinspace-times'], each(fontsFirst)],
   wheel: [['test'], each(wheeling)],
   transitions: [['examples/basic', 'test-generic'], navigating],
   sizes: [['test-likepdf'], each(sizing)],

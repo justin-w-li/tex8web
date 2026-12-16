@@ -1,5 +1,5 @@
-# Writes the fonts of thin spaces into css/tex8web.css and
-# lua/tex8web/assets.lua, as data URIs (CONTRIBUTING.md, "1. tex4ht").
+# Writes the fonts of thin spaces into lua/tex8web/assets.lua, as data
+# URIs (CONTRIBUTING.md, "1. tex4ht").
 # Run it from the tex8web directory, with TeX Live's lm fonts and fontTools
 # installed (pip install fonttools brotli):
 #   python3 fonts/make-thin-spaces.py
@@ -76,19 +76,15 @@ for family, descriptors, tfm in faces:
     q = quad(tfm)
     if round(q * 1000) not in fonts:
         fonts[round(q * 1000)] = font(q)
-    uri = fonts[round(q * 1000)]
-    rules.append(f'@font-face {{ font-family: "{family}";{descriptors} unicode-range: U+2009, U+202F;\n'
-                 f'    src: url("{uri}") format("woff2"); }}\n')
-with open('css/tex8web.css') as file:
-    css = file.read()
-marker = '(fonts/make-thin-spaces.py) */\n'
-start = css.index(marker) + len(marker)
-end = css.index('/* (assets.lua sets these again', start)
-with open('css/tex8web.css', 'w') as file:
-    file.write(css[:start] + ''.join(rules) + css[end:])
+    rules.append(f'@font-face {{ font-family: "{family}";{descriptors} unicode-range: U+2009, U+202F;'
+                 f' src: url("{fonts[round(q * 1000)]}") format("woff2"); }}\n')
 
 with open('lua/tex8web/assets.lua') as file:
     lua = file.read()
+marker = 'local latin_modern_thin_spaces = [[\n'
+start = lua.index(marker) + len(marker)
+end = lua.index(']]', start)
+lua = lua[:start] + ''.join(rules) + lua[end:]
 marker = 'local thin_space = "'
 start = lua.index(marker) + len(marker)
 end = lua.index('"', start)

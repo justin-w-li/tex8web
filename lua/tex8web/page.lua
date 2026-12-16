@@ -447,6 +447,11 @@ end
 --   scrolling before the page is styled), a file after the link. Inline
 --   before the link, it delayed the stylesheet. A script after the link
 --   waits for the stylesheet, so the preloads are not in this file.
+-- - an empty deferred script before tex8web-page.js, which gives the
+--   event loop one turn between the end of parsing and tex8web-page.js.
+--   Without the turn, fonts preloaded during parsing are handled only
+--   after tex8web-page.js has laid out the page, and each one's arrival
+--   restyles the whole page again.
 -- - tex8web-page.js: the controls, the table of contents and its filter,
 --   previews, the picture viewer, and the fade at an edge
 -- - for MathJax in the browser: MathJax, and tex8web.js, which configures
@@ -474,6 +479,7 @@ function M.scripts(document, context)
   inline:add_child_node(inline:create_text_node("*/"))
   head:add_child_node(inline, head:query_selector("link[rel='stylesheet']")[1]:find_element_pos())
   script({src = "tex8web-head.js"})
+  script({src = "data:text/javascript,", defer = "defer"})
   script({src = "tex8web-page.js", defer = "defer"})
   script({src = "tex8web.js", ["data-tex8web-browser"] = "", ["data-mathjax"] = context.mathjax,
     ["data-contents"] = document:query_selector("#tex8web-toc")[1] and "" or nil})

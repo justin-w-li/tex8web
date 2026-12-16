@@ -216,8 +216,14 @@ const css = mathjaxCss.replace(breakable, breakable.replace('> * {', '> :not(mjx
 const cssFile = file.replace(/\.html$/, '') + '-mathjax.css';
 writeFileSync(cssFile, css);
 files.push(cssFile);
+// The link goes right after the page's stylesheet link, before the
+// scripts. Linked after the deferred scripts, in place of MathJax's styles,
+// the file may arrive in WebKit after tex8web-page.js has laid out the
+// page, and then the whole page is restyled and laid out again.
 const stylesheet = adaptor.node('link', { rel: 'stylesheet', href: basename(cssFile) });
-adaptor.replace(stylesheet, style);
+const pageStylesheet = adaptor.tags(adaptor.head(document), 'link').find(link => adaptor.getAttribute(link, 'rel') === 'stylesheet');
+adaptor.insert(stylesheet, adaptor.next(pageStylesheet));
+adaptor.remove(style);
 
 // Each formula's speech, as MathJax's menu would give it (CONTRIBUTING.md,
 // "Speech"): the container (role math, which may be named) is named by it,
