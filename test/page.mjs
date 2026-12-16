@@ -2627,6 +2627,22 @@ async function fontsFirst(chrome, file) {
   return problems;
 }
 
+// While a face of text is loading, Chrome takes a loaded face of its family
+// for a line's height (font_fallback_list.cc), such as a face of thin
+// spaces added by tex8web-head.js. On a page whose paragraphs hold only
+// math, the text's face is never loaded, as none of its glyphs is drawn.
+// The paragraphs are as tall as they are once the face is loaded.
+const paragraphHeights = `[...document.querySelectorAll('main p')].map(p => p.getBoundingClientRect().height.toFixed(1)).join(', ')`;
+async function thinHeights(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, {}, async page => {
+    const font = `getComputedStyle(document.querySelector('main p')).font`;
+    const [before, loaded] = await page.evaluate(`[${paragraphHeights}, document.fonts.check(${font}, 'a')]`);
+    if (loaded) return ["the paragraphs' face loaded before they were measured"];
+    const after = await page.evaluate(`document.fonts.load(${font}, 'a').then(() => ${paragraphHeights})`);
+    return before === after ? [] : [`paragraphs ${before} px tall, and ${after} px with their face loaded`];
+  });
+}
+
 // The first wheel listener on the window, the document, its root, or the
 // body is added in the head, before the page is styled (tex8web-head.js)
 const wheelListeners = `{
@@ -2976,6 +2992,7 @@ const checks = {
   fit: [['examples/footnotes'], each(fitting)],
   preloads: [['test'], each(preloading)],
   fontsFirst: [['test-thinspace-times'], each(fontsFirst)],
+  thinHeights: [['test-math-italic-correction'], each(thinHeights)],
   wheel: [['test'], each(wheeling)],
   transitions: [['examples/basic', 'test-generic'], navigating],
   sizes: [['test-likepdf'], each(sizing)],
