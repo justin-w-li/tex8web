@@ -1626,12 +1626,16 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
        below it and its space. Print drops the script's offsets and room) */
     @media screen { .tex8web-sidenotes .tex8web-sidenote { clear: none; } }
 }
+/* a footnote beside the text while a link to it is pointed at or has
+   focus (tex8web-page.js), in place of a preview card, in the hover tint
+   of the table of contents */
+.tex8web-sidenote.tex8web-pointed { border-radius: 0.2em; background-color: var(--tex8web-hover); }
 
-/* a preview of a link's target on the page (tex8web-page.js), at most
-   about as wide as the text, without the target's space above and below.
+/* a preview of a link's target on the page (tex8web-page.js, which sets
+   its width and place), without the target's space above and below.
    !important because tex4ht puts that space in style attributes */
 .tex8web-preview { inset: auto; margin: 0;
-    max-width: min(var(--tex8web-textwidth), 100vw - 1rem); max-height: 50vh; overflow: auto;
+    max-height: 50vh; overflow: auto;
     padding: 0.5rem 0.75rem; font-size: 0.9em; color: var(--tex8web-text);
     background-color: var(--tex8web-bg); border-radius: 0.5rem;
     border: 1px solid color-mix(in srgb, currentColor 20%, transparent);

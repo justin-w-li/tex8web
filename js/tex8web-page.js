@@ -1204,9 +1204,11 @@
   }
 
   // preview cards: pointing at a link to something on the page (a \ref,
-  // \eqref, \cite, footnote mark, or section), or focusing the link with the
-  // keyboard, shows a copy of the target in a card. On a touch screen, the
-  // first tap shows the card, and the second follows the link.
+  // \eqref, \cite, footnote mark, or section), or reaching the link with
+  // Tab, shows a copy of the target in a card. On a touch screen, the first
+  // tap shows the card, and the second tap, or a tap on the card, follows
+  // the link. On a wide screen, a link to a footnote beside the text tints
+  // the footnote in place of a card.
   const here = a => a.pathname === location.pathname && a.hash && target(a);
   const previewable = 'a[href*="#"]:not(.tex8web-permalink, #tex8web-toc a, .footnotetext .footnote-mark a, .tex8web-preview a)';
   const blank = el => !el.textContent.trim() && !el.querySelector('img, svg, mjx-container');
@@ -1258,31 +1260,62 @@
     card.popover = 'manual';
     card.setAttribute('role', 'tooltip');
     document.body.append(card);
-    let shown, timer;
+    // shown: the link whose card, or tinted footnote, is shown
+    let shown, tinted, timer;
     const hide = () => {
       clearTimeout(timer);
       if (!shown) return;
-      shown.removeAttribute('aria-describedby');
-      card.hidePopover();
-      shown = null;
+      if (tinted) tinted.classList.remove('tex8web-pointed');
+      else {
+        shown.removeAttribute('aria-describedby');
+        card.hidePopover();
+      }
+      shown = tinted = null;
     };
-    const show = a => {
+    // the left and right edges of the text: the body's content box
+    const column = () => {
+      const box = document.body.getBoundingClientRect(), style = getComputedStyle(document.body);
+      return [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)];
+    };
+    // the footnote of a's target if it is beside the text and all in view
+    // below the controls; not one in a table, figure, box, or formula, at
+    // the end of the page
+    const beside = a => {
+      const note = target(a).closest('.tex8web-sidenote');
+      if (!note) return null;
+      const box = note.getBoundingClientRect();
+      const top = document.querySelector('.tex8web-controls')?.getBoundingClientRect().bottom ?? 0;
+      return box.left >= column()[1] && box.top >= top && box.bottom <= innerHeight ? note : null;
+    };
+    // y, the pointer's height in the window, picks the line of a link that
+    // wraps; the keyboard's card is placed from the first line
+    const show = (a, y) => {
       hide();
+      shown = a;
+      tinted = beside(a);
+      if (tinted) return tinted.classList.add('tex8web-pointed');
       card.replaceChildren(...previewOf(a).map(copyOf));
+      // (a link back to a, a footnote's mark, would only scroll to a)
+      for (const back of card.querySelectorAll('a[href]')) if (here(back) && target(back) === a) back.removeAttribute('href');
+      // at most as wide as the text, so that a long card's text lines up
+      // with the page's, and its border and padding hang out on both sides
+      const [left, right] = column();
+      card.style.maxWidth = `${right - left}px`;
       card.style.left = card.style.top = '0';
       card.showPopover();
       // a copy has its original's fade marks, but the card may be wider
       fade([...card.querySelectorAll(scrolling)]);
-      const link = a.getBoundingClientRect(), width = card.offsetWidth, height = card.offsetHeight;
-      const below = link.bottom + 6 + height <= innerHeight || link.top - 6 - height < 0;
-      // from the link, but over the text: at most 16px past the body's right
-      // edge
-      const text = document.body.getBoundingClientRect();
-      const left = Math.max(text.left, Math.min(link.left, text.right + 16 - width));
-      card.style.left = `${Math.max(8, Math.min(left, root.clientWidth - width - 8))}px`;
-      card.style.top = `${below ? link.bottom + 6 : link.top - 6 - height}px`;
+      const lines = [...a.getClientRects()];
+      const line = lines.find(box => y >= box.top && y <= box.bottom) || lines[0];
+      const width = card.offsetWidth, height = card.offsetHeight, style = getComputedStyle(card);
+      const inset = parseFloat(style.paddingLeft) + parseFloat(style.borderLeftWidth);
+      // its point at 1/e of its width over the middle of the line, kept
+      // over the text and its border and padding, and in the window
+      const x = Math.max(left - inset, Math.min((line.left + line.right) / 2 - width / Math.E, right + inset - width));
+      card.style.left = `${Math.max(0, Math.min(x, root.clientWidth - width))}px`;
+      const below = line.bottom + 6 + height <= innerHeight || line.top - 6 - height < 0;
+      card.style.top = `${below ? line.bottom + 6 : line.top - 6 - height}px`;
       a.setAttribute('aria-describedby', card.id);
-      shown = a;
     };
     const link = el => {
       const a = el.closest?.(previewable);
@@ -1292,7 +1325,7 @@
       const a = link(event.target);
       if (event.pointerType === 'touch' || !(a || card.contains(event.target))) return;
       clearTimeout(timer);
-      if (a && a !== shown) timer = setTimeout(() => show(a), 50);
+      if (a && a !== shown) timer = setTimeout(() => show(a, event.clientY), 50);
     });
     document.addEventListener('pointerout', event => {
       const to = event.relatedTarget;
@@ -1301,19 +1334,26 @@
       clearTimeout(timer);
       timer = setTimeout(hide, 200);
     });
+    // input: the last key pressed, or the type of the last pointer. A card
+    // opens on focus only after Tab. A click or a tap focuses a link too,
+    // and a link followed to a link (a footnote's mark) focuses its target,
+    // which Safari marks as focus-visible. Before any input, a focus from a
+    // script opens a card, unless it is on the address's target.
+    let input = null;
     document.addEventListener('focusin', event => {
       const a = link(event.target);
-      if (a && a.matches(':focus-visible')) show(a);
+      const keyed = input === 'Tab' || input === null && !a?.matches(':target');
+      if (a && keyed && a.matches(':focus-visible')) show(a);
       else if (!card.contains(event.target)) hide();
     });
     // A touch beside the card closes it at once, since Safari on iOS sends
     // no click for a tap on plain text. That tap's click, caught in the
     // capture phase, does nothing else. A later click from the keyboard is
     // not blocked: its detail, the click count, is 0.
-    let touch = false, closing = null;
+    let closing = null;
     document.addEventListener('pointerdown', event => {
-      touch = event.pointerType === 'touch';
-      closing = touch && shown && !card.contains(event.target) && !link(event.target)
+      input = event.pointerType;
+      closing = input === 'touch' && shown && !card.contains(event.target) && !link(event.target)
         ? event.target : null;
       if (closing) hide();
     });
@@ -1322,14 +1362,24 @@
       if (event.target === closing && event.detail) {
         event.preventDefault();
         event.stopPropagation();
-      } else if (a && touch && a !== shown) {
+      } else if (a && input === 'touch' && a !== shown) {
         event.preventDefault();
-        show(a);
+        show(a, event.clientY);
       } else if (!card.contains(event.target)) {
         hide();
       }
     }, true);
-    document.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
+    // A tap on the card, but not on a link in it, follows the card's link.
+    // A mouse click does nothing, so that the card's text can be selected.
+    // (A listener on the card itself: Safari on iOS sends a click for a tap
+    // only inside an element with one)
+    card.addEventListener('click', event => {
+      if (input === 'touch' && !event.target.closest('a[href]')) shown.click();
+    });
+    document.addEventListener('keydown', event => {
+      input = event.key;
+      if (event.key === 'Escape') hide();
+    });
     // but not on the scroll that brings a focused link into view
     addEventListener('scroll', () => { if (shown !== document.activeElement) hide(); }, { passive: true });
   }

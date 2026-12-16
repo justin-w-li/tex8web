@@ -229,6 +229,228 @@ async function touching(chrome, file) {
   });
 }
 
+// test-previewcards's links, each by what it links to: the reference to
+// the theorem, the reference to the equation in the middle of its line,
+// the link to the equation that wraps, the \thanks note's mark, the
+// footnote's mark, and the mark of the footnote in the table. Each is
+// returned with its lines' boxes in the window, the edges of the text, and
+// the card's state: its box, the edges of its text, and whether it is open.
+const cardLinks = `(() => {
+  const to = a => document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  const links = [...document.querySelectorAll('a[href^="#"]:not(.tex8web-permalink, #tex8web-toc a, .tex8web-preview a, aside a)')];
+  const marks = links.filter(a => to(a)?.closest('aside.footnotetext'));
+  return { theorem: links.find(a => to(a)?.closest('.newtheorem')),
+    equation: links.find(a => a.textContent.trim() === '1' && !to(a)?.closest('.newtheorem')),
+    wrapped: links.find(a => a.textContent.startsWith('this link')),
+    thanks: marks[0], footnote: marks[1], table: marks.find(a => a.closest('td')) };
+})()`;
+const cardState = name => `(() => {
+  const a = ${cardLinks}.${name}, card = document.getElementById('tex8web-preview');
+  const body = document.body.getBoundingClientRect(), b = getComputedStyle(document.body), c = getComputedStyle(card);
+  const box = card.getBoundingClientRect(), inset = parseFloat(c.paddingLeft) + parseFloat(c.borderLeftWidth);
+  const note = document.getElementById(decodeURIComponent(a.hash.slice(1))).closest('aside');
+  return { open: card.matches(':popover-open'), card: [box.left, box.top, box.right, box.bottom], inset,
+    text: [box.left + inset, box.right - inset], column: [body.left + parseFloat(b.paddingLeft), body.right - parseFloat(b.paddingRight)],
+    lines: [...a.getClientRects()].map(r => [r.left, r.top, r.right, r.bottom]), hash: a.hash,
+    note: note && { box: (r => [r.left, r.top, r.right, r.bottom])(note.getBoundingClientRect()),
+      tint: getComputedStyle(note).backgroundColor !== 'rgba(0, 0, 0, 0)' },
+    window: [document.documentElement.clientWidth, innerHeight] };
+})()`;
+const cardOpen = `document.getElementById('tex8web-preview').matches(':popover-open')`;
+
+// the pointer moved off any link, with the card closed, then to the middle
+// of line i of the link name
+async function pointAt(page, name, i = 0) {
+  await page.press('Escape', 27);
+  const rest = await page.evaluate(`(r => [r.left + 4, r.top + r.height / 2])(document.querySelector('.newtheorem').getBoundingClientRect())`);
+  await page.mouse('moved', ...rest, { button: 'none', buttons: 0 });
+  await until(() => page.evaluate(`!${cardOpen}`));
+  const line = (await page.evaluate(cardState(name))).lines[i];
+  await page.mouse('moved', (line[0] + line[2]) / 2, (line[1] + line[3]) / 2, { button: 'none', buttons: 0 });
+}
+
+// where a card should be, from the line it is placed by (as
+// tex8web-page.js places it): its point at 1/e of its width over the
+// middle of the line, kept over the text and the card's border and
+// padding; below the line, or above it if there is no room below
+const cardWanted = (s, line) => {
+  const width = s.card[2] - s.card[0], height = s.card[3] - s.card[1];
+  const left = Math.max(s.column[0] - s.inset, Math.min((line[0] + line[2]) / 2 - width / Math.E, s.column[1] + s.inset - width));
+  const below = line[3] + 6 + height <= s.window[1] || line[1] - 6 - height < 0;
+  return [left, below ? line[3] + 6 : line[1] - 6 - height];
+};
+const cardOff = (s, line) => cardWanted(s, line).map((want, i) => s.card[i] - want);
+const cardWhere = s => s.card.map(n => n.toFixed(1)).join(', ');
+
+// Card placing with a mouse, at 1400px: a long card's text is as wide as
+// the page's and lines up with it, a short card's point at 1/e of its
+// width is over the middle of its link, and a link that wraps across two
+// lines places its card from the line under the pointer
+async function cardPlacing(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const problems = [];
+    const open = async (name, i) => {
+      await pointAt(page, name, i);
+      return until(() => page.evaluate(`${cardOpen} && ${cardState(name)}`));
+    };
+    const long = await open('theorem');
+    if (!long) return ['the theorem\'s reference pointed at: no card'];
+    if (long.text.some((x, i) => !(Math.abs(x - long.column[i]) <= 0.5))) {
+      problems.push(`the theorem's card: its text from ${long.text.map(x => x.toFixed(1)).join(' to ')}, not the page's ${long.column.map(x => x.toFixed(1)).join(' to ')}`);
+    }
+    const short = await open('equation');
+    if (!short) return [...problems, 'the equation\'s reference pointed at: no card'];
+    const line = short.lines[0], point = short.card[0] + (short.card[2] - short.card[0]) / Math.E;
+    if (!(Math.abs(point - (line[0] + line[2]) / 2) <= 0.5) || cardOff(short, line).some(d => !(Math.abs(d) <= 0.5))) {
+      problems.push(`the equation's card at ${cardWhere(short)}, its 1/e point at ${point.toFixed(1)}, for the link from ${line[0].toFixed(1)} to ${line[2].toFixed(1)} over ${line[3].toFixed(1)}`);
+    }
+    for (const i of [0, 1]) {
+      const wrapped = await open('wrapped', i);
+      if (!wrapped) return [...problems, `the wrapped link's line ${i + 1} pointed at: no card`];
+      if (wrapped.lines.length !== 2) return [...problems, `the wrapped link on ${wrapped.lines.length} lines, not 2`];
+      const off = cardOff(wrapped, wrapped.lines[i]);
+      if (off.some(d => !(Math.abs(d) <= 0.5))) {
+        problems.push(`the wrapped link's line ${i + 1} pointed at: the card at ${cardWhere(wrapped)}, ${off.map(d => d.toFixed(1)).join(', ')}px off its place from that line`);
+      }
+    }
+    return problems;
+  });
+}
+
+// On a wide screen, a footnote's mark or a \thanks mark pointed at tints
+// its note beside the text, with no card, until the pointer leaves; a
+// note that is not all in view, or one in a table at the end of the page,
+// gets a card
+async function cardNoting(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 500 }, async page => {
+    const problems = [];
+    for (const name of ['thanks', 'footnote']) {
+      await page.evaluate(`${cardLinks}.${name}.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+      const before = await page.evaluate(cardState(name));
+      if (!(before.note && before.note.box[0] >= before.column[1])) return [...problems, `the ${name} mark's note not beside the text`];
+      await pointAt(page, name);
+      const tinted = await until(() => page.evaluate(cardState(name)), s => s.note.tint);
+      if (!tinted) problems.push(`the ${name} mark pointed at: its note not tinted`);
+      else if (tinted.open) problems.push(`the ${name} mark pointed at: a card, beside its tinted note`);
+      await pointAt(page, 'equation');
+      if (!await until(() => page.evaluate(cardState(name)), s => !s.note.tint)) problems.push(`the ${name} mark left: its note still tinted`);
+    }
+    // (the mark's line at the window's bottom, its note below it)
+    await page.evaluate(`(a => scrollBy(0, a.getBoundingClientRect().bottom - innerHeight + 4))(${cardLinks}.footnote)`);
+    const low = await page.evaluate(cardState('footnote'));
+    if (!(low.note.box[3] > low.window[1])) problems.push('the footnote not below the window, for its card');
+    else {
+      await pointAt(page, 'footnote');
+      const shown = await until(() => page.evaluate(cardState('footnote')), s => s.open);
+      if (!shown || shown.note.tint) problems.push(`the footnote's mark pointed at, its note partly below the window: ${shown ? 'its note tinted' : 'no card'}`);
+    }
+    await page.evaluate(`${cardLinks}.table.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    await pointAt(page, 'table');
+    if (!await until(() => page.evaluate(cardOpen))) problems.push('the mark of the footnote in the table pointed at: no card');
+    return problems;
+  });
+}
+
+// On a touch screen, a tap on the card follows its link, as does a second
+// tap on the link; with a mouse, a click on the card leaves it open and
+// follows nothing
+async function cardTapping(chrome, file) {
+  const problems = [];
+  const card = `(r => [r.left + 4, r.top + 4])(document.getElementById('tex8web-preview').getBoundingClientRect())`;
+  const middle = `(r => [(r.left + r.right) / 2, (r.top + r.bottom) / 2])(${cardLinks}.equation.getBoundingClientRect())`;
+  const hash = page => page.evaluate('location.hash');
+  for (const second of ['the card', 'the link']) {
+    await chrome.withPage(pathToFileURL(file).href, { width: 390, height: 844, touch: true }, async page => {
+      const want = await page.evaluate(`${cardLinks}.equation.hash`);
+      await page.evaluate(`${cardLinks}.equation.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+      await page.tap(...await page.evaluate(middle));
+      if (!await until(() => page.evaluate(cardOpen))) {
+        problems.push(`the equation's reference tapped, before a tap on ${second}: no card`);
+        return;
+      }
+      await page.tap(...await page.evaluate(second === 'the card' ? card : middle));
+      const followed = await until(() => hash(page), h => h === want);
+      if (!followed) problems.push(`the equation's reference tapped, then ${second}: the address's hash "${await hash(page)}", not ${want}`);
+    });
+  }
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    await pointAt(page, 'equation');
+    if (!await until(() => page.evaluate(cardOpen))) {
+      problems.push('the equation\'s reference pointed at: no card');
+      return;
+    }
+    const at = await page.evaluate(card);
+    await page.mouse('moved', ...at, { button: 'none', buttons: 0 });
+    await page.mouse('pressed', ...at);
+    await page.mouse('released', ...at);
+    await page.frame();
+    if (!await page.evaluate(cardOpen) || await hash(page)) problems.push(`a click on the card: ${await page.evaluate(cardOpen) ? 'open' : 'closed'}, with the hash "${await hash(page)}"`);
+  });
+  return problems;
+}
+
+// A footnote's or \thanks note's card, on a narrow screen: its mark, the
+// link back to the link pointed at, has no href, and the note's other
+// link, to the equation, keeps its href
+async function cardCopying(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 390, height: 844 }, async page => {
+    const problems = [];
+    for (const name of ['thanks', 'footnote']) {
+      await page.evaluate(`${cardLinks}.${name}.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+      await pointAt(page, name);
+      const links = await until(() => page.evaluate(`${cardOpen} && [...document.querySelectorAll('#tex8web-preview :is(.footnote-mark a, a[href])')]
+        .map(a => [a.closest('.footnote-mark') ? 'mark' : 'other', a.getAttribute('href')])`));
+      if (!links) {
+        problems.push(`the ${name} mark pointed at: no card`);
+        continue;
+      }
+      const mark = links.filter(([what]) => what === 'mark'), other = links.filter(([what]) => what === 'other');
+      if (mark.length !== 1 || mark[0][1] !== null) problems.push(`the ${name} mark's card: its marks' hrefs ${mark.map(([, href]) => href).join(', ')}, not one without`);
+      if (name === 'footnote' && (other.length !== 1 || !other[0][1])) problems.push(`the footnote's card: ${other.length} other links, with the hrefs ${other.map(([, href]) => href).join(', ')}`);
+    }
+    return problems;
+  });
+}
+
+// A card opens on focus only after Tab: Tab from a click before the
+// equation's reference opens its card, and Enter on a footnote's link back
+// to its mark moves the focus to the mark with no card
+async function cardFocusing(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 390, height: 844 }, async page => {
+    const problems = [];
+    await page.evaluate(`${cardLinks}.equation.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    // (the word before the reference)
+    const start = await page.evaluate(`(() => {
+      const walk = document.createTreeWalker(${cardLinks}.equation.parentNode, NodeFilter.SHOW_TEXT);
+      let before;
+      while ((before = walk.nextNode()) && !before.data.includes('reference to equation'));
+      const end = before.data.indexOf('reference to equation') + 'reference to equation'.length, range = document.createRange();
+      range.setStart(before, end - 3);
+      range.setEnd(before, end);
+      const r = range.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    })()`);
+    await page.mouse('pressed', ...start);
+    await page.mouse('released', ...start);
+    await page.press('Tab', 9);
+    const tabbed = await until(() => page.evaluate(`document.activeElement === ${cardLinks}.equation && ${cardOpen}`));
+    if (!tabbed) problems.push(`Tab to the equation's reference: ${await page.evaluate(`document.activeElement === ${cardLinks}.equation`) ? 'no card' : 'the focus elsewhere'}`);
+    await page.evaluate(`(() => {
+      const back = document.getElementById(decodeURIComponent(${cardLinks}.footnote.hash.slice(1)));
+      back.scrollIntoView({ block: 'center', behavior: 'instant' });
+      back.focus();
+    })()`);
+    await page.press('Enter', 13);
+    const moved = await until(() => page.evaluate(`document.activeElement === ${cardLinks}.footnote`));
+    if (!moved) problems.push('Enter on a footnote\'s link back: the focus not on its mark');
+    else {
+      await page.frame();
+      if (await page.evaluate(cardOpen)) problems.push('Enter on a footnote\'s link back: a card for its mark');
+    }
+    return problems;
+  });
+}
+
 // The table of contents filter: a named theorem found by its head (or a
 // numbered box by its title), first among the results, and Enter going to
 // it; then, with "e" typed, which many entries match, ArrowDown twice and
@@ -2951,6 +3173,9 @@ async function uninverting(chrome, file) {
 //   after it in the second column
 // - keep: a plain paragraph of "the first text", several screens long on
 //   a phone held sideways
+// - cardPlace, cardNote, cardTap, cardCopy, and cardFocus: links to a
+//   long theorem, to an equation, one that wraps, footnote marks and a
+//   \thanks mark, and a footnote in a table (test-previewcards.tex)
 const each = check => async (chrome, docs) => {
   const problems = [];
   for (const doc of docs) problems.push(...(await check(chrome, pageFile(doc), doc)).map(p => `${doc.name}: ${p}`));
@@ -2999,6 +3224,11 @@ const checks = {
   spaces: [['test-boxseps'], each(spacing)],
   cases: [['test'], each(casing)],
   hang: [Object.keys(hangs), each(hang)],
+  cardPlace: [['test-previewcards'], each(cardPlacing)],
+  cardNote: [['test-previewcards'], each(cardNoting)],
+  cardTap: [['test-previewcards'], each(cardTapping)],
+  cardCopy: [['test-previewcards'], each(cardCopying)],
+  cardFocus: [['test-previewcards'], each(cardFocusing)],
 };
 
 const unknown = process.argv.slice(2).filter(name => !(name in checks));

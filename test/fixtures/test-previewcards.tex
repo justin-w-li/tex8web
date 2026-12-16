@@ -1,0 +1,82 @@
+% Preview cards (tex8web-page.js, checked in test/page.mjs): a reference to
+% a theorem several lines long, whose card is as wide as the text; a
+% reference to an equation in the middle of a line, whose card is short; a
+% link to the equation whose words wrap across two lines; a \thanks note and
+% footnotes, beside the text on a wide screen, one with a reference in it;
+% a footnote in a table, which stays at the end of the page; and text to
+% scroll by.
+\documentclass{article}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\title{Preview Cards\thanks{A note on the title, set beside the title block.}}
+\author{Someone}
+\begin{document}
+\maketitle
+\section{Results}
+\begin{theorem}\label{thm:long}
+Every bounded sequence of real numbers has a subsequence that converges.
+The limit of that subsequence lies between the lower and the upper bound
+of the sequence, and a sequence that is also monotone converges itself,
+to its least upper bound if it increases and to its greatest lower bound
+if it decreases.
+\end{theorem}
+\begin{equation}\label{eq:short}
+a^2 + b^2 = c^2
+\end{equation}
+The first words of this paragraph come before a reference, and the
+reference to equation~\ref{eq:short} sits in the middle of its line, with
+more words after it. Theorem~\ref{thm:long} is cited here too, and a
+footnote follows.\footnote{A footnote beside the text, which cites
+equation~\ref{eq:short} and runs on for a few more words to fill two
+lines.}
+
+A paragraph with a link that starts far along its first line, so that
+the link wraps: \hyperref[eq:short]{this link to the equation runs on
+past the end of the first line and ends on the second line} and the
+paragraph goes on after it.
+
+\begin{tabular}{l}
+A cell with a footnote.\footnote{A footnote in a table, at the end of the page.}
+\end{tabular}
+
+\section{More text}
+A paragraph of text to scroll by, long enough to fill several lines of the
+column on any screen. It says nothing more than that it is here so that
+the page is longer than a window, and that the links above can be moved
+to the top or the bottom of the window.
+
+A paragraph of text to scroll by, long enough to fill several lines of the
+column on any screen. It says nothing more than that it is here so that
+the page is longer than a window, and that the links above can be moved
+to the top or the bottom of the window.
+
+A paragraph of text to scroll by, long enough to fill several lines of the
+column on any screen. It says nothing more than that it is here so that
+the page is longer than a window, and that the links above can be moved
+to the top or the bottom of the window.
+
+A paragraph of text to scroll by, long enough to fill several lines of the
+column on any screen. It says nothing more than that it is here so that
+the page is longer than a window, and that the links above can be moved
+to the top or the bottom of the window.
+
+A paragraph of text to scroll by, long enough to fill several lines of the
+column on any screen. It says nothing more than that it is here so that
+the page is longer than a window, and that the links above can be moved
+to the top or the bottom of the window.
+
+A paragraph of text to scroll by, long enough to fill several lines of the
+column on any screen. It says nothing more than that it is here so that
+the page is longer than a window, and that the links above can be moved
+to the top or the bottom of the window.
+
+A paragraph of text to scroll by, long enough to fill several lines of the
+column on any screen. It says nothing more than that it is here so that
+the page is longer than a window, and that the links above can be moved
+to the top or the bottom of the window.
+
+A paragraph of text to scroll by, long enough to fill several lines of the
+column on any screen. It says nothing more than that it is here so that
+the page is longer than a window, and that the links above can be moved
+to the top or the bottom of the window.
+\end{document}

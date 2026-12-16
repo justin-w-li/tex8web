@@ -260,11 +260,11 @@ A box around a table is no wider than the column. A table wider than the box scr
 
 ### Footnotes
 
-On a wide screen, a footnote is beside the paragraph, list, or theorem that has its mark, and on a narrow screen below it. A `\thanks` note is a footnote of the title block. A `\thanks` mark and its note's mark are in the text's color, as in the PDF. Where the PDF sets a `\thanks` mark in the link color, as with titling loaded after hyperref, the page does too. A footnote in a table, figure, box, or formula is at the end of the page.
+On a wide screen, a footnote is beside the paragraph, list, or theorem that has its mark, and on a narrow screen below it. On a wide screen, while a reader points at a footnote mark or reaches it with Tab, the footnote beside the text is tinted, in place of a [preview card](#preview-cards). A footnote that is not wholly on the screen is shown in a card. A `\thanks` note is a footnote of the title block. A `\thanks` mark and its note's mark are in the text's color, as in the PDF. Where the PDF sets a `\thanks` mark in the link color, as with titling loaded after hyperref, the page does too. A footnote in a table, figure, box, or formula is at the end of the page.
 
 ### Preview cards
 
-When a reader points at a reference, a citation, a footnote mark, or a link to a section, or gives it keyboard focus, its target is shown in a card. On a touch screen, the card is shown on the first tap and the link followed on the second.
+When a reader points at a reference, a citation, a footnote mark, or a link to a section, or reaches it with Tab, its target is shown in a card, no wider than the text. A link that runs over two lines has its card by the line under the pointer. On a touch screen, the card is shown on the first tap, and the link is followed on a second tap or on a tap on the card. With a mouse, readers can select and copy text in the card. In a footnote's card, the footnote's mark is not a link, as it would lead back to the mark in the text.
 
 ### Opening a picture
 
