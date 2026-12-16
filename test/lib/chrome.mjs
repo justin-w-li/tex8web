@@ -287,10 +287,15 @@ export async function launch({ fontSize, offline, netLog } = {}) {
       // the text on the clipboard, read by the page once it may (in
       // headless Chrome, a page may write the clipboard but not read it).
       // The grant denies every permission it does not name, writeText's
-      // clipboardSanitizedWrite among them
+      // clipboardSanitizedWrite among them. It is reset after the read, as
+      // it would hold for every later page of this Chrome
       async clipboard() {
         await browser.send('Browser.grantPermissions', { permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
-        return evaluate('navigator.clipboard.readText()');
+        try {
+          return await evaluate('navigator.clipboard.readText()');
+        } finally {
+          await browser.send('Browser.resetPermissions');
+        }
       },
       // the page on another medium ('print')
       async media(type) {

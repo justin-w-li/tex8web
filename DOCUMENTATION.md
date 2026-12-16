@@ -194,7 +194,7 @@ The page uses the system setting for light or dark mode until the reader picks a
 
 In light mode, colors are as in the PDF. In dark mode, dark text becomes light and light backgrounds become dark, with the same hues. Colored links keep their hue but are lighter and less saturated. Pictures drawn as SVG, such as TikZ pictures, LaTeX pictures, and xy-pic diagrams, are inverted with the same hues, so black lines become light. A light color in such a picture, such as yellow, becomes dark. Graphics and EPS pictures are shown as they are, and a PDF or EPS picture keeps the white background it has on the PDF's page. In dark mode, a picture drawn as SVG that holds an `\includegraphics` is shown as it is, on a white background.
 
-In a high-contrast mode, such as Windows' contrast themes, the reader's colors replace the page's, and the theme button is hidden. Pictures follow the light or dark of the reader's colors. The entry of the section being read is in the reader's highlight colors, and a link's target is outlined in the highlight's color. Colored text, `\colorbox` backgrounds, and the colors of boxes such as tcolorbox take the reader's colors, as their colors are not kept.
+In a high-contrast mode, such as Windows' contrast themes, the reader's colors replace the page's, and the theme button is hidden. Pictures follow the light or dark of the reader's colors. The entry of the section being read is in the reader's highlight colors. A link's target, and a footnote tinted in place of a preview card, are outlined in the highlight's color. Colored text, `\colorbox` backgrounds, and the colors of boxes such as tcolorbox take the reader's colors, as their colors are not kept.
 
 ### Table of contents
 

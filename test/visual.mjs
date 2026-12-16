@@ -5759,8 +5759,9 @@ async function compare(chrome, doc, ok) {
           // wide as its table, not scrolled inside the card (on the built
           // page, which has the page script that makes the cards)
           // and each picture that opens the viewer, also one in a
-          // table cell beside a spread display, with the viewer's cursor
-          const cards = file === typeset ? { shown: 1, scrolled: [], pictures: 1, cursorless: 0 } : await chrome.withPage(pathToFileURL(file).href, { width: 1000 }, at => at.evaluate(`(() => {
+          // table cell beside a spread display, with the viewer's cursor.
+          // (Tab first, as a card opens on focus only after Tab)
+          const cards = file === typeset ? { shown: 1, scrolled: [], pictures: 1, cursorless: 0 } : await chrome.withPage(pathToFileURL(file).href, { width: 1000 }, async at => { await at.press('Tab', 9); return at.evaluate(`(() => {
             const scrolled = [];
             let shown = 0;
             const pictures = [...document.querySelectorAll('.tex8web-zoomable')];
@@ -5774,7 +5775,7 @@ async function compare(chrome, doc, ok) {
               a.blur();
             }
             return { shown, scrolled, pictures: pictures.length, cursorless };
-          })()`));
+          })()`); });
           if (!cards.shown) problems.push(`${name}: no display in a preview card`);
           if (!cards.pictures) problems.push(`${name}: no picture that opens the viewer`);
           if (cards.cursorless) problems.push(`${name}: ${cards.cursorless} pictures that open the viewer without its cursor`);
@@ -5797,9 +5798,9 @@ async function compare(chrome, doc, ok) {
           }
           // a spread display in a preview card, as for pairSpreads, not
           // scrolled inside the card (on the built page, which has the page
-          // script that makes the cards)
+          // script that makes the cards), after Tab
           if (file !== typeset) {
-            const cards = await chrome.withPage(pathToFileURL(file).href, { width: 1000 }, at => at.evaluate(`(() => {
+            const cards = await chrome.withPage(pathToFileURL(file).href, { width: 1000 }, async at => { await at.press('Tab', 9); return at.evaluate(`(() => {
               const scrolled = [];
               let shown = 0;
               for (const a of document.querySelectorAll('a[href*="#"]:not(.tex8web-permalink, #tex8web-toc a, .tex8web-preview a)')) {
@@ -5811,7 +5812,7 @@ async function compare(chrome, doc, ok) {
                 a.blur();
               }
               return { shown, scrolled };
-            })()`));
+            })()`); });
             if (!cards.shown) problems.push(`${name}: no display in a preview card`);
             for (const what of cards.scrolled) problems.push(`${name}: a display in a preview card scrolled: ${what}`);
           }

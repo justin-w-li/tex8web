@@ -253,7 +253,8 @@ const cardState = name => `(() => {
     text: [box.left + inset, box.right - inset], column: [body.left + parseFloat(b.paddingLeft), body.right - parseFloat(b.paddingRight)],
     lines: [...a.getClientRects()].map(r => [r.left, r.top, r.right, r.bottom]), hash: a.hash,
     note: note && { box: (r => [r.left, r.top, r.right, r.bottom])(note.getBoundingClientRect()),
-      tint: getComputedStyle(note).backgroundColor !== 'rgba(0, 0, 0, 0)' },
+      tint: getComputedStyle(note).backgroundColor !== 'rgba(0, 0, 0, 0)', outline: getComputedStyle(note).outlineStyle },
+    described: (el => el === card ? 'the card' : el === note ? 'the note' : el ? el.outerHTML.slice(0, 40) : null)(document.getElementById(a.getAttribute('aria-describedby'))),
     window: [document.documentElement.clientWidth, innerHeight] };
 })()`;
 const cardOpen = `document.getElementById('tex8web-preview').matches(':popover-open')`;
@@ -318,23 +319,47 @@ async function cardPlacing(chrome, file) {
 }
 
 // On a wide screen, a footnote's mark or a \thanks mark pointed at tints
-// its note beside the text, with no card, until the pointer leaves; a
-// note that is not all in view, or one in a table at the end of the page,
-// gets a card
+// its note beside the text, with no card, and is described by the note,
+// until the pointer leaves; Tab to the mark does the same. The tint is
+// not printed, and is an outline in forced colors. A note that is not
+// all in view, or one in a table at the end of the page, gets a card.
 async function cardNoting(chrome, file) {
-  return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 500 }, async page => {
-    const problems = [];
+  const problems = [];
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 500 }, async page => {
     for (const name of ['thanks', 'footnote']) {
       await page.evaluate(`${cardLinks}.${name}.scrollIntoView({ block: 'center', behavior: 'instant' })`);
       const before = await page.evaluate(cardState(name));
-      if (!(before.note && before.note.box[0] >= before.column[1])) return [...problems, `the ${name} mark's note not beside the text`];
+      if (!(before.note && before.note.box[0] >= before.column[1])) {
+        problems.push(`the ${name} mark's note not beside the text`);
+        return;
+      }
       await pointAt(page, name);
       const tinted = await until(() => page.evaluate(cardState(name)), s => s.note.tint);
       if (!tinted) problems.push(`the ${name} mark pointed at: its note not tinted`);
       else if (tinted.open) problems.push(`the ${name} mark pointed at: a card, beside its tinted note`);
+      else if (tinted.described !== 'the note') problems.push(`the ${name} mark pointed at: described by ${tinted.described}, not its note`);
+      if (tinted && name === 'footnote') {
+        await page.media('print');
+        if ((await page.evaluate(cardState(name))).note.tint) problems.push('the footnote\'s mark pointed at, then printed: its note tinted');
+        await page.media('');
+      }
       await pointAt(page, 'equation');
-      if (!await until(() => page.evaluate(cardState(name)), s => !s.note.tint)) problems.push(`the ${name} mark left: its note still tinted`);
+      const left = await until(() => page.evaluate(cardState(name)), s => !s.note.tint);
+      if (!left) problems.push(`the ${name} mark left: its note still tinted`);
+      else if (left.described) problems.push(`the ${name} mark left: still described by ${left.described}`);
     }
+    // (the focus put on the link before the footnote's mark, then Tab)
+    await page.evaluate(`(() => {
+      const mark = ${cardLinks}.footnote, links = [...document.querySelectorAll('a[href]')];
+      mark.scrollIntoView({ block: 'center', behavior: 'instant' });
+      links[links.indexOf(mark) - 1].focus();
+    })()`);
+    await page.press('Tab', 9);
+    const tabbed = await until(() => page.evaluate(`document.activeElement === ${cardLinks}.footnote && ${cardState('footnote')}`), s => s.note.tint);
+    if (!tabbed) problems.push('Tab to the footnote\'s mark: its note not tinted');
+    else if (tabbed.open || tabbed.described !== 'the note') problems.push(`Tab to the footnote's mark: ${tabbed.open ? 'a card' : `described by ${tabbed.described}`}`);
+    await page.press('Escape', 27);
+
     // (the mark's line at the window's bottom, its note below it)
     await page.evaluate(`(a => scrollBy(0, a.getBoundingClientRect().bottom - innerHeight + 4))(${cardLinks}.footnote)`);
     const low = await page.evaluate(cardState('footnote'));
@@ -347,26 +372,40 @@ async function cardNoting(chrome, file) {
     await page.evaluate(`${cardLinks}.table.scrollIntoView({ block: 'center', behavior: 'instant' })`);
     await pointAt(page, 'table');
     if (!await until(() => page.evaluate(cardOpen))) problems.push('the mark of the footnote in the table pointed at: no card');
-    return problems;
   });
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 500, forcedColors: true }, async page => {
+    await page.evaluate(`${cardLinks}.footnote.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    await pointAt(page, 'footnote');
+    const outlined = await until(() => page.evaluate(cardState('footnote')), s => s.note.outline !== 'none');
+    if (!outlined) problems.push('forced colors, the footnote\'s mark pointed at: its note not outlined');
+  });
+  return problems;
 }
 
 // On a touch screen, a tap on the card follows its link, as does a second
-// tap on the link; with a mouse, a click on the card leaves it open and
-// follows nothing
+// tap on the link, also after the page scrolled 5px between taps that
+// focus nothing, as in Safari on iOS; with a mouse, a click on the card
+// leaves it open and follows nothing
 async function cardTapping(chrome, file) {
   const problems = [];
   const card = `(r => [r.left + 4, r.top + 4])(document.getElementById('tex8web-preview').getBoundingClientRect())`;
   const middle = `(r => [(r.left + r.right) / 2, (r.top + r.bottom) / 2])(${cardLinks}.equation.getBoundingClientRect())`;
   const hash = page => page.evaluate('location.hash');
-  for (const second of ['the card', 'the link']) {
-    await chrome.withPage(pathToFileURL(file).href, { width: 390, height: 844, touch: true }, async page => {
+  // (a tap that focuses nothing, as in Safari on iOS)
+  const unfocused = `addEventListener('mousedown', event => event.preventDefault(), true)`;
+  for (const second of ['the card', 'the link', 'the link after a scroll']) {
+    const before = second === 'the link after a scroll' ? unfocused : undefined;
+    await chrome.withPage(pathToFileURL(file).href, { width: 390, height: 844, touch: true, before }, async page => {
       const want = await page.evaluate(`${cardLinks}.equation.hash`);
       await page.evaluate(`${cardLinks}.equation.scrollIntoView({ block: 'center', behavior: 'instant' })`);
       await page.tap(...await page.evaluate(middle));
       if (!await until(() => page.evaluate(cardOpen))) {
         problems.push(`the equation's reference tapped, before a tap on ${second}: no card`);
         return;
+      }
+      if (before) {
+        await page.evaluate('scrollBy(0, 5)');
+        await page.frame();
       }
       await page.tap(...await page.evaluate(second === 'the card' ? card : middle));
       const followed = await until(() => hash(page), h => h === want);
@@ -413,8 +452,9 @@ async function cardCopying(chrome, file) {
 }
 
 // A card opens on focus only after Tab: Tab from a click before the
-// equation's reference opens its card, and Enter on a footnote's link back
-// to its mark moves the focus to the mark with no card
+// equation's reference opens its card, Enter on a footnote's link back to
+// its mark moves the focus to the mark with no card, and a click or a tap
+// on that link follows it with no card
 async function cardFocusing(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 390, height: 844 }, async page => {
     const problems = [];
@@ -446,6 +486,34 @@ async function cardFocusing(chrome, file) {
     else {
       await page.frame();
       if (await page.evaluate(cardOpen)) problems.push('Enter on a footnote\'s link back: a card for its mark');
+    }
+    // (the tap last: touch stays on from the first tap. Any card closed,
+    // the last scroll ended, and the hash emptied first, to see the link
+    // followed)
+    for (const how of ['a click', 'a tap']) {
+      await page.press('Escape', 27);
+      await page.evaluate(recording);
+      await page.evaluate(stillFrames);
+      const [x, y, want] = await page.evaluate(`(() => {
+        const back = document.getElementById(decodeURIComponent(${cardLinks}.footnote.hash.slice(1)));
+        back.scrollIntoView({ block: 'center', behavior: 'instant' });
+        history.replaceState(null, '', location.pathname);
+        const r = back.getBoundingClientRect();
+        return [(r.left + r.right) / 2, (r.top + r.bottom) / 2, back.hash];
+      })()`);
+      if (how === 'a tap') await page.tap(x, y);
+      else {
+        await page.mouse('moved', x, y, { button: 'none', buttons: 0 });
+        await page.mouse('pressed', x, y);
+        await page.mouse('released', x, y);
+      }
+      if (!await until(() => page.evaluate(`location.hash === '${want}'`))) {
+        problems.push(`${how} on a footnote's link back: not followed`);
+        continue;
+      }
+      // (past the 50 ms before a card opens for the pointer)
+      await page.evaluate('new Promise(done => setTimeout(done, 200))');
+      if (await page.evaluate(cardOpen)) problems.push(`${how} on a footnote's link back: a card for its mark`);
     }
     return problems;
   });
@@ -674,9 +742,10 @@ const copyState = name => `(() => {
 // at another scroll, the history has no new entry, and the address and
 // the clipboard hold the link's address. "Link copied" shows in a live
 // region, within 10px above or below the link. Where the clipboard is
-// refused, the address changes and no note shows. A reference to a
-// section from the text still scrolls to the section, which is the
-// target.
+// refused, the address changes and no note shows. A second click while
+// the note shows empties the live region and fills it again in a later
+// task, so that screen readers say it again. A reference to a section
+// from the text still scrolls to the section, which is the target.
 async function linkCopying(chrome, file) {
   const url = pathToFileURL(file).href;
   const problems = [];
@@ -720,6 +789,28 @@ async function linkCopying(chrome, file) {
   await chrome.withPage(url, { width: 1400, height: 500 }, async page => {
     await copy(page, "1400px, a heading's # clicked", 'results', 'mouse');
     await copy(page, "1400px, a theorem's # clicked", 'theorem', 'mouse');
+    // a second click while the note shows, with each text the live region
+    // holds after a task from then on
+    const mark = (box => [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2])((await page.evaluate(copyState('theorem'))).link);
+    const click = async () => {
+      await page.mouse('moved', ...mark, { button: 'none', buttons: 0 });
+      await page.mouse('pressed', ...mark);
+      await page.mouse('released', ...mark);
+    };
+    await click();
+    const watched = await until(() => page.evaluate(`(() => {
+      const region = [...document.querySelectorAll('[role="status"], [aria-live]')].find(el => el.textContent === 'Link copied');
+      if (!region) return false;
+      window.__said = [];
+      new MutationObserver(() => __said.push(region.textContent)).observe(region, { childList: true, subtree: true, characterData: true });
+      return true;
+    })()`));
+    if (!watched) problems.push("1400px, a theorem's # clicked again: no note");
+    else {
+      await click();
+      const said = await until(() => page.evaluate('__said'), texts => texts.at(-1) === 'Link copied') ?? await page.evaluate('__said');
+      if (!said.includes('')) problems.push(`1400px, a theorem's # clicked twice: the live region's texts ${JSON.stringify(said)}, not emptied first`);
+    }
     // the reference, near the window's bottom, scrolled to the heading
     // at the window's top, as the target
     await page.evaluate(`${hashLinks}.reference.scrollIntoView({ block: 'end', behavior: 'instant' })`);
@@ -1415,6 +1506,8 @@ async function jumping(chrome, file) {
 async function fading(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 390, height: 844 }, async page => {
     // (a display's copy in a preview card, which may be wider than the text)
+    // (Tab first, as a card opens on focus only after Tab)
+    await page.press('Tab', 9);
     const [cards, shown] = await page.evaluate(`(() => {
       const links = document.querySelectorAll('a[href*="#"]:not(.tex8web-permalink, #tex8web-toc a, .tex8web-preview a)');
       let wrong = 0, shown = 0;

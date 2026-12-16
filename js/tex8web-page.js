@@ -1307,32 +1307,29 @@
     card.popover = 'manual';
     card.setAttribute('role', 'tooltip');
     document.body.append(card);
-    // shown: the link whose card, or tinted footnote, is shown
-    let shown, tinted, timer;
+    // shown: the link whose card, or tinted footnote, is shown. tapped:
+    // the page's scroll when a tap showed the card
+    let shown, tinted, tapped = null, timer, notes = 0;
     const hide = () => {
       clearTimeout(timer);
       if (!shown) return;
+      shown.removeAttribute('aria-describedby');
       if (tinted) tinted.classList.remove('tex8web-pointed');
-      else {
-        shown.removeAttribute('aria-describedby');
-        card.hidePopover();
-      }
-      shown = tinted = null;
+      else card.hidePopover();
+      shown = tinted = tapped = null;
     };
     // the left and right edges of the text: the body's content box
     const column = () => {
       const box = document.body.getBoundingClientRect(), style = getComputedStyle(document.body);
       return [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)];
     };
-    // the footnote of a's target if it is beside the text and all in view
-    // below the controls; not one in a table, figure, box, or formula, at
-    // the end of the page
+    // the footnote of a's target if it is beside the text and all in view;
+    // not one in a table, figure, box, or formula, at the end of the page
     const beside = a => {
       const note = target(a).closest('.tex8web-sidenote');
       if (!note) return null;
       const box = note.getBoundingClientRect();
-      const top = document.querySelector('.tex8web-controls')?.getBoundingClientRect().bottom ?? 0;
-      return box.left >= column()[1] && box.top >= top && box.bottom <= innerHeight ? note : null;
+      return box.left >= column()[1] && box.top >= 0 && box.bottom <= innerHeight ? note : null;
     };
     // y, the pointer's height in the window, picks the line of a link that
     // wraps; the keyboard's card is placed from the first line
@@ -1340,7 +1337,13 @@
       hide();
       shown = a;
       tinted = beside(a);
-      if (tinted) return tinted.classList.add('tex8web-pointed');
+      if (tinted) {
+        tinted.classList.add('tex8web-pointed');
+        // (tex4ht gives a footnote no id)
+        tinted.id ||= `tex8web-note-${++notes}`;
+        a.setAttribute('aria-describedby', tinted.id);
+        return;
+      }
       card.replaceChildren(...previewOf(a).map(copyOf));
       // (a link back to a, a footnote's mark, would only scroll to a)
       for (const back of card.querySelectorAll('a[href]')) if (here(back) && target(back) === a) back.removeAttribute('href');
@@ -1384,13 +1387,11 @@
     // input: the last key pressed, or the type of the last pointer. A card
     // opens on focus only after Tab. A click or a tap focuses a link too,
     // and a link followed to a link (a footnote's mark) focuses its target,
-    // which Safari marks as focus-visible. Before any input, a focus from a
-    // script opens a card, unless it is on the address's target.
-    let input = null;
+    // which Safari marks as focus-visible.
+    let input;
     document.addEventListener('focusin', event => {
       const a = link(event.target);
-      const keyed = input === 'Tab' || input === null && !a?.matches(':target');
-      if (a && keyed && a.matches(':focus-visible')) show(a);
+      if (a && input === 'Tab' && a.matches(':focus-visible')) show(a);
       else if (!card.contains(event.target)) hide();
     });
     // A touch beside the card closes it at once, since Safari on iOS sends
@@ -1412,6 +1413,7 @@
       } else if (a && input === 'touch' && a !== shown) {
         event.preventDefault();
         show(a, event.clientY);
+        tapped = scrollY;
       } else if (!card.contains(event.target)) {
         hide();
       }
@@ -1427,8 +1429,12 @@
       input = event.key;
       if (event.key === 'Escape') hide();
     });
-    // but not on the scroll that brings a focused link into view
-    addEventListener('scroll', () => { if (shown !== document.activeElement) hide(); }, { passive: true });
+    // but not on the scroll that brings a focused link into view, nor on a
+    // scroll of a few px after a tap: Safari on iOS does not focus a tapped
+    // link, and a finger may move the page between two taps
+    addEventListener('scroll', () => {
+      if (shown !== document.activeElement && !(tapped !== null && Math.abs(scrollY - tapped) < 10)) hide();
+    }, { passive: true });
   }
 
   // A click on a # link, or a tap on the heading that is its link on a
@@ -1439,7 +1445,9 @@
   // the link only once the copy is done, as a page opened from a file may
   // be refused the clipboard. A click with a modifier key, as to open a new
   // tab, is left to the browser. The note is a live region, so screen
-  // readers say it; it is emptied once it fades.
+  // readers say it; it is emptied once it fades. A second copy empties it
+  // and fills it in the next task, as most screen readers do not say a
+  // text that is set again unchanged.
   function permalinks() {
     const note = document.createElement('div');
     note.className = 'tex8web-copied';
@@ -1448,17 +1456,20 @@
     let timer;
     const show = a => {
       clearTimeout(timer);
-      note.textContent = 'Link copied';
-      const box = a.getBoundingClientRect(), width = note.offsetWidth, height = note.offsetHeight;
-      const top = Math.max(0, document.querySelector('.tex8web-controls')?.getBoundingClientRect().bottom ?? 0);
-      const y = box.top - 6 - height >= top ? box.top - 6 - height : box.bottom + 6;
-      note.style.left = `${scrollX + Math.max(0, Math.min(box.left, root.clientWidth - width))}px`;
-      note.style.top = `${scrollY + y}px`;
-      note.classList.add('tex8web-shown');
+      note.textContent = '';
       timer = setTimeout(() => {
-        note.classList.remove('tex8web-shown');
-        timer = setTimeout(() => { note.textContent = ''; }, faded());
-      }, 1500);
+        note.textContent = 'Link copied';
+        const box = a.getBoundingClientRect(), width = note.offsetWidth, height = note.offsetHeight;
+        const top = Math.max(0, document.querySelector('.tex8web-controls')?.getBoundingClientRect().bottom ?? 0);
+        const y = box.top - 6 - height >= top ? box.top - 6 - height : box.bottom + 6;
+        note.style.left = `${scrollX + Math.max(0, Math.min(box.left, root.clientWidth - width))}px`;
+        note.style.top = `${scrollY + y}px`;
+        note.classList.add('tex8web-shown');
+        timer = setTimeout(() => {
+          note.classList.remove('tex8web-shown');
+          timer = setTimeout(() => { note.textContent = ''; }, faded());
+        }, 1500);
+      });
     };
     // (in the capture phase, so that the other features' click listeners
     // see the click as handled; after previews(), whose tap that closes a

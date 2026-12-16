@@ -1920,6 +1920,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     p:has(> a.tex8web-eq-anchor-end:target) + .mathjax-block:has(> img),
     p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mjx-container {
         outline: 2px solid Highlight; mask-image: none; }
+    /* (a footnote's tint in place of a card, dropped as the highlight is) */
+    .tex8web-sidenote.tex8web-pointed { outline: 2px solid Highlight; }
     /* (the page beside the open drawer is not dimmed: the outline's color
        would be forced to the text's, and hide the page) */
     .tex8web-toc { outline: none; }
@@ -1966,6 +1968,7 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
        text, as its column breaks would set text past the page's edge */
     div.tex8web-multicols { column-width: auto; }
     .tex8web-sidenote { top: auto !important; --tex8web-sidenote-room: 0px !important; }
+    .tex8web-sidenote.tex8web-pointed { background-color: transparent; }
     mjx-container, mjx-wide-part, div.tabular, div.longtable, div.supertabular, pre, div.alltt,
     div.verbatiminput, div.listing, div.listinginput, div.verbatimtabinput,
     .tex8web-boxed-listing > code { overflow: visible !important; }
