@@ -1917,12 +1917,13 @@ async function recoloring(chrome, file) {
 // each shows the old theme's colors on the first frame, unfiltered, and
 // moves to the new ones with the cover's fade: the theme button's icon and
 // fill when hovered or focused, its focus ring, and an idle control's
-// icon. Run with the mouse on the button, to dark mode and back, then back
-// again as dark mode fades in, and with the button focused from the
-// keyboard, as a fresh page's focus() does. The limit is the recolor
-// check's, over the old page's background, which the cover shows.
+// icon, each from its colors as shown at the click. Run with the mouse on
+// the button, to dark mode and back, then back again as dark mode fades
+// in, and with the button focused from the keyboard, as a fresh page's
+// focus() does. The limit is the recolor check's, over the old page's
+// background, which the cover shows.
 const controlProperties = [['color', 'color'], ['background-color', 'background'], ['outline-color', 'outline']];
-const controlSwitch = (skip = 0, rest = null) => `(() => {
+const controlSwitch = (skip = 0) => `(() => {
   const frame = () => new Promise(requestAnimationFrame);
   const until = async ok => {
     for (const end = performance.now() + 5000; !ok(); await frame()) if (performance.now() > end) return false;
@@ -1937,8 +1938,13 @@ const controlSwitch = (skip = 0, rest = null) => `(() => {
       const style = getComputedStyle(el);
       return property === 'outline-color' && style.outlineStyle === 'none' ? null : style.getPropertyValue(property);
     })) });
-  const old = ${JSON.stringify(rest)} ?? read();
-  let clicks = 0;
+  // (read before the page script's listener, as the click lands)
+  let clicks = 0, old;
+  addEventListener('click', function shown() {
+    if (clicks < ${skip}) return;
+    removeEventListener('click', shown, true);
+    old = read();
+  }, true);
   window.recolored = new Promise(done => button.addEventListener('click', async function switched() {
     if (clicks++ < ${skip}) return;
     button.removeEventListener('click', switched);
@@ -1950,7 +1956,7 @@ const controlSwitch = (skip = 0, rest = null) => `(() => {
       // clocks at the restyle, and a move let run until then was drawn part
       // way on the first frame)
       first.running = els.flatMap(el => el.getAnimations())
-        .filter(a => a.animationName.startsWith('tex8web-recolor') && (a.playState !== 'paused' || a.currentTime !== 0)).length;
+        .filter(a => a.animationName?.startsWith('tex8web-recolor') && (a.playState !== 'paused' || a.currentTime !== 0)).length;
       if (!await until(() => cover.classList.contains('tex8web-fading'))) return done({ error: 'the cover not fading in 5 s' });
       const fade = (await cover.getAnimations().find(a => a.transitionProperty === 'opacity')?.ready)?.startTime;
       const moving = els.map(el => ${JSON.stringify(controlProperties)}.map(([, move]) => el.getAnimations()
@@ -1995,7 +2001,7 @@ async function controlRecoloring(chrome, file) {
       document.querySelector('.tex8web-theme').getBoundingClientRect())`);
     await page.mouse('moved', x, y);
     const press = async () => { for (const type of ['pressed', 'released']) await page.mouse(type, x, y); };
-    const { last: dark } = await run(page, 'the mouse on the button, to dark mode', controlSwitch(), press);
+    await run(page, 'the mouse on the button, to dark mode', controlSwitch(), press);
     await run(page, 'the mouse on the button, to light mode', controlSwitch(), press);
     // (a second click once the first switch's fade has its start time, as
     // in the recolor check)
@@ -2010,14 +2016,12 @@ async function controlRecoloring(chrome, file) {
       ${click};
       return meant;
     })()`);
-    if (dark) {
-      let fading = false;
-      for (let i = 0; i < 4 && !fading; i++) {
-        ({ meant: fading } = await run(page, 'the mouse on the button, back to light mode as dark mode fades in',
-          controlSwitch(1, dark), twice));
-      }
-      if (!fading) problems.push('no second click as the first switch faded, in four tries');
+    let fading = false;
+    for (let i = 0; i < 4 && !fading; i++) {
+      ({ meant: fading } = await run(page, 'the mouse on the button, back to light mode as dark mode fades in',
+        controlSwitch(1), twice));
     }
+    if (!fading) problems.push('no second click as the first switch faded, in four tries');
   });
   await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 700, before: unsaved }, async page => {
     await page.evaluate(`document.querySelector('.tex8web-theme').focus()`);

@@ -180,12 +180,20 @@
         move.currentTime = 0;
       }
     };
+    const controls = document.querySelectorAll('.tex8web-controls .tex8web-control');
     const recolors = () => document.getAnimations().filter(move => move.animationName?.startsWith('tex8web-recolor'));
     let cover, moves = [];
     button.addEventListener('click', () => {
-      // (the focus ring's color as shown, which the browser sets by the
-      // theme: on a wide screen the ring moves from it with the fade)
-      button.style.setProperty('--tex8web-x-outline', getComputedStyle(button).outlineColor);
+      // (each control's colors as shown, from which it moves with the fade
+      // on a wide screen, above the cover: css/tex8web.css. All are read
+      // before any is written, for Safari's restyles)
+      if (motion.matches) {
+        const shown = [...controls].map(control => getComputedStyle(control))
+          .map(({ color, backgroundColor, outlineColor }) => ({ color, background: backgroundColor, outline: outlineColor }));
+        controls.forEach((control, i) => {
+          for (const [name, value] of Object.entries(shown[i])) control.style.setProperty(`--tex8web-shown-${name}`, value);
+        });
+      }
       cover?.remove();
       root.classList.remove(...fromThemes);
       // (the moves of a switch still fading go on under the new class, as

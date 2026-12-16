@@ -1726,9 +1726,10 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
    show the reverse under the cover) */
 .tex8web-from-light .tex8web-controls, .tex8web-from-dark .tex8web-controls {
     transition-property: transform, opacity; }
-/* (on a wide screen the controls stay above the cover, in their new
-   colors, where the filter would turn their grays far lighter or darker.
-   Their box shows the cover through it until the fade ends. A narrow bar
+/* (on a wide screen the controls stay above the cover, where the filter
+   would turn their grays far lighter or darker, and move to their new
+   colors with the fade (below). Their box shows the cover through it
+   until the fade ends. A narrow bar
    stays under the cover, as it spans the page and its colors are the
    page's) */
 @media (--tex8web-wide) {
@@ -1776,20 +1777,14 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
         --tex8web-x-color: #000000; --tex8web-x-background: #EEEBE9; }
 }
 /* (on a wide screen the controls are above the cover, so each starts
-   from the old theme's own colors. A focus ring has the browser's color,
-   which tex8web-page.js reads at the click) */
+   from its colors as shown at the click, which tex8web-page.js reads:
+   a document may set the text's color, and a focus ring has the
+   browser's color) */
 @keyframes tex8web-recolor-outline { from { outline-color: var(--tex8web-x-outline); } }
 @media (--tex8web-wide) {
-    .tex8web-from-light .tex8web-control { --tex8web-x-color: #767676; --tex8web-x-background: transparent; }
-    .tex8web-from-dark .tex8web-control { --tex8web-x-color: #8C847F; --tex8web-x-background: transparent; }
-    .tex8web-from-light .tex8web-control:hover,
-    .tex8web-from-light .tex8web-control:focus-visible,
-    .tex8web-from-light .tex8web-control:has(:focus-visible) {
-        --tex8web-x-color: #000000; --tex8web-x-background: #EEEEEE; }
-    .tex8web-from-dark .tex8web-control:hover,
-    .tex8web-from-dark .tex8web-control:focus-visible,
-    .tex8web-from-dark .tex8web-control:has(:focus-visible) {
-        --tex8web-x-color: #E3E3E3; --tex8web-x-background: #3A3634; }
+    .tex8web-from-light .tex8web-control, .tex8web-from-dark .tex8web-control {
+        --tex8web-x-color: var(--tex8web-shown-color); --tex8web-x-background: var(--tex8web-shown-background);
+        --tex8web-x-outline: var(--tex8web-shown-outline); }
     .tex8web-from-light .tex8web-theme:focus-visible, .tex8web-from-dark .tex8web-theme:focus-visible {
         animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
             tex8web-recolor-background var(--tex8web-fade) ease-out backwards,
