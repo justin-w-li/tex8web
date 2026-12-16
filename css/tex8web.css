@@ -1729,9 +1729,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 /* (on a wide screen the controls stay above the cover, where the filter
    would turn their grays far lighter or darker, and move to their new
    colors with the fade (below). Their box shows the cover through it
-   until the fade ends. A narrow bar
-   stays under the cover, as it spans the page and its colors are the
-   page's) */
+   until the fade ends. A narrow bar stays under the cover, as it spans
+   the page and its colors are the page's) */
 @media (--tex8web-wide) {
     .tex8web-cover { z-index: 9; }
     .tex8web-from-light .tex8web-controls, .tex8web-from-dark .tex8web-controls {
@@ -1782,10 +1781,11 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
    browser's color) */
 @keyframes tex8web-recolor-outline { from { outline-color: var(--tex8web-x-outline); } }
 @media (--tex8web-wide) {
+    /* (any control may keep the keyboard's focus ring through a click
+       on the theme button, as Safari does not focus a clicked button) */
     .tex8web-from-light .tex8web-control, .tex8web-from-dark .tex8web-control {
         --tex8web-x-color: var(--tex8web-shown-color); --tex8web-x-background: var(--tex8web-shown-background);
-        --tex8web-x-outline: var(--tex8web-shown-outline); }
-    .tex8web-from-light .tex8web-theme:focus-visible, .tex8web-from-dark .tex8web-theme:focus-visible {
+        --tex8web-x-outline: var(--tex8web-shown-outline);
         animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
             tex8web-recolor-background var(--tex8web-fade) ease-out backwards,
             tex8web-recolor-outline var(--tex8web-fade) ease-out backwards; }

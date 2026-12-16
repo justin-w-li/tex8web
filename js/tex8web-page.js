@@ -187,7 +187,7 @@
       // (each control's colors as shown, from which it moves with the fade
       // on a wide screen, above the cover: css/tex8web.css. All are read
       // before any is written, for Safari's restyles)
-      if (motion.matches) {
+      if (motion.matches && layout() === 'wide') {
         const shown = [...controls].map(control => getComputedStyle(control))
           .map(({ color, backgroundColor, outlineColor }) => ({ color, background: backgroundColor, outline: outlineColor }));
         controls.forEach((control, i) => {

@@ -1916,12 +1916,12 @@ async function recoloring(chrome, file) {
 // On a wide screen the controls are above the cover, so at a theme switch
 // each shows the old theme's colors on the first frame, unfiltered, and
 // moves to the new ones with the cover's fade: the theme button's icon and
-// fill when hovered or focused, its focus ring, and an idle control's
-// icon, each from its colors as shown at the click. Run with the mouse on
-// the button, to dark mode and back, then back again as dark mode fades
-// in, and with the button focused from the keyboard, as a fresh page's
-// focus() does. The limit is the recolor check's, over the old page's
-// background, which the cover shows.
+// fill when hovered or focused, its focus ring, and another control's icon
+// and ring, each from its colors as shown at the click. Run with the mouse
+// on the button, to dark mode and back, then back again as dark mode
+// fades in, and with the button or another control focused from the
+// keyboard, as a fresh page's focus() does. The limit is the recolor
+// check's, over the old page's background, which the cover shows.
 const controlProperties = [['color', 'color'], ['background-color', 'background'], ['outline-color', 'outline']];
 const controlSwitch = (skip = 0) => `(() => {
   const frame = () => new Promise(requestAnimationFrame);
@@ -1968,17 +1968,17 @@ const controlSwitch = (skip = 0) => `(() => {
 })()`;
 async function controlRecoloring(chrome, file) {
   const problems = [];
-  // (hovered fills, rings, and idle icons that are not transparent)
-  const found = { fill: 0, ring: 0, idle: 0 };
+  // (fills, rings, and icons that are not transparent)
+  const found = { fill: 0, ring: 0, "other control's ring": 0, "other control's icon": 0 };
   const judge = (where, { old, first, moving, last }) => {
     if (first.running) problems.push(`${where}: ${first.running} of the controls' moves not held at their start after the click`);
     old.values.forEach((values, i) => values.forEach((was, j) => {
       const now = first.values[i][j], [property] = controlProperties[j];
       if (was === null || now === null || (rgba(was)[3] === 0 && rgba(now)[3] === 0)) return;
-      if (i === 1) found.idle++;
-      else if (property === 'outline-color') found.ring++;
+      if (property === 'outline-color') found[i ? "other control's ring" : 'ring']++;
+      else if (i === 1) found["other control's icon"]++;
       else if (property === 'background-color') found.fill++;
-      const what = `${where}: the ${i ? 'idle control' : 'theme button'}'s ${property}`;
+      const what = `${where}: the ${i ? 'other control' : 'theme button'}'s ${property}`;
       const jump = oklabDistance(over(now, old.background), over(was, old.background));
       if (jump >= 0.01) problems.push(`${what}, ${was}, then ${now} on the first frame: ${jump.toFixed(3)} in OKLab`);
       if (now !== last.values[i][j] && !moving[i][j]) problems.push(`${what} not moving to ${last.values[i][j]} with the cover's fade`);
@@ -2023,10 +2023,14 @@ async function controlRecoloring(chrome, file) {
     }
     if (!fading) problems.push('no second click as the first switch faded, in four tries');
   });
-  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 700, before: unsaved }, async page => {
-    await page.evaluate(`document.querySelector('.tex8web-theme').focus()`);
-    for (const theme of ['dark', 'light']) await run(page, `the button focused, to ${theme} mode`, controlSwitch(), () => page.evaluate(click));
-  });
+  // (in Safari, which does not focus a clicked button, another control
+  // keeps its ring through a click on the theme button)
+  for (const [focused, name] of [['.tex8web-theme', 'the button'], ['.tex8web-controls .tex8web-control:not(.tex8web-theme)', 'another control']]) {
+    await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 700, before: unsaved }, async page => {
+      await page.evaluate(`[...document.querySelectorAll('${focused}')].find(el => el.checkVisibility()).focus()`);
+      for (const theme of ['dark', 'light']) await run(page, `${name} focused, to ${theme} mode`, controlSwitch(), () => page.evaluate(click));
+    });
+  }
   for (const [kind, count] of Object.entries(found)) if (!count) problems.push(`no ${kind} that is not transparent`);
   return problems;
 }
