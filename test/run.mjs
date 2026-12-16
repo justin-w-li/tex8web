@@ -6543,6 +6543,34 @@ if (failing) jobs.push(async () => {
   report(`${failing.name} (prerendering fails)`, problems);
 });
 
+// test-pagella's math typeset with MathJax's bboldx extension loaded before
+// its bbm extension, as in a browser where bbm's script arrives last: both
+// extensions name a font MJX-MB-BB, and bboldx's \mathbb is drawn from the
+// same file in either order (js/tex8web.js, chooseBboldxFace)
+const ordered = docs.find(d => d.name === 'test-pagella');
+if (ordered) jobs.push(async () => {
+  const out = join(testDir(ordered), 'ordered'), aux = join(testDir(ordered), 'orderedaux');
+  const result = await build(ordered, out, aux, { TEX8WEB_NO_PRERENDER: '1' });
+  const problems = [];
+  if (result.code !== 0) problems.push(`make4ht exited with ${result.code}`);
+  const usual = '"[tex]/bbm", "[tex]/bboldx"';
+  const html = readFileSync(join(out, 'test-pagella.html'), 'utf8');
+  if (!html.includes(usual)) problems.push(`no ${usual} in the page's config`);
+  const fonts = [];
+  for (const [order, load] of [['usual', usual], ['swapped', '"[tex]/bboldx", "[tex]/bbm"']]) {
+    const dir = join(testDir(ordered), `ordered-${order}`);
+    rmSync(dir, { recursive: true, force: true });
+    cpSync(out, dir, { recursive: true });
+    writeFileSync(join(dir, 'test-pagella.html'), html.replace(usual, load));
+    const typeset = await run(process.execPath, [join(root, 'js/prerender.mjs'), join(dir, 'test-pagella.html')], { slot: true });
+    if (typeset.code !== 0) problems.push(`prerendering in the ${order} order exited with ${typeset.code}`);
+    const font = join(dir, 'fonts/mathjax/mjx-mb-bb.woff2');
+    fonts.push(existsSync(font) ? readFileSync(font) : null);
+  }
+  if (!fonts[0] || !fonts[1]?.equals(fonts[0])) problems.push('MJX-MB-BB in another file with bboldx loaded before bbm');
+  report(`${ordered.name} (bboldx loaded before bbm)`, problems);
+});
+
 // test-sortfail/test-sortfail.tex, in a folder of its own as makeindex and
 // makeglossaries fail on it by design and it has a LaTeX error, which the
 // generic checks count as problems, copied and built twice into one build

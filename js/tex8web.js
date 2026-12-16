@@ -2859,11 +2859,12 @@ function tex8web(config, tex, sizes) {
 
   // The font extensions of bbm and bboldx 4.1.3 both name a font MJX-MB-BB,
   // for bbm's bold \mathbbm and bboldx's \mathbb. With both packages, the
-  // face of MJX-MB-BB is that of the extension added last, which in the
-  // browser is the one whose script arrived last. The face is set to
-  // bboldx's, as a LaTeX document cannot reach MathJax's bold \mathbbm:
-  // \boldmath, \boldsymbol, and bold headings give bbm's normal font
-  // (internal: the class's defaultStyles, from addDynamicFontCss).
+  // face of MJX-MB-BB, which would be that of the extension whose script
+  // arrived last in the browser, is set to bboldx's. Only bbm's
+  // \mathversion{bold} in math reaches MathJax's bold \mathbbm, and LaTeX
+  // refuses \mathversion in math. The font's class is named as the
+  // extensions name it (internal: the class's defaultStyles, from
+  // addDynamicFontCss).
   function chooseBboldxFace() {
     const name = MathJax.config.output.font;
     const Font = MathJax._.output.fonts[name].chtml_ts[
