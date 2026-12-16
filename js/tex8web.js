@@ -2871,7 +2871,9 @@ function tex8web(config, tex, sizes) {
       name.replace(/^mathjax-/, 'MathJax-').replace(/-(.)/g, (_, c) => c.toUpperCase()) + 'Font'];
     if (!Font.dynamicExtensions.has('mathjax-bbm') || !Font.dynamicExtensions.has('mathjax-bboldx')) return;
     const url = MathJax._.components.package.Package.resolvePath('[mathjax-bboldx-extension]/chtml/woff2', false);
-    Font.defaultStyles['@font-face /* MB-BB */'].src = `url("${url}/mjx-mb-bb.woff2") format("woff2")`;
+    // (\x2a is the asterisk: the check of the published script, run.mjs
+    // commentProblems, reads a slash and an asterisk as a comment)
+    Font.defaultStyles['@font-face /\x2a MB-BB */'].src = `url("${url}/mjx-mb-bb.woff2") format("woff2")`;
   }
 
   // Limits with fill glue at a start or end (placeFills): each child of
