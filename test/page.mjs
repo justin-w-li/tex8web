@@ -737,10 +737,10 @@ const copyState = name => `(() => {
       opacity: getComputedStyle(note.closest('[role="status"], [aria-live]') ?? note).opacity, box: box(note.getBoundingClientRect()) } };
 })()`;
 
-// A copy of each paragraph, of a fraction alone, of an equation number
-// alone, and of the end of an alignment from its second row, at 1400px:
-// each formula's characters as shown, in the line, with nothing added (x
-// squared as x2, a half as 12), and no space at a break point or from a
+// A copy of each paragraph, of a fraction alone, and of a paragraph's end
+// from an alignment's second row and from an equation number, at 1400px:
+// each formula's characters as shown, in the line, with nothing added
+// (x squared as 𝑥2, a half as 12), and no space at a break point or from a
 // phantom; a delimiter or a brace drawn in pieces as its one character;
 // a display on lines of its own, one for each row, with its number after
 // a space. The copy is the browser's copy command, run with the reader's
@@ -759,15 +759,17 @@ async function mathCopying(chrome, file) {
     ['the alignment', `document.querySelectorAll('main > p')[3]`, 'The rows\n𝑢=𝑣+𝑤 (2)\n=𝑤+𝑣\n𝑝=𝑞𝑟 (3)'],
     ['the matrices', `document.querySelectorAll('main > p')[4]`, 'and the matrix\n𝑀=(12\n34),\nalso (5678) in the text.'],
     ['the half alone', `document.querySelectorAll('main > p')[1].querySelectorAll('mjx-container')[2]`, '12'],
-    ['the alignment from its second row', `document.querySelectorAll('main > p')[3].querySelectorAll('mjx-mtr')[0]`, '=𝑤+𝑣\n𝑝=𝑞𝑟 (3)'],
-    ['the number alone', `document.querySelectorAll('main > p')[2].querySelector('mjx-labels')`, '(1)'],
+    ['the alignment from its second row', `document.querySelectorAll('main > p')[3].querySelector('mjx-itable').children[1]`,
+      '=𝑤+𝑣\n𝑝=𝑞𝑟 (3)', true],
+    ['the equation number on', `document.querySelectorAll('main > p')[2].querySelector('mjx-labels mjx-mtd')`,
+      '(1)\nends the paragraph.', true],
     ['the paragraph with breaks, a phantom, and pieces', `document.querySelectorAll('main > p')[6]`,
       'Then 𝑎+𝑏=𝑐, 𝑦, and\n(1\n2\n3\n4)=𝑒+𝑓+𝑔+ℎ⏟𝑘\nend it.'],
     ['the last paragraph', `document.querySelectorAll('main > p')[5]`, 'By (1), the bold 𝑧 and the italic 𝑤 follow.'],
   ];
   await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
     await page.evaluate(`addEventListener('copy', event => { window.copiedHTML = event.clipboardData.getData('text/html'); })`);
-    for (const [what, el, text] of want) {
+    for (const [what, el, text, on] of want) {
       const at = await page.evaluate(`(() => {
         const el = ${el}, p = el.closest('p');
         p.scrollIntoView({ block: 'center', behavior: 'instant' });
@@ -776,11 +778,11 @@ async function mathCopying(chrome, file) {
       })()`);
       await page.mouse('pressed', ...at);
       await page.mouse('released', ...at);
-      // (the second row's start to the paragraph's end, or the whole element)
+      // (from the element's start to the paragraph's end, or the element)
       const copied = await page.evaluate(`(() => {
         const el = ${el}, range = document.createRange();
-        if (el.matches('mjx-mtr')) {
-          range.setStart(el.closest('mjx-itable').children[1], 0);
+        if (${Boolean(on)}) {
+          range.setStart(el, 0);
           range.setEndAfter(el.closest('p').lastChild);
         } else range.selectNodeContents(el);
         getSelection().removeAllRanges();
