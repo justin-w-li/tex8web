@@ -1,7 +1,8 @@
 % A table of contents made for an article that prints none follows the
 % document's entries as the PDF's would: tocdepth 1 leaves out the
 % subsection, a short title is listed in place of the long one, and an
-% \addcontentsline entry is listed (test/run.mjs, generatedToc).
+% \addcontentsline entry is listed (test/run.mjs, generatedToc). The
+% footnote in a heading is shown once, below the text.
 \documentclass{article}
 \setcounter{tocdepth}{1}
 \begin{document}
@@ -9,7 +10,7 @@
 Text of the first section.
 \subsection{A subsection}
 Text of the subsection.
-\section{Second}
+\section{Second\footnote{A note in a heading.}}
 Text of the second section.
 \section*{Notes}
 \addcontentsline{toc}{section}{Notes}

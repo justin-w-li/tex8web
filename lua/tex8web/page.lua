@@ -176,7 +176,7 @@ end
 local function contents_entries(list)
   local count = 0
   for _, entry in ipairs(dom.elements(list)) do
-    for _, level in ipairs({"part", "chapter", "section", "paragraph"}) do
+    for _, level in ipairs({"part", "chapter", "appendix", "section", "paragraph"}) do
       if dom.class_matches(entry, "%a*" .. level .. "Toc") then count = count + 1 break end
     end
   end
@@ -189,17 +189,19 @@ end
 -- box around it if the list is all the box holds, or else \contentsname;
 -- the heading or box is removed. Returns the sidebar and its title.
 local function contents(document, body, title)
-  local list
+  local list, entries
   for _, candidate in ipairs(document:query_selector("div.tableofcontents")) do
-    if contents_entries(candidate) > 0 then list = candidate break end
+    entries = contents_entries(candidate)
+    if entries > 0 then list = candidate break end
   end
   -- (the list that tex8web-text.tex makes for a document that prints
   -- none, shown with three entries or more, unless --no-contents)
   local generated = document:query_selector("div.tex8web-generated")[1]
   if generated then
     generated:remove_node()
-    if list and list:get_parent() == generated
-      and (os.getenv("TEX8WEB_NO_CONTENTS") or contents_entries(list) < 3) then
+    if list and list:get_parent() ~= generated then
+      log:warning("a table of contents was made for a document that prints one")
+    elseif list and ((os.getenv("TEX8WEB_NO_CONTENTS") or "") ~= "" or entries < 3) then
       list = nil
     end
   end

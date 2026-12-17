@@ -186,6 +186,16 @@
     \fi
 }
 
+% lineno: a \linenumbers in the preamble runs before lineno.4ht's version,
+% which numbers no lines, and leaves \par as lineno's \linenumberpar. In
+% \Preamble, tex4ht copies the .4tc to the .4ct and writes the \par that
+% \read gives for an empty line expanded (\:copytoc in tex4ht.sty). Reading
+% the .4ct for a table of contents then stops with an error. Turning line
+% numbers off first keeps \par as TeX's primitive in the copy
+\AddToHook{env/document/before}{%
+    \ifdefined\linenumberpar \ifx\par\linenumberpar \nolinenumbers \fi\fi
+}
+
 % amsmath's matrices as macro pairs, such as \bmatrix ... \endbmatrix:
 % \web@envpairs lists the names whose two macros still have amsmath's
 % meanings at \begin{document}, and tex8web-math.tex walks only these pairs
