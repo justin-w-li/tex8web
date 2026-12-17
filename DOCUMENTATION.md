@@ -284,7 +284,7 @@ A click on a `#` link, or a tap on a heading that is the link, copies the link's
 
 ### Copying text with math
 
-A copy of text with math holds each formula as its characters, in the line of the text around it. Nothing is added. A fraction, or a symbol with scripts, is copied from top to bottom: x² is copied as `𝑥2`, and ½ as `12`. A letter in math is copied as Unicode's math italic letter, as `𝑥` for x. A display is copied on lines of its own, one for each row, with its equation number after a space. In apps that paste formatted text, the copy keeps its links, bold, and italic, and each formula is pasted as its characters.
+A copy of text with math holds each formula in one line, in the line of the text around it. Each formula is copied as you would type it: x² as `x^2`, x with subscript i as `x_i`, ½ as `1/2`, and a sum with limits as `∑_{i=1}^n`. Parentheses are added where a part could be read another way, as in `(a+b)/(c+d)`, `√(x+1)`, and `(ab)^2`. A matrix is copied in its brackets, with a space between its entries and `; ` between its rows, as `(1 2; 3 4)`, and so are cases and arrays. A letter in math is copied as a plain letter, as `x`, while bold, sans-serif, and double-struck letters keep their forms, as `𝐀` and `ℝ`. An accent is copied as a combining mark, as `x̂`. A display is copied on lines of its own, with its equation number after a space. A display made of rows, as an alignment, is copied with a line for each row. In apps that paste formatted text, the copy keeps its links, bold, and italic, and each formula is pasted in the same line form.
 
 ### Printing
 
@@ -303,7 +303,7 @@ These do not work:
 - the search field
 - preview cards
 - copying a heading's address with its `#` link, which goes to the heading instead
-- copying a formula in the line of its text, as a fraction and an equation number start new lines
+- copying a formula in one line, as `x^2` and `1/2`: the browser copies the characters shown, and a fraction and an equation number start new lines
 - opening a picture over the page
 - the mark on the section being read
 - saving the theme or the column's state for other pages

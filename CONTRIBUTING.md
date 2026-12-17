@@ -231,7 +231,7 @@ The speech cache is the file named in `TEX8WEB_SPEECH_CACHE`, or else `<page>-sp
 
 #### Fewer elements
 
-Wrappers that add nothing to their children's box are removed, for example one-character tokens and `mjx-mrow` in left-aligned math. A long document goes from 67,000 elements to 40,000. On a phone, the page is restyled during scrolling, in time that grows with the number of elements. The math is checked by `npm run test:visual` against the math typeset by MathJax in the browser.
+Wrappers that add nothing to their children's box are removed, for example one-character tokens and `mjx-mrow` in left-aligned math. A long document goes from 67,000 elements to 40,000. A script's wrapper (`mjx-msub`, `mjx-msup`, or `mjx-msubsup`) is kept when its base has several elements, as in `{ab}^2`: the page script reads the formula's structure for a copy of it, and without the wrapper `(ab)^2` would be read as `ab^2`. On a phone, the page is restyled during scrolling, in time that grows with the number of elements. The math is checked by `npm run test:visual` against the math typeset by MathJax in the browser.
 
 #### Preloaded fonts
 

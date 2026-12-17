@@ -134,11 +134,14 @@ const left = node => [...tokens, ...wrappers, 'mjx-math'].includes(adaptor.kind(
 // a wrapper is replaced by its children, if its parent also left-aligns
 // them. Its space and rspace (margins, in the em of the element they are
 // on) move to its first and last child, which must then have its size. Its
-// size moves only to an only child.
+// size moves only to an only child. A script's wrapper stays around a base
+// of several elements, as in {ab}^2, which a copy of the formula then
+// reads as one group (mathText in tex8web-page.js).
 function unwrap(node) {
   const children = adaptor.childNodes(node);
   if (!children.length || !children.every(isElement) || !left(adaptor.parent(node))
       || !only(node, ['texclass', 'space', 'rspace', 'size'])) return;
+  if (/^mjx-msu(b|p|bsup)$/.test(adaptor.kind(node)) && children.length > 2) return;
   const [first, last] = [children[0], children.at(-1)];
   const size = adaptor.getAttribute(node, 'size');
   // a child whose style, or a class other than an mjx-c's font class, may

@@ -739,45 +739,51 @@ const copyState = name => `(() => {
 
 // A copy of each paragraph, of a fraction alone, and of a paragraph's end
 // from an alignment's second row and from an equation number, at 1400px:
-// each formula's characters as shown, in the line, with nothing added
-// (x squared as 𝑥2, a half as 12), and no space at a break point or from a
-// phantom; a delimiter or a brace drawn in pieces as its one character;
-// a display on lines of its own, one for each row, with its number after
-// a space. The copy is the browser's copy command, run with the reader's
-// activation of a click, and read from the clipboard. Its HTML, read in a
-// listener after the page's, holds no MathJax element, the bold and italic
-// text, and the reference's full address.
-async function mathCopying(chrome, file) {
+// each formula in one line, with plain letters and nothing at a break
+// point or from a phantom. A fraction is written with a slash, scripts
+// with ^ and _, a group in parentheses where a fraction, a script, or a
+// root needs it, a matrix's rows apart by "; " with a space between its
+// cells, and a delimiter or a brace drawn in pieces as its one character.
+// A display has lines of its own, one for each row of an alignment, with
+// its number after a space. The same copies are made on the page typeset
+// by MathJax in the browser (built with TEX8WEB_NO_PRERENDER), whose
+// elements the prerender partly removes. The copy is the browser's copy
+// command, run with the reader's activation of a click, and read from the
+// clipboard. Its HTML, read in a listener after the page's, holds no
+// MathJax element, the bold and italic text, and the reference's full
+// address.
+async function mathCopying(chrome, file, doc) {
   const problems = [];
+  const p = n => `document.querySelectorAll('main > p')[${n}]`;
   const want = [
-    ['the first paragraph', `document.querySelectorAll('main > p')[0]`,
-      'ℕ denotes the set {1,2,3,. . .} of natural numbers (excluding 0).'],
-    ['the paragraph with scripts', `document.querySelectorAll('main > p')[1]`,
-      'The square 𝑥2, the entry 𝑎𝑖𝑗, the half 12, the sum ∑𝑛𝑖=1𝑥2𝑖, and the root √𝑦 are in the text.'],
-    ['the paragraph with displays', `document.querySelectorAll('main > p')[2]`,
-      'The sum is\n𝑠=𝑎+𝑏\nfor each pair, and\n𝑡=𝑐−𝑑 (1)\nends the paragraph.'],
-    ['the alignment', `document.querySelectorAll('main > p')[3]`, 'The rows\n𝑢=𝑣+𝑤 (2)\n=𝑤+𝑣\n𝑝=𝑞𝑟 (3)'],
-    ['the matrices', `document.querySelectorAll('main > p')[4]`, 'and the matrix\n𝑀=(12\n34),\nalso (5678) in the text.'],
-    ['the half alone', `document.querySelectorAll('main > p')[1].querySelectorAll('mjx-container')[2]`, '12'],
-    ['the alignment from its second row', `document.querySelectorAll('main > p')[3].querySelector('mjx-itable').children[1]`,
-      '=𝑤+𝑣\n𝑝=𝑞𝑟 (3)', true],
-    ['the equation number on', `document.querySelectorAll('main > p')[2].querySelector('mjx-labels mjx-mtd')`,
-      '(1)\nends the paragraph.', true],
-    ['the paragraph with breaks, a phantom, and pieces', `document.querySelectorAll('main > p')[6]`,
-      'Then 𝑎+𝑏=𝑐, 𝑦, and\n(1\n2\n3\n4)=𝑒+𝑓+𝑔+ℎ⏟𝑘\nend it.'],
-    ['the last paragraph', `document.querySelectorAll('main > p')[5]`, 'By (1), the bold 𝑧 and the italic 𝑤 follow.'],
+    ['the first paragraph', p(0), 'ℕ denotes the set {1,2,3,…} of natural numbers (excluding 0).'],
+    ['the paragraph with scripts', p(1), 'The square x^2, the entry a_{ij}, the half 1/2, the sum ∑_{i=1}^n x_i^2, and the root √y are in the text.'],
+    ['the paragraph with displays', p(2), 'The sum is\ns=a+b\nfor each pair, and\nt=c−d (1)\nends the paragraph.'],
+    ['the alignment', p(3), 'The rows\nu=v+w (2)\n=w+v\np=q/r (3)'],
+    ['the matrices', p(4), 'and the matrix\nM=(1 2; 3 4),\nalso (5 6; 7 8) in the text.'],
+    ['the half alone', `${p(1)}.querySelectorAll('mjx-container')[2]`, '1/2'],
+    ['the alignment from its second row', `${p(3)}.querySelector('mjx-itable').children[1]`, '=w+v\np=q/r (3)', true],
+    ['the equation number on', `${p(2)}.querySelector('mjx-labels mjx-mtd')`, '(1)\nends the paragraph.', true],
+    ['the paragraph with breaks, a phantom, and pieces', p(6), 'Then a+b=c, y, and\n(1; 2; 3; 4)=e+f+g+h⏟_k\nend it.'],
+    ['the fractions', p(7), 'Fractions: (a+b)/(c+d), (1/2)x, (1/2)/3, 1/2, (n k), and (d/dx)f.'],
+    ['the scripts', p(8), 'Scripts: (ab)^2, (𝐀𝐁)^⊤, (a/b)^2, (X^⊤ X)^{−1}, e^{−x^2/2}, x_i′, f″(x), β̂_j, and exp x.'],
+    ['the limits and roots', p(9), 'Limits\n∑_{i=1}^n x_i=∏_k y_k+lim_{n→∞} a_n+∫_0^1 f(x)dx\nand roots √(x+1), ∛x, and ^n√a.'],
+    ['the cases, matrix, and array', p(10), 'Cases\n|x|={x if x≥0; −x otherwise\nand a matrix and an array\nI=[1 0; 0 1] [1 2 3; 4 5 6]'],
+    ['the accents', p(11), 'Accents: x̄, x̅+̅y̅, (AB)̂, v⃗, z=1, y, _6^{14}C, and ∑′_n a_n.'],
+    ['the products', p(12), 'Products: det A, a mod n, a≡b(mod n), 1/(n(n+1)), √(p(1−p)), (number of heads)/n, (√n)(X̄−μ), (√2)x, (√x)^2, x/(1/2), (df/dx)|_{x=0}, x^2 ^{nd}, and 𝐀𝐁^⊤.'],
+    ['the bars', p(13), 'Bars: 1/‖x‖^2, 1/f(x), (x^2/2+x)|_0^1, (1/2)‖y‖^2, |a/b|, (1/2)÷(3/4), 1/(c|x|), (x|x|)|_{−1}^1, and |x|(1/2).'],
+    ['the last paragraph', p(5), 'By (1), the bold z and the italic w follow.'],
   ];
-  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
-    await page.evaluate(`addEventListener('copy', event => { window.copiedHTML = event.clipboardData.getData('text/html'); })`);
+  const copies = async (page, at) => {
     for (const [what, el, text, on] of want) {
-      const at = await page.evaluate(`(() => {
+      const point = await page.evaluate(`(() => {
         const el = ${el}, p = el.closest('p');
         p.scrollIntoView({ block: 'center', behavior: 'instant' });
         const box = p.getBoundingClientRect();
         return [box.left + 2, box.top + 2];
       })()`);
-      await page.mouse('pressed', ...at);
-      await page.mouse('released', ...at);
+      await page.mouse('pressed', ...point);
+      await page.mouse('released', ...point);
       // (from the element's start to the paragraph's end, or the element)
       const copied = await page.evaluate(`(() => {
         const el = ${el}, range = document.createRange();
@@ -790,12 +796,16 @@ async function mathCopying(chrome, file) {
         return document.execCommand('copy');
       })()`);
       if (!copied) {
-        problems.push(`${what}: not copied`);
+        problems.push(`${at}${what}: not copied`);
         continue;
       }
       const got = await page.clipboard();
-      if (got !== text) problems.push(`${what}: ${JSON.stringify(got)} copied, not ${JSON.stringify(text)}`);
+      if (got !== text) problems.push(`${at}${what}: ${JSON.stringify(got)} copied, not ${JSON.stringify(text)}`);
     }
+  };
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    await page.evaluate(`addEventListener('copy', event => { window.copiedHTML = event.clipboardData.getData('text/html'); })`);
+    await copies(page, '');
     const html = await page.evaluate('window.copiedHTML');
     const href = new URL('#x1-2r1', pathToFileURL(file)).href;
     const marked = await page.evaluate(`(() => {
@@ -807,6 +817,18 @@ async function mathCopying(chrome, file) {
     if (/<mjx-/.test(html)) problems.push(`the last paragraph's HTML holds MathJax's elements: ${html}`);
     if (marked.bold !== '700' || marked.italic !== 'italic') problems.push(`the last paragraph's HTML: bold ${marked.bold}, italic ${marked.italic}`);
     if (marked.href !== href) problems.push(`the last paragraph's HTML: a link to ${marked.href}, not ${href}`);
+  });
+  const dir = testDir(doc, 'pagecopy');
+  const { code } = await build(doc, join(dir, 'html'), join(dir, 'aux'), { TEX8WEB_NO_PRERENDER: '1' });
+  if (code !== 0) return [...problems, 'typeset in the browser: build failed'];
+  await chrome.withPage(pathToFileURL(join(dir, 'html', basename(file))).href, { width: 1400, height: 900 }, async page => {
+    if (!await until(() => page.evaluate(`!!window.MathJax?.startup?.promise`), Boolean, 30000)) {
+      problems.push("typeset in the browser: MathJax didn't load in 30s (offline?)");
+      return;
+    }
+    await page.evaluate(`MathJax.startup.promise.then(() => MathJax.startup.document.lazyTypesetAll?.())
+      .then(() => MathJax.startup.document.lazyPromise)`);
+    await copies(page, 'typeset in the browser, ');
   });
   return problems;
 }
@@ -3804,8 +3826,10 @@ async function uninverting(chrome, file) {
 // - entryTarget: a citation in each of tex4ht's forms of a bibliography
 // - copyMath: inline formulas with a fraction, scripts, break points, and
 //   a phantom, displays, a numbered alignment, matrices, tall delimiters
-//   and a brace, and a reference, bold, and italic text beside formulas
-//   (test-copymath.tex)
+//   and a brace, a reference, bold, and italic text beside formulas, and
+//   fractions, scripts on groups, limits, roots, cases, an array, accents,
+//   enclosures, and scripts before a base, prerendered and typeset in the
+//   browser (test-copymath.tex)
 const each = check => async (chrome, docs) => {
   const problems = [];
   for (const doc of docs) problems.push(...(await check(chrome, pageFile(doc), doc)).map(p => `${doc.name}: ${p}`));

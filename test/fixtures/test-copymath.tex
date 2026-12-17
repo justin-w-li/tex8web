@@ -5,9 +5,12 @@
 % unnumbered; a matrix in a display and in the text; a reference, bold,
 % and italic text beside a formula, for the copy's HTML; and break points
 % of an inline formula, a phantom, and delimiters and a brace drawn in
-% pieces.
+% pieces. Then fractions, scripts on a group and on a group of bold
+% letters, limits in a display, roots, cases, a matrix, an array, wide
+% accents, enclosures, scripts before a base, products, and bars, for the
+% one-line form.
 \documentclass{article}
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath,amssymb,mathtools,nicefrac,cancel}
 \begin{document}
 $\mathbb{N}$ denotes the set $\{1,2,3,\dots\}$ of natural numbers
 (excluding $0$).
@@ -39,4 +42,37 @@ By~\eqref{t}, \textbf{the bold $z$} and \emph{the italic $w$} follow.
 Then $a + b = c$, $\phantom{x}y$, and
 \[ \begin{pmatrix} 1 \\ 2 \\ 3 \\ 4 \end{pmatrix} = \underbrace{e + f + g + h}_{k} \]
 end it.
+
+Fractions: $\frac{a+b}{c+d}$, $\frac{1}{2}x$, $\frac{\frac{1}{2}}{3}$,
+$\nicefrac{1}{2}$, $\binom{n}{k}$, and $\frac{d}{dx} f$.
+
+Scripts: ${ab}^2$, $\mathbf{AB}^\top$, $\left(\frac{a}{b}\right)^2$,
+$(X^\top X)^{-1}$, $e^{-x^2/2}$, $x_i'$, $f''(x)$, $\hat\beta_j$, and
+$\exp x$.
+
+Limits
+\[ \sum_{i=1}^{n} x_i = \prod_{k} y_k + \lim_{n \to \infty} a_n
+  + \int_0^1 f(x)\,dx \]
+and roots $\sqrt{x+1}$, $\sqrt[3]{x}$, and $\sqrt[n]{a}$.
+
+Cases
+\[ |x| = \begin{cases} x & \text{if } x \ge 0 \\ -x & \text{otherwise}
+  \end{cases} \]
+and a matrix and an array
+\[ I = \begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix} \quad
+  \left[\begin{array}{cc|c} 1 & 2 & 3 \\ 4 & 5 & 6 \end{array}\right] \]
+
+Accents: $\bar{x}$, $\overline{x+y}$, $\widehat{AB}$, $\vec{v}$,
+$\boxed{z=1}$, $\cancel{y}$, $\prescript{14}{6}{\mathrm{C}}$, and
+$\sideset{}{'}\sum_{n} a_n$.
+
+Products: $\det A$, $a \bmod n$, $a \equiv b \pmod{n}$,
+$\frac{1}{n(n+1)}$, $\sqrt{p(1-p)}$, $\frac{\text{number of heads}}{n}$,
+$\sqrt{n}(\bar{X}-\mu)$, $\sqrt{2}x$, $\sqrt{x}^2$, $x/\frac{1}{2}$,
+$\left.\frac{df}{dx}\right|_{x=0}$, $x^2{}^{\text{nd}}$, and
+$\mathbf{AB}{}^\top$.
+
+Bars: $\frac{1}{\|x\|^2}$, $\frac{1}{f(x)}$, $\left.\frac{x^2}{2}+x\right|_0^1$,
+$\frac{1}{2}\|y\|^2$, $\left|\frac{a}{b}\right|$, $\frac{1}{2} \div \frac{3}{4}$,
+$\frac{1}{c|x|}$, $\left.x|x|\right|_{-1}^1$, and $|x|\frac{1}{2}$.
 \end{document}

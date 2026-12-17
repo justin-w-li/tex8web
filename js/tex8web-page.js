@@ -1498,28 +1498,326 @@
     }, true);
   }
 
-  // A copy of a selection with math holds each formula as the characters
-  // shown, in order: left to right, and top to bottom where they are
-  // stacked, as a fraction's numerator before its denominator. Nothing is
-  // added, and an inline formula stays in its line. A display has lines of
-  // its own, a line for each row of its tables, with each number a space
-  // after its row. A browser's copy follows the boxes of the layout, so
-  // each stacked part, each number, and the assistive MathML MathJax may
-  // add start a line of their own. So the copy is made here, from a copy
-  // of the selection with each formula replaced by its text, laid out off
-  // the screen for its innerText.
-  function copying() {
-    // a formula's text, or a display's lines. Left out: the assistive
-    // MathML, a \phantom, which is hidden, and the space in each of
-    // MathJax's break points. A tall delimiter, radical, or brace is drawn
-    // in pieces, each a character, and is copied as the one character it
-    // stands for, named in its class.
-    const flat = math => {
-      math.querySelectorAll('mjx-assistive-mml, mjx-mphantom, mjx-break').forEach(el => el.remove());
-      for (const piece of math.querySelectorAll('mjx-stretchy-v, mjx-stretchy-h')) {
-        piece.replaceWith(String.fromCodePoint(parseInt(piece.className.match(/\bmjx-c([0-9A-F]+)\b/i)[1], 16)));
+  // A formula as text in one line, as x^2, a_{ij}, x_i^2, (a+b)/(c+d),
+  // ∑_{i=1}^n x_i, √(x+1), and (1 2; 3 4) for a matrix, with plain letters
+  // for math italic ones. Bold, double-struck, and other letters keep
+  // their forms. mathText(math) reads an mjx-container, or a copy of a part
+  // of one, and changes nothing in it; with lines, each row of a table that
+  // makes up a display is a line of its own. Equation numbers, the
+  // assistive MathML, and a \phantom are left out. The text is the same
+  // for math typeset in the browser and prerendered, where "Fewer
+  // elements" (CONTRIBUTING.md) leaves a token of one character as its
+  // mjx-c, and a script after its base as a sibling: an mjx-script, or an
+  // mjx-c raised or lowered by its own vertical-align. A raised script is
+  // a superscript. An mjx-script that holds an mjx-spacer holds both, the
+  // superscript first.
+  const mathText = (() => {
+    const BIG = new Set('∑∏∐∫∬∭∮⋃⋂⋁⋀⨁⨂⨀⨄⨆');
+    const OPEN = new Set('([{⟨⌊⌈⟦'), CLOSE = new Set(')]}⟩⌋⌉⟧'), FENCE = new Set('|‖∥');
+    const POSTFIX = new Set('!′″‴⁗%'), PRIMES = /^[′″‴⁗]+$/;
+    // symbols that are not operators
+    const ORDINARY = new Set('∂∇∞∅ℓℏ…⋯⋮⋱°');
+    // invisible times, separator, and plus. Function application becomes
+    // a space before what it applies to, as exp x
+    const INVISIBLE = /[⁢-⁤]/g, APPLY = '⁡';
+    // the combining mark of an accent above or below. Over a group of
+    // characters, a line is put on each, where the lines join; another
+    // accent follows the group in parentheses
+    const ABOVE = { 'ˆ': '̂', '^': '̂', 'ˇ': '̌', '˘': '̆', '˜': '̃', '~': '̃', '¯': '̄',
+      'ˉ': '̄', '‾': '̅', '―': '̅', '˙': '̇', '¨': '̈', '´': '́', 'ˊ': '́', '`': '̀',
+      'ˋ': '̀', '˚': '̊', '→': '⃗', '⃗': '⃗' };
+    const BELOW = { '_': '̲', '‾': '̲', '―': '̲', '¯': '̱', 'ˍ': '̱' };
+    const LINES = { '̄': '̅', '̅': '̅', '̱': '̲', '̲': '̲' };
+    // braces above or below, kept as characters after the group
+    const BRACES = new Set('⏞⏟⎴⎵⏜⏝⏠⏡');
+    const SKIP = /^mjx-(assistive-mml|mphantom|labels|break)$/;
+    // math italic letters as plain ones (U+1D434 to U+1D467, ℎ, the dotless
+    // ı and ȷ, and U+1D6E2 to U+1D71B)
+    const plain = s => s.replace(/[\u{1D434}-\u{1D467}ℎ\u{1D6A4}\u{1D6A5}\u{1D6E2}-\u{1D71B}]/gu, c => c.normalize('NFKC'));
+
+    // the character that an mjx-c, or a symbol drawn in pieces, stands
+    // for, named in its class: MathJax draws … as ". . .", and ‖ as ∥
+    const char = el => {
+      const code = el.className.match(/\bmjx-c([0-9A-F]+)\b/i)?.[1];
+      return code ? String.fromCodePoint(parseInt(code, 16)) : el.textContent;
+    };
+    const chars = node => node.nodeType === Node.TEXT_NODE ? node.data
+      : node.nodeType !== Node.ELEMENT_NODE || SKIP.test(node.localName) ? ''
+      : /^mjx-(c|stretchy-[vh])$/.test(node.localName) ? char(node)
+      : [...node.childNodes].map(chars).join('');
+    // a length in an element's style, in em (in calc(), its first number)
+    const lengths = {};
+    const style = (el, name) => {
+      const m = el.getAttribute('style')?.match(lengths[name] ??= new RegExp(`(?:^|;)\\s*${name}:\\s*(?:calc\\()?\\s*(-?[\\d.]+)`));
+      return m ? +m[1] : null;
+    };
+    const raised = el => style(el, 'vertical-align') > 0;
+    // a cell's padding on one side, in em: .4em from MathJax's CSS, or the
+    // table's spacing in its style, as 0 between the halves of an alignment
+    const padding = (cell, side) => {
+      if (cell.hasAttribute('extra')) return 0;
+      const length = cell.style[`padding${side}`];
+      return length ? parseFloat(length) || 0 : 0.4;
+    };
+    const isRow = el => /^mjx-m(labeled)?tr$/.test(el.localName);
+    const isCell = el => el.localName === 'mjx-mtd';
+    const own = (node, selector) => node.querySelector(`:scope > ${selector}`);
+    // whether a table makes up its formula, or a cell of a table
+    const alone = table => {
+      for (let n = table; n.parentElement && !/^mjx-(math|container|mtd)$/.test(n.localName); n = n.parentElement) {
+        if ([...n.parentElement.childNodes].some(k => k !== n && chars(k).trim())) return false;
       }
-      if (!math.hasAttribute('display')) return document.createTextNode(math.textContent);
+      return true;
+    };
+
+    // The text is made of atoms, { t: text, k: kind, post: the scripts
+    // after it }. Kinds: n number, i letter or name, o operator, b large
+    // operator, L and R open and close, F a fence that may be either, p
+    // postfix, f fraction, g a group read as one part, s space or text, a
+    // function application, nl a new line, and ^ scripts for the atom
+    // before.
+    const kindOf = text => {
+      if (/^\p{Nd}+(?:[.,]\p{Nd}+)?$/u.test(text)) return 'n';
+      if (!text.trim()) return 's';
+      if ([...text].length > 1) return /\p{L}/u.test(text) ? 'i' : 'o';
+      if (BIG.has(text)) return 'b';
+      if (OPEN.has(text)) return 'L';
+      if (CLOSE.has(text)) return 'R';
+      if (FENCE.has(text)) return 'F';
+      if (POSTFIX.has(text)) return 'p';
+      return ORDINARY.has(text.normalize('NFKC')) || /[\p{L}\p{N}]/u.test(text) ? 'i' : 'o';
+    };
+    const atom = (t, k = kindOf(t), post = '') => ({ t, k, post });
+    const token = text => {
+      const t = text.replace(INVISIBLE, '');
+      return t === APPLY ? [atom('', 'a')] : t ? [atom(t)] : [];
+    };
+
+    // the parts atoms are read as: a number, a name with its scripts, a
+    // group in brackets, a function applied to a group, as f(x), or a part
+    // with a postfix, as n!. Each letter of a bold or other math letter
+    // token counts, as 𝐀𝐁 is two parts, while log is one, and so is arg max
+    const ALPHANUMERIC = /[\u{1D400}-\u{1D7FF}]/u;
+    const named = x => x?.k === 'i' && [...x.t].length > 1 && !ALPHANUMERIC.test(x.t);
+    const units = atoms => {
+      const a = atoms.filter(x => x.k !== 'nl' && x.k !== 'a' && (x.t || x.post));
+      const u = [];
+      for (let i = 0; i < a.length; i++) {
+        const x = a[i];
+        let end = -1;
+        if (x.k === 'L') {
+          for (let j = i, depth = 0; j < a.length; j++) {
+            if (a[j].k === 'L') depth++;
+            else if (a[j].k === 'R' && --depth === 0) {
+              end = j;
+              break;
+            }
+          }
+        } else if (x.k === 'F') end = a.findIndex((y, j) => j > i && y.k === 'F' && y.t === x.t);
+        if (end > i) {
+          // (a name with a script other than a prime, as σ^2, is not applied.
+          // A letter before a group of several parts, as n(n+1), may be a
+          // product)
+          const f = u.at(-1);
+          if (x.k === 'L' && f?.k === 'i' && !f.applied && (!f.post || PRIMES.test(f.post))) f.applied = units(a.slice(i + 1, end)).length > 1 ? 'several' : true;
+          else u.push({ k: 'g' });
+          i = end;
+        } else if ((x.k === 'n' && u.at(-1)?.k === 'n') || (x.k === 'p' && u.length) || (named(u.at(-1)) && !u.at(-1).post && named(x))) continue;
+        else if (x.k === 'i' && ALPHANUMERIC.test(x.t)) u.push(...x.t.match(/\P{M}\p{M}*/gu).map(t => ({ ...x, t })));
+        else u.push({ ...x });
+      }
+      return u;
+    };
+    // a part of a fraction or a root without parentheses: one part, or d
+    // or ∂ and what it applies to, as dx, and not a fraction alone. Text
+    // of several words is several parts. A letter before a group in
+    // brackets may be a product. It is one part in a numerator, where both readings are
+    // equal, and in a denominator when the group is one part, as 1/f(x).
+    // It is not under a root, as √n(x−μ) is read as a product
+    const single = (atoms, place) => {
+      const u = units(atoms), [x] = u;
+      const whole = !(x?.k === 's' && /\s/.test(x.t.trim()))
+        && (!x?.applied || named(x) || place === 'numerator' || (place === 'denominator' && x.applied !== 'several'));
+      return ((u.length === 1 && whole) || (u.length === 2 && /^[d𝑑∂𝜕]$/u.test(x.t))) && !(atoms.length === 1 && atoms[0].k === 'f');
+    };
+    const part = (atoms, place) => single(atoms, place) ? write(atoms) : `(${write(atoms)})`;
+
+    const script = (atoms, role) => {
+      const s = atoms ? write(atoms) : '';
+      if (!s || (role === 'sup' && PRIMES.test(s))) return s;
+      return (role === 'sup' ? '^' : '_') + ([...s.replace(/\p{M}/gu, '')].length === 1 ? s : `{${s}}`);
+    };
+    const scripts = ({ sub, sup }) => script(sub, 'sub') + script(sup, 'sup');
+    // the atoms of a base with its scripts: after its last atom, or after
+    // the base in parentheses when it reads as several parts, as (ab)^2. A
+    // bar without its pair, as the closing bar of |x|^2 or the bar of an
+    // evaluation, takes the scripts after the rest, as (x^3/3+x)|_0^1
+    const withScripts = (base, parts) => {
+      const post = scripts(parts), last = base.at(-1);
+      if (last?.k === 'F' && base.filter(x => x.t === last.t).length % 2) {
+        const rest = base.slice(0, -1);
+        return [...units(rest).length > 1 ? [atom(`(${write(rest)})`, 'g')] : rest, { ...last, post: last.post + post }];
+      }
+      const n = units(base).length;
+      if (n > 1) return [atom(`(${write(base)})`, 'g', post)];
+      if (n) base.at(-1).post += post;
+      else base.push(atom('', 'i', post));
+      return base;
+    };
+    // the scripts { sup, sub } in an mjx-script, by its role: both, apart
+    // at its mjx-spacer, or one
+    // (a script of one character is an mjx-c, raised by itself)
+    const scriptOf = (el, role) => {
+      if (el.localName === 'mjx-c') return { [role]: token(char(el)) };
+      if (el.localName !== 'mjx-script') return { [role]: seq([el], false) };
+      const kids = [...el.childNodes];
+      const at = kids.findIndex(k => k.localName === 'mjx-spacer');
+      return at < 0 ? { [role]: seq(kids, false) } : { sup: seq(kids.slice(0, at), false), sub: seq(kids.slice(at + 1), false) };
+    };
+    // MathJax's mmultiscripts: its scripts before or after the base, in
+    // three rows, superscripts, a spacer, and subscripts
+    const multi = el => {
+      const rows = [...el.children];
+      return { sup: seq(rows.slice(0, 1), false), sub: seq(rows.slice(2, 3), false) };
+    };
+
+    // the atoms of a list of nodes: rows apart by "; ", or on lines of
+    // their own, and a space between cells with a gap between them
+    function seq(nodes, lines) {
+      const out = [];
+      let prev = null, base = 0;
+      for (const kid of nodes) {
+        if (prev && isRow(prev) && isRow(kid)) out.push(lines ? atom('\n', 'nl') : atom('; ', 's'));
+        else if (prev && isCell(prev) && isCell(kid) && padding(prev, 'Right') + padding(kid, 'Left') > 0.05) out.push(atom(' ', 's'));
+        const atoms = one(kid, lines);
+        if (atoms[0]?.k === '^') out.push(...withScripts(out.splice(base), atoms[0]));
+        else {
+          // (an empty element is a base too, as in {}^{14}C)
+          if (atoms.length || kid.nodeType === Node.ELEMENT_NODE) base = out.length;
+          out.push(...atoms);
+        }
+        if (kid.nodeType === Node.ELEMENT_NODE) prev = kid;
+      }
+      return out;
+    }
+
+    // the atoms of one node
+    function one(node, lines) {
+      if (node.nodeType === Node.TEXT_NODE) return node.data ? [atom(node.data, /\n/.test(node.data) ? 's' : kindOf(node.data.trim()))] : [];
+      if (node.nodeType !== Node.ELEMENT_NODE || SKIP.test(node.localName)) return [];
+      const tag = node.localName, kids = [...node.childNodes], elements = [...node.children];
+      if (tag === 'mjx-c') {
+        const t = char(node);
+        return t && style(node, 'vertical-align') !== null ? [{ k: '^', [raised(node) ? 'sup' : 'sub']: [atom(t)] }] : token(t);
+      }
+      if (/^mjx-(mi|mo|ms|stretchy-[vh])$/.test(tag)) return token(chars(node));
+      if (tag === 'mjx-mn') return chars(node) ? [atom(chars(node), 'n')] : [];
+      if (tag === 'mjx-mtext') {
+        const t = chars(node);
+        return t ? [atom(t, /\s/.test(t) ? 's' : 'i')] : [];
+      }
+      if (tag === 'mjx-mspace') return style(node, 'width') >= 0.5 ? [atom(' ', 's')] : [];
+      if (tag === 'mjx-mtable') return seq(kids, lines && alone(node));
+      if (tag === 'mjx-script') return [{ k: '^', ...scriptOf(node, raised(node) ? 'sup' : 'sub') }];
+      const limits = /^mjx-m(under|over|underover)$/.test(tag);
+      // a base with its script last: msub, msup, msubsup, and scripts
+      // under and over placed as scripts, as ∑ in the text
+      if (/^mjx-msu(b|p|bsup)$/.test(tag) || (limits && node.getAttribute('limits') === 'false')) {
+        if (elements.length < 2) return seq(kids, lines);
+        return withScripts(seq(elements.slice(0, -1), false), scriptOf(elements.at(-1), /sub$|under$/.test(tag) ? 'sub' : 'sup'));
+      }
+      if (limits) {
+        // munderover: mjx-over, then mjx-box > mjx-munder; munder: mjx-row >
+        // mjx-base, mjx-row > mjx-under; mover: mjx-over, mjx-base
+        const inner = tag === 'mjx-munderover' ? own(node, 'mjx-box > mjx-munder') : node;
+        const base = inner && (own(inner, 'mjx-row > mjx-base') || own(inner, 'mjx-base'));
+        if (!base) return seq(kids, lines);
+        const under = own(inner, 'mjx-row > mjx-under'), over = own(node, 'mjx-over');
+        let atoms = seq([base], false);
+        const above = over && ABOVE[chars(over).trim()], below = under && BELOW[chars(under).trim()];
+        if (above || below) {
+          // (on a letter with scripts, as \hat{x_i}, the mark is on the letter)
+          const t = write(atoms), marks = (above ?? '') + (below ?? ''), [x] = atoms;
+          atoms = [atoms.length === 1 && [...x.t.replace(/\p{M}/gu, '')].length === 1 ? { ...x, t: x.t + marks }
+            : [...marks].every(m => LINES[m]) ? atom(t.replace(/\P{M}\p{M}*/gu, c => c + [...marks].map(m => LINES[m]).join('')), 'g')
+            : atom(`(${t})${marks}`, 'g')];
+        }
+        const brace = el => el && BRACES.has(chars(el).trim()) && chars(el).trim();
+        if (brace(under) || brace(over)) atoms = [atom(write(atoms) + (brace(over) || brace(under)), 'g')];
+        const parts = { sub: !below && !brace(under) && under ? seq([under], false) : null,
+          sup: !above && !brace(over) && over ? seq([over], false) : null };
+        return parts.sub || parts.sup ? withScripts(atoms, parts) : atoms;
+      }
+      if (tag === 'mjx-mfrac') {
+        // (its own parts, not those of a fraction inside it)
+        const mine = name => [...node.querySelectorAll(name)].find(el => el.closest('mjx-mfrac') === node);
+        const num = mine('mjx-num'), den = mine('mjx-den');
+        if (!num || !den) return seq(kids, lines);
+        const n = seq([num], false), d = seq([den], false);
+        // a fraction without a line, as a binomial coefficient, has its
+        // parts apart. A bevelled one, as \nicefrac, has no mjx-frac
+        if (mine('mjx-frac') && !mine('mjx-line')) return [...n, atom(' ', 's'), ...d];
+        return [atom(`${part(n, 'numerator')}/${part(d, 'denominator')}`, 'f')];
+      }
+      if (tag === 'mjx-msqrt' || tag === 'mjx-mroot') {
+        const box = own(node, 'mjx-sqrt > mjx-box');
+        if (!box) return seq(kids, lines);
+        const index = own(node, 'mjx-root'), i = index ? seq([index], false) : [];
+        const sign = { 3: '∛', 4: '∜' }[write(i)] ?? `${script(i, 'sup')}√`;
+        const inside = seq([box], false), bare = single(inside);
+        return [{ ...atom(sign + (bare ? write(inside) : `(${write(inside)})`), 'g'), root: true, bare }];
+      }
+      if (tag === 'mjx-mmultiscripts') {
+        const before = own(node, 'mjx-prescripts'), after = own(node, 'mjx-scripts');
+        const base = seq(elements.filter(el => el !== before && el !== after), false);
+        return [...before ? [atom(scripts(multi(before)), 's')] : [], ...after ? withScripts(base, multi(after)) : base];
+      }
+      return seq(kids, lines);
+    }
+
+    // the text of atoms: a fraction in parentheses where it is a factor,
+    // as (1/2)x and (1/2)|x|, is beside / or ÷, or has a script. So is a
+    // root with a script, or before a factor, as (√2)x, unless its part is
+    // in parentheses, as √(x+1)y. A space around a name, as y log x and det
+    // A, after a function's name before what it applies to, as exp x, and
+    // after scripts before a letter or a number, as σ^2 I and ∑_{i=1}^n x_i
+    function write(atoms) {
+      let s = '';
+      // (a bar opens when an even number of its kind come before it)
+      const opens = j => atoms[j]?.k === 'F' && atoms.slice(0, j).filter(x => x.t === atoms[j].t).length % 2 === 0;
+      atoms.forEach((a, i) => {
+        const before = atoms[i - 1]?.k, after = atoms[i + 1]?.k;
+        let t = a.t;
+        const factor = /^[ingLfb]$/.test(after) || opens(i + 1);
+        if (a.k === 'f' && (a.post || factor || /^[ingRfpa]$/.test(before) || (before === 'F' && !opens(i - 1))
+          || /^[/÷]$/.test(atoms[i - 1]?.t) || /^[/÷]$/.test(atoms[i + 1]?.t))) t = `(${t})`;
+        if (a.root && (a.post || (factor && a.bare))) t = `(${t})`;
+        if (a.k === 'a') t = /^[ingbf]$/.test(after) ? ' ' : '';
+        if (named(a) && /^[ingRfp]$/.test(before)) s += ' ';
+        s += t + a.post;
+        if ((/[_^]/.test(a.post) || (named(a) && !a.post)) && /^[ingbf]$/.test(after)) s += ' ';
+      });
+      return s;
+    }
+
+    // (a space at most between parts, and none at a line's ends. Text in
+    // math has no-break spaces)
+    return (math, lines = false) => plain(write(seq([...math.childNodes], lines))).replace(/[ \u00A0]+/g, ' ').replace(/^ | $/gm, '');
+  })();
+
+  // A copy of a selection with math holds each formula in one line
+  // (mathText, above), in the line of the text around it. A display has
+  // lines of its own, a line for each row of a table that makes up the
+  // display, with each number a space after its row. A browser's copy
+  // follows the boxes of the layout, so each stacked part, each number,
+  // and the assistive MathML MathJax may add start a line of their own.
+  // So the copy is made here, from a copy of the selection with each
+  // formula replaced by its text, laid out off the screen for its
+  // innerText.
+  function copying() {
+    // a formula's text, or a display's lines
+    const flat = math => {
+      if (!math.hasAttribute('display')) return document.createTextNode(mathText(math));
       // (mjx-labels has a row for each row of its table, empty for a row
       // without a number. A copy of a selection that starts in the table
       // holds only its last rows, so the rows are paired from the end. One
@@ -1536,9 +1834,8 @@
         });
         labels.remove();
       }
-      for (const row of math.querySelectorAll('mjx-mtr, mjx-mlabeledtr')) if (row.nextElementSibling) row.append('\n');
       const lines = document.createElement('div');
-      for (const line of math.textContent.split('\n').filter(line => line.trim())) {
+      for (const line of mathText(math, true).split('\n').filter(line => line.trim())) {
         lines.append(Object.assign(document.createElement('div'), { textContent: line }));
       }
       return lines;
