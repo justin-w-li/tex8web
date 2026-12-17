@@ -1371,13 +1371,13 @@
       // no space below the last line: the bottom margins of the elements
       // that end the card, such as a display's at the end of a theorem,
       // which collapses through the paragraph and the theorem. Not inside
-      // a formula, or inside an element whose padding, border, or display
-      // keeps its last child's margin in it, as a box's
+      // a formula, or inside an element with a padding or border below, as
+      // a box, where that space shows
       for (let end = card.lastElementChild; end;) {
         end.style.setProperty('margin-bottom', '0', 'important');
         const style = getComputedStyle(end);
-        end = end.localName !== 'mjx-container' && /^(block|inline)$/.test(style.display)
-          && !parseFloat(style.paddingBottom) && !parseFloat(style.borderBottomWidth) ? endOf(end) : null;
+        end = end.localName !== 'mjx-container' && !parseFloat(style.paddingBottom)
+          && !parseFloat(style.borderBottomWidth) ? endOf(end) : null;
       }
       // (a link back to a, a footnote's mark, would only scroll to a)
       for (const back of card.querySelectorAll('a[href]')) if (here(back) && target(back) === a) back.removeAttribute('href');
@@ -1490,9 +1490,8 @@
     note.className = 'tex8web-copied';
     note.setAttribute('role', 'status');
     document.body.append(note);
-    // checked: the # link that holds a check. checks: a check for each font
+    // checked: the # link that holds a check
     let timer, checked = null;
-    const checks = new Map();
     // the # as it was. (The check is taken out once it has faded, as the
     // #'s color transition applies only while the # holds a check: a later
     // change of theme or width does not fade the #)
@@ -1510,8 +1509,7 @@
         note.classList.add('tex8web-shown');
         if (layout() === 'wide') {
           const style = getComputedStyle(a), font = `${style.fontStyle} ${style.fontWeight} 100px ${style.fontFamily}`;
-          if (!checks.has(font)) checks.set(font, check(font));
-          if (!a.querySelector('svg')) a.append(checks.get(font).cloneNode(true));
+          if (!a.querySelector('svg')) a.append(check(font));
           a.classList.add('tex8web-checked');
           checked = a;
         }
@@ -1561,9 +1559,10 @@
       }
       runs.sort((p, q) => p - q);
       // (a canvas that reads back filled or random, as in Tor Browser, has
-      // ink in a corner, where none was drawn: then the bars of Latin
-      // Modern's #, a twentieth of its height)
-      const stroke = ink[3] / 255 > 0.05 ? height / 20 : runs[runs.length >> 1];
+      // ink in a corner, where none was drawn, and one that reads back
+      // empty has no runs: then the bars of Latin Modern's #, a twentieth
+      // of its height)
+      const stroke = ink[3] / 255 > 0.05 || !runs.length ? height / 20 : runs[runs.length >> 1];
       // (the path's ends and corner half a stroke inside the box)
       const [near, far] = [stroke / 2, height - stroke / 2], at = t => near + t * (far - near);
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

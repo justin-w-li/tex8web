@@ -233,7 +233,8 @@ async function touching(chrome, file) {
 // the theorem, the reference to the equation in the middle of its line,
 // the link to the equation that wraps, the \thanks note's mark, the
 // footnote's mark, the mark of the footnote in the table, and the
-// references to the theorem and to the box that end in a display. Each is
+// references to the theorem that ends in a display, to the theorem that
+// ends in a list, and to the box that ends in a display. Each is
 // returned with its lines' boxes in the window, the edges of the text, the
 // text size of its paragraph, and the card's state: its box, the edges and
 // size of its text, the space below its last display, the space below the
@@ -248,6 +249,7 @@ const cardLinks = `(() => {
     wrapped: links.find(a => a.textContent.startsWith('this link')),
     thanks: marks[0], footnote: marks[1], table: marks.find(a => a.closest('td')),
     display: links.find(a => to(a)?.closest('.newtheorem')?.querySelector('mjx-container[display]')),
+    list: links.find(a => to(a)?.closest('.newtheorem')?.querySelector('li mjx-container[display]')),
     box: links.find(a => to(a)?.closest('.tcolorbox')) };
 })()`;
 const cardState = name => `(() => {
@@ -299,8 +301,9 @@ const cardWhere = s => s.card.map(n => n.toFixed(1)).join(', ');
 // the page's, lines up with it, and is in its size, a short card's point
 // at 1/e of its width is over the middle of its link, a link that wraps
 // across two lines places its card from the line under the pointer, a
-// card that ends in a display has no space below it but its padding, and
-// the card of a box that ends in a display has the box's space in it
+// card that ends in a display, also in a list, has no space below it but
+// its padding, and the card of a box that ends in a display has the box's
+// space in it
 async function cardPlacing(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
     const problems = [];
@@ -333,6 +336,10 @@ async function cardPlacing(chrome, file) {
     const display = await open('display');
     if (!display) return [...problems, 'the reference to the theorem that ends in a display pointed at: no card'];
     if (!(Math.abs(display.below) <= 0.5)) problems.push(`the card of the theorem that ends in a display: ${display.below?.toFixed(1)}px below the display`);
+    await page.evaluate(`${cardLinks}.list.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    const list = await open('list');
+    if (!list) return [...problems, 'the reference to the theorem that ends in a list pointed at: no card'];
+    if (!(Math.abs(list.below) <= 0.5)) problems.push(`the card of the theorem that ends in a list: ${list.below?.toFixed(1)}px below the display`);
     await page.evaluate(`${cardLinks}.box.scrollIntoView({ block: 'center', behavior: 'instant' })`);
     const box = await open('box');
     if (!box) return [...problems, 'the reference to the box that ends in a display pointed at: no card'];
@@ -781,9 +788,9 @@ const hashLinks = `(() => {
 // the page's place and history, the window's size and the rem, the
 // link's address and box (the box of its heading: on a narrow screen the
 // link covers the heading), the boxes of the heading's text after the
-// link, the #'s color and opacity, and the check the # turns into, if any:
-// whether it
-// is on, its box, opacity, stroke's color, and stroke's width. Then the
+// link, the #'s color and opacity, and the check the # turns into, if
+// any: whether it is on, its box, opacity, stroke's color, and stroke's
+// width. Then the
 // text, live region, opacity, box, clip, and frame of a note that says
 // "copied", if any, and the frame of a preview card
 const copyState = name => `(() => {
@@ -964,10 +971,13 @@ async function mathCopying(chrome, file, doc) {
 // it again in a later task, so that screen readers say it again, and
 // leaves one check. A reference to a section from the text still scrolls
 // to the section, which is the target. The check is the same in forced
-// colors, and where a canvas reads back filled it still has strokes.
+// colors and where a canvas reads back with noise, and has strokes where
+// it reads back filled.
 async function linkCopying(chrome, file) {
   const url = pathToFileURL(file).href;
   const problems = [];
+  // the width of the first check's strokes
+  let clean;
   // name's link put in the middle of the window, then clicked or tapped
   // on the middle of its heading
   const copy = async (page, what, name, input, refused = false) => {
@@ -1015,6 +1025,7 @@ async function linkCopying(chrome, file) {
       const checked = await until(() => page.evaluate(copyState(name)), s => s.check?.opacity === '1');
       if (!checked) problems.push(`${what}: no check${after.check ? `, its opacity ${after.check.opacity}` : ''}`);
       else {
+        clean ??= checked.check.stroke;
         const { ink, bars } = await page.evaluate(glyphState(name));
         const box = checked.check.box, round = boxes => JSON.stringify(boxes.map(b => b.map(n => n.toFixed(1))));
         if (!/, 0\)$/.test(checked.color)) problems.push(`${what}: the # in ${checked.color} under its check`);
@@ -1101,25 +1112,29 @@ async function linkCopying(chrome, file) {
     before: `navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError'))` }, async page => {
     await copy(page, "1400px, a heading's # clicked", 'results', 'mouse', true);
   });
-  // (a canvas that reads back filled, as in Tor Browser: a check of
-  // strokes of some width)
-  await chrome.withPage(url, { width: 1400, height: 500, before: `(get => {
-    CanvasRenderingContext2D.prototype.getImageData = function (...args) {
-      const image = get.apply(this, args);
-      image.data.fill(255);
-      return image;
-    };
-  })(CanvasRenderingContext2D.prototype.getImageData)` }, async page => {
-    await page.evaluate(`${hashLinks}.results.parentElement.scrollIntoView({ block: 'center', behavior: 'instant' })`);
-    const at = (box => [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2])((await page.evaluate(copyState('results'))).link);
-    await page.mouse('moved', ...at, { button: 'none', buttons: 0 });
-    await page.mouse('pressed', ...at);
-    await page.mouse('released', ...at);
-    const checked = await until(() => page.evaluate(copyState('results')), s => s.check?.opacity === '1');
-    if (!(checked?.check.stroke > 0)) {
-      problems.push(`1400px, a canvas read back filled: ${checked ? `the check's stroke ${checked.check.stroke}px wide` : 'no check'}`);
-    }
-  });
+  // (a canvas that reads back filled, as in Tor Browser: strokes of some
+  // width; or with noise in every other pixel's alpha, as a browser that
+  // guards against fingerprinting adds: strokes as wide as without it)
+  for (const [how, change, wanted] of [['filled', 'image.data.fill(255)', stroke => stroke > 0],
+    ['with noise', 'for (let i = 3; i < image.data.length; i += 8) image.data[i] += 3', stroke => Math.abs(stroke - clean) <= 0.12 * clean]]) {
+    await chrome.withPage(url, { width: 1400, height: 500, before: `(get => {
+      CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+        const image = get.apply(this, args);
+        ${change};
+        return image;
+      };
+    })(CanvasRenderingContext2D.prototype.getImageData)` }, async page => {
+      await page.evaluate(`${hashLinks}.results.parentElement.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+      const at = (box => [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2])((await page.evaluate(copyState('results'))).link);
+      await page.mouse('moved', ...at, { button: 'none', buttons: 0 });
+      await page.mouse('pressed', ...at);
+      await page.mouse('released', ...at);
+      const checked = await until(() => page.evaluate(copyState('results')), s => s.check?.opacity === '1');
+      if (!wanted(checked?.check.stroke)) {
+        problems.push(`1400px, a canvas read back ${how}: ${checked ? `the check's stroke ${checked.check.stroke?.toFixed(2)}px wide, ${clean?.toFixed(2)}px without noise` : 'no check'}`);
+      }
+    });
+  }
   return problems;
 }
 
@@ -4011,8 +4026,9 @@ async function uninverting(chrome, file) {
 //   a phone held sideways
 // - cardPlace, cardPass, cardNote, cardTap, cardCopy, and cardFocus:
 //   links to a long theorem, to an equation, one that wraps, footnote
-//   marks and a \thanks mark, a footnote in a table, and a theorem that
-//   ends in a display (test-previewcards.tex)
+//   marks and a \thanks mark, a footnote in a table, theorems that end in
+//   a display and in a list, and a box that ends in a display
+//   (test-previewcards.tex)
 // - noteTarget, noteScroll, and targetReload: the same, with a citation
 //   right before its bibliography
 // - entryTarget: a citation in each of tex4ht's forms of a bibliography

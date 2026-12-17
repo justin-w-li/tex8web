@@ -4,9 +4,10 @@
 % link to the equation whose words wrap across two lines; a \thanks note and
 % footnotes, beside the text on a wide screen, one with a reference in it;
 % a footnote in a table, which stays at the end of the page; a theorem
-% that ends in a display, whose card ends with the display, and a box that
-% ends in a display, whose card keeps the space inside the box; and text
-% to scroll by.
+% that ends in a display and one that ends in a list whose item ends in a
+% display, whose cards end with the display, and a box that ends in a
+% display, whose card keeps the space inside the box; and text to scroll
+% by.
 % Then a citation, right before the bibliography it links to, and a
 % reference to the label in the footnote beside the text. A reference to
 % the first section from the second, whose link still scrolls there,
@@ -55,6 +56,14 @@ A theorem that ends in a display:
 \[ x + y = z. \]
 \end{theorem}
 Theorem~\ref{thm:display} ends in a display.
+\begin{theorem}\label{thm:list}
+A theorem that ends in a list:
+\begin{enumerate}
+\item an item that ends in a display:
+\[ a = b. \]
+\end{enumerate}
+\end{theorem}
+Theorem~\ref{thm:list} ends in a list.
 \begin{tcolorbox}[title=A box, label=box:display]
 A box that ends in a display:
 \[ u + v = w. \]
