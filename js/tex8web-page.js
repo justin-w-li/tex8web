@@ -1371,9 +1371,13 @@
       // no space below the last line: the bottom margins of the elements
       // that end the card, such as a display's at the end of a theorem,
       // which collapses through the paragraph and the theorem. Not inside
-      // a formula
-      for (let end = card.lastElementChild; end; end = end.localName === 'mjx-container' ? null : endOf(end)) {
+      // a formula, or inside an element whose padding, border, or display
+      // keeps its last child's margin in it, as a box's
+      for (let end = card.lastElementChild; end;) {
         end.style.setProperty('margin-bottom', '0', 'important');
+        const style = getComputedStyle(end);
+        end = end.localName !== 'mjx-container' && /^(block|inline)$/.test(style.display)
+          && !parseFloat(style.paddingBottom) && !parseFloat(style.borderBottomWidth) ? endOf(end) : null;
       }
       // (a link back to a, a footnote's mark, would only scroll to a)
       for (const back of card.querySelectorAll('a[href]')) if (here(back) && target(back) === a) back.removeAttribute('href');
@@ -1489,8 +1493,9 @@
     // checked: the # link that holds a check. checks: a check for each font
     let timer, checked = null;
     const checks = new Map();
-    // the # as it was. (The check is taken out once it has faded: the
-    // link's color moves while it holds one, and not on a later resize)
+    // the # as it was. (The check is taken out once it has faded, as the
+    // #'s color transition applies only while the # holds a check: a later
+    // change of theme or width does not fade the #)
     const unchecked = () => {
       checked?.classList.remove('tex8web-checked');
       checked?.querySelector('svg').remove();
@@ -1529,7 +1534,7 @@
     // runs of ink down the columns of the glyph drawn 100px high, each run
     // the sum of its pixels' coverage.
     const check = font => {
-      const canvas = document.createElement('canvas'), c = canvas.getContext('2d', { willReadFrequently: true });
+      const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
       c.font = font;
       const glyph = c.measureText('#');
       const left = -glyph.actualBoundingBoxLeft, top = -glyph.actualBoundingBoxAscent;
@@ -1544,7 +1549,10 @@
         let sum = 0;
         for (let y = 0; y <= canvas.height; y++) {
           const alpha = y < canvas.height ? ink[4 * (y * canvas.width + x) + 3] / 255 : 0;
-          if (alpha) sum += alpha;
+          // (less is noise, which a browser that guards against
+          // fingerprinting, as Safari in a private window, adds to a
+          // canvas read back)
+          if (alpha > 0.05) sum += alpha;
           else if (sum) {
             if (sum < height / 4) runs.push(sum);
             sum = 0;
@@ -1552,7 +1560,10 @@
         }
       }
       runs.sort((p, q) => p - q);
-      const stroke = runs[runs.length >> 1];
+      // (a canvas that reads back filled or random, as in Tor Browser, has
+      // ink in a corner, where none was drawn: then the bars of Latin
+      // Modern's #, a twentieth of its height)
+      const stroke = ink[3] / 255 > 0.05 ? height / 20 : runs[runs.length >> 1];
       // (the path's ends and corner half a stroke inside the box)
       const [near, far] = [stroke / 2, height - stroke / 2], at = t => near + t * (far - near);
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1578,7 +1589,6 @@
       navigator.clipboard?.writeText(a.href).then(() => show(a), () => {});
     }, true);
   }
-
 
   // A formula as text in one line, as x^2, a_{ij}, x_i^2, (a+b)/(c+d),
   // ∑_{i=1}^n x_i, √(x+1), and (1 2; 3 4) for a matrix, with plain letters

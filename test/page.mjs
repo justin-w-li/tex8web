@@ -233,10 +233,12 @@ async function touching(chrome, file) {
 // the theorem, the reference to the equation in the middle of its line,
 // the link to the equation that wraps, the \thanks note's mark, the
 // footnote's mark, the mark of the footnote in the table, and the
-// reference to the theorem that ends in a display. Each is returned with
-// its lines' boxes in the window, the edges of the text, the text size of
-// its paragraph, and the card's state: its box, the edges and size of its
-// text, the space below its last display, and whether it is open.
+// references to the theorem and to the box that end in a display. Each is
+// returned with its lines' boxes in the window, the edges of the text, the
+// text size of its paragraph, and the card's state: its box, the edges and
+// size of its text, the space below its last display, the space below the
+// last display of a box in it and in the box on the page, and whether it
+// is open.
 const cardLinks = `(() => {
   const to = a => document.getElementById(decodeURIComponent(a.hash.slice(1)));
   const links = [...document.querySelectorAll('a[href^="#"]:not(.tex8web-permalink, #tex8web-toc a, .tex8web-preview a, aside a)')];
@@ -245,18 +247,20 @@ const cardLinks = `(() => {
     equation: links.find(a => a.textContent.trim() === '1' && to(a)?.matches('.tex8web-eq-anchor')),
     wrapped: links.find(a => a.textContent.startsWith('this link')),
     thanks: marks[0], footnote: marks[1], table: marks.find(a => a.closest('td')),
-    display: links.find(a => to(a)?.closest('.newtheorem')?.querySelector('mjx-container[display]')) };
+    display: links.find(a => to(a)?.closest('.newtheorem')?.querySelector('mjx-container[display]')),
+    box: links.find(a => to(a)?.closest('.tcolorbox')) };
 })()`;
 const cardState = name => `(() => {
   const a = ${cardLinks}.${name}, card = document.getElementById('tex8web-preview');
   const body = document.body.getBoundingClientRect(), b = getComputedStyle(document.body), c = getComputedStyle(card);
   const box = card.getBoundingClientRect(), inset = parseFloat(c.paddingLeft) + parseFloat(c.borderLeftWidth);
-  const note = document.getElementById(decodeURIComponent(a.hash.slice(1))).closest('aside');
-  const display = [...card.querySelectorAll('mjx-container[display]')].at(-1);
+  const to = document.getElementById(decodeURIComponent(a.hash.slice(1))), note = to.closest('aside');
+  const last = el => [...el.querySelectorAll('mjx-container[display]')].at(-1), display = last(card);
   return { open: card.matches(':popover-open'), card: [box.left, box.top, box.right, box.bottom], inset,
     text: [box.left + inset, box.right - inset], column: [body.left + parseFloat(b.paddingLeft), body.right - parseFloat(b.paddingRight)],
     size: [c.fontSize, (p => p && getComputedStyle(p).fontSize)(a.closest('p'))],
     below: display && box.bottom - parseFloat(c.paddingBottom) - parseFloat(c.borderBottomWidth) - display.getBoundingClientRect().bottom,
+    inside: [card.querySelector('.tcolorbox'), to.closest('.tcolorbox')].map(b => b && b.getBoundingClientRect().bottom - last(b).getBoundingClientRect().bottom),
     lines: [...a.getClientRects()].map(r => [r.left, r.top, r.right, r.bottom]), hash: a.hash,
     note: note && { box: (r => [r.left, r.top, r.right, r.bottom])(note.getBoundingClientRect()),
       tint: getComputedStyle(note).backgroundColor !== 'rgba(0, 0, 0, 0)', outline: getComputedStyle(note).outlineStyle },
@@ -265,12 +269,14 @@ const cardState = name => `(() => {
 })()`;
 const cardOpen = `document.getElementById('tex8web-preview').matches(':popover-open')`;
 
+// a point off any link: the first theorem's left edge, halfway down
+const cardRest = `(r => [r.left + 4, r.top + r.height / 2])(document.querySelector('.newtheorem').getBoundingClientRect())`;
+
 // the pointer moved off any link, with the card closed, then to the middle
 // of line i of the link name
 async function pointAt(page, name, i = 0) {
   await page.press('Escape', 27);
-  const rest = await page.evaluate(`(r => [r.left + 4, r.top + r.height / 2])(document.querySelector('.newtheorem').getBoundingClientRect())`);
-  await page.mouse('moved', ...rest, { button: 'none', buttons: 0 });
+  await page.mouse('moved', ...await page.evaluate(cardRest), { button: 'none', buttons: 0 });
   await until(() => page.evaluate(`!${cardOpen}`));
   const line = (await page.evaluate(cardState(name))).lines[i];
   await page.mouse('moved', (line[0] + line[2]) / 2, (line[1] + line[3]) / 2, { button: 'none', buttons: 0 });
@@ -292,8 +298,9 @@ const cardWhere = s => s.card.map(n => n.toFixed(1)).join(', ');
 // Card placing with a mouse, at 1400px: a long card's text is as wide as
 // the page's, lines up with it, and is in its size, a short card's point
 // at 1/e of its width is over the middle of its link, a link that wraps
-// across two lines places its card from the line under the pointer, and
-// a card that ends in a display has no space below it but its padding
+// across two lines places its card from the line under the pointer, a
+// card that ends in a display has no space below it but its padding, and
+// the card of a box that ends in a display has the box's space in it
 async function cardPlacing(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
     const problems = [];
@@ -326,6 +333,12 @@ async function cardPlacing(chrome, file) {
     const display = await open('display');
     if (!display) return [...problems, 'the reference to the theorem that ends in a display pointed at: no card'];
     if (!(Math.abs(display.below) <= 0.5)) problems.push(`the card of the theorem that ends in a display: ${display.below?.toFixed(1)}px below the display`);
+    await page.evaluate(`${cardLinks}.box.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    const box = await open('box');
+    if (!box) return [...problems, 'the reference to the box that ends in a display pointed at: no card'];
+    if (!(Math.abs(box.inside[0] - box.inside[1]) <= 0.5)) {
+      problems.push(`the card of the box that ends in a display: ${box.inside[0]?.toFixed(1)}px below the display in the box, ${box.inside[1].toFixed(1)}px on the page`);
+    }
     return problems;
   });
 }
@@ -335,7 +348,7 @@ async function cardPlacing(chrome, file) {
 // A crossing that took 40 ms or more is tried again.
 async function cardPassing(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
-    const rest = await page.evaluate(`(r => [r.left + 4, r.top + r.height / 2])(document.querySelector('.newtheorem').getBoundingClientRect())`);
+    const rest = await page.evaluate(cardRest);
     const line = (await page.evaluate(cardState('theorem'))).lines[0];
     for (let tries = 0; tries < 5; tries++) {
       await pointAt(page, 'equation');
@@ -768,7 +781,8 @@ const hashLinks = `(() => {
 // the page's place and history, the window's size and the rem, the
 // link's address and box (the box of its heading: on a narrow screen the
 // link covers the heading), the boxes of the heading's text after the
-// link, the #'s color, and the check the # turns into, if any: whether it
+// link, the #'s color and opacity, and the check the # turns into, if any:
+// whether it
 // is on, its box, opacity, stroke's color, and stroke's width. Then the
 // text, live region, opacity, box, clip, and frame of a note that says
 // "copied", if any, and the frame of a preview card
@@ -784,7 +798,7 @@ const copyState = name => `(() => {
   return { y: scrollY, n: history.length, window: [document.documentElement.clientWidth, innerHeight],
     rem: parseFloat(getComputedStyle(document.documentElement).fontSize), href: location.href, want: a.href,
     link: box(a.getBoundingClientRect()), head: box(a.parentElement.getBoundingClientRect()),
-    text: [...text.getClientRects()].map(box), color: getComputedStyle(a).color,
+    text: [...text.getClientRects()].map(box), color: getComputedStyle(a).color, opacity: getComputedStyle(a).opacity,
     check: check && { on: a.classList.contains('tex8web-checked'), box: box(check.getBoundingClientRect()),
       opacity: getComputedStyle(check).opacity, color: getComputedStyle(check).stroke,
       stroke: check.getAttribute('stroke-width') * check.getBoundingClientRect().height / check.viewBox.baseVal.height },
@@ -941,14 +955,16 @@ async function mathCopying(chrome, file, doc) {
 // the clipboard hold the link's address. "Link copied" is in a live
 // region for 1.5s. At 1400px it is not drawn, and the # turns into a
 // check for as long: in the #'s color, as high as its ink, ending where
-// it ends, as wide as high, with strokes as wide as the #'s bars, and
-// with the heading's text where it was. The # then comes back. At 390px
-// the note is drawn, centered, 1rem above the window's bottom, in a
-// preview card's frame, and there is no check. Where the clipboard is
-// refused, the address changes and neither shows. A second click while
-// the note shows empties the live region and fills it again in a later
-// task, so that screen readers say it again. A reference to a section
-// from the text still scrolls to the section, which is the target.
+// it ends, as wide as high, with strokes as wide as the #'s bars, with
+// the heading's text where it was, and shown once the pointer leaves.
+// The # then comes back. At 390px the note is drawn, centered, 1rem above
+// the window's bottom, in a preview card's frame, and there is no check.
+// Where the clipboard is refused, the address changes and neither shows.
+// A second click while the note shows empties the live region and fills
+// it again in a later task, so that screen readers say it again, and
+// leaves one check. A reference to a section from the text still scrolls
+// to the section, which is the target. The check is the same in forced
+// colors, and where a canvas reads back filled it still has strokes.
 async function linkCopying(chrome, file) {
   const url = pathToFileURL(file).href;
   const problems = [];
@@ -992,12 +1008,17 @@ async function linkCopying(chrome, file) {
     const near = (a, b) => Math.abs(a - b) <= 0.5;
     if (input === 'mouse') {
       if (note.clip !== 'inset(50%)') problems.push(`${what}: the note drawn, clipped by ${note.clip}`);
+      // (the pointer off the heading, and the # not focused, as after a
+      // click in Safari)
+      await page.mouse('moved', 5, 5, { button: 'none', buttons: 0 });
+      await page.evaluate('document.activeElement.blur()');
       const checked = await until(() => page.evaluate(copyState(name)), s => s.check?.opacity === '1');
       if (!checked) problems.push(`${what}: no check${after.check ? `, its opacity ${after.check.opacity}` : ''}`);
       else {
         const { ink, bars } = await page.evaluate(glyphState(name));
         const box = checked.check.box, round = boxes => JSON.stringify(boxes.map(b => b.map(n => n.toFixed(1))));
         if (!/, 0\)$/.test(checked.color)) problems.push(`${what}: the # in ${checked.color} under its check`);
+        if (checked.opacity !== '1') problems.push(`${what}: the # at opacity ${checked.opacity} with its check, the pointer off the heading`);
         if (checked.check.color !== before.color) problems.push(`${what}: the check in ${checked.check.color}, the # in ${before.color}`);
         if (![[1, 1], [2, 2], [3, 3]].every(([i, j]) => near(box[i], ink[j])) || !near(box[2] - box[0], box[3] - box[1])) {
           problems.push(`${what}: the check at ${box.map(n => n.toFixed(1)).join(', ')}, the #'s ink at ${ink.map(n => n.toFixed(1)).join(', ')}`);
@@ -1049,6 +1070,11 @@ async function linkCopying(chrome, file) {
       await click();
       const said = await until(() => page.evaluate('__said'), texts => texts.at(-1) === 'Link copied') ?? await page.evaluate('__said');
       if (!said.includes('')) problems.push(`1400px, a theorem's # clicked twice: the live region's texts ${JSON.stringify(said)}, not emptied first`);
+      // (one check, gone once its time is over)
+      const checks = () => page.evaluate(`${hashLinks}.theorem.querySelectorAll('svg').length`);
+      const held = await checks();
+      if (held !== 1) problems.push(`1400px, a theorem's # clicked twice: ${held} checks`);
+      if (await until(checks, n => n === 0, 4000) === null) problems.push("1400px, a theorem's # clicked twice: its check there after 4s");
     }
     // the reference, near the window's bottom, scrolled to the heading
     // at the window's top, as the target
@@ -1064,6 +1090,9 @@ async function linkCopying(chrome, file) {
     const [head, target] = await page.evaluate(`(h => [h.getBoundingClientRect().top, h.matches(':target')])(document.getElementById('results'))`);
     if (!(head >= 0 && head <= 40) || !target) problems.push(`1400px, the reference to the section clicked: the heading at ${Math.round(head)}px${target ? '' : ', not the target'}`);
   });
+  await chrome.withPage(url, { width: 1400, height: 500, forcedColors: true }, async page => {
+    await copy(page, "1400px, forced colors, a heading's # clicked", 'results', 'mouse');
+  });
   await chrome.withPage(url, { width: 390, height: 844 }, async page => {
     await copy(page, '390px, a heading tapped', 'more', 'tap');
   });
@@ -1071,6 +1100,25 @@ async function linkCopying(chrome, file) {
   await chrome.withPage(url, { width: 1400, height: 500,
     before: `navigator.clipboard.writeText = () => Promise.reject(new DOMException('refused', 'NotAllowedError'))` }, async page => {
     await copy(page, "1400px, a heading's # clicked", 'results', 'mouse', true);
+  });
+  // (a canvas that reads back filled, as in Tor Browser: a check of
+  // strokes of some width)
+  await chrome.withPage(url, { width: 1400, height: 500, before: `(get => {
+    CanvasRenderingContext2D.prototype.getImageData = function (...args) {
+      const image = get.apply(this, args);
+      image.data.fill(255);
+      return image;
+    };
+  })(CanvasRenderingContext2D.prototype.getImageData)` }, async page => {
+    await page.evaluate(`${hashLinks}.results.parentElement.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    const at = (box => [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2])((await page.evaluate(copyState('results'))).link);
+    await page.mouse('moved', ...at, { button: 'none', buttons: 0 });
+    await page.mouse('pressed', ...at);
+    await page.mouse('released', ...at);
+    const checked = await until(() => page.evaluate(copyState('results')), s => s.check?.opacity === '1');
+    if (!(checked?.check.stroke > 0)) {
+      problems.push(`1400px, a canvas read back filled: ${checked ? `the check's stroke ${checked.check.stroke}px wide` : 'no check'}`);
+    }
   });
   return problems;
 }

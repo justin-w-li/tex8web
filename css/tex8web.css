@@ -1287,7 +1287,9 @@ dl.description > dd { margin-left: 0; margin-bottom: var(--tex8web-item-sep); }
    width of its strokes). The # stays, transparent, so that nothing moves */
 .tex8web-permalink > svg { fill: none; stroke: var(--tex8web-faint); stroke-linecap: round;
     stroke-linejoin: round; opacity: 0; }
-.tex8web-permalink.tex8web-checked { color: transparent; }
+/* (shown also once the pointer leaves the heading: Safari and Firefox do
+   not focus a clicked link) */
+.tex8web-permalink.tex8web-checked { color: transparent; opacity: 1; }
 .tex8web-checked > svg { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
     .tex8web-permalink:has(> svg) { transition: color var(--tex8web-fade); }
@@ -1953,6 +1955,10 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     /* (the page beside the open drawer is not dimmed: the outline's color
        would be forced to the text's, and hide the page) */
     .tex8web-toc { outline: none; }
+    /* (the # hidden under its check, as its color would be forced, and
+       the check in the #'s color, as its stroke is not) */
+    .tex8web-permalink.tex8web-checked { forced-color-adjust: none; color: transparent; }
+    .tex8web-permalink > svg { stroke: LinkText; }
     /* (a \rule in math, which MathJax draws as a background) */
     mjx-mspace[style*="background-color"] { background-color: CanvasText !important; }
     /* Pictures follow the system's colors, light or dark, whatever the

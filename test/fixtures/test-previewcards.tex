@@ -4,14 +4,16 @@
 % link to the equation whose words wrap across two lines; a \thanks note and
 % footnotes, beside the text on a wide screen, one with a reference in it;
 % a footnote in a table, which stays at the end of the page; a theorem
-% that ends in a display, whose card ends with the display; and text to
-% scroll by.
+% that ends in a display, whose card ends with the display, and a box that
+% ends in a display, whose card keeps the space inside the box; and text
+% to scroll by.
 % Then a citation, right before the bibliography it links to, and a
 % reference to the label in the footnote beside the text. A reference to
 % the first section from the second, whose link still scrolls there,
 % while a click on a heading's # link copies its address.
 \documentclass{article}
 \usepackage{hyperref}
+\usepackage{tcolorbox}
 \newtheorem{theorem}{Theorem}
 \title{Preview Cards\thanks{A note on the title, set beside the title block.}}
 \author{Someone}
@@ -53,6 +55,11 @@ A theorem that ends in a display:
 \[ x + y = z. \]
 \end{theorem}
 Theorem~\ref{thm:display} ends in a display.
+\begin{tcolorbox}[title=A box, label=box:display]
+A box that ends in a display:
+\[ u + v = w. \]
+\end{tcolorbox}
+The box in section~\ref{box:display} ends in a display too.
 
 A paragraph of text to scroll by, long enough to fill several lines of the
 column on any screen. It says nothing more than that it is here so that
