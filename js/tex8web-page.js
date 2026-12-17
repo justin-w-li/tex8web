@@ -1296,13 +1296,16 @@
       const c = symbol(texNames[i + 1]);
       if (/[^\x00-\x7f]/.test(fold(c))) named.push([texNames[i], c, /\p{L}/u.test(c)]);
     }
-    // the symbols a typed word names: those with a name that starts with
-    // the word, or else has it. Without a backslash, only letters, so that
-    // in, to, and times find words only
+    // the symbols a typed word names. Without a backslash, the letter of
+    // that name, so that in, the, and times find words only. After one,
+    // the symbol of that name, or else those with a name that starts
+    // with the word (or, inside words, has it), as \inf finds ∞
     const symbols = (word, starts) => {
       const command = word.startsWith('\\'), name = word.replace(/^\\/, '');
-      return new Set(/^[a-z]{2,}$/i.test(name) ? named.filter(([tex, , letter]) => (command || letter)
-        && (starts ? tex.startsWith(name) : tex.includes(name))).map(([, c]) => c) : []);
+      if (!/^[a-z]{2,}$/i.test(name)) return new Set();
+      const exact = named.filter(([tex, , letter]) => tex === name && (command || letter));
+      return new Set((exact.length || !command ? exact
+        : named.filter(([tex]) => starts ? tex.startsWith(name) : tex.includes(name))).map(([, c]) => c));
     };
     // Where a word starts: at a letter or digit not right after one in the
     // same run (a text, or a formula's token, as Var), where a digit after
@@ -1345,19 +1348,23 @@
         all.push({ el: head, box, href: link.hash, label, name: /\(([^()]*)\)$/.exec(label)?.[1], show: () => shown(head), group });
         if (group) continue;
         // The words emphasized in a definition: its text in a font style or
-        // weight other than most of its text's, as \emph is upright in an
-        // italic body, where tex4ht leaves it bare between italic spans.
-        // Each is its outermost element without text in the body's style,
-        // or else its text alone.
+        // weight other than the body's, as \emph is upright in an italic
+        // body, where tex4ht leaves it bare between italic spans. The body's
+        // font is that of most of the pieces of text, which math and line
+        // breaks split, and then of most characters: a definition may have
+        // more characters in its term than in the words around its math.
+        // Each term is its outermost element without text in the body's
+        // style, or else its text alone.
         const texts = [], sizes = new Map();
         const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
         for (let node; (node = walker.nextNode());) {
           if (!node.data.trim() || node.parentElement.closest(`${heads}, mjx-container`)) continue;
           const style = getComputedStyle(node.parentElement), font = `${style.fontStyle} ${style.fontWeight}`;
           texts.push([node, font]);
-          sizes.set(font, (sizes.get(font) ?? 0) + node.data.length);
+          const [pieces, length] = sizes.get(font) ?? [0, 0];
+          sizes.set(font, [pieces + 1, length + node.data.length]);
         }
-        const body = [...sizes].reduce((a, b) => b[1] > a[1] ? b : a, [null, 0])[0];
+        const body = [...sizes].reduce((a, b) => (b[1][0] - a[1][0] || b[1][1] - a[1][1]) > 0 ? b : a, [null, [0, 0]])[0];
         const plain = new Set();
         for (const [node, font] of texts) {
           if (font !== body) continue;
@@ -1556,6 +1563,7 @@
           } else if (n && codes[n - 1] !== 10) push(10, -1, 0, null);
         }
         if (part.chars) {
+          part.from = n;
           part.chars.forEach(({ char, token, text }, k) => {
             const code = char.codePointAt(0);
             // a space only in a formula's text, as \text{for all}; not an
@@ -1567,6 +1575,7 @@
               for (let j = 0; j < f.length; j++) push(f.charCodeAt(j), p, k, token);
             }
           });
+          part.to = n;
           return;
         }
         const s = part.node.data;
@@ -1605,6 +1614,43 @@
       const part = index.parts[index.partOf[i]];
       return part.chars ? part.chars[index.offOf[i]].char : String.fromCodePoint(part.node.data.codePointAt(index.offOf[i]));
     };
+    // the atom a formula's element is in: a child of the formula's row, of
+    // a table's cell, or of a style's row, as \displaystyle makes in each
+    // cell of an alignment
+    const atomOf = (el, math) => {
+      while (el.parentElement !== math && !/^mjx-(math|mtd|mstyle)$/.test(el.parentElement.localName)) el = el.parentElement;
+      return el;
+    };
+    // The formulas in one line, as a copy holds them (mathText), made on
+    // the first search with ^, _, or /: each formula's line, folded and
+    // without spaces. (mathText reads the nodes of childNodes.)
+    const oneLine = nodes => folded(mathText({ childNodes: nodes })).replaceAll(' ', '');
+    const lines = () => index.lines ??= index.parts.filter(part => part.chars).map(part => ({ part, line: oneLine(part.node.childNodes) }));
+    // the atom of each of a formula's line's characters, as a range of T,
+    // made on its first match. The atoms' own lines are found in order in
+    // the formula's line, where a parenthesis that only the whole adds goes
+    // with the atom before it. When one is not found, as an accent's, each
+    // character's atom is the whole formula.
+    const owners = ({ part, line }) => {
+      const atoms = [];
+      for (let i = part.from; i < part.to; i++) {
+        const atom = atomOf(part.chars[index.offOf[i]].el, part.node);
+        if (atoms.at(-1)?.[0] === atom) atoms.at(-1)[2] = i + 1;
+        else atoms.push([atom, i, i + 1]);
+      }
+      const owner = new Array(line.length).fill(null);
+      let at = 0;
+      const placed = atoms.every(atom => [...oneLine([atom[0]])].every(c => {
+        const i = line.indexOf(c, at);
+        if (i < 0) return false;
+        at = i + c.length;
+        owner.fill(atom, i, at);
+        return true;
+      }));
+      const whole = [null, part.from, part.to];
+      for (let i = 0; i < line.length; i++) owner[i] = placed ? owner[i] ?? owner[i - 1] ?? atoms[0] : whole;
+      return owner;
+    };
     // The labels with every typed word, and the matches of what is typed in
     // the text, from two characters or one symbol, as [start, end] in T: at
     // a word's start, else, if neither has any, inside words. A typed word
@@ -1613,6 +1659,9 @@
     function search(value) {
       const words = value.trim().split(/\s+/).filter(word => word.replaceAll('\\', ''));
       const keys = words.map(word => folded(word.replaceAll('\\', ''))), q = keys.join(' ');
+      // (a symbol's TeX command, or a letter's TeX name, read as the symbol)
+      const flat = folded(words.join('').replace(/(\\?)([a-z]+)/gi, (word, command, name) =>
+        named.find(([tex, , letter]) => tex === name && (command || letter))?.[1] ?? name));
       const { T, parts, partOf, starts } = index;
       const listed = (s, e) => {
         const region = parts[partOf[s]].region;
@@ -1620,10 +1669,11 @@
       };
       const run = start => {
         const named = words.map(word => symbols(word, start));
-        const found = items.filter(item => keys.every((key, i) => has(item.key, key, start)
+        // (a TeX command, as \in, finds its symbols, not the word)
+        const found = items.filter(item => keys.every((key, i) => (!words[i].startsWith('\\') && has(item.key, key, start))
           || [...named[i]].some(c => item.symbols.has(c))));
         if (q.length < 2 && q < '\x80') return [found, null];
-        // (a TeX command alone, as \in, finds its symbols, not the word)
+        // (and alone, not the text)
         const hits = [], command = words.length === 1 && words[0].startsWith('\\');
         for (let i = command ? -1 : T.indexOf(q); i >= 0; i = T.indexOf(q, i + 1)) {
           const e = i + q.length;
@@ -1637,8 +1687,24 @@
               if (symbol(source(i)) === c && listed(i, i + f.length)) hits.push([i, i + f.length]);
             }
           }
-          hits.sort((a, b) => a[0] - b[0]);
         }
+        // math typed in one line, as x^2, a_{ij}, 1/2, or \sum_i, matched
+        // without spaces in each formula's line, with the atoms it is in
+        // marked
+        if (/[\^_/]/.test(flat)) {
+          const end = flat.charCodeAt(flat.length - 1);
+          for (const formula of lines()) {
+            const { line } = formula;
+            for (let i = line.indexOf(flat); i >= 0; i = line.indexOf(flat, i + 1)) {
+              const after = i + flat.length;
+              if (start && (!begins(line.charCodeAt(i), line.charCodeAt(i - 1), line.charCodeAt(i - 2), false)
+                || (digit(end) && digit(line.charCodeAt(after))))) continue;
+              const owner = formula.owner ??= owners(formula), s = owner[i][1], e = owner[after - 1][2];
+              if (listed(s, e) && !hits.some(([a, b]) => a < e && s < b)) hits.push([s, e]);
+            }
+          }
+        }
+        hits.sort((a, b) => a[0] - b[0]);
         return [found, hits];
       };
       let [found, hits] = run(true), inside = false;
@@ -1652,8 +1718,8 @@
 
     // A match's line: the words around it in its block, cut at a word, with
     // the match marked. A formula is shown as typeset: whole when it is in
-    // the text and short, else the atoms of its row (the formula's, or a
-    // table cell's) around the match, or nearest it.
+    // the text and short, else the atoms of its row (atomOf) around the
+    // match, or nearest it.
     const excerpt = (s, e) => {
       const { T, n, parts, partOf, offOf } = index;
       let a = s, b = e;
@@ -1690,9 +1756,8 @@
           line.append(copy);
         }
         else {
-          let atom = hit[0] ?? part.chars[offOf[q <= s ? q - 1 : p]].el, row = atom.parentElement;
-          while (row !== math && row.localName !== 'mjx-math' && row.localName !== 'mjx-mtd') [atom, row] = [row, row.parentElement];
-          const atoms = [...row.children], i = atoms.indexOf(atom), from = Math.max(0, i - 4), to = Math.min(atoms.length, i + 5);
+          const atom = atomOf(hit[0] ?? part.chars[offOf[q <= s ? q - 1 : p]].el, math), atoms = [...atom.parentElement.children];
+          const i = atoms.indexOf(atom), from = Math.max(0, i - 4), to = Math.min(atoms.length, i + 5);
           const copy = document.createElement('mjx-container'), inner = document.createElement('mjx-math');
           copy.className = 'MathJax';
           copy.setAttribute('jax', 'CHTML');

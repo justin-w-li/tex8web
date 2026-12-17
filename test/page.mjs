@@ -1219,13 +1219,16 @@ async function partTerm(chrome, file) {
 // hidden, and the / mark at its end hidden then; "3.2" finding the 3.2 in
 // the text and not 13.2 or 3.21; "sigma" finding each σ and no Σ, and
 // "Sigma" the Σ; "\in" finding ∈, and "in" words alone; "n-1" a formula
-// with a minus sign; a phrase found across its emphasis, and followed:
-// the page at its place, with the phrase marked until the reader scrolls;
-// a word emphasized in a definition first among the results, and the
-// index entry's two places; in a definition in the plain style, its
-// upright word a term, and its italic text not; a heading not in the
-// table of contents found in the text; each equation at its own anchor;
-// a glossary entry; the count of results in the status; and, on a phone,
+// with a minus sign; math typed in one line finding its formula, with
+// the atoms it is in marked; a phrase found across its emphasis, and
+// followed: the page at its place, with the phrase marked until the
+// reader scrolls; a word emphasized in a definition first among the
+// results, and the index entry's two places; in a definition in the
+// plain style, its upright word a term, and its italic text not; in a
+// definition with more letters in its term than around its math, the
+// term, and not the words around; a heading not in the table of
+// contents found in the text; each equation at its own anchor; a
+// glossary entry; the count of results in the status; and, on a phone,
 // / opening the drawer at the field
 async function searching(chrome, file) {
   const url = pathToFileURL(file).href;
@@ -1277,6 +1280,12 @@ async function searching(chrome, file) {
     }
     const minus = (await rows(page, 'n-1')).filter(row => row.text);
     if (minus.length !== 1) problems.push(`"n-1" found ${minus.length} matches in the text, not the formula n − 1`);
+    // (the marks' letters plain and sorted: a script's comes before its
+    // base's in the page)
+    for (const [query, atoms] of [['x_i^2', '2ix'], ['1/2', '12'], ['(1/2)n', '12n'], ['a_{ij}', 'aij'], ['\\sigma^2', '2σ'], ['sigma^2', '2σ']]) {
+      const found = (await rows(page, query)).filter(row => row.text).map(row => [...row.marked.normalize('NFKC')].sort().join(''));
+      if (found.join() !== atoms) problems.push(`"${query}" found ${found.join(', ') || 'nothing'} marked in the text, not ${atoms}`);
+    }
 
     const phrase = (await rows(page, 'split phrase')).filter(row => row.text);
     if (phrase.length !== 1 || phrase[0].marked !== 'split phrase') {
@@ -1305,6 +1314,12 @@ async function searching(chrome, file) {
     if (!group[0]?.land || !/^group Definition 2\.2/.test(group[0].words)) problems.push(`"group": "${group[0]?.words}" first, not the word in Definition 2.2`);
     const italic = (await rows(page, 'inverse')).filter(row => !row.text);
     if (italic.length) problems.push(`"inverse": the italic text of Definition 2.2 a term: ${italic.map(row => row.words).join(', ')}`);
+    const measure = await rows(page, 'outer measure');
+    if (!measure[0]?.land || !/^Lebesgue outer measure Definition 2\.3/.test(measure[0].words)) {
+      problems.push(`"outer measure": "${measure[0]?.words}" first, not the term of Definition 2.3`);
+    }
+    const around = (await rows(page, 'is')).filter(row => !row.text);
+    if (around.length) problems.push(`"is": the words around Definition 2.3's math terms: ${around.map(row => row.words).join(', ')}`);
     const unlisted = (await rows(page, 'notation')).filter(row => row.text);
     if (unlisted.length !== 1) problems.push(`"notation": ${unlisted.length} matches in the text, not the heading outside the table of contents`);
     // (the tags after an equation's anchor are as many as the anchors
@@ -1315,7 +1330,7 @@ async function searching(chrome, file) {
         let el = document.getElementById(${JSON.stringify(row.hash.slice(1))}), after = 0;
         for (el = el?.nextElementSibling; el?.matches('a[id]:empty'); el = el.nextElementSibling) after++;
         const tags = [...el?.querySelectorAll('mjx-labels mjx-mtr') ?? []].map(tag => tag.textContent);
-        return tags.length - 1 - after === tags.indexOf('(${n})');
+        return tags.length > 0 && tags.length - 1 - after === tags.indexOf('(${n})');
       })()`);
       if (!placed) problems.push(`"(${n})": ${row ? `${row.hash}, not the anchor of equation (${n})` : 'no equation'}`);
     }
@@ -1337,8 +1352,8 @@ async function searching(chrome, file) {
 // [ and ] on test.tex's long page: from the top, ] going to the entry
 // after the one being read, and again to the next, and [ back to the one
 // before, each heading landing as from its entry; in the middle of a long
-// section, [ going to its start; and neither key followed from the search
-// field or with Command held
+// section, [ going to its start; neither key followed from the search
+// field or with Command or Control held; and ] followed with Option held
 async function bracketing(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
     const problems = [];
@@ -1358,9 +1373,10 @@ async function bracketing(chrome, file) {
         return still && now;
       });
     };
-    const go = async (key, code, want, what) => {
-      await page.press(key, code);
-      await until(at, ([hash]) => hash === want);
+    const go = async (key, code, want, what, modifiers = 0) => {
+      await page.press(key, code, modifiers);
+      // (a smooth scroll may start a few frames after the hash changes)
+      await until(at, ([hash, top]) => hash === want && top >= 0 && top <= 40);
       const [hash, top] = await settled() ?? await at();
       if (hash !== want || !(top >= 0 && top <= 40)) problems.push(`${what}: ${hash} at ${top}px, not ${want} at the top`);
     };
@@ -1396,6 +1412,10 @@ async function bracketing(chrome, file) {
     await page.evaluate(`document.activeElement.blur()`);
     await page.press(']', 221, 4);
     await still('Command-]');
+    await page.press(']', 221, 2);
+    await still('Control-]');
+    // (Option, with which some keyboard layouts type ])
+    await go(']', 221, entries[entries.indexOf(long) + 1], 'Option-]', 1);
     return problems;
   });
 }
@@ -2139,13 +2159,14 @@ async function reshaping(chrome, file) {
 // the new colors. Each subject: a selector, its property, a
 // pseudo-element, the animation that moves it (on the element itself),
 // and the layout in which the fixture must have one that is not
-// transparent in one of the switches. Run in each width with a heading as
-// the link's target: to dark mode and back, then back again as dark mode
-// fades in, and on a wide screen with a match of the filter selected, with
-// no match, and with a match highlighted in the focused field. A linked
-// equation's highlight, a link's underline, and a footnote's line are not
-// subjects: they change on the first frame, for their cost on a long page
-// (css/tex8web.css).
+// transparent in one of the switches ('both' for each). Run in each
+// layout with a heading as the link's target: to dark mode and back,
+// then back again as dark mode fades in, and on a wide touch screen with
+// a match of the filter selected, with no match, with a match
+// highlighted in the focused field, and with a match selected back to
+// light mode. A linked equation's highlight, a link's underline, and a
+// footnote's line are not subjects: they change on the first frame, for
+// their cost on a long page (css/tex8web.css).
 const recolorSubjects = [
   ['.tex8web-controls', 'border-bottom-color', '', 'border', 'narrow'],
   ['.tex8web-control', 'color', '', 'color', 'narrow'],
@@ -2155,6 +2176,8 @@ const recolorSubjects = [
   ['.tex8web-toc-where, .tex8web-toc-none', 'color', '', 'color', 'wide'],
   ['.tex8web-toc-filter', 'border-bottom-color', '', 'border', 'wide'],
   ['.tex8web-toc-filter', 'color', '::placeholder', 'placeholder', 'wide'],
+  ['.tex8web-toc-key', 'color', '', 'color', 'keyboard'],
+  ['.tex8web-toc-key', 'border-top-color', '', 'borders', 'keyboard'],
   ['.tex8web-toc a', 'background-color', '', 'background', 'wide'],
   ['.tex8web-toc-results mark, .tex8web-toc-results .tex8web-toc-hit', 'background-color', '', 'background', 'wide'],
   ['main :target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target)', 'background-color', '', 'background', 'both'],
@@ -2276,8 +2299,10 @@ async function recoloring(chrome, file) {
   const problems = [];
   // (the wide window too low for all of the table of contents, which then
   // has its chevrons, on a touch screen, which shows the #s. The narrow one
-  // with a mouse, which hovers the theme button)
-  for (const [layout, width, height, touch] of [['wide', 1400, 700, true], ['narrow', 390, 844, false]]) {
+  // with a mouse, which hovers the theme button. The wide one again with a
+  // mouse, which shows the / key's mark)
+  const layouts = [['wide', 1400, 700, true], ['narrow', 390, 844, false], ['keyboard', 1400, 700, false]];
+  for (const [layout, width, height, touch] of layouts) {
     // (from light mode, whatever theme an earlier check saved for the
     // pages of the origin)
     const unsaved = `localStorage.removeItem('tex8web-theme')`;
@@ -2394,6 +2419,7 @@ async function recoloring(chrome, file) {
           () => page.evaluate(click));
         await run(`${layout}, a match highlighted, the field focused, to dark mode`, () => type('product', true, 1),
           recolorSwitch(), () => page.evaluate(click));
+        await run(`${layout}, a match selected, to light mode`, placed, recolorSwitch(), press);
       }
       recolorSubjects.forEach(([selector, property, pseudo, , need], i) => {
         if (!found[i] && [layout, 'both'].includes(need)) problems.push(`${layout}: no ${selector}${pseudo} with a ${property}`);
@@ -4187,9 +4213,12 @@ async function uninverting(chrome, file) {
 //   previews, its term, and its sections' subsections
 // - the other filter: a titled box
 // - partTerm: a term in a part's heading
-// - search: a definition with emphasized words, numbers that begin alike,
-//   σ and Σ in formulas, a phrase across an emphasis, an index, and a
-//   glossary (test-search.tex)
+// - search: definitions with emphasized words, in the definition style,
+//   in the plain style, and with more letters in a term than around its
+//   math; numbers that begin alike; σ, Σ, ∈, a minus sign, scripts, and a
+//   fraction in formulas; a phrase across an emphasis; a section not in
+//   the table of contents; a footnote's mark before a numbered equation;
+//   an index; and a glossary (test-search.tex)
 // - transitions: an example and the page that links to it
 // - band: a long page with a long table of contents, a section taller
 //   than the column, and cross-references (test-tocband.tex)

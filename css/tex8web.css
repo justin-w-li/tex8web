@@ -1882,10 +1882,13 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     --tex8web-x-color: #ACA5A1; --tex8web-x-border: #C6BFBB;
     animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
         tex8web-recolor-borders var(--tex8web-fade) ease-out backwards; }
-/* (a search's marks, whose dark color jumps from the light one) */
+/* (a search's marks, whose colors in the two themes are far apart) */
 .tex8web-from-light .tex8web-toc-results mark,
 .tex8web-from-light .tex8web-toc-results .tex8web-toc-hit {
     --tex8web-x-background: #847950; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-dark .tex8web-toc-results mark,
+.tex8web-from-dark .tex8web-toc-results .tex8web-toc-hit {
+    --tex8web-x-background: #DFD189; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-light .partHead:target,
 .tex8web-from-light .likepartHead:target,
 .tex8web-from-light h2:target,
