@@ -285,7 +285,7 @@ Readers click a picture in a figure or in display math, or any picture much tall
 
 Headings and numbered theorems have a `#` link in the margin, shown when the pointer is over them, and always on a touch screen. So does a tcolorbox with a title and a number or a label. On a narrow screen, the heading or the theorem head is the link.
 
-A click on a `#` link, or a tap on a heading that is the link, copies the link's address and puts it in the address bar. The page does not move, and no step is added to the browser's history. "Link copied" shows beside the link for a moment, and screen readers say it. Where the browser refuses the clipboard, as for some pages opened from a file, only the address changes. A highlighted target stays highlighted. To open the link in a new tab, Ctrl-click or Cmd-click it.
+A click on a `#` link, or a tap on a heading that is the link, copies the link's address and puts it in the address bar. The page does not move, and no step is added to the browser's history. On a wide screen, the `#` turns into a check for a moment. On a narrow screen, "Link copied" shows at the bottom of the window for a moment. Screen readers say "Link copied" on every screen. Where the browser refuses the clipboard, as for some pages opened from a file, only the address changes. A highlighted target stays highlighted. To open the link in a new tab, Ctrl-click or Cmd-click it.
 
 ### Copying text with math
 

@@ -1274,6 +1274,14 @@
   const here = a => a.pathname === location.pathname && a.hash && target(a);
   const previewable = 'a[href*="#"]:not(.tex8web-permalink, #tex8web-toc a, .footnotetext .footnote-mark a, .tex8web-preview a)';
   const blank = el => !el.textContent.trim() && !el.querySelector('img, svg, mjx-container');
+  // the last of el's nodes that shows anything, if it is an element: not a
+  // space, a comment, or an empty anchor
+  const endOf = el => {
+    let node = el.lastChild;
+    while (node && (node.nodeType === Node.ELEMENT_NODE ? blank(node) && !node.matches('img, svg, mjx-container')
+      : node.nodeType !== Node.TEXT_NODE || !node.data.trim())) node = node.previousSibling;
+    return node?.nodeType === Node.ELEMENT_NODE ? node : null;
+  };
 
   // a link's target: a theorem, box, or table, an equation (tex4ht's anchor
   // is right before it), a reference (its label and entry), a figure, a
@@ -1360,6 +1368,13 @@
         return;
       }
       card.replaceChildren(...previewOf(a).map(copyOf));
+      // no space below the last line: the bottom margins of the elements
+      // that end the card, such as a display's at the end of a theorem,
+      // which collapses through the paragraph and the theorem. Not inside
+      // a formula
+      for (let end = card.lastElementChild; end; end = end.localName === 'mjx-container' ? null : endOf(end)) {
+        end.style.setProperty('margin-bottom', '0', 'important');
+      }
       // (a link back to a, a footnote's mark, would only scroll to a)
       for (const back of card.querySelectorAll('a[href]')) if (here(back) && target(back) === a) back.removeAttribute('href');
       // at most as wide as the text, so that a long card's text lines up
@@ -1392,10 +1407,12 @@
       clearTimeout(timer);
       if (a && a !== shown) timer = setTimeout(() => show(a, event.clientY), 50);
     });
+    // (a pointer that leaves a link before its card opens stops the card,
+    // also when no card is shown)
     document.addEventListener('pointerout', event => {
-      const to = event.relatedTarget;
-      if (!link(event.target) && !card.contains(event.target)) return;
-      if (to && (card.contains(to) || link(to) === shown)) return;
+      const to = event.relatedTarget, from = link(event.target);
+      if (!from && !card.contains(event.target)) return;
+      if (to && (card.contains(to) || link(to) === (shown || from))) return;
       clearTimeout(timer);
       timer = setTimeout(hide, 200);
     });
@@ -1456,35 +1473,99 @@
   // narrow screen (css/tex8web.css), copies the link's address and puts it
   // in the address bar, in place of the history entry's, with no scroll:
   // the heading is already on screen. :target does not change, so the
-  // highlight stays on the last link's target. "Link copied" shows beside
-  // the link only once the copy is done, as a page opened from a file may
-  // be refused the clipboard. A click with a modifier key, as to open a new
-  // tab, is left to the browser. The note is a live region, so screen
-  // readers say it; it is emptied once it fades. A second copy empties it
-  // and fills it in the next task, as most screen readers do not say a
-  // text that is set again unchanged.
+  // highlight stays on the last link's target. Once the copy is done, as a
+  // page opened from a file may be refused the clipboard, the # turns into
+  // a check for 1.5 s on a wide screen, and "Link copied" shows as long at
+  // the bottom of a narrow one. A click with a modifier key, as to open a
+  // new tab, is left to the browser. The note is a live region on every
+  // screen, so screen readers say it; it is emptied once it fades. A
+  // second copy empties it and fills it in the next task, as most screen
+  // readers do not say a text that is set again unchanged.
   function permalinks() {
     const note = document.createElement('div');
     note.className = 'tex8web-copied';
     note.setAttribute('role', 'status');
     document.body.append(note);
-    let timer;
+    // checked: the # link that holds a check. checks: a check for each font
+    let timer, checked = null;
+    const checks = new Map();
+    // the # as it was. (The check is taken out once it has faded: the
+    // link's color moves while it holds one, and not on a later resize)
+    const unchecked = () => {
+      checked?.classList.remove('tex8web-checked');
+      checked?.querySelector('svg').remove();
+      checked = null;
+    };
     const show = a => {
       clearTimeout(timer);
+      if (checked !== a) unchecked();
       note.textContent = '';
       timer = setTimeout(() => {
         note.textContent = 'Link copied';
-        const box = a.getBoundingClientRect(), width = note.offsetWidth, height = note.offsetHeight;
-        const top = Math.max(0, document.querySelector('.tex8web-controls')?.getBoundingClientRect().bottom ?? 0);
-        const y = box.top - 6 - height >= top ? box.top - 6 - height : box.bottom + 6;
-        note.style.left = `${scrollX + Math.max(0, Math.min(box.left, root.clientWidth - width))}px`;
-        note.style.top = `${scrollY + y}px`;
         note.classList.add('tex8web-shown');
+        if (layout() === 'wide') {
+          const style = getComputedStyle(a), font = `${style.fontStyle} ${style.fontWeight} 100px ${style.fontFamily}`;
+          if (!checks.has(font)) checks.set(font, check(font));
+          if (!a.querySelector('svg')) a.append(checks.get(font).cloneNode(true));
+          a.classList.add('tex8web-checked');
+          checked = a;
+        }
         timer = setTimeout(() => {
           note.classList.remove('tex8web-shown');
-          timer = setTimeout(() => { note.textContent = ''; }, faded());
+          checked?.classList.remove('tex8web-checked');
+          timer = setTimeout(() => {
+            note.textContent = '';
+            unchecked();
+          }, faded());
         }, 1500);
       });
+    };
+    // A check as high as the # in a font, as wide as high, and with the
+    // width of the #'s strokes, in ems. It follows the # and is moved back
+    // by a negative margin to end where the glyph ends, then gives the
+    // room back on its right, so that the line keeps its width; and it is
+    // lowered to the glyph's bottom. The width of the strokes is that of
+    // the #'s bars, as its other strokes slant: the median of the short
+    // runs of ink down the columns of the glyph drawn 100px high, each run
+    // the sum of its pixels' coverage.
+    const check = font => {
+      const canvas = document.createElement('canvas'), c = canvas.getContext('2d', { willReadFrequently: true });
+      c.font = font;
+      const glyph = c.measureText('#');
+      const left = -glyph.actualBoundingBoxLeft, top = -glyph.actualBoundingBoxAscent;
+      const right = glyph.actualBoundingBoxRight, height = glyph.actualBoundingBoxDescent - top;
+      canvas.width = Math.ceil(right - left) + 2;
+      canvas.height = Math.ceil(height) + 2;
+      // (a new size resets the context's font)
+      c.font = font;
+      c.fillText('#', 1 - left, 1 - top);
+      const ink = c.getImageData(0, 0, canvas.width, canvas.height).data, runs = [];
+      for (let x = 0; x < canvas.width; x++) {
+        let sum = 0;
+        for (let y = 0; y <= canvas.height; y++) {
+          const alpha = y < canvas.height ? ink[4 * (y * canvas.width + x) + 3] / 255 : 0;
+          if (alpha) sum += alpha;
+          else if (sum) {
+            if (sum < height / 4) runs.push(sum);
+            sum = 0;
+          }
+        }
+      }
+      runs.sort((p, q) => p - q);
+      const stroke = runs[runs.length >> 1];
+      // (the path's ends and corner half a stroke inside the box)
+      const [near, far] = [stroke / 2, height - stroke / 2], at = t => near + t * (far - near);
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', `M${near} ${at(0.555)}L${at(0.4)} ${far}L${far} ${near}`);
+      svg.append(path);
+      svg.setAttribute('viewBox', `0 0 ${height} ${height}`);
+      svg.setAttribute('stroke-width', stroke);
+      svg.setAttribute('aria-hidden', 'true');
+      const em = n => `${n / 100}em`;
+      Object.assign(svg.style, { width: em(height), height: em(height), marginLeft: em(right - height - glyph.width),
+        marginRight: em(glyph.width - right), verticalAlign: em(-glyph.actualBoundingBoxDescent) });
+      return svg;
     };
     // (in the capture phase, so that the other features' click listeners
     // see the click as handled; after previews(), whose tap that closes a
@@ -1497,6 +1578,7 @@
       navigator.clipboard?.writeText(a.href).then(() => show(a), () => {});
     }, true);
   }
+
 
   // A formula as text in one line, as x^2, a_{ij}, x_i^2, (a+b)/(c+d),
   // ∑_{i=1}^n x_i, √(x+1), and (1 2; 3 4) for a matrix, with plain letters

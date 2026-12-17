@@ -3,7 +3,8 @@
 % reference to an equation in the middle of a line, whose card is short; a
 % link to the equation whose words wrap across two lines; a \thanks note and
 % footnotes, beside the text on a wide screen, one with a reference in it;
-% a footnote in a table, which stays at the end of the page; and text to
+% a footnote in a table, which stays at the end of the page; a theorem
+% that ends in a display, whose card ends with the display; and text to
 % scroll by.
 % Then a citation, right before the bibliography it links to, and a
 % reference to the label in the footnote beside the text. A reference to
@@ -46,6 +47,12 @@ A cell with a footnote.\footnote{A footnote in a table, at the end of the page.}
 
 \section{More text}
 Section~\ref{sec:results} has the theorem and the equation.
+
+\begin{theorem}\label{thm:display}
+A theorem that ends in a display:
+\[ x + y = z. \]
+\end{theorem}
+Theorem~\ref{thm:display} ends in a display.
 
 A paragraph of text to scroll by, long enough to fill several lines of the
 column on any screen. It says nothing more than that it is here so that

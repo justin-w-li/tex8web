@@ -1281,14 +1281,30 @@ dl.description > dd { margin-left: 0; margin-bottom: var(--tex8web-item-sep); }
 :is(.partHead, .likepartHead, h2, h3, h4, h5, h6, .newtheorem):hover .tex8web-permalink,
     .tcolorbox:hover > .tcolorbox-title > .tex8web-permalink, .tex8web-permalink:focus { opacity: 1; }
 @media (hover: none) { .tex8web-permalink { opacity: 1; } }
-/* "Link copied" beside a # link after a click on it (tex8web-page.js,
-   which places it), in a preview card's colors and border */
-.tex8web-copied { position: absolute; inset: 0 auto auto 0; z-index: 3; pointer-events: none;
-    padding: 0.125rem 0.5rem; font-size: 0.875rem; line-height: 1.25rem; white-space: nowrap;
-    color: var(--tex8web-text); background-color: var(--tex8web-bg); border-radius: 0.25rem;
-    border: 1px solid color-mix(in srgb, currentColor 20%, transparent); opacity: 0; }
+/* the check that a # turns into for a moment after a click on it, on a
+   wide screen (tex8web-page.js, which draws it over the #: as high as the
+   #'s glyph, as wide as high, ending where the glyph ends, and with the
+   width of its strokes). The # stays, transparent, so that nothing moves */
+.tex8web-permalink > svg { fill: none; stroke: var(--tex8web-faint); stroke-linecap: round;
+    stroke-linejoin: round; opacity: 0; }
+.tex8web-permalink.tex8web-checked { color: transparent; }
+.tex8web-checked > svg { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+    .tex8web-permalink:has(> svg) { transition: color var(--tex8web-fade); }
+    .tex8web-permalink > svg { transition: opacity var(--tex8web-fade); }
+    @starting-style { .tex8web-checked > svg { opacity: 0; } }
+}
+/* "Link copied" after a click on a # link (tex8web-page.js), in a live
+   region, which screen readers say. On a narrow screen, where the # is
+   transparent, it shows at the bottom of the window, in a preview card's
+   frame (below). On a wide screen, where the # turns into a check, it is
+   not shown */
+.tex8web-copied { position: fixed; z-index: 3; inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 1rem) 50%;
+    translate: -50% 0; pointer-events: none; font-size: 0.875rem; line-height: 1.25rem;
+    white-space: nowrap; opacity: 0; }
 .tex8web-copied.tex8web-shown { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) { .tex8web-copied { transition: opacity var(--tex8web-fade); } }
+@media (--tex8web-wide) { .tex8web-copied { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* (a box's #, also in the margin: shifted back past the title's padding,
    the box's left rule, and a boxed title's rule. A boxed title in the
    middle or at the right is not beside the box's rule, so its # skips
@@ -1652,16 +1668,16 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-sidenote.tex8web-pointed { border-radius: 0.2em; background-color: var(--tex8web-hover); }
 
 /* a preview of a link's target on the page (tex8web-page.js, which sets
-   its width and place), without the target's space above and below.
-   !important because tex4ht puts that space in style attributes */
-.tex8web-preview { inset: auto; margin: 0;
-    max-height: 50vh; overflow: auto;
-    padding: 0.5rem 0.75rem; font-size: 0.9em; color: var(--tex8web-text);
+   its width and place, and drops the space below its last line), in the
+   page's text size, without the target's space above. !important because
+   tex4ht puts that space in style attributes */
+.tex8web-preview { inset: auto; margin: 0; max-height: 50vh; overflow: auto; }
+.tex8web-preview > :first-child { margin-top: 0 !important; }
+/* (a card's frame, also that of "Link copied" on a narrow screen) */
+.tex8web-preview, .tex8web-copied { padding: 0.5rem 0.75rem; color: var(--tex8web-text);
     background-color: var(--tex8web-bg); border-radius: 0.5rem;
     border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
     box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.2); }
-.tex8web-preview > :first-child { margin-top: 0 !important; }
-.tex8web-preview > :last-child { margin-bottom: 0 !important; }
 /* an equation alone: its number right beside it, not at the column's edge
    with as much space on the other side for centering. !important because
    MathJax sets these in style attributes */

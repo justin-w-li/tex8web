@@ -232,9 +232,11 @@ async function touching(chrome, file) {
 // test-previewcards's links, each by what it links to: the reference to
 // the theorem, the reference to the equation in the middle of its line,
 // the link to the equation that wraps, the \thanks note's mark, the
-// footnote's mark, and the mark of the footnote in the table. Each is
-// returned with its lines' boxes in the window, the edges of the text, and
-// the card's state: its box, the edges of its text, and whether it is open.
+// footnote's mark, the mark of the footnote in the table, and the
+// reference to the theorem that ends in a display. Each is returned with
+// its lines' boxes in the window, the edges of the text, the text size of
+// its paragraph, and the card's state: its box, the edges and size of its
+// text, the space below its last display, and whether it is open.
 const cardLinks = `(() => {
   const to = a => document.getElementById(decodeURIComponent(a.hash.slice(1)));
   const links = [...document.querySelectorAll('a[href^="#"]:not(.tex8web-permalink, #tex8web-toc a, .tex8web-preview a, aside a)')];
@@ -242,15 +244,19 @@ const cardLinks = `(() => {
   return { theorem: links.find(a => to(a)?.closest('.newtheorem')),
     equation: links.find(a => a.textContent.trim() === '1' && to(a)?.matches('.tex8web-eq-anchor')),
     wrapped: links.find(a => a.textContent.startsWith('this link')),
-    thanks: marks[0], footnote: marks[1], table: marks.find(a => a.closest('td')) };
+    thanks: marks[0], footnote: marks[1], table: marks.find(a => a.closest('td')),
+    display: links.find(a => to(a)?.closest('.newtheorem')?.querySelector('mjx-container[display]')) };
 })()`;
 const cardState = name => `(() => {
   const a = ${cardLinks}.${name}, card = document.getElementById('tex8web-preview');
   const body = document.body.getBoundingClientRect(), b = getComputedStyle(document.body), c = getComputedStyle(card);
   const box = card.getBoundingClientRect(), inset = parseFloat(c.paddingLeft) + parseFloat(c.borderLeftWidth);
   const note = document.getElementById(decodeURIComponent(a.hash.slice(1))).closest('aside');
+  const display = [...card.querySelectorAll('mjx-container[display]')].at(-1);
   return { open: card.matches(':popover-open'), card: [box.left, box.top, box.right, box.bottom], inset,
     text: [box.left + inset, box.right - inset], column: [body.left + parseFloat(b.paddingLeft), body.right - parseFloat(b.paddingRight)],
+    size: [c.fontSize, (p => p && getComputedStyle(p).fontSize)(a.closest('p'))],
+    below: display && box.bottom - parseFloat(c.paddingBottom) - parseFloat(c.borderBottomWidth) - display.getBoundingClientRect().bottom,
     lines: [...a.getClientRects()].map(r => [r.left, r.top, r.right, r.bottom]), hash: a.hash,
     note: note && { box: (r => [r.left, r.top, r.right, r.bottom])(note.getBoundingClientRect()),
       tint: getComputedStyle(note).backgroundColor !== 'rgba(0, 0, 0, 0)', outline: getComputedStyle(note).outlineStyle },
@@ -284,9 +290,10 @@ const cardOff = (s, line) => cardWanted(s, line).map((want, i) => s.card[i] - wa
 const cardWhere = s => s.card.map(n => n.toFixed(1)).join(', ');
 
 // Card placing with a mouse, at 1400px: a long card's text is as wide as
-// the page's and lines up with it, a short card's point at 1/e of its
-// width is over the middle of its link, and a link that wraps across two
-// lines places its card from the line under the pointer
+// the page's, lines up with it, and is in its size, a short card's point
+// at 1/e of its width is over the middle of its link, a link that wraps
+// across two lines places its card from the line under the pointer, and
+// a card that ends in a display has no space below it but its padding
 async function cardPlacing(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
     const problems = [];
@@ -299,6 +306,7 @@ async function cardPlacing(chrome, file) {
     if (long.text.some((x, i) => !(Math.abs(x - long.column[i]) <= 0.5))) {
       problems.push(`the theorem's card: its text from ${long.text.map(x => x.toFixed(1)).join(' to ')}, not the page's ${long.column.map(x => x.toFixed(1)).join(' to ')}`);
     }
+    if (long.size[0] !== long.size[1]) problems.push(`the theorem's card: its text ${long.size[0]}, not the page's ${long.size[1]}`);
     const short = await open('equation');
     if (!short) return [...problems, 'the equation\'s reference pointed at: no card'];
     const line = short.lines[0], point = short.card[0] + (short.card[2] - short.card[0]) / Math.E;
@@ -314,7 +322,40 @@ async function cardPlacing(chrome, file) {
         problems.push(`the wrapped link's line ${i + 1} pointed at: the card at ${cardWhere(wrapped)}, ${off.map(d => d.toFixed(1)).join(', ')}px off its place from that line`);
       }
     }
+    await page.evaluate(`${cardLinks}.display.scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    const display = await open('display');
+    if (!display) return [...problems, 'the reference to the theorem that ends in a display pointed at: no card'];
+    if (!(Math.abs(display.below) <= 0.5)) problems.push(`the card of the theorem that ends in a display: ${display.below?.toFixed(1)}px below the display`);
     return problems;
+  });
+}
+
+// After a card has closed, a pointer that crosses a link onto plain text
+// in less than the 50 ms before the link's card would open opens no card.
+// A crossing that took 40 ms or more is tried again.
+async function cardPassing(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const rest = await page.evaluate(`(r => [r.left + 4, r.top + r.height / 2])(document.querySelector('.newtheorem').getBoundingClientRect())`);
+    const line = (await page.evaluate(cardState('theorem'))).lines[0];
+    for (let tries = 0; tries < 5; tries++) {
+      await pointAt(page, 'equation');
+      if (!await until(() => page.evaluate(cardOpen))) return ["the equation's reference pointed at: no card"];
+      await page.mouse('moved', ...rest, { button: 'none', buttons: 0 });
+      if (!await until(() => page.evaluate(`!${cardOpen}`))) return ["the pointer off the equation's reference: its card still open"];
+      await page.evaluate(`(() => {
+        window.__crossed = [];
+        for (const type of ['pointerover', 'pointerout']) ${cardLinks}.theorem.addEventListener(type, () => __crossed.push(performance.now()), { once: true });
+      })()`);
+      await page.mouse('moved', (line[0] + line[2]) / 2, (line[1] + line[3]) / 2, { button: 'none', buttons: 0 });
+      await page.mouse('moved', ...rest, { button: 'none', buttons: 0 });
+      const crossed = await page.evaluate('__crossed');
+      if (crossed.length !== 2) return [`the theorem's reference crossed: ${crossed.length} of its pointerover and pointerout`];
+      // (past the 50 ms before a card opens)
+      await page.evaluate('new Promise(done => setTimeout(done, 300))');
+      if (crossed[1] - crossed[0] >= 40) continue;
+      return await page.evaluate(cardOpen) ? [`the theorem's reference crossed in ${(crossed[1] - crossed[0]).toFixed(0)}ms after a card closed: its card open`] : [];
+    }
+    return ["the theorem's reference not crossed in under 40ms in five tries"];
   });
 }
 
@@ -724,18 +765,79 @@ const hashLinks = `(() => {
     more: all.find(a => a.parentElement.id === 'more-text'),
     reference: [...document.querySelectorAll('main a[href="#results"]:not(.tex8web-permalink)')][0] };
 })()`;
-// the page's place and history, the link's address and box (the box of
-// its heading: on a narrow screen the link covers the heading), and the
-// text, live region, opacity, and box of a note that says "copied", if any
+// the page's place and history, the window's size and the rem, the
+// link's address and box (the box of its heading: on a narrow screen the
+// link covers the heading), the boxes of the heading's text after the
+// link, the #'s color, and the check the # turns into, if any: whether it
+// is on, its box, opacity, stroke's color, and stroke's width. Then the
+// text, live region, opacity, box, clip, and frame of a note that says
+// "copied", if any, and the frame of a preview card
 const copyState = name => `(() => {
   const a = ${hashLinks}.${name}, box = r => [r.left, r.top, r.right, r.bottom];
-  const note = [...document.querySelectorAll('body *')].find(el => !el.children.length
+  const frame = el => ['borderRadius', 'boxShadow', 'borderTopColor', 'backgroundColor'].map(p => getComputedStyle(el)[p]);
+  const found = [...document.querySelectorAll('body *')].find(el => !el.children.length
     && /copied/i.test(el.textContent) && !el.closest('main'));
-  return { y: scrollY, n: history.length, href: location.href, want: a.href, link: box(a.getBoundingClientRect()),
-    head: box(a.parentElement.getBoundingClientRect()),
-    note: note && { text: note.textContent.trim(), live: note.closest('[aria-live], [role="status"], [role="alert"]') !== null,
-      opacity: getComputedStyle(note.closest('[role="status"], [aria-live]') ?? note).opacity, box: box(note.getBoundingClientRect()) } };
+  const note = found && (found.closest('[role="status"], [aria-live]') ?? found);
+  const check = a.querySelector('svg'), text = document.createRange();
+  text.setStartAfter(a);
+  text.setEndAfter(a.parentElement.lastChild);
+  return { y: scrollY, n: history.length, window: [document.documentElement.clientWidth, innerHeight],
+    rem: parseFloat(getComputedStyle(document.documentElement).fontSize), href: location.href, want: a.href,
+    link: box(a.getBoundingClientRect()), head: box(a.parentElement.getBoundingClientRect()),
+    text: [...text.getClientRects()].map(box), color: getComputedStyle(a).color,
+    check: check && { on: a.classList.contains('tex8web-checked'), box: box(check.getBoundingClientRect()),
+      opacity: getComputedStyle(check).opacity, color: getComputedStyle(check).stroke,
+      stroke: check.getAttribute('stroke-width') * check.getBoundingClientRect().height / check.viewBox.baseVal.height },
+    note: found && { text: found.textContent.trim(), live: found.closest('[aria-live], [role="status"], [role="alert"]') !== null,
+      opacity: getComputedStyle(note).opacity, box: box(note.getBoundingClientRect()), clip: getComputedStyle(note).clipPath,
+      frame: frame(note) },
+    card: frame(document.getElementById('tex8web-preview')) };
 })()`;
+// the # of name's link as drawn: the box of its ink in the window, from
+// its font's measures (in Chrome, a line of text starts at the font's
+// ascent above its baseline), and the thickness of its bars, down a
+// column a tenth of the way across the glyph drawn 200px high
+const glyphState = name => `(() => {
+  const a = ${hashLinks}.${name}, style = getComputedStyle(a), size = parseFloat(style.fontSize);
+  const c = document.createElement('canvas').getContext('2d');
+  const font = px => style.fontStyle + ' ' + style.fontWeight + ' ' + px + 'px ' + style.fontFamily;
+  c.font = font(size);
+  const m = c.measureText('#'), range = document.createRange();
+  range.selectNodeContents(a.firstChild);
+  const r = range.getBoundingClientRect(), base = r.top + m.fontBoundingBoxAscent;
+  c.canvas.width = c.canvas.height = 400;
+  c.font = font(200);
+  const big = c.measureText('#');
+  c.fillText('#', 100, 300);
+  const column = c.getImageData(Math.round(100 - big.actualBoundingBoxLeft
+    + 0.1 * (big.actualBoundingBoxRight + big.actualBoundingBoxLeft)), 0, 1, 400).data, bars = [];
+  let sum = 0;
+  for (let y = 0; y <= 400; y++) {
+    const alpha = y < 400 ? column[4 * y + 3] / 255 : 0;
+    if (alpha) sum += alpha;
+    else if (sum) {
+      bars.push(sum * size / 200);
+      sum = 0;
+    }
+  }
+  return { ink: [r.left - m.actualBoundingBoxLeft, base - m.actualBoundingBoxAscent, r.left + m.actualBoundingBoxRight,
+    base + m.actualBoundingBoxDescent], bars };
+})()`;
+// the times the check of name's link and "Link copied" go on and off from
+// now, each as [time, on]
+const timing = name => `(() => {
+  const a = ${hashLinks}.${name}, note = document.querySelector('.tex8web-copied');
+  window.__shown = { check: [], note: [] };
+  window.__timing?.disconnect();
+  window.__timing = new MutationObserver(() => {
+    const now = performance.now();
+    if (a.classList.contains('tex8web-checked') !== (__shown.check.at(-1)?.[1] ?? false)) __shown.check.push([now, !__shown.check.at(-1)?.[1]]);
+    if (note.classList.contains('tex8web-shown') !== (__shown.note.at(-1)?.[1] ?? false)) __shown.note.push([now, !__shown.note.at(-1)?.[1]]);
+  });
+  __timing.observe(document.body, { subtree: true, attributeFilter: ['class'] });
+})()`;
+// how long something was on, from the first [time, on] pair of times
+const lasted = times => times.length >= 2 ? times[1][0] - times[0][0] : null;
 
 // A copy of each paragraph, of a fraction alone, and of a paragraph's end
 // from an alignment's second row and from an equation number, at 1400px:
@@ -836,9 +938,14 @@ async function mathCopying(chrome, file, doc) {
 // A click on the # link of a heading and of a theorem at 1400px, and a tap
 // on a heading at 390px, where the heading is the link: no frame is drawn
 // at another scroll, the history has no new entry, and the address and
-// the clipboard hold the link's address. "Link copied" shows in a live
-// region, within 10px above or below the link. Where the clipboard is
-// refused, the address changes and no note shows. A second click while
+// the clipboard hold the link's address. "Link copied" is in a live
+// region for 1.5s. At 1400px it is not drawn, and the # turns into a
+// check for as long: in the #'s color, as high as its ink, ending where
+// it ends, as wide as high, with strokes as wide as the #'s bars, and
+// with the heading's text where it was. The # then comes back. At 390px
+// the note is drawn, centered, 1rem above the window's bottom, in a
+// preview card's frame, and there is no check. Where the clipboard is
+// refused, the address changes and neither shows. A second click while
 // the note shows empties the live region and fills it again in a later
 // task, so that screen readers say it again. A reference to a section
 // from the text still scrolls to the section, which is the target.
@@ -855,6 +962,7 @@ async function linkCopying(chrome, file) {
     const before = await page.evaluate(copyState(name));
     const at = [(before.head[0] + before.head[2]) / 2, (before.head[1] + before.head[3]) / 2];
     if (input === 'mouse') at[0] = (before.link[0] + before.link[2]) / 2;
+    await page.evaluate(timing(name));
     await page.evaluate(recording);
     if (input === 'tap') await page.tap(...at);
     else {
@@ -871,6 +979,7 @@ async function linkCopying(chrome, file) {
     if (after.href !== before.want) problems.push(`${what}: the address ${after.href}, not ${before.want}`);
     if (refused) {
       if (after.note) problems.push(`${what}, the clipboard refused: a note "${after.note.text}"`);
+      if (after.check?.on) problems.push(`${what}, the clipboard refused: a check`);
       return;
     }
     const copied = await page.clipboard();
@@ -878,8 +987,42 @@ async function linkCopying(chrome, file) {
     const { note } = after;
     if (note?.text !== 'Link copied' || !note.live) {
       problems.push(`${what}: ${note ? `the note "${note.text}"${note.live ? '' : ', not in a live region'}` : 'no note'}`);
-    } else if (!(note.box[3] <= after.link[1] && note.box[3] >= after.link[1] - 10 || note.box[1] >= after.link[3] && note.box[1] <= after.link[3] + 10)) {
-      problems.push(`${what}: the note from ${Math.round(note.box[1])}px to ${Math.round(note.box[3])}px, the link from ${Math.round(after.link[1])}px to ${Math.round(after.link[3])}px`);
+      return;
+    }
+    const near = (a, b) => Math.abs(a - b) <= 0.5;
+    if (input === 'mouse') {
+      if (note.clip !== 'inset(50%)') problems.push(`${what}: the note drawn, clipped by ${note.clip}`);
+      const checked = await until(() => page.evaluate(copyState(name)), s => s.check?.opacity === '1');
+      if (!checked) problems.push(`${what}: no check${after.check ? `, its opacity ${after.check.opacity}` : ''}`);
+      else {
+        const { ink, bars } = await page.evaluate(glyphState(name));
+        const box = checked.check.box, round = boxes => JSON.stringify(boxes.map(b => b.map(n => n.toFixed(1))));
+        if (!/, 0\)$/.test(checked.color)) problems.push(`${what}: the # in ${checked.color} under its check`);
+        if (checked.check.color !== before.color) problems.push(`${what}: the check in ${checked.check.color}, the # in ${before.color}`);
+        if (![[1, 1], [2, 2], [3, 3]].every(([i, j]) => near(box[i], ink[j])) || !near(box[2] - box[0], box[3] - box[1])) {
+          problems.push(`${what}: the check at ${box.map(n => n.toFixed(1)).join(', ')}, the #'s ink at ${ink.map(n => n.toFixed(1)).join(', ')}`);
+        }
+        const bar = bars.reduce((sum, n) => sum + n, 0) / bars.length;
+        if (bars.length !== 2 || !(Math.abs(checked.check.stroke - bar) <= 0.12 * bar)) {
+          problems.push(`${what}: the check's stroke ${checked.check.stroke.toFixed(2)}px wide, the #'s ${bars.length} bars ${bars.map(n => n.toFixed(2)).join(', ')}px`);
+        }
+        if (round(checked.text) !== round(before.text)) problems.push(`${what}: the heading's text at ${round(checked.text)} with the check, at ${round(before.text)} before`);
+      }
+    } else {
+      const [left, , right, bottom] = note.box;
+      if (note.clip !== 'none' || !(Math.abs((left + right) / 2 - after.window[0] / 2) <= 0.5 && near(bottom, after.window[1] - after.rem))) {
+        problems.push(`${what}: the note at ${note.box.map(n => n.toFixed(1)).join(', ')}${note.clip === 'none' ? '' : `, clipped by ${note.clip}`}, in a window ${after.window.join(' by ')}`);
+      }
+      if (JSON.stringify(note.frame) !== JSON.stringify(after.card)) problems.push(`${what}: the note's frame ${note.frame.join('; ')}, not a card's ${after.card.join('; ')}`);
+      if (after.check?.on) problems.push(`${what}: a check`);
+    }
+    const shown = await until(() => page.evaluate('__shown'), times => times.note.length >= 2, 4000) ?? await page.evaluate('__shown');
+    for (const [thing, times] of input === 'mouse' ? [['the note', shown.note], ['the check', shown.check]] : [['the note', shown.note]]) {
+      const time = lasted(times);
+      if (!(time >= 1490 && time <= 1800)) problems.push(`${what}: ${thing} on for ${time === null ? 'no end' : `${Math.round(time)}ms`}, not 1.5s`);
+    }
+    if (input === 'mouse' && !await until(() => page.evaluate(copyState(name)), s => !s.check && s.color === before.color)) {
+      problems.push(`${what}: the # not back after its check`);
     }
   };
   await chrome.withPage(url, { width: 1400, height: 500 }, async page => {
@@ -3818,9 +3961,10 @@ async function uninverting(chrome, file) {
 //   after it in the second column
 // - keep: a plain paragraph of "the first text", several screens long on
 //   a phone held sideways
-// - cardPlace, cardNote, cardTap, cardCopy, and cardFocus: links to a
-//   long theorem, to an equation, one that wraps, footnote marks and a
-//   \thanks mark, and a footnote in a table (test-previewcards.tex)
+// - cardPlace, cardPass, cardNote, cardTap, cardCopy, and cardFocus:
+//   links to a long theorem, to an equation, one that wraps, footnote
+//   marks and a \thanks mark, a footnote in a table, and a theorem that
+//   ends in a display (test-previewcards.tex)
 // - noteTarget, noteScroll, and targetReload: the same, with a citation
 //   right before its bibliography
 // - entryTarget: a citation in each of tex4ht's forms of a bibliography
@@ -3880,6 +4024,7 @@ const checks = {
   cases: [['test'], each(casing)],
   hang: [Object.keys(hangs), each(hang)],
   cardPlace: [['test-previewcards'], each(cardPlacing)],
+  cardPass: [['test-previewcards'], each(cardPassing)],
   cardNote: [['test-previewcards'], each(cardNoting)],
   cardTap: [['test-previewcards'], each(cardTapping)],
   cardCopy: [['test-previewcards'], each(cardCopying)],
