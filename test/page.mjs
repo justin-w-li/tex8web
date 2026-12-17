@@ -1220,16 +1220,16 @@ async function partTerm(chrome, file) {
 // the text and not 13.2 or 3.21; "sigma" finding each σ and no Σ, and
 // "Sigma" the Σ; "\in" finding ∈, and "in" words alone; "n-1" a formula
 // with a minus sign; math typed in one line, or a TeX command, finding
-// its formula, with the atoms it is in marked, and a heading with it; a
-// phrase found across its emphasis, and
-// followed: the page at its place, with the phrase marked until the
-// reader scrolls; a word emphasized in a definition first among the
-// results, and the index entry's two places; in a definition in the
-// plain style, its upright word a term, and its italic text not; in a
-// definition with more letters in its term than around its math, the
-// term, and not the words around; a heading not in the table of
-// contents found in the text; each equation at its own anchor; a
-// glossary entry; the count of results in the status; and, on a phone,
+// its formula, with the atoms it is in marked, and a heading with it, and
+// a word inside a token, as max, not starting one; a phrase found across
+// its emphasis, and followed: the page at its place, with the phrase
+// marked until the reader scrolls; a word emphasized in a definition
+// first among the results, and the index entry's two places; in a
+// definition in the plain style, its upright word a term, and its italic
+// text not; in a definition with more letters in its term than around
+// its math, the term, and not the words around; a heading not in the
+// table of contents found in the text; each equation at its own anchor;
+// a glossary entry; the count of results in the status; and, on a phone,
 // / opening the drawer at the field
 async function searching(chrome, file) {
   const url = pathToFileURL(file).href;
@@ -1283,8 +1283,8 @@ async function searching(chrome, file) {
     if (minus.length !== 1) problems.push(`"n-1" found ${minus.length} matches in the text, not the formula n − 1`);
     // (the marks' letters plain and sorted: a script's comes before its
     // base's in the page)
-    for (const [query, atoms] of [['x_i^2', '2ix'], ['x_i', '2ix,ix'], ['1/2', '12'], ['(1/2)n', '12n'], ['a_{ij}', 'aij'], ['\\sigma^2', '2σ'],
-      ['sigma^2', '2σ'], ['Sigma^2', ''], ['\\max', 'aimx'], ['c^2', '2c']]) {
+    for (const [query, atoms] of [['x_i^2', '2ix'], ['x_i', '2ix,ix,2aix'], ['xi', 'ix,ix'], ['1/2', '12'], ['(1/2)n', '12n'], ['a_{ij}', 'aij'],
+      ['\\sigma^2', '2σ'], ['sigma^2', '2σ'], ['Sigma^2', ''], ['\\lambda^*', 'λ∗'], ['\\max', 'aimx'], ['c^2', '2c'], ['\\in a', ''], ['g\\in G', 'Gg∈']]) {
       const found = (await rows(page, query)).filter(row => row.text).map(row => [...row.marked.normalize('NFKC')].sort().join(''));
       if (found.join() !== atoms) problems.push(`"${query}" found ${found.join(', ') || 'nothing'} marked in the text, not ${atoms || 'nothing'}`);
     }

@@ -1468,8 +1468,8 @@
       'div', 'section', 'figure', 'table', 'tr', 'ul', 'ol', 'dl', 'aside', 'blockquote', 'pre']);
     const skipped = new Set(['script', 'style']);
     // a formula's characters as shown, each with its token: the letters of
-    // an mi, mn, or mtext (as Var, 12, or a text's words), or else the
-    // character alone. Not those of a phantom, which is not shown, nor an
+    // an mi, mn, mo, or mtext (as Var, 12, max, or a text's words), or else
+    // the character alone. Not those of a phantom, which is not shown, nor an
     // equation's numbers, which are found as the equation.
     const characters = math => {
       const chars = [];
@@ -1480,7 +1480,7 @@
         else if (el.className.startsWith('mjx-c')) {
           const parent = el.parentElement, tag = parent.localName, text = tag === 'mjx-mtext';
           chars.push({ el, char: String.fromCodePoint(parseInt(el.className.slice(5), 16)),
-            token: text || tag === 'mjx-mi' || tag === 'mjx-mn' ? parent : el, text });
+            token: text || tag === 'mjx-mi' || tag === 'mjx-mn' || tag === 'mjx-mo' ? parent : el, text });
         }
       }
       return chars;
@@ -1494,8 +1494,12 @@
       }
       // a match all in a listed heading, theorem's head, or term, or in the
       // printed index, is not listed: it is found as that
-      const regions = new Set(main.querySelectorAll('.theindex'));
-      for (const item of items) if (item.region || item.group === 1 || item.box) regions.add(item.region ?? item.el);
+      // (each with its items)
+      const regions = new Map([...main.querySelectorAll('.theindex')].map(el => [el, []]));
+      for (const item of items) {
+        const region = item.region ?? (item.group === 1 || item.box ? item.el : null);
+        if (region) regions.set(region, [...regions.get(region) ?? [], item]);
+      }
       const breaks = new Set(main.querySelectorAll('.head, .tcolorbox-title'));
       // the parts, in order, with the block, place, and region around each,
       // tracked on the way down
@@ -1563,9 +1567,11 @@
           part.chars.forEach(({ char, token, text }, k) => {
             const code = char.codePointAt(0);
             // a space only in a formula's text, as \text{for all}; not an
-            // invisible operator, as the function application after sin
+            // invisible operator, as the function application after sin. A
+            // space still ends a word, as lim in \liminf.
             if (space(code)) {
               if (text && codes[n - 1] !== 32) push(32, p, k, null);
+              last = null;
             } else if (!((code >= 0x2061 && code <= 0x2064) || (code >= 0x200b && code <= 0x200d))) {
               const f = code < 128 ? char.toLowerCase() : fold(char);
               for (let j = 0; j < f.length; j++) push(f.charCodeAt(j), p, k, token);
@@ -1589,7 +1595,7 @@
       });
       let T = '';
       for (let i = 0; i < n; i += 8192) T += String.fromCharCode(...codes.subarray(i, Math.min(n, i + 8192)));
-      return { T, n, parts, partOf, offOf, starts };
+      return { T, n, parts, partOf, offOf, starts, regions };
     }
     const ready = () => {
       items ??= collect();
@@ -1618,15 +1624,17 @@
       return el;
     };
     // The formulas in one line, as a copy holds them (mathText), made on
-    // the first search with ^, _, or /: each formula's line, folded and
-    // without spaces. (mathText reads the nodes of childNodes.)
+    // the first search that uses them: each formula's line, folded (by
+    // lineFolded). (mathText reads the nodes of childNodes.)
     const oneLine = nodes => lineFolded(mathText({ childNodes: nodes }));
-    // a line folded as T is, without spaces, but with the case of the
-    // letters that TeX names (σ and Σ), as symbol() keeps it
+    // a line folded as T is, without spaces, but with the case of a
+    // character outside ASCII, as symbol() keeps it, so that σ and Σ
+    // differ; ∗ and primes as typed, * and '
+    const typed = { '∗': '*', '′': "'", '″': "''", '‴': "'''", '⁗': "''''" };
     const lineFolded = s => {
       let out = '';
       for (const c of s) {
-        const f = c < '\x80' ? c.toLowerCase() : fold(c);
+        const f = c < '\x80' ? c.toLowerCase() : typed[c] ?? fold(c);
         if (f.trim()) out += f < '\x80' ? f : symbol(c);
       }
       return out;
@@ -1660,6 +1668,24 @@
       for (let i = 0; i < line.length; i++) owner[i] ??= owner[i - 1] ?? atoms[0];
       return owner;
     };
+    // the places in a formula's line inside a word of a token, as the a and
+    // x of max, made on its first match at a word's start. A word may be
+    // found inside another token too, as max in m, a, and x.
+    const joined = ({ part, line }) => {
+      const inside = new Uint8Array(line.length), words = new Set();
+      let token = null, text = '';
+      for (const c of [...part.chars, {}]) {
+        if (c.token === token) {
+          text += c.char;
+          continue;
+        }
+        for (const word of text.split(/\s+/)) if ([...word].length > 1) words.add(lineFolded(word));
+        token = c.token;
+        text = c.char;
+      }
+      for (const word of words) for (let i = line.indexOf(word); i >= 0; i = line.indexOf(word, i + 1)) inside.fill(1, i + 1, i + word.length);
+      return inside;
+    };
     // The labels with every typed word, and the matches of what is typed in
     // the text, from two characters or one symbol, as [start, end] in T: at
     // a word's start, else, if neither has any, inside words. A typed word
@@ -1668,18 +1694,18 @@
     function search(value) {
       const words = value.trim().split(/\s+/).filter(word => word.replaceAll('\\', ''));
       const keys = words.map(word => folded(word.replaceAll('\\', ''))), q = keys.join(' ');
-      const marks = words.map(symbolOf), command = words.some(word => word.startsWith('\\'));
+      const symbols = words.map(symbolOf), command = words.some(word => word.includes('\\'));
       // (a symbol's TeX command, or a letter's TeX name, read as the symbol)
-      const flat = lineFolded(words.map(word => word.replace(/\\?[a-z]+/gi, name => symbolOf(name) ?? name.replace('\\', ''))).join(''));
-      const { T, parts, partOf, starts } = index;
+      const flat = lineFolded(words.map(word => word.replace(/\\?[a-z]+/gi, name => symbolOf(name) ?? name.replace('\\', ''))).join('').replaceAll('\\', ''));
+      const { T, parts, partOf, starts, regions } = index;
       const listed = (s, e) => {
         const region = parts[partOf[s]].region;
         return !region || region !== parts[partOf[e - 1]].region;
       };
       const run = start => {
         // (a TeX command, as \in, finds its symbol, not the word)
-        const found = items.filter(item => keys.every((key, i) => (!words[i].startsWith('\\') && has(item.key, key, start))
-          || item.symbols.has(marks[i])));
+        const found = items.filter(item => keys.every((key, i) => (!words[i].includes('\\') && has(item.key, key, start))
+          || item.symbols.has(symbols[i])));
         if (q.length < 2 && q < '\x80') return [found, null];
         // (and is found in the formulas only)
         const hits = [];
@@ -1688,28 +1714,28 @@
           if (start && (!starts[i] || (digit(q.charCodeAt(q.length - 1)) && digit(T.charCodeAt(e))))) continue;
           if (listed(i, e)) hits.push([i, e]);
         }
-        if (words.length === 1 && marks[0]) {
-          const c = marks[0], f = c.toLowerCase();
+        if (words.length === 1 && symbols[0]) {
+          const c = symbols[0], f = c.toLowerCase();
           for (let i = T.indexOf(f); i >= 0; i = T.indexOf(f, i + 1)) {
             if (symbol(source(i)) === c && listed(i, i + f.length)) hits.push([i, i + f.length]);
           }
         }
-        // math typed in one line, as x^2, a_{ij}, 1/2, \sum_i, or \max,
+        // math typed in one line, as x^2, a_{ij}, 1/2, f', \sum_i, or \max,
         // matched without spaces in each formula's line, with the atoms it
         // is in marked. A letter after a letter starts a word only in
-        // another atom (x_i is not in \max_i). A match in a listed heading,
-        // theorem's head, or term finds that.
-        if (command || /[\^_/]/.test(flat)) {
+        // another token (x_i is not in \max_i). A match in a listed
+        // heading, theorem's head, or term finds that.
+        if (command || /[\^_/'*]/.test(flat)) {
           const end = flat.charCodeAt(flat.length - 1);
           for (const formula of lines()) {
             const { line } = formula;
             for (let i = line.indexOf(flat); i >= 0; i = line.indexOf(flat, i + 1)) {
-              const owner = formula.owner ??= owners(formula), after = i + flat.length;
-              if (start && (!begins(line.charCodeAt(i), line.charCodeAt(i - 1), line.charCodeAt(i - 2), owner[i] === owner[i - 1])
+              const after = i + flat.length;
+              if (start && (!begins(line.charCodeAt(i), line.charCodeAt(i - 1), line.charCodeAt(i - 2), (formula.inside ??= joined(formula))[i] === 1)
                 || (digit(end) && digit(line.charCodeAt(after))))) continue;
-              const s = owner[i][1], e = owner[after - 1][2];
+              const owner = formula.owner ??= owners(formula), s = owner[i][1], e = owner[after - 1][2];
               if (!listed(s, e)) {
-                for (const item of items) if ((item.region ?? item.el) === parts[partOf[s]].region && !found.includes(item)) found.push(item);
+                for (const item of regions.get(parts[partOf[s]].region)) if (!found.includes(item)) found.push(item);
               } else if (!hits.some(([a, b]) => a < e && s < b)) hits.push([s, e]);
             }
           }

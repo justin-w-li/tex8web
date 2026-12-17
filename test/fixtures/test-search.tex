@@ -3,10 +3,11 @@
 % italic, and in one with fewer letters around its math than in its term;
 % matches in the text, a footnote, a caption, a heading not in the table
 % of contents, and the math, where sigma finds σ and not Σ, \in finds ∈,
-% and x_i^2, 1/2, a_{ij}, \sigma^2, \max, and c^2 in an alignment find
-% their formulas, x_i not in \max_i, and L^p a heading; a phrase split by
-% emphasis; numbers inside others (3.2 in 13.2 and 3.21); and numbered
-% equations, one after a footnote's mark and two in an alignment.
+% and x_i^2, 1/2, a_{ij}, \sigma^2, \lambda^*, \max, and c^2 in an
+% alignment find their formulas, x_i and xi not in \max_i, and L^p a
+% heading; a phrase split by emphasis; numbers inside others (3.2 in 13.2
+% and 3.21); and numbered equations, one after a footnote's mark and two
+% in an alignment.
 \documentclass{article}
 \usepackage{amsmath,amsthm}
 \usepackage{makeidx}
@@ -61,7 +62,8 @@ The \emph{Lebesgue outer measure} of $A$ is $\lambda^*(A)$.
 The sample variance\index{variance} divides by $n - 1$. Its value was
 13.2 in one sample, 3.21 in another, and 3.2 in a third. A squared
 deviation $x_i^2$ counts $\frac{1}{2} n$ times, and $a_{ij}$ is the
-entry in row $i$ and column $j$. The largest of them is $\max_i x_i$.
+entry in row $i$ and column $j$. The largest of them is $\max_i x_i$,
+and a weighted one $\frac{a x_i}{2}$.
 \begin{align}
 a &= b + c^2, \\
 d &= e.
