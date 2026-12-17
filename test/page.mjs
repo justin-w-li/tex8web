@@ -1219,8 +1219,9 @@ async function partTerm(chrome, file) {
 // hidden, and the / mark at its end hidden then; "3.2" finding the 3.2 in
 // the text and not 13.2 or 3.21; "sigma" finding each σ and no Σ, and
 // "Sigma" the Σ; "\in" finding ∈, and "in" words alone; "n-1" a formula
-// with a minus sign; math typed in one line finding its formula, with
-// the atoms it is in marked; a phrase found across its emphasis, and
+// with a minus sign; math typed in one line, or a TeX command, finding
+// its formula, with the atoms it is in marked, and a heading with it; a
+// phrase found across its emphasis, and
 // followed: the page at its place, with the phrase marked until the
 // reader scrolls; a word emphasized in a definition first among the
 // results, and the index entry's two places; in a definition in the
@@ -1282,9 +1283,14 @@ async function searching(chrome, file) {
     if (minus.length !== 1) problems.push(`"n-1" found ${minus.length} matches in the text, not the formula n − 1`);
     // (the marks' letters plain and sorted: a script's comes before its
     // base's in the page)
-    for (const [query, atoms] of [['x_i^2', '2ix'], ['1/2', '12'], ['(1/2)n', '12n'], ['a_{ij}', 'aij'], ['\\sigma^2', '2σ'], ['sigma^2', '2σ']]) {
+    for (const [query, atoms] of [['x_i^2', '2ix'], ['x_i', '2ix,ix'], ['1/2', '12'], ['(1/2)n', '12n'], ['a_{ij}', 'aij'], ['\\sigma^2', '2σ'],
+      ['sigma^2', '2σ'], ['Sigma^2', ''], ['\\max', 'aimx'], ['c^2', '2c']]) {
       const found = (await rows(page, query)).filter(row => row.text).map(row => [...row.marked.normalize('NFKC')].sort().join(''));
-      if (found.join() !== atoms) problems.push(`"${query}" found ${found.join(', ') || 'nothing'} marked in the text, not ${atoms}`);
+      if (found.join() !== atoms) problems.push(`"${query}" found ${found.join(', ') || 'nothing'} marked in the text, not ${atoms || 'nothing'}`);
+    }
+    const norms = await rows(page, 'L^p');
+    if (norms.length !== 1 || norms[0].text || !norms[0].words.normalize('NFKC').includes('The Lp norms')) {
+      problems.push(`"L^p" found ${norms.map(row => `"${row.words}"`).join(', ') || 'nothing'}, not the heading of section 3 alone`);
     }
 
     const phrase = (await rows(page, 'split phrase')).filter(row => row.text);
