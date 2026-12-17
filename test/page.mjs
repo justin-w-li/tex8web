@@ -1218,11 +1218,15 @@ async function partTerm(chrome, file) {
 // The search field on test-search.tex: / going to it with the column
 // hidden, and the / mark at its end hidden then; "3.2" finding the 3.2 in
 // the text and not 13.2 or 3.21; "sigma" finding each σ and no Σ, and
-// "Sigma" the Σ; a phrase found across its emphasis, and followed: the
-// page at its place, with the phrase marked until the reader scrolls; a
-// word emphasized in a definition first among the results, and the index
-// entry's two places; a glossary entry; the count of results in the
-// status; and, on a phone, / opening the drawer at the field
+// "Sigma" the Σ; "\in" finding ∈, and "in" words alone; "n-1" a formula
+// with a minus sign; a phrase found across its emphasis, and followed:
+// the page at its place, with the phrase marked until the reader scrolls;
+// a word emphasized in a definition first among the results, and the
+// index entry's two places; in a definition in the plain style, its
+// upright word a term, and its italic text not; a heading not in the
+// table of contents found in the text; each equation at its own anchor;
+// a glossary entry; the count of results in the status; and, on a phone,
+// / opening the drawer at the field
 async function searching(chrome, file) {
   const url = pathToFileURL(file).href;
   const problems = [];
@@ -1266,6 +1270,13 @@ async function searching(chrome, file) {
       const marked = found.map(row => row.marked.normalize('NFKD'));
       if (marked.join() !== Array(count).fill(letter).join()) problems.push(`"${query}" found ${marked.join(', ') || 'nothing'} in the text, not ${count} ${letter}`);
     }
+    const command = (await rows(page, '\\in')).filter(row => row.text).map(row => row.marked);
+    const word = (await rows(page, 'in')).filter(row => row.text).map(row => row.marked.toLowerCase());
+    if (command.join() !== '∈' || !word.length || word.some(marked => marked !== 'in')) {
+      problems.push(`"\\in" found ${command.join(', ') || 'nothing'}, and "in" ${word.join(', ') || 'nothing'}, in the text: not ∈, and words alone`);
+    }
+    const minus = (await rows(page, 'n-1')).filter(row => row.text);
+    if (minus.length !== 1) problems.push(`"n-1" found ${minus.length} matches in the text, not the formula n − 1`);
 
     const phrase = (await rows(page, 'split phrase')).filter(row => row.text);
     if (phrase.length !== 1 || phrase[0].marked !== 'split phrase') {
@@ -1290,6 +1301,24 @@ async function searching(chrome, file) {
     }
     const places = variance.filter(row => !row.text && row.hash.startsWith('#dx'));
     if (places.length !== 2) problems.push(`"variance": ${places.length} places from the index, not 2`);
+    const group = await rows(page, 'group');
+    if (!group[0]?.land || !/^group Definition 2\.2/.test(group[0].words)) problems.push(`"group": "${group[0]?.words}" first, not the word in Definition 2.2`);
+    const italic = (await rows(page, 'inverse')).filter(row => !row.text);
+    if (italic.length) problems.push(`"inverse": the italic text of Definition 2.2 a term: ${italic.map(row => row.words).join(', ')}`);
+    const unlisted = (await rows(page, 'notation')).filter(row => row.text);
+    if (unlisted.length !== 1) problems.push(`"notation": ${unlisted.length} matches in the text, not the heading outside the table of contents`);
+    // (the tags after an equation's anchor are as many as the anchors
+    // after it, one for each number)
+    for (const n of [1, 2, 3]) {
+      const row = (await rows(page, `(${n})`)).find(row => !row.text);
+      const placed = row && await page.evaluate(`(() => {
+        let el = document.getElementById(${JSON.stringify(row.hash.slice(1))}), after = 0;
+        for (el = el?.nextElementSibling; el?.matches('a[id]:empty'); el = el.nextElementSibling) after++;
+        const tags = [...el?.querySelectorAll('mjx-labels mjx-mtr') ?? []].map(tag => tag.textContent);
+        return tags.length - 1 - after === tags.indexOf('(${n})');
+      })()`);
+      if (!placed) problems.push(`"(${n})": ${row ? `${row.hash}, not the anchor of equation (${n})` : 'no equation'}`);
+    }
     const monoid = await rows(page, 'monoid');
     if (monoid[0]?.hash !== '#glo_monoid') problems.push(`"monoid": ${monoid[0]?.hash} first, not the glossary entry`);
     const status = `document.querySelector('.tex8web-toc-status').textContent`;
@@ -2127,6 +2156,7 @@ const recolorSubjects = [
   ['.tex8web-toc-filter', 'border-bottom-color', '', 'border', 'wide'],
   ['.tex8web-toc-filter', 'color', '::placeholder', 'placeholder', 'wide'],
   ['.tex8web-toc a', 'background-color', '', 'background', 'wide'],
+  ['.tex8web-toc-results mark, .tex8web-toc-results .tex8web-toc-hit', 'background-color', '', 'background', 'wide'],
   ['main :target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target)', 'background-color', '', 'background', 'both'],
 ];
 // (the colors at the click after skip others, before which the old ones
@@ -2357,12 +2387,12 @@ async function recoloring(chrome, file) {
         // The field keeps it in a browser that does not focus a clicked
         // button, as Safari)
         const placed = async () => {
-          if (!await type('inner product', false, 1)) problems.push(`${layout}: no selected match with its place`);
+          if (!await type('product', false, 1)) problems.push(`${layout}: no selected match with its place`);
         };
         await run(`${layout}, a match selected, to dark mode`, placed, recolorSwitch(), press);
         await run(`${layout}, no match, the field focused, to light mode`, () => type('zqzq', true), recolorSwitch(),
           () => page.evaluate(click));
-        await run(`${layout}, a match highlighted, the field focused, to dark mode`, () => type('inner product', true, 1),
+        await run(`${layout}, a match highlighted, the field focused, to dark mode`, () => type('product', true, 1),
           recolorSwitch(), () => page.evaluate(click));
       }
       recolorSubjects.forEach(([selector, property, pseudo, , need], i) => {

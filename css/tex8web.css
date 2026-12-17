@@ -1872,6 +1872,20 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
         tex8web-recolor-placeholder var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-light .tex8web-toc-filter:focus { --tex8web-x-border: #E3E3E3; }
 .tex8web-from-dark .tex8web-toc-filter:focus { --tex8web-x-border: #000000; }
+/* (the / key's mark, in the colors of the field's placeholder and line) */
+@keyframes tex8web-recolor-borders { from { border-color: var(--tex8web-x-border); } }
+.tex8web-from-light .tex8web-toc-key {
+    --tex8web-x-color: #ABAAAA; --tex8web-x-border: #9C9C9C;
+    animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
+        tex8web-recolor-borders var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-dark .tex8web-toc-key {
+    --tex8web-x-color: #ACA5A1; --tex8web-x-border: #C6BFBB;
+    animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
+        tex8web-recolor-borders var(--tex8web-fade) ease-out backwards; }
+/* (a search's marks, whose dark color jumps from the light one) */
+.tex8web-from-light .tex8web-toc-results mark,
+.tex8web-from-light .tex8web-toc-results .tex8web-toc-hit {
+    --tex8web-x-background: #847950; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-light .partHead:target,
 .tex8web-from-light .likepartHead:target,
 .tex8web-from-light h2:target,
@@ -1951,10 +1965,12 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
     .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a {
         forced-color-adjust: none; color: HighlightText; background-color: Highlight; }
-    /* (as is colored text in them; !important, to outweigh style attributes) */
+    /* (as is colored text in them, but for a search's marks; !important,
+       to outweigh style attributes) */
     :is(.tex8web-toc a[aria-current],
         .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
-        .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a) * { color: inherit !important; }
+        .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a) *:not(mark, .tex8web-toc-hit) {
+        color: inherit !important; }
     /* the words a search matched, in the system's mark colors */
     .tex8web-toc-results mark, .tex8web-toc-results .tex8web-toc-hit {
         forced-color-adjust: none; color: MarkText; background-color: Mark; }

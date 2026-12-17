@@ -77,6 +77,9 @@
 
   // a field the reader types in, where a key is text and not a shortcut
   const typing = el => el?.isContentEditable || el?.matches?.('textarea, select, input:not([type="checkbox"], [type="radio"])');
+  // a key pressed with a shortcut's Command or Control; not Option or
+  // AltGr (Control and Alt on Windows), with which many layouts type [
+  const shortcut = event => event.metaKey || (event.ctrlKey && !event.altKey);
 
   // the scroll position set by restore() or anchor(), which is not the
   // reader's scrolling. bar() reads it at the next scroll event only.
@@ -1026,7 +1029,7 @@
     // click on it does; in the middle of a section, [ goes to its start
     addEventListener('keydown', event => {
       const step = { '[': -1, ']': 1 }[event.key];
-      if (!step || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || typing(event.target)
+      if (!step || shortcut(event) || event.defaultPrevented || typing(event.target)
         || document.querySelector('.tex8web-viewer:popover-open')) return;
       let at = !aimed ? entries.indexOf(current) : entries.findLastIndex(entry => entry.heading === aimed
         || entry.heading.compareDocumentPosition(aimed) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -1200,13 +1203,13 @@
 
     // Letters and digits in NFKD, without marks, in lower case, which also
     // undoes MathJax's letter styles (𝑥 is x, 𝜎 is σ, ϵ is ε); other
-    // symbols only in lower case, so that ≠ stays ≠. ℓ stays, and curly
-    // quotes are straight.
+    // symbols only in lower case, so that ≠ stays ≠. ℓ stays, curly
+    // quotes are straight, and math's minus sign is a hyphen.
     const folds = new Map();
     const fold = c => {
       let f = folds.get(c);
       if (f === undefined) {
-        f = c === '‘' || c === '’' ? "'" : c === '“' || c === '”' ? '"'
+        f = c === '‘' || c === '’' ? "'" : c === '“' || c === '”' ? '"' : c === '−' ? '-'
           : c !== 'ℓ' && /[\p{L}\p{N}\u{1D400}-\u{1D7FF}]/u.test(c) ? c.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
           : c.toLowerCase();
         folds.set(c, f);
@@ -1290,12 +1293,17 @@
     ].join(' ').split(' ');
     const named = [];
     for (let i = 0; i < texNames.length; i += 2) {
-      if (/[^\x00-\x7f]/.test(fold(texNames[i + 1]))) named.push([texNames[i], symbol(texNames[i + 1])]);
+      const c = symbol(texNames[i + 1]);
+      if (/[^\x00-\x7f]/.test(fold(c))) named.push([texNames[i], c, /\p{L}/u.test(c)]);
     }
     // the symbols a typed word names: those with a name that starts with
-    // the word, or else has it
-    const symbols = (word, starts) => new Set(/^[a-z]{2,}$/i.test(word)
-      ? named.filter(([name]) => starts ? name.startsWith(word) : name.includes(word)).map(([, c]) => c) : []);
+    // the word, or else has it. Without a backslash, only letters, so that
+    // in, to, and times find words only
+    const symbols = (word, starts) => {
+      const command = word.startsWith('\\'), name = word.replace(/^\\/, '');
+      return new Set(/^[a-z]{2,}$/i.test(name) ? named.filter(([tex, , letter]) => (command || letter)
+        && (starts ? tex.startsWith(name) : tex.includes(name))).map(([, c]) => c) : []);
+    };
     // Where a word starts: at a letter or digit not right after one in the
     // same run (a text, or a formula's token, as Var), where a digit after
     // a digit, or after a point or comma after a digit, never starts one
@@ -1336,22 +1344,44 @@
         const group = /^definition\b/i.test(label) ? 0 : 2;
         all.push({ el: head, box, href: link.hash, label, name: /\(([^()]*)\)$/.exec(label)?.[1], show: () => shown(head), group });
         if (group) continue;
-        // the words emphasized in a definition: in a font style or weight
-        // other than the text around them
+        // The words emphasized in a definition: its text in a font style or
+        // weight other than most of its text's, as \emph is upright in an
+        // italic body, where tex4ht leaves it bare between italic spans.
+        // Each is its outermost element without text in the body's style,
+        // or else its text alone.
+        const texts = [], sizes = new Map();
+        const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+        for (let node; (node = walker.nextNode());) {
+          if (!node.data.trim() || node.parentElement.closest(`${heads}, mjx-container`)) continue;
+          const style = getComputedStyle(node.parentElement), font = `${style.fontStyle} ${style.fontWeight}`;
+          texts.push([node, font]);
+          sizes.set(font, (sizes.get(font) ?? 0) + node.data.length);
+        }
+        const body = [...sizes].reduce((a, b) => b[1] > a[1] ? b : a, [null, 0])[0];
+        const plain = new Set();
+        for (const [node, font] of texts) {
+          if (font !== body) continue;
+          for (let el = node.parentElement; el !== box && !plain.has(el); el = el.parentElement) plain.add(el);
+        }
         let last;
-        for (const el of box.querySelectorAll('span, em, i, b, strong')) {
-          if (last?.contains(el) || el.closest(heads)) continue;
-          const style = getComputedStyle(el), around = getComputedStyle(el.parentElement);
-          if (style.fontStyle === around.fontStyle && style.fontWeight === around.fontWeight) continue;
+        for (const [node, font] of texts) {
+          if (font === body || last?.contains(node)) continue;
+          let el = node;
+          while (el.parentElement !== box && !plain.has(el.parentElement)) el = el.parentElement;
           last = el;
-          const word = text(el).replace(/^[\s-]+|[\s,.-]+$/g, '');
-          if (/\p{L}/u.test(word)) term(el, link.hash, word, () => shown(el), { region: el, block: box });
+          const word = (el === node ? node.data.replace(/\s+/g, ' ') : text(el)).replace(/^[\s-]+|[\s,.-]+$/g, '');
+          // (a \WebTerm is found at its own anchor, below)
+          const marked = el === node ? node.parentElement.closest('.tex8web-term[id]')
+            : el.closest('.tex8web-term[id]') ?? el.querySelector('.tex8web-term[id]');
+          if (/\p{L}/u.test(word) && !marked) {
+            term(el, link.hash, word, el === node ? () => document.createTextNode(word) : () => shown(el), { region: el, block: box });
+          }
         }
       }
       // not a term in a heading or a theorem's head, which is found as that
       // heading or theorem
       for (const el of document.querySelectorAll('.tex8web-term[id]')) {
-        if (!el.closest(heads)) term(el, `#${el.id}`, text(el), () => shown(el));
+        if (!el.closest(heads)) term(el, `#${el.id}`, text(el), () => shown(el), { region: el });
       }
       // a printed index's entries (makeidx), as "entry, subentry", each at
       // each of its links back to the text
@@ -1382,7 +1412,7 @@
         let name = a.nextSibling;
         while (name && (name.nodeType === Node.COMMENT_NODE || !name.textContent.trim())) name = name.nextSibling;
         if (name?.nodeType === Node.ELEMENT_NODE) term(a, `#${a.id}`, text(name), () => shown(name), { region: name });
-        else if (name) term(a, `#${a.id}`, name.data.trim(), () => document.createTextNode(name.data.trim()));
+        else if (name) term(a, `#${a.id}`, name.data.trim(), () => document.createTextNode(name.data.trim()), { region: name });
       }
       // numbered equations: tex4ht's anchors before a display, one for each
       // number, in its tags' order (page.lua marks them)
@@ -1394,8 +1424,9 @@
           if (a.classList.contains('tex8web-eq-anchor')) anchors.unshift(a);
         }
         if (!anchors.length) anchors = [...display.previousElementSibling?.querySelectorAll(':scope > a.tex8web-eq-anchor-end') ?? []];
+        // (the last ones: a footnote's anchor before the display is marked too)
         const numbers = [...tags.querySelectorAll('mjx-mtr')].map(text).filter(Boolean);
-        anchors.forEach((a, i) => {
+        anchors.slice(-numbers.length).forEach((a, i) => {
           const label = `Equation ${numbers[i]}`;
           if (numbers[i]) {
             all.push({ el: a, href: `#${a.id}`, label, name: numbers[i].replace(/^\((.*)\)$/, '$1'),
@@ -1431,8 +1462,8 @@
     // node, or a formula with its characters; the offset is in the text,
     // or in the formula's characters.
     const blockTags = new Set(['p', 'li', 'dt', 'dd', 'td', 'th', 'figcaption', 'caption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
-      'div', 'section', 'figure', 'table', 'tr', 'ul', 'ol', 'dl', 'aside', 'blockquote', 'pre', 'header', 'footer', 'article']);
-    const skipped = new Set(['script', 'style', 'template', 'noscript']);
+      'div', 'section', 'figure', 'table', 'tr', 'ul', 'ol', 'dl', 'aside', 'blockquote', 'pre']);
+    const skipped = new Set(['script', 'style']);
     // a formula's characters as shown, each with its token: the letters of
     // an mi, mn, or mtext (as Var, 12, or a text's words), or else the
     // character alone. Not those of a phantom, which is not shown, nor an
@@ -1441,8 +1472,9 @@
       const chars = [];
       let skip;
       for (const el of math.querySelectorAll('mjx-c, mjx-stretchy-v, mjx-stretchy-h, mjx-mphantom, mjx-labels')) {
+        if (skip?.contains(el)) continue;
         if (el.localName === 'mjx-mphantom' || el.localName === 'mjx-labels') skip = el;
-        else if (!skip?.contains(el) && el.className.startsWith('mjx-c')) {
+        else if (el.className.startsWith('mjx-c')) {
           const parent = el.parentElement, tag = parent.localName, text = tag === 'mjx-mtext';
           chars.push({ el, char: String.fromCodePoint(parseInt(el.className.slice(5), 16)),
             token: text || tag === 'mjx-mi' || tag === 'mjx-mn' ? parent : el, text });
@@ -1457,10 +1489,10 @@
         if (item.group === 1) headings.set(item.el, item);
         else if (item.box) boxes.set(item.box, item);
       }
-      // a match all in a heading, a theorem's head, a term, or the printed
-      // index is not listed: it is found as that
-      const regions = new Set(main.querySelectorAll(`${heads}, .tex8web-term, .theindex`));
-      for (const item of items) if (item.region) regions.add(item.region);
+      // a match all in a listed heading, theorem's head, or term, or in the
+      // printed index, is not listed: it is found as that
+      const regions = new Set(main.querySelectorAll('.theindex'));
+      for (const item of items) if (item.region || item.group === 1 || item.box) regions.add(item.region ?? item.el);
       const breaks = new Set(main.querySelectorAll('.head, .tcolorbox-title'));
       // the parts, in order, with the block, place, and region around each,
       // tracked on the way down
@@ -1468,7 +1500,7 @@
       let block = main, heading = null, box = null, region = null;
       for (let node = main.firstChild; node;) {
         if (node.nodeType === Node.TEXT_NODE) {
-          if (node.length) parts.push({ node, block, place: box ?? heading, region });
+          if (node.length) parts.push({ node, block, place: box ?? heading, region: region ?? (regions.has(node) ? node : null) });
         } else if (node.nodeType === Node.ELEMENT_NODE) {
           heading = headings.get(node) ?? heading;
           const name = node.localName;
@@ -1579,8 +1611,8 @@
     // of letters also finds the symbols it names, and the text its one
     // word names.
     function search(value) {
-      const words = value.replaceAll('\\', '').trim().split(/\s+/);
-      const keys = words.map(folded), q = keys.join(' ');
+      const words = value.trim().split(/\s+/).filter(word => word.replaceAll('\\', ''));
+      const keys = words.map(word => folded(word.replaceAll('\\', ''))), q = keys.join(' ');
       const { T, parts, partOf, starts } = index;
       const listed = (s, e) => {
         const region = parts[partOf[s]].region;
@@ -1591,8 +1623,9 @@
         const found = items.filter(item => keys.every((key, i) => has(item.key, key, start)
           || [...named[i]].some(c => item.symbols.has(c))));
         if (q.length < 2 && q < '\x80') return [found, null];
-        const hits = [];
-        for (let i = T.indexOf(q); i >= 0; i = T.indexOf(q, i + 1)) {
+        // (a TeX command alone, as \in, finds its symbols, not the word)
+        const hits = [], command = words.length === 1 && words[0].startsWith('\\');
+        for (let i = command ? -1 : T.indexOf(q); i >= 0; i = T.indexOf(q, i + 1)) {
           const e = i + q.length;
           if (start && (!starts[i] || (digit(q.charCodeAt(q.length - 1)) && digit(T.charCodeAt(e))))) continue;
           if (listed(i, e)) hits.push([i, e]);
@@ -1726,7 +1759,7 @@
       const rows = [];
       let options = 0;
       targets = [];
-      // (a note's words are also in the status)
+      // (hidden from screen readers, which hear the count in the status)
       const note = (message, group) => {
         const li = document.createElement('li');
         li.className = group ? 'tex8web-toc-none tex8web-toc-group' : 'tex8web-toc-none';
@@ -1749,8 +1782,13 @@
       for (const item of found) {
         option(item.where ? [item.show(), ' ', where(item.where)] : [item.show()], item.href, item.block && {
           href: item.href, block: item.block, range: () => {
-            const range = document.createRange();
-            range.selectNodeContents(item.region);
+            const range = document.createRange(), region = item.region;
+            range.selectNodeContents(region);
+            // (a bare word, without the spaces around it)
+            if (region.nodeType === Node.TEXT_NODE) {
+              range.setStart(region, region.data.search(/\S/));
+              range.setEnd(region, region.data.trimEnd().length);
+            }
             return range;
           },
         });
@@ -1809,7 +1847,7 @@
     // / goes to the field from anywhere but a text field, showing the
     // column or opening the drawer
     addEventListener('keydown', event => {
-      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || typing(event.target)
+      if (event.key !== '/' || shortcut(event) || event.defaultPrevented || typing(event.target)
         || document.querySelector('.tex8web-viewer:popover-open')) return;
       event.preventDefault();
       if (layout() === 'wide' ? root.classList.contains('tex8web-toc-hidden') : !toc.matches(':popover-open')) {
