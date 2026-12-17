@@ -189,21 +189,19 @@ end
 -- box around it if the list is all the box holds, or else \contentsname;
 -- the heading or box is removed. Returns the sidebar and its title.
 local function contents(document, body, title)
-  local list, entries
-  for _, candidate in ipairs(document:query_selector("div.tableofcontents")) do
-    entries = contents_entries(candidate)
-    if entries > 0 then list = candidate break end
-  end
   -- (the list that tex8web-text.tex makes for a document that prints
   -- none, shown with three entries or more, unless --no-contents)
   local generated = document:query_selector("div.tex8web-generated")[1]
-  if generated then
-    generated:remove_node()
-    if list and list:get_parent() ~= generated then
-      log:warning("a table of contents was made for a document that prints one")
-    elseif list and ((os.getenv("TEX8WEB_NO_CONTENTS") or "") ~= "" or entries < 3) then
-      list = nil
-    end
+  if generated then generated:remove_node() end
+  local list
+  for _, candidate in ipairs(document:query_selector("div.tableofcontents")) do
+    if contents_entries(candidate) > 0 then list = candidate break end
+  end
+  local made = generated and generated:query_selector("div.tableofcontents")[1]
+  if list and made then
+    log:warning("a table of contents was made for a document that prints one")
+  elseif made and (os.getenv("TEX8WEB_NO_CONTENTS") or "") == "" and contents_entries(made) >= 3 then
+    list = made
   end
   if not list then return end
   local heading = dom.previous_element(list)

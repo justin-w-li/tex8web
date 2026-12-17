@@ -2,7 +2,8 @@
 % document's entries as the PDF's would: tocdepth 1 leaves out the
 % subsection, a short title is listed in place of the long one, and an
 % \addcontentsline entry is listed (test/run.mjs, generatedToc). The
-% footnote in a heading is shown once, below the text.
+% footnote in a heading is shown once, below the text, and the font at
+% the end of the text is not that of the list.
 \documentclass{article}
 \setcounter{tocdepth}{1}
 \begin{document}
@@ -15,4 +16,6 @@ Text of the second section.
 \section*{Notes}
 \addcontentsline{toc}{section}{Notes}
 Text of the notes.
+
+\small\itshape Text at the end, in a smaller italic.
 \end{document}
