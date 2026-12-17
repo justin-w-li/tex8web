@@ -1458,6 +1458,18 @@ const index = {
 // it stays in the text.
 const titled = name => [new RegExp(`<button aria-label='${name}' class='tex8web-control tex8web-contents'[^>]* title='${name}'`),
   new RegExp(`<p class='tex8web-toc-title' id='tex8web-toc-title'>${name}</p>`)];
+// The table of contents made for a document that prints none: in the
+// column under \contentsname, each [level, number, id, title] in order,
+// each linking to a heading with that id, and in the text no list and no
+// heading of it. A document without one has no contents button
+const generatedToc = (...entries) => [...titled('Contents'),
+  new RegExp(`<div class='tableofcontents'>${entries.map(([level, number, id, title]) =>
+    `<span class='${level}Toc'><span class='tocnumber'>${number.replace(/\./g, '\\.')}</span><a href='#${id}'[^>]*>${title}</a></span><br />`).join('')}\\s*</div></nav>`),
+  ...entries.map(([, , id]) => new RegExp(`<h[1-6] class='\\w*Head' id='${id}'>`)),
+  { source: 'one table of contents, in the column, and no heading of it in the text', test: html =>
+    html.match(/class='tableofcontents'/g)?.length === 1 && !html.includes('tex8web-generated')
+      && !/<h[1-6][^>]*>(?:<[^>]*>|\s)*Contents(?:<[^>]*>|\s)*<\/h[1-6]>/.test(html) }];
+const noToc = { source: 'no table of contents', test: html => !/id='tex8web-toc'|tex8web-contents|tex8web-generated/.test(html) };
 // The table of contents beside the text: the entries that before matches,
 // then titletoc's run-in entries in order, each with its number and a link
 // to its heading. The list ends after the last run-in entry.
@@ -2703,6 +2715,21 @@ const contents = {
     thanksNoteMark('∗'),
     thanksIds, bodyMark('Body text of the titling paper\\.'),
   ],
+  // (a table of contents made for a document that prints none, with three
+  // entries or more, unless the config's \WebNoContents leaves it out.
+  // Its entries follow tocdepth, short titles, and \addcontentsline. A
+  // class without tex4ht's table of contents gets none)
+  'test-gencontents': generatedToc(['section', '1', 'introduction', 'Introduction'], ['subsection', '1.1', 'background', 'Background'],
+    ['subsection', '1.2', 'questions', 'Questions'], ['section', '2', 'methods', 'Methods'], ['subsection', '2.1', 'data', 'Data'],
+    ['section', '3', 'results', 'Results'], ['section', '4', 'discussion', 'Discussion']),
+  'test-gencontents-report': generatedToc(['chapter', '1', 'opening', 'Opening'], ['section', '1.1', 'aims', 'Aims'],
+    ['section', '1.2', 'scope', 'Scope'], ['chapter', '2', 'work', 'Work'], ['section', '2.1', 'plan', 'Plan'],
+    ['chapter', '3', 'closing', 'Closing']),
+  'test-gencontents-depth': generatedToc(['section', '1', 'short-title', 'Short title'], ['section', '2', 'second', 'Second'],
+    ['section', '', 'notes', 'Notes']),
+  'test-gencontents-short': [noToc, /Text of the second section\./],
+  'test-gencontents-off': [noToc, /Text of the third section\./],
+  'test-gencontents-revtex': [noToc, /Text of the third section\./],
 };
 
 // Text back in its font after a font command that the PDF keeps in a
@@ -6678,6 +6705,21 @@ if (escaping) jobs.push(async () => {
   }
   if (pages[0] !== pages[1]) problems.push("the page differs from the one with tex4ht's escaping of math");
   report(`${escaping.name} (escaping as tex4ht's)`, problems);
+});
+
+// test-gencontents built again with --no-contents: the page has no table
+// of contents, and its text is kept
+const generated = docs.find(d => d.name === 'test-gencontents');
+if (generated) jobs.push(async () => {
+  const out = join(testDir(generated), 'nocontents'), aux = join(testDir(generated), 'nocontentsaux');
+  const result = await build({ ...generated, noContents: true }, out, aux);
+  const problems = [];
+  if (result.code !== 0) problems.push(`make4ht exited with ${result.code}`);
+  const page = join(out, 'test-gencontents.html');
+  const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+  if (!noToc.test(html)) problems.push('the page has a table of contents');
+  if (!/<h3 class='sectionHead' id='discussion'>/.test(html)) problems.push('no heading Discussion in the page');
+  report(`${generated.name} (--no-contents)`, problems);
 });
 
 // test-pdfpic built again with \PdfpicAbsolute and \PdfpicAbsolutePdf set

@@ -170,15 +170,17 @@ local function switch(parent, name, class, title, label)
   parent:add_child_node(el)
 end
 
--- whether a tex4ht list is the table of contents: \listoffigures and
--- \listoftables make a div.tableofcontents too, of lofToc and lotToc
--- entries
-local function holds_contents(list)
+-- the number of a tex4ht list's entries of the table of contents:
+-- \listoffigures and \listoftables make a div.tableofcontents too, of
+-- lofToc and lotToc entries
+local function contents_entries(list)
+  local count = 0
   for _, entry in ipairs(dom.elements(list)) do
     for _, level in ipairs({"part", "chapter", "section", "paragraph"}) do
-      if dom.class_matches(entry, "%a*" .. level .. "Toc") then return true end
+      if dom.class_matches(entry, "%a*" .. level .. "Toc") then count = count + 1 break end
     end
   end
+  return count
 end
 
 -- moves tex4ht's table of contents out of the text into a sidebar, which
@@ -189,7 +191,17 @@ end
 local function contents(document, body, title)
   local list
   for _, candidate in ipairs(document:query_selector("div.tableofcontents")) do
-    if holds_contents(candidate) then list = candidate break end
+    if contents_entries(candidate) > 0 then list = candidate break end
+  end
+  -- (the list that tex8web-text.tex makes for a document that prints
+  -- none, shown with three entries or more, unless --no-contents)
+  local generated = document:query_selector("div.tex8web-generated")[1]
+  if generated then
+    generated:remove_node()
+    if list and list:get_parent() == generated
+      and (os.getenv("TEX8WEB_NO_CONTENTS") or contents_entries(list) < 3) then
+      list = nil
+    end
   end
   if not list then return end
   local heading = dom.previous_element(list)

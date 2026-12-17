@@ -1,0 +1,25 @@
+% An article that prints no table of contents: the page gets one in the
+% column and the drawer, made by LaTeX from the document's entries, with
+% no "Contents" heading in the text (test/run.mjs, generatedToc).
+\documentclass{article}
+\newcommand\para{Some text to fill a line or two of the page, and a little more.\par}
+\title{A Paper Without Contents}
+\author{A. Writer}
+\date{}
+\begin{document}
+\maketitle
+\section{Introduction}
+\para\para
+\subsection{Background}
+\para\para
+\subsection{Questions}
+\para\para
+\section{Methods}
+\para\para
+\subsection{Data}
+\para\para
+\section{Results}
+\para\para
+\section{Discussion}
+\para\para
+\end{document}

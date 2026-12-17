@@ -27,6 +27,7 @@ The options:
 - **`-m draft`**: Run LaTeX once, and skip the bibliography, the index, and the glossaries. Draft builds are quicker, but references and citations can show as ??. The first draft build has no title, so the browser tab, the link preview, and the link to the top of the table of contents are empty until a later build. Its table of contents and its lists, such as the list of figures or one from KOMA-Script's `\DeclareNewTOC` or thmtools' `\listoftheorems`, are empty until a later build too.
 - **`--version`**: Print the tex8web version, and in a git clone the commit, for example `tex8web 0.1.0 (a1b2c3d)`. With uncommitted changes, `-dirty` follows the commit.
 - **`--shell-escape`**: Run LaTeX with full shell escape, for a document that runs commands TeX Live does not allow by default, as pythontex and the svg package do. The document can then run any command as you, with access to your files, so use this option only on a document you trust. Build the PDF with full shell escape too, for example with `latexmk -pdf -shell-escape document.tex`. The commands that TeX Live allows, such as minted's `latexminted` and `extractbb`, run without this option.
+- **`--no-contents`**: Leave out the table of contents that tex8web makes for a document that prints none. See [Table of contents](#table-of-contents).
 - Any other option is passed to make4ht. Put your document last.
 
 The output directory contains:
@@ -62,7 +63,7 @@ To build without `bin/tex8web`, run this command in your document's directory:
 make4ht -u -c path/to/tex8web/tex8web.cfg -e path/to/tex8web/tex8web.mk4 -B build/tex4ht -d build/html document.tex
 ```
 
-Pass both files every time. Without `-e path/to/tex8web/tex8web.mk4`, the build fails with "tex8web-core.tex not found". To link the PDF, set `TEX8WEB_PDF` to its path, absolute or relative to your document. To link up to a page, set `TEX8WEB_UP` to its URL.
+Pass both files every time. Without `-e path/to/tex8web/tex8web.mk4`, the build fails with "tex8web-core.tex not found". To link the PDF, set `TEX8WEB_PDF` to its path, absolute or relative to your document. To link up to a page, set `TEX8WEB_UP` to its URL. To leave out the table of contents made for a document that prints none, set `TEX8WEB_NO_CONTENTS` to any value.
 
 ### Platform
 
@@ -113,6 +114,7 @@ A config is a copy of `tex8web.cfg` with your additions after `\input{tex8web-co
 | `\WebTerm\cs` | you mark defined terms with a one-argument command, and want readers to find them with the search field |
 | `\WebPDF{path}` | you want a PDF button without passing `-p` |
 | `\WebUp{url}` | you want an up button without passing `-u` |
+| `\WebNoContents` | your document prints no table of contents, and you want none on the page |
 | `\WebLikePDF` | you want the text set as in the PDF: its size and line spacing, indented paragraphs, and justified text |
 | `\WebSpeechGiven` | your document uses `\|` for "given", as in `P(A \| B)`, and you want screen readers to say "given" |
 | `\Css{...}` | you want to add a style or change a tex8web style |
@@ -129,6 +131,7 @@ The commands:
 - **`\WebSpeechGiven`**: Speak `|` and `\mid` as "given" in the [speech for screen readers](#screen-readers), as in `P(A | B)`. Without this command, they are spoken as "divides", as in `a | b`.
 - **`\WebPDF{path}`**: Add a PDF button, as with [`-p`](#building-a-page). The path is relative to your document.
 - **`\WebUp{url}`**: Add an up button, as with [`-u`](#building-a-page).
+- **`\WebNoContents`**: Leave out the table of contents that tex8web makes for a document that prints none, as with [`--no-contents`](#building-a-page).
 - **`\Css{...}`**: Add a CSS style after the tex8web styles in `css/tex8web.css`. Inside `\Css`, write `#` as `\#` and `%` as `\%`.
 
 Your document's measurements are CSS custom properties. To change them, set them again with `\Css`:
@@ -199,6 +202,8 @@ In a high-contrast mode, such as Windows' contrast themes, the reader's colors r
 ### Table of contents
 
 `\tableofcontents` is moved out of the text, into a column beside the text on a wide screen, and into a drawer on a narrow screen. Readers show or hide the column, and open the drawer, with the table of contents button. This choice is saved in the browser for every tex8web page on the same origin.
+
+For a document that prints no table of contents, tex8web makes the list that `\tableofcontents` would print, with your `tocdepth`, short titles, and `\addcontentsline` entries. The list is put in the column and the drawer when it has three entries or more. To leave it out, build with [`--no-contents`](#building-a-page), or add [`\WebNoContents`](#your-own-config) to your config. A table of contents that your document prints is always shown.
 
 The entry of the section being read is marked. Above the first heading, no entry is marked, any subsections listed before the first section stay listed, and every section is closed except those the reader opened. Near the end of the page, each remaining heading is marked in turn as the page scrolls. While a link scrolls the page to a heading, the entries passed are marked in turn, and only the heading's section opens. The heading's entry is then marked until the reader scrolls. Links in the table of contents and in its search results add no entry to the browser's history, so Back leaves the page. The column is scrolled as the page scrolls and when the column is shown, and the drawer when it opens, to keep the marked entry near a third of the way down. Its section's entry and open subsections are shown with it when they fit. At the top of the page, the column is scrolled to its top. After readers scroll the column or follow a link in it, the column moves only as far as shows the marked entry's section, until the marked entry moves to another section or out of view. With the pointer over the column, the wheel scrolls only the column while its entries do not fit, and the page while they fit. Sections and the levels above them are always listed, and subsections too when every entry fits in the column or the drawer without scrolling. Otherwise, subsections are listed only for the section being read and the sections the reader opens. Readers open or close a section with the chevron after it, and a section opened with its chevron stays open until the reader closes it. With a mouse, a chevron is faint while the pointer is over its section or the section is open, and clear while the pointer is over the chevron. Every chevron is faint on a touch screen.
 
@@ -393,6 +398,7 @@ The options:
 - **`--texinputs dir`**: With `--contain`, search `dir` for the files LaTeX reads before TeX's own folders, as `TEXINPUTS` does. Use it for a document whose `.latexmkrc` adds a folder to `TEXINPUTS`, such as a `lib` folder of packages. `dir` must be in a document's directory or in the `--root` directory. Give the option once for each folder. The `TEXINPUTS` of your shell is not used in the container.
 - **`--pdf`**: Give each page a PDF button, as [`-p`](#building-a-page) does. The button links to the PDF in `build/pdf` in the document's directory, named after its `.tex` file, where the PDF is written with `--contain` and `--latexmk`. A `\WebPDF` in your config is used instead.
 - **`--up url`**: Give each page an up button that links to `url`, as [`-u`](#building-a-page) does. The URL is relative to the page, which is in `html/<name>` in the `--out` directory.
+- **`--no-contents`**: Leave out the table of contents made for a document that prints none, as [`--no-contents`](#building-a-page) does.
 
 Without `--latexmk`, no PDFs are built, and if the PDF linked with `\WebPDF` in your config is missing, the page has no PDF button. A document is built again only when one of its inputs has changed: tex8web, the document's directory or the `--root` directory, the config or a file beside it that a config can input or load, the linked PDF, or the build tools. The files beside the config that count are those named `.tex`, `.sty`, `.cls`, `.cfg`, `.def`, `.fd`, `.clo`, `.ldf`, or `.4ht`, so that the other files of a synced folder, such as a PDF kept online only, are not downloaded. A file beside the config with another name, such as one without an extension, a file whose name starts with `.`, and a file in a folder inside the config's folder, which your config inputs by a path such as `\input{web/macros}`, are not among them, and with `--contain` they are not in the container.
 

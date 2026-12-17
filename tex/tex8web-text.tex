@@ -1921,7 +1921,23 @@
     \else
         \expandafter\@secondoftwo
     \fi
-    {\web@needs{:tableofcontents}\csname :tableofcontents\endcsname}{\web@starttoc{#1}}}
+    {\global\web@contentsfalse
+        \web@needs{:tableofcontents}\csname :tableofcontents\endcsname}{\web@starttoc{#1}}}
+
+% a table of contents for a document that prints none: tex4ht's list, as
+% \tableofcontents makes it without its heading, at the end of the text.
+% page.lua moves it into the column, or removes it when it is short or
+% the build leaves it out (--no-contents). A class without tex4ht's
+% \:tableofcontents gets none, as its own \tableofcontents shows nothing
+\newif\ifweb@contents \web@contentstrue
+\ifdefined\tableofcontents
+    \AddToHook{cmd/tableofcontents/before}{\global\web@contentsfalse}
+\fi
+\AtEndDocument{\ifweb@contents\ifcsname :tableofcontents\endcsname
+    \par\IgnorePar\EndP\HCode{<div class="tex8web-generated">}\IgnorePar
+    \csname :tableofcontents\endcsname
+    \IgnorePar\EndP\HCode{</div>}\ShowPar
+\fi\fi}
 
 % --- lists ------------------------------------------------------------------
 

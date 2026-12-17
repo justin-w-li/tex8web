@@ -53,6 +53,8 @@
 //                      --latexmk writes the PDF
 //   --up <url>         link each page to the page above it, as -u does.
 //                      url is relative to the page, html/<name>/<file>.html
+//   --no-contents      leave out the table of contents made for a document
+//                      that prints none, as --no-contents does
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -77,7 +79,7 @@ const at = (path, source) => {
   if (lstatSync(real, { throwIfNoEntry: false })?.isSymbolicLink()) refuse(`refusing ${path}: it is a symbolic link`);
   return real;
 };
-const usage = 'usage: node test/regress.mjs [-c <config>] [--baseline <dir>] [--out <dir>] [--draft | --accept] [--latexmk] [--contain [--root <dir>] [--texinputs <dir>]... | --shell-escape] [--pdf] [--up <url>] [--shots-cache <dir>] <dir or .tex file>...';
+const usage = 'usage: node test/regress.mjs [-c <config>] [--baseline <dir>] [--out <dir>] [--draft | --accept] [--latexmk] [--contain [--root <dir>] [--texinputs <dir>]... | --shell-escape] [--pdf] [--up <url>] [--no-contents] [--shots-cache <dir>] <dir or .tex file>...';
 const refuse = message => {
   console.error(message);
   process.exit(2);
@@ -89,6 +91,7 @@ try {
     c: { type: 'string', short: 'c' }, baseline: { type: 'string' }, out: { type: 'string' },
     accept: { type: 'boolean' }, draft: { type: 'boolean' }, latexmk: { type: 'boolean' }, contain: { type: 'boolean' },
     root: { type: 'string' }, 'shell-escape': { type: 'boolean' }, pdf: { type: 'boolean' }, up: { type: 'string' },
+    'no-contents': { type: 'boolean' },
     'shots-cache': { type: 'string' }, texinputs: { type: 'string', multiple: true, default: [] },
   } });
 } catch (error) {
@@ -148,6 +151,7 @@ function document(arg) {
   // builds them with --latexmk
   return { name: basename(dir), dir, tex, cfg, draft: options.draft, noLatexmk: true,
     ...options.pdf && { pdf: join('build/pdf', tex.replace(/\.tex$/, '.pdf')) }, ...options.up && { up: options.up },
+    ...options['no-contents'] && { noContents: true },
     ...options.contain && { runner: [join(root, 'test/lib/contain.mjs'), ...texinputs] }, ...top && { sourceRoot: top },
     ...options['shell-escape'] && { shellEscape: true } };
 }

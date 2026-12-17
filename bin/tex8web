@@ -1,17 +1,19 @@
 #!/bin/sh
 # Builds a LaTeX document's web page:
-#   tex8web [-c config] [-d out] [-B aux] [-p pdf] [-u url] [make4ht options] document.tex
+#   tex8web [-c config] [-d out] [-B aux] [-p pdf] [-u url] [--no-contents] [make4ht options] document.tex
 #   tex8web --version
 # The page goes to out (default: build/html beside the document), and
 # tex4ht's files to aux, relative to the document (default: build/tex4ht).
 # -p links the page to the PDF, as \WebPDF does, and -u to the page above,
-# as \WebUp does, through TEX8WEB_PDF and TEX8WEB_UP. make4ht runs in the
+# as \WebUp does, through TEX8WEB_PDF and TEX8WEB_UP. --no-contents leaves
+# out the table of contents made for a document that prints none, as
+# \WebNoContents does, through TEX8WEB_NO_CONTENTS. make4ht runs in the
 # document's directory, where pictures, \WebPDF, and the bibliography are
 # found.
 set -e
-# (only -p and -u set these, so a value left in the shell links nothing
-# stale)
-unset CDPATH TEX8WEB_PDF TEX8WEB_UP
+# (only -p, -u, and --no-contents set these, so that a value left in the
+# shell does not change the page)
+unset CDPATH TEX8WEB_PDF TEX8WEB_UP TEX8WEB_NO_CONTENTS
 
 self=$0
 while [ -L "$self" ]; do
@@ -21,7 +23,7 @@ done
 root=$(cd "$(dirname "$self")/.." && pwd -P)
 
 absolute() { case $1 in /*) printf '%s\n' "$1" ;; *) printf '%s\n' "$PWD/$1" ;; esac; }
-usage="usage: tex8web [-c config] [-d out] [-B aux] [-p pdf] [-u url] [make4ht options] document.tex
+usage="usage: tex8web [-c config] [-d out] [-B aux] [-p pdf] [-u url] [--no-contents] [make4ht options] document.tex
        tex8web --version"
 
 if [ "$1" = --version ]; then
@@ -54,6 +56,7 @@ while [ "$count" -gt 0 ]; do
         -p) TEX8WEB_PDF=$(absolute "$value"); export TEX8WEB_PDF ;;
         -u) TEX8WEB_UP=$value; export TEX8WEB_UP ;;
       esac ;;
+    --no-contents) TEX8WEB_NO_CONTENTS=1; export TEX8WEB_NO_CONTENTS ;;
     *)
       # the last argument is the document; the others go to make4ht
       if [ "$count" -eq 0 ]; then document=$arg; else set -- "$@" "$arg"; fi ;;

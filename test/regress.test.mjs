@@ -143,6 +143,17 @@ describe('regress.mjs', { concurrency: true }, () => {
     }
   });
 
+  test('regress.mjs --no-contents builds each page with --no-contents', async () => {
+    const dir = scratch({ 'one/main.tex': article('First') });
+    try {
+      const result = await regress(dir, '--no-contents', 'one');
+      assert.equal(result.status, 0, result.stderr + result.stdout);
+      assert.match(readFileSync(join(dir, 'build/regress/html/one/main.html'), 'utf8'), /<!-- no contents -->/);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
   test('regress.mjs --contain builds each PDF and page in the container, without the .latexmkrc, and --pdf and --up link them', async () => {
     // (a .latexmkrc read would name the PDF rc.pdf. The directory of
     // chapter/part.tex is made in build/pdf for its \include's .aux)

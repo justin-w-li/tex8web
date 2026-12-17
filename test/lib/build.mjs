@@ -390,6 +390,7 @@ async function buildHere(doc, out, aux, env, from) {
   // whole build, and a stalled build would not show where)
   const args = ['-c', relative(doc.dir, doc.cfg), '-B', relative(doc.dir, aux), '-d', relative(doc.dir, out),
     ...!own && doc.pdf ? ['-p', join(doc.dir, doc.pdf)] : [], ...doc.up ? ['-u', doc.up] : [], ...doc.draft ? ['-m', 'draft'] : [],
+    ...doc.noContents ? ['--no-contents'] : [],
     ...doc.shellEscape ? ['--shell-escape'] : [], '-a', 'info', doc.tex];
   const stampNow = () => {
     const made = pdf && statSync(join(doc.dir, pdf), { throwIfNoEntry: false });
