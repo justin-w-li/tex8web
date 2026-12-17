@@ -33,6 +33,8 @@ html body { color-scheme: inherit; }
    section being read. Hover: what is under the mouse. The dark highlight
    is a grayed mauve, distinct from yellow and pink highlighters */
 :root { --tex8web-highlight: light-dark(#E4E6F5, #473F41); --tex8web-hover: light-dark(#EEEEEE, #3A3634); }
+/* mark: the words a search matches, in its results and on the page */
+:root { --tex8web-mark: light-dark(#F7E08A, #6A5A22); }
 /* grays of the page's own marks. Muted: the controls, the search field's
    placeholder, and the notes in the table of contents, with a contrast of
    4.5 to the background. Faint: the chevrons, the # links, and the search
@@ -1592,6 +1594,26 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     color: color-mix(in srgb, currentColor 75%, transparent); }
 .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a { border-radius: 0.2em;
     background-color: var(--tex8web-highlight); }
+/* (a note before the text's matches) */
+.tex8web-toc-results .tex8web-toc-group { padding-top: 1em; }
+/* the words matched, in a result and, once followed, on the page until the
+   reader scrolls (a ::highlight adds no element) */
+.tex8web-toc-results mark { border-radius: 0.15em; color: inherit; background-color: var(--tex8web-mark); }
+.tex8web-toc-results .tex8web-toc-hit { border-radius: 0.1em; background-color: var(--tex8web-mark); }
+::highlight(tex8web-found) { color: inherit; background-color: var(--tex8web-mark); }
+/* (the count of results, for screen readers only) */
+.tex8web-toc-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; }
+/* the / key's mark at the field's end, on screens with a keyboard, until
+   the field has focus or text */
+.tex8web-toc-key { display: none; }
+@media (hover: hover) and (pointer: fine) {
+    .tex8web-toc-key { display: block; position: absolute; inset-inline-end: var(--tex8web-toc-pad);
+        margin-top: 0.5em; padding: 0 0.4em; border: 1px solid var(--tex8web-faint); border-radius: 0.25em;
+        font: inherit; font-size: 0.75em; line-height: 1.3; color: var(--tex8web-muted); pointer-events: none; }
+    .tex8web-toc-key:has(+ .tex8web-toc-filter:focus),
+    .tex8web-toc-key:has(+ .tex8web-toc-filter:not(:placeholder-shown)) { display: none; }
+}
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .subsectionToc:not(.tex8web-open),
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .likesubsectionToc:not(.tex8web-open),
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .subsubsectionToc:not(.tex8web-open),
@@ -1933,6 +1955,10 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     :is(.tex8web-toc a[aria-current],
         .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
         .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a) * { color: inherit !important; }
+    /* the words a search matched, in the system's mark colors */
+    .tex8web-toc-results mark, .tex8web-toc-results .tex8web-toc-hit {
+        forced-color-adjust: none; color: MarkText; background-color: Mark; }
+    ::highlight(tex8web-found) { color: MarkText; background-color: Mark; }
     /* a link's target, outlined, as its highlight is dropped (the
        selectors of its rules above). A formula that scrolls sideways
        drops its fades, whose mask would hide the outline */
@@ -1992,7 +2018,7 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
    nor after a heading. Theorems and framed boxes break, as in the PDF */
 @media print {
     :root { color-scheme: light !important; --tex8web-picture-filter: none !important;
-        --tex8web-highlight: transparent; print-color-adjust: exact; }
+        --tex8web-highlight: transparent; --tex8web-mark: transparent; print-color-adjust: exact; }
     img.tex8web-graphic { background-color: transparent !important; }
     .tex8web-controls, .tex8web-toc, .tex8web-preview, .tex8web-viewer, .tex8web-permalink, .tex8web-copied {
         display: none !important; }

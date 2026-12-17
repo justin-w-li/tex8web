@@ -75,6 +75,9 @@
   // the reader's own scrolling (tex8web-head.js)
   const scrolled = handler => addEventListener('tex8web-scrolled', handler);
 
+  // a field the reader types in, where a key is text and not a shortcut
+  const typing = el => el?.isContentEditable || el?.matches?.('textarea, select, input:not([type="checkbox"], [type="radio"])');
+
   // the scroll position set by restore() or anchor(), which is not the
   // reader's scrolling. bar() reads it at the next scroll event only.
   let kept;
@@ -1019,6 +1022,17 @@
         location.replace(a.href);
       }
     });
+    // [ and ] follow the entry before or after the one being read, as a
+    // click on it does; in the middle of a section, [ goes to its start
+    addEventListener('keydown', event => {
+      const step = { '[': -1, ']': 1 }[event.key];
+      if (!step || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || typing(event.target)
+        || document.querySelector('.tex8web-viewer:popover-open')) return;
+      let at = !aimed ? entries.indexOf(current) : entries.findLastIndex(entry => entry.heading === aimed
+        || entry.heading.compareDocumentPosition(aimed) & Node.DOCUMENT_POSITION_FOLLOWING);
+      if (step < 0 && !aimed && current?.heading.getBoundingClientRect().top < 0) at++;
+      entries[at + step]?.a.click();
+    });
     scrolled(() => {
       if (!aimed && !followed) return;
       aimed = followed = null;
@@ -1137,16 +1151,23 @@
     }, true);
   }
 
-  // the search field: in place of the entries, the headings, theorems and
-  // boxes with # links, and terms (\WebTerm) whose text has every word typed,
-  // ignoring case, accents, and MathJax's letter styles (𝜎 is σ). The arrow
-  // keys choose a result, from the first, with the focus kept in the field
-  // (a combobox), and Enter follows the result chosen.
+  // The search field: in place of the entries, the results, in groups.
+  // First what has each typed word in its label: terms and definitions,
+  // headings, theorems and boxes with # links, and numbered equations. A
+  // term is a \WebTerm, an entry of a printed index or glossary, or a word
+  // emphasized in a definition. Then each match of what is typed in the
+  // text and the math, with the words around it and its place: the theorem
+  // or box it is in, or else its section. Words match where a word starts,
+  // or inside words when nothing starts with them. In a group, a label that
+  // is all of what is typed comes first, then the document's order. The
+  // arrow keys choose a result, with the focus kept in the field (a
+  // combobox), and Enter follows the result chosen.
   function filter() {
     const toc = document.getElementById('tex8web-toc');
     const input = toc?.querySelector('.tex8web-toc-filter');
     if (!input) return;
     const list = toc.querySelector('.tableofcontents');
+    const main = document.querySelector('main') ?? document.body;
     const results = document.createElement('ol');
     results.className = 'tex8web-toc-results';
     results.id = 'tex8web-toc-results';
@@ -1157,74 +1178,530 @@
     input.setAttribute('aria-controls', results.id);
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-expanded', 'false');
-    const fold = s => s.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
-    // a Greek letter or symbol also by its TeX name, which the typeset page
-    // no longer has: σ by sigma, and ε by varepsilon, which epsilon also
-    // matches
-    const names = { α: 'alpha', β: 'beta', γ: 'gamma', δ: 'delta', ε: 'varepsilon', ζ: 'zeta', η: 'eta',
-      θ: 'vartheta', ι: 'iota', κ: 'kappa', λ: 'lambda', μ: 'mu', ν: 'nu', ξ: 'xi', π: 'varpi', ρ: 'varrho',
-      σ: 'varsigma', τ: 'tau', υ: 'upsilon', φ: 'varphi', χ: 'chi', ψ: 'psi', ω: 'omega',
-      '∞': 'infty', '∂': 'partial', '∇': 'nabla', '∅': 'emptyset' };
-    const key = label => {
-      const folded = fold(label);
-      return `${folded}\n${[...folded].map(c => names[c] ?? c).join('')}`;
+    input.setAttribute('aria-keyshortcuts', '/');
+    input.placeholder = 'Search this page';
+    input.setAttribute('aria-label', input.placeholder);
+    // the / key's mark, on screens with a keyboard (css/tex8web.css)
+    const key = document.createElement('kbd');
+    key.className = 'tex8web-toc-key';
+    key.setAttribute('aria-hidden', 'true');
+    key.textContent = '/';
+    input.before(key);
+    // the count of results, for screen readers, once typing pauses
+    const status = document.createElement('p');
+    status.className = 'tex8web-toc-status';
+    status.setAttribute('role', 'status');
+    input.after(status);
+    let speaking;
+    const say = message => {
+      clearTimeout(speaking);
+      speaking = setTimeout(() => { status.textContent = message; }, 500);
     };
+
+    // Letters and digits in NFKD, without marks, in lower case, which also
+    // undoes MathJax's letter styles (𝑥 is x, 𝜎 is σ, ϵ is ε); other
+    // symbols only in lower case, so that ≠ stays ≠. ℓ stays, and curly
+    // quotes are straight.
+    const folds = new Map();
+    const fold = c => {
+      let f = folds.get(c);
+      if (f === undefined) {
+        f = c === '‘' || c === '’' ? "'" : c === '“' || c === '”' ? '"'
+          : c !== 'ℓ' && /[\p{L}\p{N}\u{1D400}-\u{1D7FF}]/u.test(c) ? c.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+          : c.toLowerCase();
+        folds.set(c, f);
+      }
+      return f;
+    };
+    const folded = s => {
+      let out = '';
+      for (const c of s) out += c < '\x80' ? c.toLowerCase() : fold(c);
+      return out.replace(/\s+/g, ' ').trim();
+    };
+    // a symbol, folded, in its case, which TeX names keep: σ is sigma, and
+    // Σ, 𝚺, and 𝛴 are Sigma
+    const cases = new Map();
+    const symbol = c => {
+      let s = cases.get(c);
+      if (s === undefined) {
+        const d = c.normalize('NFKD');
+        cases.set(c, s = d === d.toLowerCase() ? fold(c) : fold(c).toUpperCase());
+      }
+      return s;
+    };
+    // TeX's names of symbols, as pairs of a name and its character, from
+    // MathJax's tables (test/unit/texnames.test.mjs). Not those of a
+    // character that folds to ASCII, as \AA (Å), which would find every a.
+    const texNames = [
+      'AA Å And & Arrowvert ‖ Bbbk k Box ◻ Bumpeq ≎ Cap ⋒ Cup ⋓ Delta Δ Diamond ◊ Doteq ≑ Downarrow ⇓',
+      'Finv Ⅎ Game ⅁ Gamma Γ Im ℑ Join ⋈ Lambda Λ Leftarrow ⇐ Leftrightarrow ⇔ Lleftarrow ⇚ Longleftarrow ⟸',
+      'Longleftrightarrow ⟺ Longrightarrow ⟹ Lsh ↰ Omega Ω Phi Φ Pi Π Psi Ψ Re ℜ Rightarrow ⇒ Rrightarrow ⇛',
+      'Rsh ↱ Sigma Σ Subset ⋐ Supset ⋑ Theta Θ Uparrow ⇑ Updownarrow ⇕ Upsilon Υ Vdash ⊩ Vert ‖ Vvdash ⊪',
+      'Xi Ξ aleph ℵ alpha α amalg ⨿ angle ∠ approx ≈ approxeq ≊ arrowvert ⏐ ast ∗ asymp ≍ backepsilon ∍',
+      'backprime ‵ backsim ∽ backsimeq ⋍ backslash \\ barwedge ⊼ because ∵ beta β beth ℶ between ≬ bigcap ⋂',
+      'bigcirc ◯ bigcup ⋃ bigodot ⨀ bigoplus ⨁ bigotimes ⨂ bigsqcup ⨆ bigstar ★ bigtriangledown ▽',
+      'bigtriangleup △ biguplus ⨄ bigvee ⋁ bigwedge ⋀ blacklozenge ⧫ blacksquare ◼ blacktriangle ▴',
+      'blacktriangledown ▾ blacktriangleleft ◂ blacktriangleright ▸ bot ⊥ bowtie ⋈ boxdot ⊡ boxminus ⊟',
+      'boxplus ⊞ boxtimes ⊠ bracevert ⎪ bullet ∙ bumpeq ≏ cap ∩ cdot ⋅ cdotp ⋅ cdots ⋯ celsius ℃',
+      'centerdot ⋅ checkmark ✓ chi χ circ ∘ circeq ≗ circlearrowleft ↺ circlearrowright ↻ circledR ®',
+      'circledS Ⓢ circledast ⊛ circledcirc ⊚ circleddash ⊝ clubsuit ♣ colon : complement ∁ cong ≅ coprod ∐',
+      'cup ∪ curlyeqprec ⋞ curlyeqsucc ⋟ curlyvee ⋎ curlywedge ⋏ curvearrowleft ↶ curvearrowright ↷',
+      'dagger † daleth ℸ dashleftarrow ⇠ dashrightarrow ⇢ dashv ⊣ ddagger ‡ ddots ⋱ degree ° delta δ',
+      'diagdown ╲ diagup ╱ diamond ⋄ diamondsuit ♢ digamma ϝ div ÷ divideontimes ⋇ doteq ≐ doteqdot ≑',
+      'dotplus ∔ dotsb ⋯ dotsc … dotsi ⋯ dotsm ⋯ dotso … doublebarwedge ⩞ doublecap ⋒ doublecup ⋓',
+      'downarrow ↓ downdownarrows ⇊ downharpoonleft ⇃ downharpoonright ⇂ ell ℓ emptyset ∅ epsilon ϵ',
+      'eqcirc ≖ eqsim ≂ eqslantgtr ⪖ eqslantless ⪕ equiv ≡ eta η eth ð exists ∃ fallingdotseq ≒ flat ♭',
+      'forall ∀ frown ⌢ gamma γ ge ≥ geq ≥ geqq ≧ geqslant ⩾ gets ← gg ≫ ggg ⋙ gggtr ⋙ gimel ℷ gnapprox ⪊',
+      'gneq ⪈ gneqq ≩ gnsim ⋧ gt ⟩ gtrapprox ⪆ gtrdot ⋗ gtreqless ⋛ gtreqqless ⪌ gtrless ≷ gtrsim ≳',
+      'gvertneqq ≩ hbar ℏ heartsuit ♡ hookleftarrow ↩ hookrightarrow ↪ hslash ℏ iddots ⋰ iiiint ⨌ iiint ∭',
+      'iint ∬ imath ı in ∈ infty ∞ int ∫ intercal ⊺ intop ∫ iota ι jmath ȷ kappa κ lVert ‖ lambda λ land ∧',
+      'langle ⟨ lbrace { lbrack [ lceil ⌈ ldotp . ldots … le ≤ leadsto ⇝ leftarrow ← leftarrowtail ↢',
+      'leftharpoondown ↽ leftharpoonup ↼ leftleftarrows ⇇ leftrightarrow ↔ leftrightarrows ⇆',
+      'leftrightharpoons ⇋ leftrightsquigarrow ↭ leftthreetimes ⋋ leq ≤ leqq ≦ leqslant ⩽ lessapprox ⪅',
+      'lessdot ⋖ lesseqgtr ⋚ lesseqqgtr ⪋ lessgtr ≶ lesssim ≲ lfloor ⌊ lgroup ⟮ lhd ⊲ ll ≪ llcorner ⌞ lll ⋘',
+      'llless ⋘ lmoustache ⎰ lnapprox ⪉ lneq ⪇ lneqq ≨ lnot ¬ lnsim ⋦ longleftarrow ⟵ longleftrightarrow ⟷',
+      'longmapsto ⟼ longrightarrow ⟶ looparrowleft ↫ looparrowright ↬ lor ∨ lozenge ◊ lparen ( lrcorner ⌟',
+      'lt ⟨ ltimes ⋉ lvert | lvertneqq ≨ maltese ✠ mapsto ↦ measuredangle ∡ mho ℧ micro µ mid ∣ models ⊧',
+      'mp ∓ mu μ multimap ⊸ nLeftarrow ⇍ nLeftrightarrow ⇎ nRightarrow ⇏ nVDash ⊯ nVdash ⊮ nabla ∇',
+      'natural ♮ ncong ≇ ne ≠ nearrow ↗ neg ¬ neq ≠ nexists ∄ ngeq ≱ ngeqq ≱ ngeqslant ⪈ ngtr ≯ ni ∋',
+      'nleftarrow ↚ nleftrightarrow ↮ nleq ≰ nleqq ≰ nleqslant ⪇ nless ≮ nmid ∤ notChar ⧸ notin ∉',
+      'nparallel ∦ nprec ⊀ npreceq ⋠ nrightarrow ↛ nshortmid ∤ nshortparallel ∦ nsim ≁ nsubseteq ⊈',
+      'nsubseteqq ⊈ nsucc ⊁ nsucceq ⋡ nsupseteq ⊉ nsupseteqq ⊉ ntriangleleft ⋪ ntrianglelefteq ⋬',
+      'ntriangleright ⋫ ntrianglerighteq ⋭ nu ν nvDash ⊭ nvdash ⊬ nwarrow ↖ odot ⊙ ohm Ω oiiint ∰ oiint ∯',
+      'oint ∮ ointop ∮ omega ω omicron ο ominus ⊖ oplus ⊕ oslash ⊘ otimes ⊗ owns ∋ parallel ∥ partial ∂',
+      'perp ⟂ perthousand ‰ phi ϕ pi π pitchfork ⋔ pm ± prec ≺ precapprox ⪷ preccurlyeq ≼ preceq ⪯',
+      'precnapprox ⪹ precneqq ⪵ precnsim ⋨ precsim ≾ prime ′ prod ∏ propto ∝ psi ψ rVert ‖ rangle ⟩',
+      'rbrace } rbrack ] rceil ⌉ restriction ↾ rfloor ⌋ rgroup ⟯ rhd ⊳ rho ρ rightarrow → rightarrowtail ↣',
+      'rightharpoondown ⇁ rightharpoonup ⇀ rightleftarrows ⇄ rightleftharpoons ⇌ rightrightarrows ⇉',
+      'rightsquigarrow ⇝ rightthreetimes ⋌ risingdotseq ≓ rmoustache ⎱ rparen ) rtimes ⋊ rvert | searrow ↘',
+      'setminus ∖ sharp ♯ shortmid ∣ shortparallel ∥ sigma σ sim ∼ simeq ≃ smallfrown ⌢ smallint ∫',
+      'smallsetminus ∖ smallsmile ⌣ smile ⌣ spadesuit ♠ sphericalangle ∢ sqcap ⊓ sqcup ⊔ sqsubset ⊏',
+      'sqsubseteq ⊑ sqsupset ⊐ sqsupseteq ⊒ square ◻ star ⋆ subset ⊂ subseteq ⊆ subseteqq ⫅ subsetneq ⊊',
+      'subsetneqq ⫋ succ ≻ succapprox ⪸ succcurlyeq ≽ succeq ⪰ succnapprox ⪺ succneqq ⪶ succnsim ⋩',
+      'succsim ≿ sum ∑ supset ⊃ supseteq ⊇ supseteqq ⫆ supsetneq ⊋ supsetneqq ⫌ surd √ swarrow ↙ tau τ',
+      'therefore ∴ theta θ thickapprox ≈ thicksim ∼ times × to → top ⊤ triangle △ triangledown ▽',
+      'triangleleft ◃ trianglelefteq ⊴ triangleq ≜ triangleright ▹ trianglerighteq ⊵ twoheadleftarrow ↞',
+      'twoheadrightarrow ↠ ulcorner ⌜ unlhd ⊴ unrhd ⊵ uparrow ↑ updownarrow ↕ upharpoonleft ↿',
+      'upharpoonright ↾ uplus ⊎ upsilon υ upuparrows ⇈ urcorner ⌝ vDash ⊨ varDelta Δ varGamma Γ varLambda Λ',
+      'varOmega Ω varPhi Φ varPi Π varPsi Ψ varSigma Σ varTheta Θ varUpsilon Υ varXi Ξ varepsilon ε',
+      'varkappa ϰ varnothing ∅ varphi φ varpi ϖ varpropto ∝ varrho ϱ varsigma ς varsubsetneq ⊊',
+      'varsubsetneqq ⫋ varsupsetneq ⊋ varsupsetneqq ⫌ vartheta ϑ vartriangle △ vartriangleleft ⊲',
+      'vartriangleright ⊳ vdash ⊢ vdots ⋮ vee ∨ veebar ⊻ vert | wedge ∧ wp ℘ wr ≀ xi ξ yen ¥ zeta ζ',
+    ].join(' ').split(' ');
+    const named = [];
+    for (let i = 0; i < texNames.length; i += 2) {
+      if (/[^\x00-\x7f]/.test(fold(texNames[i + 1]))) named.push([texNames[i], symbol(texNames[i + 1])]);
+    }
+    // the symbols a typed word names: those with a name that starts with
+    // the word, or else has it
+    const symbols = (word, starts) => new Set(/^[a-z]{2,}$/i.test(word)
+      ? named.filter(([name]) => starts ? name.startsWith(word) : name.includes(word)).map(([, c]) => c) : []);
+    // Where a word starts: at a letter or digit not right after one in the
+    // same run (a text, or a formula's token, as Var), where a digit after
+    // a digit, or after a point or comma after a digit, never starts one
+    // (3.2 is not in 13.2), and at any other character
+    const letters = new Map();
+    const letter = code => code < 128 ? (code >= 48 && code <= 57) || (code >= 97 && code <= 122) || (code >= 65 && code <= 90)
+      : letters.get(code) ?? letters.set(code, /[\p{L}\p{N}]/u.test(String.fromCharCode(code))).get(code);
+    const digit = code => code >= 48 && code <= 57;
+    const begins = (code, prev, before, same) => !letter(code)
+      || !((digit(code) && (digit(prev) || ((prev === 46 || prev === 44) && digit(before)))) || (same && letter(prev)));
+    // a typed word in a label, where a word starts, and a number where a
+    // number ends (3.2 is not in 3.21)
+    const has = (s, word, starts) => {
+      for (let i = s.indexOf(word); i >= 0; i = s.indexOf(word, i + 1)) {
+        if (!starts || (begins(s.charCodeAt(i), s.charCodeAt(i - 1), s.charCodeAt(i - 2), true)
+          && !(digit(word.charCodeAt(word.length - 1)) && digit(s.charCodeAt(i + word.length))))) return true;
+      }
+      return false;
+    };
+
     // numbered theorems and boxes, found by their # links (page.lua)
     const theorems = '.newtheorem, .tcolorbox';
     const theoremLinks = '.newtheorem .head > .tex8web-permalink, .tcolorbox > .tcolorbox-title > .tex8web-permalink';
-    // collected on first use: by then, MathJax in the browser has typeset
-    // the math
-    let items;
+    const heads = 'h1, h2, h3, h4, h5, h6, .partHead, .likepartHead, .head, .tcolorbox-title';
+    // The labels, collected on first use: by then, MathJax in the browser
+    // has typeset the math. A label's group is 0 for terms and definitions,
+    // 1 for headings, 2 for theorems and boxes, and 3 for equations. An
+    // item with a block lands on its region's text, as a match in the text.
     function collect() {
       const all = [];
+      const term = (el, href, label, show, more) => all.push({ el, href, label, show, group: 0, ...more });
       for (const a of list.querySelectorAll('a[href^="#"]')) {
         const el = target(a);
-        if (el) all.push({ el, href: a.hash, kind: 'heading', label: entryText(a), show: () => entryShown(a) });
+        if (el) all.push({ el, href: a.hash, label: entryText(a), name: text(a), show: () => entryShown(a), group: 1 });
       }
       for (const link of document.querySelectorAll(theoremLinks)) {
-        all.push({ el: link.parentElement, href: link.hash, kind: 'theorem',
-          label: text(link.parentElement).replace(/\.$/, ''), show: () => shown(link.parentElement) });
+        const head = link.parentElement, box = head.closest(theorems), label = text(head).replace(/\.$/, '');
+        const group = /^definition\b/i.test(label) ? 0 : 2;
+        all.push({ el: head, box, href: link.hash, label, name: /\(([^()]*)\)$/.exec(label)?.[1], show: () => shown(head), group });
+        if (group) continue;
+        // the words emphasized in a definition: in a font style or weight
+        // other than the text around them
+        let last;
+        for (const el of box.querySelectorAll('span, em, i, b, strong')) {
+          if (last?.contains(el) || el.closest(heads)) continue;
+          const style = getComputedStyle(el), around = getComputedStyle(el.parentElement);
+          if (style.fontStyle === around.fontStyle && style.fontWeight === around.fontWeight) continue;
+          last = el;
+          const word = text(el).replace(/^[\s-]+|[\s,.-]+$/g, '');
+          if (/\p{L}/u.test(word)) term(el, link.hash, word, () => shown(el), { region: el, block: box });
+        }
       }
       // not a term in a heading or a theorem's head, which is found as that
       // heading or theorem
-      for (const term of document.querySelectorAll('.tex8web-term[id]')) {
-        if (!term.closest('.partHead, .likepartHead, h2, h3, h4, h5, h6, .head, .tcolorbox-title')) {
-          all.push({ el: term, href: `#${term.id}`, kind: 'term', label: text(term), show: () => shown(term) });
+      for (const el of document.querySelectorAll('.tex8web-term[id]')) {
+        if (!el.closest(heads)) term(el, `#${el.id}`, text(el), () => shown(el));
+      }
+      // a printed index's entries (makeidx), as "entry, subentry", each at
+      // each of its links back to the text
+      const path = [];
+      for (const el of main.querySelectorAll('.index-item, .index-subitem, .index-subsubitem')) {
+        const part = document.createElement('span');
+        for (const node of el.childNodes) {
+          if (node.nodeName === 'A') break;
+          part.append(node.cloneNode(true));
+        }
+        part.normalize();
+        if (part.lastChild?.nodeType === Node.TEXT_NODE) part.lastChild.data = part.lastChild.data.replace(/[\s,]+$/, '');
+        path.length = el.matches('.index-item') ? 0 : el.matches('.index-subitem') ? 1 : 2;
+        path.push(part);
+        const parts = [...path];
+        const show = () => {
+          const line = document.createElement('span');
+          parts.forEach((part, i) => line.append(i ? ', ' : '', part.cloneNode(true)));
+          return shown(line);
+        };
+        for (const a of el.querySelectorAll('a[href^="#"]')) {
+          const anchor = target(a);
+          if (anchor) term(anchor, a.hash, parts.map(text).join(', '), show);
         }
       }
+      // a glossary's entries (glossaries), at the anchor before each name
+      for (const a of main.querySelectorAll('a[id^="glo_"]')) {
+        let name = a.nextSibling;
+        while (name && (name.nodeType === Node.COMMENT_NODE || !name.textContent.trim())) name = name.nextSibling;
+        if (name?.nodeType === Node.ELEMENT_NODE) term(a, `#${a.id}`, text(name), () => shown(name), { region: name });
+        else if (name) term(a, `#${a.id}`, name.data.trim(), () => document.createTextNode(name.data.trim()));
+      }
+      // numbered equations: tex4ht's anchors before a display, one for each
+      // number, in its tags' order (page.lua marks them)
+      for (const tags of main.querySelectorAll('mjx-labels')) {
+        let display = tags.closest('mjx-container');
+        if (display.parentElement.matches('.mathjax-env, .mathjax-block')) display = display.parentElement;
+        let anchors = [];
+        for (let a = display.previousElementSibling; a?.matches('a[id]:empty'); a = a.previousElementSibling) {
+          if (a.classList.contains('tex8web-eq-anchor')) anchors.unshift(a);
+        }
+        if (!anchors.length) anchors = [...display.previousElementSibling?.querySelectorAll(':scope > a.tex8web-eq-anchor-end') ?? []];
+        const numbers = [...tags.querySelectorAll('mjx-mtr')].map(text).filter(Boolean);
+        anchors.forEach((a, i) => {
+          const label = `Equation ${numbers[i]}`;
+          if (numbers[i]) {
+            all.push({ el: a, href: `#${a.id}`, label, name: numbers[i].replace(/^\((.*)\)$/, '$1'),
+              show: () => document.createTextNode(label), group: 3 });
+          }
+        });
+      }
       all.sort((a, b) => a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
-      // a term is shown with the theorem it is in, or else its section, and
-      // listed once for each
+      // a term or equation is shown with the theorem or box it is in, or
+      // else its section, and a term is listed once for each
       let heading, theorem;
       const seen = new Set();
-      return all.filter(item => {
-        item.key = key(item.label);
-        if (item.kind === 'heading') heading = item;
-        else if (item.kind === 'theorem') theorem = item;
-        else if (theorem?.el.closest(theorems).contains(item.el)) item.where = theorem;
+      return all.filter((item, order) => {
+        item.order = order;
+        item.key = folded(item.label);
+        item.whole = new Set([item.key, folded(item.name ?? item.label)]);
+        item.symbols = new Set([...item.label].filter(c => c >= '\x80').map(symbol));
+        if (item.group === 1) heading = item;
+        else if (item.box) theorem = item;
+        else if (theorem?.box.contains(item.el)) item.where = theorem;
         else item.where = heading;
-        if (item.kind !== 'term') return true;
+        if (item.group || item.box) return true;
         const once = `${item.key}\n${item.where?.label}`;
         return !seen.has(once) && seen.add(once);
       });
     }
-    const row = (item, i) => {
-      const li = document.createElement('li');
-      li.id = `tex8web-result-${i}`;
-      li.setAttribute('role', 'option');
-      const a = document.createElement('a');
-      a.href = item.href;
-      a.append(item.show());
-      if (item.where) {
-        const where = document.createElement('span');
-        where.className = 'tex8web-toc-where';
-        where.append(item.where.show());
-        a.append(' ', where);
+
+    // The index of the text and the math in main, made on first use. T is
+    // their text, folded, with one space for each run of white space, no
+    // space in a formula but those of its text, and a line break between
+    // blocks, which no match crosses. Each of T's characters has its part,
+    // its offset there, and whether a word starts there. A part is a text
+    // node, or a formula with its characters; the offset is in the text,
+    // or in the formula's characters.
+    const blockTags = new Set(['p', 'li', 'dt', 'dd', 'td', 'th', 'figcaption', 'caption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+      'div', 'section', 'figure', 'table', 'tr', 'ul', 'ol', 'dl', 'aside', 'blockquote', 'pre', 'header', 'footer', 'article']);
+    const skipped = new Set(['script', 'style', 'template', 'noscript']);
+    // a formula's characters as shown, each with its token: the letters of
+    // an mi, mn, or mtext (as Var, 12, or a text's words), or else the
+    // character alone. Not those of a phantom, which is not shown, nor an
+    // equation's numbers, which are found as the equation.
+    const characters = math => {
+      const chars = [];
+      let skip;
+      for (const el of math.querySelectorAll('mjx-c, mjx-stretchy-v, mjx-stretchy-h, mjx-mphantom, mjx-labels')) {
+        if (el.localName === 'mjx-mphantom' || el.localName === 'mjx-labels') skip = el;
+        else if (!skip?.contains(el) && el.className.startsWith('mjx-c')) {
+          const parent = el.parentElement, tag = parent.localName, text = tag === 'mjx-mtext';
+          chars.push({ el, char: String.fromCodePoint(parseInt(el.className.slice(5), 16)),
+            token: text || tag === 'mjx-mi' || tag === 'mjx-mn' ? parent : el, text });
+        }
       }
-      li.append(a);
-      return li;
+      return chars;
     };
-    let chosen;
+    let items, index;
+    function build() {
+      const headings = new Map(), boxes = new Map();
+      for (const item of items) {
+        if (item.group === 1) headings.set(item.el, item);
+        else if (item.box) boxes.set(item.box, item);
+      }
+      // a match all in a heading, a theorem's head, a term, or the printed
+      // index is not listed: it is found as that
+      const regions = new Set(main.querySelectorAll(`${heads}, .tex8web-term, .theindex`));
+      for (const item of items) if (item.region) regions.add(item.region);
+      const breaks = new Set(main.querySelectorAll('.head, .tcolorbox-title'));
+      // the parts, in order, with the block, place, and region around each,
+      // tracked on the way down
+      const parts = [], stack = [];
+      let block = main, heading = null, box = null, region = null;
+      for (let node = main.firstChild; node;) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          if (node.length) parts.push({ node, block, place: box ?? heading, region });
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          heading = headings.get(node) ?? heading;
+          const name = node.localName;
+          if (name === 'mjx-container') {
+            parts.push({ node, block: node.hasAttribute('display') ? node : block, place: box ?? heading, region, chars: characters(node) });
+          } else if (node.firstChild && !skipped.has(name) && !node.hidden && !node.classList.contains('tex8web-permalink')) {
+            stack.push(block, box, region);
+            if (blockTags.has(name) || breaks.has(node)) block = node;
+            box = boxes.get(node) ?? box;
+            if (!region && regions.has(node)) region = node;
+            node = node.firstChild;
+            continue;
+          }
+        }
+        while (node !== main && !node.nextSibling) {
+          node = node.parentNode;
+          if (node !== main) {
+            region = stack.pop();
+            box = stack.pop();
+            block = stack.pop();
+          }
+        }
+        node = node === main ? null : node.nextSibling;
+      }
+      let size = 1 << 16, n = 0, codes = new Uint16Array(size), partOf = new Int32Array(size), offOf = new Int32Array(size);
+      let starts = new Uint8Array(size), last = null;
+      // a character of T, and the run it is in: its formula's token, or
+      // null in the text
+      const push = (code, part, offset, run) => {
+        if (n === size) {
+          size *= 2;
+          [codes, partOf, offOf, starts] = [codes, partOf, offOf, starts].map(old => {
+            const grown = new old.constructor(size);
+            grown.set(old);
+            return grown;
+          });
+        }
+        starts[n] = begins(code, n ? codes[n - 1] : 10, n > 1 ? codes[n - 2] : 10, run === last) ? 1 : 0;
+        codes[n] = code;
+        partOf[n] = part;
+        offOf[n] = offset;
+        last = run;
+        n++;
+      };
+      const space = code => code === 32 || code === 160 || (code >= 0x2000 && code <= 0x200a);
+      block = null;
+      parts.forEach((part, p) => {
+        if (part.block !== block) {
+          block = part.block;
+          if (n && codes[n - 1] === 32) {
+            codes[n - 1] = 10;
+            partOf[n - 1] = -1;
+          } else if (n && codes[n - 1] !== 10) push(10, -1, 0, null);
+        }
+        if (part.chars) {
+          part.chars.forEach(({ char, token, text }, k) => {
+            const code = char.codePointAt(0);
+            // a space only in a formula's text, as \text{for all}; not an
+            // invisible operator, as the function application after sin
+            if (space(code)) {
+              if (text && codes[n - 1] !== 32) push(32, p, k, null);
+            } else if (!((code >= 0x2061 && code <= 0x2064) || (code >= 0x200b && code <= 0x200d))) {
+              const f = code < 128 ? char.toLowerCase() : fold(char);
+              for (let j = 0; j < f.length; j++) push(f.charCodeAt(j), p, k, token);
+            }
+          });
+          return;
+        }
+        const s = part.node.data;
+        for (let i = 0; i < s.length; i++) {
+          const code = s.charCodeAt(i);
+          if (space(code) || code === 10 || code === 9 || code === 13 || code === 0x202f) {
+            if (n && codes[n - 1] !== 32 && codes[n - 1] !== 10) push(32, p, i, null);
+          } else if (code < 128) push(code >= 65 && code <= 90 ? code + 32 : code, p, i, null);
+          else {
+            const f = fold(String.fromCodePoint(s.codePointAt(i)));
+            for (let j = 0; j < f.length; j++) push(f.charCodeAt(j), p, i, null);
+            if (code >= 0xd800 && code < 0xdc00) i++;
+          }
+        }
+      });
+      let T = '';
+      for (let i = 0; i < n; i += 8192) T += String.fromCharCode(...codes.subarray(i, Math.min(n, i + 8192)));
+      return { T, n, parts, partOf, offOf, starts };
+    }
+    const ready = () => {
+      items ??= collect();
+      index ??= build();
+    };
+    // built on the field's first focus, and again once MathJax in the
+    // browser has typeset all the math, as ui/lazy typesets it only in view
+    input.addEventListener('focus', () => {
+      setTimeout(ready);
+      window.MathJax?.startup?.promise?.then(() => MathJax.startup.document.lazyTypesetAll?.()).then(() => {
+        items = index = null;
+        if (!results.hidden) render();
+      });
+    }, { once: true });
+
+    // the source character of T's character at i
+    const source = i => {
+      const part = index.parts[index.partOf[i]];
+      return part.chars ? part.chars[index.offOf[i]].char : String.fromCodePoint(part.node.data.codePointAt(index.offOf[i]));
+    };
+    // The labels with every typed word, and the matches of what is typed in
+    // the text, from two characters or one symbol, as [start, end] in T: at
+    // a word's start, else, if neither has any, inside words. A typed word
+    // of letters also finds the symbols it names, and the text its one
+    // word names.
+    function search(value) {
+      const words = value.replaceAll('\\', '').trim().split(/\s+/);
+      const keys = words.map(folded), q = keys.join(' ');
+      const { T, parts, partOf, starts } = index;
+      const listed = (s, e) => {
+        const region = parts[partOf[s]].region;
+        return !region || region !== parts[partOf[e - 1]].region;
+      };
+      const run = start => {
+        const named = words.map(word => symbols(word, start));
+        const found = items.filter(item => keys.every((key, i) => has(item.key, key, start)
+          || [...named[i]].some(c => item.symbols.has(c))));
+        if (q.length < 2 && q < '\x80') return [found, null];
+        const hits = [];
+        for (let i = T.indexOf(q); i >= 0; i = T.indexOf(q, i + 1)) {
+          const e = i + q.length;
+          if (start && (!starts[i] || (digit(q.charCodeAt(q.length - 1)) && digit(T.charCodeAt(e))))) continue;
+          if (listed(i, e)) hits.push([i, e]);
+        }
+        if (words.length === 1) {
+          for (const c of named[0]) {
+            const f = c.toLowerCase();
+            for (let i = T.indexOf(f); i >= 0; i = T.indexOf(f, i + 1)) {
+              if (symbol(source(i)) === c && listed(i, i + f.length)) hits.push([i, i + f.length]);
+            }
+          }
+          hits.sort((a, b) => a[0] - b[0]);
+        }
+        return [found, hits];
+      };
+      let [found, hits] = run(true), inside = false;
+      if (!found.length && !hits?.length) {
+        [found, hits] = run(false);
+        inside = found.length + (hits?.length ?? 0) > 0;
+      }
+      found.sort((a, b) => a.group - b.group || b.whole.has(q) - a.whole.has(q) || a.order - b.order);
+      return { found, hits, inside };
+    }
+
+    // A match's line: the words around it in its block, cut at a word, with
+    // the match marked. A formula is shown as typeset: whole when it is in
+    // the text and short, else the atoms of its row (the formula's, or a
+    // table cell's) around the match, or nearest it.
+    const excerpt = (s, e) => {
+      const { T, n, parts, partOf, offOf } = index;
+      let a = s, b = e;
+      while (a > 0 && T[a - 1] !== '\n' && s - a < 30) a--;
+      while (b < n && T[b] !== '\n' && b - e < 54) b++;
+      const before = a > 0 && T[a - 1] !== '\n', after = b < n && T[b] !== '\n';
+      const first = T.indexOf(' ', a), last = T.lastIndexOf(' ', b);
+      if (before && first >= 0 && first < s) a = first + 1;
+      if (after && last > e) b = last;
+      const line = document.createDocumentFragment();
+      if (before) line.append('…');
+      for (let p = a, q; p < b; p = q) {
+        const part = parts[partOf[p]];
+        for (q = p; q < b && partOf[q] === partOf[p];) q++;
+        if (!part.chars) {
+          const data = part.node.data;
+          const piece = (x, y) => data.slice(offOf[x], offOf[y - 1] + (data.codePointAt(offOf[y - 1]) > 0xffff ? 2 : 1))
+            .replace(/\s+/g, ' ');
+          for (const [x, y, hit] of [[p, Math.min(q, s)], [Math.max(p, s), Math.min(q, e), true], [Math.max(p, e), q]]) {
+            if (y <= x) continue;
+            const mark = hit && document.createElement('mark');
+            mark?.append(piece(x, y));
+            line.append(mark || piece(x, y));
+          }
+          continue;
+        }
+        const math = part.node, hit = [];
+        for (let k = Math.max(p, s); k < Math.min(q, e); k++) hit.push(part.chars[offOf[k]].el);
+        // (marked in the formula for its copy only)
+        hit.forEach(el => el.classList.add('tex8web-toc-hit'));
+        if (!math.hasAttribute('display') && part.chars.length <= 24) {
+          const copy = settled(math.cloneNode(true));
+          copy.querySelector('mjx-assistive-mml')?.remove();
+          line.append(copy);
+        }
+        else {
+          let atom = hit[0] ?? part.chars[offOf[q <= s ? q - 1 : p]].el, row = atom.parentElement;
+          while (row !== math && row.localName !== 'mjx-math' && row.localName !== 'mjx-mtd') [atom, row] = [row, row.parentElement];
+          const atoms = [...row.children], i = atoms.indexOf(atom), from = Math.max(0, i - 4), to = Math.min(atoms.length, i + 5);
+          const copy = document.createElement('mjx-container'), inner = document.createElement('mjx-math');
+          copy.className = 'MathJax';
+          copy.setAttribute('jax', 'CHTML');
+          inner.className = math.querySelector('mjx-math').className;
+          inner.append(...atoms.slice(from, to).map(atom => atom.cloneNode(true)));
+          copy.append(inner);
+          line.append(from ? '…' : '', settled(copy), to < atoms.length ? '…' : '');
+        }
+        hit.forEach(el => el.classList.remove('tex8web-toc-hit'));
+      }
+      if (after) line.append('…');
+      return line;
+    };
+    // the range of T's characters s to e on the page
+    const rangeOf = (s, e) => {
+      const { parts, partOf, offOf } = index, range = document.createRange();
+      const set = (i, end) => {
+        const part = parts[partOf[i]];
+        if (!part.chars) {
+          const at = offOf[i], wide = part.node.data.codePointAt(at) > 0xffff;
+          return end ? range.setEnd(part.node, at + (wide ? 2 : 1)) : range.setStart(part.node, at);
+        }
+        // a character's text, or a stretchy delimiter, which holds its pieces
+        const el = part.chars[offOf[i]].el, text = el.firstChild?.nodeType === Node.TEXT_NODE && el.firstChild;
+        if (text) end ? range.setEnd(text, text.length) : range.setStart(text, 0);
+        else end ? range.setEndAfter(el) : range.setStartBefore(el);
+      };
+      set(s, false);
+      set(e - 1, true);
+      return range;
+    };
+
+    const where = place => {
+      const span = document.createElement('span');
+      span.className = 'tex8web-toc-where';
+      span.append(place.show());
+      return span;
+    };
+    const count = (k, one, many) => `${k.toLocaleString('en')} ${k === 1 ? one : many}`;
+    // the targets of the results that land on text: a text match, or a word
+    // in a definition
+    let targets = [], chosen;
     const choose = i => {
       const rows = results.querySelectorAll('[role="option"]');
       chosen = rows[Math.max(0, Math.min(i, rows.length - 1))];
@@ -1233,21 +1710,67 @@
       input.setAttribute('aria-activedescendant', chosen.id);
       chosen.scrollIntoView({ block: 'nearest' });
     };
-    input.addEventListener('input', () => {
-      // \sigma as sigma
-      const words = fold(input.value).replaceAll('\\', '').split(/\s+/).filter(Boolean);
-      list.hidden = words.length > 0;
-      results.hidden = !words.length;
-      input.setAttribute('aria-expanded', String(words.length > 0));
-      if (!words.length) return;
-      items ??= collect();
-      const found = items.filter(item => words.every(word => item.key.includes(word)));
-      const none = document.createElement('li');
-      none.className = 'tex8web-toc-none';
-      none.textContent = 'No matches';
-      results.replaceChildren(...(found.length ? found.map(row) : [none]));
+    // at most 100 text matches are listed
+    function render() {
+      const value = input.value, empty = !value.replaceAll('\\', '').trim();
+      list.hidden = !empty;
+      results.hidden = empty;
+      input.setAttribute('aria-expanded', String(!empty));
+      if (empty) {
+        results.replaceChildren();
+        say('');
+        return;
+      }
+      ready();
+      const { found, hits, inside } = search(value);
+      const rows = [];
+      let options = 0;
+      targets = [];
+      // (a note's words are also in the status)
+      const note = (message, group) => {
+        const li = document.createElement('li');
+        li.className = group ? 'tex8web-toc-none tex8web-toc-group' : 'tex8web-toc-none';
+        li.setAttribute('aria-hidden', 'true');
+        li.textContent = message;
+        rows.push(li);
+      };
+      const option = (content, href, land) => {
+        const li = document.createElement('li');
+        li.id = `tex8web-result-${options++}`;
+        li.setAttribute('role', 'option');
+        const a = document.createElement('a');
+        a.href = href ?? '#';
+        if (land) a.dataset.target = targets.push(land) - 1;
+        a.append(...content);
+        li.append(a);
+        rows.push(li);
+      };
+      if (inside) note(`No word starts with “${value.trim()}”. These have it inside a word.`);
+      for (const item of found) {
+        option(item.where ? [item.show(), ' ', where(item.where)] : [item.show()], item.href, item.block && {
+          href: item.href, block: item.block, range: () => {
+            const range = document.createRange();
+            range.selectNodeContents(item.region);
+            return range;
+          },
+        });
+      }
+      if (!hits) note('Type a second character to search the text.', true);
+      else if (hits.length) {
+        note(`In the text: ${count(hits.length, 'match', 'matches')}`, true);
+        for (const [s, e] of hits.slice(0, 100)) {
+          const { place, block } = index.parts[index.partOf[s]], line = document.createElement('span');
+          line.append(excerpt(s, e));
+          option(place ? [line, ' ', where(place)] : [line], place?.href, { href: place?.href, block, range: () => rangeOf(s, e) });
+        }
+        if (hits.length > 100) note(`${count(hits.length - 100, 'more match', 'more matches')}. Type more to narrow them.`);
+      } else if (!found.length) note('No matches');
+      results.replaceChildren(...rows);
       choose(0);
-    });
+      const total = found.length + (hits?.length ?? 0);
+      say(total ? `${count(total, 'result', 'results')}${inside ? ' inside words' : ''}` : 'No results');
+    }
+    input.addEventListener('input', render);
     input.addEventListener('keydown', event => {
       if (results.hidden || event.isComposing) return;
       if (event.key === 'Enter') chosen?.querySelector('a').click();
@@ -1257,12 +1780,44 @@
         choose(rows.indexOf(chosen) + (event.key === 'ArrowDown' ? 1 : -1));
       }
     });
-    // the placeholder names only what the page has
-    const kinds = ['section'];
-    if (document.querySelector(theoremLinks)) kinds.push('theorem');
-    if (document.querySelector('.tex8web-term[id]')) kinds.push('term');
-    input.placeholder = `Find a ${new Intl.ListFormat('en', { type: 'disjunction' }).format(kinds)}`;
-    input.setAttribute('aria-label', input.placeholder);
+
+    // A result that lands on text, followed as a link to its place, which
+    // replaces the page's entry in history as the other results do
+    // (contents()). The text is scrolled to as a link's target is, an em
+    // below the window's top; to its block's start instead when that is
+    // less than a third of the window above it. The text is marked until
+    // the reader scrolls.
+    results.addEventListener('click', event => {
+      const a = event.target.closest('a[data-target]');
+      if (!a || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const { href, block, range } = targets[a.dataset.target], text = range();
+      root.classList.add('tex8web-smooth');
+      if (href) {
+        const old = location.href;
+        history.replaceState(history.state, '', href);
+        dispatchEvent(new HashChangeEvent('hashchange', { oldURL: old, newURL: location.href }));
+      }
+      const top = text.getBoundingClientRect().top, start = block.getBoundingClientRect().top;
+      // (css/tex8web.css's --tex8web-text-em)
+      const em = parseFloat(getComputedStyle(root).fontSize) * (parseFloat(getComputedStyle(root).getPropertyValue('--tex8web-pdf-scale')) || 1);
+      scrollTo({ top: scrollY + (top - start < innerHeight / 3 ? start : top) - em });
+      if (window.Highlight) CSS.highlights.set('tex8web-found', new Highlight(text));
+    });
+    scrolled(() => CSS.highlights?.delete('tex8web-found'));
+
+    // / goes to the field from anywhere but a text field, showing the
+    // column or opening the drawer
+    addEventListener('keydown', event => {
+      if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented || typing(event.target)
+        || document.querySelector('.tex8web-viewer:popover-open')) return;
+      event.preventDefault();
+      if (layout() === 'wide' ? root.classList.contains('tex8web-toc-hidden') : !toc.matches(':popover-open')) {
+        document.querySelector('.tex8web-contents')?.click();
+      }
+      input.focus();
+      input.select();
+    });
   }
 
   // preview cards: pointing at a link to something on the page (a \ref,

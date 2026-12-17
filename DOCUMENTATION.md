@@ -211,7 +211,20 @@ Entry indents, number widths, and fonts are as set by tocloft or the class. With
 
 ### Search field
 
-As the reader types in the search field at the top of the table of contents, the matching headings, numbered theorems and boxes, and terms marked with [`\WebTerm`](#your-own-config) are listed. Case, accents, and math styles are ignored. A Greek letter is found by its TeX name, for example σ by `sigma`. Readers choose a result with the arrow keys and go to it with Enter.
+As the reader types in the search field at the top of the table of contents, these are listed:
+
+1. terms: the words in italic or bold in a definition, the entries of an index or a glossary, and terms marked with [`\WebTerm`](#your-own-config)
+2. headings, numbered theorems and boxes, and numbered equations
+3. matches in the text and the math, each with the words around it, once the reader types a second character
+
+A search matches the start of a word, and a number only as a whole: `3.2` does not find 13.2 or 3.21. When no word starts with it, the words that hold it are listed, with a note. Case, accents, and math styles are ignored. A Greek letter is found by its TeX name, as σ by `sigma` and Σ by `Sigma`. Readers choose a result with the arrow keys and go to it with Enter. A match in the text, and a word in a definition, are marked on the page until the reader scrolls.
+
+### Keys
+
+- **`/`**: Go to the search field, and show the column or open the drawer. On a screen with a mouse or trackpad, a `/` at the end of the field shows this key.
+- **`[` and `]`**: Go to the entry before or after the one being read in the table of contents, as a click on it does. In the middle of a section, `[` goes to the section's start.
+
+The keys do nothing while a text field has focus, or with Command, Control, or Alt held.
 
 ### Fonts
 
@@ -306,6 +319,7 @@ With JavaScript off, the page is still readable. These controls work for the pag
 These do not work:
 
 - the search field
+- the keys
 - preview cards
 - copying a heading's address with its `#` link, which goes to the heading instead
 - copying a formula in one line, as `x^2` and `1/2`: the browser copies the characters shown, and a fraction and an equation number start new lines

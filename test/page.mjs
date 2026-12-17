@@ -1140,8 +1140,8 @@ async function linkCopying(chrome, file) {
 
 // The table of contents filter: a named theorem found by its head (or a
 // numbered box by its title), first among the results, and Enter going to
-// it; then, with "e" typed, which many entries match, ArrowDown twice and
-// ArrowUp once choosing the second, which Enter goes to; and test.tex's
+// it; then, with "t" typed, which many entries start with, ArrowDown twice
+// and ArrowUp once choosing the second, which Enter goes to; and test.tex's
 // ε-ball found by \epsilon, with its ε typeset
 async function filtering(chrome, file, doc) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600 }, async page => {
@@ -1162,9 +1162,8 @@ async function filtering(chrome, file, doc) {
     if (!head) return ['filter: no named theorem or titled box to find'];
     const first = await page.evaluate(`document.querySelector('.tex8web-toc-results a')?.hash`);
     if (first !== head) problems.push(`filter: ${first} first, not the theorem ${head}`);
-    // (the placeholder names the kinds of entries the page has)
     const placeholder = await page.evaluate(`document.querySelector('.tex8web-toc-filter').placeholder`);
-    if (doc.name === 'test' && placeholder !== 'Find a section, theorem, or term') problems.push(`filter: placeholder "${placeholder}"`);
+    if (placeholder !== 'Search this page') problems.push(`filter: placeholder "${placeholder}"`);
     const label = await page.evaluate(`document.querySelector('.tex8web-toc-filter').getAttribute('aria-label')`);
     if (label !== placeholder) problems.push(`filter: named "${label}", not "${placeholder}"`);
     const hash = () => page.evaluate('location.hash');
@@ -1173,11 +1172,11 @@ async function filtering(chrome, file, doc) {
     const second = await page.evaluate(`(() => {
       const input = document.querySelector('.tex8web-toc-filter');
       input.focus();
-      input.value = 'e';
+      input.value = 't';
       input.dispatchEvent(new Event('input'));
       return document.querySelectorAll('.tex8web-toc-results a')[1]?.hash;
     })()`);
-    if (!second) problems.push('filter: fewer than two entries with an e');
+    if (!second) problems.push('filter: fewer than two entries with a word that starts with t');
     else {
       for (const [key, code] of [['ArrowDown', 40], ['ArrowDown', 40], ['ArrowUp', 38], ['Enter', 13]]) await page.press(key, code);
       if (!await until(hash, h => h === second)) problems.push(`filter: arrows and Enter went to ${await hash()}, not ${second}`);
@@ -1200,16 +1199,175 @@ async function filtering(chrome, file, doc) {
 }
 
 // A term in a part's heading, found in the table of contents filter as
-// that part only, as a term in another heading is
+// that part only, as a term in another heading is (the results before the
+// text's matches)
 async function partTerm(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600 }, async page => {
     const found = await page.evaluate(`(() => {
       const input = document.querySelector('.tex8web-toc-filter');
       input.value = 'field';
       input.dispatchEvent(new Event('input'));
-      return [...document.querySelectorAll('.tex8web-toc-results a')].map(a => a.hash);
+      const rows = [...document.querySelectorAll('.tex8web-toc-results li')];
+      const group = rows.findIndex(li => li.matches('.tex8web-toc-group'));
+      return rows.slice(0, group < 0 ? rows.length : group).map(li => li.querySelector('a')?.hash);
     })()`);
     return found.join() === '#the-field-part' ? [] : [`filter: "field" found ${found.join(', ') || 'nothing'}, not the part #the-field-part alone`];
+  });
+}
+
+// The search field on test-search.tex: / going to it with the column
+// hidden, and the / mark at its end hidden then; "3.2" finding the 3.2 in
+// the text and not 13.2 or 3.21; "sigma" finding each σ and no Σ, and
+// "Sigma" the Σ; a phrase found across its emphasis, and followed: the
+// page at its place, with the phrase marked until the reader scrolls; a
+// word emphasized in a definition first among the results, and the index
+// entry's two places; a glossary entry; the count of results in the
+// status; and, on a phone, / opening the drawer at the field
+async function searching(chrome, file) {
+  const url = pathToFileURL(file).href;
+  const problems = [];
+  // each result of a query: its hash, whether it lands on text, its words,
+  // the words marked, and whether it is one of the text's matches
+  const rows = (page, query) => page.evaluate(`(() => {
+    const input = document.querySelector('.tex8web-toc-filter');
+    input.value = ${JSON.stringify(query)};
+    input.dispatchEvent(new Event('input'));
+    let text = false;
+    return [...document.querySelectorAll('.tex8web-toc-results li')].flatMap(li => {
+      text ||= li.matches('.tex8web-toc-group');
+      const a = li.querySelector('a');
+      return a ? [{ hash: a.hash, land: 'target' in a.dataset, text, words: li.textContent.replace(/\\s+/g, ' '),
+        marked: [...li.querySelectorAll('mark, .tex8web-toc-hit')].map(m => m.textContent).join('') }] : [];
+    });
+  })()`);
+  await chrome.withPage(url, { width: 1400, height: 900 }, async page => {
+    const mark = `getComputedStyle(document.querySelector('.tex8web-toc-key')).display`;
+    if (await page.evaluate(mark) === 'none') problems.push('1400px: no / mark at the field\'s end');
+    await page.evaluate(`document.querySelector('.tex8web-contents').click()`);
+    await page.press('/', 191);
+    const slash = await until(() => page.evaluate(`(() => {
+      const input = document.querySelector('.tex8web-toc-filter');
+      return document.activeElement === input && !document.documentElement.classList.contains('tex8web-toc-hidden')
+        && [input.value, ${mark}];
+    })()`));
+    if (!slash) problems.push('1400px: / did not show the column with the field focused');
+    else if (slash[0] || slash[1] !== 'none') problems.push(`1400px: / left "${slash[0]}" in the field, and the / mark ${slash[1]}`);
+    // (a listener added after the page script's runs after it)
+    await page.evaluate(`addEventListener('keydown', event => { window.slashKept = event.defaultPrevented; })`);
+    await page.press('/', 191);
+    if (await page.evaluate('window.slashKept')) problems.push('1400px: / kept from being typed in the search field');
+
+    const number = (await rows(page, '3.2')).filter(row => row.text);
+    if (number.length !== 1 || number[0].marked !== '3.2' || !number[0].words.includes('and 3.2 in a third')) {
+      problems.push(`"3.2" found ${number.map(row => `"${row.words}"`).join(', ') || 'nothing'} in the text, not the 3.2 alone`);
+    }
+    for (const [query, letter, count] of [['sigma', 'σ', 3], ['Sigma', 'Σ', 1]]) {
+      const found = (await rows(page, query)).filter(row => row.text);
+      const marked = found.map(row => row.marked.normalize('NFKD'));
+      if (marked.join() !== Array(count).fill(letter).join()) problems.push(`"${query}" found ${marked.join(', ') || 'nothing'} in the text, not ${count} ${letter}`);
+    }
+
+    const phrase = (await rows(page, 'split phrase')).filter(row => row.text);
+    if (phrase.length !== 1 || phrase[0].marked !== 'split phrase') {
+      problems.push(`"split phrase" found ${phrase.map(row => `"${row.marked}"`).join(', ') || 'nothing'} in the text, not the phrase across its emphasis`);
+    } else {
+      await page.evaluate(`document.querySelector('.tex8web-toc-group ~ li a').click()`);
+      const landed = await until(() => page.evaluate(`(() => {
+        const range = CSS.highlights.get('tex8web-found')?.values().next().value;
+        const box = range?.getBoundingClientRect();
+        return range && [range.toString(), location.hash, box.top >= 0 && box.bottom <= innerHeight];
+      })()`), landed => landed?.[2]);
+      if (!landed || landed[0] !== 'split phrase' || landed[1] !== phrase[0].hash) {
+        problems.push(`"split phrase" followed: ${landed ? `"${landed[0]}" marked at ${landed[1]}, not ${phrase[0].hash}` : 'nothing marked in the window'}`);
+      }
+      await page.mouse('wheel', 700, 450, { deltaY: -100 });
+      if (!await until(() => page.evaluate(`!CSS.highlights.has('tex8web-found')`))) problems.push('"split phrase" still marked after the reader scrolled');
+    }
+
+    const variance = await rows(page, 'variance');
+    if (!variance[0]?.land || !/^variance Definition 1\.1/.test(variance[0].words)) {
+      problems.push(`"variance": "${variance[0]?.words}" first, not the word in Definition 1.1`);
+    }
+    const places = variance.filter(row => !row.text && row.hash.startsWith('#dx'));
+    if (places.length !== 2) problems.push(`"variance": ${places.length} places from the index, not 2`);
+    const monoid = await rows(page, 'monoid');
+    if (monoid[0]?.hash !== '#glo_monoid') problems.push(`"monoid": ${monoid[0]?.hash} first, not the glossary entry`);
+    const status = `document.querySelector('.tex8web-toc-status').textContent`;
+    if (!await until(() => page.evaluate(status), said => said === `${monoid.length} results`)) {
+      problems.push(`"monoid": the status "${await page.evaluate(status)}", not "${monoid.length} results"`);
+    }
+  });
+  await chrome.withPage(url, { width: 390, height: 844 }, async page => {
+    await page.press('/', 191);
+    const open = `document.getElementById('tex8web-toc').matches(':popover-open') && document.activeElement === document.querySelector('.tex8web-toc-filter')`;
+    if (!await until(() => page.evaluate(open))) problems.push('390px: / did not open the drawer at the field');
+  });
+  return problems;
+}
+
+// [ and ] on test.tex's long page: from the top, ] going to the entry
+// after the one being read, and again to the next, and [ back to the one
+// before, each heading landing as from its entry; in the middle of a long
+// section, [ going to its start; and neither key followed from the search
+// field or with Command held
+async function bracketing(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const problems = [];
+    const entries = await page.evaluate(`[...document.querySelectorAll('#tex8web-toc a[href^="#"]')]
+      .map(a => a.hash).filter(hash => document.getElementById(decodeURIComponent(hash.slice(1))))`);
+    const reading = () => page.evaluate(`document.querySelector('#tex8web-toc a[aria-current]')?.hash`);
+    const at = () => page.evaluate(`(() => {
+      const heading = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      return [location.hash, heading && Math.round(heading.getBoundingClientRect().top)];
+    })()`);
+    // the hash and the heading's top once the page holds still
+    const settled = () => {
+      let last;
+      return until(async () => {
+        const now = await at(), still = now.join() === last?.join();
+        last = now;
+        return still && now;
+      });
+    };
+    const go = async (key, code, want, what) => {
+      await page.press(key, code);
+      await until(at, ([hash]) => hash === want);
+      const [hash, top] = await settled() ?? await at();
+      if (hash !== want || !(top >= 0 && top <= 40)) problems.push(`${what}: ${hash} at ${top}px, not ${want} at the top`);
+    };
+    const first = entries.indexOf(await reading());
+    if (entries.length < first + 3) return [`${entries.length} entries in the table of contents`];
+    await go(']', 221, entries[first + 1], '] from the top');
+    await go(']', 221, entries[first + 2], '] again');
+    await go('[', 219, entries[first + 1], '[');
+    // (100px past a heading, with the next more than half a window below
+    // it and the page's end a window further, and then scrolled by the
+    // wheel, as the reader scrolls)
+    const long = await page.evaluate(`(() => {
+      const headings = ${JSON.stringify(entries)}.map(hash => document.getElementById(decodeURIComponent(hash.slice(1))));
+      const top = el => el.getBoundingClientRect().top + scrollY, end = document.documentElement.scrollHeight - 2 * innerHeight;
+      const i = headings.findIndex((h, i) => i > ${first + 2} && headings[i + 1]
+        && top(headings[i + 1]) - top(h) > innerHeight / 2 && top(h) < end);
+      if (i < 0) return null;
+      scrollTo({ top: top(headings[i]) + 100, behavior: 'instant' });
+      return ${JSON.stringify(entries)}[i];
+    })()`);
+    if (!long) return [...problems, 'no section longer than half a window after the third entry'];
+    await page.mouse('wheel', 700, 450, { deltaY: 10 });
+    if (!await until(reading, hash => hash === long)) return [...problems, `in the middle of ${long}: ${await reading()} the entry being read`];
+    await page.evaluate(`history.replaceState(history.state, '', location.pathname)`);
+    await go('[', 219, long, `[ in the middle of ${long}`);
+    const still = async what => {
+      const before = await at();
+      if (await until(at, now => now.join() !== before.join(), 500)) problems.push(`${what}: the page moved to ${(await at()).join(' at ')}px`);
+    };
+    await page.evaluate(`document.querySelector('.tex8web-toc-filter').focus()`);
+    await page.press(']', 221);
+    await still('] in the search field');
+    await page.evaluate(`document.activeElement.blur()`);
+    await page.press(']', 221, 4);
+    await still('Command-]');
+    return problems;
   });
 }
 
@@ -3994,11 +4152,14 @@ async function uninverting(chrome, file) {
 
 // Each check, with the fixtures it runs on, which must have its feature:
 // - viewer: an SVG and a raster picture
-// - bar, fade, browsing, wheel, recolor, recolorControls, and one filter:
-//   test.tex's long page, with its display that scrolls, its previews,
-//   its term, and its sections' subsections
+// - bar, fade, browsing, wheel, recolor, recolorControls, brackets, and
+//   one filter: test.tex's long page, with its display that scrolls, its
+//   previews, its term, and its sections' subsections
 // - the other filter: a titled box
 // - partTerm: a term in a part's heading
+// - search: a definition with emphasized words, numbers that begin alike,
+//   σ and Σ in formulas, a phrase across an emphasis, an index, and a
+//   glossary (test-search.tex)
 // - transitions: an example and the page that links to it
 // - band: a long page with a long table of contents, a section taller
 //   than the column, and cross-references (test-tocband.tex)
@@ -4065,6 +4226,8 @@ const checks = {
   tint: [['examples/footnotes'], each(tinting)],
   filter: [['test', 'test-tcolorbox'], each(filtering)],
   partTerm: [['test-term'], each(partTerm)],
+  search: [['test-search'], each(searching)],
+  brackets: [['test'], each(bracketing)],
   keyboard: [['examples/basic'], each(keying)],
   lazy: [['test-tocsub'], lazily],
   contents: [['test-tocsub'], each(opening)],

@@ -1,0 +1,65 @@
+% The search field: terms from a printed index, from a glossary, and from
+% the words emphasized in a definition; matches in the text, a footnote,
+% a caption, and the math, where sigma finds σ and not Σ; a phrase split
+% by emphasis; numbers inside others (3.2 in 13.2 and 3.21); and numbered
+% equations, one alone and two in an alignment. Each section is taller
+% than a phone's window, so that a section's heading can be above the
+% window while the section is read.
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\usepackage{makeidx}
+\usepackage{hyperref}
+\usepackage{glossaries}
+\makeindex
+\makeglossaries
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\theoremstyle{plain}
+\newtheorem{theorem}[definition]{Theorem}
+\newglossaryentry{monoid}{name={monoid},
+  description={a set with an associative operation and an identity}}
+\begin{document}
+\tableofcontents
+\section{Spread}
+\begin{definition}
+The \emph{variance} of a random variable $X$ with mean $\mu$ is
+$\sigma^2 = E[(X - \mu)^2]$, and its \emph{standard deviation} is
+$\sigma$.
+\end{definition}
+The variance\index{variance} of a sum is the sum of the variances when
+the terms are independent.\footnote{Its trace is the total variance.}
+\begin{equation}\label{eq:sum}
+\operatorname{Var}(X + Y) = \operatorname{Var}(X) + \operatorname{Var}(Y).
+\end{equation}
+A covariance matrix $\Sigma$ holds the variances of several variables on
+its diagonal, and the covariances of each pair of them off it. Its
+diagonal is never negative, and it is symmetric. Its eigenvalues are the
+variances along its principal axes, which are orthogonal to each other.
+\begin{figure}[h]
+\centering
+\fbox{A bell curve}
+\caption{A normal density with standard deviation $\sigma$.}
+\end{figure}
+A sum of many small independent effects is close to normal, which is why
+the normal density is a common model of measurement error. Its mean is
+its center, and its standard deviation is the distance from the center
+to either point where the curve changes from concave to convex.
+\section{Estimates}
+\begin{theorem}
+The sample mean\index{sample!mean} is an unbiased estimate of the mean.
+\end{theorem}
+The sample variance\index{variance} divides by $n - 1$. Its value was
+13.2 in one sample, 3.21 in another, and 3.2 in a third.
+\begin{align}
+a &= b + c, \\
+d &= e.
+\end{align}
+A \emph{split} phrase is matched across its emphasis. Each
+\gls{monoid} has an identity. An estimate is consistent when it
+approaches the value it estimates as the sample grows, and efficient
+when no other unbiased estimate has a smaller variance. The sample mean
+is both, for a normal sample, and the sample median is consistent but
+less efficient.
+\printindex
+\printglossaries
+\end{document}
