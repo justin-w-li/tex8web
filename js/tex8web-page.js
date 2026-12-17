@@ -1190,11 +1190,12 @@
     key.setAttribute('aria-hidden', 'true');
     key.textContent = '/';
     input.before(key);
-    // the count of results, for screen readers, once typing pauses
+    // the count of results, for screen readers, once typing pauses. (After
+    // the results: a p before the list would take the space of p + div.)
     const status = document.createElement('p');
     status.className = 'tex8web-toc-status';
     status.setAttribute('role', 'status');
-    input.after(status);
+    results.after(status);
     let speaking;
     const say = message => {
       clearTimeout(speaking);
