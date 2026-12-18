@@ -788,14 +788,12 @@ const hashLinks = `(() => {
 // the page's place and history, the window's size and the rem, the
 // link's address and box (the box of its heading: on a narrow screen the
 // link covers the heading), the boxes of the heading's text after the
-// link, the #'s color and opacity, and the check the # turns into, if
-// any: whether it is on, its box, opacity, stroke's color, and stroke's
-// width. Then the
-// text, live region, opacity, box, clip, and frame of a note that says
-// "copied", if any, and the frame of a preview card
+// link, the #'s color and opacity, the heading's background, and the
+// check the # turns into, if any: whether it is on, its box, opacity,
+// stroke's color, and stroke's width. Then the text, live region,
+// opacity, box, and clip of a note that says "copied", if any
 const copyState = name => `(() => {
   const a = ${hashLinks}.${name}, box = r => [r.left, r.top, r.right, r.bottom];
-  const frame = el => ['borderRadius', 'boxShadow', 'borderTopColor', 'backgroundColor'].map(p => getComputedStyle(el)[p]);
   const found = [...document.querySelectorAll('body *')].find(el => !el.children.length
     && /copied/i.test(el.textContent) && !el.closest('main'));
   const note = found && (found.closest('[role="status"], [aria-live]') ?? found);
@@ -806,13 +804,12 @@ const copyState = name => `(() => {
     rem: parseFloat(getComputedStyle(document.documentElement).fontSize), href: location.href, want: a.href,
     link: box(a.getBoundingClientRect()), head: box(a.parentElement.getBoundingClientRect()),
     text: [...text.getClientRects()].map(box), color: getComputedStyle(a).color, opacity: getComputedStyle(a).opacity,
+    tint: getComputedStyle(a.parentElement).backgroundColor,
     check: check && { on: a.classList.contains('tex8web-checked'), box: box(check.getBoundingClientRect()),
       opacity: getComputedStyle(check).opacity, color: getComputedStyle(check).stroke,
       stroke: check.getAttribute('stroke-width') * check.getBoundingClientRect().height / check.viewBox.baseVal.height },
     note: found && { text: found.textContent.trim(), live: found.closest('[aria-live], [role="status"], [role="alert"]') !== null,
-      opacity: getComputedStyle(note).opacity, box: box(note.getBoundingClientRect()), clip: getComputedStyle(note).clipPath,
-      frame: frame(note) },
-    card: frame(document.getElementById('tex8web-preview')) };
+      opacity: getComputedStyle(note).opacity, box: box(note.getBoundingClientRect()), clip: getComputedStyle(note).clipPath } };
 })()`;
 // the times the check of name's link and "Link copied" go on and off from
 // now, each as [time, on]; and the #'s color if it showed in a frame
@@ -945,8 +942,8 @@ async function mathCopying(chrome, file, doc) {
 // check for as long, with the heading's text where it was, shown once
 // the pointer leaves. The # stays transparent while the check fades, then
 // comes back in its color, not shown with the pointer away, though Chrome
-// focuses a clicked link. At 390px the note is drawn, centered, 1rem above
-// the window's bottom, in a preview card's frame, and there is no check.
+// focuses a clicked link. At 390px the note is drawn in the window, off
+// the heading's text, the heading is tinted, and there is no check.
 // Where the clipboard is refused, the address changes and neither shows.
 // A second click while the note shows empties the live region and fills
 // it again in a later task, so that screen readers say it again, and
@@ -996,7 +993,6 @@ async function linkCopying(chrome, file) {
       problems.push(`${what}: ${note ? `the note "${note.text}"${note.live ? '' : ', not in a live region'}` : 'no note'}`);
       return;
     }
-    const near = (a, b) => Math.abs(a - b) <= 0.5;
     if (input === 'mouse') {
       if (note.clip !== 'inset(50%)') problems.push(`${what}: the note drawn, clipped by ${note.clip}`);
       // (the pointer off the heading)
@@ -1011,11 +1007,12 @@ async function linkCopying(chrome, file) {
         if (round(checked.text) !== round(before.text)) problems.push(`${what}: the heading's text at ${round(checked.text)} with the check, at ${round(before.text)} before`);
       }
     } else {
-      const [left, , right, bottom] = note.box;
-      if (note.clip !== 'none' || !(Math.abs((left + right) / 2 - after.window[0] / 2) <= 0.5 && near(bottom, after.window[1] - after.rem))) {
-        problems.push(`${what}: the note at ${note.box.map(n => n.toFixed(1)).join(', ')}${note.clip === 'none' ? '' : `, clipped by ${note.clip}`}, in a window ${after.window.join(' by ')}`);
+      const [left, top, right, bottom] = note.box;
+      const over = after.text.some(r => r[0] < right && left < r[2] && r[1] < bottom && top < r[3]);
+      if (note.clip !== 'none' || left < 0 || top < 0 || right > after.window[0] || bottom > after.window[1] || over) {
+        problems.push(`${what}: the note at ${note.box.map(n => n.toFixed(1)).join(', ')}${note.clip === 'none' ? '' : `, clipped by ${note.clip}`}${over ? ', over the heading\'s text' : ''}, in a window ${after.window.join(' by ')}`);
       }
-      if (JSON.stringify(note.frame) !== JSON.stringify(after.card)) problems.push(`${what}: the note's frame ${note.frame.join('; ')}, not a card's ${after.card.join('; ')}`);
+      if (/^rgba\(.*, 0\)$/.test(after.tint)) problems.push(`${what}: the heading not tinted`);
       if (after.check?.on) problems.push(`${what}: a check`);
     }
     const shown = await until(() => page.evaluate('__shown'), times => times.note.length >= 2, 4000) ?? await page.evaluate('__shown');
@@ -1024,9 +1021,11 @@ async function linkCopying(chrome, file) {
       if (!(time >= 1490 && time <= 1800)) problems.push(`${what}: ${thing} on for ${time === null ? 'no end' : `${Math.round(time)}ms`}, not 1.5s`);
     }
     if (input === 'mouse') {
-      const back = await until(() => page.evaluate(copyState(name)), s => !s.check && s.color === before.color);
-      if (!back) problems.push(`${what}: the # not back after its check`);
-      // (the clicked # focused in Chrome, but not shown by it)
+      // (the clicked # focused in Chrome, but not shown by it; its opacity
+      // may end its fade a frame after the check is gone)
+      const back = await until(() => page.evaluate(copyState(name)), s => !s.check && s.color === before.color && s.opacity === '0')
+        ?? await page.evaluate(copyState(name));
+      if (back.check || back.color !== before.color) problems.push(`${what}: the # not back after its check`);
       else if (back.opacity !== '0') problems.push(`${what}: the # at opacity ${back.opacity} after its check, the pointer off the heading`);
       const seen = await page.evaluate('__seen');
       if (seen) problems.push(`${what}: the # in ${seen} while its check faded`);

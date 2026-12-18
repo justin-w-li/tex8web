@@ -1302,14 +1302,36 @@ dl.description > dd { margin-left: 0; margin-bottom: var(--tex8web-item-sep); }
 }
 /* "Link copied" after a click on a # link (tex8web-page.js), in a live
    region, which screen readers say. On a narrow screen, where the # is
-   transparent, it shows at the bottom of the window, in a preview card's
-   frame (below). On a wide screen, where the # turns into a check, it is
-   not shown */
-.tex8web-copied { position: fixed; z-index: 3; inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 1rem) 50%;
-    translate: -50% 0; pointer-events: none; font-size: 0.875rem; line-height: 1.25rem;
-    white-space: nowrap; opacity: 0; }
+   transparent, it shows in a callout by the tapped heading, in the page's
+   colors swapped, placed by the page script, and the heading takes the
+   tint of a link's target. One drop shadow covers the box and its point,
+   a triangle 10px wide and 7px high (tex8web-page.js) that overlaps the
+   box by 1px, so that no seam shows. On a wide screen, where the # turns
+   into a check, the note is not shown */
+.tex8web-copied { position: absolute; z-index: 3; top: 0; left: 0; pointer-events: none;
+    padding: 0.3125rem 0.625rem; font-size: 0.8125rem; line-height: 1.125rem; white-space: nowrap;
+    color: var(--tex8web-bg); background-color: var(--tex8web-text); border-radius: 6px;
+    filter: drop-shadow(0 0.125rem 0.25rem rgb(0 0 0 / 0.16)); opacity: 0; }
+.tex8web-copied::after { content: ""; position: absolute; top: calc(100% - 1px); left: var(--tex8web-point);
+    width: 10px; height: 7px; translate: -50% 0; background-color: inherit; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.tex8web-copied[data-below]::after { top: auto; bottom: calc(100% - 1px); clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+/* (at the column's edge: the corner there square, and the point a right
+   triangle whose outer side goes on from the box's side) */
+.tex8web-copied[data-corner]::after { width: 7px; translate: none; }
+.tex8web-copied[data-corner="left"]::after { left: 0; clip-path: polygon(0 0, 100% 0, 0 100%); }
+.tex8web-copied[data-corner="right"]::after { left: auto; right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%); }
+.tex8web-copied[data-corner="left"][data-below]::after { clip-path: polygon(0 0, 100% 100%, 0 100%); }
+.tex8web-copied[data-corner="right"][data-below]::after { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.tex8web-copied[data-corner="left"]:not([data-below]) { border-bottom-left-radius: 0; }
+.tex8web-copied[data-corner="right"]:not([data-below]) { border-bottom-right-radius: 0; }
+.tex8web-copied[data-corner="left"][data-below] { border-top-left-radius: 0; }
+.tex8web-copied[data-corner="right"][data-below] { border-top-right-radius: 0; }
 .tex8web-copied.tex8web-shown { opacity: 1; }
-@media (prefers-reduced-motion: no-preference) { .tex8web-copied { transition: opacity var(--tex8web-fade); } }
+.tex8web-tinted { background-color: var(--tex8web-highlight); }
+@media (prefers-reduced-motion: no-preference) {
+    .tex8web-copied { transition: opacity var(--tex8web-fade); }
+    .tex8web-tint { transition: background-color var(--tex8web-fade); }
+}
 @media (--tex8web-wide) { .tex8web-copied { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 /* (a box's #, also in the margin: shifted back past the title's padding,
    the box's left rule, and a boxed title's rule. A boxed title in the
@@ -1689,8 +1711,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
    tex4ht puts that space in style attributes */
 .tex8web-preview { inset: auto; margin: 0; max-height: 50vh; overflow: auto; }
 .tex8web-preview > :first-child { margin-top: 0 !important; }
-/* (a card's frame, also that of "Link copied" on a narrow screen) */
-.tex8web-preview, .tex8web-copied { padding: 0.5rem 0.75rem; color: var(--tex8web-text);
+/* (a card's frame) */
+.tex8web-preview { padding: 0.5rem 0.75rem; color: var(--tex8web-text);
     background-color: var(--tex8web-bg); border-radius: 0.5rem;
     border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
     box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.2); }

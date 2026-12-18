@@ -2179,8 +2179,9 @@
     note.className = 'tex8web-copied';
     note.setAttribute('role', 'status');
     document.body.append(note);
-    // checked: the # link that holds a check
-    let timer, checked = null;
+    // checked: the # link that holds a check; tap: the x of the last click
+    // or tap, if a pointer made it; tinted: the heading tinted with the note
+    let timer, checked = null, tap = null, tinted = null;
     // the # as it was, at once, as soon as its check has faded: the # stays
     // transparent while it holds a check (css/tex8web.css), and its color
     // transition applies only then, so that a later change of theme or
@@ -2190,9 +2191,56 @@
       checked?.querySelector('svg').remove();
       checked = null;
     };
+    const untinted = () => {
+      tinted?.classList.remove('tex8web-tint', 'tex8web-tinted');
+      tinted = null;
+    };
+    // On a narrow screen, the note is a callout over the tapped heading's
+    // first line, its point at the tap, or under its last line where the
+    // window's top or the controls bar leaves no room above. Near the
+    // column's edge, it meets the edge, with a square corner and its point
+    // down its side. The heading (a theorem's head, or a box whole, as its
+    // :target highlight) is tinted as the note shows
+    const place = a => {
+      const heading = a.parentElement, block = heading.closest('.newtheorem, .tcolorbox') ?? heading;
+      tinted = block.matches('.newtheorem') ? heading : block;
+      tinted.classList.add('tex8web-tint', 'tex8web-tinted');
+      // the heading's lines, from its text and math, without the #
+      const range = document.createRange(), lines = [];
+      const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (a.contains(n) || !n.textContent.trim() || n.parentElement.closest('mjx-container')) continue;
+        range.selectNodeContents(n);
+        lines.push(...[...range.getClientRects()].filter(r => r.width && r.height));
+      }
+      lines.push(...[...heading.querySelectorAll('mjx-container, img')].map(el => el.getBoundingClientRect()));
+      const box = block.getBoundingClientRect(), style = getComputedStyle(block);
+      const left = box.left + parseFloat(style.paddingLeft), right = box.right - parseFloat(style.paddingRight);
+      // (a box: from its frame's top to its title's bottom)
+      const first = block.matches('.tcolorbox') || !lines.length ? box.top : Math.min(...lines.map(r => r.top));
+      const last = block.matches('.tcolorbox') || !lines.length ? heading.getBoundingClientRect().bottom
+        : Math.max(...lines.map(r => r.bottom));
+      const bar = document.querySelector('.tex8web-controls:not(.tex8web-away)')?.getBoundingClientRect();
+      const roof = Math.max(0, bar?.bottom ?? 0);
+      // (the point is 7px high; a corner's radius 6px and the point 10px
+      // wide, in css/tex8web.css)
+      const [width, height, point, near] = [note.offsetWidth, note.offsetHeight, 7, 11];
+      const below = first - height - point < roof;
+      note.toggleAttribute('data-below', below);
+      const at = tap ?? (left + right) / 2;
+      const corner = at - left < near ? 'left' : right - at < near ? 'right' : null;
+      const x = corner === 'left' ? left : corner === 'right' ? right - width
+        : Math.min(Math.max(at - width / 2, left), right - width);
+      if (corner) note.dataset.corner = corner;
+      else delete note.dataset.corner;
+      note.style.setProperty('--tex8web-point', `${at - x}px`);
+      note.style.left = `${x + scrollX}px`;
+      note.style.top = `${(below ? last + point : first - height - point) + scrollY}px`;
+    };
     const show = a => {
       clearTimeout(timer);
       if (checked !== a) unchecked();
+      untinted();
       note.textContent = '';
       timer = setTimeout(() => {
         note.textContent = 'Link copied';
@@ -2202,13 +2250,17 @@
           if (!a.querySelector('svg')) a.append(check(font));
           a.classList.add('tex8web-checked');
           checked = a;
-        }
+        } else place(a);
         timer = setTimeout(() => {
           note.classList.remove('tex8web-shown');
           checked?.classList.remove('tex8web-checked');
+          tinted?.classList.remove('tex8web-tinted');
           timer = setTimeout(() => {
             unchecked();
-            timer = setTimeout(() => { note.textContent = ''; }, faded() / 2);
+            timer = setTimeout(() => {
+              note.textContent = '';
+              untinted();
+            }, faded() / 2);
           }, faded() / 2);
         }, 1500);
       });
@@ -2290,6 +2342,8 @@
       const a = event.target.closest?.('a.tex8web-permalink');
       if (!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
+      // (a click from the keyboard has no place)
+      tap = event.detail ? event.clientX : null;
       history.replaceState(history.state, '', a.href);
       navigator.clipboard?.writeText(a.href).then(() => show(a), () => {});
     }, true);
