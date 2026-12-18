@@ -85,7 +85,8 @@ const watch = `
 // nothing else, from the network or from other files, and download
 // nothing: for pages built from sources that are not trusted, which can
 // hold script. netLog: a file for Chrome's log of network events, for the
-// test of offline
+// test of offline. touch: a Chrome whose pages all have a touch screen, so
+// it has no mouse; give it when a touch page is shot
 export async function launch({ fontSize, offline, netLog, touch } = {}) {
   const binary = candidates.find(existsSync);
   if (!binary) throw new Error('no Chrome found; set CHROME to its executable');
@@ -113,11 +114,9 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
     '--disable-partial-raster',
     // (a mouse, as on macOS: headless Chrome on Linux has no pointer, so
     // hover: none and pointer: none match there, and
-    // Emulation.setEmulatedMedia ignores hover and pointer. A page with
-    // touch emulation has hover: none and pointer: coarse. On Linux, in
+    // Emulation.setEmulatedMedia ignores hover and pointer. On Linux, in
     // Chrome 156, a capture beyond the window brings the mouse back over
-    // touch emulation, so a Chrome launched for touch screens only, whose
-    // pages are shot, has no mouse)
+    // touch emulation, so a Chrome for touch screens has none)
     ...touch ? [] : ['--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2'],
     ...process.getuid?.() === 0 ? ['--no-sandbox'] : [],
     // (offline: every host name fails to resolve, with no DNS lookup. The
