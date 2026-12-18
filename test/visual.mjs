@@ -935,11 +935,11 @@ const empheqSpread = `(() => {
   return { checked, wrong };
 })()`;
 const empheqSpreads = { 'test-empheq-spread': [21, 1], 'test-subequations-plain': [2, 1] };
-// empheq displays that scroll further than their ink and padding.
-// MathJax's phantom copies of the table beside a delimiter reach past it,
-// and css/tex8web.css clips them, so that they add no scroll width. The
-// ink is rounded up, as scrollWidth is a whole number. Failures: [the
-// display's text, the scroll width past its ink in px]
+// empheq displays that scroll past their ink. MathJax's phantom copies
+// of the table beside a delimiter reach past it, and css/tex8web.css
+// clips them, so that they add no scroll width. The ink is rounded up,
+// as scrollWidth is a whole number. Failures: [the display's text, the
+// scroll width past its ink in px]
 const empheqScroll = `[...document.querySelectorAll('.mathjax-empheq > mjx-container[display]')].map(math => {
   const end = math.getBoundingClientRect().left + math.clientLeft + math.clientWidth;
   const ink = Math.max(...[...math.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-mphantom'))
