@@ -2181,9 +2181,10 @@
     document.body.append(note);
     // checked: the # link that holds a check
     let timer, checked = null;
-    // the # as it was. (The check is taken out once it has faded, as the
-    // #'s color transition applies only while the # holds a check: a later
-    // change of theme or width does not fade the #)
+    // the # as it was, at once, as soon as its check has faded: the # stays
+    // transparent while it holds a check (css/tex8web.css), and its color
+    // transition applies only then, so that a later change of theme or
+    // width does not fade the # either
     const unchecked = () => {
       checked?.classList.remove('tex8web-checked');
       checked?.querySelector('svg').remove();
@@ -2206,20 +2207,22 @@
           note.classList.remove('tex8web-shown');
           checked?.classList.remove('tex8web-checked');
           timer = setTimeout(() => {
-            note.textContent = '';
             unchecked();
-          }, faded());
+            timer = setTimeout(() => { note.textContent = ''; }, faded() / 2);
+          }, faded() / 2);
         }, 1500);
       });
     };
-    // A check as high as the # in a font, as wide as high, and with the
-    // width of the #'s strokes, in ems. It follows the # and is moved back
-    // by a negative margin to end where the glyph ends, then gives the
-    // room back on its right, so that the line keeps its width; and it is
-    // lowered to the glyph's bottom. The width of the strokes is that of
-    // the #'s bars, as its other strokes slant: the median of the short
-    // runs of ink down the columns of the glyph drawn 100px high, each run
-    // the sum of its pixels' coverage.
+    // A check three quarters as high as the # in a font, with strokes 1.5
+    // times as wide as the #'s bars, in ems: a check as high and as thin
+    // as the # looks larger and lighter than the open #. Its weight (the
+    // middle of its two strokes, by their lengths) is on the #'s (the
+    // centroid of the glyph's ink), lowered by 6% of the #'s height, where
+    // it looks centered. It follows the # and is moved back by a negative
+    // margin, then gives the room back on its right, so that the line
+    // keeps its width. The #'s bars are measured as its other strokes
+    // slant: the median of the short runs of ink down the columns of the
+    // glyph drawn 100px high, each run the sum of its pixels' coverage.
     const check = font => {
       const canvas = document.createElement('canvas'), c = canvas.getContext('2d');
       c.font = font;
@@ -2232,6 +2235,7 @@
       c.font = font;
       c.fillText('#', 1 - left, 1 - top);
       const ink = c.getImageData(0, 0, canvas.width, canvas.height).data, runs = [];
+      let mass = 0, mx = 0, my = 0;
       for (let x = 0; x < canvas.width; x++) {
         let sum = 0;
         for (let y = 0; y <= canvas.height; y++) {
@@ -2239,8 +2243,12 @@
           // (less is noise, which a browser that guards against
           // fingerprinting, as Safari in a private window, adds to a
           // canvas read back)
-          if (alpha > 0.05) sum += alpha;
-          else if (sum) {
+          if (alpha > 0.05) {
+            sum += alpha;
+            mass += alpha;
+            mx += alpha * (x + 0.5);
+            my += alpha * (y + 0.5);
+          } else if (sum) {
             if (sum < height / 4) runs.push(sum);
             sum = 0;
           }
@@ -2250,20 +2258,29 @@
       // (a canvas that reads back filled or random, as in Tor Browser, has
       // ink in a corner, where none was drawn, and one that reads back
       // empty has no runs: then the bars of Latin Modern's #, a twentieth
-      // of its height)
-      const stroke = ink[3] / 255 > 0.05 || !runs.length ? height / 20 : runs[runs.length >> 1];
-      // (the path's ends and corner half a stroke inside the box)
-      const [near, far] = [stroke / 2, height - stroke / 2], at = t => near + t * (far - near);
+      // of its height, and the middle of its box)
+      const broken = ink[3] / 255 > 0.05 || !runs.length;
+      const stroke = 1.5 * (broken ? height / 20 : runs[runs.length >> 1]);
+      const center = broken ? [(left + right) / 2, top + height / 2] : [mx / mass - 1 + left, my / mass - 1 + top];
+      // the corners of the check's path in a box 1 high, half a stroke
+      // inside its box: a short arm at 45 degrees and a long one steeper
+      const side = 0.75 * height, inner = side - stroke, width = 1.111 * inner + stroke;
+      const points = [[0, 0.556], [0.444, 1], [1.111, 0]].map(([x, y]) => [stroke / 2 + x * inner, stroke / 2 + y * inner]);
+      const length = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const [l1, l2] = [length(points[0], points[1]), length(points[1], points[2])];
+      const weight = [0, 1].map(i => (l1 * (points[0][i] + points[1][i]) + l2 * (points[1][i] + points[2][i])) / 2 / (l1 + l2));
+      // (the svg's top left, from the glyph's origin, with y down)
+      const [x0, y0] = [center[0] - weight[0], center[1] - weight[1] + 0.06 * height];
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', `M${near} ${at(0.555)}L${at(0.4)} ${far}L${far} ${near}`);
+      path.setAttribute('d', `M${points.map(p => p.join(' ')).join('L')}`);
       svg.append(path);
-      svg.setAttribute('viewBox', `0 0 ${height} ${height}`);
+      svg.setAttribute('viewBox', `0 0 ${width} ${side}`);
       svg.setAttribute('stroke-width', stroke);
       svg.setAttribute('aria-hidden', 'true');
       const em = n => `${n / 100}em`;
-      Object.assign(svg.style, { width: em(height), height: em(height), marginLeft: em(right - height - glyph.width),
-        marginRight: em(glyph.width - right), verticalAlign: em(-glyph.actualBoundingBoxDescent) });
+      Object.assign(svg.style, { width: em(width), height: em(side), marginLeft: em(x0 - glyph.width),
+        marginRight: em(glyph.width - x0 - width), verticalAlign: em(-(y0 + side)) });
       return svg;
     };
     // (in the capture phase, so that the other features' click listeners

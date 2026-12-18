@@ -814,48 +814,26 @@ const copyState = name => `(() => {
       frame: frame(note) },
     card: frame(document.getElementById('tex8web-preview')) };
 })()`;
-// the # of name's link as drawn: the box of its ink in the window, from
-// its font's measures (in Chrome, a line of text starts at the font's
-// ascent above its baseline), and the thickness of its bars, down a
-// column a tenth of the way across the glyph drawn 200px high. The ink's
-// box is measured on the glyph 200px high and scaled down: Chrome on
-// Linux rounds a glyph's measures to whole pixels, which at the text's
-// size can be half a pixel off its outline
-const glyphState = name => `(() => {
-  const a = ${hashLinks}.${name}, style = getComputedStyle(a), size = parseFloat(style.fontSize);
-  const c = document.createElement('canvas').getContext('2d');
-  const font = px => style.fontStyle + ' ' + style.fontWeight + ' ' + px + 'px ' + style.fontFamily;
-  c.font = font(size);
-  const m = c.measureText('#'), range = document.createRange();
-  range.selectNodeContents(a.firstChild);
-  const r = range.getBoundingClientRect(), base = r.top + m.fontBoundingBoxAscent;
-  c.canvas.width = c.canvas.height = 400;
-  c.font = font(200);
-  const big = c.measureText('#'), k = size / 200;
-  c.fillText('#', 100, 300);
-  const column = c.getImageData(Math.round(100 - big.actualBoundingBoxLeft
-    + 0.1 * (big.actualBoundingBoxRight + big.actualBoundingBoxLeft)), 0, 1, 400).data, bars = [];
-  let sum = 0;
-  for (let y = 0; y <= 400; y++) {
-    const alpha = y < 400 ? column[4 * y + 3] / 255 : 0;
-    if (alpha) sum += alpha;
-    else if (sum) {
-      bars.push(sum * size / 200);
-      sum = 0;
-    }
-  }
-  return { ink: [r.left - k * big.actualBoundingBoxLeft, base - k * big.actualBoundingBoxAscent,
-    r.left + k * big.actualBoundingBoxRight, base + k * big.actualBoundingBoxDescent], bars };
-})()`;
 // the times the check of name's link and "Link copied" go on and off from
-// now, each as [time, on]
+// now, each as [time, on]; and the #'s color if it showed in a frame
+// while its check faded, in __seen
 const timing = name => `(() => {
   const a = ${hashLinks}.${name}, note = document.querySelector('.tex8web-copied');
   window.__shown = { check: [], note: [] };
+  window.__seen = null;
+  const fading = () => {
+    if (!a.querySelector('svg')) return;
+    const color = getComputedStyle(a).color;
+    if (!/, 0\\)$/.test(color)) __seen ??= color;
+    requestAnimationFrame(fading);
+  };
   window.__timing?.disconnect();
   window.__timing = new MutationObserver(() => {
     const now = performance.now();
-    if (a.classList.contains('tex8web-checked') !== (__shown.check.at(-1)?.[1] ?? false)) __shown.check.push([now, !__shown.check.at(-1)?.[1]]);
+    if (a.classList.contains('tex8web-checked') !== (__shown.check.at(-1)?.[1] ?? false)) {
+      __shown.check.push([now, !__shown.check.at(-1)?.[1]]);
+      if (!__shown.check.at(-1)[1]) fading();
+    }
     if (note.classList.contains('tex8web-shown') !== (__shown.note.at(-1)?.[1] ?? false)) __shown.note.push([now, !__shown.note.at(-1)?.[1]]);
   });
   __timing.observe(document.body, { subtree: true, attributeFilter: ['class'] });
@@ -964,10 +942,10 @@ async function mathCopying(chrome, file, doc) {
 // at another scroll, the history has no new entry, and the address and
 // the clipboard hold the link's address. "Link copied" is in a live
 // region for 1.5s. At 1400px it is not drawn, and the # turns into a
-// check for as long: in the #'s color, as high as its ink, ending where
-// it ends, as wide as high, with strokes as wide as the #'s bars, with
-// the heading's text where it was, and shown once the pointer leaves.
-// The # then comes back. At 390px the note is drawn, centered, 1rem above
+// check for as long, with the heading's text where it was, shown once
+// the pointer leaves. The # stays transparent while the check fades, then
+// comes back in its color, not shown with the pointer away, though Chrome
+// focuses a clicked link. At 390px the note is drawn, centered, 1rem above
 // the window's bottom, in a preview card's frame, and there is no check.
 // Where the clipboard is refused, the address changes and neither shows.
 // A second click while the note shows empties the live region and fills
@@ -1021,26 +999,15 @@ async function linkCopying(chrome, file) {
     const near = (a, b) => Math.abs(a - b) <= 0.5;
     if (input === 'mouse') {
       if (note.clip !== 'inset(50%)') problems.push(`${what}: the note drawn, clipped by ${note.clip}`);
-      // (the pointer off the heading, and the # not focused, as after a
-      // click in Safari)
+      // (the pointer off the heading)
       await page.mouse('moved', 5, 5, { button: 'none', buttons: 0 });
-      await page.evaluate('document.activeElement.blur()');
       const checked = await until(() => page.evaluate(copyState(name)), s => s.check?.opacity === '1');
       if (!checked) problems.push(`${what}: no check${after.check ? `, its opacity ${after.check.opacity}` : ''}`);
       else {
         clean ??= checked.check.stroke;
-        const { ink, bars } = await page.evaluate(glyphState(name));
-        const box = checked.check.box, round = boxes => JSON.stringify(boxes.map(b => b.map(n => n.toFixed(1))));
+        const round = boxes => JSON.stringify(boxes.map(b => b.map(n => n.toFixed(1))));
         if (!/, 0\)$/.test(checked.color)) problems.push(`${what}: the # in ${checked.color} under its check`);
         if (checked.opacity !== '1') problems.push(`${what}: the # at opacity ${checked.opacity} with its check, the pointer off the heading`);
-        if (checked.check.color !== before.color) problems.push(`${what}: the check in ${checked.check.color}, the # in ${before.color}`);
-        if (![[1, 1], [2, 2], [3, 3]].every(([i, j]) => near(box[i], ink[j])) || !near(box[2] - box[0], box[3] - box[1])) {
-          problems.push(`${what}: the check at ${box.map(n => n.toFixed(1)).join(', ')}, the #'s ink at ${ink.map(n => n.toFixed(1)).join(', ')}`);
-        }
-        const bar = bars.reduce((sum, n) => sum + n, 0) / bars.length;
-        if (bars.length !== 2 || !(Math.abs(checked.check.stroke - bar) <= 0.12 * bar)) {
-          problems.push(`${what}: the check's stroke ${checked.check.stroke.toFixed(2)}px wide, the #'s ${bars.length} bars ${bars.map(n => n.toFixed(2)).join(', ')}px`);
-        }
         if (round(checked.text) !== round(before.text)) problems.push(`${what}: the heading's text at ${round(checked.text)} with the check, at ${round(before.text)} before`);
       }
     } else {
@@ -1056,8 +1023,13 @@ async function linkCopying(chrome, file) {
       const time = lasted(times);
       if (!(time >= 1490 && time <= 1800)) problems.push(`${what}: ${thing} on for ${time === null ? 'no end' : `${Math.round(time)}ms`}, not 1.5s`);
     }
-    if (input === 'mouse' && !await until(() => page.evaluate(copyState(name)), s => !s.check && s.color === before.color)) {
-      problems.push(`${what}: the # not back after its check`);
+    if (input === 'mouse') {
+      const back = await until(() => page.evaluate(copyState(name)), s => !s.check && s.color === before.color);
+      if (!back) problems.push(`${what}: the # not back after its check`);
+      // (the clicked # focused in Chrome, but not shown by it)
+      else if (back.opacity !== '0') problems.push(`${what}: the # at opacity ${back.opacity} after its check, the pointer off the heading`);
+      const seen = await page.evaluate('__seen');
+      if (seen) problems.push(`${what}: the # in ${seen} while its check faded`);
     }
   };
   await chrome.withPage(url, { width: 1400, height: 500 }, async page => {

@@ -1290,8 +1290,10 @@ dl.description > dd { margin-left: 0; margin-bottom: var(--tex8web-item-sep); }
    transparent, so that nothing moves */
 .tex8web-permalink > svg { fill: none; stroke: var(--tex8web-faint); stroke-linecap: round;
     stroke-linejoin: round; opacity: 0; }
-/* (shown also once the pointer leaves the heading) */
-.tex8web-permalink.tex8web-checked { color: transparent; opacity: 1; }
+/* (shown also once the pointer leaves the heading. The # stays
+   transparent until its check has faded) */
+.tex8web-permalink:has(> svg) { color: transparent; }
+.tex8web-permalink.tex8web-checked { opacity: 1; }
 .tex8web-checked > svg { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
     .tex8web-permalink:has(> svg) { transition: color var(--tex8web-fade), opacity var(--tex8web-fade); }
@@ -1982,7 +1984,7 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     .tex8web-toc { outline: none; }
     /* (the # hidden under its check, as its color would be forced, and
        the check in the #'s color, as its stroke is not) */
-    .tex8web-permalink.tex8web-checked { forced-color-adjust: none; }
+    .tex8web-permalink:has(> svg) { forced-color-adjust: none; }
     .tex8web-permalink > svg { stroke: LinkText; }
     /* (a \rule in math, which MathJax draws as a background) */
     mjx-mspace[style*="background-color"] { background-color: CanvasText !important; }
