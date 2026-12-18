@@ -310,6 +310,55 @@ describe('compare.mjs', { concurrency: true }, () => {
     }
   });
 
+  test('compare.mjs compares with a --base commit, in shards, and --sum merges the shards', { skip: !hasGit }, async () => {
+    const { dir, tree } = repository();
+    const git = (...args) => assert.equal(spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args],
+      { cwd: tree, timeout: 60000 }).status, 0, `git ${args.join(' ')}`);
+    const names = ['test-chapterstyle', 'test-graphics-only'], bases = join(dir, 'bases');
+    try {
+      // (a commit the merge base lacks, and no branch main, as in CI)
+      writeFileSync(join(tree, 'test/fixtures/test-graphics-only.tex'), article('Changed'));
+      git('commit', '-q', '-am', 'change');
+      git('branch', '-D', 'main');
+      const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: tree, encoding: 'utf8' }).stdout.slice(0, 12);
+      let result = await compare(tree, '--bases', bases, ...names);
+      assert.equal(result.status, 2, result.stderr + result.stdout);
+      assert.match(result.stderr, /no branch main/);
+      result = await compare(tree, '--base', 'no-such-commit', ...names);
+      assert.equal(result.status, 2, result.stderr + result.stdout);
+      assert.match(result.stderr, /no commit no-such-commit/);
+      for (const args of [['--shard', '3/2'], ['--shard', '1'], ['--sum', 'shards', 'test-chapterstyle']]) {
+        result = await compare(tree, ...args);
+        assert.equal(result.status, 2, `${args.join(' ')}: ${result.stderr}${result.stdout}`);
+        assert.match(result.stderr, /usage/);
+      }
+      const shards = join(dir, 'shards'), found = [];
+      for (const k of [1, 2]) {
+        result = await compare(tree, '--base', 'HEAD', '--shard', `${k}/2`, '--bases', bases, '--out', join(shards, `compare-${k}`), ...names);
+        assert.equal(result.status, 0, result.stderr + result.stdout);
+        found.push(JSON.parse(readFileSync(join(shards, `compare-${k}`, 'compare.json'), 'utf8')));
+      }
+      // each document in one shard, the largest first
+      assert.deepEqual(found.map(part => part.unchanged.length), [1, 1]);
+      assert.deepEqual(found.flatMap(part => part.unchanged).sort(), names);
+      assert.deepEqual(found.map(part => [part.base, part.shard]), [[head, '1/2'], [head, '2/2']]);
+      mkdirSync(join(shards, 'compare-2', 'compare', 'test_graphics_only'), { recursive: true });
+      writeFileSync(join(shards, 'compare-2', 'compare', 'test_graphics_only', 'screen.png'), '');
+      const merged = join(dir, 'merged');
+      result = await compare(tree, '--sum', shards, '--out', merged);
+      assert.equal(result.status, 0, result.stderr + result.stdout);
+      assert.match(result.stdout, new RegExp(`^### test:compare with ${head}\n\n2 document\\(s\\) in 2 shard\\(s\\): 2 unchanged`));
+      assert.deepEqual(JSON.parse(readFileSync(join(merged, 'compare.json'), 'utf8')), { base: head, ...none, unchanged: names });
+      assert.ok(existsSync(join(merged, 'compare', 'test_graphics_only', 'screen.png')), 'a shard\'s screens were not merged');
+      rmSync(join(shards, 'compare-1'), { recursive: true });
+      result = await compare(tree, '--sum', shards, '--out', merged);
+      assert.equal(result.status, 1, result.stderr + result.stdout);
+      assert.match(result.stdout, /^\*\*Missing\*\*: no compare\.json from shard 1\/2$/m);
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
   // (Chrome compares the screens. Like the screens of regress.mjs, this is
   // left out without lockf, as in CI's test job, which has no Chrome)
   test('compare.mjs reports the one fixture a branch changed', { skip: !hasGit || !lockf }, async () => {

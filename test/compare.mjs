@@ -4,9 +4,19 @@
 // pair is compared as regress.mjs compares a page with its baseline: the
 // HTML with test/diff.mjs, then, if the HTML changed, the screens with
 // test/shots.mjs, while other documents build.
-//   node test/compare.mjs [--bases <dir>] [--out <dir>] [document names...]
-// Names restrict the run to those documents. A document on one side only is
-// new or removed, and is not built. The merge base is extracted with git
+//   node test/compare.mjs [--base <commit>] [--shard k/n] [--bases <dir>]
+//     [--out <dir>] [document names...]
+//   node test/compare.mjs --sum <directory> [--out <dir>]
+// Names restrict the run to those documents. --base compares with that
+// commit in place of the merge base: CI's checks of a branch take the
+// merge base from the checkout that pushed it, and main is compared with
+// an older main. With --shard, only every n-th document, the largest
+// first, from the k-th, for CI's parallel jobs; compare.json then has
+// shard: "k/n". --sum merges the compare.json and differing screens of
+// every shard, each in a directory of its own in <directory>, into <out>,
+// prints the lists as Markdown, and exits 1 if a shard is missing.
+// A document on one side only is new or removed, and is not built. The
+// merge base, or the --base commit, is extracted with git
 // archive into <bases>/<commit>/tex8web, with this checkout's node_modules,
 // and built with its own test/lib/build.mjs, so with its own documents,
 // configs, and tex8web. A run holds <bases>/<commit>.lock, and
@@ -32,7 +42,7 @@
 //                   again }, where again holds each page compared twice,
 //                   with its first and second outcomes
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -43,7 +53,7 @@ const { largestFirst, pool, root, run, workers } = branch;
 // npm runs a script in tex8web's directory and sets INIT_CWD to where npm
 // was run
 const at = path => resolve(process.env.npm_lifecycle_event ? process.env.INIT_CWD ?? process.cwd() : process.cwd(), path);
-const usage = 'usage: node test/compare.mjs [--bases <dir>] [--out <dir>] [document names...]';
+const usage = 'usage: node test/compare.mjs [--base <commit>] [--shard k/n] [--bases <dir>] [--out <dir>] [document names...], or --sum <directory> [--out <dir>]';
 const refuse = message => {
   console.error(message);
   process.exit(2);
@@ -51,20 +61,55 @@ const refuse = message => {
 
 let parsed;
 try {
-  parsed = parseArgs({ allowPositionals: true, options: { bases: { type: 'string' }, out: { type: 'string' } } });
+  parsed = parseArgs({ allowPositionals: true, options: {
+    base: { type: 'string' }, shard: { type: 'string' }, sum: { type: 'string' }, bases: { type: 'string' }, out: { type: 'string' } } });
 } catch (error) {
   refuse(`${error.message}\n${usage}`);
 }
 const { values: options, positionals } = parsed;
+const [, shard, shards] = options.shard?.match(/^(\d+)\/(\d+)$/)?.map(Number) ?? [];
+if (options.shard !== undefined && !(shard >= 1 && shard <= shards) || options.sum !== undefined && (options.sum === '' || positionals.length)) {
+  refuse(usage);
+}
 const bases = at(options.bases ?? join(root, 'build/base'));
 const out = at(options.out ?? join(root, 'build/compare'));
 const logs = join(out, 'logs');
 const here = dirname(fileURLToPath(import.meta.url));
+const kinds = { unchanged: 'unchanged', changed: 'changed', looksDifferent: 'looks', unstable: 'unstable', new: 'new', removed: 'removed', failed: 'failed' };
+
+if (options.sum !== undefined) {
+  const dir = at(options.sum);
+  const found = readdirSync(dir).filter(name => existsSync(join(dir, name, 'compare.json')))
+    .map(name => ({ dir: join(dir, name), ...JSON.parse(readFileSync(join(dir, name, 'compare.json'), 'utf8')) }));
+  const of = Number(found[0]?.shard?.split('/')[1]);
+  const missing = of ? Array.from({ length: of }, (_, i) => `${i + 1}/${of}`).filter(k => !found.some(part => part.shard === k)) : ['every shard'];
+  const merged = { base: found[0]?.base, ...Object.fromEntries(Object.keys(kinds).map(key => [key, found.flatMap(part => part[key]).sort()])),
+    again: Object.fromEntries(found.flatMap(part => Object.entries(part.again)).sort(([a], [b]) => a < b ? -1 : 1)) };
+  const otherBase = found.filter(part => part.base !== merged.base).map(part => part.shard);
+  mkdirSync(join(out, 'compare'), { recursive: true });
+  for (const part of found) if (existsSync(join(part.dir, 'compare'))) cpSync(join(part.dir, 'compare'), join(out, 'compare'), { recursive: true });
+  writeFileSync(join(out, 'compare.json'), `${JSON.stringify(merged, null, 2)}\n`);
+  const count = Object.keys(kinds).reduce((n, key) => n + merged[key].length, 0);
+  console.log(`### test:compare with ${merged.base}\n\n${count} document(s) in ${found.length} shard(s): `
+    + `${merged.unchanged.length} unchanged, ${merged.changed.length} changed with identical screens\n`);
+  for (const [key, title] of [['looksDifferent', 'Look different'], ['unstable', 'Unstable'], ['new', 'New'], ['removed', 'Removed'], ['failed', 'Failed']]) {
+    if (merged[key].length) console.log(`**${title}** (${merged[key].length}): ${merged[key].join(', ')}\n`);
+  }
+  for (const k of missing) console.log(`**Missing**: no compare.json from ${of ? `shard ${k}` : k}\n`);
+  for (const k of otherBase) console.log(`**Another base**: shard ${k} compared with another commit\n`);
+  process.exit(missing.length || otherBase.length ? 1 : 0);
+}
 
 const git = (...args) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' });
-if (git('rev-parse', '--verify', '--quiet', 'refs/heads/main').status !== 0) refuse('no branch main to compare with');
-const full = git('merge-base', 'main', 'HEAD').stdout.trim();
-if (!full) refuse('no merge base of main and HEAD to compare with');
+let full;
+if (options.base !== undefined) {
+  full = git('rev-parse', '--verify', '--quiet', `${options.base}^{commit}`).stdout.trim();
+  if (!full) refuse(`no commit ${options.base} to compare with`);
+} else {
+  if (git('rev-parse', '--verify', '--quiet', 'refs/heads/main').status !== 0) refuse('no branch main to compare with');
+  full = git('merge-base', 'main', 'HEAD').stdout.trim();
+  if (!full) refuse('no merge base of main and HEAD to compare with');
+}
 const commit = full.slice(0, 12);
 const lockfile = spawnSync('git', ['-C', root, 'show', `${full}:package-lock.json`]).stdout;
 if (!lockfile.equals(readFileSync(join(root, 'package-lock.json')))) {
@@ -107,9 +152,12 @@ if (!existsSync(tree)) {
 const base = await import(pathToFileURL(join(tree, 'test/lib/build.mjs')).href);
 
 const sides = { base: new Map(base.documents().map(doc => [doc.name, doc])), branch: new Map(branch.documents().map(doc => [doc.name, doc])) };
-const names = positionals.length ? [...new Set(positionals)] : [...new Set([...sides.branch.keys(), ...sides.base.keys()])].sort();
-const unknown = names.filter(name => !sides.base.has(name) && !sides.branch.has(name));
+const asked = positionals.length ? [...new Set(positionals)] : [...new Set([...sides.branch.keys(), ...sides.base.keys()])].sort();
+const unknown = asked.filter(name => !sides.base.has(name) && !sides.branch.has(name));
 if (unknown.length) refuse(`no document named ${unknown.join(', ')} on this checkout or at ${commit}`);
+const either = name => sides.branch.get(name) ?? sides.base.get(name);
+// (every n-th of the largest first, so that the shards take about as long)
+const names = shards ? largestFirst(asked.map(either)).filter((d, i) => i % shards === shard - 1).map(d => d.name).sort() : asked;
 
 mkdirSync(logs, { recursive: true });
 console.error(`building ${names.length} document(s) on this checkout and at ${commit}`);
@@ -183,7 +231,7 @@ async function itself(result) {
   return shots.code === 1 ? differing(shots.log) : new Set();
 }
 
-const order = largestFirst(names.map(name => sides.branch.get(name) ?? sides.base.get(name))).map(doc => doc.name);
+const order = largestFirst(names.map(either)).map(d => d.name);
 const results = await pool(order, workers, async name => {
   const result = await compare(name);
   // not awaited, so the next pair builds meanwhile
@@ -225,10 +273,9 @@ const byName = new Map(results.map(result => [result.name, result]));
 for (const name of names) {
   console.log(`${name}: ${byName.get(name).outcome}${again[name] ? ` (first: ${again[name].first})` : ''}`);
 }
-const kinds = { unchanged: 'unchanged', changed: 'changed', looksDifferent: 'looks', unstable: 'unstable', new: 'new', removed: 'removed', failed: 'failed' };
 const listed = Object.fromEntries(Object.entries(kinds).map(([key, kind]) => [key, results.filter(r => r.kind === kind).map(r => r.name).sort()]));
 const sorted = Object.fromEntries(Object.keys(again).sort().map(name => [name, again[name]]));
-writeFileSync(join(out, 'compare.json'), `${JSON.stringify({ base: commit, ...listed, again: sorted }, null, 2)}\n`);
+writeFileSync(join(out, 'compare.json'), `${JSON.stringify({ base: commit, ...shards && { shard: options.shard }, ...listed, again: sorted }, null, 2)}\n`);
 console.log(`${results.length} document(s): ${listed.unchanged.length} unchanged, ${listed.changed.length} changed, `
   + `${listed.looksDifferent.length} look different, ${listed.unstable.length} unstable, ${listed.new.length} new, `
   + `${listed.removed.length} removed, ${listed.failed.length} failed; ${Object.keys(again).length} compared twice`);

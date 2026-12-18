@@ -1,5 +1,7 @@
 # Tests every push to main and every pull request, and publishes the
-# examples to GitHub Pages from main. Builds run in TeX Live's image, pinned
+# examples to GitHub Pages from main. A branch's checks before its merge
+# run here too, started by hand on a branch pushed for them: there, and on
+# a pull request, test:compare compares the branch's pages with its base. Builds run in TeX Live's image, pinned
 # by digest: the latest tag is rebuilt weekly, and a new tex4ht can change
 # the pages. The Dockerfile, the image of npm run test:contain, has the same
 # digest, and both change together. To update it, take the new digest of
@@ -11,15 +13,19 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      base:
+        description: The commit test:compare compares with, by default where the branch left origin/main
+        required: false
 
 permissions:
   contents: read
 
-# (a newer push to a pull request replaces its run; on main, each push's
-# run finishes, deploy included)
+# (a newer run of a branch replaces its run; on main, each push's run
+# finishes, deploy included)
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name != 'push' }}
 
 env:
   LANG: C.UTF-8
@@ -62,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3]
     steps:
       - *checkout
       - *node
@@ -108,8 +114,71 @@ jobs:
       - if: ${{ !cancelled() }}
         run: node --test test/chrome.test.mjs test/shots.test.mjs
 
-  # the examples as the site, which npm run examples builds in build/site
+  # test:compare in shards, each building both sides of its documents. Not
+  # on main, where the merge base is the commit itself. An intended change
+  # exits 3, which passes: compare-sum lists the pages for the person or
+  # gate that judges them. The base comes from the run's input, as a branch
+  # checked before its merge may build on merges not yet pushed to main
+  compare:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    container: *texlive
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - *node
+      - *install
+      - *chromium
+      - env:
+          BASE: ${{ inputs.base }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          set +e
+          node test/compare.mjs --base "${BASE:-$(git merge-base origin/main HEAD)}" --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+          code=$?
+          [ $code = 3 ] && code=0
+          exit $code
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compare-${{ matrix.shard }}
+          path: |
+            build/compare/compare.json
+            build/compare/compare
+          retention-days: 14
+
+  # the shards' lists in the run's summary, and their compare.json and
+  # differing screens in one artifact
+  compare-sum:
+    needs: compare
+    if: ${{ !cancelled() && needs.compare.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - *node
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: compare-*
+          path: shards
+      - run: node test/compare.mjs --sum shards --out sum >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: compare
+          path: sum
+          retention-days: 14
+
+  # the examples as the site, which npm run examples builds in build/site.
+  # Only on main: a branch's site is built there after its merge
   site:
+    if: github.event_name == 'push'
     needs: [test, visual, page]
     runs-on: ubuntu-latest
     timeout-minutes: 30
