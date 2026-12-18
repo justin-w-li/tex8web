@@ -4,7 +4,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { availableParallelism, constants, tmpdir } from 'node:os';
+import { availableParallelism, constants, homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inSlots, lock, noLockf, slotCount } from './slots.mjs';
@@ -40,7 +40,27 @@ function thinBiber() {
   }
   process.env.PATH = `${dir}:${process.env.PATH}`;
 }
-if (process.platform === 'darwin') thinBiber();
+
+// PAR extracts biber's modules to a cache in $TMPDIR. On macOS, dirhelper
+// deletes files there not read for three days, every day at 03:35. PAR's
+// _CANARY_.txt, dated a day back, is deleted first, and the next biber
+// extracts the modules again, except the read-only ones (_extract_inc in
+// PAR::SetupTemp), which keep their old times. A day later those are
+// deleted and the new canary is kept, so every biber fails with status 25
+// or hangs. So the commands of these tools keep the cache in
+// ~/Library/Caches, which is not cleaned. A biber run outside these tools
+// still uses $TMPDIR. Only the parent folder is made: PAR makes
+// par-<user> inside it, and refuses one that is not mode 0700
+function parCache() {
+  if (process.env.PAR_GLOBAL_TMPDIR) return;
+  const dir = join(homedir(), 'Library/Caches/tex8web-par');
+  mkdirSync(dir, { recursive: true });
+  process.env.PAR_GLOBAL_TMPDIR = dir;
+}
+if (process.platform === 'darwin') {
+  thinBiber();
+  parCache();
+}
 
 // the problems a document is known to have (test/expected.json)
 export const expected = JSON.parse(readFileSync(join(root, 'test/expected.json'), 'utf8'));

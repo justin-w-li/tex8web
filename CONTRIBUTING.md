@@ -334,6 +334,8 @@ A build slot is a lock file in `$TMPDIR/tex8web-slots`, taken with `lockf` (`tes
 
 On macOS, the test tools put a copy of biber with only the architecture that Node runs on first on the `PATH` of their commands, in `$TMPDIR/tex8web-biber` (`test/lib/build.mjs`). TeX Live's biber there is a universal binary. Each of its runs rewrites the binary it then runs, in a cache that all runs share, so two runs that start at once can fail.
 
+That cache is kept in `~/Library/Caches/tex8web-par` for the test tools on macOS, through `PAR_GLOBAL_TMPDIR`, unless that variable is set. In `$TMPDIR`, files not read for three days are deleted every night, and PAR does not extract the deleted read-only files again, so every run of biber fails. A build of yours outside the test tools keeps the cache in `$TMPDIR`. To repair a cache there, delete the `_CANARY_.txt` file in it, and the next run of biber extracts the missing files.
+
 ### Reused builds
 
 A build is not run again when its inputs match its stamp, in `build/test/<document>/html.stamp`. The stamp covers:
