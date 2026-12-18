@@ -556,6 +556,12 @@ mjx-mtable[data-tex8web-spread~=right]:not(:is(.tex8web-preview, td, th,
         .tex8web-subfloat, .tex8web-varwidth, span.fbox, span.colorbox, .framebox-c, .framebox-l,
         .framebox-r, span.tcolorbox) *) > mjx-table > mjx-itable > * > mjx-mtd:last-child {
     padding-left: 0 !important; }
+/* MathJax's empheq extension (rowspanCell) puts phantom copies of the
+   table in a box of width 0 beside a delimiter. The copies reach about a
+   table's width past the box and would make the display, or a preview
+   card's copy of it, scroll over blank space. A phantom draws nothing, so
+   clipping it hides no ink */
+.mathjax-empheq mjx-mphantom > mjx-mpadded > mjx-block:has(> mjx-mtable) { overflow: clip; }
 /* pictures no wider than the column. A picture in display math
    (\[ \begin{tikzcd} .. \]) has the space of display math */
 img { max-width: 100%; height: auto; }

@@ -5,9 +5,6 @@
 % delimiters, and the pairs of a block of two or more are spread over the
 % line as amsmath spreads an align (\calc@shift@align), with the delimiter
 % counted in its pair's width.
-% The last two displays have no \eqref: in their preview cards, the
-% phantom copy of the table that MathJax puts beside a right brace reaches
-% past the card, a fault of its own, also without the spread.
 % Each display is in a subequations, the one place where the build
 % reads empheq. With hyperref.
 \documentclass{article}
@@ -183,5 +180,5 @@ e &= f + f + f + f, & g &= h + h + h + h + h + h + h + h \label{eh}
 \end{empheq}
 \end{subequations}
 
-Refs: \eqref{ea}, \eqref{eb}, \eqref{ec}, \eqref{ed}, \eqref{ee}, \eqref{ef}.
+Refs: \eqref{ea}, \eqref{eb}, \eqref{ec}, \eqref{ed}, \eqref{ee}, \eqref{ef}, \eqref{eg}, \eqref{eh}.
 \end{document}

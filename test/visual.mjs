@@ -935,6 +935,17 @@ const empheqSpread = `(() => {
   return { checked, wrong };
 })()`;
 const empheqSpreads = { 'test-empheq-spread': [21, 1], 'test-subequations-plain': [2, 1] };
+// empheq displays that scroll further than their ink and padding.
+// MathJax's phantom copies of the table beside a delimiter reach past it,
+// and css/tex8web.css clips them, so that they add no scroll width. The
+// ink is rounded up, as scrollWidth is a whole number. Failures: [the
+// display's text, the scroll width past its ink in px]
+const empheqScroll = `[...document.querySelectorAll('.mathjax-empheq > mjx-container[display]')].map(math => {
+  const end = math.getBoundingClientRect().left + math.clientLeft + math.clientWidth;
+  const ink = Math.max(...[...math.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-mphantom'))
+    .map(c => c.getBoundingClientRect().right)) + parseFloat(getComputedStyle(math).paddingRight);
+  return [math.textContent.slice(0, 20), math.scrollWidth - math.clientWidth - Math.ceil(Math.max(0, ink - end))];
+}).filter(([, over]) => over > 1)`;
 
 // Latin Modern Math as in the PDF (js/tex8web.js, matchModernFont): the
 // font of the first character of each formula given, and none of
@@ -5795,6 +5806,11 @@ async function compare(chrome, doc, ok) {
               : width ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(empheqSpread)) : await page.evaluate(empheqSpread);
             if (`${tables.checked}` !== `${empheqSpreads[doc.name]}`) problems.push(`${where}: ${tables.checked} empheq alignments checked, not ${empheqSpreads[doc.name]}`);
             for (const [text, what] of tables.wrong) problems.push(`${where}: the empheq alignment "${text}": ${what}`);
+          }
+          for (const width of [undefined, 390]) {
+            const where = width ? `${name} at ${width}px` : name;
+            const scrolled = width ? await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, at => at.evaluate(empheqScroll)) : await page.evaluate(empheqScroll);
+            for (const [text, over] of scrolled) problems.push(`${where}: the empheq display "${text}" scrolls ${over}px past its ink`);
           }
           // a spread display in a preview card, as for pairSpreads, not
           // scrolled inside the card (on the built page, which has the page
