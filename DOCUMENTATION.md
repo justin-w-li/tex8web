@@ -221,7 +221,7 @@ A search matches the start of a word, and a number only as a whole: `3.2` does n
 
 ### Keys
 
-- **`/`**: Go to the search field, and show the column or open the drawer. On a screen with a mouse or trackpad, a `/` at the end of the field shows this key.
+- **`/`**: Go to the search field, and show the column or open the drawer.
 - **`[` and `]`**: Go to the entry before or after the one being read in the table of contents, as a click on it does. In the middle of a section, `[` goes to the section's start.
 
 The keys do nothing while a text field has focus, or with Command or Control held.

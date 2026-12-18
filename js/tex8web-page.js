@@ -1184,12 +1184,6 @@
     input.setAttribute('aria-keyshortcuts', '/');
     input.placeholder = 'Search this page';
     input.setAttribute('aria-label', input.placeholder);
-    // the / key's mark, on screens with a keyboard (css/tex8web.css)
-    const key = document.createElement('kbd');
-    key.className = 'tex8web-toc-key';
-    key.setAttribute('aria-hidden', 'true');
-    key.textContent = '/';
-    input.before(key);
     // the count of results, for screen readers, once typing pauses. (After
     // the results: a p before the list would take the space of p + div.)
     const status = document.createElement('p');

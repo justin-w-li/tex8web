@@ -1219,7 +1219,7 @@ async function partTerm(chrome, file) {
 }
 
 // The search field on test-search.tex: / going to it with the column
-// hidden, and the / mark at its end hidden then; "3.2" finding the 3.2 in
+// hidden; "3.2" finding the 3.2 in
 // the text and not 13.2 or 3.21; "sigma" finding each σ and no Σ, and
 // "Sigma" the Σ; "\in" finding ∈, and "in" words alone; "n-1" a formula
 // with a minus sign; math typed in one line, or a TeX command, finding
@@ -1252,20 +1252,15 @@ async function searching(chrome, file) {
     });
   })()`);
   await chrome.withPage(url, { width: 1400, height: 900 }, async page => {
-    const mark = `getComputedStyle(document.querySelector('.tex8web-toc-key')).display`;
-    // (the mark only on a screen with a mouse: headless Chrome in CI's
-    // Linux container has no pointer at all)
-    const mouse = await page.evaluate(`matchMedia('(hover: hover) and (pointer: fine)').matches`);
-    if ((await page.evaluate(mark) !== 'none') !== mouse) problems.push(`1400px: ${mouse ? 'no' : 'without a mouse, a'} / mark at the field's end`);
     await page.evaluate(`document.querySelector('.tex8web-contents').click()`);
     await page.press('/', 191);
     const slash = await until(() => page.evaluate(`(() => {
       const input = document.querySelector('.tex8web-toc-filter');
       return document.activeElement === input && !document.documentElement.classList.contains('tex8web-toc-hidden')
-        && [input.value, ${mark}];
+        && [input.value];
     })()`));
     if (!slash) problems.push('1400px: / did not show the column with the field focused');
-    else if (slash[0] || slash[1] !== 'none') problems.push(`1400px: / left "${slash[0]}" in the field, and the / mark ${slash[1]}`);
+    else if (slash[0]) problems.push(`1400px: / left "${slash[0]}" in the field`);
     // (a listener added after the page script's runs after it)
     await page.evaluate(`addEventListener('keydown', event => { window.slashKept = event.defaultPrevented; })`);
     await page.press('/', 191);
@@ -2188,8 +2183,6 @@ const recolorSubjects = [
   ['.tex8web-toc-where, .tex8web-toc-none', 'color', '', 'color', 'wide'],
   ['.tex8web-toc-filter', 'border-bottom-color', '', 'border', 'wide'],
   ['.tex8web-toc-filter', 'color', '::placeholder', 'placeholder', 'wide'],
-  ['.tex8web-toc-key', 'color', '', 'color', 'keyboard'],
-  ['.tex8web-toc-key', 'border-top-color', '', 'borders', 'keyboard'],
   ['.tex8web-toc a', 'background-color', '', 'background', 'wide'],
   ['.tex8web-toc-results mark, .tex8web-toc-results .tex8web-toc-hit', 'background-color', '', 'background', 'wide'],
   ['main :target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target)', 'background-color', '', 'background', 'both'],
@@ -2311,10 +2304,8 @@ async function recoloring(chrome, file) {
   const problems = [];
   // (the wide window too low for all of the table of contents, which then
   // has its chevrons, on a touch screen, which shows the #s. The narrow one
-  // with a mouse, which hovers the theme button. The wide one again with a
-  // mouse, which shows the / key's mark: in a Chrome with no pointer, as
-  // headless in CI's Linux container, there is no mark to look for)
-  const layouts = [['wide', 1400, 700, true], ['narrow', 390, 844, false], ['keyboard', 1400, 700, false]];
+  // with a mouse, which hovers the theme button)
+  const layouts = [['wide', 1400, 700, true], ['narrow', 390, 844, false]];
   for (const [layout, width, height, touch] of layouts) {
     // (from light mode, whatever theme an earlier check saved for the
     // pages of the origin)
@@ -2434,11 +2425,8 @@ async function recoloring(chrome, file) {
           recolorSwitch(), () => page.evaluate(click));
         await run(`${layout}, a match selected, to light mode`, placed, recolorSwitch(), press);
       }
-      const mouse = await page.evaluate(`matchMedia('(hover: hover) and (pointer: fine)').matches`);
       recolorSubjects.forEach(([selector, property, pseudo, , need], i) => {
-        if (!found[i] && [layout, 'both'].includes(need) && (need !== 'keyboard' || mouse)) {
-          problems.push(`${layout}: no ${selector}${pseudo} with a ${property}`);
-        }
+        if (!found[i] && [layout, 'both'].includes(need)) problems.push(`${layout}: no ${selector}${pseudo} with a ${property}`);
       });
     });
   }

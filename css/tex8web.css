@@ -1277,19 +1277,20 @@ dl.description > dd { margin-left: 0; margin-bottom: var(--tex8web-item-sep); }
 /* --- links to the page (page.lua) -------------------------------------- */
 
 /* a # in the margin of each heading, theorem, and box, shown on hover,
-   and always on touch screens */
+   on focus by keyboard, and always on touch screens. (Not on any focus:
+   Chrome focuses a clicked link, which would stay shown until the next
+   click) */
 .tex8web-permalink { position: absolute; transform: translateX(-100%);
     padding-inline-end: 0.3em; color: var(--tex8web-faint); font-weight: normal; opacity: 0; }
 :is(.partHead, .likepartHead, h2, h3, h4, h5, h6, .newtheorem):hover .tex8web-permalink,
-    .tcolorbox:hover > .tcolorbox-title > .tex8web-permalink, .tex8web-permalink:focus { opacity: 1; }
+    .tcolorbox:hover > .tcolorbox-title > .tex8web-permalink, .tex8web-permalink:focus-visible { opacity: 1; }
 @media (hover: none) { .tex8web-permalink { opacity: 1; } }
 /* the check that a # turns into for a moment after a click on it, on a
    wide screen (tex8web-page.js, which draws it over the #). The # stays,
    transparent, so that nothing moves */
 .tex8web-permalink > svg { fill: none; stroke: var(--tex8web-faint); stroke-linecap: round;
     stroke-linejoin: round; opacity: 0; }
-/* (shown also once the pointer leaves the heading: Safari, and Firefox on
-   macOS, do not focus a clicked link) */
+/* (shown also once the pointer leaves the heading) */
 .tex8web-permalink.tex8web-checked { color: transparent; opacity: 1; }
 .tex8web-checked > svg { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
@@ -1604,16 +1605,6 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 /* (the count of results, for screen readers only) */
 .tex8web-toc-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden;
     clip-path: inset(50%); white-space: nowrap; }
-/* the / key's mark at the field's end, on screens with a keyboard, until
-   the field has focus or text */
-.tex8web-toc-key { display: none; }
-@media (hover: hover) and (pointer: fine) {
-    .tex8web-toc-key { display: block; position: absolute; inset-inline-end: var(--tex8web-toc-pad);
-        margin-top: 0.5em; padding: 0 0.4em; border: 1px solid var(--tex8web-faint); border-radius: 0.25em;
-        font: inherit; font-size: 0.75em; line-height: 1.3; color: var(--tex8web-muted); pointer-events: none; }
-    .tex8web-toc-key:has(+ .tex8web-toc-filter:focus),
-    .tex8web-toc-key:has(+ .tex8web-toc-filter:not(:placeholder-shown)) { display: none; }
-}
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .subsectionToc:not(.tex8web-open),
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .likesubsectionToc:not(.tex8web-open),
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .subsubsectionToc:not(.tex8web-open),
@@ -1872,16 +1863,6 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
         tex8web-recolor-placeholder var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-light .tex8web-toc-filter:focus { --tex8web-x-border: #E3E3E3; }
 .tex8web-from-dark .tex8web-toc-filter:focus { --tex8web-x-border: #000000; }
-/* (the / key's mark, in the colors of the field's placeholder and line) */
-@keyframes tex8web-recolor-borders { from { border-color: var(--tex8web-x-border); } }
-.tex8web-from-light .tex8web-toc-key {
-    --tex8web-x-color: #ABAAAA; --tex8web-x-border: #9C9C9C;
-    animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
-        tex8web-recolor-borders var(--tex8web-fade) ease-out backwards; }
-.tex8web-from-dark .tex8web-toc-key {
-    --tex8web-x-color: #ACA5A1; --tex8web-x-border: #C6BFBB;
-    animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
-        tex8web-recolor-borders var(--tex8web-fade) ease-out backwards; }
 /* (a search's marks, whose colors in the two themes are far apart) */
 .tex8web-from-light .tex8web-toc-results mark,
 .tex8web-from-light .tex8web-toc-results .tex8web-toc-hit {
