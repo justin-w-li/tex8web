@@ -218,9 +218,10 @@ describe('shots.mjs', { concurrency: 2 }, () => {
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(lines(result), ['main-1400-light: identical']);
 
-    // no check without --touch: headless Chrome on Linux has no mouse, so
-    // the page matches hover: none either way
     const touchy = page('touchy', { style: '@media (hover: none) { body { background: #000; } }' });
+    const mouse = await shots('1400-light', join(dir, 'out-mouse'), old, touchy);
+    assert.equal(mouse.status, 0, mouse.stderr);
+    assert.deepEqual(lines(mouse), ['main-1400-light: identical']);
     const touched = await shots('1400-light', '--touch', '--expect', 'look', join(dir, 'out-touch'), old, touchy);
     assert.equal(touched.status, 1, touched.stderr);
     assert.match(lines(touched)[0], /^main-1400-light: differs from screen 1 of 9/);

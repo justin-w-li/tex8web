@@ -86,7 +86,7 @@ const watch = `
 // nothing: for pages built from sources that are not trusted, which can
 // hold script. netLog: a file for Chrome's log of network events, for the
 // test of offline
-export async function launch({ fontSize, offline, netLog } = {}) {
+export async function launch({ fontSize, offline, netLog, touch } = {}) {
   const binary = candidates.find(existsSync);
   if (!binary) throw new Error('no Chrome found; set CHROME to its executable');
   // (a Chrome holds a build slot like a build does, until it is closed)
@@ -111,6 +111,14 @@ export async function launch({ fontSize, offline, netLog } = {}) {
   // ways, in Chrome 157)
   const proc = spawn(binary, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--num-raster-threads=1',
     '--disable-partial-raster',
+    // (a mouse, as on macOS: headless Chrome on Linux has no pointer, so
+    // hover: none and pointer: none match there, and
+    // Emulation.setEmulatedMedia ignores hover and pointer. A page with
+    // touch emulation has hover: none and pointer: coarse. On Linux, in
+    // Chrome 156, a capture beyond the window brings the mouse back over
+    // touch emulation, so a Chrome launched for touch screens only, whose
+    // pages are shot, has no mouse)
+    ...touch ? [] : ['--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2'],
     ...process.getuid?.() === 0 ? ['--no-sandbox'] : [],
     // (offline: every host name fails to resolve, with no DNS lookup. The
     // rules map IP addresses too, loopback included, in Chrome 157)

@@ -39,6 +39,17 @@ test('withPage closes its tab when the check throws', async () => {
   await closed(tabs);
 });
 
+test('a page has a mouse, and a touch screen with touch or after a tap', async () => {
+  const query = `['(hover: hover) and (pointer: fine)', '(hover: none) and (pointer: coarse)'].map(q => matchMedia(q).matches)`;
+  const url = write('pointer.html', '<p>text</p>');
+  await chrome.withPage(url, {}, async page => {
+    assert.deepEqual(await page.evaluate(query), [true, false]);
+    await page.tap(5, 5);
+    assert.deepEqual(await page.evaluate(query), [false, true]);
+  });
+  await chrome.withPage(url, { touch: true }, async page => assert.deepEqual(await page.evaluate(query), [false, true]));
+});
+
 test('a screen that keeps changing is an error, a still one is a picture', async () => {
   const still = await chrome.open(write('still.html', '<p>text</p>'));
   assert.ok((await still.screenshot(0, 100)).length > 0);

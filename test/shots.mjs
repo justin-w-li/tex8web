@@ -305,7 +305,7 @@ async function places(tab, label, height) {
 
 const names = new Set(builds.flatMap(build => pages(build).map(page => basename(page))));
 // (offline, the files of the builds, a page's directory for a page)
-const chrome = await launch({ fontSize, offline: offline && builds.map(build => statSync(build).isDirectory() ? build : dirname(build)) });
+const chrome = await launch({ fontSize, touch, offline: offline && builds.map(build => statSync(build).isDirectory() ? build : dirname(build)) });
 let differ = false;
 try {
   for (const page of builds.length === 1 ? pages(builds[0]) : [...names].map(name => join(builds[0], name))) {
