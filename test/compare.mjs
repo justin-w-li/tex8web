@@ -12,12 +12,13 @@
 // configs, and tex8web. A run holds <bases>/<commit>.lock, and
 // first removes each other base that no worktree's branch left main at,
 // unless another run holds its lock. Each page that looks different or
-// failed is compared once more after the other documents, and its outcome
-// is the second one. A page that still looks different is unstable if its
-// base page, shot twice, differs in every screen that differs from this
-// checkout's. Exits 1 if a build or comparison failed, 3 if a page
-// changed, looks different, is unstable, new, or removed, 2 on a usage
-// error, without a merge base, or if the merge base has another
+// failed is compared once more after the other documents, one page at a
+// time, and its outcome is the second one. Its base page is first compared
+// with itself, so that the base's cached strip hashes are from a shot taken
+// then. A page that still looks different is unstable if its base page differs from itself in every screen that
+// differs from this checkout's. Exits 1 if a build or comparison failed, 3
+// if a page changed, looks different, is unstable, new, or removed, 2 on a
+// usage error, without a merge base, or if the merge base has another
 // package-lock.json, as it is built with this checkout's node_modules, else
 // 0.
 //   --bases <dir>   default build/base, holding <commit>/tex8web and
@@ -171,16 +172,15 @@ async function screens(result) {
 const differing = log => new Set([...log.matchAll(/^(.+): (?:screens ([\d, ]+) of \d+ differ|only in )/gm)]
   .flatMap(([, label, screens]) => screens ? screens.split(', ').map(n => `${label} ${n}`) : [`${label} only`]));
 
-// Whether the base page, shot twice, differs in every screen in which this
-// checkout's page differs from it. With the cache, a strip whose cached hash
-// differs from the new shot is shot again and compared screen by screen
-async function unstable(result) {
+// The screens in which the base page differs from itself. With the cache,
+// a strip whose cached hash differs from the new shot is shot again and
+// compared screen by screen. If such a strip is the same in both new shots,
+// the cache entry is replaced with another new shot of the base page
+async function itself(result) {
   const shots = await run(process.execPath, [join(here, 'shots.mjs'), '--cache', join(bases, 'shots-cache'),
     join(out, 'compare', safe(result.name), 'base'), result.old, result.old], { slot: true, total: 3600 });
   writeFileSync(join(logs, `${safe(result.name)}.base.shots.log`), shots.log);
-  if (shots.code !== 1) return false;
-  const base = differing(shots.log);
-  return [...differing(result.shotsLog)].every(screen => base.has(screen));
+  return shots.code === 1 ? differing(shots.log) : new Set();
 }
 
 const order = largestFirst(names.map(name => sides.branch.get(name) ?? sides.base.get(name))).map(doc => doc.name);
@@ -193,12 +193,15 @@ const results = await pool(order, workers, async name => {
 await Promise.all(results.map(result => result.shots));
 
 // A second comparison of each page that looked different or failed, once
-// the other documents are done, two at a time. Under load, a screen can
-// differ from one shot to the next, and Chrome or a build can fail to
-// start. A build that passed is reused, and the base's cached screens too,
-// so a second shot of the base is taken only for strips that differ again
+// the other documents are done, one page at a time, so that the machine is
+// as quiet as it gets. Under load, a screen can differ from one shot to the
+// next, and Chrome or a build can fail to start. A build that passed is
+// reused. A page looks different only where its shot differs from the
+// base's cached strip hash and from a new shot of the base. The base is
+// compared with itself first, so that its cached hashes are not from a
+// shot taken under the load of the first comparisons
 const again = {};
-await pool(results.filter(result => result.kind === 'looks' || result.kind === 'failed'), 2, async first => {
+await pool(results.filter(result => result.kind === 'looks' || result.kind === 'failed'), 1, async first => {
   console.error(`${first.name}: comparing again`);
   const screensDir = join(out, 'compare', safe(first.name)), kept = `${screensDir}.first`;
   rmSync(kept, { recursive: true, force: true });
@@ -206,10 +209,13 @@ await pool(results.filter(result => result.kind === 'looks' || result.kind === '
   const result = await compare(first.name);
   mkdirSync(screensDir, { recursive: true });
   if (existsSync(kept)) renameSync(kept, join(screensDir, 'first'));
-  if (result.kind === 'changed') await screens(result);
-  if (result.kind === 'looks' && await unstable(result)) {
-    result.kind = 'unstable';
-    result.outcome = result.outcome.replace(/^looks different/, `unstable (as is the page at ${commit})`);
+  if (result.kind === 'changed') {
+    const base = await itself(result);
+    await screens(result);
+    if (result.kind === 'looks' && [...differing(result.shotsLog)].every(screen => base.has(screen))) {
+      result.kind = 'unstable';
+      result.outcome = result.outcome.replace(/^looks different/, `unstable (as is the page at ${commit})`);
+    }
   }
   results[results.indexOf(first)] = result;
   again[result.name] = { first: first.outcome, second: result.outcome };

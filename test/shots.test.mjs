@@ -174,6 +174,12 @@ describe('shots.mjs', { concurrency: 2 }, () => {
     assert.equal(result.status, 1, result.stderr);
     assert.match(lines(result)[0], /^main-1400-light: differs from screen 4 of 9, shots stopped there/);
     assert.equal(readFileSync(entry, 'utf8'), right);
+    // (so is a wrong entry in a comparison of the old build with itself, as
+    // compare.mjs runs before its second comparison of a page)
+    writeFileSync(entry, JSON.stringify(wrong));
+    const itself = await shots('1400-light', '--cache', cache, join(dir, 'out-u'), old, old);
+    assert.equal(itself.status, 0, itself.stderr);
+    assert.equal(readFileSync(entry, 'utf8'), right);
   });
 
   test('an old build replaced during the run is not kept under the key of what it was', async () => {
