@@ -817,7 +817,10 @@ const copyState = name => `(() => {
 // the # of name's link as drawn: the box of its ink in the window, from
 // its font's measures (in Chrome, a line of text starts at the font's
 // ascent above its baseline), and the thickness of its bars, down a
-// column a tenth of the way across the glyph drawn 200px high
+// column a tenth of the way across the glyph drawn 200px high. The ink's
+// box is measured on the glyph 200px high and scaled down: Chrome on
+// Linux rounds a glyph's measures to whole pixels, which at the text's
+// size can be half a pixel off its outline
 const glyphState = name => `(() => {
   const a = ${hashLinks}.${name}, style = getComputedStyle(a), size = parseFloat(style.fontSize);
   const c = document.createElement('canvas').getContext('2d');
@@ -828,7 +831,7 @@ const glyphState = name => `(() => {
   const r = range.getBoundingClientRect(), base = r.top + m.fontBoundingBoxAscent;
   c.canvas.width = c.canvas.height = 400;
   c.font = font(200);
-  const big = c.measureText('#');
+  const big = c.measureText('#'), k = size / 200;
   c.fillText('#', 100, 300);
   const column = c.getImageData(Math.round(100 - big.actualBoundingBoxLeft
     + 0.1 * (big.actualBoundingBoxRight + big.actualBoundingBoxLeft)), 0, 1, 400).data, bars = [];
@@ -841,8 +844,8 @@ const glyphState = name => `(() => {
       sum = 0;
     }
   }
-  return { ink: [r.left - m.actualBoundingBoxLeft, base - m.actualBoundingBoxAscent, r.left + m.actualBoundingBoxRight,
-    base + m.actualBoundingBoxDescent], bars };
+  return { ink: [r.left - k * big.actualBoundingBoxLeft, base - k * big.actualBoundingBoxAscent,
+    r.left + k * big.actualBoundingBoxRight, base + k * big.actualBoundingBoxDescent], bars };
 })()`;
 // the times the check of name's link and "Link copied" go on and off from
 // now, each as [time, on]
@@ -1250,7 +1253,10 @@ async function searching(chrome, file) {
   })()`);
   await chrome.withPage(url, { width: 1400, height: 900 }, async page => {
     const mark = `getComputedStyle(document.querySelector('.tex8web-toc-key')).display`;
-    if (await page.evaluate(mark) === 'none') problems.push('1400px: no / mark at the field\'s end');
+    // (the mark only on a screen with a mouse: headless Chrome in CI's
+    // Linux container has no pointer at all)
+    const mouse = await page.evaluate(`matchMedia('(hover: hover) and (pointer: fine)').matches`);
+    if ((await page.evaluate(mark) !== 'none') !== mouse) problems.push(`1400px: ${mouse ? 'no' : 'without a mouse, a'} / mark at the field's end`);
     await page.evaluate(`document.querySelector('.tex8web-contents').click()`);
     await page.press('/', 191);
     const slash = await until(() => page.evaluate(`(() => {
@@ -2306,7 +2312,8 @@ async function recoloring(chrome, file) {
   // (the wide window too low for all of the table of contents, which then
   // has its chevrons, on a touch screen, which shows the #s. The narrow one
   // with a mouse, which hovers the theme button. The wide one again with a
-  // mouse, which shows the / key's mark)
+  // mouse, which shows the / key's mark: in a Chrome with no pointer, as
+  // headless in CI's Linux container, there is no mark to look for)
   const layouts = [['wide', 1400, 700, true], ['narrow', 390, 844, false], ['keyboard', 1400, 700, false]];
   for (const [layout, width, height, touch] of layouts) {
     // (from light mode, whatever theme an earlier check saved for the
@@ -2427,8 +2434,11 @@ async function recoloring(chrome, file) {
           recolorSwitch(), () => page.evaluate(click));
         await run(`${layout}, a match selected, to light mode`, placed, recolorSwitch(), press);
       }
+      const mouse = await page.evaluate(`matchMedia('(hover: hover) and (pointer: fine)').matches`);
       recolorSubjects.forEach(([selector, property, pseudo, , need], i) => {
-        if (!found[i] && [layout, 'both'].includes(need)) problems.push(`${layout}: no ${selector}${pseudo} with a ${property}`);
+        if (!found[i] && [layout, 'both'].includes(need) && (need !== 'keyboard' || mouse)) {
+          problems.push(`${layout}: no ${selector}${pseudo} with a ${property}`);
+        }
       });
     });
   }
