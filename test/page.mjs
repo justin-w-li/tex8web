@@ -804,7 +804,7 @@ const copyState = name => `(() => {
     rem: parseFloat(getComputedStyle(document.documentElement).fontSize), href: location.href, want: a.href,
     link: box(a.getBoundingClientRect()), head: box(a.parentElement.getBoundingClientRect()),
     text: [...text.getClientRects()].map(box), color: getComputedStyle(a).color, opacity: getComputedStyle(a).opacity,
-    tint: getComputedStyle(a.parentElement).backgroundColor,
+    tint: getComputedStyle(a.parentElement.matches('.tcolorbox-title') ? a.parentElement.parentElement : a.parentElement).backgroundColor,
     check: check && { on: a.classList.contains('tex8web-checked'), box: box(check.getBoundingClientRect()),
       opacity: getComputedStyle(check).opacity, color: getComputedStyle(check).stroke,
       stroke: check.getAttribute('stroke-width') * check.getBoundingClientRect().height / check.viewBox.baseVal.height },
@@ -1003,6 +1003,7 @@ async function linkCopying(chrome, file) {
         clean ??= checked.check.stroke;
         const round = boxes => JSON.stringify(boxes.map(b => b.map(n => n.toFixed(1))));
         if (!/, 0\)$/.test(checked.color)) problems.push(`${what}: the # in ${checked.color} under its check`);
+        if (checked.check.color !== before.color) problems.push(`${what}: the check in ${checked.check.color}, the # in ${before.color}`);
         if (checked.opacity !== '1') problems.push(`${what}: the # at opacity ${checked.opacity} with its check, the pointer off the heading`);
         if (round(checked.text) !== round(before.text)) problems.push(`${what}: the heading's text at ${round(checked.text)} with the check, at ${round(before.text)} before`);
       }
@@ -1080,6 +1081,7 @@ async function linkCopying(chrome, file) {
   });
   await chrome.withPage(url, { width: 390, height: 844 }, async page => {
     await copy(page, '390px, a heading tapped', 'more', 'tap');
+    await copy(page, '390px, a theorem tapped', 'theorem', 'tap');
   });
   // (writing to the clipboard rejected, as for some pages opened from a file)
   await chrome.withPage(url, { width: 1400, height: 500,
@@ -1190,21 +1192,20 @@ async function partTerm(chrome, file) {
 }
 
 // The search field on test-search.tex: / going to it with the column
-// hidden; "3.2" finding the 3.2 in
-// the text and not 13.2 or 3.21; "sigma" finding each σ and no Σ, and
-// "Sigma" the Σ; "\in" finding ∈, and "in" words alone; "n-1" a formula
-// with a minus sign; math typed in one line, or a TeX command, finding
-// its formula, with the atoms it is in marked, and a heading with it, and
-// a word inside a token, as max, not starting one; a phrase found across
-// its emphasis, and followed: the page at its place, with the phrase
-// marked until the reader scrolls; a word emphasized in a definition
-// first among the results, and the index entry's two places; in a
-// definition in the plain style, its upright word a term, and its italic
-// text not; in a definition with more letters in its term than around
-// its math, the term, and not the words around; a heading not in the
-// table of contents found in the text; each equation at its own anchor;
-// a glossary entry; the count of results in the status; and, on a phone,
-// / opening the drawer at the field
+// hidden; "3.2" finding the 3.2 in the text and not 13.2 or 3.21; "sigma"
+// finding each σ and no Σ, and "Sigma" the Σ; "\in" finding ∈, and "in"
+// words alone; "n-1" a formula with a minus sign; math typed in one line,
+// or a TeX command, finding its formula, with the atoms it is in marked,
+// and a heading with it, and a word inside a token, as max, not starting
+// one; a phrase found across its emphasis, and followed: the page at its
+// place, with the phrase marked until the reader scrolls; a word
+// emphasized in a definition first among the results, and the index
+// entry's two places; in a definition in the plain style, its upright word
+// a term, and its italic text not; in a definition with more letters in
+// its term than around its math, the term, and not the words around; a
+// heading not in the table of contents found in the text; each equation at
+// its own anchor; a glossary entry; the count of results in the status;
+// and, on a phone, / opening the drawer at the field
 async function searching(chrome, file) {
   const url = pathToFileURL(file).href;
   const problems = [];

@@ -1302,9 +1302,9 @@ dl.description > dd { margin-left: 0; margin-bottom: var(--tex8web-item-sep); }
 }
 /* "Link copied" after a click on a # link (tex8web-page.js), in a live
    region, which screen readers say. On a narrow screen, where the # is
-   transparent, it shows in a callout by the tapped heading, in the page's
-   colors swapped, placed by the page script, and the heading takes the
-   tint of a link's target. One drop shadow covers the box and its point,
+   transparent, it shows in a callout by the tapped heading, placed by the
+   page script, in the page's colors swapped. The heading takes the tint
+   of a link's target. One drop shadow covers the box and its point,
    a triangle 10px wide and 7px high (tex8web-page.js) that overlaps the
    box by 1px, so that no seam shows. On a wide screen, where the # turns
    into a check, the note is not shown */
@@ -1919,7 +1919,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-from-light .thebibliography > dl > dt:has(> a:target) + dd,
 .tex8web-from-light .tex8web-toc a[aria-current],
 .tex8web-from-light .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
-.tex8web-from-light .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a {
+.tex8web-from-light .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a,
+.tex8web-from-light .tex8web-tinted {
     --tex8web-x-background: #73747B; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-dark .partHead:target,
 .tex8web-from-dark .likepartHead:target,
@@ -1946,7 +1947,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-from-dark .thebibliography > dl > dt:has(> a:target) + dd,
 .tex8web-from-dark .tex8web-toc a[aria-current],
 .tex8web-from-dark .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
-.tex8web-from-dark .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a {
+.tex8web-from-dark .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a,
+.tex8web-from-dark .tex8web-tinted {
     --tex8web-x-background: #E8E1E3; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 @media (hover: hover) {
     .tex8web-from-light .tex8web-toc a:not([aria-current]):hover {
@@ -2008,6 +2010,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
        the check in the #'s color, as its stroke is not) */
     .tex8web-permalink:has(> svg) { forced-color-adjust: none; }
     .tex8web-permalink > svg { stroke: LinkText; }
+    /* (the note's edge, as its swapped colors are forced to one) */
+    .tex8web-copied { outline: 1px solid CanvasText; }
     /* (a \rule in math, which MathJax draws as a background) */
     mjx-mspace[style*="background-color"] { background-color: CanvasText !important; }
     /* Pictures follow the system's colors, light or dark, whatever the

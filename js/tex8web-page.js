@@ -2168,8 +2168,8 @@
   // the heading is already on screen. :target does not change, so the
   // highlight stays on the last link's target. Once the copy is done, as a
   // page opened from a file may be refused the clipboard, the # turns into
-  // a check for 1.5 s on a wide screen, and "Link copied" shows as long at
-  // the bottom of a narrow one. A click with a modifier key, as to open a
+  // a check for 1.5 s on a wide screen, and "Link copied" shows as long by
+  // the heading on a narrow one. A click with a modifier key, as to open a
   // new tab, is left to the browser. The note is a live region on every
   // screen, so screen readers say it; it is emptied once it fades. A
   // second copy empties it and fills it in the next task, as most screen
@@ -2202,8 +2202,8 @@
     // down its side. The heading (a theorem's head, or a box whole, as its
     // :target highlight) is tinted as the note shows
     const place = a => {
-      const heading = a.parentElement, block = heading.closest('.newtheorem, .tcolorbox') ?? heading;
-      tinted = block.matches('.newtheorem') ? heading : block;
+      const heading = a.parentElement, block = heading.matches('.tcolorbox-title') ? heading.parentElement : heading;
+      tinted = block;
       tinted.classList.add('tex8web-tint', 'tex8web-tinted');
       // the heading's lines, from its text and math, without the #
       const range = document.createRange(), lines = [];
@@ -2217,8 +2217,8 @@
       const box = block.getBoundingClientRect(), style = getComputedStyle(block);
       const left = box.left + parseFloat(style.paddingLeft), right = box.right - parseFloat(style.paddingRight);
       // (a box: from its frame's top to its title's bottom)
-      const first = block.matches('.tcolorbox') || !lines.length ? box.top : Math.min(...lines.map(r => r.top));
-      const last = block.matches('.tcolorbox') || !lines.length ? heading.getBoundingClientRect().bottom
+      const first = block !== heading || !lines.length ? box.top : Math.min(...lines.map(r => r.top));
+      const last = block !== heading || !lines.length ? heading.getBoundingClientRect().bottom
         : Math.max(...lines.map(r => r.bottom));
       const bar = document.querySelector('.tex8web-controls:not(.tex8web-away)')?.getBoundingClientRect();
       const roof = Math.max(0, bar?.bottom ?? 0);
@@ -2241,6 +2241,8 @@
       clearTimeout(timer);
       if (checked !== a) unchecked();
       untinted();
+      // (not shown empty, at the last place, until it is filled)
+      note.classList.remove('tex8web-shown');
       note.textContent = '';
       timer = setTimeout(() => {
         note.textContent = 'Link copied';
