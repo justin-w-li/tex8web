@@ -2006,6 +2006,84 @@ async function jumping(chrome, file) {
   });
 }
 
+// On a wide and a phone screen: a link in the text followed to a target
+// two screens or more above it, the wheel turned two screens on, then the
+// first link wholly in the window followed, Back, and Forward. Back returns
+// to the place the wheel left, within a line, with the same entry of the
+// table of contents marked there; Forward returns to where the second link
+// led. Chrome's Back scrolls to the first target otherwise.
+async function returning(chrome, file) {
+  const problems = [];
+  for (const [width, height] of [[1400, 900], [400, 800]]) {
+    await chrome.withPage(pathToFileURL(file).href, { width, height }, async page => {
+      const say = text => problems.push(`${width}px: ${text}`);
+      const still = `new Promise(done => {
+        let y = -1, same = 0;
+        const frame = () => {
+          same = scrollY === y ? same + 1 : 0;
+          y = scrollY;
+          if (same < 5) requestAnimationFrame(frame);
+          else done();
+        };
+        requestAnimationFrame(frame);
+      })`;
+      const state = `(async () => {
+        await ${still};
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position: absolute; height: 1lh';
+        document.querySelector('main').append(probe);
+        const line = probe.offsetHeight;
+        probe.remove();
+        return { y: scrollY, line, hash: location.hash,
+          marked: document.querySelector('#tex8web-toc [aria-current="location"]')?.textContent.trim() ?? null };
+      })()`;
+      // the center of a link in the text: the last whose target is two
+      // screens or more above it, or the first wholly in the window
+      const center = which => page.evaluate(`(() => {
+        const links = [...document.querySelectorAll('main a[href^="#"]:not(.tex8web-permalink)')]
+          .filter(a => document.getElementById(decodeURIComponent(a.hash.slice(1))));
+        const a = ${which === 'first' ? `links.findLast(a => a.getBoundingClientRect().top
+          - document.getElementById(decodeURIComponent(a.hash.slice(1))).getBoundingClientRect().top >= 2 * innerHeight)`
+          : 'links.find(a => a.getBoundingClientRect().top >= 0 && a.getBoundingClientRect().bottom <= innerHeight)'};
+        if (!a) return null;
+        if (${which === 'first'}) a.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const box = a.getClientRects()[0];
+        return [box.left + box.width / 2, box.top + box.height / 2];
+      })()`);
+      const click = async at => {
+        await page.mouse('pressed', ...at);
+        await page.mouse('released', ...at);
+      };
+      const first = await center('first');
+      if (!first) return say('no link in the text to a target two screens above it');
+      await page.evaluate(still);
+      await click(first);
+      const landed = await page.evaluate(state);
+      for (let i = 0; i < 8; i++) await page.mouse('wheel', width / 2, height / 2, { deltaY: height / 4 });
+      const place = await page.evaluate(state);
+      if (place.y - landed.y < 1.5 * height) return say(`the wheel turned two screens: the page moved ${Math.round(place.y - landed.y)}px`);
+      const second = await center('second');
+      if (!second) return say('no link wholly in the window two screens below the first target');
+      await click(second);
+      const led = await page.evaluate(state);
+      if (led.hash === place.hash) return say(`the second link left the address at ${led.hash}`);
+      await page.evaluate('history.back()');
+      const back = await page.evaluate(state);
+      if (back.hash !== place.hash) say(`Back: the address at ${back.hash}, not ${place.hash}`);
+      if (Math.abs(back.y - place.y) > place.line) {
+        say(`Back: the page at ${Math.round(back.y)}px, not at the place left, ${Math.round(place.y)}px (the first target at ${Math.round(landed.y)}px)`);
+      }
+      if (back.marked !== place.marked) say(`Back: "${back.marked}" marked in the table of contents, not "${place.marked}"`);
+      await page.evaluate('history.forward()');
+      const forward = await page.evaluate(state);
+      if (Math.abs(forward.y - led.y) > forward.line) {
+        say(`Forward: the page at ${Math.round(forward.y)}px, not where the second link led, ${Math.round(led.y)}px`);
+      }
+    });
+  }
+  return problems;
+}
+
 // The fade of a display that scrolls on a phone screen, measured by its two
 // masks' positions. At its start, only the right edge fades; 20px in, the
 // left fades halfway; in the middle, both; 20px from its end, the right
@@ -4296,6 +4374,7 @@ const checks = {
   settle: [['test-thechap-culver'], each(settling)],
   ending: [['examples/complex', 'examples/footnotes'], ending],
   jumps: [['examples/complex'], each(jumping)],
+  back: [['test'], each(returning)],
   isolated: [['test-tocsub'], each(isolating)],
   fit: [['examples/footnotes'], each(fitting)],
   preloads: [['test'], each(preloading)],

@@ -290,6 +290,8 @@ A link's target is highlighted when readers follow the link: a heading, a theore
 
 A link to a footnote, a `\thanks` note, a mark on the way back, or a bibliography entry scrolls the page only as far as it takes to show the whole target, clear of the window's edge. A target already on the screen is highlighted without a scroll.
 
+Back and Forward return readers to the place they left, also after they read on from a link's target. A reload keeps the place too. After the window's width changed, Back and Forward may lead to the link's target instead, depending on the browser.
+
 ### Opening a picture
 
 Readers click a picture in a figure or in display math, or any picture much taller than a line, to open it over the page. A picture that is a link opens the link. Readers zoom the opened picture with the mouse wheel, a pinch, or a double-click, move it by dragging, and close it with Escape or a click beside it. A picture can also be reached with Tab and opened with Enter or Space. When the picture is closed, the focus returns to it.

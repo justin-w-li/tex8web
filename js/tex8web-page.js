@@ -84,6 +84,9 @@
   // the scroll position set by restore() or anchor(), which is not the
   // reader's scrolling. bar() reads it at the next scroll event only.
   let kept;
+  // whether the hashchange being handled is Back or Forward to the reader's
+  // place (restore()), which contents() does not take for a followed link
+  let returned = false;
 
   // The up link goes back in history when the last other page before this
   // one is the page above, so the reader's place there is kept. Without the
@@ -365,36 +368,83 @@
     });
   }
 
-  // The reader's place on a reload. Chrome returns to it before the web
-  // fonts arrive (no fonts are preloaded from disk: tex8web-fonts.js), and
-  // its scroll anchoring then moves the page as they swap in, further on
-  // each reload. So the place is saved as the page is left, and returned
-  // to once the fonts are loaded. The return is skipped once the reader
-  // scrolls, clicks, or follows a link, and when the width or the page's
-  // height differs, which would put other text there. Back and Forward are
-  // left to the browser: the place is saved by path, which other entries
-  // in the history may share.
+  // The reader's place, kept in the state of each history entry, with the
+  // width and the page's height: at another width or height, other text
+  // would be there. The place is written once the scrolling stops, at most
+  // once a second (Safari throws after 100 writes in 30 s), and as a link
+  // is followed or the page is left. It is put back where the browser does
+  // not keep it:
+  // - Back or Forward within the page: Chrome scrolls to the address's #
+  //   target, not to the place. That scroll starts after popstate, which is
+  //   too early to put the place back, and before hashchange, where an
+  //   instant scroll stops it, also a smooth one (smooth()). In Safari, the
+  //   page is already at the place, and the scroll does nothing.
+  // - A reload, or Back or Forward to the page loaded again: Chrome returns
+  //   to the place on a reload before the web fonts arrive (no fonts are
+  //   preloaded from disk: tex8web-fonts.js), and its scroll anchoring then
+  //   moves the page as they swap in, further on each reload. Safari's Back
+  //   shows the place, then scrolls to the address's # target about 100 ms
+  //   after the load. So the place is put back each time the page leaves
+  //   it, once the page has its height again, until a second after the
+  //   fonts are loaded, or until the reader scrolls, clicks, or follows a
+  //   link.
   function restore() {
-    const key = `tex8web-place ${location.pathname}`;
-    addEventListener('pagehide', () => {
-      try { sessionStorage.setItem(key, JSON.stringify([scrollY, innerWidth, root.scrollHeight])); } catch {}
+    const left = () => {
+      const [y, width, height] = history.state?.place ?? [];
+      return width === innerWidth && height === root.scrollHeight ? y : null;
+    };
+    // (a loaded page's place stays until it is put back or the reader moves)
+    let waiting = ['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type)
+      && Boolean(history.state?.place);
+    let timer, written = -Infinity;
+    const write = () => {
+      clearTimeout(timer);
+      if (waiting) return;
+      written = performance.now();
+      history.replaceState({ ...history.state, place: [scrollY, innerWidth, root.scrollHeight] }, '');
+    };
+    addEventListener('scroll', () => {
+      clearTimeout(timer);
+      timer = setTimeout(write, Math.max(150, written + 1000 - performance.now()));
+    }, { passive: true });
+    // (in the capture phase, before near() and contents() follow the link)
+    document.addEventListener('click', event => {
+      if (event.target.closest?.('a[href]')) write();
+    }, true);
+    addEventListener('pagehide', write);
+    // A hashchange to an entry with a place is Back or Forward: the entry
+    // that a followed link adds or replaces has no state yet (HTML,
+    // "navigate to a fragment"), though Chrome fires popstate for it too.
+    // A hashchange that a script dispatches, as the search field's, is not
+    // trusted. A write still pending at popstate is dropped, as it would
+    // take Chrome's scroll to the # for the place.
+    addEventListener('popstate', () => clearTimeout(timer));
+    addEventListener('hashchange', event => {
+      const y = event.isTrusted ? left() : null;
+      returned = y !== null;
+      if (!returned) return;
+      const moved = Math.abs(scrollY - y) > 1;
+      scrollTo({ top: y, behavior: 'instant' });
+      if (moved) kept = scrollY;
     });
-    let saved;
-    try { saved = JSON.parse(sessionStorage.getItem(key)); } catch {}
-    if (!saved || performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
-    let moved = false;
-    const move = () => { moved = true; };
+    if (!waiting) return;
+    const move = () => { waiting = false; };
     scrolled(move);
     addEventListener('hashchange', move);
     addEventListener('pointerdown', move);
+    const hold = () => {
+      const y = left();
+      if (!waiting || y === null || Math.abs(scrollY - y) <= 1) return;
+      scrollTo({ top: y, behavior: 'instant' });
+      kept = scrollY;
+    };
+    addEventListener('scroll', hold, { passive: true });
     // (fonts.ready after the load: the fonts may not be requested yet)
     new Promise(done => document.readyState === 'complete' ? done() : addEventListener('load', done, { once: true }))
       .then(() => document.fonts.ready)
       .then(() => requestAnimationFrame(() => {
-        const [y, width, height] = saved;
-        if (moved || innerWidth !== width || root.scrollHeight !== height || scrollY === y) return;
-        scrollTo({ top: y, behavior: 'instant' });
-        kept = scrollY;
+        hold();
+        setTimeout(move, 1000);
       }));
   }
 
@@ -1004,7 +1054,8 @@
     else addEventListener('load', loaded);
     // (not the empty hash a link to the page's top leaves)
     addEventListener('hashchange', () => {
-      if (location.hash || aimed !== root) aim(hashed());
+      if (returned) release();
+      else if (location.hash || aimed !== root) aim(hashed());
     });
     // also a link to the heading already in the address, which changes no
     // hash; not one a preview card's first tap kept from being followed.
@@ -1036,13 +1087,14 @@
       if (step < 0 && !aimed && current?.heading.getBoundingClientRect().top < 0) at++;
       entries[at + step]?.a.click();
     });
-    scrolled(() => {
+    const release = () => {
       if (!aimed && !followed) return;
       aimed = followed = null;
       clearTimeout(timer);
       update();
       place();
-    });
+    };
+    scrolled(release);
     // MathJax in the browser typesets an entry's math after the bar's copy
     // is made, and an entry in the closed drawer only when the drawer opens
     if (where) {
