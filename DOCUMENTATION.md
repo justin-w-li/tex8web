@@ -217,7 +217,7 @@ As the reader types in the search field at the top of the table of contents, the
 2. headings, numbered theorems and boxes, and numbered equations
 3. matches in the text and the math, each with the words around it, once the reader types a second character
 
-A search matches the start of a word, and a number only as a whole: `3.2` does not find 13.2 or 3.21. When no word starts with it, the words that hold it are listed, with a note. Case, accents, and math styles are ignored. A Greek letter is found by its TeX name, as σ by `sigma` and Σ by `Sigma`, and any symbol or operator by its TeX command, as ∈ by `\in` and max by `\max`. Math is also found in the form it is [copied](#copying-text-with-math) in, as x² by `x^2`, ½ by `1/2`, and σ² by `sigma^2` or `\sigma^2`. Readers choose a result with the arrow keys and go to it with Enter. A match in the text, and a word in a definition, are marked on the page until the reader scrolls.
+A search matches the start of a word, and a number only as a whole: `3.2` does not find 13.2 or 3.21. When no word starts with it, the words that hold it are listed, with a note. Case, accents, and math styles are ignored. A Greek letter is found by its TeX name, as σ by `sigma` and Σ by `Sigma`, and any symbol or operator by its TeX command, as ∈ by `\in` and max by `\max`. Math is also found in the form it is [copied](#copying-text-with-math) in, as x² by `x^2`, ½ by `1/2`, and σ² by `sigma^2` or `\sigma^2`. Readers choose a result with the arrow keys and go to it with Enter. A match in the text, and a word in a definition, stay marked on the page until the field changes, Escape is pressed in it, or another link is followed.
 
 ### Keys
 

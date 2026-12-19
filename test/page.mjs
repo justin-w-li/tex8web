@@ -1198,7 +1198,8 @@ async function partTerm(chrome, file) {
 // or a TeX command, finding its formula, with the atoms it is in marked,
 // and a heading with it, and a word inside a token, as max, not starting
 // one; a phrase found across its emphasis, and followed: the page at its
-// place, with the phrase marked until the reader scrolls; a word
+// place, with the phrase marked after the reader scrolls, until the field
+// changes or another link is followed; a word
 // emphasized in a definition first among the results, and the index
 // entry's two places; in a definition in the plain style, its upright word
 // a term, and its italic text not; in a definition with more letters in
@@ -1279,8 +1280,21 @@ async function searching(chrome, file) {
       if (!landed || landed[0] !== 'split phrase' || landed[1] !== phrase[0].hash) {
         problems.push(`"split phrase" followed: ${landed ? `"${landed[0]}" marked at ${landed[1]}, not ${phrase[0].hash}` : 'nothing marked in the window'}`);
       }
+      const marked = `CSS.highlights.has('tex8web-found')`;
+      await page.evaluate(recording);
+      const y = (await page.evaluate(stillFrames)).at(-1);
       await page.mouse('wheel', 700, 450, { deltaY: -100 });
-      if (!await until(() => page.evaluate(`!CSS.highlights.has('tex8web-found')`))) problems.push('"split phrase" still marked after the reader scrolled');
+      if (!await until(() => page.evaluate(`scrollY < ${y}`))) problems.push('"split phrase" followed: the wheel did not scroll the page');
+      else if (!await page.evaluate(marked)) problems.push('"split phrase" no longer marked after the reader scrolled');
+      await rows(page, 'split phras');
+      if (await page.evaluate(marked)) problems.push('"split phrase" still marked after the field changed');
+      await rows(page, 'split phrase');
+      await page.evaluate(`document.querySelector('.tex8web-toc-group ~ li a').click()`);
+      if (!await until(() => page.evaluate(marked))) problems.push('"split phrase" not marked when followed again');
+      else {
+        await page.evaluate(`document.querySelector('#tex8web-toc .tableofcontents a').click()`);
+        if (await page.evaluate(marked)) problems.push('"split phrase" still marked after an entry of the table of contents was followed');
+      }
     }
 
     const variance = await rows(page, 'variance');

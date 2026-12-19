@@ -1904,8 +1904,12 @@
       const total = found.length + (hits?.length ?? 0);
       say(total ? `${count(total, 'result', 'results')}${inside ? ' inside words' : ''}` : 'No results');
     }
-    input.addEventListener('input', render);
+    input.addEventListener('input', () => {
+      CSS.highlights?.delete('tex8web-found');
+      render();
+    });
     input.addEventListener('keydown', event => {
+      if (event.key === 'Escape') CSS.highlights?.delete('tex8web-found');
       if (results.hidden || event.isComposing) return;
       if (event.key === 'Enter') chosen?.querySelector('a').click();
       else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -1919,8 +1923,9 @@
     // replaces the page's entry in history as the other results do
     // (contents()). The text is scrolled to as a link's target is, an em
     // below the window's top; to its block's start instead when that is
-    // less than a third of the window above it. The text is marked until
-    // the reader scrolls.
+    // less than a third of the window above it. The text stays marked
+    // until the field changes, Escape is pressed in it, or another link is
+    // followed.
     results.addEventListener('click', event => {
       const a = event.target.closest('a[data-target]');
       if (!a || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -1938,7 +1943,12 @@
       scrollTo({ top: scrollY + (top - start < innerHeight / 3 ? start : top) - em });
       if (window.Highlight) CSS.highlights.set('tex8web-found', new Highlight(text));
     });
-    scrolled(() => CSS.highlights?.delete('tex8web-found'));
+    // (a link followed: before contents() and near() handle the click, and
+    // after a preview card's first tap and a # kept it from being followed)
+    document.addEventListener('click', event => {
+      if (event.target.closest?.('a[href]') && !event.defaultPrevented
+        && !(event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) CSS.highlights?.delete('tex8web-found');
+    });
 
     // / goes to the field from anywhere but a text field, showing the
     // column or opening the drawer
