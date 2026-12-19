@@ -233,6 +233,41 @@ describe('shots.mjs', { concurrency: 2 }, () => {
     assert.match(lines(touched)[0], /^main-1400-light: differs from screen 1 of 9/);
   });
 
+  test('--hover makes :hover apply in the shot, an animation that --then paused part way is shot there, and a band in the window is shot in place', async () => {
+    const root = mkdtempSync(join(dir, 'hover'));
+    // the link below the window, which --hover scrolls into it, and a box
+    // fixed in the window. A resize scrolls the page, as the page script
+    // does to keep the reader's place
+    writeFileSync(join(root, 'main.html'), `<!DOCTYPE html><meta charset="utf-8"><style>
+      body { margin: 0; } .gap { height: 3000px; } a, .box, .fixed { display: block; width: 100px; height: 50px; }
+      a { background: #00f; } a:hover { background: #f00; } .box { background: #000; }
+      .fixed { position: fixed; top: 100px; left: 200px; background: #0f0; }</style>
+      <div class="gap"></div><a href="#x"></a><div class="box"></div><div class="fixed"></div>
+      <script>addEventListener('resize', () => scrollTo(0, 2000));</script>`);
+    // the color of the shot's pixel at x, 25
+    const color = async (out, x, ...args) => {
+      const result = await shots('1400-light', ...args, join(dir, out), join(root, 'main.html'));
+      assert.equal(result.status, 0, result.stderr);
+      const shot = decode(readFileSync(join(dir, out, 'main-1400-light-000.png')));
+      const at = (25 * shot.width + x) * shot.channels;
+      return [...shot.rows.subarray(at, at + 3)];
+    };
+    assert.deepEqual(await color('out-hover', 50, '--hover', 'a', '--clip', 'a'), [255, 0, 0]);
+    assert.deepEqual(await color('out-no-hover', 50, '--clip', 'a'), [0, 0, 255]);
+    // (settle() would wait for the paused animation to finish)
+    const [gray] = await color('out-paused', 50, '--then', `(() => {
+      const move = document.querySelector('.box').animate([{ background: '#000' }, { background: '#fff' }], 10000);
+      move.pause();
+      move.currentTime = 5000;
+    })()`, '--clip', '.box');
+    assert.ok(gray > 100 && gray < 160, `the box at ${gray}, not half way from black to white`);
+    // (the page's scroll locked, as while the picture viewer is open: a
+    // capture beyond the window resizes the page, and the box would be
+    // drawn where the resize scrolled it)
+    assert.deepEqual(await color('out-fixed', 250, '--then', "document.documentElement.style.overflow = 'hidden'; scrollTo(0, 1000)",
+      '--clip', '.fixed'), [0, 255, 0]);
+  });
+
   test('--review shoots the top, the table of contents, the middle, and the bibliography, in the light scheme', async () => {
     const root = mkdtempSync(join(dir, 'review'));
     // the table of contents is a popover, shown as a sidebar from 1000px

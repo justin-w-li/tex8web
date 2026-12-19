@@ -29,7 +29,11 @@
 //   --pad <px>      with --clip, the band this much taller above and below,
 //                   to show the space around the element
 //   --then <expr>   evaluated on each page before the shot; a promise and
-//                   the animations it starts are awaited
+//                   the animations it starts are awaited, but not those it
+//                   pauses
+//   --hover <sel>   after --then, the first match of sel scrolled to the
+//                   middle of the window and the mouse moved over it, for
+//                   what a hover opens after a delay, as a preview card
 //   --touch         a touch screen without a mouse
 //   --forced-colors Windows' high-contrast mode, as Chrome emulates it
 //   --no-script     with JavaScript off
@@ -56,6 +60,7 @@ const padOption = option('--pad');
 const pad = Number(padOption ?? 0);
 const expression = option('--eval');
 const then = option('--then');
+const hover = option('--hover');
 const flag = name => args.includes(name) && Boolean(args.splice(args.indexOf(name), 1));
 const touch = flag('--touch');
 const forcedColors = flag('--forced-colors');
@@ -70,9 +75,9 @@ const fontSizeOption = option('--font-size');
 const [out, ...builds] = expression === undefined ? args : [undefined, ...args];
 if ((!out && expression === undefined) || !builds.length || builds.length > (expression === undefined ? 2 : 1)
   || (review && (builds.length > 1 || clip !== undefined || expression !== undefined))) {
-  console.error('usage: node test/shots.mjs [--clip <selector> [--pad <px>]] [--then <expression>] [--touch] [--forced-colors] [--no-script] [--window <width>x<height>] [--font-size <px>] [--offline] <out> <page.html | html directory> [<new html directory>]\n'
+  console.error('usage: node test/shots.mjs [--clip <selector> [--pad <px>]] [--then <expression>] [--hover <selector>] [--touch] [--forced-colors] [--no-script] [--window <width>x<height>] [--font-size <px>] [--offline] <out> <page.html | html directory> [<new html directory>]\n'
     + '       node test/shots.mjs --eval <expression> <page.html | html directory>\n'
-    + '       node test/shots.mjs --review [--then <expression>] [--touch] [--forced-colors] [--no-script] [--window <width>x<height>] [--font-size <px>] [--offline] <out> <page.html | html directory>');
+    + '       node test/shots.mjs --review [--then <expression>] [--hover <selector>] [--touch] [--forced-colors] [--no-script] [--window <width>x<height>] [--font-size <px>] [--offline] <out> <page.html | html directory>');
   process.exit(2);
 }
 if ((expect !== undefined && expect !== 'look') || (keepOption !== undefined && !/^(\d+|all)$/.test(keepOption))
@@ -99,17 +104,34 @@ const pages = path => statSync(path).isDirectory()
 const save = (name, shot) => writeFileSync(join(out, `${name}.png`), Buffer.from(shot, 'base64'));
 if (out) mkdirSync(out, { recursive: true });
 
-// the animations a change started, but not endless ones, and a frame
+// the animations a change started, but not endless or paused ones (as
+// --then may pause one part way), and a frame
 async function settle(tab) {
-  await tab.evaluate(`Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().endTime !== Infinity)
+  await tab.evaluate(`Promise.all(document.getAnimations()
+    .filter(a => a.playState !== 'paused' && a.effect?.getComputedTiming().endTime !== Infinity)
     .map(a => a.finished.catch(() => {})))`);
   // (no animation frames run with JavaScript off)
   if (javascript) await tab.frame();
 }
 
 async function prepare(tab) {
-  if (then === undefined) return;
-  await tab.evaluate(then);
+  if (then !== undefined) {
+    await tab.evaluate(then);
+    await settle(tab);
+  }
+  if (hover === undefined) return;
+  // (in the middle of the window, then the mouse on its first line)
+  const at = await tab.evaluate(`(el => {
+    if (!el) return null;
+    el.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const box = el.getClientRects()[0] ?? el.getBoundingClientRect();
+    return [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+  })(document.querySelector(${JSON.stringify(hover)}))`);
+  if (!at) throw new Error(`nothing matches ${hover}`);
+  if (javascript) await tab.frame();
+  await tab.mouse('moved', ...at, { button: 'none', buttons: 0 });
+  // (for what a hover opens after a delay, as a preview card's 50 ms)
+  await new Promise(done => setTimeout(done, 200));
   await settle(tab);
 }
 
@@ -158,7 +180,7 @@ async function shootStrips(file, at, { width, height, colorScheme }, { from = 0,
 const tool = [import.meta.url, new URL('./lib/chrome.mjs', import.meta.url), new URL('./lib/png.mjs', import.meta.url)]
   .map(url => readFileSync(fileURLToPath(url), 'utf8'));
 const cacheKey = () => createHash('sha256').update(JSON.stringify([hashFiles(builds[0], [''], { outputs: true }),
-  strip, windows, then, touch, forcedColors, javascript, fontSize, offline, ...tool, chrome.version])).digest('hex').slice(0, 16);
+  strip, windows, then, hover, touch, forcedColors, javascript, fontSize, offline, ...tool, chrome.version])).digest('hex').slice(0, 16);
 
 const cached = file => existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null;
 
@@ -242,14 +264,19 @@ async function compare(page, label, view) {
   return [differing, screens(old.total), screens(current.total)];
 }
 
+// A band inside the window is shot there. A capture beyond the window
+// resizes the page, which can move its scroll. With the picture viewer
+// open, the page's scroll is locked, and on a long page the viewer was
+// drawn at the page's end, out of the band, in Chrome 156 and 159. A page
+// that scrolls on a resize also moves a hovered element from the mouse.
 async function band(tab, url) {
   const box = await tab.evaluate(`(() => {
     const box = document.querySelector(${JSON.stringify(clip)})?.getBoundingClientRect();
-    return box && { y: Math.floor(box.top + scrollY), h: Math.ceil(box.height) };
+    return box && { y: Math.floor(box.top + scrollY), h: Math.ceil(box.height), top: scrollY, bottom: scrollY + innerHeight };
   })()`);
   if (box) { box.y = Math.max(0, box.y - pad); box.h += 2 * pad; }
   if (!box) throw new Error(`${url}: nothing matches ${clip}`);
-  return [await tab.screenshot(box.y, box.h)];
+  return [await tab.screenshot(box.y, box.h, box.y < box.top || box.y + box.h > box.bottom)];
 }
 
 // --review: the places of one page at one width, a screen and a line each

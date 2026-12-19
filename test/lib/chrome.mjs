@@ -231,15 +231,16 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
     if (javascript) await frame();
     // (not optimizeForSpeed: with it, a repeated capture can antialias a
     // rounded corner one level differently, as in Chrome 156)
-    const capture = async (y, h) => (await page.send('Page.captureScreenshot', { format: 'png',
-      captureBeyondViewport: true, clip: { x: 0, y, width, height: h, scale: 1 } })).data;
+    const capture = async (y, h, beyond) => (await page.send('Page.captureScreenshot', { format: 'png',
+      captureBeyondViewport: beyond, clip: { x: 0, y, width, height: h, scale: 1 } })).data;
     // a PNG (base64) of the page from y down, h high, once two captures in
     // a row agree: the first capture of a part beyond the window can miss
-    // what Chrome has not painted there yet, such as a display
-    const screenshot = async (y, h) => {
+    // what Chrome has not painted there yet, such as a display. beyond
+    // false: a part inside the window, shot without resizing the page
+    const screenshot = async (y, h, beyond = true) => {
       let last;
       for (let i = 0; i < 4; i++) {
-        const shot = await capture(y, h);
+        const shot = await capture(y, h, beyond);
         if (shot === last) return shot;
         last = shot;
       }
