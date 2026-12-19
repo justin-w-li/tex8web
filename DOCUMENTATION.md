@@ -155,7 +155,7 @@ Your document's measurements are CSS custom properties. To change them, set them
 | Property | What it sets |
 | --- | --- |
 | `--tex8web-textwidth` | the text column width |
-| `--tex8web-margin`, `--tex8web-gap` | the side column width, and the gap on each side of a side column, in `em` or `rem` |
+| `--tex8web-margin`, `--tex8web-gap`, `--tex8web-edge` | the side column width, the gap between the text and a side column, and the gap between a side column and the screen's edge, in `em` or `rem` |
 | `--tex8web-title-size`, `--tex8web-section-size`, … `--tex8web-subparagraph-size` | the heading sizes. With chapters, also `--tex8web-part-size` and `--tex8web-chapter-size`, and in the article class `--tex8web-part-size`. `--tex8web-part-label-size` and `--tex8web-chapter-label-size` are the label's size, in ems of the title's |
 | `--tex8web-<heading>-labelsep` | the space after a heading's number |
 | `--tex8web-<heading>-family`, `-weight`, `-style`, `-variant`, `-align` | a heading's font and alignment, from titlesec or the class. With memoir, also `--tex8web-part-label-family`, `--tex8web-chapter-label-family`, and the other `-label-` font properties for the label's font |
@@ -185,7 +185,7 @@ Inside `\Css`, use `@media (--tex8web-wide)` for a wide screen, and `@media not 
 
 ## On the page
 
-A screen is wide when the text column fits on it with a side column and its gaps on each side, and narrow otherwise. To change the widths, set `--tex8web-textwidth`, `--tex8web-margin`, and `--tex8web-gap` with [`\Css`](#your-own-config).
+A screen is wide when the text column fits on it with a side column and its gaps on each side, and narrow otherwise. To change the widths, set `--tex8web-textwidth`, `--tex8web-margin`, `--tex8web-gap`, and `--tex8web-edge` with [`\Css`](#your-own-config).
 
 ### Controls
 
@@ -296,7 +296,7 @@ A box around a table is no wider than the column. A table wider than the box scr
 
 On a wide screen, a footnote is beside the paragraph, list, or theorem that has its mark, and on a narrow screen below it. On a wide screen, while a reader points at a footnote mark or reaches it with Tab, the footnote beside the text is tinted, in place of a [preview card](#preview-cards). A footnote that is not wholly on the screen is shown in a card. A `\thanks` note is a footnote of the title block. A `\thanks` mark and its note's mark are in the text's color, as in the PDF. Where the PDF sets a `\thanks` mark in the link color, as with titling loaded after hyperref, the page does too. A footnote in a table, figure, box, or formula is at the end of the page.
 
-On a wide screen, a footnote can sit up to three lines below its mark, below the footnote above it. Where long footnotes crowd, so that one would sit further down, each footnote of that run is cut short, with a fade over its last line. Readers open a cut footnote in place with a click, or with Tab and then Enter or Space, and close it the same way. A click on a link in the footnote follows the link, and a link in the hidden part opens the footnote when reached with Tab. A cut footnote's mark shows the whole footnote in a card, in place of the tint. On a narrow screen and in print, every footnote is whole.
+On a wide screen, a footnote can sit up to three lines below its mark, below the footnote above it. Where long footnotes crowd, so that one would sit further down, each footnote of that run is cut short after a whole line, which ends in an ellipsis above a dotted edge. Readers open a cut footnote in place with a click on it or on its mark, or with Tab and then Enter or Space, and close it the same way. A click on a link in the footnote follows the link. A link in the hidden part opens the footnote when reached with Tab, and so do a link to the footnote and a search result in its hidden part. A cut footnote is tinted while a reader points at its mark, as a whole one is. On a narrow screen and in print, every footnote is whole.
 
 The footer of the PDF's first page is a note beside the title block on a wide screen, and under it on a narrow screen. On a page without a title block, the note is at the top of the text. Each part of the footer is a line, in the order left, center, and right. The page shows the footer in these cases:
 

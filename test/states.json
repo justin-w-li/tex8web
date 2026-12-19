@@ -97,5 +97,27 @@
     "then": "(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); const input = document.querySelector('.tex8web-toc-filter'); if (!input) return; input.value = 'the'; input.dispatchEvent(new Event('input')); })()",
     "clip": "#tex8web-toc",
     "options": ["--forced-colors"]
+  },
+  {
+    "name": "sidenote-cut",
+    "page": "test-sidenote-clip",
+    "widths": [1400],
+    "clip": ".tex8web-sidenote.tex8web-clipped",
+    "options": ["--pad", "60"]
+  },
+  {
+    "name": "hover-sidenote-cut",
+    "page": "test-sidenote-clip",
+    "widths": [1400],
+    "clip": ".tex8web-sidenote.tex8web-clipped",
+    "options": ["--hover", ".tex8web-sidenote.tex8web-clipped", "--pad", "60"]
+  },
+  {
+    "name": "sidenote-opened",
+    "page": "test-sidenote-clip",
+    "widths": [1400],
+    "then": "(() => { const note = document.querySelector('.tex8web-sidenote.tex8web-clipped'); note?.setAttribute('data-shot', ''); note?.querySelector('.tex8web-note-toggle').click(); })()",
+    "clip": "[data-shot]",
+    "options": ["--pad", "60"]
   }
 ]

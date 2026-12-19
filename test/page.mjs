@@ -2634,25 +2634,85 @@ async function controlRecoloring(chrome, file) {
 }
 
 // Each margin note's box, its mark's top (the title block's for the first
-// page's footer), its line height, and its cap if it is cut short.
+// page's footer), its line height, its cap if it is cut short, and, for a
+// footnote, the baselines of its first line and of its mark's line, read
+// from empty boxes put on them.
 const sidenoteBoxes = `[...document.querySelectorAll('.tex8web-sidenote')].map(note => {
   const back = note.querySelector('.footnote-mark a'), s = getComputedStyle(note), r = note.getBoundingClientRect();
   const mark = note.matches('.tex8web-footer') ? note.previousElementSibling : document.getElementById(decodeURIComponent(back.hash.slice(1)));
-  return { top: r.top + scrollY, height: r.height, whole: note.scrollHeight, mark: mark.getBoundingClientRect().top + scrollY,
+  const baseline = put => {
+    const probe = document.createElement('span');
+    probe.style.cssText = 'font-size: 0; line-height: 0';
+    put(probe);
+    const y = probe.getBoundingClientRect().top + scrollY;
+    probe.remove();
+    return y;
+  };
+  return { top: r.top + scrollY, left: r.left, height: r.height, whole: note.scrollHeight, mark: mark.getBoundingClientRect().top + scrollY,
     line: parseFloat(getComputedStyle(note.querySelector('p')).lineHeight), clipped: note.classList.contains('tex8web-clipped'),
-    cap: s.maxHeight === 'none' ? null : parseFloat(s.maxHeight), mask: s.maskImage, text: note.textContent.trim().slice(0, 24) };
+    cap: s.maxHeight === 'none' ? null : parseFloat(s.maxHeight), mask: s.maskImage, text: note.textContent.trim().slice(0, 24),
+    baselines: back && [baseline(probe => note.querySelector('p').prepend(probe)), baseline(probe => mark.before(probe))] };
 })`;
 // (tolerance and least in tex8web-page.js)
 const sidenoteTolerance = 3, sidenoteLeast = 3;
+// A cut note's lines of text, without raised marks, against its edge: the
+// lines shown, those cut through, and the space from the last line shown
+// to the edge; the edge's style and colors, and the page's text, faint,
+// and hover colors; its ellipsis, from the end of that line's text and
+// from its top, and the room right of it; its tint, and the color of the
+// strip under its text.
+const sidenoteCut = i => `(() => {
+  const note = document.querySelectorAll('.tex8web-sidenote')[${i}], box = note.getBoundingClientRect(), s = getComputedStyle(note);
+  const range = document.createRange(), walker = document.createTreeWalker(note, NodeFilter.SHOW_TEXT), lines = [];
+  for (let t; (t = walker.nextNode());) {
+    if (!t.data.trim() || t.parentElement.closest('sup')) continue;
+    range.selectNodeContents(t);
+    for (const r of range.getClientRects()) {
+      if (!r.width) continue;
+      const line = lines.find(l => Math.abs(l.top - r.top) < r.height / 2);
+      if (line) Object.assign(line, { bottom: Math.max(line.bottom, r.bottom), right: Math.max(line.right, r.right) });
+      else lines.push({ top: r.top, bottom: r.bottom, right: r.right });
+    }
+  }
+  const edge = box.bottom - parseFloat(s.borderBottomWidth), end = edge - parseFloat(s.paddingBottom);
+  const shown = lines.filter(l => l.bottom <= end + 0.5).sort((a, b) => a.top - b.top), last = shown.at(-1);
+  const color = name => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(' + name + ')';
+    document.body.append(probe);
+    const value = getComputedStyle(probe).color;
+    probe.remove();
+    return value;
+  };
+  const after = getComputedStyle(note.querySelector(':scope > p'), '::after'), strip = getComputedStyle(note, '::after');
+  return { shown: shown.length, through: lines.filter(l => l.top < end - 0.5 && l.bottom > end + 0.5).length,
+    below: last && edge - last.bottom, edge: [s.borderBottomStyle, s.borderBottomWidth, s.borderBottomColor],
+    colors: { text: color('--tex8web-text'), faint: color('--tex8web-faint'), hover: color('--tex8web-hover'), bg: color('--tex8web-bg') },
+    ellipsis: after.content, ellipsisColor: after.color, size: parseFloat(after.fontSize),
+    after: last && parseFloat(after.left) - (last.right - box.left), from: last && parseFloat(after.top) - (last.top - box.top),
+    room: box.width - parseFloat(after.left), tint: s.backgroundColor, shadow: s.boxShadow, strip: strip.backgroundColor };
+})()`;
+// the shadows of a computed box-shadow, as [x, y, blur, spread]
+const shadows = value => value === 'none' ? [] : value.split(/,(?![^(]*\))/).map(shadow => shadow.replace(/rgba?\([^)]*\)/, '').trim().split(/\s+/).map(parseFloat));
 
 // Margin notes that crowd, at 1400px: each note starts within the
-// tolerance of its mark or is cut short, no higher than its cap and at
-// least three lines; two short notes a line apart move and stay whole,
-// and a run of long ones is cut, the last too. A click, Enter, or Space
-// opens a cut note whole, which moves the next one down, and closes it
-// again, and so does the focus on a link in its hidden part; a click on
-// its link back follows the link; its mark pointed at opens a card. At
-// 390px and in print, every note is whole.
+// tolerance of its mark or is cut short, after its last whole line within
+// its cap, at least three lines; a footnote's first baseline is level with
+// its mark's line's, or below it; the notes are 2.5rem from the text. Two
+// short notes a line apart move and stay whole, and a run of long ones is
+// cut, the last too. A cut note's edge is dotted, 3px or more below its
+// last line, in the faint color, and the next line is hidden; a faint
+// ellipsis follows that line's text, with room right of it. Pointed at,
+// the note is tinted down to its edge and no further, and its edge and
+// ellipsis are in the text's color. A click, a double click, Enter, or
+// Space opens a cut note whole, which moves the next one down, and a
+// click, Enter, or Space closes it again; the focus on a link in its
+// hidden part opens it, and so does a search for words there; a click on
+// its link back follows the link. Its mark pointed at tints the note and
+// opens no card, and its mark clicked opens it. Closed at the page's end,
+// the last note leaves the window where it was, and the page keeps its
+// height until the window is scrolled up. At 390px and in print, every
+// note is whole.
 async function clipping(chrome, file) {
   const problems = [];
   const whole = (boxes, where) => {
@@ -2661,58 +2721,142 @@ async function clipping(chrome, file) {
     }
   };
   await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const click = async (x, y, clickCount = 1) => {
+      await page.mouse('pressed', x, y, { button: 'left', clickCount });
+      await page.mouse('released', x, y, { button: 'left', clickCount });
+    };
     const boxes = await page.evaluate(sidenoteBoxes);
     for (const [i, n] of boxes.entries()) {
       const name = `note ${i + 1} (${n.text})`;
       if (!n.clipped && n.top - n.mark > sidenoteTolerance * n.line + 1) problems.push(`${name}: ${((n.top - n.mark) / n.line).toFixed(1)} lines below its mark, and whole`);
-      if (n.clipped && !(n.height <= n.cap + 0.5 && n.cap >= sidenoteLeast * n.line - 0.5 && n.mask !== 'none')) {
-        problems.push(`${name}: cut to ${n.height.toFixed(1)}px, its cap ${n.cap}px, ${n.line}px a line, the mask ${n.mask}`);
+      if (n.clipped && !(n.height <= n.cap + 0.5)) problems.push(`${name}: cut to ${n.height.toFixed(1)}px, its cap ${n.cap}px`);
+      if (n.baselines && n.baselines[0] < n.baselines[1] - 0.5) {
+        problems.push(`${name}: its first baseline ${(n.baselines[1] - n.baselines[0]).toFixed(1)}px above its mark's line's`);
       }
     }
+    // (the first note, and the first of the long ones, at their marks)
+    for (const start of ['1A first note', '3The first long']) {
+      const n = boxes.find(n => n.text.startsWith(start));
+      if (!n?.baselines || Math.abs(n.baselines[0] - n.baselines[1]) > 0.5) {
+        problems.push(`the note "${start}": its first baseline ${n?.baselines?.map(y => y?.toFixed(1)).join('px, its mark line\'s ')}px`);
+      }
+    }
+    const gap = await page.evaluate(`(() => {
+      const box = document.body.getBoundingClientRect(), rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      return (document.querySelector('.tex8web-sidenote:not(.tex8web-footer)').getBoundingClientRect().left
+        - box.right + parseFloat(getComputedStyle(document.body).paddingRight)) / rem;
+    })()`);
+    if (Math.abs(gap - 2.5) > 0.05) problems.push(`the notes ${gap.toFixed(2)}rem from the text, not 2.5rem`);
     const moved = boxes.find(n => n.text.startsWith('2A second note')), cut = boxes.filter(n => n.clipped);
     if (!(moved && !moved.clipped && moved.top > moved.mark + 0.5)) problems.push('the second short note not moved below its mark, or cut');
-    if (!(cut.length >= 4 && boxes.at(-1).clipped)) problems.push(`${cut.length} notes cut, and the last ${boxes.at(-1).clipped ? '' : 'not '}cut`);
-    const i = boxes.findIndex(n => n.clipped && boxes.indexOf(n) < boxes.length - 1);
+    if (!(cut.length >= 6 && boxes.at(-1).clipped)) problems.push(`${cut.length} notes cut, and the last ${boxes.at(-1).clipped ? '' : 'not '}cut`);
+    const i = boxes.findIndex((n, j) => n.clipped && j < boxes.length - 1);
     if (i < 0) return;
-    const state = `(${sidenoteBoxes})[${i}]`, next = `(${sidenoteBoxes})[${i + 1}].top`;
+    const name = `note ${i + 1}`, state = `(${sidenoteBoxes})[${i}]`, next = `(${sidenoteBoxes})[${i + 1}].top`;
     const open = s => !s.clipped && s.height >= s.whole - 1 && s.mask === 'none';
-    // (a point in the note's text, below its mark)
+    for (const [j, n] of boxes.entries()) {
+      if (!n.clipped) continue;
+      const c = await page.evaluate(sidenoteCut(j));
+      const where = `note ${j + 1} (${n.text})`;
+      if (c.through || c.shown < sidenoteLeast) problems.push(`${where}: ${c.shown} lines shown, ${c.through} cut through`);
+      if (!(c.below >= 2.5 && c.edge.join() === `dotted,2px,${c.colors.faint}` && c.strip === c.colors.bg)) {
+        problems.push(`${where}: its edge ${c.edge.join(' ')}, ${c.below?.toFixed(1)}px below its last line, over a strip in ${c.strip}`);
+      }
+      if (!(c.ellipsis === '"\u2026"' && c.ellipsisColor === c.colors.faint && c.after >= 0 && c.after <= 0.5 * c.size
+          && Math.abs(c.from) <= 1 && c.room >= c.size)) {
+        problems.push(`${where}: its ellipsis ${c.ellipsis} in ${c.ellipsisColor}, ${c.after?.toFixed(1)}px after its last line's text, ${c.from?.toFixed(1)}px below its top, ${c.room?.toFixed(1)}px from the edge`);
+      }
+    }
+    // (a point in the note's text, below its mark, pointed at)
     const [x, y] = await page.evaluate(`(r => [r.left + r.width / 2, r.top + r.height / 2])(document.querySelectorAll('.tex8web-sidenote')[${i}].getBoundingClientRect())`);
-    await page.mouse('pressed', x, y, { button: 'left', clickCount: 1 });
-    await page.mouse('released', x, y, { button: 'left', clickCount: 1 });
+    await page.mouse('moved', x, y, { button: 'none', buttons: 0 });
+    const hovered = await page.evaluate(sidenoteCut(i));
+    const tint = shadows(hovered.shadow);
+    if (!(hovered.tint === hovered.colors.hover && hovered.strip === hovered.colors.hover && tint.length
+        && tint.every(([, dy, blur, spread = 0]) => dy <= 0 && !blur && spread <= 0))) {
+      problems.push(`${name} pointed at: tinted ${hovered.tint}, its strip ${hovered.strip}, its shadows ${hovered.shadow}`);
+    }
+    if (!(hovered.edge.join() === `dotted,2px,${hovered.colors.text}` && hovered.ellipsisColor === hovered.colors.text)) {
+      problems.push(`${name} pointed at: its edge ${hovered.edge.join(' ')}, its ellipsis in ${hovered.ellipsisColor}`);
+    }
+    await click(x, y);
     const clicked = await until(() => page.evaluate(state), open);
-    if (!clicked) problems.push(`note ${i + 1} clicked: not whole`);
-    else if (await page.evaluate(next) <= boxes[i + 1].top + 1) problems.push(`note ${i + 1} clicked: the next note not moved down`);
-    await page.mouse('pressed', x, y, { button: 'left', clickCount: 1 });
-    await page.mouse('released', x, y, { button: 'left', clickCount: 1 });
-    if (!await until(() => page.evaluate(state), s => s.clipped)) problems.push(`note ${i + 1} clicked twice: not cut again`);
+    if (!clicked) problems.push(`${name} clicked: not whole`);
+    else if (await page.evaluate(next) <= boxes[i + 1].top + 1) problems.push(`${name} clicked: the next note not moved down`);
+    await click(x, y);
+    if (!await until(() => page.evaluate(state), s => s.clipped)) problems.push(`${name} clicked twice: not cut again`);
+    await click(x, y);
+    await click(x, y, 2);
+    if (!await until(() => page.evaluate(state), open)) problems.push(`${name} double-clicked: not whole`);
+    await click(x, y);
+    if (!await until(() => page.evaluate(state), s => s.clipped)) problems.push(`${name} double-clicked, then clicked: not cut again`);
     await page.evaluate(`document.querySelectorAll('.tex8web-sidenote')[${i}].querySelector('.tex8web-note-toggle').focus()`);
     await page.press('Enter', 13, 0, '\r');
-    if (!await until(() => page.evaluate(state), open)) problems.push(`note ${i + 1} focused, then Enter: not whole`);
+    if (!await until(() => page.evaluate(state), open)) problems.push(`${name} focused, then Enter: not whole`);
     await page.press(' ', 32);
-    if (!await until(() => page.evaluate(state), s => s.clipped)) problems.push(`note ${i + 1} open, then Space: not cut again`);
-    // (the focus on the link in the last note's hidden part)
-    const last = `(${sidenoteBoxes}).at(-1)`;
-    await page.evaluate(`[...document.querySelectorAll('.tex8web-sidenote')].at(-1).querySelector('p > a[href]').focus()`);
-    if (!await until(() => page.evaluate(last), open)) problems.push('a link in the hidden part of the last note focused: the note not whole');
+    if (!await until(() => page.evaluate(state), s => s.clipped)) problems.push(`${name} open, then Space: not cut again`);
+    // (the focus on the link in the hidden part of the fifth long note)
+    const fifth = `(${sidenoteBoxes}).find(n => n.text.startsWith('7The fifth'))`;
+    await page.evaluate(`[...document.querySelectorAll('.tex8web-sidenote')].find(n => n.textContent.includes('The fifth long note')).querySelector('p > a[href]').focus()`);
+    if (!await until(() => page.evaluate(fifth), open)) problems.push('a link in the hidden part of the fifth long note focused: the note not whole');
+    // (a search for words in the hidden part of the first long note, cut
+    // again first if a step above failed and left it whole)
+    const first = `(${sidenoteBoxes}).find(n => n.text.startsWith('3The first long'))`;
+    await page.evaluate(`(() => {
+      const note = document.querySelectorAll('.tex8web-sidenote')[${i}];
+      if (!note.matches('.tex8web-clipped')) note.querySelector('.tex8web-note-toggle').click();
+      const input = document.querySelector('.tex8web-toc-filter');
+      input.value = 'sources of each claim';
+      input.dispatchEvent(new Event('input'));
+      document.querySelector('.tex8web-toc-results a[data-target]')?.click();
+    })()`);
+    if (!await until(() => page.evaluate(first), open)) problems.push('a search for words in the hidden part of the first long note: the note not whole');
+    // (closed again, and the search's smooth scroll stopped)
+    await page.evaluate(`document.querySelectorAll('.tex8web-sidenote')[${i}].querySelector('.tex8web-note-toggle').click(),
+      scrollTo({ top: 0, behavior: 'instant' })`);
     // (a click on the note's link back to its mark)
     const [bx, by, hash] = await page.evaluate(`(a => (r => [r.left + r.width / 2, r.top + r.height / 2, a.hash])(a.getBoundingClientRect()))(
       document.querySelectorAll('.tex8web-sidenote')[${i}].querySelector('.footnote-mark a'))`);
-    await page.mouse('pressed', bx, by);
-    await page.mouse('released', bx, by);
-    if (!await until(() => page.evaluate('location.hash'), h => h === hash)) problems.push(`note ${i + 1}'s link back clicked: not followed`);
-    else if (!(await page.evaluate(state)).clipped) problems.push(`note ${i + 1}'s link back clicked: the note opened`);
-    // (the cut note's mark pointed at: a card with the whole note)
-    const [mx, my, words] = await page.evaluate(`(() => {
+    await click(bx, by);
+    if (!await until(() => page.evaluate('location.hash'), h => h === hash)) problems.push(`${name}'s link back clicked: not followed`);
+    else if (!(await page.evaluate(state)).clipped) problems.push(`${name}'s link back clicked: the note opened`);
+    // (the cut note's mark pointed at, then clicked, once the link's smooth
+    // scroll and the scroll to the mark are over, as a scroll closes a card
+    // or a tint)
+    let settled;
+    await until(async () => settled === (settled = await page.evaluate('scrollY')));
+    const [mx, my, markHash] = await page.evaluate(`(async () => {
       const note = document.querySelectorAll('.tex8web-sidenote')[${i}];
       const mark = [...document.querySelectorAll('a[href^="#"]:not(aside a)')].find(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))?.closest('aside') === note);
       mark.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
       const r = mark.getBoundingClientRect();
-      return [r.left + r.width / 2, r.top + r.height / 2, note.querySelector('p').textContent.trim().split(/\\s+/).slice(-3).join(' ')];
+      return [r.left + r.width / 2, r.top + r.height / 2, mark.hash];
     })()`);
     await page.mouse('moved', mx, my, { button: 'none', buttons: 0 });
-    const card = await until(() => page.evaluate(`(card => card.matches(':popover-open') && card.textContent.replace(/\\s+/g, ' '))(document.getElementById('tex8web-preview'))`));
-    if (!card?.includes(words)) problems.push(`note ${i + 1}'s mark pointed at: ${card ? `a card without "${words}"` : 'no card'}`);
+    const pointed = `(note => [note.classList.contains('tex8web-pointed'), document.getElementById('tex8web-preview').matches(':popover-open')])(document.querySelectorAll('.tex8web-sidenote')[${i}])`;
+    const tinted = await until(() => page.evaluate(pointed), ([note, card]) => note || card);
+    if (!tinted || tinted[1] || !(await page.evaluate(pointed))[0]) problems.push(`${name}'s mark pointed at: ${tinted?.[1] ? 'a card' : 'the note not tinted'}`);
+    await click(mx, my);
+    if (!await until(() => Promise.all([page.evaluate(state), page.evaluate('location.hash')]), ([s, h]) => open(s) && h === markHash)) {
+      problems.push(`${name}'s mark clicked: the note not opened, or the link not followed`);
+    }
+    // (the last note opened at the page's end, scrolled to its end, and
+    // closed; then the window scrolled to the top)
+    const middle = `(r => [r.left + r.width / 2, (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2])([...document.querySelectorAll('.tex8web-sidenote')].at(-1).getBoundingClientRect())`;
+    const last = `(${sidenoteBoxes}).at(-1)`, bottom = `(scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }), scrollY)`;
+    await page.evaluate(bottom);
+    await click(...await page.evaluate(middle));
+    if (!await until(() => page.evaluate(last), open)) problems.push('the last note clicked: not whole');
+    else {
+      const at = await page.evaluate(bottom), height = await page.evaluate('document.documentElement.scrollHeight');
+      await click(...await page.evaluate(middle));
+      if (!await until(() => page.evaluate(last), s => s.clipped)) problems.push('the last note clicked again: not cut');
+      const kept = await page.evaluate('[scrollY, document.documentElement.scrollHeight]');
+      if (Math.abs(kept[0] - at) > 1 || kept[1] < height) problems.push(`the last note closed at the page's end: the window moved from ${at}px to ${kept[0]}px, the page ${height}px tall, then ${kept[1]}px`);
+      await page.evaluate(`scrollTo({ top: 0, behavior: 'instant' })`);
+      if (!await until(() => page.evaluate('document.documentElement.scrollHeight'), h => h < height)) problems.push('the window scrolled to the top: the page still as tall as with the last note open');
+    }
     await page.media('print');
     whole(await page.evaluate(sidenoteBoxes), 'printed');
     await page.media('');
@@ -4126,14 +4270,14 @@ async function wheeling(chrome, file) {
 // For a reader whose default font size is 20px: the text at \WebLikePDF's
 // size, 10.95pt over 12pt of that default, and the controls and the table
 // of contents at the default. The wide layout starts where the text and,
-// on each side, a column and its gaps fit.
+// on each side, a column and its gaps from the text and the edge fit.
 async function sizing(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600, fontSize: 20 }, async page => {
     const problems = [];
     const sizes = await page.evaluate(`(() => {
       const size = selector => parseFloat(getComputedStyle(document.querySelector(selector)).fontSize);
       const box = document.createElement('div');
-      box.style.width = 'calc(var(--tex8web-textwidth) + 2 * (var(--tex8web-margin) + 2 * var(--tex8web-gap)))';
+      box.style.width = 'calc(var(--tex8web-textwidth) + 2 * (var(--tex8web-margin) + var(--tex8web-gap) + var(--tex8web-edge)))';
       document.body.append(box);
       const wide = box.getBoundingClientRect().width;
       box.remove();
@@ -4421,7 +4565,8 @@ async function siting(chrome, docs) {
 //   section
 // - tint: a page with a run-in heading in its table of contents
 // - clip: two short footnotes with marks a line apart, a line with five
-//   long footnotes, and a first page's footer (test-sidenote-clip.tex)
+//   long footnotes, two long footnotes at the page's end, a first page's
+//   footer, and a search field (test-sidenote-clip.tex)
 // - fit: a short example whose one section with subsections is not the first
 // - jumps: an example with sections and subsections
 // - settle: a short page with two headings above a quarter of a phone's

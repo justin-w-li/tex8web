@@ -797,7 +797,8 @@ end
 -- css/tex8web.css's @media (--tex8web-wide): a screen with room for the
 -- text (--tex8web-textwidth, which tex8web-page.tex sets and a config may
 -- set again) and, on each side, a column (--tex8web-margin) with a gap
--- (--tex8web-gap) on either side of it. Media queries cannot read custom
+-- from the text (--tex8web-gap) and from the screen's edge
+-- (--tex8web-edge). Media queries cannot read custom
 -- properties, so the query is written here. A media query's em is the
 -- browser's default font size, which equals a rem and an em of the text.
 -- With \WebLikePDF, an em of the text is that times --tex8web-pdf-scale.
@@ -810,13 +811,13 @@ end
 -- Without the text width or the padding, no screen is a phone's.
 function M.wide_screens(css)
   local width, unit = ems(css, "textwidth")
-  local margin, gap = ems(css, "margin"), ems(css, "gap")
+  local margin, gap, edge = ems(css, "margin"), ems(css, "gap"), ems(css, "edge")
   local gutter, gutter_unit = ems(css, "gutter", "no screen gets a phone's layout")
   local scale = tonumber((custom(css, "pdf-scale") or ""):match("^([%d.]+)%f[^%w.]"))
   if width and unit == "em" and scale then width = width * scale end
   if gutter and gutter_unit == "em" and scale then gutter = gutter * scale end
   local query = string.format("(min-width: %.2fem)",
-    width and margin and gap and width + 2 * (margin + 2 * gap) or 10000)
+    width and margin and gap and edge and width + 2 * (margin + gap + edge) or 10000)
   local phone = string.format("(width < %.2fem)", width and gutter and width + 2 * gutter + 1.25 or 0)
   return (css:gsub("%(%-%-tex8web%-wide%)", query):gsub("%(%-%-tex8web%-phone%)", phone))
 end

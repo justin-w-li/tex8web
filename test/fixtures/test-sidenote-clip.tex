@@ -1,9 +1,11 @@
 % Margin notes on a wide screen (tex8web-page.js, checked in test/page.mjs
 % and test/run.mjs): two footnotes whose marks are a line apart, so that
 % the second moves down below the first by about a line; then a cluster of
-% five long footnotes marked in a short span of text, each clipped with a
-% fade, the last one too, and the last with a link in its hidden part;
-% then text to scroll by.
+% five long footnotes marked in a short span of text, each cut short, the
+% last one too, and the last with a link in its hidden part; then text to
+% scroll by, and two long footnotes in the last line, cut short, the last
+% of which runs past the page's end when opened. Three sections give the
+% page a search field.
 % The first page's footer of exam, beside the title: its left and right
 % parts. Its center part holds only the page number and is left out, as
 % are the running footer and its page numbers. \maketitle sets the plain
@@ -20,6 +22,8 @@
 \maketitle
 \thispagestyle{headandfoot}
 
+\section{Notes that fit}
+
 A margin holds what the text can do without. Its notes stand next to the
 lines they explain, and a reader looks at them only when a mark asks for
 it.\footnote{A first note, of two short lines in the margin.\label{first}} The second
@@ -31,6 +35,8 @@ short. A reader goes on through the words of the text and leaves the
 margin alone. A reader goes on through the words of the text and leaves
 the margin alone. A reader goes on through the words of the text and
 leaves the margin alone.
+
+\section{Crowded notes}
 
 A crowded line follows.\footnote{The first long note. A long note says
 more than a margin can hold next to its mark, as a writer adds the
@@ -48,8 +54,8 @@ with sentence after sentence of detail that a reader may want only now
 and then. The details matter to some readers, and the others skip them.
 So the note keeps all its words in the page, and shows its first lines
 until a reader opens it to read the rest.} and
-another\footnote{The fourth long note. A clipped note fades out at its
-foot, as a sign that more text follows. A click on the note opens it in
+another\footnote{The fourth long note. A clipped note ends in a dotted
+edge, as a sign that more text follows. A click on the note opens it in
 place and shows every line, and the notes below it move down to make
 room. A second click closes it again, and the notes move back up.} and a
 last one.\footnote{The fifth long note, the last of the cluster. It is
@@ -81,5 +87,59 @@ alone. A reader goes on through the words of the text and leaves the
 margin alone. A reader goes on through the words of the text and leaves
 the margin alone. A reader goes on through the words of the text and
 leaves the margin alone.
+
+\section{The page's end}
+
+A reader goes on through the words of the text and leaves the margin
+alone. A reader goes on through the words of the text and leaves the
+margin alone. A reader goes on through the words of the text and leaves
+the margin alone. A reader goes on through the words of the text and
+leaves the margin alone.
+
+A reader goes on through the words of the text and leaves the margin
+alone. A reader goes on through the words of the text and leaves the
+margin alone. A reader goes on through the words of the text and leaves
+the margin alone. A reader goes on through the words of the text and
+leaves the margin alone.
+
+A reader goes on through the words of the text and leaves the margin
+alone. A reader goes on through the words of the text and leaves the
+margin alone. A reader goes on through the words of the text and leaves
+the margin alone. A reader goes on through the words of the text and
+leaves the margin alone.
+
+A reader goes on through the words of the text and leaves the margin
+alone. A reader goes on through the words of the text and leaves the
+margin alone. A reader goes on through the words of the text and leaves
+the margin alone. A reader goes on through the words of the text and
+leaves the margin alone.
+
+A reader goes on through the words of the text and leaves the margin
+alone. A reader goes on through the words of the text and leaves the
+margin alone. A reader goes on through the words of the text and leaves
+the margin alone. A reader goes on through the words of the text and
+leaves the margin alone.
+
+A reader goes on through the words of the text and leaves the margin
+alone. A reader goes on through the words of the text and leaves the
+margin alone. A reader goes on through the words of the text and leaves
+the margin alone. A reader goes on through the words of the text and
+leaves the margin alone.
+
+A reader goes on through the words of the text and leaves the margin
+alone. A reader goes on through the words of the text and leaves the
+margin alone. A reader goes on through the words of the text and leaves
+the margin alone. A reader goes on through the words of the text and
+leaves the margin alone.
+
+The page ends here.\footnote{The sixth long note, near the page's end. It
+runs on for several lines, as the notes above do, so that the note after
+it would be pushed far below its mark, and both notes are cut short.
+Each further sentence adds another line to it.} And
+here.\footnote{The seventh long note, the last on the page. Opened, it
+runs below the end of the text, and the page grows to hold it. A reader
+who scrolls down to its last lines and closes it again would see the page
+shrink under the window, and the window would jump up. The page keeps its
+height until the reader scrolls back up.}
 
 \end{document}
