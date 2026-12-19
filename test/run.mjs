@@ -1662,7 +1662,7 @@ const thanksSize = (text, bodyNote) =>
 const pageFoot = parts => ({
   source: `the footer's parts ${parts.join(', ')}, alone, in a note right after the title block`,
   test: html => {
-    const foot = html.match(/<div class='maketitle'>[^]*?<\/div>\s*<\/div>\s*<aside class='footnotetext tex8web-footer[^']*'[^>]*>([^]*?)<\/aside>/)?.[1];
+    const foot = html.match(/<div class='maketitle'>(?:(?!<\/?div[ >])[^]|<div[^>]*>(?:(?!<\/?div[ >])[^])*<\/div>)*<\/div>\s*<aside class='footnotetext tex8web-footer[^']*'[^>]*>((?:(?!<\/?aside[ >])[^])*)<\/aside>/)?.[1];
     return JSON.stringify(foot?.match(/<p[^>]*>[^]*?<\/p>/g)?.map(p => thanksText(p).trim())) === JSON.stringify(parts);
   },
 });
@@ -2671,6 +2671,9 @@ const contents = {
   // the rule; and no running footer)
   'test-pagefoot-fancyhdr': [pageFoot(['Draft for readers']),
     { source: 'no running footer', test: html => !/Running fancy words/.test(html) }],
+  // (the footer of the style set after a title page, which is not the
+  // first page's)
+  'test-pagefoot-titlepage': [{ source: "no first page's footer", test: html => !/tex8web-footer|Words of the page/.test(html) }],
   'test-thanksnote': [
     thanksPlaced('Thanks Date', ['A note on the title.', 'A note on the first author.', 'A second note on the first author.',
       'A note on the second author, with', 'A note on the date.'], 'Body text'),

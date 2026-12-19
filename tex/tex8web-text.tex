@@ -564,15 +564,19 @@
 % rule, a picture, or a box, or one taller than two lines (fancyhdr ends
 % each part with a \strut of its own size): the note is text. The page is
 % the first in exam's \iflastpage.
-% The first page is tex4ht's, which may end where the PDF's does not: from
-% \EndPreamble, which ships tex4ht's own pages, to the next page that is
-% shipped, except by the \newpage of article's \maketitle, which ships a
-% page under tex4ht, where it is not empty.
+% The first page runs from \EndPreamble, after which tex4ht ships its own
+% pages, to the next page shipped. A page that \maketitle ships under
+% tex4ht does not end it, as the PDF's first page goes on below the
+% title, unless the title has a page of its own (\if@titlepage, which
+% \@titlepagetrue lets to \iftrue).
 \newif\ifweb@pageone
 \let\web@EndPreamble\EndPreamble
 \def\EndPreamble{\web@EndPreamble\global\web@pageonetrue}
 \let\web@outputpage\@outputpage
-\def\@outputpage{\ifweb@intitle\else\global\web@pageonefalse\fi\web@outputpage}
+\def\@outputpage{%
+    \ifx\if@titlepage\iftrue\global\web@pageonefalse\fi
+    \ifweb@intitle\else\global\web@pageonefalse\fi
+    \web@outputpage}
 \def\pagestyle#1{\ifweb@pageone\gdef\web@pagestyle{#1}\fi}
 \def\thispagestyle#1{\ifweb@pageone\gdef\web@thisstyle{#1}\fi}
 \newif\ifweb@footer
@@ -611,6 +615,8 @@
         \IgnorePar\HCode{<p class="noindent">}\leavevmode\unhbox\z@\IgnorePar\EndP\HCode{</p>}\par
     \fi\fi}
 \def\web@pageref#1{\thepage}
+% (the tokens of the part as written: a rule or a picture inside a macro
+% of the document's own is not found)
 \def\web@boxed#1{\in@false
     \@tfor\web@cs:=\rule\hrule\vrule\includegraphics\begin\fbox\framebox\colorbox\fcolorbox\parbox\raisebox\do
         {\ifin@\else\expandafter\in@\web@cs{#1}\fi}}
