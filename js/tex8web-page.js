@@ -330,7 +330,7 @@
     // narrow screen before the resize event, and a bar already hidden would
     // then vanish instead of fading. Ignored: the scrolling that keeps the
     // reader's place as the width changes, and the return to that place on
-    // a reload (restore()). Safari on iOS bounces past the page's ends and
+    // a reload and on Back and Forward (restore()). Safari on iOS bounces past the page's ends and
     // jitters a pixel or two back as its own bars grow or shrink, so a
     // change of direction counts only after 10px.
     addEventListener('scroll', () => {
@@ -407,9 +407,11 @@
       clearTimeout(timer);
       timer = setTimeout(write, Math.max(150, written + 1000 - performance.now()));
     }, { passive: true });
-    // (in the capture phase, before near() and contents() follow the link)
+    // (in the capture phase, before near() follows the link; not for a link
+    // in the table of contents, which replaces the entry: a held ] clicks
+    // one 30 times a second)
     document.addEventListener('click', event => {
-      if (event.target.closest?.('a[href]')) write();
+      if (event.target.closest?.('a[href]:not(#tex8web-toc a)')) write();
     }, true);
     addEventListener('pagehide', write);
     // A hashchange to an entry with a place is Back or Forward: the entry
@@ -428,16 +430,19 @@
       if (moved) kept = scrollY;
     });
     if (!waiting) return;
-    const move = () => { waiting = false; };
-    scrolled(move);
-    addEventListener('hashchange', move);
-    addEventListener('pointerdown', move);
     const hold = () => {
       const y = left();
       if (!waiting || y === null || Math.abs(scrollY - y) <= 1) return;
       scrollTo({ top: y, behavior: 'instant' });
       kept = scrollY;
     };
+    const move = () => {
+      waiting = false;
+      removeEventListener('scroll', hold);
+    };
+    scrolled(move);
+    addEventListener('hashchange', move);
+    addEventListener('pointerdown', move);
     addEventListener('scroll', hold, { passive: true });
     // (fonts.ready after the load: the fonts may not be requested yet)
     new Promise(done => document.readyState === 'complete' ? done() : addEventListener('load', done, { once: true }))

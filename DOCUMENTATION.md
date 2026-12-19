@@ -290,7 +290,7 @@ A link's target is highlighted when readers follow the link: a heading, a theore
 
 A link to a footnote, a `\thanks` note, a mark on the way back, or a bibliography entry scrolls the page only as far as it takes to show the whole target, clear of the window's edge. A target already on the screen is highlighted without a scroll.
 
-Back and Forward return readers to the place they left, also after they read on from a link's target. A reload keeps the place too. After the window's width changed, Back and Forward may lead to the link's target instead, depending on the browser.
+Back and Forward return readers to the place they left, also after they read on from a link's target. A reload keeps the place too. After the window's width or the text size changed, Back and Forward may lead to the link's target instead, depending on the browser.
 
 ### Opening a picture
 

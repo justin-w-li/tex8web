@@ -2008,10 +2008,10 @@ async function jumping(chrome, file) {
 
 // On a wide and a phone screen: a link in the text followed to a target
 // two screens or more above it, the wheel turned two screens on, then the
-// first link wholly in the window followed, Back, and Forward. Back returns
-// to the place the wheel left, within a line, with the same entry of the
-// table of contents marked there; Forward returns to where the second link
-// led. Chrome's Back scrolls to the first target otherwise.
+// first link wholly in the window followed, the wheel turned a screen on,
+// Back, and Forward. Each return is to the place the wheel left there,
+// within a line, and Back's with the same entry of the table of contents
+// marked. Chrome's Back scrolls to the first target otherwise.
 async function returning(chrome, file) {
   const problems = [];
   for (const [width, height] of [[1400, 900], [400, 800]]) {
@@ -2067,6 +2067,11 @@ async function returning(chrome, file) {
       await click(second);
       const led = await page.evaluate(state);
       if (led.hash === place.hash) return say(`the second link left the address at ${led.hash}`);
+      for (let i = 0; i < 4; i++) await page.mouse('wheel', width / 2, height / 2, { deltaY: -height / 4 });
+      const read = await page.evaluate(state);
+      // (as long as the place may take to be written; without a write, Back
+      // and Forward fail below)
+      await until(() => page.evaluate(`history.state?.place?.[0] === scrollY`), Boolean, 2000);
       await page.evaluate('history.back()');
       const back = await page.evaluate(state);
       if (back.hash !== place.hash) say(`Back: the address at ${back.hash}, not ${place.hash}`);
@@ -2076,8 +2081,8 @@ async function returning(chrome, file) {
       if (back.marked !== place.marked) say(`Back: "${back.marked}" marked in the table of contents, not "${place.marked}"`);
       await page.evaluate('history.forward()');
       const forward = await page.evaluate(state);
-      if (Math.abs(forward.y - led.y) > forward.line) {
-        say(`Forward: the page at ${Math.round(forward.y)}px, not where the second link led, ${Math.round(led.y)}px`);
+      if (Math.abs(forward.y - read.y) > forward.line) {
+        say(`Forward: the page at ${Math.round(forward.y)}px, not at the place left, ${Math.round(read.y)}px (the second target at ${Math.round(led.y)}px)`);
       }
     });
   }
