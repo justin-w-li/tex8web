@@ -630,38 +630,119 @@
   }
 
   // footnotes beside the text (floated there by css/tex8web.css on a wide
-  // screen): each level with its mark, or below the footnote above it.
-  // Placed again whenever the layout changes (pictures, fonts, the width).
-  // css/tex8web.css stops stacking them while tex8web-sidenotes is on the
-  // root.
+  // screen): each level with its mark, or below the footnote above it, and
+  // the first page's footer (text.lua) level with the top of the title
+  // block before it. A note may move down by up to `tolerance` lines of its
+  // text. A cluster is a run of notes where each, whole, would push the next
+  // down; where one would move further, every note of the cluster is cut to
+  // the room from its mark to the next mark, at least `least` lines, and
+  // the last to the most of the others. A cut note fades at its foot
+  // (css/tex8web.css) and holds a button that opens it in place and pushes
+  // the notes below down (the disclosure pattern of WAI-ARIA, as the
+  // note's role takes no aria-expanded); a click on the note does the
+  // same. Placed again whenever the layout changes (pictures, fonts, the
+  // width), first every measure, then every change, as Safari restyles the
+  // whole page for a measure after a change. css/tex8web.css stops stacking
+  // them while tex8web-sidenotes is on the root.
   function sidenotes() {
+    const tolerance = 3, least = 3;
     const notes = [...document.querySelectorAll('.tex8web-sidenote')]
       .map(note => {
+        if (note.matches('.tex8web-footer')) return { note, mark: note.previousElementSibling ?? note };
         const back = note.querySelector('.footnote-mark a');
         return { note, mark: back && target(back) };
       })
       .filter(({ mark }) => mark);
+    if (!notes.length) return;
+    // the notes beside the text, with their measures, and the cut ones open
+    let laid = [];
+    const opened = new Set();
+    const write = () => {
+      let below = -Infinity;
+      for (const n of laid) {
+        n.top = Math.max(n.mark, below);
+        below = n.top + (n.cap && !opened.has(n.note) ? n.cap : n.full) + n.space;
+      }
+      notes.forEach(({ note }, i) => {
+        const n = laid.find(n => n.note === note), cut = n?.cap && !opened.has(note);
+        let button = note.querySelector(':scope > .tex8web-note-toggle');
+        if (!n?.cap) {
+          button?.remove();
+          if (!n) return;
+        } else if (!button) {
+          // (tex4ht gives a footnote no id)
+          note.id ||= `tex8web-sidenote-${i + 1}`;
+          button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'tex8web-note-toggle';
+          button.setAttribute('aria-label', 'Whole note');
+          button.setAttribute('aria-controls', note.id);
+          note.append(button);
+        }
+        button?.setAttribute('aria-expanded', String(!cut));
+        note.style.top = `${n.top - n.at}px`;
+        note.classList.toggle('tex8web-clipped', Boolean(cut));
+        if (cut) note.style.setProperty('--tex8web-sidenote-cap', `${n.cap}px`);
+        else note.style.removeProperty('--tex8web-sidenote-cap');
+        // (the page ends below the last note and its space)
+        if (n === laid.at(-1) && n.top > n.at) note.style.setProperty('--tex8web-sidenote-room', `${n.top - n.at}px`);
+        else note.style.removeProperty('--tex8web-sidenote-room');
+      });
+    };
     const place = () => {
       for (const { note } of notes) {
         note.style.top = '';
         note.style.removeProperty('--tex8web-sidenote-room');
+        note.style.removeProperty('--tex8web-sidenote-cap');
+        note.classList.remove('tex8web-clipped');
       }
-      const tops = notes.map(({ note, mark }) => getComputedStyle(note).float === 'none' ? null : {
-        at: note.getBoundingClientRect().top, mark: mark.getBoundingClientRect().top,
-        height: note.offsetHeight + parseFloat(getComputedStyle(note).marginBottom) });
-      let below = -Infinity, last;
-      tops.forEach((top, i) => {
-        if (!top) return;
-        const want = Math.max(top.mark, below);
-        notes[i].note.style.top = `${want - top.at}px`;
-        below = want + top.height;
-        last = { note: notes[i].note, down: want - top.at };
+      laid = notes.flatMap(({ note, mark }) => {
+        const style = getComputedStyle(note);
+        if (style.float === 'none') return [];
+        const box = note.getBoundingClientRect();
+        return [{ note, at: box.top, mark: mark.getBoundingClientRect().top, full: box.height,
+          space: parseFloat(style.marginBottom), line: parseFloat(getComputedStyle(note.querySelector('p') ?? note).lineHeight) }];
       });
-      if (last?.down > 0) last.note.style.setProperty('--tex8web-sidenote-room', `${last.down}px`);
+      let below = -Infinity, cluster = [];
+      const clusters = [cluster];
+      for (const n of laid) {
+        if (below <= n.mark && cluster.length) clusters.push(cluster = []);
+        n.top = Math.max(n.mark, below);
+        below = n.top + n.full + n.space;
+        cluster.push(n);
+      }
+      for (const c of clusters) {
+        const cut = !c.every(n => n.top - n.mark <= tolerance * n.line);
+        c.forEach((n, i) => {
+          n.cap = cut && i < c.length - 1 ? Math.max(least * n.line, c[i + 1].mark - n.mark - n.space) : 0;
+        });
+        if (cut) c.at(-1).cap = Math.max(...c.map(n => n.cap));
+        for (const n of c) if (n.full <= n.cap) n.cap = 0;
+      }
+      for (const note of opened) if (!laid.some(n => n.note === note && n.cap)) opened.delete(note);
+      write();
     };
-    if (!notes.length) return;
     root.classList.add('tex8web-sidenotes');
     new ResizeObserver(place).observe(document.body);
+    document.fonts.addEventListener('loadingdone', place);
+    // a click on a cut note, or Enter or Space on its button, opens or
+    // closes it; a click on a link in it follows the link, and a double
+    // click or one that ends a selection selects text
+    document.addEventListener('click', event => {
+      const note = event.target.closest?.('.tex8web-sidenote');
+      if (!note?.querySelector(':scope > .tex8web-note-toggle') || event.target.closest('a[href]')
+          || event.detail > 1 || (event.detail && !getSelection().isCollapsed)) return;
+      if (!opened.delete(note)) opened.add(note);
+      write();
+    });
+    // a link reached with Tab in the hidden part of a cut note opens it
+    document.addEventListener('focusin', event => {
+      const note = event.target.closest?.('.tex8web-clipped');
+      if (!note || event.target.matches('.tex8web-note-toggle')
+          || event.target.getBoundingClientRect().bottom <= note.getBoundingClientRect().bottom) return;
+      opened.add(note);
+      write();
+    });
   }
 
   // An inline formula whose parts scroll (mjx-wide-part, tex8web.js) is a
@@ -2076,8 +2157,9 @@
     if (!copy.matches('.tcolorbox')) copy.removeAttribute('id');
     copy.querySelectorAll('[id]').forEach(child => child.removeAttribute('id'));
     copy.querySelectorAll('.tex8web-permalink').forEach(child => child.remove());
-    copy.classList.remove('tex8web-sidenote');
+    copy.classList.remove('tex8web-sidenote', 'tex8web-clipped');
     copy.style.top = '';
+    copy.querySelector(':scope > .tex8web-note-toggle')?.remove();
     settled(copy);
     // a picture's tabindex and role, for opening it: the copy has no
     // listeners
@@ -2111,11 +2193,12 @@
       const box = document.body.getBoundingClientRect(), style = getComputedStyle(document.body);
       return [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)];
     };
-    // the footnote of a's target if it is beside the text and all in view;
-    // not one in a table, figure, box, or formula, at the end of the page
+    // the footnote of a's target if it is beside the text, whole, and all
+    // in view; not one cut short, or one in a table, figure, box, or
+    // formula, at the end of the page
     const beside = a => {
       const note = target(a).closest('.tex8web-sidenote');
-      if (!note) return null;
+      if (!note || note.classList.contains('tex8web-clipped')) return null;
       const box = note.getBoundingClientRect();
       return box.left >= column()[1] && box.top >= 0 && box.bottom <= innerHeight ? note : null;
     };

@@ -1251,6 +1251,8 @@ end
 -- order; css/tex8web.css sets them beside the text on a wide screen. A
 -- footnote in a table, a figure, a box, or math stays. A \thanks note
 -- (tex8web-text.tex) goes after the title block, which holds its mark.
+-- The first page's footer (tex8web-text.tex) goes right after the title
+-- block, before its \thanks notes, or first on a page without one.
 local function stays(el)
   local name = el:get_element_name()
   return name == "table" or name == "figure" or dom.class_starts(el, "tcolorbox") or is_math(el)
@@ -1262,9 +1264,22 @@ local function is_top(el)
 end
 
 function M.sidenotes(document)
+  local last = {} -- the last note put after each block
+  local foot = document:query_selector("aside.tex8web-footer")[1]
+  if foot then
+    foot:remove_node()
+    foot:set_attribute("class", foot:get_attribute("class") .. " tex8web-sidenote")
+    local title = document:query_selector(".maketitle, .titleHead")[1]
+    if title then
+      while not is_top(title:get_parent()) do title = title:get_parent() end
+      title:get_parent():add_child_node(foot, title:find_element_pos() + 1)
+      last[title] = foot
+    else
+      document:query_selector("body")[1]:add_child_node(foot, 1)
+    end
+  end
   local list = document:query_selector("div.footnotes")[1]
   if not list then return end
-  local last = {} -- the last note put after each block
   -- (a selector for each id would search the whole page once for each note)
   local by_id = {}
   document:traverse_elements(function(el)

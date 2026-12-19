@@ -1705,8 +1705,18 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
        to it, such as a description's term. The last footnote, if moved
        below its box, is given the room it moved into, so the page ends
        below it and its space. Print drops the script's offsets and room) */
-    @media screen { .tex8web-sidenotes .tex8web-sidenote { clear: none; } }
+    @media screen {
+        .tex8web-sidenotes .tex8web-sidenote { clear: none; }
+        /* a long footnote cut short where notes crowd, which fades over
+           its last line, and its button, which opens it (tex8web-page.js) */
+        .tex8web-sidenote.tex8web-clipped { max-height: var(--tex8web-sidenote-cap); overflow: clip;
+            mask-image: linear-gradient(to bottom, #000 calc(100% - var(--tex8web-footnote-leading, 1) * 1lh), transparent); }
+        .tex8web-sidenote:has(> .tex8web-note-toggle) { cursor: pointer; }
+        .tex8web-sidenote:has(> .tex8web-note-toggle:focus-visible) { outline: auto; }
+    }
 }
+.tex8web-note-toggle { position: absolute; inset: 0 auto auto 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0;
+    overflow: hidden; clip-path: inset(50%); }
 /* a footnote beside the text while a link to it is pointed at or has
    focus (tex8web-page.js), in place of a preview card, in the hover tint
    of the table of contents */

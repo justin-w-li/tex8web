@@ -400,6 +400,21 @@ return {
     equal(#d:query_selector("div.thanks"), 0)
   end,
 
+  ["text.sidenotes: the first page's footer after the title block, before its \\thanks notes, or first"] = function()
+    local foot = [[<aside class="footnotetext tex8web-footer" role="note"><p>Foot</p></aside>]]
+    local d = parse([[<div class="maketitle"><h1>T<a href="#tk-1" id="kt-1">*</a></h1></div><p>One</p>]]
+      .. [[<div class="footnotes"><aside class="footnotetext"><p><span class="footnote-mark"><a href="#kt-1" id="tk-1">*</a></span>Thanks.</p></aside></div>]]
+      .. foot)
+    text.sidenotes(d)
+    local order = {}
+    for _, el in ipairs(require("tex8web.dom").elements(d:query_selector("body")[1])) do order[#order + 1] = el:get_text() end
+    equal(table.concat(order, "|"), "T*|Foot|*Thanks.|One")
+    equal(d:query_selector("aside")[1]:get_attribute("class"), "footnotetext tex8web-footer tex8web-sidenote")
+    d = parse("<p>One</p>" .. foot)
+    text.sidenotes(d)
+    equal(d:query_selector("body")[1]:get_children()[1]:get_text(), "Foot")
+  end,
+
   ["text.sidenotes: the emptied footnotes go"] = function()
     local d = parse([[<p>One<span class="footnote-mark"><a href="#fn1x0" id="fn1x0-bk">1</a></span></p>]]
       .. [[<div class="footnotes"><aside class="footnotetext"><p><span class="footnote-mark">]]

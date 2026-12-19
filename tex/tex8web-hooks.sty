@@ -118,6 +118,22 @@
         tex8web index: \imki@program\imki@options#1.idx}}%
 }
 
+% The page style set in the preamble, as \web@pagestyle, and the page
+% styles defined with fancyhdr's \fancypagestyle, as \web@ps@<name>, for
+% the first page's footer (tex8web-text.tex). latex.4ht, which tex4ht reads
+% at \begin{document}, sets the style empty, makes \pagestyle and
+% \thispagestyle do nothing, and redefines \ps@plain.
+\def\web@pagestyle{}
+\let\web@pagestyle@k\pagestyle
+\def\pagestyle#1{\gdef\web@pagestyle{#1}\web@pagestyle@k{#1}}
+\AddToHook{env/document/before}{\global\let\pagestyle\web@pagestyle@k}
+\AddToHook{package/fancyhdr/after}{%
+    \web@needs{f@nch@@pagestyle}%
+    \let\web@fancypagestyle\f@nch@@pagestyle
+    \long\def\f@nch@@pagestyle#1[#2]#3{\web@fancypagestyle{#1}[#2]{#3}%
+        \global\expandafter\let\csname web@ps@#1\expandafter\endcsname\csname ps@#1\endcsname}%
+}
+
 % dcolumn of 2026-06-04 renamed \DC@centre and \DC@endcentre to
 % \DC@center and \DC@endcenter. dcolumn.4ht (2009) patches the old names,
 % and stops on them as undefined. tex4ht reads dcolumn.4ht at

@@ -2633,6 +2633,95 @@ async function controlRecoloring(chrome, file) {
   return problems;
 }
 
+// Each margin note's box, its mark's top (the title block's for the first
+// page's footer), its line height, and its cap if it is cut short.
+const sidenoteBoxes = `[...document.querySelectorAll('.tex8web-sidenote')].map(note => {
+  const back = note.querySelector('.footnote-mark a'), s = getComputedStyle(note), r = note.getBoundingClientRect();
+  const mark = note.matches('.tex8web-footer') ? note.previousElementSibling : document.getElementById(decodeURIComponent(back.hash.slice(1)));
+  return { top: r.top + scrollY, height: r.height, whole: note.scrollHeight, mark: mark.getBoundingClientRect().top + scrollY,
+    line: parseFloat(getComputedStyle(note.querySelector('p')).lineHeight), clipped: note.classList.contains('tex8web-clipped'),
+    cap: s.maxHeight === 'none' ? null : parseFloat(s.maxHeight), mask: s.maskImage, text: note.textContent.trim().slice(0, 24) };
+})`;
+// (tolerance and least in tex8web-page.js)
+const sidenoteTolerance = 3, sidenoteLeast = 3;
+
+// Margin notes that crowd, at 1400px: each note starts within the
+// tolerance of its mark or is cut short, no higher than its cap and at
+// least three lines; two short notes a line apart move and stay whole,
+// and a run of long ones is cut, the last too. A click, Enter, or Space
+// opens a cut note whole, which moves the next one down, and closes it
+// again, and so does the focus on a link in its hidden part; a click on
+// its link back follows the link; its mark pointed at opens a card. At
+// 390px and in print, every note is whole.
+async function clipping(chrome, file) {
+  const problems = [];
+  const whole = (boxes, where) => {
+    for (const [i, n] of boxes.entries()) {
+      if (n.cap !== null || n.mask !== 'none') problems.push(`${where}: note ${i + 1} (${n.text}) cut to ${n.cap}px, the mask ${n.mask}`);
+    }
+  };
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const boxes = await page.evaluate(sidenoteBoxes);
+    for (const [i, n] of boxes.entries()) {
+      const name = `note ${i + 1} (${n.text})`;
+      if (!n.clipped && n.top - n.mark > sidenoteTolerance * n.line + 1) problems.push(`${name}: ${((n.top - n.mark) / n.line).toFixed(1)} lines below its mark, and whole`);
+      if (n.clipped && !(n.height <= n.cap + 0.5 && n.cap >= sidenoteLeast * n.line - 0.5 && n.mask !== 'none')) {
+        problems.push(`${name}: cut to ${n.height.toFixed(1)}px, its cap ${n.cap}px, ${n.line}px a line, the mask ${n.mask}`);
+      }
+    }
+    const moved = boxes.find(n => n.text.startsWith('2A second note')), cut = boxes.filter(n => n.clipped);
+    if (!(moved && !moved.clipped && moved.top > moved.mark + 0.5)) problems.push('the second short note not moved below its mark, or cut');
+    if (!(cut.length >= 4 && boxes.at(-1).clipped)) problems.push(`${cut.length} notes cut, and the last ${boxes.at(-1).clipped ? '' : 'not '}cut`);
+    const i = boxes.findIndex(n => n.clipped && boxes.indexOf(n) < boxes.length - 1);
+    if (i < 0) return;
+    const state = `(${sidenoteBoxes})[${i}]`, next = `(${sidenoteBoxes})[${i + 1}].top`;
+    const open = s => !s.clipped && s.height >= s.whole - 1 && s.mask === 'none';
+    // (a point in the note's text, below its mark)
+    const [x, y] = await page.evaluate(`(r => [r.left + r.width / 2, r.top + r.height / 2])(document.querySelectorAll('.tex8web-sidenote')[${i}].getBoundingClientRect())`);
+    await page.mouse('pressed', x, y, { button: 'left', clickCount: 1 });
+    await page.mouse('released', x, y, { button: 'left', clickCount: 1 });
+    const clicked = await until(() => page.evaluate(state), open);
+    if (!clicked) problems.push(`note ${i + 1} clicked: not whole`);
+    else if (await page.evaluate(next) <= boxes[i + 1].top + 1) problems.push(`note ${i + 1} clicked: the next note not moved down`);
+    await page.mouse('pressed', x, y, { button: 'left', clickCount: 1 });
+    await page.mouse('released', x, y, { button: 'left', clickCount: 1 });
+    if (!await until(() => page.evaluate(state), s => s.clipped)) problems.push(`note ${i + 1} clicked twice: not cut again`);
+    await page.evaluate(`document.querySelectorAll('.tex8web-sidenote')[${i}].querySelector('.tex8web-note-toggle').focus()`);
+    await page.press('Enter', 13, 0, '\r');
+    if (!await until(() => page.evaluate(state), open)) problems.push(`note ${i + 1} focused, then Enter: not whole`);
+    await page.press(' ', 32);
+    if (!await until(() => page.evaluate(state), s => s.clipped)) problems.push(`note ${i + 1} open, then Space: not cut again`);
+    // (the focus on the link in the last note's hidden part)
+    const last = `(${sidenoteBoxes}).at(-1)`;
+    await page.evaluate(`[...document.querySelectorAll('.tex8web-sidenote')].at(-1).querySelector('p > a[href]').focus()`);
+    if (!await until(() => page.evaluate(last), open)) problems.push('a link in the hidden part of the last note focused: the note not whole');
+    // (a click on the note's link back to its mark)
+    const [bx, by, hash] = await page.evaluate(`(a => (r => [r.left + r.width / 2, r.top + r.height / 2, a.hash])(a.getBoundingClientRect()))(
+      document.querySelectorAll('.tex8web-sidenote')[${i}].querySelector('.footnote-mark a'))`);
+    await page.mouse('pressed', bx, by);
+    await page.mouse('released', bx, by);
+    if (!await until(() => page.evaluate('location.hash'), h => h === hash)) problems.push(`note ${i + 1}'s link back clicked: not followed`);
+    else if (!(await page.evaluate(state)).clipped) problems.push(`note ${i + 1}'s link back clicked: the note opened`);
+    // (the cut note's mark pointed at: a card with the whole note)
+    const [mx, my, words] = await page.evaluate(`(() => {
+      const note = document.querySelectorAll('.tex8web-sidenote')[${i}];
+      const mark = [...document.querySelectorAll('a[href^="#"]:not(aside a)')].find(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))?.closest('aside') === note);
+      mark.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = mark.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2, note.querySelector('p').textContent.trim().split(/\\s+/).slice(-3).join(' ')];
+    })()`);
+    await page.mouse('moved', mx, my, { button: 'none', buttons: 0 });
+    const card = await until(() => page.evaluate(`(card => card.matches(':popover-open') && card.textContent.replace(/\\s+/g, ' '))(document.getElementById('tex8web-preview'))`));
+    if (!card?.includes(words)) problems.push(`note ${i + 1}'s mark pointed at: ${card ? `a card without "${words}"` : 'no card'}`);
+    await page.media('print');
+    whole(await page.evaluate(sidenoteBoxes), 'printed');
+    await page.media('');
+    await page.resize(390, 844);
+    whole(await until(() => page.evaluate(sidenoteBoxes), boxes => boxes.every(n => !n.clipped)) ?? await page.evaluate(sidenoteBoxes), 'at 390px');
+  });
+  return problems;
+}
+
 // A link to a heading tints the heading, also a run-in one, which tex4ht
 // writes as a span in the paragraph (\paragraph and \subparagraph).
 async function tinting(chrome, file) {
@@ -4331,6 +4420,8 @@ async function siting(chrome, docs) {
 // - contents, isolated, and lazy: a page with subsections before its first
 //   section
 // - tint: a page with a run-in heading in its table of contents
+// - clip: two short footnotes with marks a line apart, a line with five
+//   long footnotes, and a first page's footer (test-sidenote-clip.tex)
 // - fit: a short example whose one section with subsections is not the first
 // - jumps: an example with sections and subsections
 // - settle: a short page with two headings above a quarter of a phone's
@@ -4390,6 +4481,7 @@ const checks = {
   recolorControls: [['test'], each(controlRecoloring)],
   target: [['test-generic', 'test-index'], each(targeting)],
   tint: [['examples/footnotes'], each(tinting)],
+  clip: [['test-sidenote-clip'], each(clipping)],
   filter: [['test', 'test-tcolorbox'], each(filtering)],
   partTerm: [['test-term'], each(partTerm)],
   search: [['test-search'], each(searching)],

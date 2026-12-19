@@ -1,0 +1,25 @@
+% The first page's footer of a page style defined with fancyhdr's
+% \fancypagestyle, beside the title (checked in test/run.mjs): \maketitle
+% sets the plain style on the first page, redefined here, whose left part
+% shows, in a smaller size with fancyhdr's strut of that size. Its center
+% part holds the page number, and its right part is a rule, and both are
+% left out, as is the running footer of the fancy style.
+\documentclass{article}
+\usepackage{fancyhdr}
+\fancypagestyle{plain}{\fancyhf{}%
+    \fancyfoot[L]{\small Draft for readers}%
+    \fancyfoot[C]{Page \thepage}%
+    \fancyfoot[R]{\rule{2cm}{0.4pt}}%
+    \renewcommand{\headrulewidth}{0pt}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[L]{Running fancy words}
+\fancyfoot[R]{\thepage}
+\title{Notes With a Fancy Footer}
+\author{A. Writer}
+\date{}
+\begin{document}
+\maketitle
+A paragraph of text below the title, with a footnote.\footnote{A note in
+the margin.} It goes on for a while, so that the page has some body.
+\end{document}

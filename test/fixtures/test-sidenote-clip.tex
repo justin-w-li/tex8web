@@ -1,0 +1,85 @@
+% Margin notes on a wide screen (tex8web-page.js, checked in test/page.mjs
+% and test/run.mjs): two footnotes whose marks are a line apart, so that
+% the second moves down below the first by about a line; then a cluster of
+% five long footnotes marked in a short span of text, each clipped with a
+% fade, the last one too, and the last with a link in its hidden part;
+% then text to scroll by.
+% The first page's footer of exam, beside the title: its left and right
+% parts. Its center part holds only the page number and is left out, as
+% are the running footer and its page numbers. \maketitle sets the plain
+% style on the first page, and \thispagestyle after it brings the footer
+% back, as in the PDF.
+\documentclass{exam}
+\lfoot[Set by the course staff]{Running left words}
+\cfoot[\thepage]{Page \thepage\ of \numpages}
+\rfoot[Version of the third of May]{Running right words}
+\title{Practice Problems on Margins}
+\author{A. Writer}
+\date{}
+\begin{document}
+\maketitle
+\thispagestyle{headandfoot}
+
+A margin holds what the text can do without. Its notes stand next to the
+lines they explain, and a reader looks at them only when a mark asks for
+it.\footnote{A first note, of two short lines in the margin.\label{first}} The second
+sentence of this paragraph runs on for a while, so that its mark falls a
+line below the first one, and its note is set lower to clear the note
+above it.\footnote{A second note, a line below the first.} The rest of the
+paragraph gives the two notes room below them, so that neither is cut
+short. A reader goes on through the words of the text and leaves the
+margin alone. A reader goes on through the words of the text and leaves
+the margin alone. A reader goes on through the words of the text and
+leaves the margin alone.
+
+A crowded line follows.\footnote{The first long note. A long note says
+more than a margin can hold next to its mark, as a writer adds the
+reasons for a choice, the steps of an argument, and the sources of each
+claim. The words go on line after line, and the note grows past the
+paragraph that holds its mark. Each further sentence adds another line,
+and the margin fills up with this note alone.} Then
+another\footnote{The second long note. Notes marked close together in
+the text compete for the same place in the margin. If each were shown
+whole, the later notes would be pushed far down the page, screens below
+the lines that hold their marks. A reader would then have to scroll down
+to find each one, and back up to continue reading the text.}
+and another\footnote{The third long note. It also runs for many lines,
+with sentence after sentence of detail that a reader may want only now
+and then. The details matter to some readers, and the others skip them.
+So the note keeps all its words in the page, and shows its first lines
+until a reader opens it to read the rest.} and
+another\footnote{The fourth long note. A clipped note fades out at its
+foot, as a sign that more text follows. A click on the note opens it in
+place and shows every line, and the notes below it move down to make
+room. A second click closes it again, and the notes move back up.} and a
+last one.\footnote{The fifth long note, the last of the cluster. It is
+clipped as the others are, with no note given more room for being the
+last. It too keeps its words in the page, for a reader who opens it and
+reads it from the first line to the last, and for a reader who searches
+the page. It ends with a link to note~\ref{first}.}
+
+A reader goes on through the words of the text and leaves the margin
+alone. A reader goes on through the words of the text and leaves the
+margin alone. A reader goes on through the words of the text and leaves
+the margin alone. A reader goes on through the words of the text and
+leaves the margin alone.
+
+A reader goes on through the words of the text and leaves the margin
+alone. A reader goes on through the words of the text and leaves the
+margin alone. A reader goes on through the words of the text and leaves
+the margin alone. A reader goes on through the words of the text and
+leaves the margin alone.
+
+A reader goes on through the words of the text and leaves the margin
+alone. A reader goes on through the words of the text and leaves the
+margin alone. A reader goes on through the words of the text and leaves
+the margin alone. A reader goes on through the words of the text and
+leaves the margin alone.
+
+A reader goes on through the words of the text and leaves the margin
+alone. A reader goes on through the words of the text and leaves the
+margin alone. A reader goes on through the words of the text and leaves
+the margin alone. A reader goes on through the words of the text and
+leaves the margin alone.
+
+\end{document}

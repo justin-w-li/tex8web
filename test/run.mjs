@@ -1657,6 +1657,15 @@ const thanksNoteMark = mark => new RegExp(`<aside class='footnotetext[^']*'[^>]*
   + `<span class='footnote-mark'>\\s*<a href='#[^']+' id='[^']+'><sup class='textsuperscript'>${mark}<\\/sup><\\/a><\\/span>`);
 const thanksSize = (text, bodyNote) =>
   new RegExp(`<aside class='footnotetext[^']*'(?:(?!<\\/aside>)[^])*<span class='([a-z]+-\\d+)'>${text}[^]*<span class='\\1'>${bodyNote}`);
+// the first page's footer's parts, alone, in a note right after the title
+// block
+const pageFoot = parts => ({
+  source: `the footer's parts ${parts.join(', ')}, alone, in a note right after the title block`,
+  test: html => {
+    const foot = html.match(/<div class='maketitle'>[^]*?<\/div>\s*<\/div>\s*<aside class='footnotetext tex8web-footer[^']*'[^>]*>([^]*?)<\/aside>/)?.[1];
+    return JSON.stringify(foot?.match(/<p[^>]*>[^]*?<\/p>/g)?.map(p => thanksText(p).trim())) === JSON.stringify(parts);
+  },
+});
 const contents = {
   // (subfig: the references read as in the PDF. A subtable's reads 1a
   // in the PDF, where the table's \caption first sets subfig's position,
@@ -2653,6 +2662,15 @@ const contents = {
     /<a href='#t'>the target<\/a>[^]*Before the target\.<a id='t'><\/a>\s*<\/p><ol /,
     /<a href='#([^']+)'>References<\/a>[^]*<h3 class='likesectionHead' id='\1'>(?:(?!<\/h3>)[^])*References<\/h3>\s*<p class='noindent'[^>]*><a id='likesection\.4'><\/a>(?:\s*<a id='[^']+'><\/a>)*\s*<\/p><section class='thebibliography'/,
   ],
+  // (exam's first page's footer, right after the title block, a paragraph
+  // for each part in order, without the center part, which is only the
+  // page number; and no running footer)
+  'test-sidenote-clip': [pageFoot(['Set by the course staff', 'Version of the third of May']),
+    { source: 'no running footer', test: html => !/Running (?:left|right) words|Page \d* ?of/.test(html) }],
+  // (the left part of the first page's style, without the page number and
+  // the rule; and no running footer)
+  'test-pagefoot-fancyhdr': [pageFoot(['Draft for readers']),
+    { source: 'no running footer', test: html => !/Running fancy words/.test(html) }],
   'test-thanksnote': [
     thanksPlaced('Thanks Date', ['A note on the title.', 'A note on the first author.', 'A second note on the first author.',
       'A note on the second author, with', 'A note on the date.'], 'Body text'),

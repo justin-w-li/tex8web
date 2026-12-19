@@ -270,10 +270,12 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
           clickCount: 1, deltaX: 0, deltaY: 0, ...extra });
       },
       // a key pressed and let go: key and keyCode as in a KeyboardEvent
-      // ('Escape', 27), with DevTools' modifiers (8 for Shift)
-      async press(key, keyCode, modifiers = 0) {
+      // ('Escape', 27), with DevTools' modifiers (8 for Shift), and the text
+      // it types, which a button needs to take Enter ('\r')
+      async press(key, keyCode, modifiers = 0, text) {
         for (const type of ['keyDown', 'keyUp']) {
-          await page.send('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: keyCode, modifiers });
+          await page.send('Input.dispatchKeyEvent', { type, key, code: key, windowsVirtualKeyCode: keyCode, modifiers,
+            ...type === 'keyDown' && text && { text } });
         }
       },
       // a finger's tap at x, y (touch emulation stays on from the first tap)
