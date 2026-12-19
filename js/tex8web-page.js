@@ -372,8 +372,7 @@
   // width and the page's height: at another width or height, other text
   // would be there. The place is written once the scrolling stops, at most
   // once a second (Safari throws after 100 writes in 30 s), and as a link
-  // is followed or the page is left. It is put back where the browser does
-  // not keep it:
+  // is followed. It is put back where the browser does not keep it:
   // - Back or Forward within the page: Chrome scrolls to the address's #
   //   target, not to the place. That scroll starts after popstate, which is
   //   too early to put the place back, and before hashchange, where an
@@ -389,19 +388,29 @@
   //   fonts are loaded, or until the reader scrolls, clicks, or follows a
   //   link.
   function restore() {
-    const left = () => {
-      const [y, width, height] = history.state?.place ?? [];
+    const here = () => [scrollY, innerWidth, root.scrollHeight];
+    const fits = place => {
+      const [y, width, height] = place ?? [];
       return width === innerWidth && height === root.scrollHeight ? y : null;
     };
+    // A reload's place is saved by path at pagehide, in sessionStorage: a
+    // history.state written at pagehide is dropped in Chrome, and spoils the
+    // next page's view transition (tex8web-head.js).
+    const key = `tex8web-place ${location.pathname}`;
+    addEventListener('pagehide', () => {
+      try { sessionStorage.setItem(key, JSON.stringify(here())); } catch {}
+    });
+    const type = performance.getEntriesByType('navigation')[0]?.type;
+    let saved = history.state?.place;
+    if (type === 'reload') try { saved = JSON.parse(sessionStorage.getItem(key)); } catch {}
     // (a loaded page's place stays until it is put back or the reader moves)
-    let waiting = ['reload', 'back_forward'].includes(performance.getEntriesByType('navigation')[0]?.type)
-      && Boolean(history.state?.place);
+    let waiting = (type === 'reload' || type === 'back_forward') && Boolean(saved);
     let timer, written = -Infinity;
     const write = () => {
       clearTimeout(timer);
       if (waiting) return;
       written = performance.now();
-      history.replaceState({ ...history.state, place: [scrollY, innerWidth, root.scrollHeight] }, '');
+      history.replaceState({ ...history.state, place: here() }, '');
     };
     addEventListener('scroll', () => {
       clearTimeout(timer);
@@ -413,7 +422,6 @@
     document.addEventListener('click', event => {
       if (event.target.closest?.('a[href]:not(#tex8web-toc a)')) write();
     }, true);
-    addEventListener('pagehide', write);
     // A hashchange to an entry with a place is Back or Forward: the entry
     // that a followed link adds or replaces has no state yet (HTML,
     // "navigate to a fragment"), though Chrome fires popstate for it too.
@@ -422,7 +430,7 @@
     // take Chrome's scroll to the # for the place.
     addEventListener('popstate', () => clearTimeout(timer));
     addEventListener('hashchange', event => {
-      const y = event.isTrusted ? left() : null;
+      const y = event.isTrusted ? fits(history.state?.place) : null;
       returned = y !== null;
       if (!returned) return;
       const moved = Math.abs(scrollY - y) > 1;
@@ -431,7 +439,7 @@
     });
     if (!waiting) return;
     const hold = () => {
-      const y = left();
+      const y = fits(saved);
       if (!waiting || y === null || Math.abs(scrollY - y) <= 1) return;
       scrollTo({ top: y, behavior: 'instant' });
       kept = scrollY;
