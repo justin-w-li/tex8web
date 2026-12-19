@@ -35,7 +35,7 @@
     "name": "link-copied",
     "page": "test-previewcards",
     "widths": [1400, 390],
-    "then": "(async () => { navigator.clipboard.writeText = async () => {}; const a = document.querySelector(':is(h1, h2, h3, h4, h5, h6) > .tex8web-permalink'); if (!a) return; a.parentElement.scrollIntoView({ block: 'center', behavior: 'instant' }); a.click(); while (!document.querySelector('.tex8web-copied.tex8web-shown')) await new Promise(requestAnimationFrame); })()",
+    "then": "(async () => { navigator.clipboard.writeText = async () => {}; const later = setTimeout; window.setTimeout = (f, ms, ...rest) => ms >= 1500 ? 0 : later(f, ms, ...rest); const a = document.querySelector(':is(h1, h2, h3, h4, h5, h6) > .tex8web-permalink'); if (!a) return; a.parentElement.scrollIntoView({ block: 'center', behavior: 'instant' }); a.click(); while (!document.querySelector('.tex8web-copied.tex8web-shown')) await new Promise(requestAnimationFrame); })()",
     "clip": ":is(h1, h2, h3, h4, h5, h6):has(> .tex8web-checked), .tex8web-tinted",
     "options": ["--pad", "50"]
   },
@@ -72,7 +72,6 @@
     "name": "hover-heading",
     "page": "test",
     "widths": [1400],
-    "then": "",
     "clip": ":is(h2, h3, h4, h5, h6):has(> .tex8web-permalink)",
     "options": ["--hover", ":is(h2, h3, h4, h5, h6):has(> .tex8web-permalink)", "--pad", "20"]
   },
@@ -80,7 +79,6 @@
     "name": "hover-contents-entry",
     "page": "test",
     "widths": [1400],
-    "then": "",
     "clip": "#tex8web-toc",
     "options": ["--hover", "#tex8web-toc .tableofcontents a"]
   },

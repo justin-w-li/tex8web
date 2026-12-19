@@ -27,7 +27,8 @@
 //                   width and scheme (default 8); all are listed
 //   --clip <sel>    one shot of the band holding the first match of sel
 //   --pad <px>      with --clip, the band this much taller above and below,
-//                   to show the space around the element
+//                   to show the space around the element; no taller than
+//                   the window when the element is inside it
 //   --then <expr>   evaluated on each page before the shot; a promise and
 //                   the animations it starts are awaited, but not those it
 //                   pauses
@@ -264,19 +265,22 @@ async function compare(page, label, view) {
   return [differing, screens(old.total), screens(current.total)];
 }
 
-// A band inside the window is shot there. A capture beyond the window
-// resizes the page, which can move its scroll. With the picture viewer
-// open, the page's scroll is locked, and on a long page the viewer was
-// drawn at the page's end, out of the band, in Chrome 156 and 159. A page
-// that scrolls on a resize also moves a hovered element from the mouse.
+// An element inside the window is shot there, its band padded only as far
+// as the window. A capture beyond the window resizes the page, which can
+// move its scroll. With the picture viewer open, the page's scroll is
+// locked, and on a long page the viewer was drawn at the page's end, out
+// of the band, in Chrome 156 and 159. A page that scrolls on a resize also
+// moves a hovered element from the mouse.
 async function band(tab, url) {
   const box = await tab.evaluate(`(() => {
     const box = document.querySelector(${JSON.stringify(clip)})?.getBoundingClientRect();
-    return box && { y: Math.floor(box.top + scrollY), h: Math.ceil(box.height), top: scrollY, bottom: scrollY + innerHeight };
+    return box && { y: Math.floor(box.top + scrollY), h: Math.ceil(box.height), top: Math.floor(scrollY), bottom: Math.ceil(scrollY + innerHeight) };
   })()`);
-  if (box) { box.y = Math.max(0, box.y - pad); box.h += 2 * pad; }
   if (!box) throw new Error(`${url}: nothing matches ${clip}`);
-  return [await tab.screenshot(box.y, box.h, box.y < box.top || box.y + box.h > box.bottom)];
+  const inside = box.y >= box.top && box.y + box.h <= box.bottom;
+  let y = Math.max(0, box.y - pad), end = box.y + box.h + pad;
+  if (inside) [y, end] = [Math.max(y, box.top), Math.min(end, box.bottom)];
+  return [await tab.screenshot(y, end - y, !inside)];
 }
 
 // --review: the places of one page at one width, a screen and a line each

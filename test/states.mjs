@@ -17,8 +17,10 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
-import { documents, pool } from './lib/build.mjs';
+import { documents, pool, testDir } from './lib/build.mjs';
 
+// exit 2, since exit 1 means a difference
+process.on('uncaughtException', error => { console.error(error); process.exit(2); });
 const states = JSON.parse(readFileSync(new URL('./states.json', import.meta.url), 'utf8'));
 const names = [...new Set(states.map(state => state.page))];
 const args = process.argv.slice(2);
@@ -34,11 +36,12 @@ if (!out || !dirs.length || dirs.length > 2 || (pages.length && pages.length !==
     + '       node test/states.mjs --documents');
   process.exit(2);
 }
-// a document's page in an html dir, named as testDir in lib/build.mjs names
-// its directory in build/test
+// a document's page in an html dir, in the directory testDir names in
+// build/test
 const fixture = (dir, name) => {
   const doc = documents().find(doc => doc.name === name);
-  return join(resolve(dir), name.replace(/[^A-Za-z0-9]/g, '_'), 'html', doc.tex.replace(/\.tex$/, '.html'));
+  if (!doc) throw new Error(`test/states.json: no document named ${name}`);
+  return join(resolve(dir), basename(testDir(doc)), 'html', doc.tex.replace(/\.tex$/, '.html'));
 };
 const missing = names.filter(name => dirs.some(dir => !existsSync(fixture(dir, name))));
 if (missing.length) {
@@ -55,10 +58,18 @@ const jobs = states.flatMap(state => ['fixture', ...pages.length ? ['page'] : []
   state.widths.map(width => ({ state, subject, build, width, file: subject === 'page' ? pages[b] : fixture(dirs[b], state.page),
     dir: join(out, state.name, `${subject}-${build}-${width}`) })))));
 const shots = new URL('./shots.mjs', import.meta.url).pathname;
+const heights = { 1400: 900, 390: 844 };
+// (a signal to this script ends the shots and their Chromes too)
+const children = new Set();
+for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
+  for (const child of children) child.kill();
+  process.exit(2);
+});
 const shoot = job => new Promise(done => {
   rmSync(job.dir, { recursive: true, force: true });
-  const child = spawn(process.execPath, [shots, '--window', `${job.width}x${job.width === 1400 ? 900 : 844}`, '--then', job.state.then,
+  const child = spawn(process.execPath, [shots, '--window', `${job.width}x${heights[job.width]}`, ...job.state.then ? ['--then', job.state.then] : [],
     '--clip', job.state.clip, ...job.state.options ?? [], job.dir, job.file], { stdio: ['ignore', 'pipe', 'pipe'] });
+  children.add(child);
   let log = '';
   child.stdout.on('data', data => { log += data; });
   createInterface({ input: child.stderr }).on('line', line => {
@@ -69,7 +80,9 @@ const shoot = job => new Promise(done => {
   const timer = setTimeout(() => child.kill(), 300000);
   child.on('close', code => {
     clearTimeout(timer);
-    const none = code !== 0 && /nothing matches/.test(log);
+    children.delete(child);
+    // (a fixture has each of its states, so nothing there is a failure)
+    const none = code !== 0 && job.subject === 'page' && /nothing matches/.test(log);
     if (code !== 0 && !none) console.error(`${job.state.name}: ${job.subject} ${job.build} ${job.width}px failed (exit ${code}):\n${log}`);
     for (const scheme of ['light', 'dark']) {
       const png = existsSync(job.dir) && readdirSync(job.dir).find(file => file.endsWith(`-${job.width}-${scheme}-000.png`));
