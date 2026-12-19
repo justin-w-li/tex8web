@@ -23,7 +23,7 @@
 // first removes each other base that no worktree's branch left main at,
 // unless another run holds its lock. Each page that looks different or
 // failed is compared once more after the other documents, one page at a
-// time, and its outcome is the second one. Its base page is first compared
+// time (on CI, as many as builds), and its outcome is the second one. Its base page is first compared
 // with itself, so that the base's cached strip hashes are from a shot taken
 // then. A page that still looks different is unstable if its base page differs from itself in every screen that
 // differs from this checkout's. Exits 1 if a build or comparison failed, 3
@@ -243,13 +243,16 @@ await Promise.all(results.map(result => result.shots));
 // A second comparison of each page that looked different or failed, once
 // the other documents are done, one page at a time, so that the machine is
 // as quiet as it gets. Under load, a screen can differ from one shot to the
-// next, and Chrome or a build can fail to start. A build that passed is
+// next, and Chrome or a build can fail to start. On CI, where the shard has
+// its runner to itself, as many pages at once as builds: one at a time,
+// the 666 pages of a branch that changed every page took 16 to 21 more
+// minutes per shard, and none was unstable. A build that passed is
 // reused. A page looks different only where its shot differs from the
 // base's cached strip hash and from a new shot of the base. The base is
 // compared with itself first, so that its cached hashes are not from a
 // shot taken under the load of the first comparisons
 const again = {};
-await pool(results.filter(result => result.kind === 'looks' || result.kind === 'failed'), 1, async first => {
+await pool(results.filter(result => result.kind === 'looks' || result.kind === 'failed'), process.env.CI ? workers : 1, async first => {
   console.error(`${first.name}: comparing again`);
   const screensDir = join(out, 'compare', safe(first.name)), kept = `${screensDir}.first`;
   rmSync(kept, { recursive: true, force: true });
