@@ -1629,7 +1629,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 /* (a note before the text's matches) */
 .tex8web-toc-results .tex8web-toc-group { padding-top: 1em; }
 /* the words matched, in a result and, once followed, on the page until the
-   reader scrolls (a ::highlight adds no element) */
+   next search or link (a ::highlight adds no element) */
 .tex8web-toc-results mark { border-radius: 0.15em; color: inherit; background-color: var(--tex8web-mark); }
 .tex8web-toc-results .tex8web-toc-hit { border-radius: 0.1em; background-color: var(--tex8web-mark); }
 ::highlight(tex8web-found) { color: inherit; background-color: var(--tex8web-mark); }

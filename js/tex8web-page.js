@@ -1943,8 +1943,9 @@
       scrollTo({ top: scrollY + (top - start < innerHeight / 3 ? start : top) - em });
       if (window.Highlight) CSS.highlights.set('tex8web-found', new Highlight(text));
     });
-    // (a link followed: before contents() and near() handle the click, and
-    // after a preview card's first tap and a # kept it from being followed)
+    // (a link followed: registered before contents() and near(), which
+    // prevent the click's default; a preview card's first tap and a #
+    // prevent it in the capture phase, as they follow no link)
     document.addEventListener('click', event => {
       if (event.target.closest?.('a[href]') && !event.defaultPrevented
         && !(event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) CSS.highlights?.delete('tex8web-found');

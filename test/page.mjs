@@ -1199,7 +1199,8 @@ async function partTerm(chrome, file) {
 // and a heading with it, and a word inside a token, as max, not starting
 // one; a phrase found across its emphasis, and followed: the page at its
 // place, with the phrase marked after the reader scrolls, until the field
-// changes or another link is followed; a word
+// changes, Escape is pressed in it, or a contents entry or a footnote mark
+// is followed; a word
 // emphasized in a definition first among the results, and the index
 // entry's two places; in a definition in the plain style, its upright word
 // a term, and its italic text not; in a definition with more letters in
@@ -1289,11 +1290,18 @@ async function searching(chrome, file) {
       await rows(page, 'split phras');
       if (await page.evaluate(marked)) problems.push('"split phrase" still marked after the field changed');
       await rows(page, 'split phrase');
-      await page.evaluate(`document.querySelector('.tex8web-toc-group ~ li a').click()`);
-      if (!await until(() => page.evaluate(marked))) problems.push('"split phrase" not marked when followed again');
-      else {
-        await page.evaluate(`document.querySelector('#tex8web-toc .tableofcontents a').click()`);
-        if (await page.evaluate(marked)) problems.push('"split phrase" still marked after an entry of the table of contents was followed');
+      const clears = [
+        ['Escape was pressed in the field', `document.querySelector('.tex8web-toc-filter').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`],
+        ['an entry of the table of contents was followed', `document.querySelector('.tableofcontents .sectionToc a').click()`],
+        ['a footnote mark was followed', `[...document.querySelectorAll('.footnote-mark > a')].find(a => !a.closest('.footnotetext')).click()`],
+      ];
+      for (const [what, act] of clears) {
+        await page.evaluate(`document.querySelector('.tex8web-toc-group ~ li a').click()`);
+        if (!await until(() => page.evaluate(marked))) problems.push(`"split phrase" not marked when followed again, before ${what}`);
+        else {
+          await page.evaluate(act);
+          if (await page.evaluate(marked)) problems.push(`"split phrase" still marked after ${what}`);
+        }
       }
     }
 
