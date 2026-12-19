@@ -1,0 +1,103 @@
+[
+  {
+    "name": "card-equation",
+    "page": "test-previewcards",
+    "widths": [1400, 390],
+    "then": "[...document.querySelectorAll('a[href^=\"#\"]:not(.tex8web-permalink, #tex8web-toc a, .footnotetext a)')].find(a => (t => t?.matches('a:empty') && t.nextElementSibling?.matches('.mathjax-env, .mathjax-block'))(document.getElementById(decodeURIComponent(a.hash.slice(1)))))?.setAttribute('data-shot', '')",
+    "clip": ".tex8web-preview:popover-open",
+    "options": ["--hover", "[data-shot]", "--pad", "60"]
+  },
+  {
+    "name": "card-theorem",
+    "page": "test-previewcards",
+    "widths": [1400, 390],
+    "then": "[...document.querySelectorAll('a[href^=\"#\"]:not(.tex8web-permalink, #tex8web-toc a, .footnotetext a)')].find(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))?.closest('.newtheorem'))?.setAttribute('data-shot', '')",
+    "clip": ".tex8web-preview:popover-open",
+    "options": ["--hover", "[data-shot]", "--pad", "60"]
+  },
+  {
+    "name": "card-citation",
+    "page": "test-previewcards",
+    "widths": [1400, 390],
+    "then": "[...document.querySelectorAll('a[href^=\"#\"]:not(.tex8web-permalink, #tex8web-toc a, .footnotetext a)')].find(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))?.closest('.thebibliography'))?.setAttribute('data-shot', '')",
+    "clip": ".tex8web-preview:popover-open",
+    "options": ["--hover", "[data-shot]", "--pad", "60"]
+  },
+  {
+    "name": "card-footnote",
+    "page": "test-previewcards",
+    "widths": [1400, 390],
+    "then": "[...document.querySelectorAll('.footnote-mark > a')].find(a => !a.closest('.footnotetext'))?.setAttribute('data-shot', '')",
+    "clip": ".tex8web-preview:popover-open, .tex8web-pointed",
+    "options": ["--hover", "[data-shot]", "--pad", "60"]
+  },
+  {
+    "name": "link-copied",
+    "page": "test-previewcards",
+    "widths": [1400, 390],
+    "then": "(async () => { navigator.clipboard.writeText = async () => {}; const a = document.querySelector(':is(h1, h2, h3, h4, h5, h6) > .tex8web-permalink'); if (!a) return; a.parentElement.scrollIntoView({ block: 'center', behavior: 'instant' }); a.click(); while (!document.querySelector('.tex8web-copied.tex8web-shown')) await new Promise(requestAnimationFrame); })()",
+    "clip": ":is(h1, h2, h3, h4, h5, h6):has(> .tex8web-checked), .tex8web-tinted",
+    "options": ["--pad", "50"]
+  },
+  {
+    "name": "filter",
+    "page": "test",
+    "widths": [1400, 390],
+    "then": "(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); const input = document.querySelector('.tex8web-toc-filter'); if (!input) return; input.value = 'the'; input.dispatchEvent(new Event('input')); })()",
+    "clip": "#tex8web-toc"
+  },
+  {
+    "name": "search-followed",
+    "page": "test-search",
+    "widths": [1400, 390],
+    "then": "(async () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); const input = document.querySelector('.tex8web-toc-filter'); if (!input) return; input.value = 'the'; input.dispatchEvent(new Event('input')); const a = document.querySelector('.tex8web-toc-group ~ li a'); if (!a) return; a.click(); for (let y = -1; y !== scrollY;) { y = scrollY; await new Promise(done => setTimeout(done, 100)); } const range = CSS.highlights.get('tex8web-found')?.values().next().value; const at = range?.startContainer.parentElement; (at?.closest('p, li, dd, dt, td') ?? at)?.setAttribute('data-shot', ''); })()",
+    "clip": "[data-shot]",
+    "options": ["--pad", "40"]
+  },
+  {
+    "name": "viewer",
+    "page": "test-article",
+    "widths": [1400, 390],
+    "then": "(async () => { const img = document.querySelector('.tex8web-zoomable'); if (!img) return; img.scrollIntoView({ block: 'center', behavior: 'instant' }); img.click(); await document.querySelector('.tex8web-viewer img')?.decode().catch(() => {}); })()",
+    "clip": ".tex8web-viewer:popover-open"
+  },
+  {
+    "name": "theme-fade-half-icon-at-end",
+    "page": "test",
+    "widths": [1400, 390],
+    "then": "(async () => { const button = document.querySelector('.tex8web-theme'); if (!button) return; button.click(); const cover = document.querySelector('.tex8web-cover'); while (!cover.getAnimations().length) await new Promise(requestAnimationFrame); await cover.getAnimations()[0].ready; await new Promise(requestAnimationFrame); for (const a of document.getAnimations()) { a.pause(); a.currentTime = a.effect.getComputedTiming().duration / 2; } await new Promise(done => setTimeout(done, 400)); })()",
+    "clip": ".tex8web-cover"
+  },
+  {
+    "name": "hover-heading",
+    "page": "test",
+    "widths": [1400],
+    "then": "",
+    "clip": ":is(h2, h3, h4, h5, h6):has(> .tex8web-permalink)",
+    "options": ["--hover", ":is(h2, h3, h4, h5, h6):has(> .tex8web-permalink)", "--pad", "20"]
+  },
+  {
+    "name": "hover-contents-entry",
+    "page": "test",
+    "widths": [1400],
+    "then": "",
+    "clip": "#tex8web-toc",
+    "options": ["--hover", "#tex8web-toc .tableofcontents a"]
+  },
+  {
+    "name": "forced-colors-card-equation",
+    "page": "test-previewcards",
+    "widths": [1400, 390],
+    "then": "[...document.querySelectorAll('a[href^=\"#\"]:not(.tex8web-permalink, #tex8web-toc a, .footnotetext a)')].find(a => (t => t?.matches('a:empty') && t.nextElementSibling?.matches('.mathjax-env, .mathjax-block'))(document.getElementById(decodeURIComponent(a.hash.slice(1)))))?.setAttribute('data-shot', '')",
+    "clip": ".tex8web-preview:popover-open",
+    "options": ["--hover", "[data-shot]", "--pad", "60", "--forced-colors"]
+  },
+  {
+    "name": "forced-colors-search-results",
+    "page": "test-search",
+    "widths": [1400, 390],
+    "then": "(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); const input = document.querySelector('.tex8web-toc-filter'); if (!input) return; input.value = 'the'; input.dispatchEvent(new Event('input')); })()",
+    "clip": "#tex8web-toc",
+    "options": ["--forced-colors"]
+  }
+]
