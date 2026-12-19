@@ -8,11 +8,13 @@
 //     prints the documents the states use, on one line, for building them
 //     (node test/run.mjs $(node test/states.mjs --documents))
 // An html dir is laid out as build/test is. Each state runs on its fixture
-// and on the --page, if given, at 1400 and 390px wide, light and dark,
-// into <out>/<state>/<subject>-<build>-<width>, and <out>/index.html shows
-// them. With two builds, the page shows old above new and lists the
-// states whose pictures differ. A state that matches nothing on a page
-// shows "none" there. Exits 1 if a state differs, 2 on a failure.
+// and on the --page, if given, at its widths, light and dark, into
+// <out>/<state>/<subject>-<build>-<width>, and <out>/index.html shows
+// them. With two builds, the page shows old above new, and it and the last
+// line of output list the states whose pictures differ. A state that
+// matches nothing on the --page, or whose fixture the old build lacks,
+// shows "none" there; on its fixture, that is a failure. Exits 1 if a
+// state differs, 2 on a failure, after writing the page if it got that far.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
@@ -43,9 +45,10 @@ const fixture = (dir, name) => {
   if (!doc) throw new Error(`test/states.json: no document named ${name}`);
   return join(resolve(dir), basename(testDir(doc)), 'html', doc.tex.replace(/\.tex$/, '.html'));
 };
-const missing = names.filter(name => dirs.some(dir => !existsSync(fixture(dir, name))));
+// (an old build may lack a fixture added since: its states show none there)
+const missing = names.filter(name => !existsSync(fixture(dirs.at(-1), name)));
 if (missing.length) {
-  console.error(`no page of ${missing.join(', ')} in ${dirs.join(' or ')}; build them with node test/run.mjs ${missing.join(' ')}`);
+  console.error(`no page of ${missing.join(', ')} in ${dirs.at(-1)}; build them with node test/run.mjs ${missing.join(' ')}`);
   process.exit(2);
 }
 
@@ -67,6 +70,10 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => {
 });
 const shoot = job => new Promise(done => {
   rmSync(job.dir, { recursive: true, force: true });
+  if (!existsSync(job.file)) {
+    job.light = job.dark = 'none';
+    return done();
+  }
   const child = spawn(process.execPath, [shots, '--window', `${job.width}x${heights[job.width]}`, ...job.state.then ? ['--then', job.state.then] : [],
     '--clip', job.state.clip, ...job.state.options ?? [], job.dir, job.file], { stdio: ['ignore', 'pipe', 'pipe'] });
   children.add(child);
@@ -136,5 +143,5 @@ ${sections.join('\n')}
 `);
 console.log(`${resolve(out, 'index.html')}: ${states.length} states, ${jobs.length} runs in ${Math.round((Date.now() - started) / 1000)}s, `
   + `${jobs.reduce((n, job) => n + ['light', 'dark'].filter(s => job[s] === 'none').length, 0)} pictures none, ${failed} failed`
-  + `${builds.length === 2 ? `, ${differ.length} states differ` : ''}`);
+  + `${builds.length === 2 ? `, ${differ.length} states differ${differ.length ? `: ${differ.join(', ')}` : ''}` : ''}`);
 process.exitCode = failed ? 2 : differ.length ? 1 : 0;
