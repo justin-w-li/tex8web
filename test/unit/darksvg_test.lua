@@ -55,7 +55,8 @@ return {
   ["darksvg.color: a large light fill at 0.425, a large dark fill a line, and a large tint a tint"] = function()
     local l, c, h = lch(darksvg.color(255, 255, 0, "large"))
     near(l, 0.425, "yellow's lightness")
-    near(c, 0.2110, "yellow's chroma")
+    -- (as much of yellow's chroma, 0.2110, as sRGB holds at 0.425)
+    near(c, 0.0928, "yellow's chroma")
     near(h, 109.769, "yellow's hue")
     -- (red, L 0.6280, is light; blue, L 0.4520, and dark red, L 0.3999,
     -- whose text is white, take the rule of lines)

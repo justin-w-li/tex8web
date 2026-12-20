@@ -10,8 +10,9 @@
 -- within 0.03 of the background's lightness is the background. Any other
 -- fill at least 1em of 10pt high and wide, which can hold text, and
 -- lighter than 0.57, on which black text reads better than white, gets
--- the lightness 0.425: the text, now light, has a contrast of 4.5:1 or
--- more on it, and the fill keeps as much of its color as that allows.
+-- the lightness 0.425, with its hue and as much chroma as sRGB holds:
+-- the text, now light, has a contrast of 4.5:1 or more on it, and the fill
+-- keeps as much of its color as that allows.
 -- Every other color gets the lightness of links, so a light line or dot
 -- stays light, and so does a dark fill, as its white text turns dark.
 -- Graphics (<image>) and opacities are left as they are, and each graphic
@@ -40,6 +41,20 @@ end
 
 local page = oklch(0x20, 0x1E, 0x1D)
 
+-- whether the oklch color l, c, h is in sRGB (the inverse of oklch)
+local function inside(l, c, h)
+  local a, b = c * math.cos(math.rad(h)), c * math.sin(math.rad(h))
+  local L = (l + 0.3963377774 * a + 0.2158037573 * b) ^ 3
+  local M = (l - 0.1055613458 * a - 0.0638541728 * b) ^ 3
+  local S = (l - 0.0894841775 * a - 1.2914855480 * b) ^ 3
+  for _, v in ipairs({4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S,
+      -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S,
+      -0.0041960863 * L - 0.7034186147 * M + 1.7076147010 * S}) do
+    if v < -1e-4 or v > 1 + 1e-4 then return false end
+  end
+  return true
+end
+
 -- the dark mode color of r, g, b, from 0 to 255, as a fill (true: a fill
 -- or a gradient's stop), a large fill ("large"), or else as a line (a
 -- stroke or text). An oklch color is gamut-mapped by the browser, as the
@@ -52,7 +67,16 @@ function M.color(r, g, b, fill)
     l = math.min(l, 1.24 - l)
     if c < 0.01 and math.abs(l - page) <= 0.03 then return background end
   elseif fill == "large" and l > 0.57 then
+    -- (with as much of its chroma as sRGB holds, found by halving: Chrome
+    -- clips an oklch color out of sRGB channel by channel, which turns a
+    -- dark orange red and changes its lightness)
     l = 0.425
+    local lo, hi = 0, c
+    for _ = 1, 20 do
+      local mid = (lo + hi) / 2
+      if inside(l, mid, h) then lo = mid else hi = mid end
+    end
+    c = lo
   else
     l = math.max(l, 1 - l, 0.75)
   end
