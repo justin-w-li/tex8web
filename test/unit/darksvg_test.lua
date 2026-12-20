@@ -85,6 +85,11 @@ return {
     equal(darksvg.dark(picture("")):match("<g fill='([^']*)'"), fill)
     equal(darksvg.dark(picture("<path d='M0 0H10V9H0Z'/>")):match("<path[^>]*>"), "<path d='M0 0H10V9H0Z'/>")
     equal(darksvg.dark(picture("<path d='M0 0H10V10H0Z' fill='none'/>")):match("<path[^>]*>"), "<path d='M0 0H10V10H0Z' fill='none'/>")
+    -- (a fill under half opaque, by its group or itself, shades the page)
+    equal(darksvg.dark(picture("<g fill-opacity='0.15'><path d='M0 0H10V10H0Z'/></g>")):match("<path[^>]*>"), "<path d='M0 0H10V10H0Z'/>")
+    equal(darksvg.dark(picture("<path d='M0 0H10V10H0Z' opacity='0.4'/>")):match("<path[^>]*>"), "<path d='M0 0H10V10H0Z' opacity='0.4'/>")
+    equal(darksvg.dark(picture("<g opacity='0.8'><path d='M0 0H10V10H0Z' fill-opacity='0.7'/></g>")):match("<path[^>]*>"),
+      "<path d='M0 0H10V10H0Z' fill-opacity='0.7' fill='" .. large .. "'/>")
     -- (a large glyph, a clip path, or a fading's mask, in a group's fill or
     -- none, keeps the color its use or its picture gives it)
     for _, path in ipairs({"<defs><path id='g0-77' d='M0 0H10V10H0Z'/></defs>", "<clipPath id='c'><path d='M0 0H10V10H0Z'/></clipPath>",

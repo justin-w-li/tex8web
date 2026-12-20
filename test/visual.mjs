@@ -3252,15 +3252,18 @@ const runs = ({ width, height, channels, rows }, x) => {
 // page's text on a yellow or cyan fill large enough to hold text has a
 // contrast from 4.5:1 to 7:1, so that the fill is dark enough and keeps
 // its color, and a yellow dot keeps the oklch lightness of yellow, 0.968,
-// within 0.02 (test-dark-picture-fill.tex); and the transparent part of a
+// within 0.02, and a green region at 15% opacity, which shades the page
+// in light mode, shades it lighter by 0.08 or more in dark mode
+// (test-dark-picture-fill.tex); and the transparent part of a
 // graphic shows white (test-dark-picture-graphic.tex). Each: its name,
 // its picture, its place as a share of the picture's width and height,
-// from the picture's SVG, and its color as rgb, 'text', or its lightness,
-// if not the background
+// from the picture's SVG, and its color as rgb, 'text', 'shade', or its
+// lightness, if not the background
 const darkFills = { 'test-dark-picture-fills': [['a cell of the mesh', 0, 0.1259, 0.7956], ['the open circle', 1, 0.6651, 0.5],
   ["the label's box", 1, 0.4294, 0.4072]],
   'test-dark-picture-fill': [['the yellow node', 0, 0.0297, 0.5, 'text'], ['the yellow dot', 1, 0.74, 0.5, 0.968],
-    ['the yellow region', 2, 0.7773, 0.7945, 'text'], ['the cyan box', 3, 0.0514, 0.5, 'text']],
+    ['the yellow region', 2, 0.7773, 0.7945, 'text'], ['the cyan box', 3, 0.0514, 0.5, 'text'],
+    ['the translucent green region', 4, 0.5, 0.5, 'shade']],
   'test-dark-picture-graphic': [['the transparent part of the graphic', 0, 0.0993, 0.234, [255, 255, 255]]] };
 // In dark mode, each picture with a graphic that shows its dark copy shows
 // the graphic as in light mode, pixel for pixel, 2px inside the graphic's
@@ -6398,6 +6401,9 @@ async function compare(chrome, doc, ok) {
               .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
             const contrast = (luminance(darkText) + 0.05) / (luminance(pixel) + 0.05);
             if (!(contrast >= 4.5 && contrast <= 7)) wrong.push(`the text's contrast on ${name}, rgb(${pixel.join(', ')}), is ${contrast.toFixed(1)}:1, not 4.5:1 to 7:1`);
+          } else if (want === 'shade') {
+            const [l] = oklch(pixel), l0 = oklch(darkBackground)[0];
+            if (!(l >= l0 + 0.08)) wrong.push(`the pixel inside ${name} is rgb(${pixel.join(', ')}), of lightness ${l.toFixed(3)}, not 0.08 above the background's, ${l0.toFixed(3)}`);
           } else if (typeof want === 'number') {
             const [l] = oklch(pixel);
             if (Math.abs(l - want) > 0.02) wrong.push(`the pixel inside ${name} is rgb(${pixel.join(', ')}), of lightness ${l.toFixed(3)}, not ${want}`);

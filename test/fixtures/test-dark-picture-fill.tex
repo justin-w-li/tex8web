@@ -1,6 +1,7 @@
 % TikZ pictures with light saturated fills, for dark mode: a yellow node
 % that holds text, a yellow dot and a yellow line, a yellow region with no
-% text, and a cyan box with a label in it and one beside it.
+% text, a cyan box with a label in it and one beside it, and a green
+% region at 15% opacity, which shades what is behind it.
 \documentclass{article}
 \usepackage{tikz}
 \begin{document}
@@ -35,6 +36,14 @@ A cyan box with a label in it and one beside it:
 \fill[cyan] (0, 0) rectangle (2.5, 1);
 \node at (1.25, 0.5) {inside};
 \node[anchor=west] at (2.7, 0.5) {beside};
+\end{tikzpicture}
+\end{center}
+
+A green region at 15\% opacity:
+\begin{center}
+\begin{tikzpicture}
+\fill[green, fill opacity=0.15] (0, 0) ellipse (2 and 1);
+\draw[green] (0, 0) ellipse (2 and 1);
 \end{tikzpicture}
 \end{center}
 \end{document}
