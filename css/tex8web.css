@@ -311,6 +311,12 @@ aside.footnotetext[style*="--tex8web-thank-note-mark"] span.footnote-mark sup.te
    leading. The margins are those of the list the class sets the abstract
    in, in place of html4.4ht's) */
 .abstract p { line-height: calc(var(--tex8web-abstract-leading, 1) * 1lh); }
+/* (a number where calc() can divide lengths, so that the spans of the
+   smaller font inherit the same share of their size. With a length, the
+   paragraph's line and its spans' are as high, centered on fonts of
+   different sizes, and each line is about 1px taller. As for footnotes) */
+@supports (line-height: calc(1lh / 1em)) {
+    .abstract p { line-height: calc(var(--tex8web-abstract-leading, 1) * 1lh / 1em); } }
 /* (the heading in the size of the font tex4ht gives its span, with the
    abstract's leading, so that its baseline is the leading and the glue
    from tex8web-page.tex above the text's, as \baselineskip sets it. The
@@ -1700,6 +1706,8 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 /* (\footnotesize's leading, computed as for the abstract. A raised mark,
    here or in the text, does not push its line away from the one above) */
 aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1lh); }
+@supports (line-height: calc(1lh / 1em)) {
+    aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1lh / 1em); } }
 .footnote-mark sup { line-height: 0; }
 /* (in place of tex4ht's p + p, p + div, and p + pre, which fail when a
    footnote comes between. The p stays outside :where, to outweigh

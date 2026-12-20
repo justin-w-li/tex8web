@@ -647,7 +647,8 @@
   // further, every note of the cluster is cut to the room from its mark to
   // the next mark, at least `least` lines, and the last to the most of the
   // others. A note is cut after its last line whose text ends within that
-  // room, with a quarter line to spare, and is whole if every line fits.
+  // room, or after its first `least` lines, and is whole if every line
+  // fits.
   // A cut note has a dotted edge and an ellipsis after its last word shown
   // (css/tex8web.css), and holds a button that opens it in place and
   // pushes the notes below down (the disclosure pattern of WAI-ARIA, as the
@@ -717,20 +718,21 @@
       const steps = lines.slice(1).map((l, i) => l.bottom - lines[i].bottom).sort((a, b) => a - b);
       return steps.length ? steps[steps.length >> 1] : line;
     };
-    // n cut between its last line shown and the next, within its cap:
-    // its cap becomes its height with the edge, and mid the middle of that
-    // line. No cap if every line fits
+    // n cut between its last line shown and the next, within its cap: its
+    // cap becomes its height with the edge, and mid the middle of that
+    // line. The first `least` lines are shown whole, as their glyph boxes
+    // may reach below `least` lines' pitch. No cap if every line fits
     const cutLines = n => {
       const lines = linesOf(n.boxes, n.line);
       let k = 1;
-      while (k < lines.length && lines[k].bottom <= n.cap + n.line / 4) k++;
+      while (k < lines.length && (k < least || lines[k].bottom <= n.cap)) k++;
       if (k === lines.length) {
         n.cap = 0;
         return;
       }
       const [shown, next] = [lines[k - 1], lines[k]];
       const between = shown.bottom <= next.top ? (shown.bottom + next.top) / 2 : (shown.mid + next.mid) / 2;
-      n.cap = Math.min(n.cap, Math.max(shown.bottom, between)) + n.edge;
+      n.cap = Math.max(shown.bottom, Math.min(n.cap, between)) + n.edge;
       n.mid = shown.mid;
     };
     // the ellipsis of a cut note: after the rightmost word or formula of

@@ -2344,6 +2344,47 @@ const thankMark = want => `(() => {
   });
   return wrong;
 })()`;
+// Footnotes and the abstract with the body's line pitch scaled by the
+// PDF's \baselineskip at their size over the body's. The pitch is measured
+// from the line boxes of the text, never from a computed line-height: the
+// body's from the bare text of the paragraph of the first footnote's
+// mark, and each block's from the bottoms of its largest font span's
+// lines, each gap within 0.25px. want: { footnote, abstract } ratios and
+// the count of blocks. Failures: [what, got, want]
+const smallLeading = want => `(() => {
+  const wrong = [], range = document.createRange(), want = ${JSON.stringify(want)};
+  const bottoms = nodes => {
+    const ys = [];
+    for (const node of nodes) {
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) if (r.width) ys.push(r.bottom);
+    }
+    return [...new Set(ys.map(y => Math.round(y * 100) / 100))].sort((a, b) => a - b)
+      .filter((y, i, all) => i === 0 || y - all[i - 1] > 2);
+  };
+  const gaps = lines => lines.slice(1).map((y, i) => y - lines[i]);
+  const mark = document.querySelector('main p .footnote-mark');
+  const text = mark && [...mark.closest('p').childNodes].filter(node => node.nodeType === Node.TEXT_NODE && node.data.trim());
+  const body = text && gaps(bottoms(text));
+  if (!body || body.length < 2) return [['the body paragraph', 'fewer than three lines', 'three or more']];
+  const pitch = body.reduce((a, b) => a + b) / body.length;
+  const blocks = [...document.querySelectorAll('aside.footnotetext p')].map(p => ['footnote', p])
+    .concat([...document.querySelectorAll('.abstract p')].map(p => ['abstract', p]));
+  if (blocks.length !== want.count) wrong.push(['blocks', blocks.length, want.count]);
+  for (const [kind, p] of blocks) {
+    const span = [...p.querySelectorAll('span')].filter(s => !s.closest('.footnote-mark, mjx-container'))
+      .sort((a, b) => b.textContent.length - a.textContent.length)[0];
+    const lines = span ? gaps(bottoms([span])) : [];
+    if (!lines.length) { wrong.push([\`a \${kind}\`, 'one line', 'two or more']); continue; }
+    const name = \`the \${kind} "\${span.textContent.trim().slice(0, 20)}"\`;
+    lines.forEach((gap, i) => {
+      if (Math.abs(gap - pitch * want[kind]) > 0.25) wrong.push([\`\${name}'s line \${i + 2}\`, gap.toFixed(2) + 'px', (pitch * want[kind]).toFixed(2) + 'px']);
+    });
+  }
+  return wrong;
+})()`;
+// (\footnotesize's 9.5pt and \small's 11pt over the 10pt article's 12pt)
+const smallLeadings = { 'test-small-leading': { footnote: 9.5 / 12, abstract: 11 / 12, count: 3 } };
 // (the PDF's font sizes, from pdflatex's Tf operators: \textsuperscript's
 // script size of the font size at the \thanks, and of \footnotesize in the
 // notes)
@@ -5956,6 +5997,14 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in smallLeadings) {
+          // (the notes beside the text, and below their paragraphs on a phone)
+          for (const width of [1400, 390]) {
+            const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width },
+              at => at.evaluate(smallLeading(smallLeadings[doc.name])));
+            for (const [what, got, want] of wrong) problems.push(`${name} at ${width}px: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (doc.name in thankMarks) {
           for (const [what, got, want] of await page.evaluate(thankMark(thankMarks[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -6571,6 +6620,7 @@ stray.push(...strayKeys(mathEnds).map(name => `no document ${name} for its ends 
 stray.push(...strayKeys(mathScripts).map(name => `no document ${name} for its scripts in math`));
 stray.push(...strayKeys(dotRuns).map(name => `no document ${name} for its dots in math`));
 stray.push(...strayKeys(mathInks).map(name => `no document ${name} for its glyphs' ink`));
+stray.push(...strayKeys(smallLeadings).map(name => `no document ${name} for its small text`));
 stray.push(...strayKeys(thankMarks).map(name => `no document ${name} for its \\thanks marks`));
 stray.push(...strayKeys(thankColors).map(name => `no document ${name} for the colors of its \\thanks marks`));
 stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars of radicals and fractions`));

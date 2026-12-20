@@ -2777,7 +2777,10 @@ async function clipping(chrome, file) {
     const i = boxes.findIndex((n, j) => n.clipped && j < boxes.length - 1);
     if (i < 0) return;
     const name = `note ${i + 1}`, state = `(${sidenoteBoxes})[${i}]`, next = `(${sidenoteBoxes})[${i + 1}].top`;
-    const open = s => !s.clipped && s.height >= s.whole - 1 && s.mask === 'none';
+    // (whole within 2px: the glyph boxes of a note's last line, which are
+    // taller than its line where the pitch is close to the font's height,
+    // reach below the note, and scrollHeight is rounded)
+    const open = s => !s.clipped && s.height >= s.whole - 2 && s.mask === 'none';
     for (const [j, n] of boxes.entries()) {
       if (!n.clipped) continue;
       const c = await page.evaluate(sidenoteCut(j));

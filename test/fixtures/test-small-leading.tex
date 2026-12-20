@@ -1,0 +1,52 @@
+% Text set smaller than the body: footnotes, an abstract, a \small
+% quotation, a \small group, and a bibliography after \small. The lines
+% of the footnotes and the abstract are as far apart as the body's lines
+% scaled by the PDF's \baselineskip at their size over the body's
+% (test/visual.mjs)
+\documentclass{article}
+\begin{document}
+\begin{abstract}
+The abstract of a short paper about the spacing of lines, set in the
+smaller size that the class gives it. Its lines should sit closer together
+than those of the text below, in the same ratio as in the PDF.
+\end{abstract}
+
+\section{Lines}
+A paragraph of the body, long enough to run over several lines of the
+column on any screen, so that the distance between its baselines can be
+measured.\footnote{A first footnote, long enough to run over three lines
+or more in the margin beside the text on a wide screen and below its
+paragraph on a phone. Its lines are set in the size of footnotes, and their
+distance should be the body's scaled to that size.} The paragraph goes on
+after its first footnote, with a few more words to fill its last line and
+then some more, so that the line pitch of the body can be measured on two
+or three lines of it.\footnote{A second footnote, as long as the first,
+with a formula $a^2 + b^2 = c^2$ in its second sentence. Its lines should
+also be as far apart as the first footnote's lines, the formula's line
+included, as the formula is no taller than the text.}
+
+\begin{quotation}
+\small A quotation in the small size, long enough to run over three lines
+or more on any screen. Its lines should be closer together than the lines
+of the body, and as close as the body's lines scaled to the small size of
+the PDF.
+\end{quotation}
+
+{\small A paragraph in a group in the small size, which also runs over
+three lines or more on any screen, so that its line pitch can be measured
+against the body's. It ends inside the group, so that its lines are all
+in the small size.\par}
+
+A last paragraph of the body, before a short bibliography in the small
+size, which runs over several lines on any screen as well.
+
+\small
+\begin{thebibliography}{9}
+\bibitem{one} A.~Writer and B.~Writer, \emph{A long title of a book about
+  the distance between the lines of text, which wraps over two or three
+  lines of the bibliography}, A Publisher, 2020.
+\bibitem{two} C.~Writer, \emph{Another title, long enough to wrap over two
+  lines of the bibliography on any screen}, A Journal \textbf{1} (2021),
+  1--9.
+\end{thebibliography}
+\end{document}
