@@ -297,7 +297,7 @@ A box around a table is no wider than the column. A table wider than the box scr
 
 On a wide screen, a footnote is beside the paragraph, list, or theorem that has its mark, and on a narrow screen below it. On a wide screen, while a reader points at a footnote mark or reaches it with Tab, the footnote beside the text is tinted, in place of a [preview card](#preview-cards). A footnote that is wholly off the screen is shown in a card. A `\thanks` note is a footnote of the title block. A `\thanks` mark and its note's mark are in the text's color, as in the PDF. Where the PDF sets a `\thanks` mark in the link color, as with titling loaded after hyperref, the page does too. A footnote in a table, figure, box, or formula is at the end of the page.
 
-On a wide screen, a footnote can sit a few lines below its mark, below the footnote above it. Where long footnotes crowd, so that one would sit further down, each footnote of that run is cut short after a whole line, which ends in an ellipsis above a dotted edge. Readers open a cut footnote in place with a click on it or on its mark, or with Tab and then Enter or Space, and close it the same way. A click on a link or a picture in the footnote follows the link or opens the picture, and a double click selects a word. A link in the hidden part opens the footnote when reached with Tab, and so do a link to the footnote and a search result in its hidden part. A cut footnote is tinted while a reader points at its mark, as a whole one is. On a narrow screen and in print, every footnote is whole.
+On a wide screen, a footnote can sit a few lines below its mark, below the footnote above it. Where long footnotes crowd, so that one would sit further down, each footnote of that run is cut short after a whole line, which ends in an ellipsis above a dotted edge. On a narrow screen, a long footnote is cut short after its first few lines, which end in an ellipsis, and the line beside it ends in dots. Readers open a cut footnote in place with a click or a tap on it or on its mark, or with Tab and then Enter or Space, and close it the same way. A click on a link or a picture in the footnote follows the link or opens the picture, and a double click selects a word. A link in the hidden part opens the footnote when reached with Tab, and so do a link to the footnote and a search result in its hidden part. A cut footnote beside the text is tinted while a reader points at its mark, as a whole one is. In print, every footnote is whole.
 
 The footer of the PDF's first page is a note beside the title block on a wide screen, and under it on a narrow screen. On a page without a title block, the note is at the top of the text. Each part of the footer is a line, in the order left, center, and right. The page shows the footer in these cases:
 
@@ -356,7 +356,7 @@ These do not work:
 - saving the theme or the column's state for other pages
 - the fades at the edges of a part that scrolls
 - closing the drawer when readers follow one of its entries
-- lining up each footnote with its mark on a wide screen, and cutting long footnotes short where they crowd
+- lining up each footnote with its mark on a wide screen, and cutting long footnotes short where they crowd, or on a narrow screen
 
 The drawer and long footnotes are described in [Reading in a browser](#reading-in-a-browser).
 

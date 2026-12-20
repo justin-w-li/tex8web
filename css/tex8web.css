@@ -1699,7 +1699,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
    wide screen beside it, lined up with the mark by tex8web-page.js. In
    the text's color, as in LaTeX, even inside a block colored by \color */
 .tex8web-sidenote { color: var(--tex8web-text); margin-block: 0.5em 1em; padding-inline-start: 0.75em;
-    border-inline-start: 2px solid color-mix(in srgb, currentColor 20%, transparent); }
+    --tex8web-sidenote-bar: color-mix(in srgb, currentColor 20%, transparent); border-inline-start: 2px solid var(--tex8web-sidenote-bar); }
 .tex8web-sidenote p { margin: 0; text-indent: 0; }
 /* (\footnotesize's leading, computed as for the abstract. A raised mark,
    here or in the text, does not push its line away from the one above) */
@@ -1733,52 +1733,73 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
        below its box, is given the room it moved into, so the page ends
        below it and its space. Print drops the script's offsets and room) */
     @media screen {
-        .tex8web-sidenotes .tex8web-sidenote { clear: none; --tex8web-sidenote-padding: 3px; --tex8web-sidenote-border: 2px; }
-        /* a long footnote cut short where notes crowd, after a whole line,
-           and its button, which opens it (tex8web-page.js, which sets the
-           cap and where the last line shown and its last word are). Its
-           edge is a dotted line below that line's text, and a strip of the
-           page's background in the padding hides the next line. The cap
-           counts the padding and the border, which the script reads from
-           their properties. A float of no width as
-           tall as the middle of the last line, and a float below it, keep
-           room for an ellipsis at that line's end; the ellipsis follows the
-           last word, in its size */
-        .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped { box-sizing: border-box;
-            max-height: var(--tex8web-sidenote-cap); overflow: clip; padding-bottom: var(--tex8web-sidenote-padding);
+        .tex8web-sidenotes .tex8web-sidenote { clear: none; --tex8web-sidenote-border: 2px; }
+        /* (a cut note's edge: a dotted line below its last line shown) */
+        .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped {
             border-bottom: var(--tex8web-sidenote-border) dotted var(--tex8web-faint); border-radius: 0.2em 0.2em 0 0; }
-        .tex8web-sidenote.tex8web-clipped::after { content: ""; position: absolute; inset: auto 0 0;
-            height: var(--tex8web-sidenote-padding); background-color: var(--tex8web-bg); }
-        .tex8web-sidenote.tex8web-clipped::before { content: ""; float: right; height: var(--tex8web-sidenote-mid); }
-        .tex8web-sidenote.tex8web-clipped > p:first-of-type::before { content: ""; float: right; clear: right;
-            width: 1.1em; height: 1px; margin-inline-start: 0.3em; }
-        .tex8web-sidenote.tex8web-clipped > p:first-of-type::after { content: "\2026"; position: absolute;
-            left: calc(var(--tex8web-sidenote-end) + 0.2em); top: var(--tex8web-sidenote-end-top);
-            font-size: var(--tex8web-sidenote-end-size); line-height: var(--tex8web-sidenote-end-height);
-            font-style: normal; font-weight: normal; white-space: nowrap; color: var(--tex8web-faint); }
-        /* a note that opens or closes: tinted while pointed at, as the
-           table of contents tints an entry, and ringed while its button
-           has the keyboard's focus. A cut note's tint ends at its edge,
-           its shadows reaching up and to the sides, and its edge and
-           ellipsis darken */
-        .tex8web-sidenote:has(> .tex8web-note-toggle) { cursor: pointer; border-radius: 0.2em; }
+        /* (the tint of a note that opens or closes reaches past its text;
+           a cut note's ends at its edge, its shadows reaching up and to
+           the sides, and its edge darkens) */
+        .tex8web-sidenote:has(> .tex8web-note-toggle) { border-radius: 0.2em; }
         @media (hover: hover) {
-            .tex8web-sidenote:has(> .tex8web-note-toggle):hover { background-color: var(--tex8web-hover);
-                box-shadow: 0 0 0 0.2em var(--tex8web-hover); }
+            .tex8web-sidenote:has(> .tex8web-note-toggle):hover { box-shadow: 0 0 0 0.2em var(--tex8web-hover); }
             .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped:hover { border-bottom-color: var(--tex8web-text);
                 box-shadow: -0.2em 0 var(--tex8web-hover), 0.2em 0 var(--tex8web-hover), 0 -0.2em var(--tex8web-hover),
                     -0.2em -0.2em var(--tex8web-hover), 0.2em -0.2em var(--tex8web-hover); }
-            .tex8web-sidenote.tex8web-clipped:hover::after { background-color: var(--tex8web-hover); }
-            .tex8web-sidenote.tex8web-clipped:hover > p:first-of-type::after { color: var(--tex8web-text); }
         }
-        .tex8web-sidenote:has(> .tex8web-note-toggle:focus-visible) { outline: 2px solid var(--tex8web-text); outline-offset: 0.3em; }
         .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped:has(> .tex8web-note-toggle:focus-visible) {
             border-bottom-color: var(--tex8web-text); }
-        .tex8web-sidenote.tex8web-clipped:has(> .tex8web-note-toggle:focus-visible) > p:first-of-type::after {
-            color: var(--tex8web-text); }
-        /* (the strip under a cut note tinted from its mark) */
-        .tex8web-sidenote.tex8web-clipped.tex8web-pointed::after { background-color: var(--tex8web-hover); }
     }
+}
+@media screen and not (--tex8web-wide) {
+    /* (a cut note's edge: the last 16px of its side bar in dots, drawn
+       by a border image, as a border has no style that changes along its
+       length) */
+    .tex8web-sidenotes .tex8web-sidenote { --tex8web-sidenote-border: 0px; }
+    .tex8web-sidenote.tex8web-clipped { position: relative; border-image: linear-gradient(to top, transparent 2px,
+        var(--tex8web-sidenote-bar) 0 4px, transparent 0 6px, var(--tex8web-sidenote-bar) 0 8px, transparent 0 10px,
+        var(--tex8web-sidenote-bar) 0 12px, transparent 0 14px, var(--tex8web-sidenote-bar) 0) 0 2; }
+    @media (hover: hover) {
+        .tex8web-sidenote:has(> .tex8web-note-toggle):hover { --tex8web-sidenote-bar: var(--tex8web-text); }
+    }
+    .tex8web-sidenote:has(> .tex8web-note-toggle:focus-visible) { --tex8web-sidenote-bar: var(--tex8web-text); }
+}
+@media screen {
+    .tex8web-sidenotes .tex8web-sidenote { --tex8web-sidenote-padding: 3px; }
+    /* a long footnote cut short after a whole line (tex8web-page.js,
+       which sets the cap and where the last line shown and its last word
+       are): beside the text where notes crowd, and after the text when it
+       is long. Its button opens it. A strip of the page's background in
+       the padding hides the next line. The cap counts the padding and the
+       border below, which the script reads from their properties. A float
+       of no width as tall as the middle of the last line, and a float
+       below it, keep room for an ellipsis at that line's end; the
+       ellipsis follows the last word, in its size */
+    .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped { box-sizing: border-box;
+        max-height: var(--tex8web-sidenote-cap); overflow: clip; padding-bottom: var(--tex8web-sidenote-padding); }
+    .tex8web-sidenote.tex8web-clipped::after { content: ""; position: absolute; inset: auto 0 0;
+        height: var(--tex8web-sidenote-padding); background-color: var(--tex8web-bg); }
+    .tex8web-sidenote.tex8web-clipped::before { content: ""; float: right; height: var(--tex8web-sidenote-mid); }
+    .tex8web-sidenote.tex8web-clipped > p:first-of-type::before { content: ""; float: right; clear: right;
+        width: 1.1em; height: 1px; margin-inline-start: 0.3em; }
+    .tex8web-sidenote.tex8web-clipped > p:first-of-type::after { content: "\2026"; position: absolute;
+        left: calc(var(--tex8web-sidenote-end) + 0.2em); top: var(--tex8web-sidenote-end-top);
+        font-size: var(--tex8web-sidenote-end-size); line-height: var(--tex8web-sidenote-end-height);
+        font-style: normal; font-weight: normal; white-space: nowrap; color: var(--tex8web-faint); }
+    /* a note that opens or closes: tinted while pointed at, as the table
+       of contents tints an entry, and ringed while its button has the
+       keyboard's focus. A cut note's edge and ellipsis darken */
+    .tex8web-sidenote:has(> .tex8web-note-toggle) { cursor: pointer; }
+    @media (hover: hover) {
+        .tex8web-sidenote:has(> .tex8web-note-toggle):hover { background-color: var(--tex8web-hover); }
+        .tex8web-sidenote.tex8web-clipped:hover::after { background-color: var(--tex8web-hover); }
+        .tex8web-sidenote.tex8web-clipped:hover > p:first-of-type::after { color: var(--tex8web-text); }
+    }
+    .tex8web-sidenote:has(> .tex8web-note-toggle:focus-visible) { outline: 2px solid var(--tex8web-text); outline-offset: 0.3em; }
+    .tex8web-sidenote.tex8web-clipped:has(> .tex8web-note-toggle:focus-visible) > p:first-of-type::after {
+        color: var(--tex8web-text); }
+    /* (the strip under a cut note tinted from its mark) */
+    .tex8web-sidenote.tex8web-clipped.tex8web-pointed::after { background-color: var(--tex8web-hover); }
 }
 /* (an empty box on a line's baseline, for leveling a footnote's first
    baseline with that of its mark's line: tex8web-page.js) */
@@ -2089,12 +2110,13 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     /* (a footnote's tint in place of a card, dropped as the highlight is) */
     .tex8web-sidenote.tex8web-pointed { outline: 2px solid Highlight; }
     /* (a cut footnote's edge and ellipsis, darker while pointed at or
-       focused, as its tint is dropped, and the strip under it) */
-    .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped { border-bottom-color: GrayText; }
+       focused, as its tint is dropped, and the strip under it. The side
+       bar's border image is not forced) */
+    .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped { border-bottom-color: GrayText; --tex8web-sidenote-bar: GrayText; }
     .tex8web-sidenote.tex8web-clipped > p:first-of-type::after { color: GrayText; }
     .tex8web-sidenote.tex8web-clipped::after { background-color: Canvas; }
     .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped:is(:hover, :has(> .tex8web-note-toggle:focus-visible)) {
-        border-bottom-color: CanvasText; }
+        border-bottom-color: CanvasText; --tex8web-sidenote-bar: CanvasText; }
     .tex8web-sidenote.tex8web-clipped:is(:hover, :has(> .tex8web-note-toggle:focus-visible)) > p:first-of-type::after {
         color: CanvasText; }
     /* (the page beside the open drawer is not dimmed: the outline's color

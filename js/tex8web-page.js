@@ -648,8 +648,10 @@
   // the next mark, at least `least` lines, and the last to the most of the
   // others. A note is cut after its last line whose text ends within that
   // room, or after its first `least` lines, and is whole if every line
-  // fits.
-  // A cut note has a dotted edge and an ellipsis after its last word shown
+  // fits. On a narrow screen, where each note is after its paragraph, a
+  // note is cut after `narrowShown` lines if that hides `narrowHidden`
+  // lines or more.
+  // A cut note has an edge and an ellipsis after its last word shown
   // (css/tex8web.css), and holds a button that opens it in place and
   // pushes the notes below down (the disclosure pattern of WAI-ARIA, as the
   // note's role takes no aria-expanded); a click on the note does the same,
@@ -660,7 +662,7 @@
   // pass. css/tex8web.css stops stacking them while tex8web-sidenotes is on
   // the root.
   function sidenotes() {
-    const tolerance = 3, least = 3;
+    const tolerance = 3, least = 3, narrowShown = 5, narrowHidden = 2;
     // an empty box on a line's baseline (css/tex8web.css)
     const probe = () => {
       const span = document.createElement('span');
@@ -694,8 +696,9 @@
         range.selectNodeContents(t);
         for (const r of range.getClientRects()) add(r, t);
       }
+      // (a formula's rects, one for each line it is broken across)
       for (const el of note.querySelectorAll('mjx-container, img, svg')) {
-        if (!el.parentElement.closest('mjx-container, svg')) add(el.getBoundingClientRect());
+        if (!el.parentElement.closest('mjx-container, svg')) for (const r of el.getClientRects()) add(r);
       }
       return boxes;
     };
@@ -718,14 +721,15 @@
       const steps = lines.slice(1).map((l, i) => l.bottom - lines[i].bottom).sort((a, b) => a - b);
       return steps.length ? steps[steps.length >> 1] : line;
     };
-    // n cut between its last line shown and the next, within its cap: its
-    // cap becomes its height with the edge, and mid the middle of that
-    // line. The first `least` lines are shown whole, as their glyph boxes
-    // may reach below `least` lines' pitch. No cap if every line fits
-    const cutLines = n => {
+    // n cut between its last line shown and the next, within its cap and
+    // after at most `most` lines: its cap becomes its height with the
+    // edge, and mid the middle of that line. The first `least` lines are
+    // shown whole, as their glyph boxes may reach below `least` lines'
+    // pitch. No cap if every line fits
+    const cutLines = (n, most = Infinity) => {
       const lines = linesOf(n.boxes, n.line);
       let k = 1;
-      while (k < lines.length && (k < least || lines[k].bottom <= n.cap)) k++;
+      while (k < lines.length && k < most && (k < least || lines[k].bottom <= n.cap)) k++;
       if (k === lines.length) {
         n.cap = 0;
         return;
@@ -738,7 +742,8 @@
     // the ellipsis of a cut note: after the rightmost word or formula of
     // its last line shown, at the word's top, in its size. Measured with
     // the floats that keep room for it in place, which may move that
-    // line's last words to the next line
+    // line's last words to the next line. Its left is from the padding
+    // box, inside a narrow note's side bar
     const ellipsis = n => {
       let right = 0, word = null;
       for (const b of boxesOf(n.note)) {
@@ -746,7 +751,7 @@
         right = Math.max(right, b.right);
         if (b.text && b.right >= (word?.right ?? 0)) word = b;
       }
-      return { end: `${right}px`, 'end-top': `${word ? word.top : n.mid - n.line / 2}px`,
+      return { end: `${right - n.note.clientLeft}px`, 'end-top': `${word ? word.top : n.mid - n.line / 2}px`,
         'end-height': `${word ? word.bottom - word.top : n.line}px`,
         'end-size': getComputedStyle(word ? word.text.parentElement : n.note).fontSize };
     };
@@ -778,7 +783,7 @@
           note.append(button);
         }
         button?.setAttribute('aria-expanded', String(!cut));
-        note.style.top = `${n.top - n.at}px`;
+        if (!n.narrow) note.style.top = `${n.top - n.at}px`;
         note.classList.toggle('tex8web-clipped', Boolean(cut));
         if (cut) {
           note.style.setProperty('--tex8web-sidenote-cap', `${n.cap}px`);
@@ -800,20 +805,25 @@
         for (const name of names) note.style.removeProperty(`--tex8web-sidenote-${name}`);
         note.classList.remove('tex8web-clipped');
       }
+      const narrow = [];
       laid = notes.flatMap(({ note, mark, probes }) => {
-        const style = getComputedStyle(note);
-        if (style.float === 'none') return [];
-        const box = note.getBoundingClientRect(), boxes = boxesOf(note);
+        const style = getComputedStyle(note), boxes = boxesOf(note);
+        // (a cut note's padding and border below its text)
+        const edge = parseFloat(style.getPropertyValue('--tex8web-sidenote-padding')) + parseFloat(style.getPropertyValue('--tex8web-sidenote-border'));
+        const line = pitch(boxes, parseFloat(getComputedStyle(note.querySelector('p') ?? note).lineHeight));
+        if (style.float === 'none') {
+          narrow.push({ note, narrow: true, boxes, edge, line,
+            cap: linesOf(boxes, line).length >= narrowShown + narrowHidden ? Infinity : 0 });
+          return [];
+        }
+        const box = note.getBoundingClientRect();
         // (where the note's top goes for its first baseline to be level
         // with its mark's line's)
         const level = probes ? probes[0].getBoundingClientRect().top - probes[1].getBoundingClientRect().top + box.top
           : mark.getBoundingClientRect().top;
-        // (a cut note's padding and border below its text)
-        const edge = parseFloat(style.getPropertyValue('--tex8web-sidenote-padding')) + parseFloat(style.getPropertyValue('--tex8web-sidenote-border'));
-        return [{ note, at: box.top, mark: level, full: box.height, space: parseFloat(style.marginBottom), boxes, edge,
-          line: pitch(boxes, parseFloat(getComputedStyle(note.querySelector('p') ?? note).lineHeight)) }];
+        return [{ note, at: box.top, mark: level, full: box.height, space: parseFloat(style.marginBottom), boxes, edge, line }];
       });
-      byNote = new Map(laid.map(n => [n.note, n]));
+      byNote = new Map([...laid, ...narrow].map(n => [n.note, n]));
       let below = -Infinity, cluster = [];
       const clusters = [cluster];
       for (const n of laid) {
@@ -831,6 +841,7 @@
         for (const n of c) if (n.full <= n.cap) n.cap = 0;
       }
       for (const n of laid) if (n.cap) cutLines(n);
+      for (const n of narrow) if (n.cap) cutLines(n, narrowShown);
       for (const note of opened) if (!byNote.get(note)?.cap) opened.delete(note);
       write();
     };

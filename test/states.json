@@ -119,5 +119,12 @@
     "then": "(() => { const note = document.querySelector('.tex8web-sidenote.tex8web-clipped'); note?.setAttribute('data-shot', ''); note?.querySelector('.tex8web-note-toggle').click(); })()",
     "clip": "[data-shot]",
     "options": ["--pad", "60"]
+  },
+  {
+    "name": "hover-phone-note-cut",
+    "page": "test-phone-long-notes",
+    "widths": [390],
+    "clip": ".tex8web-sidenote.tex8web-clipped",
+    "options": ["--hover", ".tex8web-sidenote.tex8web-clipped", "--pad", "20"]
   }
 ]

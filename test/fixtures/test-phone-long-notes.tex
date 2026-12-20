@@ -1,0 +1,45 @@
+% Footnotes of many lengths on a phone (tex8web-page.js, checked in
+% test/page.mjs): each paragraph has one mark, and its note is set after
+% the paragraph. At 390 px the notes are 1, 4, 6, 7, and 20 lines tall,
+% and the last note's fifth line ends in an inline formula that breaks
+% onto its sixth.
+\documentclass{article}
+\newcommand\more{The note goes on with a reason, a step, or a source.}
+\begin{document}
+
+\section{Notes of many lengths}
+
+A short note comes first.\footnote{A note of one line.} The paragraph
+goes on for a few more words, so that its note sits below a full line of
+text.
+
+The next paragraph has a note of four lines.\footnote{Four lines. \more\ \more\ \more\ \more}
+The text goes on after it, and a reader who skips the note looks for this
+place again.
+
+The next paragraph has a note of six lines.\footnote{Six lines. \more\ \more\ \more\ \more\ \more\ \more}
+The text goes on after it, and a reader who skips the note looks for this
+place again.
+
+The next paragraph has a note of seven lines.\footnote{Seven lines. \more\ \more\ \more\ \more\ \more\ \more\
+\more}
+The text goes on after it, and a reader who skips the note looks for this
+place again.
+
+The next paragraph has a note of twenty lines.\footnote{Twenty lines. \more\ \more\ \more\ \more\ \more\ \more\
+\more\ \more\ \more\ \more\ \more\ \more\ \more\ \more\
+\more\ \more\ \more\ \more\ \more\ \more}
+The text goes on after it, and a reader who skips the note looks for this
+place again.
+
+The next paragraph has a note with a formula.\footnote{A formula. \more\ \more\ \more\ \more\
+The sum is $a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10}$, and
+\more\ \more\ \more}
+The text goes on after it, and a reader who skips the note looks for this
+place again.
+
+The last paragraph has no note. It gives the page some text below the
+long notes, so that a reader can scroll past them and see where the
+argument goes on.
+
+\end{document}
