@@ -643,22 +643,27 @@
     % argument, meant for PDF bookmarks. The TeX argument is used instead,
     % as in the PDF's table of contents.
     \Configure{writetoc}{\let\texorpdfstring\@firstoftwo}%
-    % hyperref.4ht defines \hyper@natlinkend as \hyper@linkend, which
-    % closes a link and a group. hyperref.sty opens them in a hook on
-    % \hyper@natlinkstart, added after \MaybeStopEarly, so under tex4ht
-    % the start is empty. A citation that calls both stops the build, as
-    % biblatex's \bibhyperlink in a verbose style's repeated \footcite.
-    % The start gets hyperref's later definition, and the anchor of
-    % \hyper@natanchorstart its name. The anchor is empty: tex4ht's anchor
-    % around the text would hold the text's links, an <a> in an <a>.
-    % natbib.4ht defines its own, so only the empty ones are replaced.
-    \def\web@natempty#1{}%
-    \ifx\hyper@natlinkstart\web@natempty
-        \def\hyper@natlinkstart#1{\hyper@linkstart{cite}{cite.#1}}%
-        \ifx\hyper@natanchorstart\web@natempty
+    % hyperref.4ht ends a citation's link in the body of
+    % \hyper@natlinkend (\hyper@linkend, which also closes a group).
+    % hyperref.sty starts the link in a hook of \hyper@natlinkstart that
+    % it adds after \MaybeStopEarly, so under tex4ht nothing starts it,
+    % and a citation with both stops the build: biblatex's \bibhyperlink
+    % in a verbose style's repeated \footcite, or apacite's \cite. biblatex
+    % calls these since it renamed the macros that biblatex.4ht redefines
+    % (\blx@imc@bibhyperlink, not \blx@bibhyperlink). As in hyperref.sty,
+    % the start and the end go in hooks labeled hyperref, which biblatex's
+    % hyperref=false voids, and the anchor is set. The anchor is empty:
+    % around the text it would hold the text's links, an <a> in an <a>.
+    % natbib.4ht has its own start, and apacite.4ht its own links.
+    \@ifpackageloaded{natbib}{}{%
+        \@ifpackageloaded{apacite}{}{%
+            \AddToHookWithArguments{cmd/hyper@natlinkstart/before}[hyperref]
+                {\hyper@linkstart{cite}{cite.#1}}%
+            \AddToHook{cmd/hyper@natlinkend/after}[hyperref]{\hyper@linkend}%
             \def\hyper@natanchorstart#1{\hyper@anchor{cite.#1}}%
-        \fi
-    \fi
+        }%
+        \def\hyper@natlinkend{\UseHook{cmd/hyper@natlinkend/after}}%
+    }%
 }{}
 
 % tex4ht's cleveref support links only the number of a \cref. cleveref is

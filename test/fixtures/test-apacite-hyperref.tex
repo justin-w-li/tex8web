@@ -1,0 +1,11 @@
+% apacite with hyperref. apacite.4ht links each citation's authors to the
+% entry, and hyperref's link around the citation is left out, so that the
+% links are not nested.
+\documentclass{article}
+\usepackage{apacite}
+\usepackage{hyperref}
+\begin{document}
+As \cite{book} shows.
+\bibliographystyle{apacite}
+\bibliography{test-apacite-hyperref}
+\end{document}

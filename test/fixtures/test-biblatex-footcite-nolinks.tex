@@ -1,0 +1,12 @@
+% test-biblatex-footcite with biblatex's hyperref=false: as in the PDF,
+% the short form and the ibid of a repeated \footcite have no links.
+\documentclass{article}
+\usepackage[backend=bibtex,style=verbose-trad2,hyperref=false]{biblatex}
+\usepackage{hyperref}
+\addbibresource{test-biblatex-footcite.bib}
+\begin{document}
+A first claim.\footcite[12]{book}
+A second claim.\footcite{paper}
+A third claim.\footcite[14]{book}
+A fourth claim.\footcite[15]{book}
+\end{document}

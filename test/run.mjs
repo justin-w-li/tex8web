@@ -2160,6 +2160,13 @@ const contents = {
   'test-biblatex-footcite': [
     /<a id='([^']+)'><\/a><span class='cmr-8'>Anne Author\. [^]*Author, <\/span><a href='#\1'><span class='cmti-8'>Book<\/span><span class='cmr-8'>, op\. cit\.<\/span><\/a>/,
     /<a id='([^']+)'><\/a><span class='cmr-8'>Author, <\/span>[^]*<a href='#\1'><span class='cmr-8'>Ibid\.<\/span><\/a>/],
+  // (the same with biblatex's hyperref=false: the short form and "Ibid."
+  // without links)
+  'test-biblatex-footcite-nolinks': [/<\/a><span class='cmr-8'>Author, <\/span><span class='cmti-8'>Book<\/span><span class='cmr-8'>, op\. cit\./,
+    /<\/a><span class='cmr-8'>Ibid\., p\./, /^(?![^]*<a href='#cite)/],
+  // (apacite with hyperref: the authors link to the entry, with no link
+  // around them)
+  'test-apacite-hyperref': [/As <span class='cite'>\(<a href='#Xbook'>Author<\/a>, 2000\)<\/span> shows\./],
   // (a file \included from a folder, with a \ref each way)
   'test-include': [/The included part is section<span class='tex8web-nbsp'>[^<]*<\/span><a href='#included'>2</,
     /Text from the included file, which follows section<span class='tex8web-nbsp'>[^<]*<\/span><a href='#opening'>1</],
