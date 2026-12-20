@@ -1,11 +1,7 @@
 # Publishes the writers' image, the Dockerfile, to the GitHub Container
-# Registry for x86_64 and arm64, on a pushed version tag (CONTRIBUTING.md,
-# "Releasing"). Each architecture is built on its own runner and checked
-# with test/image.mjs before it is pushed by digest. A last job joins the
-# two in one multi-arch image, tagged with the version, latest, and the
-# commit. Run by hand, it builds and checks everything and pushes nothing,
-# unless publish is set on a version tag:
-#   gh workflow run publish-image.yml --ref v0.1.0 -f publish=true
+# Registry for x86_64 and arm64, on a pushed version tag. How to run it is
+# in CONTRIBUTING.md, "Releasing". Each architecture is built on a runner
+# of that architecture, as emulating one is slow for TeX Live's 9 GB.
 name: Publish image
 
 on:
@@ -57,14 +53,23 @@ jobs:
           if [ "$REF_TYPE" = tag ] && { [ "$EVENT" = push ] || [ "$PUBLISH" = true ]; }; then
             publish=true
           fi
+          # (latest only for the newest release, so that publishing an
+          # older tag again leaves latest where it is)
+          latest=false
+          if [ "$REF_TYPE" = tag ]; then
+            newest=$(git ls-remote --tags --refs origin 'v*' | sed 's|.*refs/tags/||' \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
+            if [ "$REF_NAME" = "$newest" ]; then latest=true; fi
+          fi
           echo "publish=$publish" | tee -a "$GITHUB_OUTPUT"
+          echo "latest=$latest" | tee -a "$GITHUB_OUTPUT"
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         env:
           DOCKER_METADATA_ANNOTATIONS_LEVELS: index
         with:
           images: ${{ env.IMAGE }}
-          # (latest comes with a version tag that is not a prerelease)
+          flavor: latest=${{ steps.mode.outputs.latest }}
           tags: |
             type=semver,pattern={{version}}
             type=sha
@@ -94,6 +99,7 @@ jobs:
           node-version: 22
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Build for the check
+        id: check
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
@@ -108,8 +114,10 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # (the same build again, from the builder's cache, so the image
-      # checked is the image pushed)
+      # (the same build again, from the builder's cache. Without a
+      # provenance attestation, its digest is the image's manifest, which
+      # must be the manifest checked: an image pushed by mistake is left
+      # untagged, as the manifest job does not run)
       - name: Push by digest
         id: push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -117,10 +125,16 @@ jobs:
           context: .
           platforms: ${{ matrix.platform }}
           labels: ${{ needs.prepare.outputs.labels }}
+          provenance: false
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=${{ needs.prepare.outputs.publish }}
       - env:
+          CHECKED: ${{ fromJSON(steps.check.outputs.metadata)['containerimage.digest'] }}
           DIGEST: ${{ steps.push.outputs.digest }}
         run: |
+          if [ "$DIGEST" != "$CHECKED" ]; then
+            echo "::error::the image built for the registry, $DIGEST, is not the image checked, $CHECKED"
+            exit 1
+          fi
           mkdir -p "$RUNNER_TEMP/digests"
           touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

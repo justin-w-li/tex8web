@@ -20,7 +20,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-const image = process.argv[2] ?? 'tex8web-image-test';
+const built = process.argv[2];
+const image = built ?? 'tex8web-image-test';
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };
 
@@ -35,7 +36,7 @@ function docker(args, seconds, options = {}) {
 }
 
 // (the first build pulls TeX Live's image, of several GB)
-if (!process.argv[2]) docker(['build', '-t', image, root], 3600, { stdio: ['ignore', 2, 2] });
+if (!built) docker(['build', '-t', image, root], 3600, { stdio: ['ignore', 2, 2] });
 
 // (every file but node_modules, against the files git tracks among those
 // .dockerignore lists, so an untracked file in a listed folder fails)
