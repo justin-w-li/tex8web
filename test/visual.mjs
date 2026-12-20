@@ -14,9 +14,9 @@
 // contents and the space of its part entries, blocks wider than the
 // column scrolling inside it, table cells on one line or at their width
 // as in the PDF, printing, a width that fits a phone, the dark copies of
-// TikZ pictures, their colors, and the graphics in them, which dark mode
-// leaves as they are, and the forced colors of Windows' high-contrast
-// mode.
+// TikZ pictures, their colors, their height as dark mode starts, and the
+// graphics in them, which dark mode leaves as they are, and the forced
+// colors of Windows' high-contrast mode.
 // The page for MathJax in the browser is built from the prerendered
 // build's LaTeX runs (CONTRIBUTING.md, "Reused builds").
 // Needs Chrome and the network. Differing screens are saved in
@@ -3300,6 +3300,15 @@ const darkSeen = `[...document.images].filter(img => /\\d+x\\.svg$/.test(img.get
   return [img.classList.contains('tex8web-graphic'), style.filter,
     style.content === \`url("\${img.src.replace(/\\.svg$/, '-dark.svg')}")\`, style.backgroundColor];
 })`;
+// The height of each picture with a dark copy in light mode, and as dark
+// mode starts, measured before the copy, which only dark mode loads, can
+// load: in the same task
+const heldHeights = `(() => {
+  const imgs = [...document.images].filter(img => /\\d+x\\.svg$/.test(img.getAttribute('src')) && /-dark\\.svg/.test(img.style.content));
+  const before = imgs.map(img => img.getBoundingClientRect().height);
+  document.documentElement.dataset.theme = 'dark';
+  return imgs.map((img, i) => [img.getAttribute('src'), before[i], img.getBoundingClientRect().height]);
+})()`;
 // Forced colors, as in Windows' high-contrast mode, as Chrome emulates
 // it: the computed styles have the system's colors (css/tex8web.css,
 // "forced colors"). What each document checks: toc, the table of
@@ -6356,6 +6365,12 @@ async function compare(chrome, doc, ok) {
         if (JSON.stringify(flipped.pictures) !== JSON.stringify(want)) {
           problems.push(`${where}, the theme switch does not show the pictures as in ${other} mode`);
         }
+      }
+      const held = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme: 'light' },
+        page => page.evaluate(heldHeights));
+      if (held.length !== others) problems.push(`${html}: ${held.length} pictures measured as dark mode starts, not ${others}`);
+      for (const [src, before, after] of held) {
+        if (Math.abs(after - before) > 0.5) problems.push(`${html}: ${src} ${after.toFixed(1)}px high as dark mode starts, not ${before.toFixed(1)}px`);
       }
     }
     if (doc.name in itemCenters) {

@@ -1283,6 +1283,10 @@ function M.pictures(document, context)
           f:close()
         end
         dom.add_style(el, string.format("aspect-ratio:%.4f", x * width / (y * height)))
+      else
+        -- (the SVG's own ratio, so that the picture keeps its height while
+        -- its dark copy loads, as the first switch to dark mode shows it)
+        dom.add_style(el, "aspect-ratio:" .. width .. " / " .. height)
       end
     else
       local style = el:get_attribute("style")

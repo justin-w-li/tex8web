@@ -935,7 +935,10 @@ const speech = {
 const share = (alt, fraction) => new RegExp(`<img alt='${alt}' [^>]*style='width:calc\\(var\\(--tex8web-textwidth\\) \\* ${fraction.replace('.', '\\.')}\\)'`);
 // the end of the style of a TikZ picture with a dark copy, which shows it
 const darkCopy = name => `; content: var\\(--tex8web-light-picture, url\\(&#39;${name}-dark\\.svg&#39;\\)\\)`;
-const drawn = (n, width, more = '') => new RegExp(`<img alt='' src='test-tikzbox${n}x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* ${width.replace('.', '\\.')}\\)${more.replace(/[().*]/g, '\\$&')}${darkCopy(`test-tikzbox${n}x`)}' />`);
+// (the aspect-ratio of a picture that dvisvgm draws, its SVG's width and
+// height: text.pictures)
+const ratio = '; aspect-ratio:[\\d.]+ / [\\d.]+';
+const drawn = (n, width, below = '', turned = '', shape = ratio) => new RegExp(`<img alt='' src='test-tikzbox${n}x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* ${width.replace('.', '\\.')}\\)${below.replace(/[().*]/g, '\\$&')}${shape}${turned.replace(/[().*]/g, '\\$&')}${darkCopy(`test-tikzbox${n}x`)}' />`);
 
 // lowered by a share of its width, which is at most the column's width
 const lowered = (width, ratio) => `calc(min(${width}, var(--tex8web-column)) * -${ratio})`;
@@ -1152,10 +1155,10 @@ const pictures = {
   // no alt text; a space after a \tikz; text in a scaled box, also in a
   // picture, left without marks)
   'test-tikzbox': [drawn(0, '0.1655'), drawn(2, '1.0000'), drawn(15, '1.0000'), drawn(3, '0.1644'), drawn(4, '0.0828'),
-    drawn(5, '0.3310', '; transform:scale(-1, 1)'), drawn(6, '0.6621', '; aspect-ratio:3.9860'),
+    drawn(5, '0.3310', '', '; transform:scale(-1, 1)'), drawn(6, '0.6621', '', '', '; aspect-ratio:3\\.9860'),
     drawn(7, '0.0754', lower('0.0754', '0.1358')), /test-tikzbox7x\.svg'[^>]*\/> and/, drawn(8, '0.0506', lower('0.0506', '0.3768')), drawn(9, '0.0506'),
     drawn(10, '0.0742', lower('0.0742', '0.1303')), drawn(11, '0.0640', lower('0.0640', '0.1601')), drawn(12, '0.0518', lower('0.0518', '0.2591')),
-    drawn(16, '0.1661', `${lower('0.1661', '0.5035')}; transform:scale(1, -1)`), drawn(13, '0.1662'), drawn(14, '0.1647'),
+    drawn(16, '0.1661', lower('0.1661', '0.5035'), '; transform:scale(1, -1)'), drawn(13, '0.1662'), drawn(14, '0.1647'),
     share('halved', '0.1449'), /Text: Big/, /^(?![^]*tex8web-scale)/],
   // (\includegraphics pictures mirrored as in the PDF, at any size and in
   // any context, halved too; turned over, 75pt high, 37.5pt when halved,
@@ -3196,7 +3199,7 @@ const drivers = {
     // (a PDF named without its extension, and a TikZ picture, whose path
     // is checked below)
     /<img alt='pdf bare' src='test-pdfpic\/box\.pdf-1\.png' style='width:calc\(var\(--tex8web-textwidth\) \* 0\.1649\)' \/>\. After the bare name\./,
-    new RegExp(`TikZ: <img alt='' src='test-pdfoutput0x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* 0\\.0836\\)${darkCopy('test-pdfoutput0x')}' \\/> After the TikZ picture\\.`),
+    new RegExp(`TikZ: <img alt='' src='test-pdfoutput0x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* 0\\.0836\\)${ratio}${darkCopy('test-pdfoutput0x')}' \\/> After the TikZ picture\\.`),
     /Math: <span class='tex8web-nowrap'><mjx-container/,
     // (in a theorem)
     new RegExp(`Theorem 1\\.</span> </span><span class='cmti-10'>A theorem in </span><span style='color:${lightDark('#FF0000', 'color')};'>`),
@@ -3445,7 +3448,7 @@ const thin = {
   'test-units': [/like 1\.5\u202Fm\. Thin\s+spaces in text: i\.\u202Fe\., <span class='cmti-10'>e\.\u202Fg\.<\/span>, 10\u202F000, 10\u202F000, and p\.<span class='tex8web-nowrap'>\u202F<mjx-container /,
     /also\s+in\s+italic:\s+<span class='cmti-10'>p\.<\/span><span class='tex8web-nowrap'><span class='cmti-10'>\u202F<\/span><mjx-container /,
     /A space after one is kept: a\u202F b\./],
-  'test-article': [new RegExp(`<img alt='' src='test-article1x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* 0\\.0966\\)${darkCopy('test-article1x')}' \\/>`)],
+  'test-article': [new RegExp(`<img alt='' src='test-article1x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* 0\\.0966\\)${ratio}${darkCopy('test-article1x')}' \\/>`)],
 };
 
 // ~ and \, in text next to inline math: the space and the math in one
@@ -6164,11 +6167,12 @@ function check(doc, result, out, aux) {
   if (tikz[doc.name]) {
     const [file, share] = tikz[doc.name];
     const svg = existsSync(join(out, file)) ? readFileSync(join(out, file), 'utf8') : '';
-    const [x, , width] = (svg.match(/viewBox='([^']*)'/)?.[1] ?? '').split(' ').map(Number);
+    const box = (svg.match(/viewBox='([^']*)'/)?.[1] ?? '').split(' ');
+    const [x, , width] = box.map(Number);
     const at = 1.4 * Number(svg.match(/translate\(([^,]+),/)?.[1]);
     if (!(Math.abs(x + width / 2 - at) < 0.1)) problems.push(`${file} isn't centered on its circle`);
-    if (!html.includes(`src='${file}' style='width:calc(var(--tex8web-textwidth) * ${share}); content:`)) {
-      problems.push(`${file} isn't ${share} of the text width`);
+    if (!html.includes(`src='${file}' style='width:calc(var(--tex8web-textwidth) * ${share}); aspect-ratio:${box[2]} / ${box[3]}; content:`)) {
+      problems.push(`${file} isn't ${share} of the text width, with its SVG's aspect ratio`);
     }
   }
   if (nested[doc.name]) {
