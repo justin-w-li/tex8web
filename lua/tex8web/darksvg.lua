@@ -8,12 +8,14 @@
 -- or more, is a tint. A tint gets the lightness of \colorbox backgrounds,
 -- so it stays behind what is drawn on it, and a gray tint that comes out
 -- within 0.03 of the background's lightness is the background. Any other
--- fill at least 1em of 10pt high and wide, which can hold text, is no
--- lighter than 0.425, so that light text on it has a contrast of 4.5:1 or
--- more and the fill keeps as much of its color as that allows. Every other
--- color gets the lightness of links, so a light line or dot stays light. Graphics
--- (<image>) and opacities are left as they are, and each graphic is drawn
--- on white.
+-- fill at least 1em of 10pt high and wide, which can hold text, and
+-- lighter than 0.57, on which black text reads better than white, gets
+-- the lightness 0.425: the text, now light, has a contrast of 4.5:1 or
+-- more on it, and the fill keeps as much of its color as that allows.
+-- Every other color gets the lightness of links, so a light line or dot
+-- stays light, and so does a dark fill, as its white text turns dark.
+-- Graphics (<image>) and opacities are left as they are, and each graphic
+-- is drawn on white.
 local M = {}
 
 -- the page's text and background in dark mode
@@ -49,8 +51,8 @@ function M.color(r, g, b, fill)
   if fill and math.min(r, g, b) >= 0.4 * 255 then
     l = math.min(l, 1.24 - l)
     if c < 0.01 and math.abs(l - page) <= 0.03 then return background end
-  elseif fill == "large" then
-    l = math.min(l, 0.425)
+  elseif fill == "large" and l > 0.57 then
+    l = 0.425
   else
     l = math.max(l, 1 - l, 0.75)
   end
@@ -125,9 +127,10 @@ end
 -- or more, or a glyph, a rule, or the start of a path lies on a graphic
 -- drawn before it, as an overpic's labels and grid do. dvisvgm puts each
 -- <image> in an <svg> with its place and size, in a group that turns it
--- for \rotatebox, so a mark is tested in the graphic's own coordinates. A mark within 1pt of a
--- graphic's edge, such as a frame around it, is not on it, nor is a clip
--- path, which pgf writes in place (pgfsys-common-svg.def).
+-- for \rotatebox, so a mark is tested in the graphic's coordinates. A mark
+-- within one unit of the picture of a graphic's edge, such as a frame
+-- around it, is not on it, nor is a clip path, which pgf writes in place
+-- (pgfsys-common-svg.def).
 local function forGraphic(svg)
   local _, _, width, height = (svg:match("<svg[^>]- viewBox='([^']+)'") or ""):match("^(%S+) (%S+) (%S+) (%S+)$")
   local m, stack, graphics, clip = {1, 0, 0, 1, 0, 0}, {}, {}, false
@@ -144,7 +147,7 @@ local function forGraphic(svg)
       local x, y, w, h = num("x"), num("y"), num("width"), num("height")
       local det = math.abs(m[1] * m[4] - m[2] * m[3])
       if det * w * h >= 0.95 * width * height then return true end
-      -- (1pt of the picture, in the graphic's units)
+      -- (one unit of the picture, in the graphic's units)
       local e = 1 / math.sqrt(det)
       graphics[#graphics + 1] = {inverse(m), x + e, y + e, x + w - e, y + h - e}
     elseif #graphics > 0 and slash == "" and not clip then
@@ -177,7 +180,7 @@ local function size(name, attrs, m)
   local points = {}
   if name == "rect" then
     local x, y = num("x") or 0, num("y") or 0
-    points = {{x, y}, {x + num("width"), y + num("height")}}
+    points = {{x, y}, {x + (num("width") or 0), y + (num("height") or 0)}}
   else
     local x, y, x0, y0 = 0, 0, 0, 0
     for command, args in (attrs:match("%sd='([^']*)'") or ""):gmatch("([MLHVCSQTZmlhvcsqtz])([^MLHVCSQTZmlhvcsqtz]*)") do
@@ -214,21 +217,26 @@ end
 -- the dark copy of svg, or nil for a picture drawn for a graphic
 function M.dark(svg)
   if forGraphic(svg) then return nil end
-  -- (1em of 10pt in the picture's units, which tex4ht scales by the page's
-  -- matrix: text.pictures)
-  local em = 10 * (tonumber(svg:match("id='page1' transform='matrix%(([-%d.e]+)")) or 1)
-  local m, fill, stack = {1, 0, 0, 1, 0, 0}, "#000", {}
+  -- (1em of 10pt in the picture's units, bp, which tex4ht scales by the
+  -- page's matrix: text.pictures)
+  local em = 10 * 72 / 72.27 * (tonumber(svg:match("id='page1' transform='matrix%(([-%d.e]+)")) or 1)
+  -- (the fill set by the groups around a tag, and how many definitions,
+  -- such as glyphs, clip paths, and a fading's masks, the tag is in)
+  local m, fill, stack, defined = {1, 0, 0, 1, 0, 0}, nil, {}, 0
+  local definitions = {defs = true, clipPath = true, mask = true, pattern = true}
   svg = svg:gsub("<(/?)([%a][%w:-]*)([^>]*)>", function(slash, name, attrs)
     if slash == "/" then
-      if name == "g" then m, fill = table.unpack(table.remove(stack)) end
+      if name == "g" then m, fill = table.unpack(table.remove(stack), 1, 2) end
+      if definitions[name] then defined = defined - 1 end
       return
     end
+    if definitions[name] and not attrs:match("/$") then defined = defined + 1 end
     local own = attrs:match("%sfill='([^']*)'")
     if name == "g" and not attrs:match("/$") then
       stack[#stack + 1] = {m, fill}
       m = times(m, matrix(attrs:match("transform='([^']*)'") or ""))
       fill = own or fill
-    elseif (name == "path" or name == "rect") and (own or fill):match("^#%x+$") then
+    elseif (name == "path" or name == "rect") and defined == 0 and (own or fill or ""):match("^#%x+$") then
       local w, h = size(name, attrs, m)
       if w >= em and h >= em then
         attrs = attributes(attrs:gsub("%sfill='[^']*'", ""))

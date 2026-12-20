@@ -52,13 +52,16 @@ return {
     near(lch(darksvg.color(17, 17, 17, false)), 1 - 0.1776, "gray 17")
   end,
 
-  ["darksvg.color: a large fill no lighter than 0.425, and a large tint a tint"] = function()
+  ["darksvg.color: a large light fill at 0.425, a large dark fill a line, and a large tint a tint"] = function()
     local l, c, h = lch(darksvg.color(255, 255, 0, "large"))
     near(l, 0.425, "yellow's lightness")
     near(c, 0.2110, "yellow's chroma")
     near(h, 109.769, "yellow's hue")
-    -- (dark red, L 0.3999, keeps its lightness)
-    near(lch(darksvg.color(139, 0, 0, "large")), 0.3999, "dark red")
+    -- (red, L 0.6280, is light; blue, L 0.4520, and dark red, L 0.3999,
+    -- whose text is white, take the rule of lines)
+    near(lch(darksvg.color(255, 0, 0, "large")), 0.425, "red")
+    near(lch(darksvg.color(0, 0, 255, "large")), 0.75, "blue")
+    near(lch(darksvg.color(139, 0, 0, "large")), 0.75, "dark red")
     near(lch(darksvg.color(0xE6, 0xE6, 0xFF, "large")), 1.24 - 0.9325, "blue!10")
   end,
 
@@ -76,9 +79,17 @@ return {
     equal(darksvg.dark(picture("<rect x='0' y='0' width='10' height='10'/>")):match("<rect[^>]*>"),
       "<rect x='0' y='0' width='10' height='10' fill='" .. large .. "'/>")
     -- (a circle of radius 4.5, from its Bézier curves' points)
-    equal(darksvg.dark(picture("<path d='M4.5 0C4.5 2.5 2.5 4.5 0 4.5S-4.5 2.5-4.5 0S-2.5-4.5 0-4.5S4.5-2.5 4.5 0Z'/>")):match("<g fill='([^']*)'"), fill)
+    local circle = "<path d='M4.5 0C4.5 2.5 2.5 4.5 0 4.5S-4.5 2.5-4.5 0S-2.5-4.5 0-4.5S4.5-2.5 4.5 0Z'/>"
+    equal(darksvg.dark(picture(circle)):match("<path[^>]*>"), circle)
+    equal(darksvg.dark(picture("")):match("<g fill='([^']*)'"), fill)
     equal(darksvg.dark(picture("<path d='M0 0H10V9H0Z'/>")):match("<path[^>]*>"), "<path d='M0 0H10V9H0Z'/>")
     equal(darksvg.dark(picture("<path d='M0 0H10V10H0Z' fill='none'/>")):match("<path[^>]*>"), "<path d='M0 0H10V10H0Z' fill='none'/>")
+    -- (a large glyph, a clip path, or a fading's mask, in a group's fill or
+    -- none, keeps the color its use or its picture gives it)
+    for _, path in ipairs({"<defs><path id='g0-77' d='M0 0H10V10H0Z'/></defs>", "<clipPath id='c'><path d='M0 0H10V10H0Z'/></clipPath>",
+        "<mask id='m'><path d='M0 0H10V10H0Z' fill='#808080'/></mask>"}) do
+      equal(darksvg.dark(picture(path)):match("<path[^>]*>"), path:match("<path[^>]*>"):gsub("#808080", darksvg.color(128, 128, 128, true)))
+    end
   end,
 
   ["darksvg.dark: the colors of attributes and styles, the root, and graphics on white"] = function()
