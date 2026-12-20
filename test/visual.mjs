@@ -3120,13 +3120,15 @@ const hangs = { 'test-turned-over': [1, 1, 0.25, 0.75, 1, 1, 1, 1] };
 // In dark mode, the pictures drawn as SVG that hold an \includegraphics
 // and have no dark copy (class tex8web-graphic) are shown as they are, on
 // white, and the other such pictures show their dark copies, the file
-// named as the picture with -dark: how many of each (test-boxgfx.tex). No
+// named as the picture with -dark: how many of each (test-boxgfx.tex; in
+// test-dark-picture-graphic.tex, a label in a corner of a turned
+// graphic's box, off the graphic, is not on it). No
 // picture has a filter. In light mode, the first have no background, as a
 // box behind them may have a color, and no picture shows its dark copy.
 const darkPictures = { 'test-boxgfx': [2, 16], 'test-display-picture-beside': [0, 34],
   'test-display-picture-beside-hyperref': [0, 4], 'test-display-picture-beside-plain': [0, 8],
   'test-display-picture-beside-graphicx': [0, 4], 'test-picgfx': [24, 9], 'test-picgfx-hyperref': [24, 7],
-  'test-overpic': [24, 0] };
+  'test-overpic': [24, 0], 'test-dark-picture-graphic': [0, 3] };
 // The graphics that are not clipped in the pictures that hold them, each
 // inside its picture, after any rotation or scale, with each SVG put in a
 // blank page: how many (test-boxgfx.tex)
@@ -3167,8 +3169,8 @@ const oklch = rgb => {
     1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
   return [L, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
 };
-// the page's background in dark mode
-const darkBackground = [0x20, 0x1E, 0x1D];
+// the page's background and text in dark mode
+const darkBackground = [0x20, 0x1E, 0x1D], darkText = [0xE3, 0xE3, 0xE3];
 // In dark mode, a picture keeps each color's hue, as \textcolor text
 // does (test-dark-picture-hue.tex). The picture's lines are found top to
 // bottom in a column a fifth of the way across it, as runs of pixels
@@ -3210,13 +3212,22 @@ const runs = ({ width, height, channels, rows }, x) => {
   }
   return found;
 };
-// In dark mode, a white fill shows the page's background, #201E1D, as a
-// pixel inside each white region: a cell of a mesh, an open circle, and a
-// label's box drawn over a line (test-dark-picture-fills.tex). Each: its
-// name, its picture, and its place as a share of the picture's width and
-// height, from the picture's SVG
+// In dark mode, a pixel inside each region of a picture: a white fill shows
+// the page's background, #201E1D, in a cell of a mesh, an open circle, and
+// a label's box drawn over a line (test-dark-picture-fills.tex); the
+// page's text on a yellow or cyan fill large enough to hold text has a
+// contrast from 4.5:1 to 7:1, so that the fill is dark enough and keeps
+// its color, and a yellow dot keeps the oklch lightness of yellow, 0.968,
+// within 0.02 (test-dark-picture-fill.tex); and the transparent part of a
+// graphic shows white (test-dark-picture-graphic.tex). Each: its name,
+// its picture, its place as a share of the picture's width and height,
+// from the picture's SVG, and its color as rgb, 'text', or its lightness,
+// if not the background
 const darkFills = { 'test-dark-picture-fills': [['a cell of the mesh', 0, 0.1259, 0.7956], ['the open circle', 1, 0.6651, 0.5],
-  ["the label's box", 1, 0.4294, 0.4072]] };
+  ["the label's box", 1, 0.4294, 0.4072]],
+  'test-dark-picture-fill': [['the yellow node', 0, 0.0297, 0.5, 'text'], ['the yellow dot', 1, 0.74, 0.5, 0.968],
+    ['the yellow region', 2, 0.7773, 0.7945, 'text'], ['the cyan box', 3, 0.0514, 0.5, 'text']],
+  'test-dark-picture-graphic': [['the transparent part of the graphic', 0, 0.0993, 0.234, [255, 255, 255]]] };
 // In dark mode, each picture with a graphic that shows its dark copy shows
 // the graphic as in light mode, pixel for pixel, 2px inside the graphic's
 // edges (test-boxgfx.tex): how many pictures. The place in its picture of
@@ -6338,7 +6349,7 @@ async function compare(chrome, doc, ok) {
         const boxes = await page.evaluate(`[...document.images].filter(img => /\\d+x\\.svg$/.test(img.getAttribute('src')))
           .map(img => { const box = img.getBoundingClientRect(); return [box.left, box.top + scrollY, box.width, box.height]; })`);
         const wrong = [];
-        for (const [name, n, fx, fy] of darkFills[doc.name]) {
+        for (const [name, n, fx, fy, want = darkBackground] of darkFills[doc.name]) {
           const [left, top, width, height] = boxes[n] ?? [];
           if (left === undefined) {
             wrong.push(`no picture ${n} for ${name}`);
@@ -6347,7 +6358,15 @@ async function compare(chrome, doc, ok) {
           const shot = decode(Buffer.from(await page.screenshot(Math.floor(top + fy * height), 1), 'base64'));
           const at = Math.floor(left + fx * width) * shot.channels;
           const pixel = [...shot.rows.subarray(at, at + 3)];
-          if (pixel.join() !== darkBackground.join()) wrong.push(`the pixel inside ${name} is rgb(${pixel.join(', ')}), not the background, rgb(${darkBackground.join(', ')})`);
+          if (want === 'text') {
+            const luminance = rgb => rgb.map(c => c / 255).map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)
+              .reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+            const contrast = (luminance(darkText) + 0.05) / (luminance(pixel) + 0.05);
+            if (!(contrast >= 4.5 && contrast <= 7)) wrong.push(`the text's contrast on ${name}, rgb(${pixel.join(', ')}), is ${contrast.toFixed(1)}:1, not 4.5:1 to 7:1`);
+          } else if (typeof want === 'number') {
+            const [l] = oklch(pixel);
+            if (Math.abs(l - want) > 0.02) wrong.push(`the pixel inside ${name} is rgb(${pixel.join(', ')}), of lightness ${l.toFixed(3)}, not ${want}`);
+          } else if (pixel.join() !== want.join()) wrong.push(`the pixel inside ${name} is rgb(${pixel.join(', ')}), not rgb(${want.join(', ')})`);
         }
         return wrong;
       });
@@ -6767,7 +6786,7 @@ stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its p
 stray.push(...strayKeys(itemCenters).map(name => `no document ${name} for its pictures in list items`));
 stray.push(...strayKeys(darkHues).map(name => `no document ${name} for its picture colors in dark mode`));
 stray.push(...strayKeys(darkLines).map(name => `no document ${name} for its picture's line in dark mode`));
-stray.push(...strayKeys(darkFills).map(name => `no document ${name} for its white fills in dark mode`));
+stray.push(...strayKeys(darkFills).map(name => `no document ${name} for its fills in dark mode`));
 stray.push(...strayKeys(graphicsKept).map(name => `no document ${name} for its graphics in dark copies`));
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));
 stray.push(...strayKeys(clipHoles).map(name => `no document ${name} for its holes in pictures`));

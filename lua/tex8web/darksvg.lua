@@ -7,9 +7,13 @@
 -- stop mixed with 40% white or more, whose smallest channel is 40% of 255
 -- or more, is a tint. A tint gets the lightness of \colorbox backgrounds,
 -- so it stays behind what is drawn on it, and a gray tint that comes out
--- within 0.03 of the background's lightness is the background. Every other
--- color gets the lightness of links, so a light line stays light. Graphics
--- (<image>) and opacities are left as they are.
+-- within 0.03 of the background's lightness is the background. Any other
+-- fill at least 1em of 10pt high and wide, which can hold text, is no
+-- lighter than 0.425, so that light text on it has a contrast of 4.5:1 or
+-- more and the fill keeps as much of its color as that allows. Every other
+-- color gets the lightness of links, so a light line or dot stays light. Graphics
+-- (<image>) and opacities are left as they are, and each graphic is drawn
+-- on white.
 local M = {}
 
 -- the page's text and background in dark mode
@@ -34,9 +38,10 @@ end
 
 local page = oklch(0x20, 0x1E, 0x1D)
 
--- the dark mode color of r, g, b, from 0 to 255, as a fill (a fill or a
--- gradient's stop) or else as a line (a stroke or text). An oklch color is
--- gamut-mapped by the browser, as the page's oklch(from …) colors are.
+-- the dark mode color of r, g, b, from 0 to 255, as a fill (true: a fill
+-- or a gradient's stop), a large fill ("large"), or else as a line (a
+-- stroke or text). An oklch color is gamut-mapped by the browser, as the
+-- page's oklch(from …) colors are.
 function M.color(r, g, b, fill)
   if r + g + b == 0 then return text end
   if r + g + b == 3 * 255 then return background end
@@ -44,6 +49,8 @@ function M.color(r, g, b, fill)
   if fill and math.min(r, g, b) >= 0.4 * 255 then
     l = math.min(l, 1.24 - l)
     if c < 0.01 and math.abs(l - page) <= 0.03 then return background end
+  elseif fill == "large" then
+    l = math.min(l, 0.425)
   else
     l = math.max(l, 1 - l, 0.75)
   end
@@ -108,10 +115,17 @@ local function apply(m, x, y)
   return m[1] * x + m[3] * y + m[5], m[2] * x + m[4] * y + m[6]
 end
 
+local function inverse(m)
+  local det = m[1] * m[4] - m[2] * m[3]
+  return {m[4] / det, -m[2] / det, -m[3] / det, m[1] / det,
+    (m[3] * m[6] - m[4] * m[5]) / det, (m[2] * m[5] - m[1] * m[6]) / det}
+end
+
 -- whether the picture is drawn for a graphic: one graphic covers 95% of it
 -- or more, or a glyph, a rule, or the start of a path lies on a graphic
 -- drawn before it, as an overpic's labels and grid do. dvisvgm puts each
--- <image> in an <svg> with its place and size. A mark within 1pt of a
+-- <image> in an <svg> with its place and size, in a group that turns it
+-- for \rotatebox, so a mark is tested in the graphic's own coordinates. A mark within 1pt of a
 -- graphic's edge, such as a frame around it, is not on it, nor is a clip
 -- path, which pgf writes in place (pgfsys-common-svg.def).
 local function forGraphic(svg)
@@ -128,13 +142,11 @@ local function forGraphic(svg)
       m = times(m, matrix(attrs:match("transform='([^']*)'") or ""))
     elseif name == "svg" and num("x") and attrs:match("viewBox") then
       local x, y, w, h = num("x"), num("y"), num("width"), num("height")
-      local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
-      for _, p in ipairs({{x, y}, {x + w, y}, {x, y + h}, {x + w, y + h}}) do
-        local px, py = apply(m, p[1], p[2])
-        x0, y0, x1, y1 = math.min(x0, px), math.min(y0, py), math.max(x1, px), math.max(y1, py)
-      end
-      if (x1 - x0) * (y1 - y0) >= 0.95 * width * height then return true end
-      graphics[#graphics + 1] = {x0 + 1, y0 + 1, x1 - 1, y1 - 1}
+      local det = math.abs(m[1] * m[4] - m[2] * m[3])
+      if det * w * h >= 0.95 * width * height then return true end
+      -- (1pt of the picture, in the graphic's units)
+      local e = 1 / math.sqrt(det)
+      graphics[#graphics + 1] = {inverse(m), x + e, y + e, x + w - e, y + h - e}
     elseif #graphics > 0 and slash == "" and not clip then
       local x, y
       if name == "use" then x, y = num("x"), num("y")
@@ -149,7 +161,8 @@ local function forGraphic(svg)
       if x and y then
         x, y = apply(m, x, y)
         for _, b in ipairs(graphics) do
-          if x > b[1] and x < b[3] and y > b[2] and y < b[4] then return true end
+          local u, v = apply(b[1], x, y)
+          if u > b[2] and u < b[4] and v > b[3] and v < b[5] then return true end
         end
       end
     end
@@ -157,11 +170,79 @@ local function forGraphic(svg)
   return false
 end
 
+-- the width and height, in m, of the box of a rect, or of a path's points
+-- with its control points, from the commands dvisvgm writes
+local function size(name, attrs, m)
+  local num = function(key) return tonumber(attrs:match("%s" .. key .. "='([-%d.e]+)'")) end
+  local points = {}
+  if name == "rect" then
+    local x, y = num("x") or 0, num("y") or 0
+    points = {{x, y}, {x + num("width"), y + num("height")}}
+  else
+    local x, y, x0, y0 = 0, 0, 0, 0
+    for command, args in (attrs:match("%sd='([^']*)'") or ""):gmatch("([MLHVCSQTZmlhvcsqtz])([^MLHVCSQTZmlhvcsqtz]*)") do
+      local n, relative, C = {}, command:match("%l"), command:upper()
+      for v in args:gmatch("[-+]?%d*%.?%d+") do n[#n + 1] = tonumber(v) end
+      if C == "Z" then
+        x, y = x0, y0
+      elseif C == "H" or C == "V" then
+        for _, v in ipairs(n) do
+          if C == "H" then x = relative and x + v or v else y = relative and y + v or v end
+          points[#points + 1] = {x, y}
+        end
+      else
+        local step = ({M = 2, L = 2, T = 2, C = 6, S = 4, Q = 4})[C]
+        for i = 1, #n - step + 1, step do
+          local bx, by = x, y
+          for j = i, i + step - 1, 2 do
+            x, y = n[j] + (relative and bx or 0), n[j + 1] + (relative and by or 0)
+            points[#points + 1] = {x, y}
+          end
+          if C == "M" and i == 1 then x0, y0 = x, y end
+        end
+      end
+    end
+  end
+  local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+  for _, p in ipairs(points) do
+    local px, py = apply(m, p[1], p[2])
+    x0, y0, x1, y1 = math.min(x0, px), math.min(y0, py), math.max(x1, px), math.max(y1, py)
+  end
+  return x1 - x0, y1 - y0
+end
+
 -- the dark copy of svg, or nil for a picture drawn for a graphic
 function M.dark(svg)
   if forGraphic(svg) then return nil end
-  svg = svg:gsub("<([%a][%w:-]*)([^>]*)>", function(name, attrs)
+  -- (1em of 10pt in the picture's units, which tex4ht scales by the page's
+  -- matrix: text.pictures)
+  local em = 10 * (tonumber(svg:match("id='page1' transform='matrix%(([-%d.e]+)")) or 1)
+  local m, fill, stack = {1, 0, 0, 1, 0, 0}, "#000", {}
+  svg = svg:gsub("<(/?)([%a][%w:-]*)([^>]*)>", function(slash, name, attrs)
+    if slash == "/" then
+      if name == "g" then m, fill = table.unpack(table.remove(stack)) end
+      return
+    end
+    local own = attrs:match("%sfill='([^']*)'")
+    if name == "g" and not attrs:match("/$") then
+      stack[#stack + 1] = {m, fill}
+      m = times(m, matrix(attrs:match("transform='([^']*)'") or ""))
+      fill = own or fill
+    elseif (name == "path" or name == "rect") and (own or fill):match("^#%x+$") then
+      local w, h = size(name, attrs, m)
+      if w >= em and h >= em then
+        attrs = attributes(attrs:gsub("%sfill='[^']*'", ""))
+        return "<" .. name .. attrs:gsub("/?$", " fill='" .. colors(own or fill, "large") .. "'%0", 1) .. ">"
+      end
+    end
     if name ~= "image" then return "<" .. name .. attributes(attrs) .. ">" end
+    -- (a white plate behind the graphic, whose transparent parts are drawn
+    -- for a white page)
+    local place = ""
+    for _, key in ipairs({"x", "y", "width", "height"}) do
+      place = place .. (attrs:match("%s" .. key .. "='[^']*'") or "")
+    end
+    return "<rect" .. place .. " fill='#fff'/><image" .. attrs .. ">"
   end)
   -- (what has no fill or color is drawn in black)
   return (svg:gsub("<svg ", "<svg fill='" .. text .. "' color='" .. text .. "' ", 1))

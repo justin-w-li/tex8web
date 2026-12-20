@@ -1,0 +1,40 @@
+% TikZ pictures with light saturated fills, for dark mode: a yellow node
+% that holds text, a yellow dot and a yellow line, a yellow region with no
+% text, and a cyan box with a label in it and one beside it.
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+A yellow node with text:
+\begin{center}
+\begin{tikzpicture}
+\node[fill=yellow, draw] {Text on yellow};
+\end{tikzpicture}
+\end{center}
+
+A yellow dot and a yellow line, with a label in black:
+\begin{center}
+\begin{tikzpicture}
+\draw[yellow, line width=2pt] (0, 0) -- (3, 0);
+\fill[yellow] (3.5, 0) circle (0.12);
+\node[anchor=west] at (3.7, 0) {point};
+\end{tikzpicture}
+\end{center}
+
+A yellow region with no text, under a black curve:
+\begin{center}
+\begin{tikzpicture}
+\fill[yellow] (0, 0) -- (4, 0) -- (4, 1.5) -- cycle;
+\draw[thick] (0, 0) -- (4, 1.5);
+\draw[->] (0, 0) -- (4.5, 0);
+\end{tikzpicture}
+\end{center}
+
+A cyan box with a label in it and one beside it:
+\begin{center}
+\begin{tikzpicture}
+\fill[cyan] (0, 0) rectangle (2.5, 1);
+\node at (1.25, 0.5) {inside};
+\node[anchor=west] at (2.7, 0.5) {beside};
+\end{tikzpicture}
+\end{center}
+\end{document}

@@ -52,7 +52,36 @@ return {
     near(lch(darksvg.color(17, 17, 17, false)), 1 - 0.1776, "gray 17")
   end,
 
-  ["darksvg.dark: the colors of attributes and styles, the root, and graphics"] = function()
+  ["darksvg.color: a large fill no lighter than 0.425, and a large tint a tint"] = function()
+    local l, c, h = lch(darksvg.color(255, 255, 0, "large"))
+    near(l, 0.425, "yellow's lightness")
+    near(c, 0.2110, "yellow's chroma")
+    near(h, 109.769, "yellow's hue")
+    -- (dark red, L 0.3999, keeps its lightness)
+    near(lch(darksvg.color(139, 0, 0, "large")), 0.3999, "dark red")
+    near(lch(darksvg.color(0xE6, 0xE6, 0xFF, "large")), 1.24 - 0.9325, "blue!10")
+  end,
+
+  ["darksvg.dark: a fill 1em of 10pt or more both ways is a large fill"] = function()
+    -- (at the page's matrix of 2, 1em is 20 units of the picture: 10 of
+    -- the paths, in a group that scales by 1)
+    local picture = function(path)
+      return "<svg width='100pt' height='100pt' viewBox='0 0 100 100'><g id='page1' transform='matrix(2 0 0 2 0 0)'>"
+        .. "<g fill='#ff0'><g transform='scale(1)'>" .. path .. "</g></g></svg>"
+    end
+    local large, fill = darksvg.color(255, 255, 0, "large"), darksvg.color(255, 255, 0, true)
+    equal(darksvg.dark(picture("<path d='M0 0H10V10H0Z'/>")):match("<path[^>]*>"), "<path d='M0 0H10V10H0Z' fill='" .. large .. "'/>")
+    equal(darksvg.dark(picture("<path d='m1 1h10v10z' fill='#000'/>")):match("<path[^>]*>"),
+      "<path d='m1 1h10v10z' fill='" .. darksvg.color(0, 0, 0, "large") .. "'/>")
+    equal(darksvg.dark(picture("<rect x='0' y='0' width='10' height='10'/>")):match("<rect[^>]*>"),
+      "<rect x='0' y='0' width='10' height='10' fill='" .. large .. "'/>")
+    -- (a circle of radius 4.5, from its Bézier curves' points)
+    equal(darksvg.dark(picture("<path d='M4.5 0C4.5 2.5 2.5 4.5 0 4.5S-4.5 2.5-4.5 0S-2.5-4.5 0-4.5S4.5-2.5 4.5 0Z'/>")):match("<g fill='([^']*)'"), fill)
+    equal(darksvg.dark(picture("<path d='M0 0H10V9H0Z'/>")):match("<path[^>]*>"), "<path d='M0 0H10V9H0Z'/>")
+    equal(darksvg.dark(picture("<path d='M0 0H10V10H0Z' fill='none'/>")):match("<path[^>]*>"), "<path d='M0 0H10V10H0Z' fill='none'/>")
+  end,
+
+  ["darksvg.dark: the colors of attributes and styles, the root, and graphics on white"] = function()
     local svg = "<?xml version='1.0' encoding='UTF-8'?>\n"
       .. "<svg version='1.1' width='100pt' height='100pt' viewBox='0 0 100 100'>\n"
       .. "<g fill='#000' stroke='#f00' fill-opacity='0.1'><path d='M0 0' fill='none'/></g>\n"
@@ -66,7 +95,8 @@ return {
       .. "<g fill='#E3E3E3' stroke='" .. red .. "' fill-opacity='0.1'><path d='M0 0' fill='none'/></g>\n"
       .. "<linearGradient id='pgfsh2'><stop offset='0' stop-color=' #201E1D '/></linearGradient>\n"
       .. "<path style='fill:url(#pgfsh2); stroke:#E3E3E3' d='M0 0'/><g color='currentColor'/>\n"
-      .. "<svg x='0' y='0' width='10' height='10'><image width='10' height='10' fill='#fff' xlink:href='data:,'/></svg>\n"
+      .. "<svg x='0' y='0' width='10' height='10'><rect width='10' height='10' fill='#fff'/>"
+      .. "<image width='10' height='10' fill='#fff' xlink:href='data:,'/></svg>\n"
       .. "</svg>")
   end,
 
@@ -94,5 +124,9 @@ return {
     -- rotated by 90 degrees about 0 0, the graphic lies at -30..-5 and 5..30
     equal(darksvg.dark(picture("rotate(90)", "<use x='-20' y='20' xlink:href='#g1'/>")), nil)
     check(darksvg.dark(picture("rotate(90)", "<use x='20' y='20' xlink:href='#g1'/>")), "a glyph away from the rotated graphic")
+    -- rotated by 45 degrees, the graphic is a square on its corner, about 0
+    -- 24.7, in a box of -17.7..17.7 by 7.1..42.4
+    equal(darksvg.dark(picture("rotate(45)", "<use x='5' y='24' xlink:href='#g1'/>")), nil)
+    check(darksvg.dark(picture("rotate(45)", "<use x='10' y='12' xlink:href='#g1'/>")), "a glyph in a corner of the turned graphic's box")
   end,
 }

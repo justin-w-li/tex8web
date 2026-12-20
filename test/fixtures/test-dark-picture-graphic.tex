@@ -1,0 +1,31 @@
+% Graphics in TikZ pictures, for dark mode: a PNG of black lines on a
+% transparent background in a node, with a label beside it, so that the
+% graphic covers much less of the picture than all of it; and an opaque
+% PNG turned by 45 degrees, alone, and with a label in a corner of its
+% box, which the graphic does not cover.
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+Black lines on a transparent background, with a label beside them:
+\begin{center}
+\begin{tikzpicture}
+\node (g) {\includegraphics[width=3cm]{test-dark-picture-lines.png}};
+\node[right] at (g.east) {a triangle};
+\end{tikzpicture}
+\end{center}
+
+An opaque graphic turned by 45 degrees:
+\begin{center}
+\begin{tikzpicture}
+\node {\rotatebox{45}{\includegraphics[width=2cm]{test-picture.png}}};
+\end{tikzpicture}
+\end{center}
+
+The same graphic, with a label in a corner of its box, off the graphic:
+\begin{center}
+\begin{tikzpicture}
+\node (g) {\rotatebox{45}{\includegraphics[width=2cm]{test-picture.png}}};
+\node[anchor=north west, inner sep=0pt] at ([shift={(8pt, -8pt)}] g.north west) {A};
+\end{tikzpicture}
+\end{center}
+\end{document}
