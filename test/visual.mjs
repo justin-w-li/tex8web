@@ -5867,10 +5867,10 @@ const tocFonts = {
   },
 };
 
-// test-split, test-cutat, and the beamer decks are refused by tex8web; npm
-// test checks that
+// test-split, test-cutat, the beamer decks, and the documents for LuaLaTeX
+// or XeLaTeX are refused by tex8web; npm test checks that
 const selected = select(only).filter(doc => !['test-split', 'test-cutat', 'test-beamer', 'test-beamer-notitle', 'test-beamer-class', 'test-beamer-standalone',
-  'test-beamer-bbl'].includes(doc.name));
+  'test-beamer-bbl', 'test-engine-fontspec', 'test-engine-unicodemath', 'test-engine-luacode'].includes(doc.name));
 // (every n-th of the largest first, so that the shards take about as long)
 const docs = shards ? largestFirst(selected).filter((doc, i) => i % shards === shard - 1) : selected;
 // Each document is built twice, prerendered (html) and for MathJax in the
