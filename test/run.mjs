@@ -8254,6 +8254,17 @@ if (builddirspace) {
       mkdirSync(join(top, 'doc/build-x'));
       return { cwd: join(top, 'doc'), builds: [[]], aux: 'build-x', page: join(top, 'doc/build/html', `${name}.html`) };
     }],
+    // (the -B and -d folders of an earlier build beside the document, which
+    // the next build does not make in its build folder: each build would
+    // make those of all builds before it, with the folders made inside
+    // them. A folder with no .tex file, where filecontents writes, is made)
+    ['others', 'aux2 with -d out2, after a build into aux1 and out1', top => {
+      copy(join(top, 'doc'), name, fixture.replace('\\begin{document}',
+        '\\begin{filecontents*}[overwrite]{data/values.dat}\n1 2\n\\end{filecontents*}\n\\begin{document}'));
+      place(join(top, 'doc'), 'data/values.csv', '1,2\n');
+      return { cwd: join(top, 'doc'), builds: [['-B', 'aux1', '-d', 'out1'], ['-B', 'aux2', '-d', 'out2']], aux: 'aux2',
+        page: join(top, 'doc/out2', `${name}.html`), absent: ['aux1', 'out1'], present: ['data/values.dat'] };
+    }],
     // guard: a dot, which matches itself in a Lua pattern
     ['dot', 'build/aux.x', top => {
       copy(join(top, 'doc'));
@@ -8289,7 +8300,7 @@ if (builddirspace) {
   for (const [key, label, setup] of cases) jobs.push(async () => {
     const top = join(testDir(doc), `space${key}`);
     rmSync(top, { recursive: true, force: true });
-    const { cwd, builds, page, cfgDir, env = [], between, saved, noBuild, ...rest } = setup(top);
+    const { cwd, builds, page, cfgDir, env = [], between, saved, noBuild, absent = [], present = [], ...rest } = setup(top);
     const given = rest.aux ?? builds[0][builds[0].indexOf('-B') + 1], aux = resolve(cwd, given);
     const before = cfgDir && readdirSync(cfgDir).sort().join(', ');
     const problems = [];
@@ -8309,6 +8320,8 @@ if (builddirspace) {
     problems.push(...pageProblems(page, name, true), ...kept(aux, name));
     if (patterned(given)) problems.push(...placed(dirname(page), name, given));
     for (const path of nested(aux)) problems.push(`the build folder holds ${path}`);
+    for (const path of absent.filter(path => existsSync(join(aux, path)))) problems.push(`the build folder holds ${path}`);
+    for (const path of present.filter(path => !existsSync(join(aux, path)))) problems.push(`the build folder has no ${path}`);
     for (const path of links(top)) problems.push(`a link is left: ${path}`);
     if (noBuild && leftBuild(cwd)) problems.push(leftBuild(cwd));
     const copies = existsSync(join(cwd, 'build')) ? readdirSync(join(cwd, 'build')).filter(copied) : [];

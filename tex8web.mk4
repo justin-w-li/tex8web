@@ -295,11 +295,16 @@ if reuse then
   Make:latex_reused(latex)
 else
   -- LaTeX writes the .aux of \include{dir/file} to dir in the build
-  -- directory, and stops if dir does not exist. So each directory of the
-  -- document is made there first, except hidden ones, build, links, and
-  -- the build directory itself, which would otherwise be made inside itself
-  -- on each run. Then the document's .aux, .xref, .4tc, and lists of an
-  -- earlier build beside it are hidden, as described below.
+  -- directory, and stops if dir does not exist, as for any \openout, such
+  -- as filecontents' file in a folder. So each directory of the document
+  -- is made there first, except hidden ones, build, links, and the build
+  -- directory itself, which would otherwise be made inside itself on each
+  -- run. Also except the build and page directories of other builds, which
+  -- hold tex4ht's .4tc, written in LaTeX's first run, or the page's
+  -- tex8web-head.js. Each build would make these again, with the
+  -- folders made inside them, so their number would grow with each build.
+  -- Then the document's .aux, .xref, .4tc, and lists of an earlier build
+  -- beside it are hidden, as described below.
   Make:add("folders", function(par)
     if par.builddir == "" then return 0 end
     local out = lfs.attributes(par.builddir)
@@ -308,15 +313,18 @@ else
       -- one a container left owned by root)
       local ok, names, state = pcall(lfs.dir, dir)
       if not ok then return end
+      local folders = {}
       for name in names, state do
+        if dir ~= "." and (name:find("%.4tc$") or name == "tex8web-head.js") then return end
         local path = dir .. "/" .. name
         local attributes = lfs.symlinkattributes(path)
         if not name:find("^%.") and path ~= "./build" and attributes.mode == "directory"
           and not (attributes.ino == out.ino and attributes.dev == out.dev) then
-          lfs.mkdir(par.builddir .. "/" .. path:sub(3))
-          walk(path)
+          table.insert(folders, path)
         end
       end
+      if dir ~= "." then lfs.mkdir(par.builddir .. "/" .. dir:sub(3)) end
+      for _, path in ipairs(folders) do walk(path) end
     end
     walk(".")
     -- (an empty .aux, .xref, and .4tc in the build directory, for each
