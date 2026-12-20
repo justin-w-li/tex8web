@@ -871,25 +871,35 @@ function M.boxed_listings(document)
   end
 end
 
--- A literal block whose font spans share one size, as after \small or
--- with \verbatim@font set to it, holds its text in a box of that size,
--- from tex4ht's rules for the spans' classes (the page's stylesheet, or
--- css in a test; a class without a size is at the text's). The spans
--- inherit the box's size (css/tex8web.css), so its lines are as far apart
--- as lines of that size: a block's own size sets the least height of each
--- of its lines. The block keeps the text's size, which its margins use.
-function M.literal_sizes(document, context, css)
-  css = css or files.read(context.dir .. "/" .. context.input .. ".css") or ""
+-- the page's stylesheet, or css in a test
+local function page_css(context, css)
+  return css or files.read(context.dir .. "/" .. context.input .. ".css") or ""
+end
+
+-- a function that gives the size of a font span in percent of the text's,
+-- from tex4ht's rules for its class (a class without a size is at the
+-- text's), and nil for another element
+local function font_sizes(css)
   local sizes = {}
   for class, rule in css:gmatch("%.([%w-]+)%s*(%b{})") do
     local size = rule:match("font%-size%s*:%s*([%d.]+)%%")
     if size then sizes[class] = tonumber(size) end
   end
-  local function size_of(span)
+  return function(span)
     for class in (span:get_attribute("class") or ""):gmatch("%S+") do
       if dom.is_font_class(class) then return sizes[class] or 100 end
     end
   end
+end
+
+-- A literal block whose font spans share one size, as after \small or
+-- with \verbatim@font set to it, holds its text in a box of that size,
+-- from tex4ht's rules for the spans' classes. The spans inherit the box's
+-- size (css/tex8web.css), so its lines are as far apart as lines of that
+-- size: a block's own size sets the least height of each of its lines.
+-- The block keeps the text's size, which its margins use.
+function M.literal_sizes(document, context, css)
+  local size_of = font_sizes(page_css(context, css))
   local function is_label(el)
     return dom.has_class(el, "tex8web-listing-number") or dom.has_class(el, "tex8web-listing-label")
   end
@@ -935,6 +945,61 @@ function M.literal_sizes(document, context, css)
       end
       dom.set_children(block, {box})
       for _, child in ipairs(children) do box:add_child_node(child) end
+    end
+  end
+end
+
+-- A paragraph, list item, or bibliography entry whose text is all in
+-- font spans of one size smaller than the text's, as after \small, is
+-- given the PDF's leading at that size (css/tex8web.css). tex4ht sizes
+-- only the spans, so the block would keep the text's leading.
+-- tex8web-page.tex writes each smaller size with its leading, both as
+-- fractions of the text's. A font class's size is cut to a whole percent
+-- of a size cut to whole points, as 90% for 10pt under 10.95pt, so a
+-- span's size matches within 0.02. Math has sizes of its own. A block
+-- that holds another block is left to the inner one, as line-height's lh
+-- is the parent's. A bibliography's label has its entry's leading, so
+-- that their first lines share a baseline. Footnotes and the abstract
+-- have rules of their own.
+function M.small_leading(document, context, css)
+  css = page_css(context, css)
+  local size_of, leadings = font_sizes(css), {}
+  for size, leading in (css:match("%-%-tex8web%-small%-leadings:([^;}]*)") or ""):gmatch("([%d.]+)%s+([%d.]+)") do
+    leadings[#leadings + 1] = {tonumber(size), leading}
+  end
+  local function leading_of(block)
+    local size, ok = nil, true
+    local function walk(el, font)
+      for _, node in ipairs(el:get_children()) do
+        if not ok then return end
+        if node:is_text() then
+          if node:get_text():find("%S") then
+            if not font or (size and size ~= font) then ok = false end
+            size = font
+          end
+        elseif node:is_element() and not is_math(node) then
+          if blocks[node:get_element_name()] then ok = false return end
+          walk(node, size_of(node) or font)
+        end
+      end
+    end
+    walk(block)
+    if not ok or not size then return end
+    for _, entry in ipairs(leadings) do
+      if math.abs(size / 100 - entry[1]) <= 0.02 then return entry[2] end
+    end
+  end
+  for _, block in ipairs(document:query_selector("p, dd, li")) do
+    local skipped = dom.closest(block, function(el)
+      return el:get_element_name() == "aside" or dom.has_class(el, "abstract")
+    end)
+    if not skipped then
+      local leading = leading_of(block)
+      if leading then
+        dom.add_style(block, "--tex8web-block-leading: " .. leading)
+        local label = block:get_element_name() == "dd" and dom.previous_element(block)
+        if label and label:get_element_name() == "dt" then dom.add_style(label, "--tex8web-block-leading: " .. leading) end
+      end
     end
   end
 end

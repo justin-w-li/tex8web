@@ -883,6 +883,31 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     equal(d:query_selector("span.cmr-7")[1]:get_attribute("style"), "font-size: 70%")
   end,
 
+  ["text.small_leading: a block all in one smaller size takes its leading"] = function()
+    local css = ":root { --tex8web-small-leadings: 0.91324 0.92308, 0.82191 0.84616; }\n"
+      .. ".cmr-10{font-size:90%;}\n.cmti-10{font-size:90%; font-style: italic;}\n.cmr-9{font-size:81%;}\n"
+      .. ".cmr-8{font-size:72%;}\n.cmr-12{font-size:110%;}\n.cmmi-10{}\n"
+    local d = parse("<p id='small'> <span class='cmr-10'>a <span class='tex8web-nbsp'> </span></span>"
+      .. "<span class='cmti-10'>b</span> <span class='mathjax-inline'>x</span></p>"
+      .. "<dl><dt><span class='cmr-9'>[1]</span></dt><dd><a id='X'></a><span class='cmr-9'>c</span></dd></dl>"
+      .. "<p id='body'>d <span class='cmr-10'>e</span></p>"
+      .. "<p id='two'><span class='cmr-10'>f</span><span class='cmr-9'>g</span></p>"
+      .. "<p id='unknown'><span class='cmr-8'>h</span></p><p id='larger'><span class='cmr-12'>i</span></p>"
+      .. "<p id='unsized'><span class='cmmi-10'>j</span></p>"
+      .. "<ul><li id='outer'><span class='cmr-10'>k</span><p id='inner'><span class='cmr-10'>l</span></p></li></ul>"
+      .. "<aside class='footnotetext'><p id='note'><span class='cmr-10'>m</span></p></aside>"
+      .. "<div class='abstract'><p id='abstract'><span class='cmr-10'>n</span></p></div>")
+    text.small_leading(d, {}, css)
+    local function leading(selector) return d:query_selector(selector)[1]:get_attribute("style") end
+    equal(leading("#small"), "--tex8web-block-leading: 0.92308")
+    equal(leading("dd"), "--tex8web-block-leading: 0.84616")
+    equal(leading("dt"), "--tex8web-block-leading: 0.84616")
+    equal(leading("#inner"), "--tex8web-block-leading: 0.92308")
+    for _, id in ipairs({"body", "two", "unknown", "larger", "unsized", "outer", "note", "abstract"}) do
+      equal(leading("#" .. id), nil)
+    end
+  end,
+
   ["text.long_literals: phone-width verb and listings get constrained boxes"] = function()
     local literal = "abcdefghijklmnopqrstuvwxyz123456789"
     for _, class in ipairs({"verb", "lstinline"}) do

@@ -1704,6 +1704,11 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1lh); }
 @supports (line-height: calc(1lh / 1em)) {
     aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1lh / 1em); } }
+/* (a block whose text is all in one smaller size, as after \small, at
+   that size's leading, text.small_leading, computed as for the abstract) */
+[style*="--tex8web-block-leading:"] { line-height: calc(var(--tex8web-block-leading) * 1lh); }
+@supports (line-height: calc(1lh / 1em)) {
+    [style*="--tex8web-block-leading:"] { line-height: calc(var(--tex8web-block-leading) * 1lh / 1em); } }
 .footnote-mark sup { line-height: 0; }
 /* (in place of tex4ht's p + p, p + div, and p + pre, which fail when a
    footnote comes between. The p stays outside :where, to outweigh

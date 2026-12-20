@@ -1,0 +1,37 @@
+% Text set smaller than the body in an 11pt amsart: a \small paragraph,
+% a bibliography, and the addresses the class sets at the end in
+% \small. Their lines are as far apart as the body's lines scaled by the
+% PDF's \baselineskip at their size over the body's (test/visual.mjs)
+\documentclass[11pt]{amsart}
+\begin{document}
+\title{Line pitch}
+\author{A. Writer}
+\address{A Department of Mathematics, at a university with a name long
+enough to run over two lines or more on any screen, in a city, a
+country, and a postal code}
+\email{writer@example.org}
+\author{B. Writer}
+\address{Another department, at another university with a name long
+enough to run over two lines or more on any screen as well}
+\maketitle
+
+A paragraph of the body, long enough to run over several lines of the
+column on any screen, so that the distance between its baselines can be
+measured. It goes on with a few more words to fill its last line and then
+some more, so that the line pitch of the body can be measured on two or
+three lines of it.
+
+{\small A paragraph in a group in the small size, which also runs over
+three lines or more on any screen, so that its line pitch can be measured
+against the body's. It ends inside the group, so that its lines are all
+in the small size.\par}
+
+\begin{thebibliography}{9}
+\bibitem{one} A.~Writer and B.~Writer, \emph{A long title of a book about
+  the distance between the lines of text, which wraps over two or three
+  lines of the bibliography}, A Publisher, 2020.
+\bibitem{two} C.~Writer, \emph{Another title, long enough to wrap over two
+  lines of the bibliography on any screen}, J. Alg. \textbf{1} (2021),
+  1--9.
+\end{thebibliography}
+\end{document}

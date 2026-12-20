@@ -913,6 +913,17 @@
     \footnotesize
     \web@Css{:root { --tex8web-footnote-leading: \web@over\baselineskip\dimen@; }}
 \endgroup
+% the size of \small, \footnotesize, \scriptsize, and \tiny as a fraction
+% of the text's, each with its leading as a fraction of the text's, for
+% text.small_leading
+\begingroup
+    \dimen@\baselineskip
+    \def\web@b{}%
+    \def\web@a#1{{#1\xdef\web@b{\web@b\ifx\web@b\@empty\else,\fi
+        \space\web@over{\f@size pt}\web@bodysize\space\web@over\baselineskip\dimen@}}}%
+    \web@a\small\web@a\footnotesize\web@a\scriptsize\web@a\tiny
+    \web@Css{:root { --tex8web-small-leadings:\web@b; }}
+\endgroup
 % abstract leading as in the PDF, as a fraction of the text's: tex4ht sets
 % \small as a span, which leaves the paragraph's line height at the text's.
 % When the abstract is a list, as article's quotation is, also its margins

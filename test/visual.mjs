@@ -2347,13 +2347,16 @@ const thankMark = want => `(() => {
   });
   return wrong;
 })()`;
-// Footnotes and the abstract with the body's line pitch scaled by the
-// PDF's \baselineskip at their size over the body's. The pitch is measured
-// from the line boxes of the text, never from a computed line-height: the
-// body's from the bare text of the paragraph of the first footnote's
-// mark, and each block's from the bottoms of its largest font span's
-// lines, each gap within 0.25px. want: { footnote, abstract } ratios and
-// the count of blocks. Failures: [what, got, want]
+// Text set smaller than the body, with the body's line pitch scaled by
+// the PDF's \baselineskip at its size over the body's: footnotes, the
+// abstract, a quotation, a paragraph of a \small group, a bibliography's
+// entries, and amsart's addresses. The pitch is measured from the line
+// boxes of the text, never from a computed line-height: the body's from
+// the bare text of the first paragraph whose bare text has three lines or
+// more, and each block's from the bottoms of its largest font span's
+// lines, each gap within 0.25px. A block of one line is not measured.
+// want: the ratio of each kind, and the count of blocks measured.
+// Failures: [what, got, want]
 const smallLeading = want => `(() => {
   const wrong = [], range = document.createRange(), want = ${JSON.stringify(want)};
   const bottoms = nodes => {
@@ -2366,28 +2369,40 @@ const smallLeading = want => `(() => {
       .filter((y, i, all) => i === 0 || y - all[i - 1] > 2);
   };
   const gaps = lines => lines.slice(1).map((y, i) => y - lines[i]);
-  const mark = document.querySelector('main p .footnote-mark');
-  const text = mark && [...mark.closest('p').childNodes].filter(node => node.nodeType === Node.TEXT_NODE && node.data.trim());
-  const body = text && gaps(bottoms(text));
-  if (!body || body.length < 2) return [['the body paragraph', 'fewer than three lines', 'three or more']];
+  const bare = p => [...p.childNodes].filter(node => node.nodeType === Node.TEXT_NODE && node.data.trim());
+  const body = [...document.querySelectorAll('main p')].map(p => gaps(bottoms(bare(p)))).find(g => g.length >= 2);
+  if (!body) return [['the body paragraph', 'fewer than three lines', 'three or more']];
   const pitch = body.reduce((a, b) => a + b) / body.length;
-  const blocks = [...document.querySelectorAll('aside.footnotetext p')].map(p => ['footnote', p])
-    .concat([...document.querySelectorAll('.abstract p')].map(p => ['abstract', p]));
-  if (blocks.length !== want.count) wrong.push(['blocks', blocks.length, want.count]);
-  for (const [kind, p] of blocks) {
-    const span = [...p.querySelectorAll('span')].filter(s => !s.closest('.footnote-mark, mjx-container'))
-      .sort((a, b) => b.textContent.length - a.textContent.length)[0];
-    const lines = span ? gaps(bottoms([span])) : [];
-    if (!lines.length) { wrong.push([\`a \${kind}\`, 'one line', 'two or more']); continue; }
-    const name = \`the \${kind} "\${span.textContent.trim().slice(0, 20)}"\`;
-    lines.forEach((gap, i) => {
-      if (Math.abs(gap - pitch * want[kind]) > 0.25) wrong.push([\`\${name}'s line \${i + 2}\`, gap.toFixed(2) + 'px', (pitch * want[kind]).toFixed(2) + 'px']);
-    });
+  const kinds = { footnote: 'aside.footnotetext p', abstract: '.abstract p', quotation: '.quotation p',
+    bibliography: '.thebibliography dd', address: '.addresses p',
+    group: 'main p:not(aside *, .abstract *, .quotation *, .thebibliography *, .addresses *)' };
+  let count = 0;
+  for (const [kind, selector] of Object.entries(kinds)) {
+    for (const p of document.querySelectorAll(selector)) {
+      if (kind === 'group' && bare(p).length) continue;
+      const span = [...p.querySelectorAll('span')].filter(s => !s.closest('.footnote-mark, mjx-container'))
+        .sort((a, b) => b.textContent.length - a.textContent.length)[0];
+      const lines = span ? gaps(bottoms([span])) : [];
+      if (!lines.length) continue;
+      count++;
+      const name = \`the \${kind} "\${span.textContent.trim().slice(0, 20)}"\`;
+      if (!(kind in want)) { wrong.push([name, 'measured', 'no block of its kind']); continue; }
+      lines.forEach((gap, i) => {
+        if (Math.abs(gap - pitch * want[kind]) > 0.25) wrong.push([\`\${name}'s line \${i + 2}\`, gap.toFixed(2) + 'px', (pitch * want[kind]).toFixed(2) + 'px']);
+      });
+    }
   }
+  if (count !== want.count) wrong.push(['blocks', count, want.count]);
   return wrong;
 })()`;
-// (\footnotesize's 9.5pt and \small's 11pt over the 10pt article's 12pt)
-const smallLeadings = { 'test-small-leading': { footnote: 9.5 / 12, abstract: 11 / 12, count: 3 } };
+// (\footnotesize's 9.5pt and \small's 11pt over the 10pt article's
+// 12pt, and in an 11pt amsart \small's 12pt and \footnotesize's 11pt,
+// which its bibliography and addresses are set in, over 13pt)
+const smallLeadings = {
+  'test-small-leading': { footnote: 9.5 / 12, abstract: 11 / 12, quotation: 11 / 12, group: 11 / 12,
+    bibliography: 11 / 12, count: 7 },
+  'test-small-leading-amsart': { group: 12 / 13, bibliography: 11 / 13, address: 11 / 13, count: 5 },
+};
 // (the PDF's font sizes, from pdflatex's Tf operators: \textsuperscript's
 // script size of the font size at the \thanks, and of \footnotesize in the
 // notes)
