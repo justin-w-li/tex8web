@@ -386,8 +386,8 @@ async function cardPassing(chrome, file) {
 // On a wide screen, a footnote's mark or a \thanks mark pointed at tints
 // its note beside the text, with no card, and is described by the note,
 // until the pointer leaves; Tab to the mark does the same. The tint is
-// not printed, and is an outline in forced colors. A note that is not
-// all in view, or one in a table at the end of the page, gets a card.
+// not printed, and is an outline in forced colors. A note in a table at
+// the end of the page gets a card.
 async function cardNoting(chrome, file) {
   const problems = [];
   await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 500 }, async page => {
@@ -453,7 +453,6 @@ const partState = (note, link) => `(() => {
   const { ${note}: note, ${link}: a } = ${partNotes}, box = note.getBoundingClientRect(), card = document.getElementById('tex8web-preview');
   const line = parseFloat(getComputedStyle(note.querySelector('p') || note).lineHeight);
   return { open: card.matches(':popover-open'), background: getComputedStyle(note).backgroundColor,
-    hover: getComputedStyle(document.documentElement).getPropertyValue('--tex8web-hover').trim(),
     shown: Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, 0)), height: box.height, line,
     described: (el => el === card ? 'the card' : el === note ? 'the note' : el ? el.outerHTML.slice(0, 40) : null)(document.getElementById(a.getAttribute('aria-describedby'))) };
 })()`;
@@ -461,8 +460,8 @@ const partState = (note, link) => `(() => {
 // Links to a footnote beside the text, at 1400px: the note is tinted, with
 // no card, while any of it is in the window: whole, half below or above
 // the window, or one line of it at the window's bottom or top; a cut note
-// in the window, or half below it. A note wholly out of the window gets a
-// card. The link is described by the note it tints, or by the card. A
+// in the window, or half below it. A note out of the window, or with less
+// than a line of it in the window, gets a card. The link is described by the note it tints, or by the card. A
 // note that is already the target keeps its highlight, with no card.
 async function cardParting(chrome, file) {
   const problems = [];
@@ -476,20 +475,21 @@ async function cardParting(chrome, file) {
       const [x, y] = await page.evaluate(`(r => [r.left + r.width / 2, r.top + r.height / 2])(${partNotes}.${link}.getClientRects()[0])`);
       await page.mouse('moved', x, y, { button: 'none', buttons: 0 });
     };
-    // where: the note's top in the window, from its box (top, height, and
-    // the window's height, in px, and its line)
+    // where: the note's top in the window, from its box and line (px);
+    // shown: how much of the note the window shows
     const cases = [
-      ['whole', 'long', 'longMark', '0.3 * innerHeight', true],
-      ['half below the window', 'long', 'longMark', 'innerHeight - box.height / 2', true],
-      ['one line at the window\'s bottom', 'long', 'longMark', 'innerHeight - line * 1.2', true],
-      ['half above the window, from the link in a note', 'long', 'inner', '-box.height / 2', true],
-      ['one line at the window\'s top, from the link in a note', 'long', 'inner', 'line * 1.2 - box.height', true],
-      ['above the window, from the link in a note', 'long', 'inner', '-box.height - 10', false],
-      ['cut, in the window', 'cut', 'cutMark', '0.3 * innerHeight', true],
-      ['cut, half below the window', 'cut', 'cutMark', 'innerHeight - box.height / 2', true],
+      ['whole', 'long', 'longMark', '0.3 * innerHeight', 'whole', true],
+      ['half below the window', 'long', 'longMark', 'innerHeight - box.height / 2', 'half', true],
+      ['one line at the window\'s bottom', 'long', 'longMark', 'innerHeight - line * 1.2', 'line', true],
+      ['half above the window, from the link in a note', 'long', 'inner', '-box.height / 2', 'half', true],
+      ['one line at the window\'s top, from the link in a note', 'long', 'inner', 'line * 1.2 - box.height', 'line', true],
+      ['4px at the window\'s top, from the link in a note', 'long', 'inner', '4 - box.height', 'sliver', false],
+      ['above the window, from the link in a note', 'long', 'inner', '-box.height - 10', 'none', false],
+      ['cut, in the window', 'cut', 'cutMark', '0.3 * innerHeight', 'whole', true],
+      ['cut, half below the window', 'cut', 'cutMark', 'innerHeight - box.height / 2', 'half', true],
     ];
     let tint;
-    for (const [name, note, link, where, tinted] of cases) {
+    for (const [name, note, link, where, shown, tinted] of cases) {
       await rest();
       const placed = await page.evaluate(`(() => {
         const { ${note}: note, ${link}: a } = ${partNotes}, box = note.getBoundingClientRect();
@@ -502,10 +502,9 @@ async function cardParting(chrome, file) {
       await page.evaluate(scrollSettled);
       const before = await page.evaluate(partState(note, link));
       const fits = { whole: before.shown >= before.height - 0.5, half: Math.abs(before.shown - before.height / 2) < before.line,
-        line: before.shown > 0 && before.shown < 2 * before.line, none: before.shown === 0 };
-      const wanted = name.startsWith('whole') || name === 'cut, in the window' ? 'whole' : name.startsWith('half') || name.includes('half') ? 'half'
-        : name.startsWith('one line') ? 'line' : 'none';
-      if (!placed || !fits[wanted]) {
+        line: before.shown >= before.line && before.shown < 2 * before.line, sliver: before.shown > 0 && before.shown < before.line,
+        none: before.shown === 0 };
+      if (!placed || !fits[shown]) {
         problems.push(`${name}: the window not placed (${before.shown.toFixed(1)}px of ${before.height.toFixed(1)}px shown, the link ${placed ? 'in' : 'out of'} the window)`);
         continue;
       }
@@ -536,10 +535,13 @@ async function cardParting(chrome, file) {
     await page.evaluate(`(() => {
       const { long, inner } = ${partNotes};
       inner.click();
-      scrollBy({ top: long.getBoundingClientRect().top + long.offsetHeight / 2, behavior: 'instant' });
     })()`);
+    // (after the link's short scroll: an instant scroll does not stop it)
     await page.evaluate(scrollSettled);
-    const lit = (await page.evaluate(partState('long', 'inner'))).background;
+    await page.evaluate(`(({ long }) => scrollBy({ top: long.getBoundingClientRect().top + long.offsetHeight / 2, behavior: 'instant' }))(${partNotes})`);
+    await page.evaluate(scrollSettled);
+    const { background: lit, shown: litShown, height, line } = await page.evaluate(partState('long', 'inner'));
+    if (Math.abs(litShown - height / 2) >= line) problems.push(`the long note the target: ${litShown.toFixed(1)}px of ${height.toFixed(1)}px in the window, not half`);
     await point('inner');
     // (a card or a tint opens 50 ms after the pointer arrives)
     await new Promise(done => setTimeout(done, 400));

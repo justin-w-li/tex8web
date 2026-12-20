@@ -2384,14 +2384,16 @@
       const box = document.body.getBoundingClientRect(), style = getComputedStyle(document.body);
       return [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)];
     };
-    // the footnote of a's target if it is beside the text and any of it in
-    // view, as the tint shows where it is and the rest is a scroll away;
-    // not one in a table, figure, box, or formula, at the end of the page
+    // the footnote of a's target if it is beside the text and at least a
+    // line of it in view: the tint shows where it is, and a scroll shows
+    // the rest. Not one in a table, figure, box, or formula, at the end of
+    // the page
     const beside = a => {
       const note = target(a).closest('.tex8web-sidenote');
       if (!note) return null;
       const box = note.getBoundingClientRect();
-      return box.left >= column()[1] && box.bottom > 0 && box.top < innerHeight ? note : null;
+      const line = parseFloat(getComputedStyle(note.querySelector('p') ?? note).lineHeight) || 1;
+      return box.left >= column()[1] && Math.min(box.bottom, innerHeight) - Math.max(box.top, 0) >= line ? note : null;
     };
     // y, the pointer's height in the window, picks the line of a link that
     // wraps; the keyboard's card is placed from the first line
