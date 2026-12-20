@@ -1,0 +1,14 @@
+% An article with biblatex's verbose-trad2 style and hyperref, through the
+% bibtex backend. The second \footcite of an entry prints its short form,
+% and the third its ibid, each with a link to the note of the first cite.
+\documentclass{article}
+\usepackage[backend=bibtex,style=verbose-trad2]{biblatex}
+\usepackage{hyperref}
+\addbibresource{test-biblatex-footcite.bib}
+\begin{document}
+A first claim.\footcite[12]{book}
+A second claim.\footcite{paper}
+A third claim.\footcite[14]{book}
+A fourth claim.\footcite[15]{book}
+\printbibliography
+\end{document}

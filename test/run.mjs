@@ -2154,6 +2154,12 @@ const contents = {
   // one document)
   'test-bibindex': [/<span class='cite'>\[<a href='#Xgroups'>1<\/a>\]<\/span>/, /Groups and Their Orders/,
     /<div class='index-subitem'>order, <a href='#dx1-3'>2<\/a>/],
+  // (biblatex's verbose-trad2 with hyperref: a repeated \footcite prints
+  // the short form, which links to the first note's full citation, then
+  // "Ibid.", which links to the short form's note)
+  'test-biblatex-footcite': [
+    /<a id='([^']+)'><\/a><span class='cmr-8'>Anne Author\. [^]*Author, <\/span><a href='#\1'><span class='cmti-8'>Book<\/span><span class='cmr-8'>, op\. cit\.<\/span><\/a>/,
+    /<a id='([^']+)'><\/a><span class='cmr-8'>Author, <\/span>[^]*<a href='#\1'><span class='cmr-8'>Ibid\.<\/span><\/a>/],
   // (a file \included from a folder, with a \ref each way)
   'test-include': [/The included part is section<span class='tex8web-nbsp'>[^<]*<\/span><a href='#included'>2</,
     /Text from the included file, which follows section<span class='tex8web-nbsp'>[^<]*<\/span><a href='#opening'>1</],
