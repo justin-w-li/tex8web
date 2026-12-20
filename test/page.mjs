@@ -2719,6 +2719,18 @@ const sidenoteCut = i => `(() => {
 // the shadows of a computed box-shadow, as [x, y, blur, spread]
 const shadows = value => value === 'none' ? [] : value.split(/,(?![^(]*\))/).map(shadow => shadow.replace(/rgba?\([^)]*\)/, '').trim().split(/\s+/).map(parseFloat));
 
+// a promise that resolves once the window has not scrolled for five frames
+const scrollSettled = `new Promise(done => {
+  let last = scrollY, same = 0;
+  const tick = () => {
+    same = scrollY === last ? same + 1 : 0;
+    last = scrollY;
+    if (same >= 5) done();
+    else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+})`;
+
 // Margin notes that crowd, at 1400px: each note starts within the
 // tolerance of its mark or is cut short, after its last whole line within
 // its cap, at least three lines; a footnote's first baseline is level with
@@ -2858,7 +2870,10 @@ async function clipping(chrome, file) {
       document.querySelector('.tex8web-toc-results a[data-target]')?.click();
     })()`);
     if (!await until(() => page.evaluate(first), open)) problems.push('a search for words in the hidden part of the first long note: the note not whole');
-    // (closed again, and the search's smooth scroll stopped)
+    // (closed again, once the search's smooth scroll has ended: an instant
+    // scroll during it does not stop it under load, and the window then
+    // moved 10 to 20px after the link back was measured)
+    await page.evaluate(scrollSettled);
     await page.evaluate(`document.querySelectorAll('.tex8web-sidenote')[${i}].querySelector('.tex8web-note-toggle').click(),
       scrollTo({ top: 0, behavior: 'instant' })`);
     // (a click on the note's link back to its mark)
