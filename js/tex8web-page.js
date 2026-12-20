@@ -3235,7 +3235,8 @@
         if (signs) [mirror[0], mirror[1]] = [mirror[0] * signs[1], mirror[1] * signs[2]];
       }
       picture.style.transform = mirror.includes(-1) ? `scale(${mirror.join(', ')})` : '';
-      // (a stretched TikZ picture: text.pictures in text.lua)
+      // (a TikZ picture's ratio, which a stretched one needs: text.pictures
+      // in text.lua)
       picture.style.aspectRatio = img.style.aspectRatio;
       plate.style.setProperty('--tex8web-ratio', box.width / box.height);
       natural = /\.svg$/i.test(img.getAttribute('src')) ? 0 : img.naturalWidth;

@@ -937,8 +937,8 @@ const share = (alt, fraction) => new RegExp(`<img alt='${alt}' [^>]*style='width
 const darkCopy = name => `; content: var\\(--tex8web-light-picture, url\\(&#39;${name}-dark\\.svg&#39;\\)\\)`;
 // (the aspect-ratio of a picture that dvisvgm draws, its SVG's width and
 // height: text.pictures)
-const ratio = '; aspect-ratio:[\\d.]+ / [\\d.]+';
-const drawn = (n, width, below = '', turned = '', shape = ratio) => new RegExp(`<img alt='' src='test-tikzbox${n}x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* ${width.replace('.', '\\.')}\\)${below.replace(/[().*]/g, '\\$&')}${shape}${turned.replace(/[().*]/g, '\\$&')}${darkCopy(`test-tikzbox${n}x`)}' />`);
+const svgRatio = '; aspect-ratio:auto [\\d.]+ / [\\d.]+';
+const drawn = (n, width, below = '', turned = '', shape = svgRatio) => new RegExp(`<img alt='' src='test-tikzbox${n}x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* ${width.replace('.', '\\.')}\\)${below.replace(/[().*]/g, '\\$&')}${shape}${turned.replace(/[().*]/g, '\\$&')}${darkCopy(`test-tikzbox${n}x`)}' />`);
 
 // lowered by a share of its width, which is at most the column's width
 const lowered = (width, ratio) => `calc(min(${width}, var(--tex8web-column)) * -${ratio})`;
@@ -3199,7 +3199,7 @@ const drivers = {
     // (a PDF named without its extension, and a TikZ picture, whose path
     // is checked below)
     /<img alt='pdf bare' src='test-pdfpic\/box\.pdf-1\.png' style='width:calc\(var\(--tex8web-textwidth\) \* 0\.1649\)' \/>\. After the bare name\./,
-    new RegExp(`TikZ: <img alt='' src='test-pdfoutput0x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* 0\\.0836\\)${ratio}${darkCopy('test-pdfoutput0x')}' \\/> After the TikZ picture\\.`),
+    new RegExp(`TikZ: <img alt='' src='test-pdfoutput0x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* 0\\.0836\\)${svgRatio}${darkCopy('test-pdfoutput0x')}' \\/> After the TikZ picture\\.`),
     /Math: <span class='tex8web-nowrap'><mjx-container/,
     // (in a theorem)
     new RegExp(`Theorem 1\\.</span> </span><span class='cmti-10'>A theorem in </span><span style='color:${lightDark('#FF0000', 'color')};'>`),
@@ -3448,7 +3448,7 @@ const thin = {
   'test-units': [/like 1\.5\u202Fm\. Thin\s+spaces in text: i\.\u202Fe\., <span class='cmti-10'>e\.\u202Fg\.<\/span>, 10\u202F000, 10\u202F000, and p\.<span class='tex8web-nowrap'>\u202F<mjx-container /,
     /also\s+in\s+italic:\s+<span class='cmti-10'>p\.<\/span><span class='tex8web-nowrap'><span class='cmti-10'>\u202F<\/span><mjx-container /,
     /A space after one is kept: a\u202F b\./],
-  'test-article': [new RegExp(`<img alt='' src='test-article1x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* 0\\.0966\\)${ratio}${darkCopy('test-article1x')}' \\/>`)],
+  'test-article': [new RegExp(`<img alt='' src='test-article1x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* 0\\.0966\\)${svgRatio}${darkCopy('test-article1x')}' \\/>`)],
 };
 
 // ~ and \, in text next to inline math: the space and the math in one
@@ -6171,7 +6171,7 @@ function check(doc, result, out, aux) {
     const [x, , width] = box.map(Number);
     const at = 1.4 * Number(svg.match(/translate\(([^,]+),/)?.[1]);
     if (!(Math.abs(x + width / 2 - at) < 0.1)) problems.push(`${file} isn't centered on its circle`);
-    if (!html.includes(`src='${file}' style='width:calc(var(--tex8web-textwidth) * ${share}); aspect-ratio:${box[2]} / ${box[3]}; content:`)) {
+    if (!html.includes(`src='${file}' style='width:calc(var(--tex8web-textwidth) * ${share}); aspect-ratio:auto ${box[2]} / ${box[3]}; content:`)) {
       problems.push(`${file} isn't ${share} of the text width, with its SVG's aspect ratio`);
     }
   }

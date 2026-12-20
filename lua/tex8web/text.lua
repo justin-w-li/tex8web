@@ -1275,6 +1275,8 @@ function M.pictures(document, context)
       if below ~= 0 and not dom.closest(el, function(block) return dom.has_class(block, "mathjax-block") end) then
         dom.add_style(el, lowered(string.format("var(--tex8web-textwidth) * %.4f", wide), -share * y * below / wide))
       end
+      -- (an aspect ratio, so that the picture keeps its height while its
+      -- dark copy loads, on the first switch to dark mode)
       if y ~= x then
         -- (on the root <svg>, as the <svg> of an \includegraphics has one too)
         if not svg:match("<svg[^>]*>"):find("preserveAspectRatio") then
@@ -1284,9 +1286,7 @@ function M.pictures(document, context)
         end
         dom.add_style(el, string.format("aspect-ratio:%.4f", x * width / (y * height)))
       else
-        -- (the SVG's own ratio, so that the picture keeps its height while
-        -- its dark copy loads, as the first switch to dark mode shows it)
-        dom.add_style(el, "aspect-ratio:" .. width .. " / " .. height)
+        dom.add_style(el, "aspect-ratio:auto " .. width .. " / " .. height)
       end
     else
       local style = el:get_attribute("style")

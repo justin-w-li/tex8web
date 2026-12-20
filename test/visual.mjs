@@ -6366,8 +6366,12 @@ async function compare(chrome, doc, ok) {
           problems.push(`${where}, the theme switch does not show the pictures as in ${other} mode`);
         }
       }
+      // (the dark copies, which the pages above loaded, out of the cache)
       const held = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme: 'light' },
-        page => page.evaluate(heldHeights));
+        async page => {
+          await page.clearCache();
+          return await page.evaluate(heldHeights);
+        });
       if (held.length !== others) problems.push(`${html}: ${held.length} pictures measured as dark mode starts, not ${others}`);
       for (const [src, before, after] of held) {
         if (Math.abs(after - before) > 0.5) problems.push(`${html}: ${src} ${after.toFixed(1)}px high as dark mode starts, not ${before.toFixed(1)}px`);
