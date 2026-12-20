@@ -1499,11 +1499,11 @@ const sectpartParts = [...sectpartText, sectpartNumbered, sectpartStarred,
 // with the \pageref's opening tags, and their table of contents: each
 // [id, title] in order, and none of the stale files' titles
 const staleRefs = pageref => [
-  new RegExp(`Section<span class='tex8web-nbsp'> </span><a href='#two'>2<!--[^>]*--></a> is on page<span class='tex8web-nbsp'> </span>${pageref}`),
-  /the chapter is section<span class='tex8web-nbsp'> <\/span><a href='#chapter'>3<!--/,
+  new RegExp(`Section<span class='tex8web-nbsp'> </span><a href='#two'>2</a> is on page<span class='tex8web-nbsp'> </span>${pageref}`),
+  /the chapter is section<span class='tex8web-nbsp'> <\/span><a href='#chapter'>3<\/a>/,
   /Cited<span class='tex8web-nbsp'> <\/span><span class='cite'>\[<a href='#Xbook'>1<\/a>\]<\/span>\./,
-  /Text in section<span class='tex8web-nbsp'> <\/span><a href='#one'>1<!--/,
-  /Text of the chapter, after section<span class='tex8web-nbsp'> <\/span><a href='#two'>2<!--/,
+  /Text in section<span class='tex8web-nbsp'> <\/span><a href='#one'>1<\/a>/,
+  /Text of the chapter, after section<span class='tex8web-nbsp'> <\/span><a href='#two'>2<\/a>/,
   /<dt>\s*\[1\]<\/dt><dd><a id='Xbook'><\/a>A\.(?: |<span class='tex8web-nbsp'> <\/span>)Author[,.] <span class='cmti-10'>A Book<\/span>/];
 const staleToc = (...entries) => [
   new RegExp(`<div class='tableofcontents'>${entries.map(([id, title], i) =>
@@ -1535,12 +1535,12 @@ const absoluteCases = [
 ];
 // An empty \ref after the words given, linked to the id of the section
 // heading with the title given, or to an anchor in that heading.
-const revfourRef = (words, title) => new RegExp(`^(?=[^]*${words}<span class='tex8web-nbsp'> <\\/span>\\[<a href='#([^']+)'>(?:<!--(?:(?!-->)[^])*-->)?<\\/a>\\])[^]*<h3 class='sectionHead' (?=[^>]*id='\\1'|(?:(?!<\\/h3>)[^])*<a id='\\1'><\\/a>)(?:(?!<\\/h3>)[^])*${title}`);
+const revfourRef = (words, title) => new RegExp(`^(?=[^]*${words}<span class='tex8web-nbsp'> <\\/span>\\[<a href='#([^']+)'><\\/a>\\])[^]*<h3 class='sectionHead' (?=[^>]*id='\\1'|(?:(?!<\\/h3>)[^])*<a id='\\1'><\\/a>)(?:(?!<\\/h3>)[^])*${title}`);
 // Text of tcolorbox titles and references as in the PDF: ~ is a no-break
 // space, $ a formula, $> a formula with a double arrow, and [text] a link
 // with that text to a \label
 const boxText = text => text.replace(/[.()?+*]/g, '\\$&')
-  .replace(/\[([^\]]*)\]/g, (_, link) => `<a href='#[^']+'>${link}<!--[^>]*--></a>`)
+  .replace(/\[([^\]]*)\]/g, (_, link) => `<a href='#[^']+'>${link}</a>`)
   .replace(/~/g, () => "<span class='tex8web-nbsp'> </span>")
   .replace(/\$>/g, () => '<mjx-container(?:(?!</mjx-container>)[^])*mjx-c21D2(?:(?!</mjx-container>)[^])*</mjx-container>')
   .replace(/\$/g, () => '<mjx-container(?:(?!</mjx-container>)[^])*</mjx-container>');
@@ -1549,7 +1549,7 @@ const boxParagraph = text => new RegExp(boxText(text));
 // A labelled box's title, then links with these texts to its anchor, in
 // that order
 const boxRefs = (title, ...links) => new RegExp(`<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#</a>\\s*<p[^>]*>\\s*${
-  boxText(title)}</p></div>${links.map(link => `[^]*<a href='#\\1'>${boxText(link)}<!--`).join('')}`);
+  boxText(title)}</p></div>${links.map(link => `[^]*<a href='#\\1'>${boxText(link)}</a>`).join('')}`);
 // A revtex page with no title, as in the PDF: an empty <title>, no title
 // heading, no "No title" (revtex's default \@title, a warning), and
 // nothing after the page's end
@@ -1570,8 +1570,8 @@ const builddirspacePage = (name, included = true) => [
   new RegExp(`<img alt='' src='${name}0x\\.svg'`),
   ...included ? [
     /<div class='tableofcontents'>(?:(?!<\/div>)[^])*<a href='#spaces'[^>]*>Spaces<\/a>(?:(?!<\/div>)[^])*<a href='#included-part'[^>]*>Included part<\/a>/,
-    /included part in section<span class='tex8web-nbsp'> <\/span><a href='#included-part'>2<!--/,
-    /<h3 class='sectionHead' id='included-part'>[^]*Text of the included part, after section<span class='tex8web-nbsp'> <\/span><a href='#spaces'>1<!--/,
+    /included part in section<span class='tex8web-nbsp'> <\/span><a href='#included-part'>2<\/a>/,
+    /<h3 class='sectionHead' id='included-part'>[^]*Text of the included part, after section<span class='tex8web-nbsp'> <\/span><a href='#spaces'>1<\/a>/,
   ] : [],
 ];
 // hologo's BibTeX logo after the text before: its B, and its IB with no
@@ -1669,7 +1669,7 @@ const contents = {
   // in the PDF, where the table's \caption first sets subfig's position,
   // which tex4ht's \caption does not.)
   'test-subfig': [
-    /Refs: <a href='#[^']+'>1a<!--[^>]*--><\/a>; <a href='#[^']+'>1b<!--[^>]*--><\/a>; <a href='#[^']+'>2a<!--[^>]*--><\/a>; <a href='#[^']+'>3c<!--[^>]*--><\/a>; <a href='#[^']+'>4a<!--[^>]*--><\/a>; <a href='#[^']+'>4b<!--[^>]*--><\/a>; <a href='#[^']+'>2a<!--[^>]*--><\/a>; <a href='#[^']+'>6a<!--[^>]*--><\/a>; <a href='#[^']+'>10a<!--[^>]*--><\/a>; <a href='#[^']+'>11d<!--[^>]*--><\/a>\./,
+    /Refs: <a href='#[^']+'>1a<\/a>; <a href='#[^']+'>1b<\/a>; <a href='#[^']+'>2a<\/a>; <a href='#[^']+'>3c<\/a>; <a href='#[^']+'>4a<\/a>; <a href='#[^']+'>4b<\/a>; <a href='#[^']+'>2a<\/a>; <a href='#[^']+'>6a<\/a>; <a href='#[^']+'>10a<\/a>; <a href='#[^']+'>11d<\/a>\./,
     /Subrefs: (?:<a [^>]*>)?\(a\)(?:<\/a>)?; (?:<a [^>]*>)?\(c\)(?:<\/a>)?\./,
     // (no farskip above the first subfloat of a continued figure, and a
     // farskip that stretches kept as its length)
@@ -1693,7 +1693,7 @@ const contents = {
     /--tex8web-subfloat-before: 0em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='split two'/,
     /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='after centered picture'/,
   ],
-  'test-subfig-plain': [/Refs: <a href='#[^']+'>1a<!--[^>]*--><\/a>; <a href='#[^']+'>1b<!--[^>]*--><\/a>; <a href='#[^']+'>2b<!--[^>]*--><\/a>\./,
+  'test-subfig-plain': [/Refs: <a href='#[^']+'>1a<\/a>; <a href='#[^']+'>1b<\/a>; <a href='#[^']+'>2b<\/a>\./,
     // (without hyperref, the farskip above a subfloat after an \hfill,
     // glue of no width, and none after a \quad)
     /--tex8web-subfloat-before: 1em; --tex8web-subfloat-after: 0em'>(?:<a id='[^']+'><\/a>)?<img alt='plain wide right'/,
@@ -1706,15 +1706,15 @@ const contents = {
   'test-beamer-article': [/class='titleHead'>Notes from a Deck</, /Before the frame\./, /The first sum/, /One case\./, /Another case\./,
     /A square/, /After the frames\./],
   // (\eqref of a row whose matrix has rows reads the row's number)
-  'test-envmacro': [/first row is \(<a href='#[^']*'>3<!-- +tex4ht:ref: eq:g /],
+  'test-envmacro': [/first row is \(<a href='#[^']*'>3<\/a>/],
   // (the \label on the row of a \bmatrix of the document's names its number)
-  'test-envmacro-own': [/Rows \(<a href='#[^']*'>1<!-- +tex4ht:ref: own-a +--><\/a>\) and \(<a href='#[^']*'>2<!-- +tex4ht:ref: own-b /],
+  'test-envmacro-own': [/Rows \(<a href='#[^']*'>1<\/a>\) and \(<a href='#[^']*'>2<\/a>/],
   // (\eqref and \ref of rows with \displaybreak read their numbers and
   // link to their rows' anchors; a text tabular's cell with \hidewidth on
   // both sides holds its word)
-  'test-displaybreak': [/id='(x1-\d+r3)'[^]*See \(<a href='#\1'>3<!-- +tex4ht:ref: eq:two +--><\/a>\) and <a href='#\1'>3<!-- +tex4ht:ref: eq:two /,
-    /id='(x1-\d+r12)'[^]*id='(x1-\d+r14)'[^]*Rows \(<a href='#\1'>12<!-- +tex4ht:ref: eq:arr +--><\/a>\) and \(<a href='#\2'>14<!-- +tex4ht:ref: eq:thm /,
-    /id='(x1-\d+r18)'[^]*Row \(<a href='#\1'>18<!-- +tex4ht:ref: eq:n /,
+  'test-displaybreak': [/id='(x1-\d+r3)'[^]*See \(<a href='#\1'>3<\/a>\) and <a href='#\1'>3<\/a>/,
+    /id='(x1-\d+r12)'[^]*id='(x1-\d+r14)'[^]*Rows \(<a href='#\1'>12<\/a>\) and \(<a href='#\2'>14<\/a>/,
+    /id='(x1-\d+r18)'[^]*Row \(<a href='#\1'>18<\/a>/,
     /<td [^>]*>wide\s*<\/td><\/tr><tr [^>]*><td [^>]*>\s*s<\/td>/],
   'test-builddirspace': builddirspacePage('test-builddirspace'),
   'test-sectpart': sectpartParts, 'test-sectpart-hyperref': sectpartParts, 'test-sectpart-ulem': sectpartParts,
@@ -1744,7 +1744,7 @@ const contents = {
     komaHead('h3', "roots-of-[^']*|roots", '1\\.6', 'Roots'), komaHead('h3', 'numbered-no-entry', '1\\.7', 'Numbered, no entry'),
     komaHead('h5', 'deep-short|deep', null, 'Deep'), /<span class='(?:like)?paragraphHead'[^>]*>(?:<a [^>]*>[^<]*<\/a>)*Para<\/span>/,
     komaHead('h3', 'refd', '1\\.8', 'Refd'),
-    /as in <a href='#(?:short-sec|long-section)'>Long section<!--[^>]*--><\/a> and <a href='#refd'>Ref text<!--/,
+    /as in <a href='#(?:short-sec|long-section)'>Long section<\/a> and <a href='#refd'>Ref text<\/a>/,
     komaHead('h2', 'bibliography', null, 'Bibliography'), komaHead('h2', 'index', null, 'Index'),
     komaHead('h2', 'after|afterword', null, 'Afterword'),
     komaContents, komaHead('h2', 'starred-chapter', null, 'Starred chapter'),
@@ -1769,11 +1769,11 @@ const contents = {
     komaHead('h2', 'app-short|appendix-chapter', 'A', 'Appendix chapter'),
     komaHead('h3', 'app-sec|appendix-section', 'A\\.1', 'Appendix section'),
     komaHead('h2', 'list-of-figures', null, 'List of Figures'), komaHead('h2', 'list-of-tables', null, 'List of Tables'),
-    /See chapter<span class='tex8web-nbsp'> <\/span><a href='#(?:short-title|a-long-title)'>1<!--[^>]*--><\/a> and section<span class='tex8web-nbsp'> <\/span><a href='#(?:short-sec|long-section)'>1\.1<!--/,
+    /See chapter<span class='tex8web-nbsp'> <\/span><a href='#(?:short-title|a-long-title)'>1<\/a> and section<span class='tex8web-nbsp'> <\/span><a href='#(?:short-sec|long-section)'>1\.1<\/a>/,
     // (\nameref reads KOMA-Script's default reference: the title of a
     // keyed heading and of a starred one, and a plain optional argument
     // under optiontoheadandtoc)
-    /Names: <a href='#(?:short-part|long-part)'>Long part<!--[^>]*--><\/a>, <a href='#(?:short-title|a-long-title)'>A long title<!--[^>]*--><\/a>, <a href='#[^']*'>Starred chapter<!--[^>]*--><\/a>, and <a href='#(?:plain-short|plain-long-section)'>Plain short<!--/],
+    /Names: <a href='#(?:short-part|long-part)'>Long part<\/a>, <a href='#(?:short-title|a-long-title)'>A long title<\/a>, <a href='#[^']*'>Starred chapter<\/a>, and <a href='#(?:plain-short|plain-long-section)'>Plain short<\/a>/],
   // (under optiontohead, the contents show the title of a heading with a
   // plain optional argument; under optiontotoc, the argument; the level
   // of the document's own is 4, below scrartcl's tocdepth of 3, so the
@@ -1801,7 +1801,7 @@ const contents = {
     komaHead('h3', 'case-x1', '3', "Case <mjx-container aria-label='x equals 1'(?:(?!</h3>)[^])*"),
     komaHead('h4', 'sub-case-y2', '4\\.1', "Sub case <mjx-container aria-label='y equals 2'(?:(?!</h4>)[^])*"),
     komaHead('h3', 'app-sec|appendix-section', 'A', 'Appendix section'),
-    /after section<span class='tex8web-nbsp'> <\/span><a href='#(?:keyed-short|keyed-long-section)'>2<!--/],
+    /after section<span class='tex8web-nbsp'> <\/span><a href='#(?:keyed-short|keyed-long-section)'>2<\/a>/],
   // (default headings: keys are the contents' text, and the starred forms
   // and a list after \appendix are unnumbered)
   'test-komaopt-report': [
@@ -1979,7 +1979,7 @@ const contents = {
     // anchor is in neither)
     /<\/h3>\s*<p class='noindent'>Text of the appendix with math\./,
     // (a subsection's \ref is its number alone, as in the PDF)
-    /<h4 class='subsectionHead' id='([^']+)'>(?:<[^>]*>|#)*<span class='titlemark'>1\.<\/span>(?:<[^>]*>|\s)*A subsection<\/h4>\s*<p class='noindent'>Text of the appendix.s subsection, see subsection<span class='tex8web-nbsp'> <\/span>\[<a href='#\1'>1(?:<!--(?:(?!-->)[^])*-->)?<\/a>\]/,
+    /<h4 class='subsectionHead' id='([^']+)'>(?:<[^>]*>|#)*<span class='titlemark'>1\.<\/span>(?:<[^>]*>|\s)*A subsection<\/h4>\s*<p class='noindent'>Text of the appendix.s subsection, see subsection<span class='tex8web-nbsp'> <\/span>\[<a href='#\1'>1<\/a>\]/,
     /<h3 class='sectionHead' id='[^']+'>(?:<[^>]*>|#)*<span class='titlemark'>Appendix:<\/span>(?:<[^>]*>|\s)*Long title of an appendix<\/h3>\s*<p class='noindent'>Text of the long appendix\./,
     /<h3 class='sectionHead' id='[^']+'>(?:<[^>]*>|#)*<span class='titlemark'>Appendix<\/span>(?:\s|<[^>]*>)*<\/h3>\s*<p class='noindent'>Text of the bare appendix\./,
     /<h3 class='sectionHead' id='[^']+'>(?:<[^>]*>|#)*<span class='titlemark'>Appendix:<\/span>(?:<[^>]*>|\s)*Details(?:<a id='[^']+'><\/a>)?<\/h3>\s*<p class='noindent'>Text of the details,/,
@@ -2158,11 +2158,11 @@ const contents = {
   // .tmp that no build reads. Each reference, citation, and table of
   // contents entry is this build's, and no old title or number is left)
   'test-staleaux': [...staleRefs("<span class='pageref'><a href='#two'>"), ...staleToc(['one', 'One'], ['two', 'Two'], ['chapter', 'Chapter'])],
-  'test-staleaux-tex4ht': [/Section<span class='tex8web-nbsp'> <\/span><a href='#two'>2<!--[^>]*--><\/a> follows\./,
-    /Text after section<span class='tex8web-nbsp'> <\/span><a href='#one'>1<!--/, ...staleToc(['one', 'One'], ['two', 'Two'])],
-  'test-staleaux-current': [...staleRefs("<a href='#two'>1<!--"), ...staleToc(['one', 'One'], ['two', 'Two'], ['chapter', 'Chapter']),
+  'test-staleaux-tex4ht': [/Section<span class='tex8web-nbsp'> <\/span><a href='#two'>2<\/a> follows\./,
+    /Text after section<span class='tex8web-nbsp'> <\/span><a href='#one'>1<\/a>/, ...staleToc(['one', 'One'], ['two', 'Two'])],
+  'test-staleaux-current': [...staleRefs("<a href='#two'>1</a>"), ...staleToc(['one', 'One'], ['two', 'Two'], ['chapter', 'Chapter']),
     /the supplement(?:’|&#x2019;|')s section<span class='tex8web-nbsp'> <\/span>4\./, /Apple, 1/],
-  'test-staleaux-lineno': [/Section<span class='tex8web-nbsp'> <\/span><a href='#two'>2<!--[^>]*--><\/a> follows\./],
+  'test-staleaux-lineno': [/Section<span class='tex8web-nbsp'> <\/span><a href='#two'>2<\/a> follows\./],
   // (the stale list files of an earlier build beside a document with lists
   // of its own, which \@starttoc reads under their own extension: each
   // list's heading and this build's text, and the entries of the lists that
@@ -2225,7 +2225,7 @@ const contents = {
   'test-staleaux-ptc-include': [/Text of the first section\./, /Text of the subsection\./, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/,
     /^(?![^]*Old (?:note|words))/],
   'test-staleaux-ptc-backref': [/Text of the first section\./, /Back References\. pages<span class='tex8web-nbsp'> <\/span><a href='#[^']+'>1<\/a>/, /^(?![^]*Old (?:note|words))/],
-  'test-staleaux-ptc-draft': [/See section<span class='tex8web-nbsp'> <\/span><a href='#first'>1(?:<!--[^>]*-->)?<\/a>/, /<span class='cite'>\[<a href='#Xable'>1<\/a>\]<\/span>/,
+  'test-staleaux-ptc-draft': [/See section<span class='tex8web-nbsp'> <\/span><a href='#first'>1<\/a>/, /<span class='cite'>\[<a href='#Xable'>1<\/a>\]<\/span>/,
     /A Book Read from the Current File/, /Apple, <a href='#[^']+'>1<\/a>/, /the seed-bearing part of a plant/, /^(?![^]*Old note)/],
   // (minitoc's numbered files of an earlier build beside the document, in
   // minitoc's own format, each entry with \textcolor, which this build
@@ -3074,7 +3074,7 @@ const pdfprimitiveLeaks = /^(?![^]*(?<!='[^'<>]*)(?:\b0 g\b|0 0 1 rg|foo\.map|ba
 // each package, test-pdftex-class to the class, and test-pdftex-sty through
 // a local package.
 const pdftexText = (hex, text) => new RegExp(`<span style='color:${lightDark(hex, 'color')};'>${text}</span>`);
-const pdftexLinks = id => [new RegExp(`A link to section<span class='tex8web-nbsp'> </span><a href='#${id}'>1<!--`),
+const pdftexLinks = id => [new RegExp(`A link to section<span class='tex8web-nbsp'> </span><a href='#${id}'>1</a>`),
   /and to <a href='https:\/\/example\.com\/'>a site<\/a>/];
 const drivers = {
   'test-pdftex': [
@@ -3124,7 +3124,7 @@ const drivers = {
   'test-pdftex-changebar': [
     /Before the bar\. Inside the bar, with <span class='cmti-10'>italic<\/span>, <span class='cmss-10'>sans<\/span>, and <span class='cmtt-10'>typewriter <\/span>text\. After the bar\./,
     // (the environment, with a link)
-    /In the environment, with a link to section<span class='tex8web-nbsp'> <\/span><a href='#changes'>1<!--[^>]*--><\/a>\. After the environment\./,
+    /In the environment, with a link to section<span class='tex8web-nbsp'> <\/span><a href='#changes'>1<\/a>\. After the environment\./,
     /Deleted here\. After the deletion\./,
     /<span class='cmr-8'>Note in a bar\. After the note’s bar\.<\/span><\/p><\/aside>/,
     /<span class='cmti-10'>A theorem in a bar\. After the theorem’s bar\.<\/span>/,
@@ -3927,8 +3927,8 @@ const permalinks = {
     // (a box inside another, each with its anchor, \ref, and number)
     /<a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*Theorem<span class='tex8web-nbsp'>.<\/span>3:<span class='tex8web-nbsp'>.<\/span>Outer[^]*<a href='#\1'>3</,
     /<a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*Theorem<span class='tex8web-nbsp'>.<\/span>4:<span class='tex8web-nbsp'>.<\/span>Inner/,
-    /<a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*Outer box[^]*<a href='#\1'>1<!--\s*tex4ht:ref: outerbox /,
-    /<a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*Inner box[^]*<a href='#\1'>1<!--\s*tex4ht:ref: innerbox /,
+    /<a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*Outer box[^]*<a href='#\1'>1<\/a>/,
+    /<a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*Inner box[^]*<a href='#\1'>1<\/a>/,
     // (a \tcbox on line inside its paragraph's line, also with a title and
     // inside a box; one with tcolorbox's space around it is a separate block)
     /A word <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-content'>boxed<\/span><\/span> in its line, <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-title'>T\s*<\/span><span class='tcolorbox-content'>titled<\/span><\/span> one too, and <\/p><div class='tcolorbox [^']*' id='[^']+'>\s*<div class='tcolorbox-content'>alone/,
@@ -4014,7 +4014,7 @@ const qed = {
     new RegExp(`${inProof('Twice')}mjx-labels(?:(?!<\\/div>)[^])*mjx-c25FB(?:(?!<\\/div>)[^])*B\\.\\s*<span class='mathjax-block'>(?:(?!mjx-labels)(?!<\\/div>)[^])*<\\/p>`),
     // (outside a proof, \qedhere takes no number: the equation after the
     // alignment is the sixth, as it is in the PDF)
-    /and \(<a href='#[^']+'>6<!--/,
+    /and \(<a href='#[^']+'>6<\/a>/,
     // (a \ref to a \label in \[ \] leads to the display; its number is
     // empty, as in the PDF)
     /<a id='([^']+)'><\/a><mjx-container(?=[^]*And <a href='#\1'>)/,
@@ -4046,13 +4046,13 @@ const dupFree = name => `(?:(?!After ${name}\\.)(?!<mjx-merror)(?!<mlabeledtr><m
 const dupDrawn = (name, ...tags) => new RegExp(`Before ${name}\\.${tags.map(tag => `${dupFree(name)}<mlabeledtr><mtd>(?:<mrow>)?<mtext>\\((?:<\\/mtext><mtext>)?${tag}(?:<\\/mtext><mtext>)?\\)`).join('')}${dupFree(name)}After ${name}\\.`);
 const dupAnchors = (name, count) => `Before ${name}\\.(?:(?!After ${name}\\.)[^])*${`<a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'><\\/a>(?:(?!After ${name}\\.)(?!tex8web-eq-anchor)[^])*`.repeat(count)}After ${name}\\.`;
 const dupSpace = "<span class='tex8web-nbsp'>[^<]*<\\/span>";
-const dupLink = (anchor, number) => `<a href='#\\${anchor}'>${number}(?:<!--[^>]*-->)?<\\/a>`;
+const dupLink = (anchor, number) => `<a href='#\\${anchor}'>${number}<\\/a>`;
 const dupRefs = (name, count, refs) => new RegExp(`${dupAnchors(name, count)}(?:(?!Before )[^])*Refs ${name}: ${refs}\\.`);
 // (a display with no number: its \label's anchor, the last of the case)
 const dupPlainRefs = name => new RegExp(`Before ${name}\\.(?:(?!After ${name}\\.)[^])*<a id='([^']+)'><\\/a>(?:(?!After ${name}\\.)(?!<a id=)[^])*After ${name}\\.(?:(?!Before )[^])*Refs ${name}: ${dupLink(1, 1)}\\.`);
 // (subequations: a link reading the number; and the number in a picture
 // display's tag, upright)
-const subRef = number => `<a href='#[^']+'>${number}(?:<!--[^>]*-->)?<\\/a>`;
+const subRef = number => `<a href='#[^']+'>${number}<\\/a>`;
 const subPictureTag = tag => `<span class='tex8web-picture-tag'>(?:<(?![^>]*\\bti-)[^>]+>|\\s)*${tag.replace(/[().]/g, '\\$&')}`;
 // (an empheq display: MathJax's empheq extension draws its table again in
 // phantoms, to measure it, so its MathML holds each number more than once.
@@ -4064,7 +4064,7 @@ const subLabels = (name, ...displays) => new RegExp(`Before ${name}\\.${displays
   `(?:(?!After ${name}\\.)(?!<mjx-labels|<mjx-merror)[^])*After ${name}\\.`);
 // (a link of the "Refs" paragraph reading the number, whose target, an
 // anchor, lies between "Before <name>." and "After <name>.")
-const subLeads = (name, number) => new RegExp(`Before ${name}\\.(?:(?!After ${name}\\.)[^])*<a (?:class='[^']*' )?id='(?<id>[^']+)'><\\/a>(?:(?!After ${name}\\.)[^])*After ${name}\\.[^]*Refs[^:]*:(?:(?!<\\/p>)[^])*<a href='#\\k<id>'>${number}(?:<!--[^>]*-->)?<\\/a>`);
+const subLeads = (name, number) => new RegExp(`Before ${name}\\.(?:(?!After ${name}\\.)[^])*<a (?:class='[^']*' )?id='(?<id>[^']+)'><\\/a>(?:(?!After ${name}\\.)[^])*After ${name}\\.[^]*Refs[^:]*:(?:(?!<\\/p>)[^])*<a href='#\\k<id>'>${number}<\\/a>`);
 const duplabelNumbers = [
   dupDrawn('two', 1, 2), dupRefs('two', 1, `\\(${dupLink(1, 2)}\\) and ${dupLink(1, 2)}`),
   dupDrawn('alignat', 3, 4, 5), dupRefs('alignat', 1, `\\(${dupLink(1, 5)}\\)`),
@@ -4106,24 +4106,24 @@ const numbers = {
   // row's number and leads to an anchor of its own, also when the next row
   // has a \label, and a \label in an eqnarray* gets the next number
   'test-eqnarray': [
-    /Star <a href='#[^']+'>3<!--[^>]*--><\/a> and <a href='#[^']+'>3<!--/,
-    /<a class='tex8web-eq-anchor' id='([^']+)'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]*See <a href='#\1'>1<!--[^>]*--><\/a>, <a href='#\2'>2<!--[^>]*--><\/a>, and <a href='#[^']+'>4<!--/,
-    /<a class='tex8web-eq-anchor' id='([^']+)'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]*Then <a href='#\1'>5<!--[^>]*--><\/a> and <a href='#\2'>5<!--/,
+    /Star <a href='#[^']+'>3<\/a> and <a href='#[^']+'>3<\/a>/,
+    /<a class='tex8web-eq-anchor' id='([^']+)'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]*See <a href='#\1'>1<\/a>, <a href='#\2'>2<\/a>, and <a href='#[^']+'>4<\/a>/,
+    /<a class='tex8web-eq-anchor' id='([^']+)'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]*Then <a href='#\1'>5<\/a> and <a href='#\2'>5<\/a>/,
     // (five numbered rows: none for the \nonumber rows or in eqnarray*)
     /^(?:(?!<mjx-mlabeledtr)[^])*(?:<mjx-mlabeledtr(?:(?!<mjx-mlabeledtr)[^])*){5}$/,
   ],
   // a \label on an eqnarray row that starts with \lefteqn, under hyperref
   // (the anchor before the display whose \lefteqn holds the fraction)
   'test-lefteqn': [
-    /<a class='tex8web-eq-anchor' id='([^']+)'><\/a>(?:(?!<\/div>)[^])*<mpadded width='0'><mstyle><mfrac>(?:(?!<\/div>)[^])*<\/div>\s*<p class='noindent'>See \(<a href='#\1'>2<!--[^>]*--><\/a>\) and <a href='#\1'>2<!--/,
+    /<a class='tex8web-eq-anchor' id='([^']+)'><\/a>(?:(?!<\/div>)[^])*<mpadded width='0'><mstyle><mfrac>(?:(?!<\/div>)[^])*<\/div>\s*<p class='noindent'>See \(<a href='#\1'>2<\/a>\) and <a href='#\1'>2<\/a>/,
     /^(?:(?!<mjx-mlabeledtr)[^])*(?:<mjx-mlabeledtr(?:(?!<mjx-mlabeledtr)[^])*){22}$/,
   ],
   'test-duplabel': duplabelNumbers,
   // (cleveref's \cref, to the same anchors as the \eqref of each case)
   'test-duplabel-hyperref': [
     ...duplabelNumbers,
-    new RegExp(`${dupAnchors('two', 1)}[^]*${dupAnchors('three', 1).replace("id='(", "id='(?<three>")}[^]*${dupAnchors('multline', 1).replace("id='(", "id='(?<multline>")}[^]*Refs cref: eq\\.${dupSpace}\\(${dupLink(1, 2)}\\), eq\\.${dupSpace}\\(<a href='#\\k<three>'>10(?:<!--[^>]*-->)?<\\/a>\\), and eq\\.${dupSpace}\\(<a href='#\\k<multline>'>25(?:<!--[^>]*-->)?<\\/a>\\)\\.`),
-    /Refs autoref: <a href='#[^']+'>Equation<span class='tex8web-nbsp'>[^<]*<\/span>1(?:<!--[^>]*-->)?<\/a>\./,
+    new RegExp(`${dupAnchors('two', 1)}[^]*${dupAnchors('three', 1).replace("id='(", "id='(?<three>")}[^]*${dupAnchors('multline', 1).replace("id='(", "id='(?<multline>")}[^]*Refs cref: eq\\.${dupSpace}\\(${dupLink(1, 2)}\\), eq\\.${dupSpace}\\(<a href='#\\k<three>'>10<\\/a>\\), and eq\\.${dupSpace}\\(<a href='#\\k<multline>'>25<\\/a>\\)\\.`),
+    /Refs autoref: <a href='#[^']+'>Equation<span class='tex8web-nbsp'>[^<]*<\/span>1<\/a>\./,
   ],
   // amsmath's subequations, numbered within sections, under hyperref: no
   // MathJax error and no command in red; an equation; a picture as an
@@ -4150,8 +4150,8 @@ const numbers = {
     // \eqref of a subequations' \label and \autoref of a display, leading
     // where \ref leads)
     new RegExp(`Before thpic\\.(?:(?!After thpic\\.)(?!<mjx-merror)[^])*<img alt='theorem graphics'(?:(?!After thpic\\.)[^])*${subPictureTag('(3.1a)')}`),
-    new RegExp(`Refs: ${subRef('1\\.1')}, <a href='#(?<p>[^']+)'>1\\.2(?:<!--[^>]*-->)?<\\/a>, \\(<a href='#(?<a>[^']+)'>1\\.2a(?:<!--[^>]*-->)?<\\/a>\\)[^]*` +
-      `Refs further: \\(<a href='#\\k<p>'>1\\.2(?:<!--[^>]*-->)?<\\/a>\\) and <a href='#\\k<a>'>Equation${dupSpace}1\\.2a(?:<!--[^>]*-->)?<\\/a>\\.`),
+    new RegExp(`Refs: ${subRef('1\\.1')}, <a href='#(?<p>[^']+)'>1\\.2<\\/a>, \\(<a href='#(?<a>[^']+)'>1\\.2a<\\/a>\\)[^]*` +
+      `Refs further: \\(<a href='#\\k<p>'>1\\.2<\\/a>\\) and <a href='#\\k<a>'>Equation${dupSpace}1\\.2a<\\/a>\\.`),
   ],
   // (without hyperref, with cleveref: a gather with a \tag row; a multline,
   // an alignat, eqnarray with a \nonumber row, and a flalign in one group;
@@ -4174,12 +4174,12 @@ const numbers = {
     // (the text between two displays of a group stays text, with its
     // inline math, between the displays)
     /Before text\.(?:(?!After text\.)[^])*<\/mjx-container><\/span> where <mjx-container(?:(?!<\/mjx-container>)(?!display='true')[^])*<\/mjx-container> is given, and (?:<a [^>]*><\/a>)?<span class='mathjax-env/,
-    new RegExp(`Refs: <a href='#(?<p>[^']+)'>1(?:<!--[^>]*-->)?<\\/a>, \\(<a href='#(?<a>[^']+)'>1a(?:<!--[^>]*-->)?<\\/a>\\), \\(${subRef('1b')}\\), ` +
+    new RegExp(`Refs: <a href='#(?<p>[^']+)'>1<\\/a>, \\(<a href='#(?<a>[^']+)'>1a<\\/a>\\), \\(${subRef('1b')}\\), ` +
       `${subRef('2')}, ${subRef('2a')}, ${subRef('2b')}, ${subRef('2c')}, ${subRef('2d')}, ${subRef('3')}, \\(${subRef('3a')}\\), ` +
       `${subRef('4')}, ${subRef('4a')}, ${subRef('4b')}, ${subRef('5')}, \\(${subRef('5a')}\\), ${subRef('5b')}, ${subRef('6')}, ${subRef('6a')}, ` +
       `${subRef('7')}, ${subRef('7\\.i')},\\s*${subRef('8')}, \\(${subRef('8a')}\\),\\s*${subRef('9')}, \\(${subRef('9a')}\\), \\(${subRef('9c')}\\), ${subRef('9d')}\\. ` +
-      `Cref: eq\\.(?:${dupSpace}|\\s)\\(<a href='#\\k<a>'>1a(?:<!--[^>]*-->)?<\\/a>\\); ` +
-      `eq\\.(?:${dupSpace}|\\s)\\(<a href='#\\k<p>'>1(?:<!--[^>]*-->)?<\\/a>\\)\\.`),
+      `Cref: eq\\.(?:${dupSpace}|\\s)\\(<a href='#\\k<a>'>1a<\\/a>\\); ` +
+      `eq\\.(?:${dupSpace}|\\s)\\(<a href='#\\k<p>'>1<\\/a>\\)\\.`),
     new RegExp(`Refs command: ${subRef('10')}, \\(${subRef('10a')}\\), ${subRef('10k')}\\.`),
     // (an empheq align with \intertext and \shortintertext, which empheq
     // refuses with an error, dropping their text: the rows numbered, and no
@@ -4231,7 +4231,7 @@ const missing = name => said(`${name} @.`, '\\?\\?');
 // (the URL is dropped: no text or link of it anywhere on the page)
 const noUrl = /^(?![^]*example\.org)/;
 // (a label of this document: a link to its heading)
-const local = number => new RegExp(`Local <a href='#here'>${number}(?:<!--[^>]*-->)?<\\/a>\\.`);
+const local = number => new RegExp(`Local <a href='#here'>${number}<\\/a>\\.`);
 const external = {
   // (under hyperref, in italics, a footnote, sans-serif, typewriter, a
   // theorem, and a heading, each in its font; a label of an .aux that
@@ -4246,7 +4246,7 @@ const external = {
       `sections${nbsp}1\\s+to${nbsp}1\\.1`, `pages${nbsp}3\\s+to${nbsp}2`),
     // (\getrefnumber expanded in \ifthenelse's test, and in a label of this
     // document, which the .aux keeps for the next run)
-    said('Equal @.', 'yes'), /Prime <a href='#[^']+'>2['’](?:<!--[^>]*-->)?<\/a>\./,
+    said('Equal @.', 'yes'), /Prime <a href='#[^']+'>2['’]<\/a>\./,
     ...[['cmti-10', 'In italics'], ['cmr-8', 'In a footnote'], ['cmss-10', 'In sans-serif'], ['cmtt-10', 'In typewriter'], ['cmti-10', 'In a theorem']]
       .map(([font, context]) => new RegExp(`<span class='${font}'>${context}, 1\\.1\\.\\s*<\\/span>`)),
     /<h4 class='subsectionHead'[^>]*>(?:(?!<\/h4>)[^])*>Heading 1\.1<\/h4>/,
@@ -4609,7 +4609,7 @@ const tables = {
     // their width, never as nothing
     /Linked thick(?:(?!<\/tr>)[^])*>1(?:<[^>]*>)*(?: |<span[^>]*class=.tmspace.><\/span>)(?:<[^>]*>)*234/,
     /Linked medium(?:(?!<\/tr>)[^])*>1(?:<[^>]*>)*(?: |<span[^>]*class=.tmspace.><\/span>)(?:<[^>]*>)*234/,
-    /See table<span class='tex8web-nbsp'> <\/span><a href='#([^']+)'>1(?:<!--[^]*?-->)?<\/a>[^]*?<div class='table'>\s*<p[^>]*\bid='\1'/,
+    /See table<span class='tex8web-nbsp'> <\/span><a href='#([^']+)'>1<\/a>[^]*?<div class='table'>\s*<p[^>]*\bid='\1'/,
     /Math after the table: (?:<[^>]*>)*<mjx-container/,
   ],
 };
@@ -4672,7 +4672,7 @@ const algorithms = {
     /<\/figcaption>(?:\s*<!--[^>]*-->)*\s*<p class='noindent'><span class='cmbx-10'>Input:/,
     /<div class='tex8web-a2e-block tex8web-a2e-vline tex8web-a2e-hook'>(?:\s*<!--[^>]*-->)*\s*<p class='noindent'><a id='[^']+'><\/a><span class='tex8web-a2e-nl'><span class='cmbx-7'>3<\/span><\/span>/,
     /<span class='cmbx-10'>else<\/span>\s*<\/p>\s*<div class='tex8web-a2e-block tex8web-a2e-vline tex8web-a2e-hook'>/,
-    /line<span class='tex8web-nbsp'>.<\/span><a href='#([^']+)'>8<!--[^>]*--><\/a>[^]*<a id='\1'><\/a><span class='tex8web-a2e-nl'><span class='cmbx-7'>8<\/span><\/span><span class='cmbx-10'>return/,
+    /line<span class='tex8web-nbsp'>.<\/span><a href='#([^']+)'>8<\/a>[^]*<a id='\1'><\/a><span class='tex8web-a2e-nl'><span class='cmbx-7'>8<\/span><\/span><span class='cmbx-10'>return/,
     /<a id='([^']+)'><\/a><span class='tex8web-a2e-nl'><span class='cmbx-7'>9<\/span><\/span>remove[^]*line<span class='tex8web-nbsp'>.<\/span><a href='#\1'>9</,
     /^(?:(?!<figure class='tex8web-a2e )[^])*<figure class='tex8web-a2e [^>]*>(?:(?!<figure class='tex8web-a2e )[^])*<figure class='tex8web-a2e [^>]*>(?:(?!<\/figure>)[^])*<a id='([^']+)'>[^]*See Algorithm<span class='tex8web-nbsp'>.<\/span><a href='#\1'>2</,
     // (an [H] algorithm after another: no empty paragraph between them,
@@ -4696,7 +4696,7 @@ const algorithms = {
     a2e(a2eHead(1, 'if'), a2eBlock(hook, a2eLine(2, 'line aone;'), a2eLine(3, 'line atwo;')),
       a2eHead(4, 'for'), a2eOpen(hook), a2eLine(5, 'line bone;'), a2eHead(6, 'if'),
       a2eBlock(hook, a2eLine(7, 'line btwo without a semicolon'), a2eLine(8, 'line bthree;')), '<\\/div>'),
-    /Line<span class='tex8web-nbsp'>.<\/span><a href='#([^']+)'>8<!--[^>]*--><\/a>[^]*<a id='\1'><\/a><span class='tex8web-a2e-nl'><span class='cmbx-7'>8<\/span><\/span>line\s+bthree;/,
+    /Line<span class='tex8web-nbsp'>.<\/span><a href='#([^']+)'>8<\/a>[^]*<a id='\1'><\/a><span class='tex8web-a2e-nl'><span class='cmbx-7'>8<\/span><\/span>line\s+bthree;/,
     // (\eIf, then \uIf, \ElseIf, and \Else, then \While with two blank
     // lines, a \par, and a comment)
     a2e(a2eHead(9, 'if'), a2eBlock(vline, a2eLine(10, 'line cone;'), a2eLine(11, 'line ctwo;')),
@@ -4724,7 +4724,7 @@ const algorithms = {
       a2eBare(String.raw`<span class='cmbx-10'>if<(?:(?!<\/p>)[^])*`), a2eOpen(hook),
       a2eBare(String.raw`line\s+mone;\s*(?:<a id='[^']+'><\/a>\s*)?`),
       String.raw`<p class='noindent'>(?:<a id='[^']+'><\/a>)?<span class='tex8web-a2e-nl'><span class='cmbx-7'>1<\/span><\/span>line\s+mtwo;\s*<\/p>\s*`,
-      '<\\/div>\\s*<\\/figure>(?:(?!<\\/p>)[^])*', String.raw`Line<span class='tex8web-nbsp'>.<\/span><a href='#[^']+'>1<!--[^>]*--><\/a> is numbered by hand`),
+      '<\\/div>\\s*<\\/figure>(?:(?!<\\/p>)[^])*', String.raw`Line<span class='tex8web-nbsp'>.<\/span><a href='#[^']+'>1<\/a> is numbered by hand`),
     // (blank lines between blocks and before the algorithm's end)
     a2e(a2eHead(1, 'if'), a2eBlock(hook, a2eLine(2, 'line tone;')), a2eHead(3, 'for'),
       a2eBlock(hook, a2eLine(4, 'line ttwo;')), '<\\/figure>'),
@@ -4746,7 +4746,7 @@ const algorithms = {
   // the same with hyperref, and the algo2e option's environment, ruled
   'test-algorithm2e-blank-hyperref': [
     a2e(a2eHead(1, 'if'), a2eBlock(hook, a2eLine(2, 'line rone;'), a2eLine(3, 'line rtwo;')), '<\\/figure>'),
-    /See line<span class='tex8web-nbsp'>.<\/span><a href='#([^']+)'>3<!--[^>]*--><\/a>[^]*<a id='\1'><\/a><span class='tex8web-a2e-nl'><span class='cmbx-7'>3<\/span><\/span>line\s+rtwo;/,
+    /See line<span class='tex8web-nbsp'>.<\/span><a href='#([^']+)'>3<\/a>[^]*<a id='\1'><\/a><span class='tex8web-a2e-nl'><span class='cmbx-7'>3<\/span><\/span>line\s+rtwo;/,
   ],
 };
 
@@ -5457,7 +5457,7 @@ const appendixRefs = {
     // the PDF)
     ['After: A; B; C; (C.1); starred C.', ['extra', 'second-extra', 'short', null, null]],
     // (tex4ht may write a \ref in a heading without its link)
-    /<h3 class='sectionHead' id='[^']+'>(?:(?!<\/h3>)[^])*About appendix (?:<a href='#extra'>)?A(?:<!--(?:(?!-->)[^])*-->)?(?:<\/a>)?<\/h3>/,
+    /<h3 class='sectionHead' id='[^']+'>(?:(?!<\/h3>)[^])*About appendix (?:<a href='#extra'>)?A(?:<\/a>)?<\/h3>/,
     // (the contents entries of appendix chapters, with a short title)
     new RegExp(`${toc('A', 'extra', 'Extra')}[^]*${toc('B', 'second-extra', 'Second extra')}[^]*${toc('C', 'short', 'Short')}`),
   ],
@@ -5537,7 +5537,7 @@ const thechapter = {
     chapterHead('start', word('Chapter', 'A'), 'Start'), chapterHead('second', word('Chapter', 'B'), 'Second'),
     sectionHead('basics', 'A\\.1'), sectionHead('more', 'B\\.1'),
     // (a \ref in a heading, which tex4ht may write without its link)
-    /<h3 class='sectionHead' id='about-ref-start'>(?:(?!<\/h3>)[^])*<span class='titlemark'>A\.2<\/span>(?:(?!<\/h3>)[^])*About (?:<a href='#start'>)?A(?:<!--(?:(?!-->)[^])*-->)?(?:<\/a>)?<\/h3>/,
+    /<h3 class='sectionHead' id='about-ref-start'>(?:(?!<\/h3>)[^])*<span class='titlemark'>A\.2<\/span>(?:(?!<\/h3>)[^])*About (?:<a href='#start'>)?A(?:<\/a>)?<\/h3>/,
     tocEntry('chapter', '', 'preface'), tocEntry('chapter', 'A', 'start'), tocEntry('section', 'A\\.1', 'basics'),
     tocEntry('section', 'A\\.2', 'about-ref-start'), tocEntry('chapter', 'B', 'second'), tocEntry('section', 'B\\.1', 'more'),
     tocEntry('chapter', '', 'afterword'),
@@ -5760,7 +5760,7 @@ function check(doc, result, out, aux) {
     if (outside === 3 && !/and then (?:<span class='mathjax-inline'[^>]*>)?<mjx-container[^>]* aria-label='y'/.test(flat)) {
       problems.push('the text formula $y$ after the f listing is not typeset');
     }
-    const ref = flat.match(/Line <a href='#([^']+)'>2(?:<!--(?:(?!-->)[^])*-->)?<\/a> is the second line/);
+    const ref = flat.match(/Line <a href='#([^']+)'>2<\/a> is the second line/);
     if (linked && (!ref || !listings.some(body => body.includes(`id='${ref[1]}'`)))) problems.push('the \\ref of the line does not link into its listing');
   }
   // (each displayed listing in a box: its text in a <pre>, in its table
@@ -5771,7 +5771,9 @@ function check(doc, result, out, aux) {
     const pres = [...flat.matchAll(/<(pre|code) class='(?:lst(?:input)?listing|listings)'[^>]*>((?:(?!<\/\1>)[^])*)<\/\1>/g)];
     // (a formula in a listing as its speech in brackets)
     const typeset = /<mjx-container([^>]*)>(?:(?!<\/mjx-container>)[^])*<\/mjx-container>/g;
-    const texts = pres.map(([, , body]) => body.replace(/<(figcaption|span) class='caption'(?:(?!<!-- tex4ht:label)[^])*<!-- tex4ht:label[^>]*>/g, '').replace(/<span class='label'>(?:(?!<\/span>)[^])*<\/span>/g, '')
+    // (a caption is a <figcaption>, or a <span> in a box in a paragraph)
+    const captionTags = /<(figcaption|span) class='caption'([^>]*)>(<span class='id'>[^]*?<\/span>)<\/\1>/g;
+    const texts = pres.map(([, , body]) => body.replace(captionTags, '').replace(/<span class='label'>(?:(?!<\/span>)[^])*<\/span>/g, '')
       .replace(typeset, (_, attributes) => `[${attributes.match(/ aria-label='([^']*)'/)?.[1] ?? ''}]`)
       .replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim());
     const lines = name => `${name}();`;
@@ -5844,8 +5846,6 @@ function check(doc, result, out, aux) {
       if (start < 0 || end < 0 || /<\/?p\b/.test(flat.slice(start, end))) problems.push(`the paragraph around the listing '${text}' is broken`);
     }
     // (math in a caption, typeset; the other formulas outside captions)
-    // (a caption is a <figcaption>, or a <span> in a box in a paragraph)
-    const captionTags = /<(figcaption|span) class='caption'([^>]*)>((?:(?!<!-- tex4ht:label)[^])*)<\/\1><!-- tex4ht:label/g;
     const captionMath = [...flat.matchAll(captionTags)]
       .map(([, , , body]) => (body.match(/<mjx-container/g) ?? []).length).join('|');
     if (caption && captionMath !== '0|1|1|0|0|0') problems.push(`the captions hold '${captionMath}' formulas, not '0|1|1|0|0|0'`);
@@ -5864,9 +5864,10 @@ function check(doc, result, out, aux) {
     // (each \ref reads its listing's number and links to an anchor after
     // the listing before it, and before the listing's own <pre>)
     if (caption) {
-      const refs = [...flat.matchAll(/<a href='#([^']+)'>(\d+)<!-- tex4ht:ref: lst:(\w+) -->/g)];
-      if (refs.map(([, , number, name]) => `${name} ${number}`).join('|') !== 'topenv 1|cellenv 2|minienv 4|boxenv 5') {
-        problems.push(`the references read '${refs.map(([, , number, name]) => `${name} ${number}`).join('|')}'`);
+      // (to topenv, cellenv, minienv, and boxenv)
+      const refs = [...flat.slice(flat.indexOf('See listings')).matchAll(/<a href='#([^']+)'>(\d+)<\/a>/g)].slice(0, 4);
+      if (refs.map(([, , number]) => number).join('|') !== '1|2|4|5') {
+        problems.push(`the references read '${refs.map(([, , number]) => number).join('|')}'`);
       }
       refs.forEach(([, id, number]) => {
         const target = flat.indexOf(` id='${id}'`), i = number - 1;
@@ -5948,8 +5949,13 @@ function check(doc, result, out, aux) {
   if (doc.name.startsWith('examples/') && !/<title>\s*\S/.test(html)) problems.push('no <title>');
   // (one <main>, for screen readers to jump to the text)
   if ((html.match(/<main[\s>]/g) || []).length !== 1) problems.push('not one <main>');
-  // (tex4ht's <!--l. 65-->, which text.line_comments removes)
-  if (/<!--\s*l\.\s*\d+\s*-->/.test(html)) problems.push("tex4ht's source line comments");
+  // (tex4ht's <!--l. 65--> and its marks, such as <!-- tex4ht:ref: one -->,
+  // which text.line_comments removes)
+  if (/<!--\s*(?:l\.\s*\d+\s*-->|tex4ht:)/.test(html)) problems.push("tex4ht's comments");
+  // (dvisvgm's comment in its pictures, which text.pictures removes)
+  for (const name of readdirSync(out).filter(name => /\dx\.svg$/.test(name))) {
+    if (readFileSync(join(out, name), 'utf8').includes('<!--')) problems.push(`${name} has comments`);
+  }
   // (with -p, or custom.cfg's \WebPDF)
   if (doc.pdf && !(html.includes("href='main.pdf'") && existsSync(join(out, 'main.pdf')))) problems.push('no link to the PDF beside it');
   if (doc.up && !html.includes(`class='tex8web-control tex8web-up' href='${doc.up}'`)) problems.push('no link up to the index');
@@ -6021,7 +6027,7 @@ function check(doc, result, out, aux) {
       if (name === 'Equation after a blank line' && !/<p\b[^>]*>\s*where the text goes on/.test(text)) problems.push(`${name}: the text after the display is in no paragraph`);
       if (name === 'Numbered after a blank line' && !/<p\b[^>]*>\s*where the numbered text goes on/.test(text)) problems.push(`${name}: the text after the display is in no paragraph`);
       if (name === 'Bracket after a blank line' && !/<p\b[^>]*>\s*where the bracket text goes on/.test(text)) problems.push(`${name}: the text after the display is in no paragraph`);
-      if (name === 'Equation tag graphics' && !/Reference to the tag: <a [^>]*>A(?:<!--(?:(?!-->)[^])*-->)?<\/a>/.test(text)) problems.push(`${name}: the reference does not read A`);
+      if (name === 'Equation tag graphics' && !/Reference to the tag: <a [^>]*>A<\/a>/.test(text)) problems.push(`${name}: the reference does not read A`);
     });
     // (each link of the paragraph that refers to numbered circuits goes to
     // the anchor right before the display with that number)
@@ -7835,8 +7841,8 @@ if (pathspace) {
     else {
       const wanted = [
         /<h3 class='sectionHead' id='spaces'>/,
-        /See section<span class='tex8web-nbsp'> <\/span><a href='#spaces'>1<!--/,
-        /<a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]* and \(<a href='#\1'>1<!--/,
+        /See section<span class='tex8web-nbsp'> <\/span><a href='#spaces'>1<\/a>/,
+        /<a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]* and \(<a href='#\1'>1<\/a>/,
         /<mjx-container[^>]*>(?:(?!<\/mjx-container>)[^])*<mjx-c class='mjx-c2016'>∥<\/mjx-c><mjx-c class='mjx-c1D465'>𝑥<\/mjx-c><mjx-c class='mjx-c2016'>∥<\/mjx-c>/,
         ...noTerms ? [/^(?![^]*tex8web-term)/]
           : [/A <span class='tex8web-term' id='term-config-word'>[^]* and a <span class='tex8web-term' id='term-sibling-word'>/],

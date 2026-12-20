@@ -1,0 +1,16 @@
+% References, to a label and to no label, a figure's label, and a table in
+% a paragraph, where tex4ht writes its marks as comments: the label's name
+% in each reference, the label after a caption, and "inline" before the
+% table. None of them is left in the page.
+\documentclass{article}
+\begin{document}
+\section{One}\label{sec:one}
+See section~\ref{sec:one}, and section~\ref{sec:none}, which has no label.
+\begin{figure}
+\centering
+A figure.
+\caption{A caption}\label{fig:one}
+\end{figure}
+Figure~\ref{fig:one} has a caption.
+A table in a paragraph \begin{tabular}{cc} a & b \end{tabular} and after it.
+\end{document}
