@@ -1,14 +1,18 @@
 % The first build of list.tex: xcolor, and a line of the list of
-% examples with \textcolor, which the second build does not define.
+% examples with \textcolor, which the second build does not define. Also
+% a list of remarks, which the second build does not read or write.
 \documentclass{article}
 \usepackage{xcolor,tocloft}
 \newlistof{example}{exp}{Examples}
+\newlistof{remark}{rmk}{Remarks}
 \newcommand{\example}[1]{\refstepcounter{example}\par\noindent Example~\theexample: #1%
   \addcontentsline{exp}{example}{\protect\numberline{\theexample}#1}\par}
 \begin{document}
 \listofexample
+\listofremark
 \section{First}
 Text of the first section.
 \example{An old example}
 \addtocontents{exp}{\protect\textcolor{red}{Old note}}
+\addtocontents{rmk}{Old remark}
 \end{document}

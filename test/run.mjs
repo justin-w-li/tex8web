@@ -6873,20 +6873,21 @@ if (staleMtc) jobs.push(async () => {
 // empty. A document with an error of its own keeps its error and its
 // index, which makeindex sorts again after the run that emptied it. A
 // list is also built with -B ., where the list is in the document's
-// folder.
+// folder. There the second build leaves alone a list of the first that it
+// does not write (kept).
 const staleFirstCases = [
   { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
   { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', draft: true, patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
   { fixture: 'test-staleaux-toc', first: 'list-include-color', second: 'list-include', patterns: [/Examples<\/span>/, /Text of the included section\./] },
-  { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', here: true, patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
-  { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', here: true, draft: true, patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
+  { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', here: true, kept: 'doc.rmk', patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
+  { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', here: true, kept: 'doc.rmk', draft: true, patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
   { fixture: 'test-staleaux-toc', first: 'list-include-color', second: 'list-include', here: true, patterns: [/Examples<\/span>/, /Text of the included section\./] },
   { fixture: 'test-staleaux-ind', first: 'index-fmt', second: 'index', patterns: [/<div class='index-item'>New apple, <a href='#[^']+'>1<\/a> <\/div>/] },
   { fixture: 'test-staleaux-ind', first: 'index-fmt', second: 'index', draft: true, patterns: [/A new apple/] },
   { fixture: 'test-staleaux-ind', first: 'index-error', second: 'index-error', error: true, patterns: [/<div class='index-item'>New apple, <a href='#[^']+'>1<\/a> <\/div>/] },
   { fixture: 'test-staleaux-ind', first: 'gls-fmt', second: 'gls', patterns: [glossary('Glossary', entry('fruit', 'fruit', 'the seed-bearing part of a plant\\. 1'))] },
 ];
-for (const { fixture, first, second, here, draft, error, patterns } of staleFirstCases) {
+for (const { fixture, first, second, here, kept, draft, error, patterns } of staleFirstCases) {
   const doc = docs.find(d => d.name === fixture);
   if (doc) jobs.push(async () => {
     const source = join(doc.dir, 'test-stalefirst'), dir = join(testDir(doc), 'stalefirst', `${second}${here ? '-here' : ''}${draft ? '-draft' : ''}`);
@@ -6900,9 +6901,14 @@ for (const { fixture, first, second, here, draft, error, patterns } of staleFirs
     const problems = [];
     const before = await once(first);
     if ((before.code !== 0) !== Boolean(error)) problems.push(`the first build exited with ${before.code}`);
+    const keptBefore = kept && existsSync(join(dir, kept)) ? readFileSync(join(dir, kept)) : null;
+    if (kept && !keptBefore?.length) problems.push(`the first build wrote no ${kept}`);
     const result = await once(second, ...(draft ? ['-m', 'draft'] : []));
     const log = result.log ?? '';
     writeFileSync(join(dir, 'second.log'), log);
+    if (keptBefore?.length && !(existsSync(join(dir, kept)) && readFileSync(join(dir, kept)).equals(keptBefore))) {
+      problems.push(`the second build changed ${kept}, which it does not write`);
+    }
     if (error) {
       if (result.code === 0) problems.push('the second build exited with 0, with a LaTeX error in the document');
       if (!/^\[ERROR\].*Undefined control sequence/m.test(log)) problems.push("the second build's log does not show the document's error");

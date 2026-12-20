@@ -589,9 +589,10 @@ else
     end
     -- (htlatex.htlatex calls Make.testlogfile, which prints the log's
     -- errors, after the run)
-    local testlogfile, errors, refused, content = Make.testlogfile, 0, false, ""
+    local testlogfile, errors, refused, first_log = Make.testlogfile, 0, false, ""
     Make.testlogfile = function(p)
-      content = files.read(p.builddir .. "/" .. p.input .. ".log") or ""
+      local content = files.read(p.builddir .. "/" .. p.input .. ".log") or ""
+      first_log = content
       if content:find("\n!") or content:find("[^:]+:%d+:.+") then errors = #errorlogparser.parse(content) end
       -- (tex8web-hooks.sty ends the run of a beamer deck, or of a document
       -- for LuaLaTeX or XeLaTeX, in its preamble)
@@ -605,9 +606,12 @@ else
     -- change)
     if refused then return testlogfile(par) end
     if not separate then
-      -- (a long name is broken over lines of the log)
+      -- (a long name is broken over lines of the log, and a name with a
+      -- space is in quotes)
       local opened = {}
-      for name in content:gmatch("\\openout%d+ = `(.-)'%.\n") do opened[(name:gsub("\n", ""))] = true end
+      for name in first_log:gmatch("\\openout%d+ = `([^']*)'") do
+        opened[(name:gsub("\n", ""):gsub('^"(.*)"$', "%1"))] = true
+      end
       local kept = {}
       for _, name in ipairs(lists) do
         if opened[name] then kept[#kept + 1] = name end
