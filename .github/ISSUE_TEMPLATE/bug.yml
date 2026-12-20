@@ -1,26 +1,33 @@
 name: Bug report
-description: A page that is built wrong, or a build that fails
+description: Report an incorrect or failed tex8web build
 labels: [bug]
 body:
   - type: input
     id: version
     attributes:
       label: tex8web version
-      description: The output of `tex8web --version`
+      description: Output of `tex8web --version`
     validations:
       required: true
   - type: input
     id: texlive
     attributes:
-      label: TeX Live
-      description: The TeX Live year, and the output of `make4ht -v`
+      label: TeX Live year
+      placeholder: "2025"
+    validations:
+      required: true
+  - type: input
+    id: make4ht
+    attributes:
+      label: make4ht version
+      description: Output of `make4ht -v`
     validations:
       required: true
   - type: input
     id: node
     attributes:
-      label: Node
-      description: The output of `node -v`
+      label: Node version
+      description: Output of `node -v`
     validations:
       required: true
   - type: input
@@ -34,7 +41,7 @@ body:
     id: document
     attributes:
       label: Document
-      description: The smallest .tex file with the problem, and your config, if any
+      description: Give a small .tex file that reproduces the bug, and your config if you use one.
       render: tex
     validations:
       required: true
@@ -42,12 +49,12 @@ body:
     id: log
     attributes:
       label: make4ht output
-      description: The output of the build
+      description: Output of the build
       render: text
   - type: textarea
     id: problem
     attributes:
       label: Expected and actual result
-      description: What you expected, and what you see. A screenshot is welcome.
+      description: Describe what you expected and what you saw. Screenshots are welcome.
     validations:
       required: true

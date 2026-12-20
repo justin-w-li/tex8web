@@ -26,26 +26,27 @@ done
 root=$(cd "$(dirname "$self")/.." && pwd -P)
 
 absolute() { case $1 in /*) printf '%s\n' "$1" ;; *) printf '%s\n' "$PWD/$1" ;; esac; }
-usage="usage: tex8web [-c config] [-d out] [-B aux] [-p pdf] [-u url] [--no-contents] [make4ht options] document.tex
-       tex8web --version
-       tex8web --site folder"
+usage="usage: tex8web [-c config] [-d out] [-B aux] [-u url] [-p pdf] [--no-contents] [make4ht options] document.tex
+       tex8web --site folder
+       tex8web --version"
 help="$usage
 
-Builds the web page of document.tex in build/html beside it.
+Builds a web page for document.tex beside it in build/html/.
 
   -c config       build with config instead of tex8web.cfg
-  -d out          write the page to out instead of build/html
-  -B aux          write tex4ht's working files to aux instead of build/tex4ht
-  -p pdf          add a PDF button that links to pdf, copied next to the page
+  -d out          write the page to out/ instead of build/html/
+  -B aux          write tex4ht's working files to aux/ instead of build/tex4ht/
   -u url          add an up button that links to url
-  --no-contents   leave out the table of contents made for a document that prints none
-  -m draft        run LaTeX once, without the bibliography, the index, and the glossaries
-  --shell-escape  run LaTeX with full shell escape, only for a document you trust
-  --version       print the version
-  --site folder   share the files that the pages under folder have in common
+  -p pdf          add a PDF button that links to a copy of pdf next to the page
+  --no-contents   leave out the table of contents made by tex8web
+  -m draft        run LaTeX once, without bibliography, index, or glossaries
+  --shell-escape  run LaTeX with full shell escape (only for trusted documents)
+  --site folder   share common files for built pages in folder/
+  --version       print tex8web version
   -h, --help      print this help
 
-Other options go to make4ht. See DOCUMENTATION.md in tex8web's folder."
+Other options are passed to make4ht. For more options and help, see
+https://github.com/justin-w-li/tex8web/blob/main/DOCUMENTATION.md"
 
 case $1 in -h|--help) echo "$help"; exit 0 ;; esac
 

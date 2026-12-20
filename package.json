@@ -1,7 +1,7 @@
 {
   "name": "tex8web",
   "version": "0.1.0",
-  "description": "Turns a LaTeX document into a web page that looks like its PDF",
+  "description": "Convert LaTeX documents into web pages that are faithful to the PDFs and readable on any screen",
   "license": "MIT",
   "private": true,
   "repository": {
