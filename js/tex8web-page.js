@@ -1367,17 +1367,34 @@
     // phone's URL bar shown: the box grows as the URL bar hides during
     // scrolling, which must not change what is shown. Measured again when
     // fonts arrive and when MathJax in the browser typesets the entries,
-    // which changes their heights but not the box's.
+    // which changes their heights but not the box's, nor the keyboard's
+    // shrinking of the open drawer (below).
     const list = toc.querySelector('.tableofcontents');
+    // With a phone's keyboard up, only the visual viewport shrinks (Safari on
+    // iPhone, and Chrome on Android by default), so the drawer would keep its
+    // height with its end under the keyboard. The open drawer is fitted to
+    // the visual viewport instead (css/tex8web.css).
+    const visibleNames = ['--tex8web-visible-top', '--tex8web-visible-height'];
+    let viewing = 0;
+    const visible = () => {
+      viewing = 0;
+      const { offsetTop, height } = visualViewport;
+      toc.style.setProperty(visibleNames[0], `${offsetTop}px`);
+      toc.style.setProperty(visibleNames[1], `${height}px`);
+    };
+    const viewed = () => { viewing ||= requestAnimationFrame(visible); };
     const fit = () => {
       const results = toc.querySelector('.tex8web-toc-results');
       const filtering = list.hidden, top = toc.scrollTop;
+      const fitted = visibleNames.map(name => toc.style.getPropertyValue(name));
       if (filtering) [list.hidden, results.hidden] = [false, true];
       toc.classList.add('tex8web-toc-all');
+      for (const name of visibleNames) toc.style.removeProperty(name);
       toc.style.marginBottom = 'calc(100dvh - 100svh)';
       // (the space after the last entry may be hidden)
       const fits = toc.scrollHeight - parseFloat(getComputedStyle(toc).paddingBottom) <= toc.clientHeight;
       toc.style.marginBottom = '';
+      visibleNames.forEach((name, i) => fitted[i] && toc.style.setProperty(name, fitted[i]));
       if (filtering) [list.hidden, results.hidden] = [true, false];
       toc.classList.toggle('tex8web-toc-all', fits);
       toc.scrollTop = top;
@@ -1430,8 +1447,14 @@
     // A class keeps a closing drawer drawn until it has slid out
     // (css/tex8web.css says why a transition of display does not).
     toc.addEventListener('beforetoggle', event => {
-      if (event.newState === 'open') requestAnimationFrame(() => { fit(); place(true); });
-      else if (getComputedStyle(toc).transitionDuration !== '0s') toc.classList.add('tex8web-closing');
+      const open = event.newState === 'open';
+      for (const type of ['resize', 'scroll']) visualViewport[open ? 'addEventListener' : 'removeEventListener'](type, viewed);
+      if (open) requestAnimationFrame(() => { visible(); fit(); place(true); });
+      else {
+        cancelAnimationFrame(viewing);
+        viewing = 0;
+        if (getComputedStyle(toc).transitionDuration !== '0s') toc.classList.add('tex8web-closing');
+      }
     });
     const closed = event => {
       if (event.target === toc && event.propertyName === 'translate') toc.classList.remove('tex8web-closing');

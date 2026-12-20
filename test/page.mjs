@@ -1208,7 +1208,10 @@ async function partTerm(chrome, file) {
 // its term than around its math, the term, and not the words around; a
 // heading not in the table of contents found in the text; each equation at
 // its own anchor; a glossary entry; the count of results in the status;
-// and, on a phone, / opening the drawer at the field
+// and, on a phone, / opening the drawer at the field, and the drawer no
+// taller than the part of the window above the keyboard, its last result
+// in that part when scrolled to, and its entries shown as without the
+// keyboard
 async function searching(chrome, file) {
   const url = pathToFileURL(file).href;
   const problems = [];
@@ -1343,10 +1346,28 @@ async function searching(chrome, file) {
       problems.push(`"monoid": the status "${await page.evaluate(status)}", not "${monoid.length} results"`);
     }
   });
-  await chrome.withPage(url, { width: 390, height: 844 }, async page => {
+  // (a phone's keyboard shrinks only the visual viewport, which Chrome
+  // shrinks only by a pinch, so the check sets one of its own)
+  const keyboard = `Object.defineProperty(window, 'visualViewport', { value: Object.assign(new EventTarget(), { offsetTop: 0, height: innerHeight }) })`;
+  await chrome.withPage(url, { width: 390, height: 844, before: keyboard }, async page => {
     await page.press('/', 191);
     const open = `document.getElementById('tex8web-toc').matches(':popover-open') && document.activeElement === document.querySelector('.tex8web-toc-filter')`;
     if (!await until(() => page.evaluate(open))) problems.push('390px: / did not open the drawer at the field');
+    await page.frame();
+    const all = `document.getElementById('tex8web-toc').classList.contains('tex8web-toc-all')`;
+    const shown = await page.evaluate(all);
+    await page.evaluate(`Object.assign(visualViewport, { offsetTop: 40, height: 400 }).dispatchEvent(new Event('resize'))`);
+    await page.frame();
+    if (await page.evaluate(all) !== shown) problems.push('390px: the keyboard changed which entries the drawer shows');
+    await rows(page, 'monoid');
+    const [top, bottom, last] = await page.evaluate(`(() => {
+      const toc = document.getElementById('tex8web-toc');
+      toc.scrollTop = toc.scrollHeight;
+      const box = toc.getBoundingClientRect();
+      return [box.top, box.bottom, [...toc.querySelectorAll('.tex8web-toc-results li')].at(-1)?.getBoundingClientRect().bottom];
+    })()`);
+    if (Math.abs(top - 40) > 0.5 || bottom > 440.5) problems.push(`390px: the drawer from ${top} to ${bottom}px over a keyboard from 440px`);
+    if (!(last <= 440.5)) problems.push(`390px: the last result ends at ${last}px, under a keyboard from 440px`);
   });
   return problems;
 }
