@@ -13,12 +13,12 @@ local function near(actual, expected, what)
 end
 
 return {
-  ["darksvg.color: black is the text's color, and a white fill the page's background"] = function()
+  ["darksvg.color: black is the text's color, and white the page's background"] = function()
     equal(darksvg.color(0, 0, 0, true), "#E3E3E3")
     equal(darksvg.color(0, 0, 0, false), "#E3E3E3")
     equal(darksvg.color(255, 255, 255, true), "#201E1D")
-    -- (a white stop or line gets the rule of lines, and stays white)
-    near(lch(darksvg.color(255, 255, 255, false)), 1, "a white line")
+    -- (a white line hides what is behind it too, as tikz-cd's double lines do)
+    equal(darksvg.color(255, 255, 255, false), "#201E1D")
   end,
 
   ["darksvg.color: a fill with 40% white or more is a tint, min(L, 1.24 - L)"] = function()
@@ -34,9 +34,9 @@ return {
     equal(darksvg.color(0xF8, 0xF8, 0xF8, true), "#201E1D")
     check(darksvg.color(0xF5, 0xF5, 0xF5, true) ~= "#201E1D", "gray 245 is the background")
     check(darksvg.color(0xFF, 0xFF, 0xCC, true) ~= "#201E1D", "yellow!20 is the background")
-    -- (a smallest channel under 0.4 * 255 is no tint, as is a stop)
+    -- (a smallest channel under 0.4 * 255 is no tint, nor is a line)
     near(lch(darksvg.color(0xFF, 0xFF, 101, true)), 0.9722, "a yellow fill under 40% white")
-    near(lch(darksvg.color(0xE6, 0xE6, 0xFF, false)), 0.9325, "blue!10 as a stop")
+    near(lch(darksvg.color(0xE6, 0xE6, 0xFF, false)), 0.9325, "blue!10 as a line")
   end,
 
   ["darksvg.color: other colors max(L, 1 - L, 0.75), with chroma and hue kept"] = function()
@@ -64,7 +64,7 @@ return {
     equal(darksvg.dark(svg), "<?xml version='1.0' encoding='UTF-8'?>\n"
       .. "<svg fill='#E3E3E3' color='#E3E3E3' version='1.1' width='100pt' height='100pt' viewBox='0 0 100 100'>\n"
       .. "<g fill='#E3E3E3' stroke='" .. red .. "' fill-opacity='0.1'><path d='M0 0' fill='none'/></g>\n"
-      .. "<linearGradient id='pgfsh2'><stop offset='0' stop-color=' " .. darksvg.color(255, 255, 255, false) .. " '/></linearGradient>\n"
+      .. "<linearGradient id='pgfsh2'><stop offset='0' stop-color=' #201E1D '/></linearGradient>\n"
       .. "<path style='fill:url(#pgfsh2); stroke:#E3E3E3' d='M0 0'/><g color='currentColor'/>\n"
       .. "<svg x='0' y='0' width='10' height='10'><image width='10' height='10' fill='#fff' xlink:href='data:,'/></svg>\n"
       .. "</svg>")

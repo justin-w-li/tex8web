@@ -2,11 +2,13 @@
 % for dark mode: a surface mesh of white cells drawn back to front, an open
 % circle on a line, a label with a white fill over a line, regions in
 % blue!10 and yellow!20, a node filled with green!20, a blue region with
-% fill opacity 0.1 over a grid, and a shading from blue to white. The
-% colors of lines and of a graphic in a picture are in
-% test-dark-picture-hue and test-boxgfx.
+% fill opacity 0.1 over a grid, a shading from blue to white, and tikz-cd
+% arrows whose double lines have a white line inside. The colors of lines
+% and of a graphic in a picture are in test-dark-picture-hue and
+% test-boxgfx.
 \documentclass{article}
 \usepackage{tikz}
+\usetikzlibrary{cd}
 \begin{document}
 A mesh, an open circle, and a label.
 
@@ -52,5 +54,13 @@ A tint, a transparent fill over a grid, and a shading.
 \begin{tikzpicture}
 \shade[left color=blue, right color=white] (0,0) rectangle (2,1.5);
 \end{tikzpicture}
+\end{center}
+
+Double lines that tikz-cd draws with a white line inside.
+
+\begin{center}
+\begin{tikzcd}
+A \arrow[r, equal] & B \arrow[r, Rightarrow] & C
+\end{tikzcd}
 \end{center}
 \end{document}

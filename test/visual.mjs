@@ -6145,7 +6145,7 @@ async function compare(chrome, doc, ok) {
             // a link to a numbered picture goes to the anchor before its
             // display: the picture is below the top of the window, and
             // highlighted as a target, also in dark mode, where a TikZ
-            // picture is inverted with its background
+            // picture shows its dark copy
             // (or at the end of the paragraph before, after a blank line)
             const anchors = await page.evaluate(`[...document.querySelectorAll('.mathjax-block:has(> img)')]
               .map(block => block.previousElementSibling)

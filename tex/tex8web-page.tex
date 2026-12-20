@@ -457,8 +457,7 @@
 % reader picks the light theme. The second selector outweighs the filter
 % that the theme switch's cover puts on pictures (css/tex8web.css), so a
 % drawing changes under the cover as text does
-\Css{img[src\string^="\jobname"] { filter: none; }}
-\Css{img[src\string^="\jobname"][src\string$="x.svg"] { filter: none; }}
+\Css{img[src\string^="\jobname"], img[src\string^="\jobname"][src\string$="x.svg"] { filter: none; }}
 
 % --- layout -----------------------------------------------------------------
 

@@ -2,14 +2,14 @@
 -- mode shows in place of the picture (text.pictures, css/tex8web.css).
 -- Each color is changed in oklch, with its chroma and hue kept, as the
 -- page's colors are in css/tex8web.css. Black becomes the text's color, and
--- a white fill the page's background. A fill mixed with 40% white or more,
--- whose smallest channel is 40% of 255 or more, is a tint. A tint gets the
--- lightness of \colorbox backgrounds, so it stays behind what is drawn on
--- it, and a gray tint that comes out within 0.03 of the background's
--- lightness is the background. Every other color gets the lightness of
--- links, so a light line stays light. That covers a shading's stops too,
--- which then keep their order of lightness. Graphics (<image>) and
--- opacities are left as they are.
+-- white the page's background, as white fills and strokes hide what is
+-- behind them (tikz-cd's double lines and crossings). A fill or a shading's
+-- stop mixed with 40% white or more, whose smallest channel is 40% of 255
+-- or more, is a tint. A tint gets the lightness of \colorbox backgrounds,
+-- so it stays behind what is drawn on it, and a gray tint that comes out
+-- within 0.03 of the background's lightness is the background. Every other
+-- color gets the lightness of links, so a light line stays light. Graphics
+-- (<image>) and opacities are left as they are.
 local M = {}
 
 -- the page's text and background in dark mode
@@ -34,12 +34,12 @@ end
 
 local page = oklch(0x20, 0x1E, 0x1D)
 
--- the dark mode color of r, g, b, from 0 to 255, as a fill or else as a
--- line (a stroke, a gradient's stop, or text). An oklch color is
+-- the dark mode color of r, g, b, from 0 to 255, as a fill (a fill or a
+-- gradient's stop) or else as a line (a stroke or text). An oklch color is
 -- gamut-mapped by the browser, as the page's oklch(from …) colors are.
 function M.color(r, g, b, fill)
   if r + g + b == 0 then return text end
-  if fill and r + g + b == 3 * 255 then return background end
+  if r + g + b == 3 * 255 then return background end
   local l, c, h = oklch(r, g, b)
   if fill and math.min(r, g, b) >= 0.4 * 255 then
     l = math.min(l, 1.24 - l)
@@ -61,7 +61,7 @@ local function colors(value, fill)
   end))
 end
 
-local roles = {fill = "fill", stroke = "line", ["stop-color"] = "line", color = "line"}
+local roles = {fill = "fill", stroke = "line", ["stop-color"] = "fill", color = "line"}
 
 -- a start tag's attributes, with the colors mapped in fill, stroke,
 -- stop-color, and color, and in those properties of a style attribute
