@@ -510,9 +510,11 @@ else
   -- The build directory's own sorted files of those names, and the lists
   -- there that the earlier build filled, may hold a macro that this build
   -- no longer defines, and pdflatex fails once on them too. When the run
-  -- gives errors, it is made again with those files empty, as above. A
-  -- sorted file is then one that "unsorted" removes. (So a document with
-  -- other errors and such files also runs twice here.)
+  -- gives errors, it is made again with those files empty, also in draft
+  -- mode. "unsorted" removes such a sorted file when its tool did not
+  -- write it again. (So a document with other errors and such files also
+  -- runs twice here. A draft build runs no makeindex or makeglossaries,
+  -- so its page then has those indexes and glossaries empty.)
   local placeholders = {}
   Make:add("htlatex_first", function(par)
     local base = par.builddir .. "/" .. par.input
@@ -523,12 +525,15 @@ else
     local out, here = lfs.attributes(par.builddir), lfs.attributes(".")
     local separate = out and not (here.ino == out.ino and here.dev == out.dev)
     if separate then os.remove(base .. ".idx") end
-    local beside = separate and lfs.attributes(par.input .. ".bbl") and not lfs.attributes(base .. ".bbl")
+    -- (draft mode makes the run again only for the build directory's
+    -- lists and sorted files of an earlier build)
+    local draft = mode == "draft"
+    local beside = not draft and separate and lfs.attributes(par.input .. ".bbl") and not lfs.attributes(base .. ".bbl")
     local saved = {}
     for _, extension in ipairs {"aux", "xref", "4tc", "bbl"} do
       saved[extension] = files.read(base .. "." .. extension) or false
     end
-    if mode == "draft" or not (separate or saved.aux or saved.bbl) then
+    if not (separate or saved.aux or saved.bbl) or draft and not separate then
       return htlatex.htlatex(par)
     end
     -- (the lists in the build directory that the earlier build filled, as
@@ -580,7 +585,7 @@ else
     for _, part in ipairs(bibliography.parts(par.builddir, written)) do bib = bib .. part.text end
     local now = bib:match("\\bibstyle{([^}]*)}")
     local blg_style = (files.read(base .. ".blg") or ""):match("The style file: ([^\r\n]*)%.bst")
-    local natbib = bib:find("\\NAT@force@numbers", 1, true) and saved.bbl and now and blg_style
+    local natbib = not draft and bib:find("\\NAT@force@numbers", 1, true) and saved.bbl and now and blg_style
       and blg_style ~= now and blg_style ~= lfs.currentdir() .. "/" .. now
     -- (When the build directory is the document's directory, its .bbl is
     -- the one beside the document. bibliography.lua skips bibtex when a
@@ -601,7 +606,8 @@ else
     local function stale(content, mark)
       return content and content ~= "" and (content:find(mark, 1, true) ~= nil) ~= biblatex
     end
-    local aux, bbl = stale(saved.aux, "\\abx@aux@"), stale(saved.bbl, "% $ biblatex auxiliary file $")
+    local aux = not draft and stale(saved.aux, "\\abx@aux@")
+    local bbl = not draft and stale(saved.bbl, "% $ biblatex auxiliary file $")
     local sorted, shipped, earlier = {}, {}, {}
     if errors > 0 and separate then
       for _, name in ipairs(lists) do earlier[#earlier + 1] = name end
@@ -620,7 +626,7 @@ else
         if size and size > 0 then
           sorted[#sorted + 1] = name
           earlier[#earlier + 1] = name
-        elseif size == nil and lfs.attributes(name) then
+        elseif size == nil and not draft and lfs.attributes(name) then
           sorted[#sorted + 1] = name
           shipped[#shipped + 1] = name
         end

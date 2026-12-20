@@ -1,0 +1,8 @@
+% An index, and a LaTeX error of the document's own, \undefinedcs.
+\documentclass{article}
+\usepackage{makeidx}
+\makeindex
+\begin{document}
+A new apple\index{New apple}.\undefinedcs
+\printindex
+\end{document}
