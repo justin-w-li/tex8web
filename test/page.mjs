@@ -2,13 +2,14 @@
 // driven in headless Chrome on the fixtures that have each feature (see
 // `checks` at the end). Each check fails if its fixture lacks the feature,
 // and waits for a state the page reaches, not for a time. The checks start
-// once the builds are done.
+// once the builds are done. The check site compares the screens of pages
+// before and after tex8web --site.
 //   node test/page.mjs [check names...]
 import { cpSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, dirname, extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { build, pool, select, testDir, workers } from './lib/build.mjs';
+import { build, pool, root, run, select, testDir, workers } from './lib/build.mjs';
 import { launch, until } from './lib/chrome.mjs';
 
 // every animation and transition on the page finished
@@ -4287,6 +4288,28 @@ async function uninverting(chrome, file) {
   });
 }
 
+// The pages copied into a site, each in a folder, and shared with
+// tex8web --site (js/site.mjs), then compared with the pages before, screen
+// by screen, opened from disk, by shots.mjs, whose Chrome holds a build
+// slot like a build
+async function siting(chrome, docs) {
+  const top = join(testDir(docs[0], 'page'), 'site'), site = join(top, 'site');
+  const folder = doc => join(site, basename(testDir(doc)));
+  rmSync(top, { recursive: true, force: true });
+  for (const doc of docs) cpSync(dirname(pageFile(doc)), folder(doc), { recursive: true });
+  const shared = await run(join(root, 'bin/tex8web'), ['--site', site], { slot: true });
+  if (shared.code !== 0) return [`tex8web --site exited with ${shared.code}: ${shared.log.trim()}`];
+  const problems = [];
+  await pool(docs, workers, async doc => {
+    const shots = await run(process.execPath, [join(root, 'test/shots.mjs'), '--expect', 'look', join(top, 'compare', basename(testDir(doc))),
+      dirname(pageFile(doc)), folder(doc)], { slot: true, total: 3600 });
+    const lines = shots.log.trim().split('\n');
+    if (shots.code === 1) problems.push(`${doc.name} looks different: ${lines.filter(line => /: (screens .* differ|differs from screen|only in )/.test(line)).join('; ')}`);
+    else if (shots.code !== 0) problems.push(`${doc.name}: shots.mjs exited with ${shots.code}: ${lines.filter(line => !/^\s+at /.test(line)).pop()}`);
+  });
+  return problems;
+}
+
 // Each check, with the fixtures it runs on, which must have its feature:
 // - viewer: an SVG and a raster picture
 // - bar, fade, browsing, wheel, recolor, recolorControls, brackets, and
@@ -4339,6 +4362,9 @@ async function uninverting(chrome, file) {
 //   fractions, scripts on groups, limits, roots, cases, an array, accents,
 //   enclosures, and scripts before a base, prerendered and typeset in the
 //   browser (test-copymath.tex)
+// - site: the examples, of several text widths, test-sans in sans serif, and
+//   test-pagella in TeX Gyre Pagella, as wide as test-sans, as in
+//   test/run.mjs's site check
 const each = check => async (chrome, docs) => {
   const problems = [];
   for (const doc of docs) problems.push(...(await check(chrome, pageFile(doc), doc)).map(p => `${doc.name}: ${p}`));
@@ -4403,6 +4429,7 @@ const checks = {
   copyLink: [['test-previewcards'], each(linkCopying)],
   copyMath: [['test-copymath'], each(mathCopying)],
   entryTarget: [['test-previewcards', 'test-biblatex-authoryear', 'test-natbib'], each(entryTargeting)],
+  site: [['test-sans', 'test-pagella', ...select([]).filter(doc => doc.name.startsWith('examples/')).map(doc => doc.name)], siting],
 };
 
 const unknown = process.argv.slice(2).filter(name => !(name in checks));

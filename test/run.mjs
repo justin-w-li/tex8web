@@ -1,13 +1,16 @@
 // npm test: the Lua unit tests, then every document in test/fixtures/ and
 // examples/ built with make4ht and checked, while the tests of the test tools
-// run beside them. Pages go to build/test/<document>/html.
+// run beside them. Pages go to build/test/<document>/html. The pages of the
+// examples, test-sans, and test-pagella are also shared as a site with
+// tex8web --site, and checked.
 //   node test/run.mjs [--shard k/n] [document names...]
 // With --shard, only every n-th job, from the k-th, for CI's parallel jobs:
 // the documents come first, the largest first, then the special builds.
 // The unit tests, the tools' tests, and the check of the tables run in
 // shard 1 only.
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
@@ -6537,6 +6540,95 @@ const jobs = largestFirst(docs).map(doc => async () => {
     return report(doc.name, problems);
   }
   report(doc.name, check(doc, result, out, aux));
+});
+
+// The examples, test-sans in sans serif, and test-pagella in TeX Gyre
+// Pagella, as wide as test-sans, copied into a site, each in a folder, with
+// an index.html for the examples' up link. test-pagella built with
+// prerendering failing, with whole fonts, goes two folders down, and a
+// .DS_Store into a fonts/. The site is shared with tex8web --site
+// (js/site.mjs): no page folder keeps fonts/ or tex8web's scripts, every
+// relative src, href, data-fonts entry, and url() of the pages and the
+// stylesheets names a file, one shared tex8web.css is made for each text
+// width, and each shared file but the fonts' license has a hash of its
+// content in its name. A second run, and a run on a copy of the site with
+// one font changed, are refused. test/page.mjs compares the pages' screens.
+const siteNames = ['test-sans', 'test-pagella', ...select([]).filter(doc => doc.name.startsWith('examples/')).map(doc => doc.name)];
+const siteDocs = docs.filter(doc => siteNames.includes(doc.name));
+if (siteDocs.length === siteNames.length) jobs.push(async () => {
+  const top = join(testDir(siteDocs[0]), 'site'), site = join(top, 'site'), changed = join(top, 'changed');
+  const pagella = siteDocs.find(doc => doc.name === 'test-pagella');
+  // (the build of test-pagella's job with prerendering failing)
+  const builds = [...siteDocs.map(doc => [doc, 'html', 'aux', { TEX8WEB_MATHML: '1' }, basename(testDir(doc))]),
+    [pagella, 'failing', 'failingaux', { NODE_OPTIONS: '--no-such-option' }, 'nested/whole']];
+  const shared = join(site, 'tex8web-shared'), folders = builds.map(([, , , , folder]) => folder);
+  rmSync(top, { recursive: true, force: true });
+  const widths = new Set();
+  for (const [doc, html, aux, env, folder] of builds) {
+    const out = join(testDir(doc), html);
+    const result = await build(doc, out, join(testDir(doc), aux), env);
+    if (result.code !== 0) return report('site (tex8web --site)', [`${doc.name}: make4ht exited with ${result.code}`]);
+    cpSync(out, join(site, folder), { recursive: true });
+    // (the text's width, in the media queries of wide screens and phones:
+    // assets.lua, wide_screens)
+    const css = readdirSync(out).filter(name => name.endsWith('.css')).map(name => readFileSync(join(out, name), 'utf8')).join('');
+    widths.add([...new Set(css.match(/\((?:min-width: |width < )[\d.]+em\)/g))].sort().join(' '));
+  }
+  writeFileSync(join(site, 'index.html'), '<!DOCTYPE html>\n');
+  cpSync(site, changed, { recursive: true });
+  writeFileSync(join(site, folders[0], 'fonts', '.DS_Store'), '');
+  // the files that the pages, or their stylesheets (kind css), link to by
+  // a relative address
+  const urls = css => [...css.matchAll(/url\((["']?)([^"')]+)\1\)/g)].map(match => match[2]);
+  const linked = file => {
+    const text = readFileSync(file, 'utf8');
+    return (file.endsWith('.css') ? urls(text) : [...[...text.matchAll(/ (?:src|href)=(["'])(.*?)\1/g)].map(match => match[2]),
+      ...fontsListed(text), ...[...text.matchAll(/<style[^>]*>([^]*?)<\/style>/g)].flatMap(match => urls(match[1]))])
+      .filter(link => !/^(#|\/|[a-z][a-z\d+.-]*:)/i.test(link))
+      .map(link => join(dirname(file), decodeURIComponent(link.replace(/[?#].*/, ''))));
+  };
+  const links = (folder, kind) => readdirSync(join(site, folder)).filter(name => name.endsWith(`.${kind}`))
+    .flatMap(name => linked(join(site, folder, name)));
+  // (a page's stylesheet names every face of css/tex8web.css, and only the
+  // fonts the page uses are copied beside it)
+  const dangling = new Set(folders.flatMap(folder => [...links(folder, 'html'), ...links(folder, 'css')])
+    .filter(link => !existsSync(link)).map(link => relative(site, link)));
+  const tex8web = join(root, 'bin/tex8web');
+  const problems = [];
+  const first = await run(tex8web, ['--site', site], { slot: true });
+  if (first.code !== 0) problems.push(`tex8web --site exited with ${first.code}: ${first.log.trim()}`);
+  const kept = [], unlinked = [], missing = [];
+  for (const folder of folders) {
+    kept.push(...readdirSync(join(site, folder)).filter(name => name === 'fonts' || /^tex8web-.*\.js$/.test(name)).map(name => `${folder}/${name}`));
+    for (const kind of ['html', 'css']) {
+      const named = links(folder, kind);
+      if (!named.some(link => link.startsWith(`${shared}/`))) unlinked.push(`${folder}'s .${kind}`);
+      missing.push(...named.filter(link => !existsSync(link) && !dangling.has(relative(site, link))));
+    }
+  }
+  if (kept.length) problems.push(`kept in the page folders: ${kept.join(', ')}`);
+  if (unlinked.length) problems.push(`no link to tex8web-shared/ in ${unlinked.join(', ')}`);
+  const files = existsSync(shared) ? readdirSync(shared, { recursive: true }).filter(path => statSync(join(shared, path)).isFile()) : [];
+  const sheets = files.filter(path => /^tex8web\.[^/]*\.css$/.test(path));
+  for (const sheet of sheets) missing.push(...linked(join(shared, sheet)).filter(link => !existsSync(link)));
+  if (missing.length) problems.push(`${missing.length} relative link(s) name no file, as ${relative(site, missing[0])}`);
+  if (!(widths.size > 1 && widths.size < folders.length)) problems.push(`${widths.size} text widths for ${folders.length} documents, not some documents of one width and others of another`);
+  if (sheets.length !== widths.size) problems.push(`${sheets.length} shared tex8web.css for ${widths.size} text widths`);
+  const hashed = files.filter(path => path !== 'fonts/LICENSE.txt');
+  const unhashed = hashed.filter(path => !basename(path).includes(`.${createHash('sha256').update(readFileSync(join(shared, path))).digest('hex').slice(0, 10)}.`));
+  if (!hashed.length) problems.push('no shared file');
+  if (!hashed.some(path => /^fonts\/texgyrepagella-regular\.\w+\.otf$/.test(path))) problems.push('no whole TeX Gyre Pagella shared');
+  if (unhashed.length) problems.push(`${unhashed.length} shared file(s) without the hash of their content in their name, as ${unhashed[0]}`);
+  const second = await run(tex8web, ['--site', site], { slot: true });
+  if (second.code === 0 || !second.log.includes('already shared')) problems.push(`a second run exited with ${second.code}: ${second.log.trim()}`);
+  const fonts = join(changed, folders[0], 'fonts'), font = readdirSync(fonts).find(name => name.endsWith('.woff2'));
+  if (!font) problems.push(`no font in ${folders[0]}`);
+  else {
+    appendFileSync(join(fonts, font), '\0');
+    const refused = await run(tex8web, ['--site', changed], { slot: true });
+    if (refused.code === 0 || !refused.log.includes(join(fonts, font))) problems.push(`with ${font} changed, tex8web --site exited with ${refused.code}: ${refused.log.trim()}`);
+  }
+  report('site (tex8web --site)', problems);
 });
 
 // test-generic built without prerendering, as without node_modules: MathJax

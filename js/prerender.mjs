@@ -14,8 +14,8 @@ import { createRequire } from 'node:module';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInThisContext } from 'node:vm';
-import subsetFont from 'subset-font';
 import { readRules, tokens, wrappers } from './prerender-rules.mjs';
+import { cut } from './subset.mjs';
 
 const require = createRequire(import.meta.url);
 const file = process.argv[2];
@@ -370,9 +370,9 @@ if (preloaded.length) {
 // data-latex holds each node's source, for MathJax's menu
 const page = adaptor.doctype(document) + '\n' + adaptor.outerHTML(root)
   .replace(/ data-latex(-item)?="[^"]*"/g, '');
-// the fonts, each cut down to the characters in the page and its styles: a
-// third as much to fetch. Also the characters a browser may draw itself: a
-// hyphen where it breaks a word, the ellipsis of the bar's entry
+// the fonts, each cut down to the characters in the page and its styles
+// (subset.mjs): a third as much to fetch. Also the characters a browser may
+// draw itself: a hyphen where it breaks a word, the ellipsis of the bar's entry
 // (text-overflow), the capitals of small caps (Latin Modern has none of its
 // own), and accents composed or not. And Latin-1, for what a reader types
 // into the search field. Done before the page is written, so a failure here
@@ -410,10 +410,7 @@ for (const name of new Set([...read(/\.css$/).matchAll(opentype)].map(match => m
   }
 }
 const chars = [...new Set(text)].join('');
-// MathJax's fonts state their license, the SIL Open Font License, in their
-// names 13 and 14, which HarfBuzz drops unless asked
-await Promise.all(fonts.map(async ([source, path]) => writeFileSync(path,
-  await subsetFont(readFileSync(source), chars, { targetFormat: 'woff2', preserveNameIds: [7, 13, 14] }))));
+await Promise.all(fonts.map(async ([source, path]) => writeFileSync(path, await cut(readFileSync(source), chars))));
 writeFileSync(file, page);
 const errors = (page.match(/<mjx-merror/g) || []).length;
 if (errors) console.error(`${errors} formula(s) with MathJax errors`);

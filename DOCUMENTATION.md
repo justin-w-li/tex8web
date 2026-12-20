@@ -28,6 +28,7 @@ The options:
 - **`--version`**: Print the tex8web version, and in a git clone the commit, for example `tex8web 0.1.0 (a1b2c3d)`. With uncommitted changes, `-dirty` follows the commit.
 - **`--shell-escape`**: Run LaTeX with full shell escape, for a document that runs commands TeX Live does not allow by default, as pythontex and the svg package do. The document can then run any command as you, with access to your files, so use this option only on a document you trust. Build the PDF with full shell escape too, for example with `latexmk -pdf -shell-escape document.tex`. The commands that TeX Live allows, such as minted's `latexminted` and `extractbb`, run without this option.
 - **`--no-contents`**: Leave out the table of contents that tex8web makes for a document that prints none. See [Table of contents](#table-of-contents).
+- **`--site folder`**: Build no page, and share the files of the pages in `folder` instead. See [Several documents on one site](#several-documents-on-one-site).
 - Any other option is passed to make4ht. Put your document last.
 
 The output directory contains:
@@ -40,6 +41,21 @@ The output directory contains:
 - in a page built [without Node](#without-node), `tex8web.js` in place of the MathJax fonts
 
 All paths in the page are relative, so you can publish the output directory as it is. With Node, the fonts contain only the characters your document uses, so give each document a separate output directory. The page is named `document.html`, not `index.html`, so link to it by name, for example `https://you.github.io/repo/document.html` on GitHub Pages.
+
+### Several documents on one site
+
+Each page has its own fonts, scripts, and stylesheet, so readers fetch them again for each document they open. When you publish several documents together, put a copy of each output directory into one folder, laid out as your site is, and run:
+
+```sh
+tex8web --site folder
+```
+
+tex8web moves the files that the pages have in common into `folder/tex8web-shared/`, and links each page to them. The fonts there contain the characters of every page that uses them. The name of each shared file but the fonts' license holds a hash of its content. Readers then fetch these files once for the whole site, and never use an old shared file from their cache beside a newer page.
+
+- Publish `tex8web-shared/` with the pages, and keep it in the same place relative to them. A page folder copied out of the site alone loses its fonts, scripts, and part of its stylesheet.
+- Build every page with the same tex8web, and run `--site` on fresh copies of the output directories. A page built by another tex8web stops the command with a message that names it.
+- After you rebuild a document, run `--site` again on new copies of all the pages: a new character in one document changes the fonts of the others.
+- Files left from an earlier run on your site do no harm, as no page links to them. Delete them when no published page names them.
 
 ### Bibliographies, indexes, and glossaries
 
