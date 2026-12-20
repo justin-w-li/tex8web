@@ -1,0 +1,11 @@
+% An index, and a fatal error of the document's own after it: a file
+% that does not exist. The run stops there, beside the .ind of an
+% earlier build (stale.ind).
+\documentclass{article}
+\usepackage{makeidx}
+\makeindex
+\begin{document}
+A new apple\index{New apple}.
+\printindex
+\input{no-such-file}
+\end{document}

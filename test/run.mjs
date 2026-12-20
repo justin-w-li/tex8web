@@ -6878,7 +6878,8 @@ if (staleMtc) jobs.push(async () => {
 // -B ., where makeindex and makeglossaries sort them again before LaTeX
 // runs again. A stale .ind or .gls there without a first build (shipped)
 // is replaced in the same way, also for an index or glossary without
-// entries.
+// entries, but not after a fatal error (fatal), where the build stops
+// with no page. A -B . build writes no file that the first build did not.
 const staleFirstCases = [
   { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
   { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', draft: true, patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
@@ -6895,8 +6896,9 @@ const staleFirstCases = [
   { fixture: 'test-staleaux-ind', first: 'gls-fmt', second: 'gls', here: true, patterns: [glossary('Glossary', entry('fruit', 'fruit', 'the seed-bearing part of a plant\\. 1'))] },
   { fixture: 'test-staleaux-ind', shipped: 'ind', second: 'index-none', here: true, patterns: [/A document without index entries\./] },
   { fixture: 'test-staleaux-ind', shipped: 'gls', second: 'gls-none', here: true, patterns: [/A document without glossary entries\./] },
+  { fixture: 'test-staleaux-ind', shipped: 'ind', second: 'index-fatal', here: true, error: true, fatal: true, kept: 'doc.ind' },
 ];
-for (const { fixture, first, shipped, second, here, kept, draft, error, patterns } of staleFirstCases) {
+for (const { fixture, first, shipped, second, here, kept, draft, error, fatal, patterns } of staleFirstCases) {
   const doc = docs.find(d => d.name === fixture);
   if (doc) jobs.push(async () => {
     const source = join(doc.dir, 'test-stalefirst'), dir = join(testDir(doc), 'stalefirst', `${second}${here ? '-here' : ''}${draft ? '-draft' : ''}`);
@@ -6914,12 +6916,17 @@ for (const { fixture, first, shipped, second, here, kept, draft, error, patterns
       if ((before.code !== 0) !== Boolean(error)) problems.push(`the first build exited with ${before.code}`);
     }
     const keptBefore = kept && existsSync(join(dir, kept)) ? readFileSync(join(dir, kept)) : null;
+    const firstFiles = new Set(readdirSync(dir));
     if (kept && !keptBefore?.length) problems.push(`the first build wrote no ${kept}`);
     const result = await once(second, ...(draft ? ['-m', 'draft'] : []));
     const log = result.log ?? '';
     writeFileSync(join(dir, 'second.log'), log);
     if (keptBefore?.length && !(existsSync(join(dir, kept)) && readFileSync(join(dir, kept)).equals(keptBefore))) {
       problems.push(`the second build changed ${kept}, which it does not write`);
+    }
+    if (here && first) {
+      const added = readdirSync(dir).filter(name => !firstFiles.has(name) && name !== 'second.log');
+      if (added.length) problems.push(`the second build wrote ${added.join(', ')}, which the first did not`);
     }
     if (error) {
       if (result.code === 0) problems.push('the second build exited with 0, with a LaTeX error in the document');
@@ -6930,7 +6937,9 @@ for (const { fixture, first, shipped, second, here, kept, draft, error, patterns
     }
     const page = join(dir, 'build/html/doc.html');
     const flat = existsSync(page) ? readFileSync(page, 'utf8').replace(/[^\S\u202F]+/g, ' ') : '';
-    if (!flat) problems.push('no page');
+    if (fatal) {
+      if (flat) problems.push('a page, after a fatal error');
+    } else if (!flat) problems.push('no page');
     else for (const pattern of [...patterns, /^(?![^]*Old)/]) if (!pattern.test(flat)) problems.push(`the page does not match ${pattern}`);
     report(`${fixture} (${first ?? `a stale doc.${shipped}`}, then ${second}${here ? ' with -B .' : ''}${draft ? ' in draft mode' : ''})`, problems);
   });

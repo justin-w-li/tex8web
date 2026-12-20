@@ -549,11 +549,12 @@ else
   -- so its page then has those indexes and glossaries empty.) When the
   -- build directory is the document's directory, only the lists that the
   -- run opened for writing are emptied, as its log's \openout lines name
-  -- them: \@starttoc rewrites each list it reads. The sorted files there
-  -- are beside the document, which the run does not write, but which
-  -- makeindex and makeglossaries write after it. So they are sorted from
-  -- the run's input files before it is made again, in place of being
-  -- emptied. A draft build sorts no index or glossary, so it leaves them.
+  -- them: \@starttoc rewrites each list it reads. The sorted files there,
+  -- which the run does not write, are written by makeindex and
+  -- makeglossaries after it. So they are sorted from the run's input
+  -- files before it is made again, in place of being emptied. A draft
+  -- build sorts no index or glossary, so it leaves them, and so does a
+  -- run that ends in a fatal error, after which make4ht stops.
   local placeholders = {}
   Make:add("htlatex_first", function(par)
     local base = par.builddir .. "/" .. par.input
@@ -666,7 +667,11 @@ else
     if errors > 0 then
       for _, name in ipairs(lists) do earlier[#earlier + 1] = name end
     end
-    if errors > 0 and (separate or not draft) then
+    -- (make4ht-htlatex.lua's fatal errors, but for 100 errors, which a
+    -- stale sorted file can give)
+    local fatal = first_log:find("Emergency stop", 1, true) or first_log:find("No pages of output", 1, true)
+      or first_log:find("TeX capacity exceeded, sorry", 1, true)
+    if errors > 0 and (separate or not (draft or fatal)) then
       local names = {}
       for _, found in ipairs(index.indexes(written, par.input, lfs.attributes(base .. ".idx"))) do
         names[#names + 1] = found.name .. ".ind"
