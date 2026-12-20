@@ -8073,7 +8073,7 @@ if (pathspace) {
 // - failed guard: a document that stops LaTeX
 // (the space sends the absolute and paren cases through tex8web's link,
 // so they check the space; the cases below them check a -B with a
-// character of a Lua pattern and no space)
+// character of a Lua pattern, or one the shell reads, and no space)
 // Each build makes the page, with the SVG it shows. The build folder keeps
 // the document's .aux, .log, .dvi, and .bbl, and the included part's .aux
 // (each document's, for the three at once), and holds no folder of its own
@@ -8193,6 +8193,21 @@ if (builddirspace) {
     ['dollar', 'build/aux$', top => {
       copy(join(top, 'doc'));
       return { cwd: join(top, 'doc'), builds: [['-B', 'build/aux$']], page: join(top, 'doc/build/html', `${name}.html`) };
+    }],
+    // build folders whose path has a character that the shell reads in
+    // LaTeX's command line, which takes the folder unquoted
+    // (make4ht-htlatex.lua): an &, a ;, or an apostrophe
+    ['ampersand', 'build/a&b', top => {
+      copy(join(top, 'doc'));
+      return { cwd: join(top, 'doc'), builds: [['-B', 'build/a&b']], page: join(top, 'doc/build/html', `${name}.html`) };
+    }],
+    ['semicolon', 'build/x;y', top => {
+      copy(join(top, 'doc'));
+      return { cwd: join(top, 'doc'), builds: [['-B', 'build/x;y']], page: join(top, 'doc/build/html', `${name}.html`) };
+    }],
+    ['apostrophe', "build/it's", top => {
+      copy(join(top, 'doc'));
+      return { cwd: join(top, 'doc'), builds: [['-B', "build/it's"]], page: join(top, 'doc/build/html', `${name}.html`) };
     }],
     // (the - in my-doc sends this build through bin/tex8web's link)
     ['dashabsolute', 'an absolute path through a folder my-doc, with no space', top => {
@@ -8521,10 +8536,10 @@ if (builddirspace) {
   }
   jobs.push(buildMore('dashxcharterabsolute', 'build/my-aux', true, more.find(([key]) => key === 'xcharter')[2],
     '-B an absolute path to build/my-aux, XCharter'));
-  // make4ht with tex8web.mk4 and no bin/tex8web, into build-x and
-  // build/x[1], with -d out. The page is in out/, and no link, and no
+  // make4ht with tex8web.mk4 and no bin/tex8web, into build-x, build/x[1],
+  // and build/a&b, with -d out. The page is in out/, and no link, and no
   // build/ beside the document for build-x, is left
-  for (const [key, given] of [['dash', 'build-x'], ['brackets', 'build/x[1]'], ['absolute', null]]) jobs.push(async () => {
+  for (const [key, given] of [['dash', 'build-x'], ['brackets', 'build/x[1]'], ['ampersand', 'build/a&b'], ['absolute', null]]) jobs.push(async () => {
     const top = join(testDir(doc), `make4ht${key}`), dir = join(top, 'doc'), aux = given ?? join(dir, 'build-x');
     rmSync(top, { recursive: true, force: true });
     copy(dir);
@@ -8534,7 +8549,7 @@ if (builddirspace) {
     const problems = result.code !== 0 ? [`make4ht exited with ${result.code}`] : [];
     problems.push(...pageProblems(join(dir, 'out', `${name}.html`), name, true), ...kept(resolve(dir, aux), name));
     problems.push(...placed(join(dir, 'out'), name, aux));
-    if (key !== 'brackets' && leftBuild(dir)) problems.push(leftBuild(dir));
+    if (!given?.startsWith('build/') && leftBuild(dir)) problems.push(leftBuild(dir));
     for (const path of links(top)) problems.push(`a link is left: ${path}`);
     report(`${doc.name} (make4ht -e tex8web.mk4 -B ${given ?? 'an absolute path to build-x'} -d out)`, problems);
   });
