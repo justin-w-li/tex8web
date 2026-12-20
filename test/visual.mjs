@@ -2424,7 +2424,7 @@ const smallLeadings = {
   'test-small-leading-amsart': { group: 12 / 13, bibliography: 11 / 13, address: 11 / 13, count: 5 },
   'test-small-leading-captions': { caption: [11 / 12, 9.5 / 12, 11 / 12], cell: 11 / 12, count: 4 },
   'test-small-leading-subfig': { caption: [9.5 / 12, 11 / 12], count: 2 },
-  'test-body-leading-pagella': { abstract: 11 / 12, count: 1 },
+  'test-body-leading-pagella': { footnote: 9.5 / 12, abstract: 11 / 12, count: 3 },
   'test-body-leading-xcharter': { abstract: 11 / 12, count: 1 },
 };
 // (the PDF's font sizes, from pdflatex's Tf operators: \textsuperscript's
