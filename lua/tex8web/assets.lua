@@ -122,7 +122,7 @@ local function roles_of(context, document)
       end
     end
   end
-  return roles
+  return roles, classes
 end
 
 -- the fonts in roles: roman, sans, and mono, then the others
@@ -487,8 +487,8 @@ function M.copy(document, context)
   -- (the fonts' copyright, licenses, and changes, which the licenses
   -- require with each copy)
   add_font("LICENSE.txt")
-  local roles = roles_of(context, document)
-  context.roles = roles
+  local roles, classes = roles_of(context, document)
+  context.roles, context.font_classes = roles, classes
   local faces = M.faces(document, assert(files.read(context.dir .. "/" .. context.input .. ".css")), roles)
   local sans = false
   for font in pairs(faces) do sans = sans or font:find("^lmsans10%-") ~= nil end
@@ -871,6 +871,24 @@ function M.unsized_fonts(context)
   f:close()
 end
 
+-- a rule that gives a line height of 0 to inline math and to the page's
+-- font spans no larger than the text, in a paragraph, from tex4ht's rules
+-- in css. Each line is then as high as the paragraph's line height in
+-- its own font. With the line height of the paragraph, a span in a font
+-- whose ascent less descent is larger, as Latin Modern Mono beside TeX
+-- Gyre Pagella, would make its line taller, as would a smaller span in
+-- Chrome, which rounds down the leading above each span to whole pixels.
+-- tex4ht's font spans hold only text. A larger span keeps its line
+-- height, so that it moves its line apart from the others
+local function text_spans(classes, css)
+  local sizes, seen, each = dom.font_sizes(css), {}, {".mathjax-inline"}
+  for _, class in ipairs(classes) do
+    if not seen[class] and (sizes[class] or 100) <= 100 then each[#each + 1] = "." .. class end
+    seen[class] = true
+  end
+  return (":is(p, li, dd) :is(%s) { line-height: 0; }\n"):format(table.concat(each, ", "))
+end
+
 -- inserts css/tex8web.css and the font rules where tex8web-core.tex marks
 -- their place in the document's stylesheet, then adjusts the colors and the
 -- wide-screen query, and removes the comments but tex8web's license line
@@ -879,7 +897,8 @@ function M.stylesheet(context)
   local css = assert(files.read(path))
   local i, j = assert(css:find("/* tex8web.css */", 1, true))
   css = M.other_lists(css:sub(1, i - 1)) .. license .. "\n"
-    .. assert(files.read(context.root .. "/css/tex8web.css")) .. font_css(context.roles) .. css:sub(j + 1)
+    .. assert(files.read(context.root .. "/css/tex8web.css")) .. text_spans(context.font_classes, css:sub(1, i - 1))
+    .. font_css(context.roles) .. css:sub(j + 1)
   local f = assert(io.open(path, "w"))
   f:write(M.without_comments(M.wide_screens(M.colors_in_dark_mode(M.rules_in_text_color(css)))))
   f:close()

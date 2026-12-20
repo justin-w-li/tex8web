@@ -880,11 +880,7 @@ end
 -- from tex4ht's rules for its class (a class without a size is at the
 -- text's), and nil for another element
 local function font_sizes(css)
-  local sizes = {}
-  for class, rule in css:gmatch("%.([%w-]+)%s*(%b{})") do
-    local size = rule:match("font%-size%s*:%s*([%d.]+)%%")
-    if size then sizes[class] = tonumber(size) end
-  end
+  local sizes = dom.font_sizes(css)
   return function(span)
     for class in (span:get_attribute("class") or ""):gmatch("%S+") do
       if dom.is_font_class(class) then return sizes[class] or 100 end

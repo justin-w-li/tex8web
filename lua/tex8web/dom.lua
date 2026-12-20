@@ -44,6 +44,17 @@ function M.is_font_class(class)
   return class:find("%-$") ~= nil or class:find("%-%d") ~= nil
 end
 
+-- the size of each font class that tex4ht's rules in css give one, in
+-- percent of the text's
+function M.font_sizes(css)
+  local sizes = {}
+  for class, rule in css:gmatch("%.([%w-]+)%s*(%b{})") do
+    local size = rule:match("font%-size%s*:%s*([%d.]+)%%")
+    if size then sizes[class] = tonumber(size) end
+  end
+  return sizes
+end
+
 function M.elements(el)
   local elements = {}
   for _, node in ipairs(el:get_children()) do
