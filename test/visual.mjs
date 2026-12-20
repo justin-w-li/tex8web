@@ -3678,7 +3678,8 @@ const abstractIndents = {
 // subfloat's index in subfloatRefs): at or above its top, below the row
 // above it or the text before its figure, and not on the figure itself.
 // Two rows of one figure are at least subfig's farskip apart, 10pt, an
-// em of the text. Each pair [a, b] in subfloatLevels, on one row, has
+// em of the text, from the caption's box, as in TeX: at a small leading,
+// the font's text boxes may reach past the caption's lines. Each pair [a, b] in subfloatLevels, on one row, has
 // the middle of a's content, a table or a minipage, on b's math axis:
 // on b's middle when b is not a picture, or else 0.25em above its
 // bottom, within 0.15em. A pair [a, b, 'top'] or [a, b, 'bottom'] has
@@ -3761,7 +3762,8 @@ const subfloatLayout = `((subfloats, counts, refs, levels) => {
         const off = (text.left + text.right - content.left - content.right) / 2;
         if (Math.abs(off) > 1) wrong.push([key, \`its caption \${off.toFixed(1)}px from its content's center\`]);
       }
-      box = union([content, text]);
+      const block = el.closest('.caption')?.getBoundingClientRect() ?? text;
+      box = union([content, { ...text, top: Math.max(text.top, block.top), bottom: Math.min(text.bottom, block.bottom) }]);
     } else {
       const figure = found.closest('figure'), walker = document.createTreeWalker(figure, NodeFilter.SHOW_TEXT);
       for (let node; (node = walker.nextNode());) {
@@ -3886,7 +3888,8 @@ const subfloatRows = {
   'test-subfig-plain': { 1400: [2, 2, 2, 2, 1], 390: [2, 1, 1, 2, 1, 1, 1] },
 };
 // Each link in a figure is what a tap finds at the middle of each of its
-// lines and 1px above the line's bottom: no subfloat's box lies over it.
+// lines and 1px above the line's bottom, or its block's bottom where the
+// font's descent reaches past it: no subfloat's box lies over it.
 // Failures: [the link's text, the element found there]
 const subfloatTaps = `(() => {
   const wrong = [];
@@ -3894,7 +3897,8 @@ const subfloatTaps = `(() => {
     link.scrollIntoView({ block: 'center', behavior: 'instant' });
     for (const rect of link.getClientRects()) {
       if (!rect.width || !rect.height) continue;
-      for (const y of [(rect.top + rect.bottom) / 2, rect.bottom - 1]) {
+      const bottom = Math.min(rect.bottom, link.parentElement.closest('p, li, dd, dt, td, th, .caption')?.getBoundingClientRect().bottom ?? Infinity);
+      for (const y of [(rect.top + rect.bottom) / 2, bottom - 1]) {
         const hit = document.elementFromPoint((rect.left + rect.right) / 2, y);
         if (!link.contains(hit)) wrong.push([link.textContent.trim(), hit ? hit.tagName.toLowerCase() + (hit.className ? '.' + hit.className : '') : 'nothing']);
       }
