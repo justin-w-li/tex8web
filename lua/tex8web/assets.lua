@@ -871,20 +871,22 @@ function M.unsized_fonts(context)
   f:close()
 end
 
--- the rule that gives inline math, and the font spans no larger than the
--- text, a line height of 0 in a paragraph, so that each line is as high
--- as its block's line height in the block's font. A font with a larger
--- ascent less descent than the text's would make its line taller, and so
--- would a smaller span in Chrome, which rounds the leading above it down
--- to whole pixels. tex4ht's font spans hold only text. A larger span
--- keeps its line height
+-- the rule that gives the font spans no larger than the text, and inline
+-- math set smaller (tex8web-math.tex), a line height of 0 in a paragraph,
+-- a table cell, or a caption, so that each line is as high as its
+-- block's line height in the block's font. A font with a larger ascent less descent than the text's would
+-- make its line taller, and so would a smaller span in Chrome, which
+-- rounds the leading above it down to whole pixels. tex4ht's font spans
+-- hold only text. A larger span keeps its line height, and so does a
+-- span in a listing, whose lines have their own font
 local function span_line_height(classes, css)
-  local sizes, seen, each = dom.font_sizes(css), {}, {".mathjax-inline"}
+  local sizes, seen = dom.font_sizes(css), {}
+  local each = {'.mathjax-inline[style*="--tex8web-math-size: 0."]'}
   for _, class in ipairs(classes) do
     if not seen[class] and (sizes[class] or 100) <= 100 then each[#each + 1] = "." .. class end
     seen[class] = true
   end
-  return (":is(p, li, dd, dt) span:is(%s) { line-height: 0; }\n"):format(table.concat(each, ", "))
+  return (":is(p, li, dd, dt, td, th, figcaption, .caption) span:is(%s):not(pre *) { line-height: 0; }\n"):format(table.concat(each, ", "))
 end
 
 -- inserts css/tex8web.css and the font rules where tex8web-core.tex marks
