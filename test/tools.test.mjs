@@ -1,4 +1,4 @@
-// Tests of tex8web --version, diff.mjs, png.mjs, the name checks of
+// Tests of tex8web --version and --help, diff.mjs, png.mjs, the name checks of
 // the test scripts, and the copy of biber they run. Run by npm test, or
 // alone:
 //   node --test test/tools.test.mjs
@@ -17,6 +17,17 @@ import { decode, encode } from './lib/png.mjs';
 const deadline = 60000;
 const here = dirname(fileURLToPath(import.meta.url));
 const node = (...args) => spawnSync(process.execPath, args, { cwd: join(here, '..'), encoding: 'utf8', timeout: deadline });
+
+test('tex8web --help and -h print each option and exit 0', () => {
+  for (const flag of ['--help', '-h']) {
+    const result = spawnSync(join(here, '../bin/tex8web'), [flag], { encoding: 'utf8', timeout: deadline });
+    assert.equal(result.status, 0);
+    assert.match(result.stdout, /^usage: tex8web /);
+    for (const option of ['-c config', '-d out', '-B aux', '-p pdf', '-u url', '--no-contents', '-m draft', '--shell-escape', '--version', '--site folder', '-h, --help']) {
+      assert.match(result.stdout, new RegExp(`^  ${option} `, 'm'), option);
+    }
+  }
+});
 
 test('tex8web --version prints the version, and the commit in a git checkout only', () => {
   const root = join(here, '..');

@@ -1,6 +1,6 @@
 # tex8web documentation
 
-To change tex8web itself, see [CONTRIBUTING.md](CONTRIBUTING.md), the guide for contributors.
+To change tex8web, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 1. [Building a page](#building-a-page)
 2. [Your own config](#your-own-config)
@@ -26,6 +26,7 @@ The options:
 - **`-u url`**: Add an up button that links to the page above this one on your site, such as a list of your documents. The URL is relative to the page, for example `../index.html`. With both `-u` and `\WebUp`, the up button links to the URL given with `-u`.
 - **`-m draft`**: Run LaTeX once, and skip the bibliography, the index, and the glossaries. Draft builds are quicker, but references and citations can show as ??. The first draft build has no title, so the browser tab, the link preview, and the link to the top of the table of contents are empty until a later build. Its table of contents and its lists, such as the list of figures or one from KOMA-Script's `\DeclareNewTOC` or thmtools' `\listoftheorems`, are empty until a later build too.
 - **`--version`**: Print the tex8web version, and in a git clone the commit, for example `tex8web 0.1.0 (a1b2c3d)`. With uncommitted changes, `-dirty` follows the commit.
+- **`-h`, `--help`**: Print the options, one line each.
 - **`--shell-escape`**: Run LaTeX with full shell escape, for a document that runs commands TeX Live does not allow by default, as pythontex and the svg package do. The document can then run any command as you, with access to your files, so use this option only on a document you trust. Build the PDF with full shell escape too, for example with `latexmk -pdf -shell-escape document.tex`. The commands that TeX Live allows, such as minted's `latexminted` and `extractbb`, run without this option.
 - **`--no-contents`**: Leave out the table of contents that tex8web makes for a document that prints none. See [Table of contents](#table-of-contents).
 - **`--site folder`**: Build no page, and share the files of the pages in `folder` instead. See [Several documents on one site](#several-documents-on-one-site).

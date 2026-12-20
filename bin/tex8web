@@ -3,6 +3,7 @@
 #   tex8web [-c config] [-d out] [-B aux] [-p pdf] [-u url] [--no-contents] [make4ht options] document.tex
 #   tex8web --version
 #   tex8web --site folder
+#   tex8web --help
 # The page goes to out (default: build/html beside the document), and
 # tex4ht's files to aux, relative to the document (default: build/tex4ht).
 # -p links the page to the PDF, as \WebPDF does, and -u to the page above,
@@ -28,6 +29,25 @@ absolute() { case $1 in /*) printf '%s\n' "$1" ;; *) printf '%s\n' "$PWD/$1" ;; 
 usage="usage: tex8web [-c config] [-d out] [-B aux] [-p pdf] [-u url] [--no-contents] [make4ht options] document.tex
        tex8web --version
        tex8web --site folder"
+help="$usage
+
+Builds the web page of document.tex in build/html beside it.
+
+  -c config       build with config instead of tex8web.cfg
+  -d out          write the page to out instead of build/html
+  -B aux          write tex4ht's working files to aux instead of build/tex4ht
+  -p pdf          add a PDF button that links to pdf, copied next to the page
+  -u url          add an up button that links to url
+  --no-contents   leave out the table of contents made for a document that prints none
+  -m draft        run LaTeX once, without the bibliography, the index, and the glossaries
+  --shell-escape  run LaTeX with full shell escape, only for a document you trust
+  --version       print the version
+  --site folder   share the files that the pages under folder have in common
+  -h, --help      print this help
+
+Other options go to make4ht. See DOCUMENTATION.md in tex8web's folder."
+
+case $1 in -h|--help) echo "$help"; exit 0 ;; esac
 
 if [ "$1" = --version ]; then
   version=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$root/package.json")
