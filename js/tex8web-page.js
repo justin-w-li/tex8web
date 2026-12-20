@@ -9,6 +9,10 @@
 // tex8web-head.js adds tex8web-js to <html> before the page is drawn.
 // The page is readable without this script (css/tex8web.css).
 (() => {
+  // the page's labels, from js/labels.json (assets.add_script), with each
+  // {name} in a label replaced by values[name]
+  const labels = TEX8WEB_LABELS;
+  const filled = (key, values) => labels[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
   const root = document.documentElement;
   const target = a => document.getElementById(decodeURIComponent(a.hash.slice(1)));
   // a footnote's id, for aria-controls and aria-describedby (tex4ht gives a
@@ -120,8 +124,7 @@
     const system = matchMedia('(prefers-color-scheme: dark)');
     const current = () => root.dataset.theme || (system.matches ? 'dark' : 'light');
     const label = () => {
-      const other = current() === 'dark' ? 'light' : 'dark';
-      button.title = `Switch to ${other} mode`;
+      button.title = labels[current() === 'dark' ? 'switchToLight' : 'switchToDark'];
       button.setAttribute('aria-label', button.title);
     };
     const motion = matchMedia('(prefers-reduced-motion: no-preference)');
@@ -255,11 +258,11 @@
     let timer;
     const label = () => {
       if (layout() !== 'wide') {
-        button.title = 'Contents';
+        button.title = labels.contents;
         button.removeAttribute('aria-expanded');
       } else {
         const hidden = root.classList.contains('tex8web-toc-hidden');
-        button.title = hidden ? 'Show contents' : 'Hide contents';
+        button.title = hidden ? labels.showContents : labels.hideContents;
         button.setAttribute('aria-expanded', String(!hidden));
       }
       button.setAttribute('aria-label', button.title);
@@ -768,7 +771,7 @@
           button = document.createElement('button');
           button.type = 'button';
           button.className = 'tex8web-note-toggle';
-          button.setAttribute('aria-label', 'Whole note');
+          button.setAttribute('aria-label', labels.wholeNote);
           button.setAttribute('aria-controls', noteId(note));
           note.append(button);
         }
@@ -1061,7 +1064,7 @@
       button.type = 'button';
       button.className = 'tex8web-toc-more';
       button.setAttribute('aria-expanded', 'false');
-      button.setAttribute('aria-label', `Subsections of ${link ? entryText(link) : section.textContent.trim()}`);
+      button.setAttribute('aria-label', filled('subsectionsOf', { name: link ? entryText(link) : section.textContent.trim() }));
       section.append(button);
     }
     // sections the reader opened
@@ -1509,7 +1512,7 @@
     input.setAttribute('aria-autocomplete', 'list');
     input.setAttribute('aria-expanded', 'false');
     input.setAttribute('aria-keyshortcuts', '/');
-    input.placeholder = 'Search this page';
+    input.placeholder = labels.searchPage;
     input.setAttribute('aria-label', input.placeholder);
     // the count of results, for screen readers, once typing pauses. (After
     // the results: a p before the list would take the space of p + div.)
@@ -2154,7 +2157,7 @@
       span.append(place.show());
       return span;
     };
-    const count = (k, one, many) => `${k.toLocaleString('en')} ${k === 1 ? one : many}`;
+    const count = (k, one, many) => filled(k === 1 ? one : many, { n: k.toLocaleString('en') });
     // the targets of the results that land on text: a text match, or a word
     // in a definition
     let targets = [], chosen;
@@ -2201,7 +2204,7 @@
         li.append(a);
         rows.push(li);
       };
-      if (inside) note(`No word starts with “${value.trim()}”. These have it inside a word.`);
+      if (inside) note(filled('insideWords', { text: value.trim() }));
       for (const item of found) {
         option(item.where ? [item.show(), ' ', where(item.where)] : [item.show()], item.href, item.block && {
           href: item.href, block: item.block, range: () => {
@@ -2216,20 +2219,20 @@
           },
         });
       }
-      if (!hits) note('Type a second character to search the text.', true);
+      if (!hits) note(labels.typeMore, true);
       else if (hits.length) {
-        note(`In the text: ${count(hits.length, 'match', 'matches')}`, true);
+        note(count(hits.length, 'textMatch', 'textMatches'), true);
         for (const [s, e] of hits.slice(0, 100)) {
           const { place, block } = index.parts[index.partOf[s]], line = document.createElement('span');
           line.append(excerpt(s, e));
           option(place ? [line, ' ', where(place)] : [line], place?.href, { href: place?.href, block, range: () => rangeOf(s, e) });
         }
-        if (hits.length > 100) note(`${count(hits.length - 100, 'more match', 'more matches')}. Type more to narrow them.`);
-      } else if (!found.length) note('No matches');
+        if (hits.length > 100) note(count(hits.length - 100, 'moreMatch', 'moreMatches'));
+      } else if (!found.length) note(labels.noMatches);
       results.replaceChildren(...rows);
       choose(0);
       const total = found.length + (hits?.length ?? 0);
-      say(total ? `${count(total, 'result', 'results')}${inside ? ' inside words' : ''}` : 'No results');
+      say(total ? (inside ? count(total, 'resultInsideWords', 'resultsInsideWords') : count(total, 'result', 'results')) : labels.noResults);
     }
     input.addEventListener('input', () => {
       CSS.highlights?.delete('tex8web-found');
@@ -2587,7 +2590,7 @@
       note.classList.remove('tex8web-shown');
       note.textContent = '';
       timer = setTimeout(() => {
-        note.textContent = 'Link copied';
+        note.textContent = labels.linkCopied;
         note.classList.add('tex8web-shown');
         if (layout() === 'wide') {
           const style = getComputedStyle(a), font = `${style.fontStyle} ${style.fontWeight} 100px ${style.fontFamily}`;
@@ -3205,7 +3208,7 @@
       img.tabIndex = 0;
       img.setAttribute('role', 'button');
       // (a name for the button: TikZ pictures have an empty alt)
-      if (!img.alt) img.setAttribute('aria-label', 'Open picture');
+      if (!img.alt) img.setAttribute('aria-label', labels.openPicture);
       img.addEventListener('click', () => open(img));
       img.addEventListener('keydown', event => {
         // not Space after a click, which pages down, nor with a modifier

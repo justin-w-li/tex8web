@@ -13,6 +13,19 @@ local function trim(s)
   return s:match("^%s*(.-)%s*$")
 end
 
+-- the page's labels, from js/labels.json, whose strings hold no escapes
+-- (assets.add_script puts the same file in tex8web-page.js)
+local labels
+local function label(context, key)
+  if not labels then
+    local json = assert(files.read(context.root .. "/js/labels.json"))
+    assert(not json:find("\\", 1, true), "js/labels.json has a \\")
+    labels = {}
+    for k, v in json:gmatch('"(%w+)":%s*"([^"]*)"') do labels[k] = v end
+  end
+  return assert(labels[key], key)
+end
+
 -- an element's text on one line, as TeX may have broken it over several
 local function text_of(element)
   return trim((element:get_text():gsub("%s+", " ")))
@@ -53,9 +66,9 @@ function M.build_data(document, context)
   colors:remove_node()
 end
 
-local function permalink(el, id)
+local function permalink(el, id, context)
   local a = el:create_element("a", {class = "tex8web-permalink", href = "#" .. id,
-    ["aria-label"] = "Link here"})
+    ["aria-label"] = label(context, "linkHere")})
   a:add_child_node(a:create_text_node("#"))
   dom.set_children(el, {a, table.unpack(el:get_children())})
 end
@@ -84,10 +97,10 @@ end
 -- to their anchors to use those ids). A part's heading is an h1, as is the
 -- document's title (html4.4ht). The # of a label on a line of its own
 -- starts that line, in the label's size, also when the label is centered.
-function M.permalinks(document)
+function M.permalinks(document, context)
   for _, head in ipairs(document:query_selector(".newtheorem span.head, h1.partHead, h1.likepartHead, h2, h3, h4, h5, h6")) do
     local id = anchor(head)
-    if id then permalink(label_line(head) or head, id) end
+    if id then permalink(label_line(head) or head, id, context) end
   end
   -- (a box's anchors are in the box, before its title; with a label,
   -- tcolorbox.4ht can make two, and \ref leads to the last)
@@ -97,7 +110,7 @@ function M.permalinks(document)
       if child == title then break end
       id = child:get_attribute("id")
     end
-    if id then permalink(title, id) end
+    if id then permalink(title, id, context) end
   end
 end
 
@@ -252,12 +265,13 @@ function M.controls(document, context)
   local toc, title = contents(document, body, context.contents)
   if context.up then
     control(controls, "up", {class = "tex8web-control tex8web-up", href = context.up,
-      title = "Up", ["aria-label"] = "Up"})
+      title = label(context, "up"), ["aria-label"] = label(context, "up")})
   end
   if toc then
     control(controls, "contents", {class = "tex8web-control tex8web-contents", type = "button",
       popovertarget = "tex8web-toc", title = title, ["aria-label"] = title})
-    switch(controls, "contents", "tex8web-toc-switch", "Hide or show contents", "Hide contents")
+    switch(controls, "contents", "tex8web-toc-switch", label(context, "hideOrShowContents"),
+      label(context, "hideContents"))
   end
   if context.pdf then
     if lfs.attributes(context.pdf) == nil then
@@ -265,14 +279,14 @@ function M.controls(document, context)
     else
       assets.add(context.pdf, context.dir .. "/" .. context.input .. ".pdf")
       control(controls, "pdf", {class = "tex8web-control", href = context.input .. ".pdf",
-        target = "_blank", title = "View as PDF", ["aria-label"] = "View as PDF"})
+        target = "_blank", title = label(context, "viewAsPdf"), ["aria-label"] = label(context, "viewAsPdf")})
     end
   end
   control(controls, "theme", {class = "tex8web-control tex8web-theme", type = "button",
-    title = "Theme", ["aria-label"] = "Theme"})
-  switch(controls, "theme", "tex8web-theme-switch", "Switch theme", "Switch theme")
+    title = label(context, "theme"), ["aria-label"] = label(context, "theme")})
+  switch(controls, "theme", "tex8web-theme-switch", label(context, "switchTheme"), label(context, "switchTheme"))
   control(controls, "github", {class = "tex8web-control", href = "https://github.com/justin-w-li/tex8web",
-    target = "_blank", title = "Made with tex8web", ["aria-label"] = "Made with tex8web"})
+    target = "_blank", title = label(context, "madeWith"), ["aria-label"] = label(context, "madeWith")})
   if toc then
     local where = controls:create_element("button", {class = "tex8web-control tex8web-where",
       type = "button", popovertarget = "tex8web-toc", hidden = "hidden",

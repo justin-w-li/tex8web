@@ -12,6 +12,9 @@ import { pathToFileURL } from 'node:url';
 import { build, pool, root, run, select, testDir, workers } from './lib/build.mjs';
 import { launch, until } from './lib/chrome.mjs';
 
+// the page's labels, which the checks look for
+const labels = JSON.parse(readFileSync(join(root, 'js/labels.json'), 'utf8'));
+
 // every animation and transition on the page finished
 const finished = page => page.evaluate(
   'Promise.all(document.getAnimations().map(a => a.finished.catch(() => {}))).then(() => true)');
@@ -990,7 +993,7 @@ async function linkCopying(chrome, file) {
     const copied = await page.clipboard();
     if (copied !== before.want) problems.push(`${what}: "${copied}" on the clipboard, not ${before.want}`);
     const { note } = after;
-    if (note?.text !== 'Link copied' || !note.live) {
+    if (note?.text !== labels.linkCopied || !note.live) {
       problems.push(`${what}: ${note ? `the note "${note.text}"${note.live ? '' : ', not in a live region'}` : 'no note'}`);
       return;
     }
@@ -1046,7 +1049,7 @@ async function linkCopying(chrome, file) {
     };
     await click();
     const watched = await until(() => page.evaluate(`(() => {
-      const region = [...document.querySelectorAll('[role="status"], [aria-live]')].find(el => el.textContent === 'Link copied');
+      const region = [...document.querySelectorAll('[role="status"], [aria-live]')].find(el => el.textContent === ${JSON.stringify(labels.linkCopied)});
       if (!region) return false;
       window.__said = [];
       new MutationObserver(() => __said.push(region.textContent)).observe(region, { childList: true, subtree: true, characterData: true });
@@ -1055,7 +1058,7 @@ async function linkCopying(chrome, file) {
     if (!watched) problems.push("1400px, a theorem's # clicked again: no note");
     else {
       await click();
-      const said = await until(() => page.evaluate('__said'), texts => texts.at(-1) === 'Link copied') ?? await page.evaluate('__said');
+      const said = await until(() => page.evaluate('__said'), texts => texts.at(-1) === labels.linkCopied) ?? await page.evaluate('__said');
       if (!said.includes('')) problems.push(`1400px, a theorem's # clicked twice: the live region's texts ${JSON.stringify(said)}, not emptied first`);
       // (one check, gone once its time is over)
       const checks = () => page.evaluate(`${hashLinks}.theorem.querySelectorAll('svg').length`);
@@ -1140,7 +1143,7 @@ async function filtering(chrome, file, doc) {
     const first = await page.evaluate(`document.querySelector('.tex8web-toc-results a')?.hash`);
     if (first !== head) problems.push(`filter: ${first} first, not the theorem ${head}`);
     const placeholder = await page.evaluate(`document.querySelector('.tex8web-toc-filter').placeholder`);
-    if (placeholder !== 'Search this page') problems.push(`filter: placeholder "${placeholder}"`);
+    if (placeholder !== labels.searchPage) problems.push(`filter: placeholder "${placeholder}"`);
     const label = await page.evaluate(`document.querySelector('.tex8web-toc-filter').getAttribute('aria-label')`);
     if (label !== placeholder) problems.push(`filter: named "${label}", not "${placeholder}"`);
     const hash = () => page.evaluate('location.hash');

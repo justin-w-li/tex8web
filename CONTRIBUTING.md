@@ -489,6 +489,7 @@ Open an issue with the bug report template in [`.github/ISSUE_TEMPLATE`](.github
 | `js/tex8web-fonts.js` | the font preload links, written inline in the head of each page, before the stylesheet link |
 | `js/tex8web-head.js` | the reader's theme and table of contents settings, applied before the page is drawn, the direction of the transition to the next page, the hash left out of the address during a reload, so that its target is not highlighted, the listeners that tell the reader's scrolling from a link's, and the faces of thin spaces, added before the page is styled. The settings are saved in `localStorage` as `tex8web-theme` and `tex8web-contents`. |
 | `js/tex8web-page.js` | the page controls (the up button is a step back in history), footnotes, table of contents, [search field](DOCUMENTATION.md#search-field), [preview cards](DOCUMENTATION.md#preview-cards), the copy of a [heading's link](DOCUMENTATION.md#links-to-headings), the [scroll to a link's target](DOCUMENTATION.md#following-a-link), and [opened pictures](DOCUMENTATION.md#opening-a-picture) |
+| `js/labels.json` | the text of the page's controls and messages, read by `page.lua` and written into `tex8web-page.js` by `assets.add_script`. Its strings hold no backslashes. |
 | `js/prerender.mjs`, `prerender-rules.mjs` | MathJax in Node, and the MathJax CSS rules that the removal of elements depends on |
 | `js/subset.mjs` | the cut of a font down to some characters, and the characters a font has |
 | `js/site.mjs` | the files that the pages of a site have in common, shared by `tex8web --site` |

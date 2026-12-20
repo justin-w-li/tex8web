@@ -102,7 +102,7 @@ For docs, comments, and commit messages:
 - At each milestone, or more often for risky changes, have a subagent with no context review the diff as a senior engineer, for correctness and cleanliness. Give it the diff and the files, not your conclusions. Fix what is warranted, and say what you did not fix and why in the pull request or your report.
 - Match the process to the change. The full cycle above is for features and for changes to TeX, Lua, or MathJax internals. A small UI tweak, such as a CSS value, a timing, a comment, or a few lines of JavaScript, gets a lighter loop:
   - no reviewer
-  - one targeted measurement or screenshot of the tweak (`shots.mjs --eval` or `--clip`). Rebuild only a small test document that shows the tweak, with `node test/run.mjs <name>`. When only `js/tex8web-page.js` changed, copy the file next to a built page.
+  - one targeted measurement or screenshot of the tweak (`shots.mjs --eval` or `--clip`). Rebuild only a small test document that shows the tweak, with `node test/run.mjs <name>`. When only `js/tex8web-page.js` changed, copy the file next to a built page, with its `TEX8WEB_LABELS` replaced by the text of `js/labels.json`.
   - `npm test`, then a commit. Batch several tweaks per commit.
   - `npm run test:visual`, and `npm run regress` on your documents, once at the end of a batch
 - Change `test/` or the dev loop only for a failure that happened or a cost you measured. Report a risk you only foresee, and do not code for it.

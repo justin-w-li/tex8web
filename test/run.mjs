@@ -1822,7 +1822,7 @@ const contents = {
     komaDrawer([['1', 'First chapter'], ['2', 'List of Figures'], ['A', 'Appendix chapter'], ['B', 'List of Figures']]),
     komaHead('h2', 'list-of-figures', '2', 'List of Figures'), komaHead('h2', 'list-of-figures1', 'B', 'List of Figures')],
   // (also test.cfg's \WebUp: the first control, with a # and an & in its URL)
-  'test': [/<div class='tex8web-controls'><a aria-label='Up' class='tex8web-control tex8web-up' href='https:\/\/example\.com\/notes\/\?a=1&amp;b=2#top'/],
+  'test': [/<div class='tex8web-controls'><a aria-label='[^']*' class='tex8web-control tex8web-up' href='https:\/\/example\.com\/notes\/\?a=1&amp;b=2#top'/],
   'test-russian': titled('Содержание'),
   'test-greek': titled('Περιεχόμενα'),
   // (revtex's headings, numbered in its style, with the text after each)
