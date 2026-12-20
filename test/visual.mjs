@@ -13,9 +13,10 @@
 // space and with no line break after them, the fonts of the table of
 // contents and the space of its part entries, blocks wider than the
 // column scrolling inside it, table cells on one line or at their width
-// as in the PDF, printing, a width that fits a phone, TikZ pictures
-// that hold a graphic, which dark mode leaves as they are, and the forced
-// colors of Windows' high-contrast mode.
+// as in the PDF, printing, a width that fits a phone, the dark copies of
+// TikZ pictures, their colors, and the graphics in them, which dark mode
+// leaves as they are, and the forced colors of Windows' high-contrast
+// mode.
 // The page for MathJax in the browser is built from the prerendered
 // build's LaTeX runs (CONTRIBUTING.md, "Reused builds").
 // Needs Chrome and the network. Differing screens are saved in
@@ -142,7 +143,8 @@ const misaligned = `(() => {
 
 // Printing (css/tex8web.css) from a wide screen, with dark mode set by both
 // the system and the reader: light mode's colors and pictures, with no
-// white behind a picture that holds a graphic, and no page controls. Then at the width of Letter paper inside Chrome's margins:
+// filter and no dark copy, no white behind a picture that holds a
+// graphic, and no page controls. Then at the width of Letter paper inside Chrome's margins:
 // footnotes after their paragraph, and nothing cut off on the right.
 async function printed(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600, colorScheme: 'dark' }, async page => {
@@ -156,8 +158,9 @@ async function printed(chrome, file) {
       const shown = [...document.querySelectorAll('.tex8web-controls, .tex8web-toc, .tex8web-permalink')]
         .filter(el => el.checkVisibility());
       if (shown.length) wrong.push(\`\${shown.length} of the controls, contents and # links shown\`);
-      const inverted = [...document.images].filter(img => getComputedStyle(img).filter !== 'none');
-      if (inverted.length) wrong.push(\`\${inverted.length} pictures inverted\`);
+      const inverted = [...document.images].filter(img => getComputedStyle(img).filter !== 'none'
+        || getComputedStyle(img).content.endsWith('-dark.svg")'));
+      if (inverted.length) wrong.push(\`\${inverted.length} pictures inverted or shown as their dark copies\`);
       const backed = [...document.querySelectorAll('img.tex8web-graphic')]
         .filter(img => getComputedStyle(img).backgroundColor !== 'rgba(0, 0, 0, 0)');
       if (backed.length) wrong.push(\`\${backed.length} pictures with a graphic on white\`);
@@ -3115,12 +3118,14 @@ const hung = `(shares => {
 })`;
 const hangs = { 'test-turned-over': [1, 1, 0.25, 0.75, 1, 1, 1, 1] };
 // In dark mode, the pictures drawn as SVG that hold an \includegraphics
-// are shown as they are, on white, and the other such pictures are
-// inverted: how many of each (test-boxgfx.tex). In light mode, the first
-// have no background, as a box behind them may have a color.
-const darkPictures = { 'test-boxgfx': [16, 2], 'test-display-picture-beside': [14, 20],
-  'test-display-picture-beside-hyperref': [1, 3], 'test-display-picture-beside-plain': [0, 8],
-  'test-display-picture-beside-graphicx': [3, 1], 'test-picgfx': [30, 3], 'test-picgfx-hyperref': [27, 4] };
+// and have no dark copy (class tex8web-graphic) are shown as they are, on
+// white, and the other such pictures show their dark copies, the file
+// named as the picture with -dark: how many of each (test-boxgfx.tex). No
+// picture has a filter. In light mode, the first have no background, as a
+// box behind them may have a color, and no picture shows its dark copy.
+const darkPictures = { 'test-boxgfx': [2, 16], 'test-display-picture-beside': [1, 33],
+  'test-display-picture-beside-hyperref': [0, 4], 'test-display-picture-beside-plain': [0, 8],
+  'test-display-picture-beside-graphicx': [0, 4], 'test-picgfx': [20, 13], 'test-picgfx-hyperref': [21, 10] };
 // The graphics that are not clipped in the pictures that hold them, each
 // inside its picture, after any rotation or scale, with each SVG put in a
 // blank page: how many (test-boxgfx.tex)
@@ -3150,42 +3155,96 @@ const clipHoleSvg = svg => `(() => {
   root.style.cssText = 'display: block; width: 1000px; height: auto';
   return root.getBoundingClientRect().height;
 })()`;
+// the oklch lightness, chroma, and hue in degrees of an sRGB color, each
+// channel from 0 to 255 (Björn Ottosson's OKLab)
+const oklch = rgb => {
+  const [r, g, b] = rgb.map(c => c / 255).map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const [L, A, B] = [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+  return [L, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
+};
+// the page's background in dark mode
+const darkBackground = [0x20, 0x1E, 0x1D];
 // In dark mode, a picture keeps each color's hue, as \textcolor text
-// does: for each colored word, the word's color in light mode drawn under
-// the pictures' filter, and the word's color in dark mode, differ in hue
-// (of oklch) by less than 30 degrees. How many words
-// (test-dark-picture-hue.tex)
+// does (test-dark-picture-hue.tex). The picture's lines are found top to
+// bottom in a column a fifth of the way across it, as runs of pixels
+// that differ from the page's background, and each line's middle pixel
+// and the word in its color differ in hue (of oklch) by less than 30
+// degrees. darkHues: how many words, and lines. darkLines: a line, by its
+// index, whose pixel has the lightness of the rule of lines in
+// darksvg.lua, max(L, 1 - L, 0.75) of its word's light mode color, within
+// 0.02, and is lighter than the background: the yellow line, which a
+// filter that inverts lightness shows dark.
 const darkHues = { 'test-dark-picture-hue': 7 };
-const darkHue = `(() => {
+const darkLines = { 'test-dark-picture-hue': 3 };
+const darkWords = `(() => {
   const img = [...document.images].find(img => /\\d+x\\.svg$/.test(img.getAttribute('src')));
-  const filter = getComputedStyle(img).filter;
-  const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-  const drawn = (color, filter) => {
-    ctx.clearRect(0, 0, 1, 1);
-    ctx.filter = filter;
-    ctx.fillStyle = color;
-    ctx.fillRect(0, 0, 1, 1);
-    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map(c => c / 255);
-  };
-  const hue = rgb => {
-    const [r, g, b] = rgb.map(c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-    return Math.atan2(0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s,
-      1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s) * 180 / Math.PI;
-  };
-  const words = [...document.querySelectorAll('span[style*="light-dark(#"]')];
-  return { checked: words.length, wrong: words.flatMap(word => {
-    const light = word.getAttribute('style').match(/light-dark\\((#[0-9A-Fa-f]{6})/)[1];
-    const off = Math.abs(hue(drawn(light, filter)) - hue(drawn(getComputedStyle(word).color, 'none')));
-    const degrees = Math.min(off, 360 - off);
-    return degrees < 30 ? [] : [\`"\${word.textContent.replace(/\\s+/g, ' ')}": \${Math.round(degrees)} degrees\`];
-  }) };
+  const box = img.getBoundingClientRect();
+  const words = [...document.querySelectorAll('span[style*="light-dark(#"]')].map(word => {
+    const probe = document.createElement('canvas').getContext('2d');
+    probe.fillStyle = getComputedStyle(word).color;
+    probe.fillRect(0, 0, 1, 1);
+    return [word.textContent.replace(/\\s+/g, ' '), word.getAttribute('style').match(/light-dark\\((#[0-9A-Fa-f]{6})/)[1],
+      [...probe.getImageData(0, 0, 1, 1).data].slice(0, 3)];
+  });
+  return { x: Math.round(box.left + box.width / 5), top: Math.floor(box.top + scrollY), height: Math.ceil(box.height), words };
 })()`;
+// the middle pixel of each run of pixels unlike the background in column
+// x of a decoded screenshot
+const runs = ({ width, height, channels, rows }, x) => {
+  const found = [];
+  let start = -1;
+  for (let y = 0; y <= height; y++) {
+    const at = (y * width + x) * channels;
+    const unlike = y < height && darkBackground.reduce((sum, c, i) => sum + Math.abs(rows[at + i] - c), 0) > 48;
+    if (unlike && start < 0) start = y;
+    if (!unlike && start >= 0) {
+      const middle = (Math.floor((start + y - 1) / 2) * width + x) * channels;
+      found.push([...rows.subarray(middle, middle + 3)]);
+      start = -1;
+    }
+  }
+  return found;
+};
+// In dark mode, a white fill shows the page's background, #201E1D, as a
+// pixel inside each white region: a cell of a mesh, an open circle, and a
+// label's box drawn over a line (test-dark-picture-fills.tex). Each: its
+// name, its picture, and its place as a share of the picture's width and
+// height, from the picture's SVG
+const darkFills = { 'test-dark-picture-fills': [['a cell of the mesh', 0, 0.1259, 0.7956], ['the open circle', 1, 0.6651, 0.5],
+  ["the label's box", 1, 0.4294, 0.4072]] };
+// In dark mode, each picture with a graphic that shows its dark copy shows
+// the graphic as in light mode, pixel for pixel, 2px inside the graphic's
+// edges (test-boxgfx.tex): how many pictures. The place in its picture of
+// the <svg> that shows the graphic, which a trimmed graphic overflows, is
+// measured with the SVG put in a blank page.
+const graphicsKept = { 'test-boxgfx': 14 };
+const graphicPlaces = svg => `(() => {
+  document.body.innerHTML = ${JSON.stringify(svg)};
+  const root = document.body.firstElementChild.getBoundingClientRect();
+  return [...document.querySelectorAll("svg[overflow] > image")].map(image => {
+    const inner = image.parentNode, to = inner.parentNode.getScreenCTM();
+    const [x, y, w, h] = ['x', 'y', 'width', 'height'].map(key => inner[key].baseVal.value);
+    const corners = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([px, py]) => new DOMPoint(px, py).matrixTransform(to));
+    const [xs, ys] = [corners.map(p => p.x), corners.map(p => p.y)];
+    return [Math.max(Math.min(...xs), root.left), Math.max(Math.min(...ys), root.top), Math.min(Math.max(...xs), root.right),
+      Math.min(Math.max(...ys), root.bottom)].map((v, i) => (v - (i % 2 ? root.top : root.left)) / (i % 2 ? root.height : root.width));
+  });
+})()`;
+const copiedGraphics = `[...document.images].filter(img => /\\d+x\\.svg$/.test(img.getAttribute('src'))
+  && getComputedStyle(img).content === \`url("\${img.src.replace(/\\.svg$/, '-dark.svg')}")\`).map(img => {
+  const box = img.getBoundingClientRect();
+  return [img.getAttribute('src'), box.left, box.top + scrollY, box.width, box.height];
+})`;
+// (each picture's class, filter, whether it shows its dark copy, and
+// background)
 const darkSeen = `[...document.images].filter(img => /\\d+x\\.svg$/.test(img.getAttribute('src'))).map(img => {
   const style = getComputedStyle(img);
-  return [img.classList.contains('tex8web-graphic'), style.filter, style.backgroundColor];
+  return [img.classList.contains('tex8web-graphic'), style.filter,
+    style.content === \`url("\${img.src.replace(/\\.svg$/, '-dark.svg')}")\`, style.backgroundColor];
 })`;
 // Forced colors, as in Windows' high-contrast mode, as Chrome emulates
 // it: the computed styles have the system's colors (css/tex8web.css,
@@ -3198,7 +3257,7 @@ const darkSeen = `[...document.images].filter(img => /\\d+x\\.svg$/.test(img.get
 // outline that hides the page beside the open drawer; theme, no theme
 // button or switch; rule, a \rule in math in the text's color; pictures,
 // each picture as in the system's light or dark mode whatever the theme,
-// with the counts of darkPictures.
+// with the counts of darkPictures: the dark copies only in dark mode.
 const forcedColors = { 'test-forced-colors': ['toc', 'target', 'drawer', 'theme', 'rule'], 'test-picgfx': ['pictures'] };
 // a system color's value, which forced colors keep
 const systemColor = `(name => {
@@ -3292,9 +3351,9 @@ async function forcedColored(chrome, file, doc) {
         return page.evaluate(darkSeen);
       });
       const dark = colorScheme === 'dark';
-      const shown = seen.filter(([graphic, filter, background]) => graphic && filter === 'none'
+      const shown = seen.filter(([graphic, filter, copy, background]) => graphic && filter === 'none' && !copy
         && background === (dark ? 'rgb(255, 255, 255)' : 'rgba(0, 0, 0, 0)')).length;
-      const plain = seen.filter(([graphic, filter]) => !graphic && filter.startsWith('invert(1)') === dark).length;
+      const plain = seen.filter(([graphic, filter, copy]) => !graphic && filter === 'none' && copy === dark).length;
       if (shown !== graphics || plain !== others) {
         problems.push(`in forced colors in ${colorScheme} mode with data-theme="${theme}", ${shown} pictures with a graphic and ${plain} others shown as in ${colorScheme} mode, not ${graphics} and ${others}`);
       }
@@ -6206,16 +6265,18 @@ async function compare(chrome, doc, ok) {
     if (doc.name in darkPictures) {
       const seen = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme: 'dark' },
         page => page.evaluate(darkSeen));
-      const shown = seen.filter(([graphic, filter, background]) => graphic && filter === 'none' && background === 'rgb(255, 255, 255)');
-      const inverted = seen.filter(([graphic, filter]) => !graphic && filter.startsWith('invert(1)'));
+      const shown = seen.filter(([graphic, filter, copy, background]) => graphic && filter === 'none' && !copy && background === 'rgb(255, 255, 255)');
+      const copied = seen.filter(([graphic, filter, copy]) => !graphic && filter === 'none' && copy);
       const [graphics, others] = darkPictures[doc.name];
-      if (shown.length !== graphics || inverted.length !== others) {
-        problems.push(`${html}: in dark mode, ${shown.length} pictures with a graphic shown on white and ${inverted.length} others inverted, not ${graphics} and ${others}`);
+      if (shown.length !== graphics || copied.length !== others) {
+        problems.push(`${html}: in dark mode, ${shown.length} pictures with a graphic shown on white and ${copied.length} others shown as their dark copies, not ${graphics} and ${others}`);
       }
       const light = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme: 'light' },
         page => page.evaluate(darkSeen));
-      const plain = light.filter(([graphic, filter, background]) => graphic && filter === 'none' && background === 'rgba(0, 0, 0, 0)');
+      const plain = light.filter(([graphic, filter, , background]) => graphic && filter === 'none' && background === 'rgba(0, 0, 0, 0)');
       if (plain.length !== graphics) problems.push(`${html}: in light mode, ${plain.length} pictures with a graphic shown without a background, not ${graphics}`);
+      const lightCopies = light.filter(([, , copy]) => copy).length;
+      if (lightCopies) problems.push(`${html}: in light mode, ${lightCopies} pictures shown as their dark copies`);
       // the theme switch, without JavaScript, shows each mode's pictures as
       // the other mode does, also from a site's default theme (data-theme)
       for (const [colorScheme, theme, other, want] of [['light', '', 'dark', seen], ['dark', '', 'light', light],
@@ -6250,14 +6311,83 @@ async function compare(chrome, doc, ok) {
       }
     }
     if (doc.name in darkHues) {
-      const { checked, wrong } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme: 'dark' },
-        page => page.evaluate(darkHue));
-      if (checked !== darkHues[doc.name]) problems.push(`${html}: in dark mode, ${checked} colored words beside a picture, not ${darkHues[doc.name]}`);
-      for (const what of wrong) problems.push(`${html}: in dark mode, a picture's color and the word ${what} apart in hue`);
+      const { words, lines } = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme: 'dark' },
+        async page => {
+          const { x, top, height, words } = await page.evaluate(darkWords);
+          return { words, lines: runs(decode(Buffer.from(await page.screenshot(top, height), 'base64')), x) };
+        });
+      const want = darkHues[doc.name];
+      if (words.length !== want || lines.length !== want) problems.push(`${html}: in dark mode, ${words.length} colored words and ${lines.length} lines in a picture, not ${want}`);
+      for (const [i, [word, , color]] of words.entries()) {
+        if (!lines[i]) break;
+        const off = Math.abs(oklch(lines[i])[2] - oklch(color)[2]), degrees = Math.min(off, 360 - off);
+        if (degrees >= 30) problems.push(`${html}: in dark mode, a picture's line and the word "${word}": ${Math.round(degrees)} degrees apart in hue`);
+      }
+      const n = darkLines[doc.name], [word, light] = words[n] ?? [], line = lines[n];
+      if (line) {
+        const [l] = oklch(line), [l0] = oklch(light.slice(1).match(/../g).map(hex => parseInt(hex, 16)));
+        const rule = Math.max(l0, 1 - l0, 0.75);
+        if (!(Math.abs(l - rule) <= 0.02 && l > oklch(darkBackground)[0])) {
+          problems.push(`${html}: in dark mode, the line of "${word}" has the lightness ${l.toFixed(3)}, not ${rule.toFixed(3)}`);
+        }
+      }
+    }
+    if (doc.name in darkFills) {
+      const wrong = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, colorScheme: 'dark' }, async page => {
+        const boxes = await page.evaluate(`[...document.images].filter(img => /\\d+x\\.svg$/.test(img.getAttribute('src')))
+          .map(img => { const box = img.getBoundingClientRect(); return [box.left, box.top + scrollY, box.width, box.height]; })`);
+        const wrong = [];
+        for (const [name, n, fx, fy] of darkFills[doc.name]) {
+          const [left, top, width, height] = boxes[n] ?? [];
+          if (left === undefined) {
+            wrong.push(`no picture ${n} for ${name}`);
+            continue;
+          }
+          const shot = decode(Buffer.from(await page.screenshot(Math.floor(top + fy * height), 1), 'base64'));
+          const at = Math.floor(left + fx * width) * shot.channels;
+          const pixel = [...shot.rows.subarray(at, at + 3)];
+          if (pixel.join() !== darkBackground.join()) wrong.push(`the pixel inside ${name} is rgb(${pixel.join(', ')}), not the background, rgb(${darkBackground.join(', ')})`);
+        }
+        return wrong;
+      });
+      for (const what of wrong) problems.push(`${html}: in dark mode, ${what}`);
+    }
+    if (doc.name in graphicsKept) {
+      const url = pathToFileURL(join(pre, html)).href;
+      const pictures = await chrome.withPage(url, { javascript: false, colorScheme: 'dark' }, page => page.evaluate(copiedGraphics));
+      const places = [];
+      await chrome.withPage('about:blank', { javascript: false }, async page => {
+        for (const [src] of pictures) {
+          const svg = readFileSync(join(pre, src), 'utf8').replace(/^<\?xml[^>]*>/, '');
+          places.push(svg.includes('<image ') ? await page.evaluate(graphicPlaces(svg)) : []);
+        }
+      });
+      // (each graphic's pixels, 2px inside its edges, in a color scheme)
+      const pixels = colorScheme => chrome.withPage(url, { javascript: false, colorScheme }, async page => {
+        const seen = [];
+        for (const [i, [, left, top, width, height]] of pictures.entries()) {
+          for (const [x0, y0, x1, y1] of places[i]) {
+            const [from, to] = [Math.ceil(top + y0 * height) + 2, Math.floor(top + y1 * height) - 2];
+            const [x, right] = [Math.ceil(left + x0 * width) + 2, Math.floor(left + x1 * width) - 2];
+            if (to <= from || right <= x) continue;
+            const shot = decode(Buffer.from(await page.screenshot(from, to - from), 'base64'));
+            const kept = [];
+            for (let row = 0; row < to - from; row++) kept.push(shot.rows.subarray((row * shot.width + x) * shot.channels, (row * shot.width + right) * shot.channels).join());
+            seen.push([i, kept.join(';')]);
+          }
+        }
+        return seen;
+      });
+      const [light, dark] = [await pixels('light'), await pixels('dark')];
+      const checked = new Set(dark.map(([i]) => i)).size;
+      if (checked !== graphicsKept[doc.name]) problems.push(`${html}: in dark mode, ${checked} pictures with a graphic shown as their dark copies, not ${graphicsKept[doc.name]}`);
+      for (const [n, [i, kept]] of dark.entries()) {
+        if (kept !== light[n]?.[1]) problems.push(`${html}: in dark mode, the graphic in ${pictures[i][0]} differs from light mode`);
+      }
     }
     if (doc.name in graphicsInside) {
       const srcs = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false },
-        page => page.evaluate(`[...new Set([...document.querySelectorAll('img.tex8web-graphic')].map(img => img.getAttribute('src')))]`));
+        page => page.evaluate(`[...new Set([...document.images].map(img => img.getAttribute('src')).filter(src => /\\d+x\\.svg$/.test(src)))]`));
       let checked = 0;
       await chrome.withPage('about:blank', { javascript: false }, async page => {
         for (const src of srcs) {
@@ -6635,6 +6765,9 @@ stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered 
 stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its pictures in dark mode`));
 stray.push(...strayKeys(itemCenters).map(name => `no document ${name} for its pictures in list items`));
 stray.push(...strayKeys(darkHues).map(name => `no document ${name} for its picture colors in dark mode`));
+stray.push(...strayKeys(darkLines).map(name => `no document ${name} for its picture's line in dark mode`));
+stray.push(...strayKeys(darkFills).map(name => `no document ${name} for its white fills in dark mode`));
+stray.push(...strayKeys(graphicsKept).map(name => `no document ${name} for its graphics in dark copies`));
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));
 stray.push(...strayKeys(clipHoles).map(name => `no document ${name} for its holes in pictures`));
 stray.push(...strayKeys(wideBlocks).map(name => `no document ${name} for its wide blocks`));

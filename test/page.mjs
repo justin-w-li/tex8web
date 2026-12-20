@@ -4572,22 +4572,28 @@ async function mirroring(chrome, file) {
   });
 }
 
-// In dark mode, the viewer shows a picture that holds an \includegraphics
-// as it is, as the page does (css/tex8web.css)
-async function uninverting(chrome, file) {
+// In dark mode, the viewer shows a picture as the page does
+// (css/tex8web.css, text.pictures): the same content and filter, for a
+// picture in a figure in each fixture: in test-boxgfx, one with a dark
+// copy, and in test-picgfx, one that holds an \includegraphics and has no
+// dark copy, shown as it is
+const darkViewed = { 'test-boxgfx': 'img[style*="-dark.svg"]', 'test-picgfx': 'img.tex8web-graphic' };
+async function darkViewing(chrome, file, doc) {
   return chrome.withPage(pathToFileURL(file).href, { colorScheme: 'dark' }, async page => {
-    const focused = await page.evaluate(`(() => {
-      const img = document.querySelector('figure img.tex8web-graphic.tex8web-zoomable');
+    const seen = await page.evaluate(`(() => {
+      const img = document.querySelector(${JSON.stringify(`figure ${darkViewed[doc.name]}.tex8web-zoomable`)});
       if (!img) return false;
       img.scrollIntoView({ block: 'center' });
       img.focus();
-      return document.activeElement === img;
+      const style = getComputedStyle(img);
+      return document.activeElement === img && [style.content, style.filter];
     })()`);
-    if (!focused) return ['no picture with a graphic in a figure that opens the viewer'];
+    if (!seen) return [`no picture ${darkViewed[doc.name]} in a figure that opens the viewer`];
     await page.press('Enter', 13);
     const shown = await until(() => page.evaluate(`document.querySelector('.tex8web-viewer').matches(':popover-open')
-      && getComputedStyle(document.querySelector('.tex8web-viewer img')).filter`));
-    return shown === 'none' ? [] : [`a picture with a graphic: ${shown ? `the filter ${shown} in the viewer` : 'no viewer'} in dark mode`];
+      && (style => [style.content, style.filter])(getComputedStyle(document.querySelector('.tex8web-viewer img')))`));
+    return JSON.stringify(shown) === JSON.stringify(seen) ? []
+      : [`${darkViewed[doc.name]}: ${shown ? `the content and filter ${shown.join(', ')} in the viewer` : 'no viewer'} in dark mode, not ${seen.join(', ')}`];
   });
 }
 
@@ -4648,7 +4654,8 @@ async function siting(chrome, docs) {
 //   and description lists set away from its default
 // - hang: author-year bibliographies, with entries that wrap
 // - mirror: mirrored pictures in figures, around and inside rotations
-// - graphic: a TikZ picture that holds an \includegraphics, in a figure
+// - darkViewer: in figures, a picture with a dark copy, and one that
+//   holds an \includegraphics and is shown as it is
 // - anchorlessColumns: a multicols block in two columns, with a paragraph
 //   that runs from the first column into the second, and a paragraph
 //   after it in the second column
@@ -4679,7 +4686,7 @@ const each = check => async (chrome, docs) => {
 const checks = {
   viewer: [['test-article', 'examples/basic'], each(viewing)],
   mirror: [['test-reflectbox'], each(mirroring)],
-  graphic: [['test-boxgfx'], each(uninverting)],
+  darkViewer: [Object.keys(darkViewed), each(darkViewing)],
   touch: [['examples/basic'], each(touching)],
   bar: [['test'], each(async (...args) => [...await naming(...args), ...await hiding(...args), ...await landing(...args)])],
   narrow: [['test', 'examples/complex'], each(narrowing)],

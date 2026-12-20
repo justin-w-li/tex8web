@@ -3079,7 +3079,12 @@
       });
       for (const [el, font] of fonts) Object.assign(el.style, font);
       box.querySelectorAll('a[href]').forEach(a => { a.href = a.href; });
-      box.querySelectorAll('img[src]').forEach(img => { img.src = img.src; });
+      // (a picture's dark copy is named in its style by a relative address,
+      // and would show wherever the HTML is pasted)
+      box.querySelectorAll('img[src]').forEach(img => {
+        img.src = img.src;
+        img.style.removeProperty('content');
+      });
       event.clipboardData.setData('text/plain', box.innerText);
       event.clipboardData.setData('text/html', box.innerHTML);
       box.remove();
@@ -3172,10 +3177,11 @@
     const open = (img, byKey) => {
       const box = img.getBoundingClientRect();
       clicked = byKey ? null : img;
-      // the same src, which tex8web-page.tex's rule for TikZ pictures in
-      // dark mode selects, and the class of a picture that holds a graphic,
-      // which css/tex8web.css leaves uninverted
+      // the same src, the dark copy of a TikZ picture, and the class of a
+      // picture shown as it is, which css/tex8web.css puts on white in dark
+      // mode (text.pictures)
       picture.setAttribute('src', img.getAttribute('src'));
+      picture.style.content = img.style.content;
       picture.classList.toggle('tex8web-graphic', img.classList.contains('tex8web-graphic'));
       picture.alt = img.alt;
       // (a picture mirrored or turned over: text.pictures in text.lua, which

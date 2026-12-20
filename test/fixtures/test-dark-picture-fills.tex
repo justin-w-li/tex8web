@@ -1,0 +1,56 @@
+% TikZ pictures whose fills hide what is behind them, and tinted regions,
+% for dark mode: a surface mesh of white cells drawn back to front, an open
+% circle on a line, a label with a white fill over a line, regions in
+% blue!10 and yellow!20, a node filled with green!20, a blue region with
+% fill opacity 0.1 over a grid, and a shading from blue to white. The
+% colors of lines and of a graphic in a picture are in
+% test-dark-picture-hue and test-boxgfx.
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+A mesh, an open circle, and a label.
+
+\begin{center}
+\begin{tikzpicture}[x={(0.9cm,-0.25cm)}, y={(0.6cm,0.35cm)}, z={(0cm,0.9cm)}]
+\foreach \i in {3,2,1,0} {
+  \foreach \j in {3,2,1,0} {
+    \pgfmathsetmacro{\a}{0.15*(\i-1.5)*(\i-1.5)+0.15*(\j-1.5)*(\j-1.5)}
+    \pgfmathsetmacro{\b}{0.15*(\i-0.5)*(\i-0.5)+0.15*(\j-1.5)*(\j-1.5)}
+    \pgfmathsetmacro{\c}{0.15*(\i-0.5)*(\i-0.5)+0.15*(\j-0.5)*(\j-0.5)}
+    \pgfmathsetmacro{\d}{0.15*(\i-1.5)*(\i-1.5)+0.15*(\j-0.5)*(\j-0.5)}
+    \filldraw[fill=white, draw=black] (\i,\j,\a) -- (\i+1,\j,\b) -- (\i+1,\j+1,\c) -- (\i,\j+1,\d) -- cycle;
+  }
+}
+\end{tikzpicture}
+\qquad
+\begin{tikzpicture}
+\draw[thick] (0,0) -- (3,0);
+\fill (0.8,0) circle (2.5pt);
+\draw[thick, fill=white] (2,0) circle (2.5pt);
+\draw[red, thick] (0,-0.8) -- (3,0.8);
+\node[fill=white, inner sep=2pt] at (1.5,0) {$x^\star$};
+\end{tikzpicture}
+\end{center}
+
+A tint, a transparent fill over a grid, and a shading.
+
+\begin{center}
+\begin{tikzpicture}
+\fill[blue!10] (0,0) rectangle (2,1.5);
+\draw[blue] (0,0) rectangle (2,1.5);
+\node at (1,0.75) {tint};
+\fill[yellow!20] (2.5,0) rectangle (4.5,1.5);
+\node[fill=green!20, draw=green!50!black] at (3.5,0.75) {node};
+\end{tikzpicture}
+\qquad
+\begin{tikzpicture}
+\draw[gray, very thin] (0,0) grid[step=0.25] (2,1.5);
+\fill[blue, fill opacity=0.1] (0.25,0.25) rectangle (1.75,1.25);
+\draw[blue] (0.25,0.25) rectangle (1.75,1.25);
+\end{tikzpicture}
+\qquad
+\begin{tikzpicture}
+\shade[left color=blue, right color=white] (0,0) rectangle (2,1.5);
+\end{tikzpicture}
+\end{center}
+\end{document}

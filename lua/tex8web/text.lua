@@ -1,5 +1,6 @@
 -- The text around the math.
 local assets = require "tex8web.assets"
+local darksvg = require "tex8web.darksvg"
 local dom = require "tex8web.dom"
 local files = require "tex8web.files"
 
@@ -1095,6 +1096,8 @@ end
 -- makes it, and a picture's width, in ems, would be too.)
 function M.pictures(document, context)
   local scales, marks, depths, flipped, zooms = {{1, 1}}, {}, {}, {}, {}
+  -- (each SVG's name, in order, and its <img> elements)
+  local svgs, imgs = {}, {}
   local sign = function(v) return v < 0 and -1 or 1 end
   -- (the zoom of the tables around el)
   local function zoomed(el)
@@ -1148,6 +1151,11 @@ function M.pictures(document, context)
     if src:sub(1, #context.input) == context.input and src:sub(#context.input + 1):match("^%d+x%.svg$") then
       local svg = files.read(context.dir .. "/" .. src)
       if not svg then error(src .. " is missing: dvisvgm did not write it") end
+      if not imgs[src] then
+        svgs[#svgs + 1] = src
+        imgs[src] = {}
+      end
+      table.insert(imgs[src], el)
       -- (an \includegraphics: tex8web-text.tex. dvisvgm writes the
       -- attributes in the order of their names.)
       local filled = svg:gsub("data%-tex8web%-bbox='([^']*)' data%-tex8web%-file='([^']*)' data%-tex8web%-page='(%d+)'",
@@ -1159,12 +1167,6 @@ function M.pictures(document, context)
         local f = io.open(context.dir .. "/" .. src, "w")
         f:write(svg)
         f:close()
-      end
-      -- (css/tex8web.css: shown as it is in dark mode, on white. The
-      -- picture of a saved box placed twice is filled for the first <img>)
-      if svg:find("<image ") then
-        local class = el:get_attribute("class")
-        el:set_attribute("class", (class and class .. " " or "") .. "tex8web-graphic")
       end
       local _, top, width, height = (svg:match("<svg[^>]- viewBox='([^']+)'") or ""):match("^(%S+) (%S+) (%S+) (%S+)$")
       if not width then error("no viewBox in " .. src) end
@@ -1246,6 +1248,29 @@ function M.pictures(document, context)
     end
   end)
   for _, mark in ipairs(marks) do mark:remove_node() end
+  -- (each picture's dark copy, from its SVG as this pass leaves it, which
+  -- dark mode shows in its place: css/tex8web.css. The URL stays on the
+  -- <img>, as a url() in a custom property is resolved against the
+  -- stylesheet that uses it.)
+  for _, src in ipairs(svgs) do
+    local svg = files.read(context.dir .. "/" .. src)
+    local dark, copy = darksvg.dark(svg), src:gsub("%.svg$", "-dark.svg")
+    if dark then
+      local f = io.open(context.dir .. "/" .. copy, "w")
+      f:write(dark)
+      f:close()
+      Make:add_file(context.dir .. "/" .. copy)
+    end
+    for _, el in ipairs(imgs[src]) do
+      if dark then
+        dom.add_style(el, "content: var(--tex8web-light-picture, url('" .. copy .. "'))")
+      elseif svg:find("<image ") then
+        -- (shown as it is in dark mode too, on white)
+        local class = el:get_attribute("class")
+        el:set_attribute("class", (class and class .. " " or "") .. "tex8web-graphic")
+      end
+    end
+  end
 end
 
 -- footnotes, which fn-in (tex8web.mk4) puts at the end of the page, each

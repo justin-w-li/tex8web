@@ -70,14 +70,15 @@ a.url, a[href*="://"]:not(.tex8web-control), a[href^="mailto:"] { color: var(--t
    the PDF; it breaks at a <wbr> (text.url_breaks), and html4.4ht's
    overflow-wrap still breaks a part too long for a line) */
 a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
-/* pictures tex4ht generates (TikZ) are black line art, inverted in dark
-   mode (tex8web-page.tex selects them by the document's name). The
-   hue-rotate turns each hue back after invert; saturate and contrast bring
-   the colors near those of \textcolor text (--tex8web-dark-color), and
-   black near the text's color. No filter keeps a light color light, as
-   max(l, 1 - l) does, so yellow shows dark */
-/* A picture that holds an \includegraphics (text.pictures) is shown as it
-   is, and on white in dark mode, as a PDF picture is on the PDF's page. */
+/* A picture tex4ht generates (TikZ) has a dark copy, with each color
+   changed for dark mode as the page's colors are (text.pictures,
+   darksvg.lua). The copy is named in the <img>'s style, as
+   content: var(--tex8web-light-picture, url(...)): normal shows the
+   picture, and initial, which leaves the property invalid, the copy.
+   Chrome loads the copy in light mode too. A picture that holds an
+   \includegraphics and no copy (class tex8web-graphic) is shown as it is,
+   and on white in dark mode, as a PDF picture is on the PDF's page. */
+:root { --tex8web-light-picture: normal; }
 /* The page is dark when data-theme, or else the reader's setting, says
    so. Without tex8web-page.js, the theme switch's checkbox (page.lua)
    flips that. */
@@ -85,19 +86,16 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
     :root:not([data-theme="light"]):has(.tex8web-theme-switch input:checked) { color-scheme: light; }
     :root[data-theme="light"]:has(.tex8web-theme-switch input:checked) { color-scheme: dark; }
     :root:is(:not([data-theme="light"]):not(:has(.tex8web-theme-switch input:checked)),
-        [data-theme="light"]:has(.tex8web-theme-switch input:checked)) {
-        --tex8web-picture-filter: invert(1) hue-rotate(180deg) saturate(1.5) contrast(0.8); }
+        [data-theme="light"]:has(.tex8web-theme-switch input:checked)) { --tex8web-light-picture: initial; }
     :root:is(:not([data-theme="light"]):not(:has(.tex8web-theme-switch input:checked)),
         [data-theme="light"]:has(.tex8web-theme-switch input:checked)) img.tex8web-graphic { background-color: white; } }
 @media (prefers-color-scheme: light) {
     :root[data-theme="dark"]:has(.tex8web-theme-switch input:checked) { color-scheme: light; }
     :root:not([data-theme="dark"]):has(.tex8web-theme-switch input:checked) { color-scheme: dark; }
     :root:is([data-theme="dark"]:not(:has(.tex8web-theme-switch input:checked)),
-        :not([data-theme="dark"]):has(.tex8web-theme-switch input:checked)) {
-        --tex8web-picture-filter: invert(1) hue-rotate(180deg) saturate(1.5) contrast(0.8); }
+        :not([data-theme="dark"]):has(.tex8web-theme-switch input:checked)) { --tex8web-light-picture: initial; }
     :root:is([data-theme="dark"]:not(:has(.tex8web-theme-switch input:checked)),
         :not([data-theme="dark"]):has(.tex8web-theme-switch input:checked)) img.tex8web-graphic { background-color: white; } }
-img.tex8web-graphic { --tex8web-picture-filter: none; }
 
 /* --- fonts ------------------------------------------------------------- */
 
@@ -883,9 +881,8 @@ mjx-container :is(mjx-mo, mjx-mi, mjx-mn, mjx-ms, mjx-mtext) > mjx-c { clip-path
    padding included (--tex8web-zoom, plus a transform from tex8web-page.js
    until it lays the picture out again). A cover over the page darkens and
    slightly blurs it. The page's background is on the plate around the
-   picture, which TikZ and transparent pictures need, because on the img
-   the dark mode filter for TikZ would invert it. A copy in a preview card
-   does not open the viewer */
+   picture, which TikZ and transparent pictures need. A copy in a preview
+   card does not open the viewer */
 .tex8web-zoomable:not(.tex8web-preview *) { cursor: zoom-in; }
 .tex8web-viewer { inset: 0; width: auto; height: auto; margin: 0; padding: 0; border: 0;
     overflow: hidden; color: inherit; background-color: rgb(0 0 0 / 0.6);
@@ -1389,8 +1386,7 @@ h1:target, h2:target, h3:target, h4:target, h5:target, h6:target {
    a gather and for a numbered picture after a blank line at the end of the
    paragraph before. The highlight goes on the first display after them,
    and for a picture on the display (tex8web-math.tex), whose number may
-   be an empty \tag*{}: in dark mode, a TikZ picture's filter would
-   invert a highlight on the picture */
+   be an empty \tag*{} */
 a.tex8web-eq-anchor:target ~ :is(.mathjax-env, .mathjax-block):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *) > mjx-container,
 a.tex8web-eq-anchor:target ~ .mathjax-block:has(> img):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *),
 p:has(> a.tex8web-eq-anchor-end:target) + .mathjax-block:has(> img),
@@ -1851,8 +1847,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-cover.tex8web-fading { opacity: 0; }
 /* (pictures shown as they are in both themes, photos and pictures that
    hold one, get the inverse of the cover's filter, so that they do not
-   show as negatives under it. A drawing's dark mode filter
-   (tex8web-page.tex) is turned over by the cover, as text is. Not a
+   show as negatives under it. A drawing shows the new theme's copy under
+   the cover, as text does, so tex8web-page.tex gives it no filter. Not a
    custom property on the root, which would restyle every element) */
 .tex8web-from-light main img, .tex8web-from-light main img.tex8web-graphic {
     filter: brightness(0.613) contrast(0.78) hue-rotate(180deg) invert(1); }
@@ -2107,14 +2103,14 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     mjx-mspace[style*="background-color"] { background-color: CanvasText !important; }
     /* Pictures follow the system's colors, light or dark, whatever the
        theme: the theme does not change the page's colors here, so its
-       button is hidden. A picture with an \includegraphics keeps its
-       white in dark mode, which would be forced to the background's
-       color */
+       button is hidden. A dark copy is shown in the system's dark mode.
+       A picture with an \includegraphics and no copy keeps its white in
+       dark mode, which would be forced to the background's color */
     .tex8web-theme, .tex8web-theme-switch { display: none; }
-    :root { --tex8web-picture-filter: none !important; }
+    :root { --tex8web-light-picture: normal !important; }
     img.tex8web-graphic { forced-color-adjust: none; background-color: transparent !important; }
     @media (prefers-color-scheme: dark) {
-        :root { --tex8web-picture-filter: invert(1) hue-rotate(180deg) saturate(1.5) contrast(0.8) !important; }
+        :root { --tex8web-light-picture: initial !important; }
         img.tex8web-graphic { background-color: white !important; }
     }
 }
@@ -2136,7 +2132,7 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
    breakable, which tex8web cannot tell), a display, a figure, or a table,
    nor after a heading. Theorems and framed boxes break, as in the PDF */
 @media print {
-    :root { color-scheme: light !important; --tex8web-picture-filter: none !important;
+    :root { color-scheme: light !important; --tex8web-light-picture: normal !important;
         --tex8web-highlight: transparent; --tex8web-mark: transparent; print-color-adjust: exact; }
     img.tex8web-graphic { background-color: transparent !important; }
     .tex8web-controls, .tex8web-toc, .tex8web-preview, .tex8web-viewer, .tex8web-permalink, .tex8web-copied {

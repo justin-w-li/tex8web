@@ -933,7 +933,10 @@ const speech = {
 // the PDF's text width, which keeps their size relative to the text on a
 // narrower screen
 const share = (alt, fraction) => new RegExp(`<img alt='${alt}' [^>]*style='width:calc\\(var\\(--tex8web-textwidth\\) \\* ${fraction.replace('.', '\\.')}\\)'`);
-const drawn = (n, width, more = '') => new RegExp(`<img alt='' src='test-tikzbox${n}x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* ${width.replace('.', '\\.')}\\)${more.replace(/[().*]/g, '\\$&')}' />`);
+// the end of the style of a TikZ picture with a dark copy, which shows it
+const darkCopy = name => `; content: var\\(--tex8web-light-picture, url\\(&#39;${name}-dark\\.svg&#39;\\)\\)`;
+const drawn = (n, width, more = '') => new RegExp(`<img alt='' src='test-tikzbox${n}x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* ${width.replace('.', '\\.')}\\)${more.replace(/[().*]/g, '\\$&')}${darkCopy(`test-tikzbox${n}x`)}' />`);
+
 // lowered by a share of its width, which is at most the column's width
 const lowered = (width, ratio) => `calc(min(${width}, var(--tex8web-column)) * -${ratio})`;
 const lower = (width, ratio) => `; vertical-align:${lowered(`var(--tex8web-textwidth) * ${width}`, ratio)}`;
@@ -1169,7 +1172,7 @@ const pictures = {
       'theorem', 'italic', 'figure'].map(alt => flipped(alt, -1, 1)),
     wide('half', '0.1449'), wide('nested', '0.1449'), wide('half over', '0.1449'),
     flipped('half over', -1, -1, lowered('var(--tex8web-textwidth) * 0.1449', '0.7499')),
-    /<img alt='' class='tex8web-graphic' src='test-reflectbox0x\.svg' (?![^>]*transform)[^>]*\/>/,
+    new RegExp(`<img alt='' src='test-reflectbox0x\\.svg' (?![^>]*transform)style='[^']*${darkCopy('test-reflectbox0x')}' \\/>`),
     flipped('over', 1, -1, lowered('var(--tex8web-textwidth) * 0.2899', '0.7499')),
     flipped('round', -1, -1, lowered('var(--tex8web-textwidth) * 0.2899', '0.7499')),
     flipped('over bare', 1, -1, lowered('64px', '0.7500')),
@@ -3180,7 +3183,7 @@ const drivers = {
     // (a PDF named without its extension, and a TikZ picture, whose path
     // is checked below)
     /<img alt='pdf bare' src='test-pdfpic\/box\.pdf-1\.png' style='width:calc\(var\(--tex8web-textwidth\) \* 0\.1649\)' \/>\. After the bare name\./,
-    /TikZ: <img alt='' src='test-pdfoutput0x\.svg' style='width:calc\(var\(--tex8web-textwidth\) \* 0\.0836\)' \/> After the TikZ picture\./,
+    new RegExp(`TikZ: <img alt='' src='test-pdfoutput0x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* 0\\.0836\\)${darkCopy('test-pdfoutput0x')}' \\/> After the TikZ picture\\.`),
     /Math: <span class='tex8web-nowrap'><mjx-container/,
     // (in a theorem)
     new RegExp(`Theorem 1\\.</span> </span><span class='cmti-10'>A theorem in </span><span style='color:${lightDark('#FF0000', 'color')};'>`),
@@ -3429,7 +3432,7 @@ const thin = {
   'test-units': [/like 1\.5\u202Fm\. Thin\s+spaces in text: i\.\u202Fe\., <span class='cmti-10'>e\.\u202Fg\.<\/span>, 10\u202F000, 10\u202F000, and p\.<span class='tex8web-nowrap'>\u202F<mjx-container /,
     /also\s+in\s+italic:\s+<span class='cmti-10'>p\.<\/span><span class='tex8web-nowrap'><span class='cmti-10'>\u202F<\/span><mjx-container /,
     /A space after one is kept: a\u202F b\./],
-  'test-article': [/<img alt='' src='test-article1x\.svg' style='width:calc\(var\(--tex8web-textwidth\) \* 0\.0966\)' \/>/],
+  'test-article': [new RegExp(`<img alt='' src='test-article1x\\.svg' style='width:calc\\(var\\(--tex8web-textwidth\\) \\* 0\\.0966\\)${darkCopy('test-article1x')}' \\/>`)],
 };
 
 // ~ and \, in text next to inline math: the space and the math in one
@@ -3670,10 +3673,10 @@ const boxmath = { 'test-boxmath': boxmathPictures };
 // scaled graphic is given with a pattern of the SVG and its size after
 // the turn or scale, which the picture is at least as large as. A
 // trimmed graphic shows the part kept, clipped. A picture in a \resizebox
-// that changes its aspect is stretched. The box drawn in "node copy",
-// placed outside any picture, holds the graphic's <img>, no picture, and
-// only the box's text. A picture without a graphic is as wide as in the
-// PDF, in pt, within 0.05bp.
+// that changes its aspect is stretched, and so is its dark copy. The box
+// drawn in "node copy", placed outside any picture, holds the graphic's
+// <img>, no picture, and only the box's text. A picture without a graphic
+// is as wide as in the PDF, in pt, within 0.05bp.
 const boxgfxSizes = {
   'lrbox png': [138, 103.5], 'lrbox pdf': [138, 103.5], 'sbox jpg': [40, 30], 'savebox eps': [72, 36],
   'node copy': [138, 103.5], 'node png': [80, 60], 'picture pdf': [80, 60], 'overpic png': [80, 60],
@@ -3697,8 +3700,8 @@ const boxgfx = { 'test-boxgfx': boxgfxSizes };
 // pict2e line (picgfxOver: any more, as the grid's numbers and the axis
 // labels lie outside the picture); the graphic's width and height in the
 // PDF, in pt, which the <svg> around its one <image> with its data has,
-// within 0.05bp (null: no graphic, so no <image> and no class
-// tex8web-graphic on the <img>); the character codes of the labels'
+// within 0.05bp (null: no graphic, so no <image>, and a dark copy, as in
+// picgfxCopied); the character codes of the labels'
 // glyphs, each drawn; and how many lines, arrows, circles, or curves are
 // drawn besides the labels: each element other than a glyph, and each
 // font of the other glyphs, such as line10's and lcircle's. A PNG in an
@@ -3725,6 +3728,12 @@ const picgfxCases = {
 // has none)
 const picgfxInk = ['overpic mps', 'picture mps', 'toplevel mps', 'atend eps', 'given bb', 'epsf bb'];
 const picgfxOver = ['grid', 'axes'];
+// (the pictures with a graphic that have a dark copy, as the <svg> of
+// their graphic covers less than 95% of the picture: for "scaled", before
+// its \scalebox. The other pictures with a graphic have the class
+// tex8web-graphic instead.)
+const picgfxCopied = ['grid', 'scaled', 'axes', 'picture mps', 'given bb', 'epsf picture', 'epsf bb', 'epsf saved', 'epsf setbox', 'epsf old',
+  'epsf reread'];
 // (a turned or scaled graphic: a pattern of its SVG; a trimmed one: the
 // attributes of the <svg> around its <image>, which shows the part kept;
 // a stretched one: the same, with its <image>, which fill the box given)
@@ -6139,7 +6148,7 @@ function check(doc, result, out, aux) {
     const [x, , width] = (svg.match(/viewBox='([^']*)'/)?.[1] ?? '').split(' ').map(Number);
     const at = 1.4 * Number(svg.match(/translate\(([^,]+),/)?.[1]);
     if (!(Math.abs(x + width / 2 - at) < 0.1)) problems.push(`${file} isn't centered on its circle`);
-    if (!html.includes(`src='${file}' style='width:calc(var(--tex8web-textwidth) * ${share})'`)) {
+    if (!html.includes(`src='${file}' style='width:calc(var(--tex8web-textwidth) * ${share}); content:`)) {
       problems.push(`${file} isn't ${share} of the text width`);
     }
   }
@@ -6248,7 +6257,12 @@ function check(doc, result, out, aux) {
     const [trimmed, ...kept] = boxgfxTrimmed;
     const inner = svgs[trimmed].match(/<svg ([^>]*)>\s*<image /)?.[1] ?? '';
     for (const attribute of kept) if (!inner.includes(attribute)) problems.push(`no ${attribute} on the graphic's <svg> in "${trimmed}"`);
-    if (!/<svg [^>]*>/.exec(svgs[boxgfxStretched])?.[0].includes("preserveAspectRatio='none'")) problems.push(`the picture of "${boxgfxStretched}" keeps its aspect`);
+    // (and its dark copy, written after the picture is stretched)
+    const stretched = part(boxgfxStretched).match(/<img [^>]*src='([^']+)\.svg'/)?.[1];
+    for (const file of [`${stretched}.svg`, `${stretched}-dark.svg`]) {
+      const svg = existsSync(join(out, file)) ? readFileSync(join(out, file), 'utf8') : '';
+      if (!/<svg [^>]*>/.exec(svg)?.[0].includes("preserveAspectRatio='none'")) problems.push(`${file}, the picture of "${boxgfxStretched}", keeps its aspect`);
+    }
     const [name, file, text] = boxgfxCopy;
     const copy = part(name);
     const imgs = [...copy.matchAll(/<img [^>]*src='([^']*)'/g)].map(([, src]) => src);
@@ -6279,6 +6293,11 @@ function check(doc, result, out, aux) {
       if (!fits) problems.push(`the SVG of "${name}" is ${size.map(n => n.toFixed(2)).join(' by ')}pt, not ${box.join(' by ')}pt as the picture in the PDF`);
       const images = [...svg.matchAll(/<svg ([^>]*)>\s*<image ([^>]*)\/>/g)];
       const marked = /(?:^| )class='[^']*tex8web-graphic/.test(imgs[0]);
+      const copy = imgs[0].match(/content: var\(--tex8web-light-picture, url\(&#39;([^&]*)&#39;\)\)/)?.[1];
+      if (copy && !(copy === src.replace(/\.svg$/, '-dark.svg') && existsSync(join(out, copy)))) problems.push(`the picture of "${name}" names ${copy} as its dark copy`);
+      if (marked === Boolean(copy) || (!graphic || picgfxCopied.includes(name)) !== Boolean(copy)) {
+        problems.push(`the picture of "${name}" has ${copy ? 'a' : 'no'} dark copy, and ${marked ? 'the' : 'no'} class tex8web-graphic`);
+      }
       if (graphic) {
         if (images.length !== 1 || !/^data:image\/(?:png|jpeg);base64,./.test(attribute(images[0][2], 'xlink:href'))) {
           problems.push(`the picture of "${name}" holds ${images.length} images, not one with its data`);
@@ -6299,9 +6318,8 @@ function check(doc, result, out, aux) {
             if (!dark) problems.push(`the PNG in "${name}" has no dark pixel in the middle of its middle row, where its diagonal crosses`);
           }
         }
-        if (!marked) problems.push(`the picture of "${name}" has no class tex8web-graphic`);
-      } else if (images.length || marked) {
-        problems.push(`the picture of "${name}" holds ${images.length} images${marked ? ', and has the class tex8web-graphic' : ''}, not none`);
+      } else if (images.length) {
+        problems.push(`the picture of "${name}" holds ${images.length} images, not none`);
       }
       for (const code of codes) if (!new RegExp(`xlink:href='#g\\d+-${code}'`).test(svg)) problems.push(`no glyph ${code} in the picture of "${name}"`);
       // (what the picture draws outside the graphic's <svg>, less the labels)
