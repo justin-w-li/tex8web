@@ -5984,6 +5984,11 @@ function check(doc, result, out, aux) {
   }
   problems.push(...ligatureProblems(doc.name, flat));
   problems.push(...marginnoteProblems(doc.name, flat));
+  // (a mark of tex8web-page.tex in a smaller verbatim block, whose line
+  // breaks would stay there as blank lines, which flat joins)
+  if (html.includes('>vf-block-small<') && !/<span class='tex8web-sized-literal'[^>]*>[ \t]*\n<span[^>]*>vf-block-small</.test(html)) {
+    problems.push('blank lines before vf-block-small');
+  }
   // (fancyvrb's saved text keeps both spaces, which flat joins)
   if (doc.name === 'test-useverb-fvextra' && !html.includes('uvx-star\u00A0a\u00A0\u00A0b')) problems.push('no uvx-star with two spaces');
   if (displayPictures[doc.name]) {

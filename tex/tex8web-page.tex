@@ -920,12 +920,16 @@
 % before a blank line has the text's leading. A \baselineskip of 0, as in
 % tex4ht's list labels and amsart's addresses, sets no paragraph's lines.
 % Larger text keeps the text's leading, as its font spans, larger than
-% the paragraph, would take the paragraph's leading at their size
+% the paragraph, would take the paragraph's leading at their size. A
+% paragraph that tex4ht writes without tags, after \HtmlParOff, as the
+% lines of a verbatim <pre>, has no mark: the mark's line breaks would
+% stay there as blank lines, and text.literal_sizes sizes the block
 \edef\web@baselineskip{\the\dimexpr\baselineskip\relax}
+\expandafter\let\expandafter\web@gobble\csname :gobble\endcsname
 \AddToHook{para/end}{\ifdim\baselineskip=\web@baselineskip\else\ifdim\baselineskip=\z@\else
-    \ifdim\f@size pt<\web@bodysize
+    \ifdim\f@size pt<\web@bodysize\expandafter\ifx\csname HtmlPar:Off\endcsname\web@gobble\else
         \HCode{<!-- tex8web:leading \web@over\baselineskip\web@baselineskip\space
-            \web@over{\f@size pt}\web@bodysize\space-->}\fi\fi\fi}
+            \web@over{\f@size pt}\web@bodysize\space-->}\fi\fi\fi\fi}
 % abstract leading as in the PDF, as a fraction of the text's: tex4ht sets
 % \small as a span, which leaves the paragraph's line height at the text's.
 % When the abstract is a list, as article's quotation is, also its margins
