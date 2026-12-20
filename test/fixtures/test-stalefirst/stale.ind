@@ -1,0 +1,5 @@
+% The index of an earlier build, with \myfmt, which index-none.tex does
+% not define.
+\begin{theindex}
+  \item Old apple, \myfmt{1}
+\end{theindex}

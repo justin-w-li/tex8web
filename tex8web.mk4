@@ -550,7 +550,10 @@ else
   -- build directory is the document's directory, only the lists that the
   -- run opened for writing are emptied, as its log's \openout lines name
   -- them: \@starttoc rewrites each list it reads. The sorted files there
-  -- are the document's, which the run does not write, so they are kept.
+  -- are beside the document, which the run does not write, but which
+  -- makeindex and makeglossaries write after it. So they are sorted from
+  -- the run's input files before it is made again, in place of being
+  -- emptied. A draft build sorts no index or glossary, so it leaves them.
   local placeholders = {}
   Make:add("htlatex_first", function(par)
     local base = par.builddir .. "/" .. par.input
@@ -569,7 +572,7 @@ else
     for _, extension in ipairs {"aux", "xref", "4tc", "bbl"} do
       saved[extension] = files.read(base .. "." .. extension) or false
     end
-    if not (separate or saved.aux or saved.bbl) then return htlatex.htlatex(par) end
+    if draft and not (separate or saved.aux or saved.bbl) then return htlatex.htlatex(par) end
     -- (the lists in the build directory that the earlier build filled, as
     -- the \@writefile lines of its .aux files name them. Read before the
     -- run, as \@starttoc rewrites each list it reads, and the run rewrites
@@ -659,11 +662,11 @@ else
     end
     local aux = not draft and stale(saved.aux, "\\abx@aux@")
     local bbl = not draft and stale(saved.bbl, "% $ biblatex auxiliary file $")
-    local sorted, shipped, earlier = {}, {}, {}
+    local sorted, shipped, earlier, resorted = {}, {}, {}, {}
     if errors > 0 then
       for _, name in ipairs(lists) do earlier[#earlier + 1] = name end
     end
-    if errors > 0 and separate then
+    if errors > 0 and (separate or not draft) then
       local names = {}
       for _, found in ipairs(index.indexes(written, par.input, lfs.attributes(base .. ".idx"))) do
         names[#names + 1] = found.name .. ".ind"
@@ -676,7 +679,9 @@ else
       local seen = {}
       for _, name in ipairs(names) do
         local size = not seen[name] and lfs.attributes(par.builddir .. "/" .. name, "size")
-        if size and size > 0 then
+        if size and size > 0 and not separate then
+          resorted[#resorted + 1] = name
+        elseif size and size > 0 then
           sorted[#sorted + 1] = name
           earlier[#earlier + 1] = name
         elseif size == nil and not draft and lfs.attributes(name) then
@@ -686,7 +691,7 @@ else
         seen[name] = true
       end
     end
-    if not (beside or aux or bbl or natbib or #sorted > 0 or #earlier > 0) then return testlogfile(par) end
+    if not (beside or aux or bbl or natbib or #sorted > 0 or #earlier > 0 or #resorted > 0) then return testlogfile(par) end
     if beside then
       log:status("the first LaTeX run gave errors and a .bbl is beside the document, so it runs again without that .bbl")
     elseif natbib then
@@ -699,6 +704,12 @@ else
     end
     if #earlier > 0 then
       log:status("the first LaTeX run gave errors and the build directory has lists or sorted index or glossary files of an earlier build, so it runs again with them empty: " .. table.concat(earlier, ", "))
+    end
+    if #resorted > 0 then
+      log:status("the first LaTeX run gave errors and sorted index or glossary files are beside the document, so they are sorted again before it runs again: " .. table.concat(resorted, ", "))
+      -- (before the earlier .aux is put back: both read the run's .aux)
+      index.run(par)
+      index.glossaries(par)
     end
     saved.bbl = nil
     if aux then

@@ -1,0 +1,6 @@
+% The glossary of an earlier build, with \myfmt, which gls-none.tex does
+% not define.
+\glossarysection[\glossarytoctitle]{\glossarytitle}\glossarypreamble
+\begin{theglossary}\glossaryheader
+\glossentry{fruit}{\myfmt{Old 1}}
+\end{theglossary}\glossarypostamble
