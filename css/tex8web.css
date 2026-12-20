@@ -1751,9 +1751,10 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     }
 }
 @media screen and not (--tex8web-wide) {
-    /* (a note that opens or closes holds its button, and a cut note's
-       side bar ends in dots, drawn by a border image, as a border has no
-       style that changes along its length) */
+    /* (a note that opens or closes holds its button, and its tint
+       reaches past its text above and at the end, away from its side bar.
+       A cut note's side bar ends in dots, drawn by a border image, as a
+       border has no style that changes along its length) */
     .tex8web-sidenotes .tex8web-sidenote { --tex8web-sidenote-border: 0px; }
     .tex8web-sidenote:has(> .tex8web-note-toggle) { position: relative; }
     .tex8web-sidenote.tex8web-clipped { border-image: linear-gradient(to top, transparent 2px,
@@ -1762,7 +1763,9 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
         var(--tex8web-sidenote-bar) 0 20px, transparent 0 22px, var(--tex8web-sidenote-bar) 0 24px, transparent 0 26px,
         var(--tex8web-sidenote-bar) 0) 0 2; }
     @media (hover: hover) {
-        .tex8web-sidenote:has(> .tex8web-note-toggle):hover { --tex8web-sidenote-bar: var(--tex8web-text); }
+        .tex8web-sidenote:has(> .tex8web-note-toggle):hover { --tex8web-sidenote-bar: var(--tex8web-text);
+            border-start-end-radius: 0.2em;
+            box-shadow: 0.2em 0 var(--tex8web-hover), 0 -0.2em var(--tex8web-hover), 0.2em -0.2em var(--tex8web-hover); }
     }
     .tex8web-sidenote:has(> .tex8web-note-toggle:focus-visible) { --tex8web-sidenote-bar: var(--tex8web-text); }
 }

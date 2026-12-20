@@ -92,6 +92,10 @@
   // the scroll position set by restore() or anchor(), which is not the
   // reader's scrolling. bar() reads it at the next scroll event only.
   let kept;
+  // puts the reader's line back after a width change (anchor()), once more
+  // after sidenotes() cuts the notes on a narrow screen, which are in the
+  // text there
+  let reanchor = () => {};
   // whether the hashchange being handled is Back or Forward to the reader's
   // place (restore()), which contents() does not take for a followed link
   let returned = false;
@@ -476,7 +480,7 @@
   // back after the anchoring, which still keeps the place as fonts and
   // pictures load.
   function anchor() {
-    let line, width = innerWidth, timer;
+    let line, width = innerWidth, timer, resized = false;
     // Firefox has only caretPositionFromPoint. A collapsed range there has
     // a box with height in text, as in Chrome and Safari.
     const caret = (x, y) => {
@@ -492,6 +496,7 @@
     // is read instead. The element at the point would be the block around
     // both, as the page's main element when the next block is a display.
     const read = () => {
+      resized = false;
       const box = document.body.getBoundingClientRect(), x = (box.left + box.right) / 2, y = innerHeight / 4;
       const range = caret(x, y);
       let at = range, below = y;
@@ -570,14 +575,24 @@
       clearTimeout(timer);
       timer = setTimeout(read, 150);
     }, { passive: true });
+    const put = () => {
+      scrollBy({ top: line.at.getBoundingClientRect().top - line.fraction * innerHeight - line.top, behavior: 'instant' });
+      kept = scrollY;
+    };
+    // (once: a later placing, as when a note opens, is not a width change)
+    reanchor = () => {
+      if (!resized) return;
+      resized = false;
+      put();
+    };
     // not when only the height changes, as on iOS when Safari's bars grow
     // or shrink during scrolling
     addEventListener('resize', () => {
       if (innerWidth === width) return;
       width = innerWidth;
       if (!line) return;
-      scrollBy({ top: line.at.getBoundingClientRect().top - line.fraction * innerHeight - line.top, behavior: 'instant' });
-      kept = scrollY;
+      put();
+      resized = true;
     });
   }
 
@@ -649,8 +664,9 @@
   // others. A note is cut after its last line whose text ends within that
   // room, or after its first `least` lines, and is whole if every line
   // fits. On a narrow screen, where each note is after its paragraph, a
-  // note is cut after `narrowShown` lines if that hides `narrowHidden`
-  // lines or more.
+  // note `narrowShown` and `narrowHidden` lines tall or more, in its line
+  // pitch and rounded, is cut after its last line that ends within
+  // `narrowShown` lines, rounded, or after its first line.
   // A cut note has an edge and an ellipsis after its last word shown
   // (css/tex8web.css), and holds a button that opens it in place and
   // pushes the notes below down (the disclosure pattern of WAI-ARIA, as the
@@ -721,15 +737,15 @@
       const steps = lines.slice(1).map((l, i) => l.bottom - lines[i].bottom).sort((a, b) => a - b);
       return steps.length ? steps[steps.length >> 1] : line;
     };
-    // n cut between its last line shown and the next, within its cap and
-    // after at most `most` lines: its cap becomes its height with the
-    // edge, and mid the middle of that line. The first `least` lines are
-    // shown whole, as their glyph boxes may reach below `least` lines'
-    // pitch. No cap if every line fits
-    const cutLines = (n, most = Infinity) => {
+    // n cut between its last line shown and the next, within its cap: its
+    // cap becomes its height with the edge, and mid the middle of that
+    // line. The first `fewest` lines, `least` beside the text, are shown
+    // whole, as their glyph boxes may reach below that many lines' pitch.
+    // No cap if every line fits
+    const cutLines = (n, fewest = least) => {
       const lines = linesOf(n.boxes, n.line);
       let k = 1;
-      while (k < lines.length && k < most && (k < least || lines[k].bottom <= n.cap)) k++;
+      while (k < lines.length && (k < fewest || lines[k].bottom <= n.cap)) k++;
       if (k === lines.length) {
         n.cap = 0;
         return;
@@ -807,13 +823,16 @@
       }
       const narrow = [];
       laid = notes.flatMap(({ note, mark, probes }) => {
-        const style = getComputedStyle(note), boxes = boxesOf(note);
+        const style = getComputedStyle(note), lineHeight = parseFloat(getComputedStyle(note.querySelector('p') ?? note).lineHeight);
+        const tall = step => note.offsetHeight >= (narrowShown + narrowHidden - 0.5) * step;
+        // (a narrow note too short to cut, by its line height, is not
+        // measured)
+        if (style.float === 'none' && !tall(lineHeight)) return [];
+        const boxes = boxesOf(note), line = pitch(boxes, lineHeight);
         // (a cut note's padding and border below its text)
         const edge = parseFloat(style.getPropertyValue('--tex8web-sidenote-padding')) + parseFloat(style.getPropertyValue('--tex8web-sidenote-border'));
-        const line = pitch(boxes, parseFloat(getComputedStyle(note.querySelector('p') ?? note).lineHeight));
         if (style.float === 'none') {
-          narrow.push({ note, narrow: true, boxes, edge, line,
-            cap: linesOf(boxes, line).length >= narrowShown + narrowHidden ? Infinity : 0 });
+          if (tall(line)) narrow.push({ note, narrow: true, boxes, edge, line, cap: parseFloat(style.paddingTop) + (narrowShown + 0.5) * line });
           return [];
         }
         const box = note.getBoundingClientRect();
@@ -841,9 +860,10 @@
         for (const n of c) if (n.full <= n.cap) n.cap = 0;
       }
       for (const n of laid) if (n.cap) cutLines(n);
-      for (const n of narrow) if (n.cap) cutLines(n, narrowShown);
+      for (const n of narrow) cutLines(n, 1);
       for (const note of opened) if (!byNote.get(note)?.cap) opened.delete(note);
       write();
+      reanchor();
     };
     root.classList.add('tex8web-sidenotes');
     new ResizeObserver(place).observe(document.body);
@@ -861,11 +881,18 @@
       held = null;
       root.style.removeProperty('min-height');
     };
+    // When a narrow note is closed with its top above the window, the text
+    // after it moves up by the height the note loses, so the page is
+    // scrolled up as far.
     const close = note => {
-      const y = scrollY, height = root.scrollHeight;
+      const y = scrollY, height = root.scrollHeight, before = note.getBoundingClientRect();
       release();
       opened.delete(note);
       write();
+      if (byNote.get(note)?.narrow && before.top < 0) {
+        scrollBy({ top: note.getBoundingClientRect().bottom - before.bottom, behavior: 'instant' });
+        return;
+      }
       const end = root.scrollHeight;
       if (end >= y + innerHeight) return;
       root.style.minHeight = `${height}px`;

@@ -1,12 +1,19 @@
 % Footnotes of many lengths on a phone (tex8web-page.js, checked in
 % test/page.mjs): each paragraph has one mark, and its note is set after
 % the paragraph. At 390 px the notes are 1, 4, 6, 7, and 20 lines tall,
-% and the last note's fifth line ends in an inline formula that breaks
-% onto its sixth.
+% the next note's fifth line ends in an inline formula that breaks onto
+% its sixth, and the last note has four lines, an aligned display of
+% eight rows, and one more line, so that it is tall in few lines.
+% Paragraphs without notes follow, so that a reader's line can be below
+% the notes as the window narrows, and a reader can scroll past the notes
+% on a wide screen too.
 \documentclass{article}
+\usepackage{amsmath}
 \newcommand\more{The note goes on with a reason, a step, or a source.}
 % (a last line with room to spare, so that it stays one line)
 \newcommand\done{The note ends here.}
+\newcommand\prose{The argument goes on in this paragraph, with a claim, a reason for
+it, and a step toward the next claim, so that the page has text to read.}
 \begin{document}
 
 \section{Notes of many lengths}
@@ -40,8 +47,45 @@ The sum is $a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10}$, and
 The text goes on after it, and a reader who skips the note looks for this
 place again.
 
-The last paragraph has no note. It gives the page some text below the
-long notes, so that a reader can scroll past them and see where the
-argument goes on.
+The next paragraph has a note with a display.\footnote{A display. \more\ \more\ \more\
+\begin{align*}
+  a &= 1, & b &= 2,\\
+  c &= 3, & d &= 4,\\
+  e &= 5, & f &= 6,\\
+  g &= 7, & h &= 8,\\
+  i &= 9, & j &= 10,\\
+  k &= 11, & l &= 12,\\
+  m &= 13, & n &= 14,\\
+  o &= 15, & p &= 16.
+\end{align*}
+\done}
+The text goes on after it, and a reader who skips the note looks for this
+place again.
+
+The paragraphs below have no notes. \prose
+
+\prose\ \prose
+
+\prose\ \prose
+
+\prose\ \prose
+
+\prose\ \prose
+
+\prose\ \prose
+
+\prose\ \prose
+
+\prose\ \prose
+
+\prose\ \prose
+
+\prose\ \prose
+
+\prose\ \prose
+
+\prose\ \prose
+
+\prose\ \prose
 
 \end{document}
