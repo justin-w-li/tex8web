@@ -1367,19 +1367,23 @@
     // phone's URL bar shown: the box grows as the URL bar hides during
     // scrolling, which must not change what is shown. Measured again when
     // fonts arrive and when MathJax in the browser typesets the entries,
-    // which changes their heights but not the box's. Measured without the
-    // keyboard's shrinking of the drawer (below).
+    // which changes their heights but not the box's. The keyboard's space
+    // (below) is in the box's padding, which is not counted.
     const list = toc.querySelector('.tableofcontents');
     // With a phone's keyboard up, only the visual viewport shrinks (Safari on
-    // iPhone, and Chrome on Android by default), so the drawer would keep its
-    // height with its end under the keyboard. The open drawer is fitted to
-    // the visual viewport instead (css/tex8web.css).
+    // iPhone, and Chrome on Android by default), so the drawer's end, and its
+    // last entries or results, were under the keyboard. The open drawer
+    // starts at the visual viewport's top and still reaches under the
+    // keyboard, with the keyboard's height added to its padding
+    // (css/tex8web.css). Ending the drawer above the keyboard left a strip
+    // of the page beside the keyboard on an iPhone.
     let viewing = 0;
     const visible = () => {
       viewing = 0;
       const { offsetTop, height } = visualViewport;
+      const under = Math.max(0, root.clientHeight - height);
       toc.style.setProperty('--tex8web-visible-top', `${offsetTop}px`);
-      toc.style.setProperty('--tex8web-visible-height', `${height}px`);
+      toc.style.setProperty('--tex8web-keyboard', `${under}px`);
     };
     const viewed = () => { viewing ||= requestAnimationFrame(visible); };
     const fit = () => {
@@ -1387,10 +1391,10 @@
       const filtering = list.hidden, top = toc.scrollTop;
       if (filtering) [list.hidden, results.hidden] = [false, true];
       toc.classList.add('tex8web-toc-all');
-      Object.assign(toc.style, { top: '0px', height: 'auto', marginBottom: 'calc(100dvh - 100svh)' });
+      toc.style.marginBottom = 'calc(100dvh - 100svh)';
       // (the space after the last entry may be hidden)
       const fits = toc.scrollHeight - parseFloat(getComputedStyle(toc).paddingBottom) <= toc.clientHeight;
-      Object.assign(toc.style, { top: '', height: '', marginBottom: '' });
+      toc.style.marginBottom = '';
       if (filtering) [list.hidden, results.hidden] = [true, false];
       toc.classList.toggle('tex8web-toc-all', fits);
       toc.scrollTop = top;

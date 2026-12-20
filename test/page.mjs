@@ -1208,10 +1208,10 @@ async function partTerm(chrome, file) {
 // its term than around its math, the term, and not the words around; a
 // heading not in the table of contents found in the text; each equation at
 // its own anchor; a glossary entry; the count of results in the status;
-// and, on a phone, / opening the drawer at the field, and the drawer no
-// taller than the part of the window above the keyboard, its last result
-// in that part when scrolled to, and its entries shown as without the
-// keyboard
+// and, on a phone, / opening the drawer at the field, and with the
+// keyboard up, the drawer from the top of the part of the window seen to
+// the window's end, its last result above the keyboard when scrolled to,
+// and its entries shown as without the keyboard
 async function searching(chrome, file) {
   const url = pathToFileURL(file).href;
   const problems = [];
@@ -1366,7 +1366,7 @@ async function searching(chrome, file) {
       const box = toc.getBoundingClientRect();
       return [box.top, box.bottom, [...toc.querySelectorAll('.tex8web-toc-results li')].at(-1)?.getBoundingClientRect().bottom];
     })()`);
-    if (Math.abs(top - 40) > 0.5 || bottom > 200.5) problems.push(`390px: the drawer from ${top} to ${bottom}px over a keyboard from 200px`);
+    if (Math.abs(top - 40) > 0.5 || bottom < 844) problems.push(`390px: the drawer from ${top} to ${bottom}px, not from 40px to the window's end`);
     if (!(last <= 200.5)) problems.push(`390px: the last result ends at ${last}px, under a keyboard from 200px`);
   });
   return problems;
