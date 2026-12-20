@@ -964,8 +964,12 @@ end
 -- parent's. The label of a bibliography entry, or of a list item that
 -- starts with the paragraph, has its leading, so that their first lines
 -- share a baseline. Footnotes and the abstract have
--- rules of their own.
-local leading_blocks = {p = true, dd = true}
+-- rules of their own. A caption, a figcaption or a div as tex4ht writes
+-- it for caption's font option, is one block with its label.
+local function leading_block(el)
+  local name = el:get_element_name()
+  return name == "p" or name == "dd" or dom.has_class(el, "caption")
+end
 
 -- the leading block a mark ends: the one it is in after text, or the
 -- last one in the block it follows
@@ -977,14 +981,14 @@ local function marked_block(mark)
   end
   if not before then return end
   if before:is_element() and blocks[before:get_element_name()] then
-    local last = leading_blocks[before:get_element_name()] and before or nil
+    local last = leading_block(before) and before or nil
     before:traverse_elements(function(el)
-      if leading_blocks[el:get_element_name()] then last = el end
+      if leading_block(el) then last = el end
     end)
     return last
   end
   local block = dom.closest(mark:get_parent(), function(el) return blocks[el:get_element_name()] end)
-  return block and leading_blocks[block:get_element_name()] and block
+  return block and leading_block(block) and block
 end
 
 function M.small_leading(document, context, css)
@@ -1011,7 +1015,7 @@ function M.small_leading(document, context, css)
     return ok and size
   end
   local marked = {}
-  for _, block in ipairs(document:query_selector("p, dd")) do
+  for _, block in ipairs(document:query_selector("p, dd, .caption")) do
     local mark = marks[block]
     local skipped = dom.closest(block, function(el)
       return marked[el] or el:get_element_name() == "aside" or dom.has_class(el, "abstract")

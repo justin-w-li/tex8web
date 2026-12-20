@@ -2382,8 +2382,8 @@ const smallLeading = want => `(() => {
     if (Math.abs(gap - size * 23 / 16) > 0.25) wrong.push([\`the body's line \${i + 2}\`, gap.toFixed(2) + 'px', (size * 23 / 16).toFixed(2) + 'px']);
   });
   const kinds = { footnote: 'aside.footnotetext p', abstract: '.abstract p', quotation: '.quotation p',
-    bibliography: '.thebibliography dd', address: '.addresses p',
-    group: 'main p:not(aside *, .abstract *, .quotation *, .thebibliography *, .addresses *)' };
+    bibliography: '.thebibliography dd', address: '.addresses p', caption: '.caption', cell: 'td p',
+    group: 'main p:not(aside *, .abstract *, .quotation *, .thebibliography *, .addresses *, td *)' };
   let count = 0;
   for (const [kind, selector] of Object.entries(kinds)) {
     let index = 0;
@@ -2411,7 +2411,9 @@ const smallLeading = want => `(() => {
 })()`;
 // (\footnotesize's 9.5pt and \small's 11pt over the 10pt article's
 // 12pt, and in an 11pt amsart \small's 12pt and \footnotesize's 11pt,
-// which its bibliography and addresses are set in, over 13pt. The second
+// which its bibliography and addresses are set in, over 13pt. The
+// subcaption of test-small-leading-captions is in \footnotesize, between
+// two captions in caption's font=small. The second
 // \small group of test-small-leading ends at a blank line, after the
 // group, so the PDF sets it with the body's leading, the next two are the
 // items of a \small list and of a list inside it, and the last is \large)
@@ -2419,6 +2421,7 @@ const smallLeadings = {
   'test-small-leading': { footnote: 9.5 / 12, abstract: 11 / 12, quotation: 11 / 12,
     group: [11 / 12, 1, 11 / 12, 11 / 12, 11 / 12, null], bibliography: 11 / 12, count: 12 },
   'test-small-leading-amsart': { group: 12 / 13, bibliography: 11 / 13, address: 11 / 13, count: 5 },
+  'test-small-leading-captions': { caption: [11 / 12, 9.5 / 12, 11 / 12], cell: 11 / 12, count: 4 },
   'test-body-leading-pagella': { abstract: 11 / 12, count: 1 },
   'test-body-leading-xcharter': { abstract: 11 / 12, count: 1 },
 };

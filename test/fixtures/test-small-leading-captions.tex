@@ -1,0 +1,47 @@
+% Captions and table cells set smaller than the body: a figure caption
+% and a table caption in caption's small font, a subcaption, and a cell of
+% a p column in a \small group. The lines of each are as far apart as the
+% body's lines scaled by the PDF's \baselineskip in force at the end of
+% their paragraph over the body's (test/visual.mjs)
+\documentclass{article}
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{font=small}
+\begin{document}
+A paragraph of the body, long enough to run over several lines of the
+column on any screen, so that the distance between its baselines can be
+measured against the distance between the lines of each caption and cell
+below it.
+
+\begin{figure}[h]
+  \centering
+  \fbox{A figure}
+  \caption{A caption in the small size, long enough to wrap over two or
+    three lines at every width of the page, so that the distance between
+    its lines can be measured against the body's.}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \begin{subfigure}{0.45\textwidth}
+    \centering
+    \fbox{Left}
+    \caption{A subcaption long enough to wrap over two lines or more in
+      its half of the column.}
+  \end{subfigure}
+  \caption{A short caption.}
+\end{figure}
+
+\begin{table}[h]
+  \centering
+  \caption{A table caption in the small size, long enough to wrap over
+    two or three lines at every width of the page, above its table.}
+  {\small
+  \begin{tabular}{|p{4cm}|}
+    \hline
+    A cell in the small size, long enough to wrap over two lines or more
+    in its column. \\
+    \hline
+  \end{tabular}\par}
+\end{table}
+\end{document}
