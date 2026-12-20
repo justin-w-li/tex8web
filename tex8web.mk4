@@ -87,7 +87,9 @@ do
   for tree in kpse.expand_braces("$TEXMF"):gmatch("[^:]+") do trees[#trees + 1] = absolute((tree:gsub("^!!", ""))) end
   for dir in kpse.expand_path(os.getenv("TEXINPUTS") or ""):gmatch("[^:]+") do
     dir = absolute(dir)
-    local inside = seen[dir]
+    -- (bin/tex8web adds a folder through a link when its path has a
+    -- character of kpathsea's syntax)
+    local inside = seen[dir] or seen[lfs.symlinkattributes(dir, "target") or ""]
     for _, tree in ipairs(trees) do
       if dir == tree or dir:sub(1, #tree + 1) == tree .. "/" then inside = true end
     end
@@ -97,7 +99,21 @@ do
     end
   end
 end
-os.setenv("TEXINPUTS", root .. "/tex:" .. (os.getenv("TEXINPUTS") or ""))
+-- (kpathsea splits a TEXINPUTS entry at a colon, a semicolon, or a comma,
+-- and expands braces and a $ before a variable's name, so a tex/ whose
+-- path has one of these is added through a link in the build folder, as
+-- bin/tex8web adds a config's folder. The link stays, named with a
+-- checksum of the path.)
+do
+  local tex = root .. "/tex"
+  if tex:find("[:;,{}$]") then
+    local target = (tex:find("^/") and "" or lfs.currentdir() .. "/") .. tex
+    local dir = (settings.builddir or ""):gsub("/+$", "")
+    tex = (dir == "" and "" or dir .. "/") .. "tex8web-tex-" .. md5.sumhexa(target):sub(1, 8)
+    if not lfs.symlinkattributes(tex) then lfs.link(target, tex, true) end
+  end
+  os.setenv("TEXINPUTS", tex .. ":" .. (os.getenv("TEXINPUTS") or ""))
+end
 -- tex4ht reads <name>.4ht after a package or class of that name, and a
 -- writer's file of that name beside the document can stop the build. The
 -- rule that tells a writer's file from a copy of the tree's file, which

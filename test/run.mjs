@@ -7758,10 +7758,10 @@ if (staleTocDraft) jobs.push(async () => {
 });
 
 // test-pathspace built with its config, or tex8web itself, in a folder
-// whose path has a character that tex4ht's option list, TeX, or make4ht's
-// quoting reads. The characters are a space, as in a synced folder named
-// My Drive, a comma, %, #, ', a brace, ~, \, ^, and a letter outside
-// ASCII. Each build has a copy of the fixture in a folder of its own, so
+// whose path has a character that tex4ht's option list, TeX, make4ht's
+// quoting, or kpathsea reads. The characters are a space, as in a synced
+// folder named My Drive, a comma, %, #, ', a brace, ~, \, ^, a colon, a
+// semicolon, $, and a letter outside ASCII. Each build has a copy of the fixture in a folder of its own, so
 // that the file its config inputs is found only beside the config.
 // Each build makes a page with the config's terms (none with tex8web.cfg),
 // the section and equation references, the prerendered formula with the
@@ -7796,13 +7796,6 @@ if (pathspace) {
     place(join(top, 'doc'), 'test-pathspace.tex', fixture);
     return { cwd: join(top, 'doc'), command: tex8web, args: ['-c', cfg, '-d', join(top, 'html'), 'test-pathspace.tex'],
       page: join(top, 'html/test-pathspace.html'), cfgDir: dirname(cfg) };
-  };
-  // (kpathsea splits a TEXINPUTS entry at a comma and expands braces, so a
-  // config in such a folder inputs no file beside it)
-  const alone = (top, folder) => {
-    const build = absolute(top, folder);
-    place(build.cfgDir, 'test-pathspace.cfg', readFileSync(pathspace.cfg, 'utf8'));
-    return build;
   };
   // a config by a relative path, ../cfg/name, from doc/
   const named = name => top => {
@@ -7874,7 +7867,7 @@ if (pathspace) {
         page: join(top, 'My Out/html/my_notes.html') };
     }],
     // (from here on, a character other than a space in the config's path)
-    ['commafolder', 'a config folder with a comma', top => alone(top, 'Notes,2025')],
+    ['commafolder', 'a config folder with a comma', top => absolute(top, 'Notes,2025')],
     ['commaname', 'a config name with a comma', named('my,web.cfg')],
     ['commacwd', 'a config by a relative path from a working folder with a comma', top => {
       const cfg = place(join(top, 'Notes,2025/cfg'), 'test-pathspace.cfg', readFileSync(pathspace.cfg, 'utf8'));
@@ -7889,18 +7882,25 @@ if (pathspace) {
     ['hashname', 'a config name with a #', named('web#2.cfg')],
     ['apostrophefolder', 'a config folder with an apostrophe and no space', top => absolute(top, "Justin's")],
     ['apostrophename', 'a config name with an apostrophe', named("Justin's.cfg")],
-    ['bracefolder', 'a config folder with braces', top => alone(top, 'a{b}')],
+    ['bracefolder', 'a config folder with braces', top => absolute(top, 'a{b}')],
     ['bracename', 'a config name with braces', named('web{2}.cfg')],
     ['tildefolder', 'a config folder with a tilde and no space', top => absolute(top, 'Notes~old')],
     ['backslashfolder', 'a config folder with a backslash', top => absolute(top, 'a\\b')],
     ['caretfolder', 'a config folder with a doubled caret', top => absolute(top, 'x^^y')],
     ['accentfolder', 'a config folder with a letter outside ASCII', top => absolute(top, 'Études')],
     ['cjkfolder', 'a config folder with CJK characters', top => absolute(top, 'ノート')],
+    // (kpathsea splits a TEXINPUTS entry at a colon, a semicolon, or a
+    // comma, and expands braces and a $ before a variable's name, so these
+    // folders are reached through a link in the build folder)
+    ['colonfolder', 'a config folder with a colon, as Finder shows a slash', top => absolute(top, 'Fall 2024:25')],
+    ['semicolonfolder', 'a config folder with a semicolon', top => absolute(top, 'x;y')],
+    ['dollarfolder', 'a config folder with a $ before a variable', top => absolute(top, 'a$HOME')],
+    ['installedcomma', 'tex8web in a folder with a comma', installedIn('My,Apps')],
     ['installedapostrophe', 'tex8web in a folder with an apostrophe and no space', installedIn("Justin's")],
     ['installedpercent', 'tex8web in a folder named 50%', installedIn('50%')],
     ['doccomma', 'a document name with a comma, with a config that is copied', namedDocument('hw,1', 'My Drive/cfg')],
     ['docaccent', 'a document name outside ASCII, with a config that is copied', namedDocument('Étude', 'Études')],
-    ['commaspace', 'a config folder with a comma and a space (guard)', top => alone(top, 'My Notes, 2025')],
+    ['commaspace', 'a config folder with a comma and a space', top => absolute(top, 'My Notes, 2025')],
     ['apostrophespace', 'a config folder with an apostrophe and a space (guard)', top => absolute(top, "Justin's Drive")],
     ['specials', 'config folders with &, _, and $, read from a copy (guard)', top => absolute(top, 'R&D/my_notes/a$b')],
     ['doccommaplain', 'a document name with a comma, with a plain config (guard)', namedDocument('hw,1', 'cfg')],
@@ -7954,6 +7954,9 @@ if (pathspace) {
       if (!existsSync(join(aux, 'test-pathspace.aux'))) problems.push(`tex4ht's files are not in ${aux}`);
     }
     if (after !== before) problems.push(`the config's folder holds ${after}, not ${before}`);
+    // (tex8web's folder, which holds the default config, is on TEXINPUTS
+    // but is not one of the document's folders)
+    if (noTerms && existsSync(join(cwd, 'build/tex4ht/test-pathspace.texinputs'))) problems.push("tex8web's folder is listed as one of the document's folders");
     // (a plain config is read where it is, and make4ht puts its path first
     // in tex4ht's options. The path is absolute, so a checkout in a folder
     // with a character outside bin/tex8web's safe list has it copied.)
