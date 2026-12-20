@@ -652,9 +652,12 @@
     % calls these since it renamed the macros that biblatex.4ht redefines
     % (\blx@imc@bibhyperlink, not \blx@bibhyperlink). As in hyperref.sty,
     % the start and the end go in hooks labeled hyperref, which biblatex's
-    % hyperref=false voids, and the anchor is set. The anchor is empty:
-    % around the text it would hold the text's links, an <a> in an <a>.
-    % natbib.4ht has its own start, and apacite.4ht its own links.
+    % hyperref=false voids. \hyper@natanchorstart makes an empty anchor
+    % named cite.<key>: around the text it would hold the text's links, an
+    % <a> in an <a>. natbib.4ht has its own start, and apacite.4ht its own
+    % links. This code runs after \begin{document}, where \AddToHook
+    % patches \hyper@natlinkend at once, so the \def after it replaces the
+    % patched definition, and the hook runs once.
     \@ifpackageloaded{natbib}{}{%
         \@ifpackageloaded{apacite}{}{%
             \AddToHookWithArguments{cmd/hyper@natlinkstart/before}[hyperref]
