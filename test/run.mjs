@@ -3728,12 +3728,10 @@ const picgfxCases = {
 // has none)
 const picgfxInk = ['overpic mps', 'picture mps', 'toplevel mps', 'atend eps', 'given bb', 'epsf bb'];
 const picgfxOver = ['grid', 'axes'];
-// (the pictures with a graphic that have a dark copy, as the <svg> of
-// their graphic covers less than 95% of the picture: for "scaled", before
-// its \scalebox. The other pictures with a graphic have the class
-// tex8web-graphic instead.)
-const picgfxCopied = ['grid', 'scaled', 'axes', 'picture mps', 'given bb', 'epsf picture', 'epsf bb', 'epsf saved', 'epsf setbox', 'epsf old',
-  'epsf reread'];
+// (the pictures with a graphic that have a dark copy, as their graphic
+// covers less than 95% of the picture and nothing is drawn on it. The
+// other pictures with a graphic have the class tex8web-graphic instead.)
+const picgfxCopied = ['axes', 'picture mps', 'epsf picture', 'epsf saved', 'epsf setbox', 'epsf old', 'epsf reread'];
 // (a turned or scaled graphic: a pattern of its SVG; a trimmed one: the
 // attributes of the <svg> around its <image>, which shows the part kept;
 // a stretched one: the same, with its <image>, which fill the box given)

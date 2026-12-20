@@ -3123,9 +3123,10 @@ const hangs = { 'test-turned-over': [1, 1, 0.25, 0.75, 1, 1, 1, 1] };
 // named as the picture with -dark: how many of each (test-boxgfx.tex). No
 // picture has a filter. In light mode, the first have no background, as a
 // box behind them may have a color, and no picture shows its dark copy.
-const darkPictures = { 'test-boxgfx': [2, 16], 'test-display-picture-beside': [1, 33],
+const darkPictures = { 'test-boxgfx': [2, 16], 'test-display-picture-beside': [0, 34],
   'test-display-picture-beside-hyperref': [0, 4], 'test-display-picture-beside-plain': [0, 8],
-  'test-display-picture-beside-graphicx': [0, 4], 'test-picgfx': [20, 13], 'test-picgfx-hyperref': [21, 10] };
+  'test-display-picture-beside-graphicx': [0, 4], 'test-picgfx': [24, 9], 'test-picgfx-hyperref': [24, 7],
+  'test-overpic': [24, 0] };
 // The graphics that are not clipped in the pictures that hold them, each
 // inside its picture, after any rotation or scale, with each SVG put in a
 // blank page: how many (test-boxgfx.tex)

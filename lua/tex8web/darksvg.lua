@@ -80,25 +80,81 @@ local function attributes(attrs)
   end))
 end
 
--- the share of the picture that its largest graphic covers: dvisvgm puts
--- each <image> in an <svg> with its place and size, in the units of the
--- page's matrix
-local function covered(svg)
-  local _, _, width, height = (svg:match("<svg[^>]- viewBox='([^']+)'") or ""):match("^(%S+) (%S+) (%S+) (%S+)$")
-  local scale = tonumber(svg:match("<g id='page1' transform='matrix%(([%d.]+) 0 0 ")) or 1
-  local largest = 0
-  for attrs in svg:gmatch("<svg([^>]*)>%s*<image") do
-    local w, h = tonumber(attrs:match("width='([%d.]+)'")), tonumber(attrs:match("height='([%d.]+)'"))
-    if w and h then largest = math.max(largest, w * h * scale * scale / (width * height)) end
-  end
-  return largest
+-- the product of affine matrices {a, b, c, d, e, f}, as in SVG
+local function times(m, n)
+  return {m[1] * n[1] + m[3] * n[2], m[2] * n[1] + m[4] * n[2],
+    m[1] * n[3] + m[3] * n[4], m[2] * n[3] + m[4] * n[4],
+    m[1] * n[5] + m[3] * n[6] + m[5], m[2] * n[5] + m[4] * n[6] + m[6]}
 end
 
--- the dark copy of svg, or nil for a picture that one graphic fills (95%
--- or more of its area), whose labels were drawn for the graphic, as with
--- overpic
+-- the matrix of a transform attribute, in the functions dvisvgm writes
+local function matrix(transform)
+  local m = {1, 0, 0, 1, 0, 0}
+  for name, args in transform:gmatch("(%a+)(%b())") do
+    local n = {}
+    for v in args:gmatch("[-+%d.e]+") do n[#n + 1] = tonumber(v) end
+    if name == "matrix" then m = times(m, n)
+    elseif name == "translate" then m = times(m, {1, 0, 0, 1, n[1], n[2] or 0})
+    elseif name == "scale" then m = times(m, {n[1], 0, 0, n[2] or n[1], 0, 0})
+    elseif name == "rotate" then
+      local a = math.rad(n[1])
+      m = times(m, {math.cos(a), math.sin(a), -math.sin(a), math.cos(a), 0, 0})
+    end
+  end
+  return m
+end
+
+local function apply(m, x, y)
+  return m[1] * x + m[3] * y + m[5], m[2] * x + m[4] * y + m[6]
+end
+
+-- whether the picture is drawn for a graphic: one graphic covers 95% of it
+-- or more, or a glyph, a rule, or the start of a path lies on a graphic
+-- drawn before it, as an overpic's labels and grid do. dvisvgm puts each
+-- <image> in an <svg> with its place and size. A mark within one unit of a
+-- graphic's edge, such as a frame around it, is not on it.
+local function forGraphic(svg)
+  local _, _, width, height = (svg:match("<svg[^>]- viewBox='([^']+)'") or ""):match("^(%S+) (%S+) (%S+) (%S+)$")
+  local m, stack, graphics = {1, 0, 0, 1, 0, 0}, {}, {}
+  for slash, name, attrs in svg:gmatch("<(/?)([%a][%w:-]*)([^>]*)>") do
+    local num = function(key) return tonumber(attrs:match("%f[%w]" .. key .. "='([-%d.e]+)'")) end
+    if name == "g" and slash == "/" then
+      m = table.remove(stack)
+    elseif name == "g" and not attrs:match("/$") then
+      stack[#stack + 1] = m
+      m = times(m, matrix(attrs:match("transform='([^']*)'") or ""))
+    elseif name == "svg" and num("x") and attrs:match("viewBox") then
+      local x, y, w, h = num("x"), num("y"), num("width"), num("height")
+      local x0, y0, x1, y1 = math.huge, math.huge, -math.huge, -math.huge
+      for _, p in ipairs({{x, y}, {x + w, y}, {x, y + h}, {x + w, y + h}}) do
+        local px, py = apply(m, p[1], p[2])
+        x0, y0, x1, y1 = math.min(x0, px), math.min(y0, py), math.max(x1, px), math.max(y1, py)
+      end
+      if (x1 - x0) * (y1 - y0) >= 0.95 * width * height then return true end
+      graphics[#graphics + 1] = {x0 + 1, y0 + 1, x1 - 1, y1 - 1}
+    elseif #graphics > 0 and slash == "" then
+      local x, y
+      if name == "use" then x, y = num("x"), num("y")
+      elseif name == "rect" and num("width") then
+        x, y = (num("x") or 0) + num("width") / 2, (num("y") or 0) + num("height") / 2
+      elseif name == "path" then
+        x, y = attrs:match("%sd='M%s*([-%d.e]+)[%s,]+([-%d.e]+)")
+        x, y = tonumber(x), tonumber(y)
+      end
+      if x and y then
+        x, y = apply(m, x, y)
+        for _, b in ipairs(graphics) do
+          if x > b[1] and x < b[3] and y > b[2] and y < b[4] then return true end
+        end
+      end
+    end
+  end
+  return false
+end
+
+-- the dark copy of svg, or nil for a picture drawn for a graphic
 function M.dark(svg)
-  if covered(svg) >= 0.95 then return nil end
+  if forGraphic(svg) then return nil end
   svg = svg:gsub("<([%a][%w:-]*)([^>]*)>", function(name, attrs)
     if name ~= "image" then return "<" .. name .. attributes(attrs) .. ">" end
   end)

@@ -70,13 +70,23 @@ return {
       .. "</svg>")
   end,
 
-  ["darksvg.dark: no copy of a picture that one graphic covers 95% or more of"] = function()
-    local picture = function(size)
+  ["darksvg.dark: no copy of a picture drawn for a graphic"] = function()
+    -- a 50 by 50 graphic at 10 10 in a picture of 100 by 100, at the page's
+    -- matrix of 2, with a group's transform around it and a mark after it
+    local picture = function(transform, mark)
       return "<svg width='100pt' height='100pt' viewBox='0 0 100 100'><g id='page1' transform='matrix(2 0 0 2 0 0)'>"
-        .. "<svg x='0' y='0' width='" .. size .. "' height='50'><image width='1' height='1'/></svg>"
-        .. "<path fill='#000' d='M0 0'/></g></svg>"
+        .. "<g transform='" .. transform .. "'><svg x='5' y='5' width='25' height='25' viewBox='0 0 1 1'><image width='1' height='1'/></svg></g>"
+        .. mark .. "</g></svg>"
     end
-    equal(darksvg.dark(picture(47.5)), nil)
-    check(darksvg.dark(picture(47)), "a graphic over 94% of the picture: no dark copy")
+    check(darksvg.dark(picture("", "<path fill='#000' d='M0 0'/>")), "a graphic beside a path")
+    equal(darksvg.dark(picture("scale(1.95)translate(-5,-5)", "")), nil)
+    check(darksvg.dark(picture("scale(1.9)translate(-5,-5)", "")), "a graphic over 90% of the picture")
+    equal(darksvg.dark(picture("", "<use x='10' y='20' xlink:href='#g1'/>")), nil)
+    equal(darksvg.dark(picture("", "<rect x='10' y='10' width='5' height='5'/>")), nil)
+    equal(darksvg.dark(picture("", "<path d='M 20,20 L 0 0'/>")), nil)
+    check(darksvg.dark(picture("", "<rect x='5' y='4.8' width='25' height='0.4'/>")), "a rule along the graphic's edge")
+    -- rotated by 90 degrees about 0 0, the graphic lies at -30..-5 and 5..30
+    equal(darksvg.dark(picture("rotate(90)", "<use x='-20' y='20' xlink:href='#g1'/>")), nil)
+    check(darksvg.dark(picture("rotate(90)", "<use x='20' y='20' xlink:href='#g1'/>")), "a glyph away from the rotated graphic")
   end,
 }
