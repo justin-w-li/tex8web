@@ -3141,8 +3141,8 @@ async function phoneClipping(chrome, file) {
         problems.push(`${name}: its ellipsis ${n.ellipsis}, ${after.toFixed(1)}px after its fifth line${n.formula ? `, with a formula on lines ${n.formula}` : ''}, not 0.2em`);
       }
       const { gaps } = await bar(i), h = gaps.length;
-      const runs = gaps.slice(h - 16).filter((gap, y, all) => gap && !all[y - 1]).length;
-      if (gaps.slice(2, h - 18).some(Boolean) || runs < 3) problems.push(`${name}: its side bar ${runs < 3 ? `ends in ${runs} gaps, not dots` : 'broken above its last 16px'}`);
+      const runs = gaps.slice(h - 26).filter((gap, y, all) => gap && !all[y - 1]).length;
+      if (gaps.slice(2, h - 28).some(Boolean) || runs < 7) problems.push(`${name}: its side bar ${runs < 7 ? `ends in ${runs} gaps, not six dots` : 'broken above its last 26px'}`);
     }
     const i = notes.findIndex(n => n.clipped && n.lines.length > phoneShown + phoneHidden);
     if (i < 0) return [...problems, `no cut note of more than ${phoneShown + phoneHidden} lines`];
