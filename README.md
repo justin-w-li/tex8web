@@ -35,6 +35,8 @@ tex8web is tested on about 100 short test documents, the four [examples](#exampl
 
 Two of the examples build without a config. The other two use one: `complex` for macros that MathJax cannot read, and `custom` for its title and header box. The class notes use one for their colors, macros, and styles.
 
+The classes and engines that tex8web supports are listed in [Supported documents](DOCUMENTATION.md#supported-documents).
+
 Some differences from the PDF found in the tested documents:
 
 - A document split into several pages is refused: tex8web makes one page per document.

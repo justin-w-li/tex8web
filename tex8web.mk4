@@ -5,6 +5,11 @@
 -- Sets TeX's and Lua's search paths and the build steps, and runs the HTML
 -- passes (lua/tex8web/) and prerendering (prerender.lua). See "How it works"
 -- in CONTRIBUTING.md.
+-- (tex8web's steps run POSIX shell commands)
+if os.type == "windows" then
+  logging.new("tex8web"):error("tex8web runs on macOS and Linux, not on Windows")
+  os.exit(1)
+end
 -- (make4ht runs this file from a string; settings.build_file is its path)
 local root = settings.build_file:match("^(.*)[/\\]") or "."
 -- (texlua's require does not search package.path, so a searcher for lua/
@@ -559,13 +564,15 @@ else
     Make.testlogfile = function(p)
       local content = files.read(p.builddir .. "/" .. p.input .. ".log") or ""
       if content:find("\n!") or content:find("[^:]+:%d+:.+") then errors = #errorlogparser.parse(content) end
-      -- (tex8web-hooks.sty ends the run of a beamer deck in its preamble)
-      refused = content:find("Package tex8web Error: beamer slides are not supported", 1, true) ~= nil
+      -- (tex8web-hooks.sty ends the run of a beamer deck, or of a document
+      -- for LuaLaTeX or XeLaTeX, in its preamble)
+      refused = content:find("Package tex8web Error: [^\n]* not supported") ~= nil
       return 0
     end
     htlatex.htlatex(par)
     Make.testlogfile = testlogfile
-    -- (a beamer deck stops at this run, which a run again cannot change)
+    -- (a refused document stops at this run, which a run again cannot
+    -- change)
     if refused then return testlogfile(par) end
     -- natbib writes \NAT@force@numbers to the .aux when the .bbl has an
     -- item without author-year data, and the next run raises an error for
@@ -723,6 +730,17 @@ else
     Make:latex_save {}
   end
 end
+-- tex8web-hooks.sty's line in the log that the document's class or its
+-- twocolumn option is partly supported, which make4ht does not show
+Make:add("scope", function(par)
+  local content = files.read(par.builddir .. "/" .. par.input .. ".log") or ""
+  for subject in content:gmatch("\ntex8web: ([^\n]-) is partly supported") do
+    log:warning(subject .. " is partly supported, so the page may differ from the PDF;"
+      .. " see \"Supported documents\" in tex8web's DOCUMENTATION.md")
+  end
+  return 0
+end)
+Make:scope {}
 -- tex4ht's font files for the fonts whose f-ligatures are in other slots
 -- than their encoding's, for tex4ht, which runs after these commands
 Make:add("htf", htf.write)

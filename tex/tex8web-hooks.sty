@@ -18,6 +18,38 @@
         page of the frames, print them in an article with beamerarticle}%
     \@@end}
 
+% fontspec and luacode need LuaLaTeX or XeLaTeX, and tex8web runs LaTeX in
+% DVI mode, where they stop with errors of their own. The run stops before
+% such a package is read, as for beamer, with an error that names the
+% engines. (unicode-math loads fontspec before its own check.)
+\def\web@engine#1{\AddToHook{package/#1/before}{%
+    \PackageError{tex8web}{LuaLaTeX and XeLaTeX documents are not supported
+        yet}{tex8web runs LaTeX in DVI mode, where #1 does not load}%
+    \@@end}}
+\web@engine{fontspec}
+\web@engine{luacode}
+
+% Two-column publisher classes, tufte, and exam build, but their layout is
+% only partly kept. A line in the log names the class, or the twocolumn
+% option of any other class, and tex8web.mk4 shows it as a warning. (A
+% package warning of tex8web's would fail the tests' check of the log,
+% which is for \web@outdated.)
+\ExplSyntaxOn
+\AddToHook{begindocument/before}{\web@partly}
+\cs_new_protected:Npn \web@partly {
+    \tl_clear:N \l_tmpa_tl
+    \clist_map_inline:nn
+        { revtex4-1, revtex4-2, IEEEtran, acmart, tufte-handout, tufte-book, exam }
+        { \@ifclassloaded {##1} { \tl_set:Nn \l_tmpa_tl { the~##1~class } } { } }
+    \tl_if_empty:NT \l_tmpa_tl {
+        \exp_args:No \clist_if_in:nnT { \@classoptionslist } { twocolumn }
+            { \tl_set:Nn \l_tmpa_tl { the~twocolumn~option } }
+    }
+    \tl_if_empty:NF \l_tmpa_tl
+        { \iow_log:e { tex8web:~\l_tmpa_tl \c_space_tl is~partly~supported } }
+}
+\ExplSyntaxOff
+
 % titlesec: tex4ht makes \titleformat do nothing and draws headings its own
 % way. Each heading's format (font and alignment), shape, label, and space
 % after the label are kept for tex8web-page.tex and tex8web-text.tex, as

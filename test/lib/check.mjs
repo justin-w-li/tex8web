@@ -20,11 +20,14 @@ export function checkTexLog(path) {
   return [...(errors.length ? [`TeX errors: ${errors.slice(0, 3).join(' | ')}`] : []), ...outdated];
 }
 
-// make4ht's warnings and errors in its log
+// make4ht's warnings and errors in its log, except the warning that the
+// document's class or its twocolumn option is partly supported, which
+// run.mjs checks
+export const scopeWarning = /^\[WARNING\] +tex8web: (.*) is partly supported, /;
 export function checkLog(log) {
   // (the warnings of MathJax in prerendering start with "MathJax:", and those
   // of tex8web.js, such as a macro MathJax cannot define, with "tex8web:")
-  return log.split('\n').filter(l => /\[(WARNING|ERROR|FATAL)\]|^(MathJax|tex8web):/.test(l))
+  return log.split('\n').filter(l => /\[(WARNING|ERROR|FATAL)\]|^(MathJax|tex8web):/.test(l) && !scopeWarning.test(l))
     .map(line => line.trim());
 }
 

@@ -2,12 +2,27 @@
 
 To change tex8web, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-1. [Building a page](#building-a-page)
-2. [Your own config](#your-own-config)
-3. [On the page](#on-the-page)
-4. [Differences from the PDF](#differences-from-the-pdf)
-5. [Checking your documents after an upgrade](#checking-your-documents-after-an-upgrade)
-6. [Known limitations](#known-limitations)
+1. [Supported documents](#supported-documents)
+2. [Building a page](#building-a-page)
+3. [Your own config](#your-own-config)
+4. [On the page](#on-the-page)
+5. [Differences from the PDF](#differences-from-the-pdf)
+6. [Checking your documents after an upgrade](#checking-your-documents-after-an-upgrade)
+7. [Known limitations](#known-limitations)
+
+## Supported documents
+
+tex8web builds documents that pdfLaTeX builds, running LaTeX in DVI mode through tex4ht.
+
+- **Supported:** the classes article, report, and book, the AMS classes, memoir, KOMA-Script, and classes of your own built on these.
+- **Partly supported:** the classes revtex4-1, revtex4-2, IEEEtran, acmart, tufte-handout, tufte-book, and exam, and any class with the `twocolumn` option. tex8web builds the page and warns that it may differ from the PDF. A two-column document is shown in one column. Some of these documents give LaTeX errors, such as an acmart document or a tufte document with `\sidenote`.
+- **Not supported:** beamer slides, documents for LuaLaTeX or XeLaTeX, and documents split into several pages. tex8web stops with an error and writes no page. tex8web does not run on Windows ([Platform](#platform)).
+
+tex8web stops a document of the beamer class, or of a class built on it, with the error "beamer slides are not supported". To make a page of the frames, print them in an article with beamerarticle.
+
+tex8web stops a document that loads fontspec, unicode-math, or luacode with the error "LuaLaTeX and XeLaTeX documents are not supported yet". To build the page, load these packages only under LuaLaTeX or XeLaTeX, for example in the `\else` branch of `\ifPDFTeX` from the iftex package. The page then uses the fonts of your pdfLaTeX build.
+
+For a document split into several pages, see "One page per document" in [Known limitations](#building).
 
 ## Building a page
 
@@ -470,8 +485,7 @@ Without `--latexmk`, no PDFs are built, and if the PDF linked with `\WebPDF` in 
 
 - **One page per document.** A document is split into several pages by a number such as `2` in the `\Preamble` options, by `splitat=`, or by `\CutAt` in a config. With any of these, tex8web stops with an error. Remove the option.
 - **A file of your own named like a tex4ht configuration file.** At `\begin{document}`, tex4ht reads `name.4ht` for each name in LaTeX's list of the files read, such as `glossary.4ht` for your `glossary.tex`. `\ProvidesFile{glossary.tex}` in one of your files adds that name to the list too. tex8web skips it for a file beside your document, or in a folder on `TEXINPUTS` outside TeX's trees and tex8web's folder, unless the file is one that packages and classes read: a `.sty`, `.cls`, `.def`, `.clo`, `.cfg`, `.ldf`, or `.fd`. A `.sty` or `.cls` beside your document is skipped too when TeX's tree has a package or class of that name and yours does not look like a copy of it, such as a `slides.sty` of your own. A copy that you edited, or an older one, such as an older `url.sty`, usually keeps the configuration. When TeX's tree has no package or class of that name, as for a journal's `aa.cls`, your file keeps the configuration. It also skips a name that a file gives in `\ProvidesFile` when a file of that name is beside your document or in such a folder, or when no file has that name. This holds whichever file reads the file that gives the name, also a package of yours in TeX's trees, such as your `TEXMFHOME`, that reads it with the primitive `\input`. A name with one of those extensions is not skipped. When TeX's tree has a file of that name that loads too, before or after yours, such as the glossaries package beside your `glossaries.tex`, tex4ht's configuration for that file is kept. It is kept too when your file can be a copy of a plain TeX macro file that tex4ht configures: when TeX's tree has a `.tex` file of that name, such as `epsf.tex`, and for `psfig`, `diagrams`, `fig4tex`, `dratex`, and `DraTex`, which documents ship beside them. tex4ht's configuration of a biblatex style or localization file (`.bbx`, `.cbx`, or `.lbx`), such as `reading.bbx`, is kept for your copy of the file too, wherever biblatex reads it from, and is skipped only when your document reads the file. These files of your own still get tex4ht's configuration, and the build can fail: a file with one of the extensions above in a folder on `TEXINPUTS`, a `.sty` or `.cls` beside your document that is taken as a copy, such as a `caption.sty` of your own, a `.def`, `.clo`, `.cfg`, `.ldf`, or `.fd` file beside your document, a file with one of those names, such as `syntax.tex`, and a file in TeX's trees, such as your `TEXMFHOME`, or in tex8web's folder. Rename the file.
-- **beamer slides are not supported.** tex8web stops a document of the beamer class, or of a class built on it, at once with the error "beamer slides are not supported", and writes no page. tex8web builds an article that prints its frames with beamerarticle.
-- **Document classes not supported by tex4ht**, such as Tufte-LaTeX. Configure the class for tex4ht in your config.
+- **Other document classes** lose their layout, or do not build, when tex4ht has no configuration for them. Configure the class for tex4ht in your config. The classes that tex8web supports are listed in [Supported documents](#supported-documents).
 - **The `program` option of imakeidx** is ignored: makeindex is always run. The `splitindex` option is not supported.
 - **The `record` option of glossaries-extra.** bib2gls is not run, so the glossaries are missing. Use `\makeglossaries` or `\makenoidxglossaries`.
 

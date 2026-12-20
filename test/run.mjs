@@ -15,7 +15,7 @@ import { hostname } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { inflateSync } from 'node:zlib';
 import { build, expected, largestFirst, pool, root, run, select, strayKeys, testDir, workers } from './lib/build.mjs';
-import { checkLog, checkOutput, checkTexLog } from './lib/check.mjs';
+import { checkLog, checkOutput, checkTexLog, scopeWarning } from './lib/check.mjs';
 import { decode } from './lib/png.mjs';
 
 // the page's labels
@@ -5666,6 +5666,9 @@ function commentProblems(out, names) {
   return problems;
 }
 
+// the classes that tex8web-hooks.sty warns are partly supported
+const partlyClasses = ['revtex4-1', 'revtex4-2', 'IEEEtran', 'acmart', 'tufte-handout', 'tufte-book', 'exam'];
+
 // the problems in a built page's logs, the page, and the files beside it
 function check(doc, result, out, aux) {
   const problems = [];
@@ -6548,6 +6551,14 @@ function check(doc, result, out, aux) {
   for (const pattern of texLines[doc.name] ?? []) {
     if (!pattern.test(texLogText.replace(/\n/g, ''))) problems.push(`no ${pattern.source} in the TeX log`);
   }
+  // (the warning that the class or its twocolumn option is partly
+  // supported, for the classes that tex8web-hooks.sty names, and only
+  // there)
+  const warned = result.log.split('\n').map(l => l.match(scopeWarning)?.[1]).find(Boolean);
+  const [, options = '', cls] = readFileSync(join(doc.dir, doc.tex), 'latin1').match(/^\\documentclass(?:\[([^\]]*)\])?\{([^}]*)\}/m) ?? [];
+  const partly = partlyClasses.includes(cls) ? `the ${cls} class`
+    : options.split(',').map(o => o.trim()).includes('twocolumn') ? 'the twocolumn option' : undefined;
+  if (warned !== partly) problems.push(`the scope warning names ${warned ?? 'nothing'}, not ${partly ?? 'nothing'}`);
   return [...problems, ...checkTexLog(texLog), ...checkLog(result.log), ...checkOutput(out)];
 }
 
@@ -6558,9 +6569,11 @@ if (once) {
 
 const refused = new Set(['test-split', 'test-cutat']);
 // (tex8web refuses a beamer deck, through the class or a class built on
-// it, before it writes a page, with an error that names beamer)
-const beamerDecks = new Set(['test-beamer', 'test-beamer-notitle', 'test-beamer-class', 'test-beamer-standalone',
-  'test-beamer-bbl']);
+// it, and a document for LuaLaTeX or XeLaTeX, through fontspec or luacode,
+// before it writes a page, with an error that says why)
+const beamer = /beamer slides are not supported/, engine = /LuaLaTeX and XeLaTeX documents are not supported yet/;
+const stopped = new Map([...['test-beamer', 'test-beamer-notitle', 'test-beamer-class', 'test-beamer-standalone',
+  'test-beamer-bbl'].map(name => [name, beamer]), ['test-engine-fontspec', engine], ['test-engine-luacode', engine]]);
 const jobs = largestFirst(docs).map(doc => async () => {
   const out = join(testDir(doc), 'html'), aux = join(testDir(doc), 'aux');
   const result = await build(doc, out, aux, { TEX8WEB_MATHML: '1' });
@@ -6570,24 +6583,25 @@ const jobs = largestFirst(docs).map(doc => async () => {
   if (refused.has(doc.name)) {
     return report(doc.name, result.code !== 0 && /one page per document/.test(result.log) ? [] : ['the split option was not refused']);
   }
-  if (beamerDecks.has(doc.name)) {
+  const error = stopped.get(doc.name);
+  if (error) {
     const problems = [];
-    if (result.code === 0) problems.push('the beamer deck was not refused');
-    if (!/Package tex8web Error: beamer slides are not supported/.test(result.log)) problems.push('no error that beamer slides are not supported');
-    if (/one page per document/.test(result.log)) problems.push('the split error for a beamer deck');
-    if (existsSync(join(out, `${doc.name}.html`))) problems.push('a page written for the beamer deck');
-    // (the build stops at its first LaTeX run: the beamer error is its only
+    if (result.code === 0) problems.push('the document was not refused');
+    if (!new RegExp(`Package tex8web Error: ${error.source}`).test(result.log)) problems.push(`no error that ${error.source}`);
+    if (/one page per document/.test(result.log)) problems.push('the split error for a refused document');
+    if (existsSync(join(out, `${doc.name}.html`))) problems.push('a page written for the refused document');
+    // (the build stops at its first LaTeX run: the refusal is its only
     // error, in TeX's log and in make4ht's list, and tex4ht wrote no DVI)
     const texLog = join(aux, doc.tex.replace(/\.tex$/, '.log'));
     const texErrors = existsSync(texLog) ? readFileSync(texLog, 'latin1').split('\n').filter(l => l.startsWith('!')) : [];
-    if (texErrors.length !== 1 || !/beamer slides are not supported/.test(texErrors[0])) problems.push(`TeX errors, not the beamer error alone: ${texErrors.join(' | ')}`);
+    if (texErrors.length !== 1 || !error.test(texErrors[0])) problems.push(`TeX errors, not the refusal alone: ${texErrors.join(' | ')}`);
     const listed = result.log.split('\n').filter(l => /^\[ERROR\] +htlatex: .*\t/.test(l) && !/\tLine\tMessage$/.test(l));
-    if (listed.length !== 1 || !/beamer slides are not supported/.test(listed[0])) problems.push(`make4ht errors, not the beamer error alone: ${listed.join(' | ')}`);
-    if (existsSync(aux) && readdirSync(aux).some(f => f.endsWith('.dvi'))) problems.push('a DVI written for the beamer deck');
-    // (one LaTeX run, also with a .bbl beside the deck: no run again
+    if (listed.length !== 1 || !error.test(listed[0])) problems.push(`make4ht errors, not the refusal alone: ${listed.join(' | ')}`);
+    if (existsSync(aux) && readdirSync(aux).some(f => f.endsWith('.dvi'))) problems.push('a DVI written for the refused document');
+    // (one LaTeX run, also with a .bbl beside a beamer deck: no run again
     // without it, and no empty .bbl written in the build directory)
-    if (/runs again/.test(result.log)) problems.push('a second LaTeX run for the beamer deck');
-    if (existsSync(aux) && readdirSync(aux).some(f => f.endsWith('.bbl'))) problems.push('a .bbl written for the beamer deck');
+    if (/runs again/.test(result.log)) problems.push('a second LaTeX run for the refused document');
+    if (existsSync(aux) && readdirSync(aux).some(f => f.endsWith('.bbl'))) problems.push('a .bbl written for the refused document');
     return report(doc.name, problems);
   }
   report(doc.name, check(doc, result, out, aux));
