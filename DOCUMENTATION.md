@@ -488,6 +488,7 @@ Without `--latexmk`, no PDFs are built, and if the PDF linked with `\WebPDF` in 
 - **Other document classes** lose their layout, or do not build, when tex4ht has no configuration for them. Configure the class for tex4ht in your config. The classes that tex8web supports are listed in [Supported documents](#supported-documents).
 - **The `program` option of imakeidx** is ignored: makeindex is always run. The `splitindex` option is not supported.
 - **The `record` option of glossaries-extra.** bib2gls is not run, so the glossaries are missing. Use `\makeglossaries` or `\makenoidxglossaries`.
+- **An old `.ind` or `.gls` file with `-B .`.** With `-B .`, the build stops with an error at a line of an old `.ind` or `.gls` file in your document's folder. This happens in a draft build (`-m draft`), and when the document reads such a file without `\makeindex` or `\makeglossaries`. Delete the old file, or build into a separate folder.
 
 ### Math
 
