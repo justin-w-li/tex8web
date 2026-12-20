@@ -75,7 +75,7 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
    darksvg.lua). The copy is named in the <img>'s style, as
    content: var(--tex8web-light-picture, url(...)): normal shows the
    picture, and initial, which leaves the property invalid, the copy.
-   Chrome loads the copy in light mode too. A picture that holds an
+   The copy is loaded only in dark mode. A picture that holds an
    \includegraphics and no copy (class tex8web-graphic) is shown as it is,
    and on white in dark mode, as a PDF picture is on the PDF's page. */
 :root { --tex8web-light-picture: normal; }
