@@ -15,6 +15,7 @@
   "wholeNote": "Whole note",
   "linkCopied": "Link copied",
   "openPicture": "Open picture",
+  "equation": "Equation {n}",
   "searchPage": "Search this page",
   "typeMore": "Type a second character to search the text.",
   "insideWords": "No word starts with “{text}”. These have it inside a word.",

@@ -1818,13 +1818,22 @@ end
 -- as do tex4ht's own marks (<!--tex4ht:...-->), such as the label's name
 -- in each reference (<!-- tex4ht:ref: eq:one -->) and the source file
 -- after a graphic drawn as a picture, which the page does not have
+-- (taken out of each element's children: the copy of an element that a
+-- pass made, such as a reference's <a>, holds the original's children,
+-- whose parent is still the original, from which remove_node would remove
+-- them)
 function M.line_comments(document)
-  document:traverse(function(node)
+  local function dropped(node)
     local comment = dom.comment_text(node) or ""
-    if comment:match("^%s*l%.%s*%d+%s*$") or comment:match("^%s*tex8web:")
-      or comment:match("^%s*tex4ht:") then
-      document:remove_node(node)
+    return comment:match("^%s*l%.%s*%d+%s*$") or comment:match("^%s*tex8web:")
+      or comment:match("^%s*tex4ht:")
+  end
+  document:traverse_elements(function(el)
+    local kept = {}
+    for _, node in ipairs(el:get_children()) do
+      if not dropped(node) then kept[#kept + 1] = node end
     end
+    dom.set_children(el, kept)
   end)
 end
 

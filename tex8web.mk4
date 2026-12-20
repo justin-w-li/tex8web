@@ -721,9 +721,8 @@ end)
 --   that the empty paragraph under an abstract's heading holds, and
 --   before text.line_comments, which removes the comment that holds a
 --   heading's space
--- - text.line_comments: after the passes that look at what lies between
---   nodes, as LuaXML's remove_node leaves a placeholder among the parent's
---   children (luaxml-domobject.lua)
+-- - text.line_comments: after the passes that read the marks of
+--   tex8web-text.tex, which it removes
 -- - assets.copy: last but one, as it reads the finished page, and before
 --   assets.thin_spaces, which takes the page's fonts from it
 local passes = {

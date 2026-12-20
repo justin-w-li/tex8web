@@ -6,6 +6,9 @@ local prerender = require "tex8web.prerender"
 local source = require "tex8web.source"
 local text = require "tex8web.text"
 
+-- tex8web's directory, for the labels in js/labels.json
+local root = debug.getinfo(1, "S").source:match("^@(.*)/") .. "/../.."
+
 local function parse(body, head)
   return dom.html_parse("<html><head><title>T</title>" .. (head or "") .. "</head><body>"
     .. body .. "</body></html>")
@@ -523,7 +526,7 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     local d = parse([[<h3 class="sectionHead" id="intro"><a id="x1-1"></a>Intro</h3>]]
       .. [[<div class="newtheorem"><p><span class="head"><a id="x1-2"></a>Lemma 1.</span></p></div>]]
       .. [[<div class="newtheorem"><p><span class="head">Remark.</span></p></div>]])
-    page.permalinks(d)
+    page.permalinks(d, {root = root})
     local links = d:query_selector("a.tex8web-permalink")
     equal(#links, 2)
     equal(links[1]:get_attribute("href"), "#x1-1")
@@ -548,7 +551,7 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
       .. [[<div class="tcolorbox" id="tcolobox-2"><div class="tcolorbox-title"><p>Box</p></div>]]
       .. [[<div class="tcolorbox-content"><div class="tcolorbox" id="tcolobox-3"><a id="x1-3x1"></a>]]
       .. [[<div class="tcolorbox-content"><p>Untitled</p></div></div></div></div>]])
-    page.permalinks(d)
+    page.permalinks(d, {root = root})
     local links = d:query_selector("a.tex8web-permalink")
     equal(#links, 1)
     equal(links[1]:get_attribute("href"), "#x1-2xdoc")
@@ -559,7 +562,7 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     local d = parse([[<h3 class="likesectionHead" id="contents"><a id="x1-1"></a>Contents</h3>]]
       .. [[<div class="tableofcontents"><span class="sectionToc"><a href="#intro">Intro</a></span></div>]]
       .. [[<h3 class="sectionHead" id="intro">Intro</h3>]])
-    page.controls(d, {contents = "Table of Contents"})
+    page.controls(d, {root = root, contents = "Table of Contents"})
     local nav = d:query_selector("nav#tex8web-toc")[1]
     equal(d:query_selector("#tex8web-toc-title")[1]:get_text(), "Contents")
     equal(#nav:query_selector("div.tableofcontents"), 1)
@@ -574,7 +577,7 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
   ["page.controls: the text in <main>, the controls and the contents outside it"] = function()
     local d = parse([[<h3 class="likesectionHead">Contents</h3><div class="tableofcontents"><span class="sectionToc">]]
       .. [[<a href="#intro">Intro</a></span></div><h3 class="sectionHead" id="intro">Intro</h3><p>Text</p>]])
-    page.controls(d, {contents = "Contents"})
+    page.controls(d, {root = root, contents = "Contents"})
     local main = d:query_selector("main")[1]
     equal(#d:query_selector("main"), 1)
     equal({#main:query_selector("h3"), #main:query_selector("p"), #main:query_selector("nav"),
@@ -584,7 +587,7 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
   ["page.controls: a title on several lines, as TeX broke it, on one"] = function()
     local d = parse([[<h3 class="likesectionHead">Table of]] .. "\n" .. [[Contents</h3>]]
       .. [[<div class="tableofcontents"><span class="sectionToc"><a href="#intro">Intro</a></span></div>]])
-    page.controls(d, {contents = "Contents"})
+    page.controls(d, {root = root, contents = "Contents"})
     equal(d:query_selector("button.tex8web-contents")[1]:get_attribute("aria-label"), "Table of Contents")
   end,
 
@@ -593,7 +596,7 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
       .. [[<div class="tableofcontents"><span class="lofToc">1 <a href="#f">F</a></span></div>]]
       .. [[<h3 class="likesectionHead">Contents</h3>]]
       .. [[<div class="tableofcontents"><span class="subsectionToc"><a href="#s">S</a></span></div>]])
-    page.controls(d, {contents = "Contents"})
+    page.controls(d, {root = root, contents = "Contents"})
     equal(#d:query_selector("nav#tex8web-toc span.subsectionToc"), 1)
     equal(d:query_selector("#tex8web-toc-title")[1]:get_text(), "Contents")
     equal(#d:query_selector("body > div.tableofcontents span.lofToc"), 1)
@@ -603,7 +606,7 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
   ["page.controls: a box that only holds the table of contents goes too"] = function()
     local d = parse([[<div class="tcolorbox" id="tcolobox-1"><div class="tcolorbox-title"><p>Outline</p></div>]]
       .. [[<div class="tcolorbox-content"><div class="tableofcontents"><span class="sectionToc"></span></div></div></div><p>Text</p>]])
-    page.controls(d, {contents = "Contents"})
+    page.controls(d, {root = root, contents = "Contents"})
     equal(#d:query_selector("div.tcolorbox"), 0)
     equal(d:query_selector("#tex8web-toc-title")[1]:get_text(), "Outline")
     equal(#d:query_selector("nav#tex8web-toc div.tableofcontents"), 1)
@@ -613,7 +616,7 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
   ["page.controls: a numbered heading before the table of contents stays, and \\contentsname titles it"] = function()
     local d = parse([[<h3 class="sectionHead" id="intro">1 Intro</h3>]]
       .. [[<div class="tableofcontents"><span class="chapterToc"></span></div>]])
-    page.controls(d, {contents = "Table des matières"})
+    page.controls(d, {root = root, contents = "Table des matières"})
     equal(#d:query_selector("h3"), 1)
     equal(d:query_selector("#tex8web-toc-title")[1]:get_text(), "Table des matières")
     equal(d:query_selector("button.tex8web-contents")[1]:get_attribute("title"), "Table des matières")
@@ -621,14 +624,14 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
 
   ["page.controls: a warning, and no PDF control, without the PDF"] = function()
     local d = parse("<p>Text</p>")
-    page.controls(d, {pdf = "no/such.pdf"})
+    page.controls(d, {root = root, pdf = "no/such.pdf"})
     equal(#d:query_selector("a.tex8web-control"), 1)
     check(logged[1]:find("no/such.pdf", 1, true), logged[1])
   end,
 
   ["page.controls: no table of contents, no contents button"] = function()
     local d = parse("<p>Text</p>")
-    page.controls(d, {})
+    page.controls(d, {root = root})
     equal(#d:query_selector("nav"), 0)
     equal(#d:query_selector("p"), 1)
     equal(#d:query_selector("button.tex8web-contents"), 0)
@@ -990,7 +993,7 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
 
   ["page.permalinks: every heading level, in one pass"] = function()
     local d = parse([[<h2><a id="a2"></a>T</h2><h4><a id="a4"></a>T</h4><h6><a id="a6"></a>T</h6><h1><a id="a1"></a>T</h1>]])
-    page.permalinks(d)
+    page.permalinks(d, {root = root})
     equal(#d:query_selector("a.tex8web-permalink"), 3)
   end,
 
@@ -1044,10 +1047,10 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     equal(body(d), "<td><pre>x</pre><figcaption>c</figcaption></td><!--  tex8web  -->")
   end,
 
-  ["text.line_comments: html4.4ht's comment after a graphic drawn as a picture goes"] = function()
-    local d = parse('<p>a <img src="x.svg" /><!--tex4ht:graphics\n name="x.svg" src="fig.mps"\n --> b<!-- tex4ht:ref: r --></p>')
+  ["text.line_comments: tex4ht's comments go, such as html4.4ht's after a graphic drawn as a picture"] = function()
+    local d = parse('<p>a <img src="x.svg" /><!--tex4ht:graphics\n name="x.svg" src="fig.mps"\n --> b<!-- tex4ht:ref: r --><!-- other --></p>')
     text.line_comments(d)
-    equal(body(d), "<p>a <img src='x.svg' /> b<!--  tex4ht:ref: r  --></p>")
+    equal(body(d), "<p>a <img src='x.svg' /> b<!--  other  --></p>")
   end,
 
   ["dom.has_class: whole class names; class_starts: a prefix of one"] = function()

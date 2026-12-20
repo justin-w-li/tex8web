@@ -18,6 +18,9 @@ import { build, expected, largestFirst, pool, root, run, select, strayKeys, test
 import { checkLog, checkOutput, checkTexLog } from './lib/check.mjs';
 import { decode } from './lib/png.mjs';
 
+// the page's labels
+const labels = JSON.parse(readFileSync(join(root, 'js/labels.json'), 'utf8'));
+
 const only = process.argv.slice(2);
 const at = only.indexOf('--shard');
 const sharding = at < 0 ? undefined : only.splice(at, 2)[1] ?? '';
@@ -1822,7 +1825,7 @@ const contents = {
     komaDrawer([['1', 'First chapter'], ['2', 'List of Figures'], ['A', 'Appendix chapter'], ['B', 'List of Figures']]),
     komaHead('h2', 'list-of-figures', '2', 'List of Figures'), komaHead('h2', 'list-of-figures1', 'B', 'List of Figures')],
   // (also test.cfg's \WebUp: the first control, with a # and an & in its URL)
-  'test': [/<div class='tex8web-controls'><a aria-label='[^']*' class='tex8web-control tex8web-up' href='https:\/\/example\.com\/notes\/\?a=1&amp;b=2#top'/],
+  'test': [new RegExp(`<div class='tex8web-controls'><a aria-label='${labels.up}' class='tex8web-control tex8web-up' href='https://example\\.com/notes/\\?a=1&amp;b=2#top'`)],
   'test-russian': titled('Содержание'),
   'test-greek': titled('Περιεχόμενα'),
   // (revtex's headings, numbered in its style, with the text after each)

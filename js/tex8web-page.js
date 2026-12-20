@@ -53,7 +53,7 @@
     const add = el => {
       for (const node of el.childNodes) {
         if (node.nodeType === Node.TEXT_NODE) line.append(node.textContent.replace(/\s+/g, ' '));
-        // skips tex4ht's comments, <!-- tex4ht:ref: x -->
+        // (skips comments, such as one a config writes with \HCode)
         else if (node.nodeType !== Node.ELEMENT_NODE) continue;
         else if (node.matches('mjx-container')) line.append(settled(node.cloneNode(true)));
         else if (!node.matches('.tex8web-permalink, mjx-assistive-mml')) add(node);
@@ -1755,7 +1755,7 @@
         // (the last ones: a footnote's anchor before the display is marked too)
         const numbers = [...tags.querySelectorAll('mjx-mtr')].map(text).filter(Boolean);
         anchors.slice(-numbers.length).forEach((a, i) => {
-          const label = `Equation ${numbers[i]}`;
+          const label = filled('equation', { n: numbers[i] });
           if (numbers[i]) {
             all.push({ el: a, href: `#${a.id}`, label, name: numbers[i].replace(/^\((.*)\)$/, '$1'),
               show: () => document.createTextNode(label), group: 3 });
