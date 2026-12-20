@@ -1356,7 +1356,7 @@ async function searching(chrome, file) {
     await page.frame();
     const all = `document.getElementById('tex8web-toc').classList.contains('tex8web-toc-all')`;
     const shown = await page.evaluate(all);
-    await page.evaluate(`Object.assign(visualViewport, { offsetTop: 40, height: 400 }).dispatchEvent(new Event('resize'))`);
+    await page.evaluate(`Object.assign(visualViewport, { offsetTop: 40, height: 160 }).dispatchEvent(new Event('resize'))`);
     await page.frame();
     if (await page.evaluate(all) !== shown) problems.push('390px: the keyboard changed which entries the drawer shows');
     await rows(page, 'monoid');
@@ -1366,8 +1366,8 @@ async function searching(chrome, file) {
       const box = toc.getBoundingClientRect();
       return [box.top, box.bottom, [...toc.querySelectorAll('.tex8web-toc-results li')].at(-1)?.getBoundingClientRect().bottom];
     })()`);
-    if (Math.abs(top - 40) > 0.5 || bottom > 440.5) problems.push(`390px: the drawer from ${top} to ${bottom}px over a keyboard from 440px`);
-    if (!(last <= 440.5)) problems.push(`390px: the last result ends at ${last}px, under a keyboard from 440px`);
+    if (Math.abs(top - 40) > 0.5 || bottom > 200.5) problems.push(`390px: the drawer from ${top} to ${bottom}px over a keyboard from 200px`);
+    if (!(last <= 200.5)) problems.push(`390px: the last result ends at ${last}px, under a keyboard from 200px`);
   });
   return problems;
 }
