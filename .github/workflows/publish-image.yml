@@ -1,0 +1,174 @@
+# Publishes the writers' image, the Dockerfile, to the GitHub Container
+# Registry for x86_64 and arm64, on a pushed version tag (CONTRIBUTING.md,
+# "Releasing"). Each architecture is built on its own runner and checked
+# with test/image.mjs before it is pushed by digest. A last job joins the
+# two in one multi-arch image, tagged with the version, latest, and the
+# commit. Run by hand, it builds and checks everything and pushes nothing,
+# unless publish is set on a version tag:
+#   gh workflow run publish-image.yml --ref v0.1.0 -f publish=true
+name: Publish image
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Push the image to the registry (needs a version tag as the ref)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/justin-w-li/tex8web
+
+jobs:
+  # whether this run pushes, and the image's tags and labels
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      publish: ${{ steps.mode.outputs.publish }}
+      labels: ${{ steps.meta.outputs.labels }}
+      json: ${{ steps.meta.outputs.json }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: mode
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ] && [ "$PUBLISH" = true ] && [ "$REF_TYPE" != tag ]; then
+            echo "::error::publish needs a version tag as the ref: --ref vX.Y.Z"
+            exit 1
+          fi
+          version=$(jq -r .version package.json)
+          if [ "$REF_TYPE" = tag ] && [ "$REF_NAME" != "v$version" ]; then
+            echo "::error::the tag $REF_NAME differs from v$version, from package.json"
+            exit 1
+          fi
+          publish=false
+          if [ "$REF_TYPE" = tag ] && { [ "$EVENT" = push ] || [ "$PUBLISH" = true ]; }; then
+            publish=true
+          fi
+          echo "publish=$publish" | tee -a "$GITHUB_OUTPUT"
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        env:
+          DOCKER_METADATA_ANNOTATIONS_LEVELS: index
+        with:
+          images: ${{ env.IMAGE }}
+          # (latest comes with a version tag that is not a prerelease)
+          tags: |
+            type=semver,pattern={{version}}
+            type=sha
+          labels: org.opencontainers.image.licenses=MIT
+          annotations: org.opencontainers.image.licenses=MIT
+
+  build:
+    needs: prepare
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            platform: linux/amd64
+          - runner: ubuntu-24.04-arm
+            platform: linux/arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build for the check
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          labels: ${{ needs.prepare.outputs.labels }}
+          load: true
+          tags: tex8web-image-test
+      - run: node test/image.mjs tex8web-image-test
+      - if: needs.prepare.outputs.publish == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # (the same build again, from the builder's cache, so the image
+      # checked is the image pushed)
+      - name: Push by digest
+        id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          labels: ${{ needs.prepare.outputs.labels }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=${{ needs.prepare.outputs.publish }}
+      - env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  manifest:
+    needs: [prepare, build]
+    permissions:
+      contents: read
+      packages: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/digests
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: needs.prepare.outputs.publish == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Make the multi-arch image
+        env:
+          META: ${{ needs.prepare.outputs.json }}
+          PUBLISH: ${{ needs.prepare.outputs.publish }}
+        run: |
+          args=()
+          while read -r tag; do args+=(-t "$tag"); done < <(jq -r '.tags[]' <<< "$META")
+          while read -r note; do args+=(--annotation "$note"); done < <(jq -r '.annotations[]' <<< "$META")
+          sources=()
+          for digest in "$RUNNER_TEMP"/digests/*; do sources+=("$IMAGE@sha256:${digest##*/}"); done
+          if [ "${#sources[@]}" != 2 ]; then
+            echo "::error::${#sources[@]} digests, not one for each of the two architectures"
+            exit 1
+          fi
+          if [ "$PUBLISH" = true ]; then
+            docker buildx imagetools create "${args[@]}" "${sources[@]}"
+            docker buildx imagetools inspect "$(jq -r '.tags[0]' <<< "$META")"
+          else
+            echo "Not published. With publish, this run would push:"
+            printf '%q ' docker buildx imagetools create "${args[@]}" "${sources[@]}"
+            echo
+          fi

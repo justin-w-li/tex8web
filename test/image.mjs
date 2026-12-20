@@ -4,7 +4,10 @@
 // directory, as DOCUMENTATION.md, "Building with Docker", says. Needs
 // Docker, so it is not part of npm test; CI runs it on x86_64 and arm64
 // (.github/workflows/image.yml).
-//   node test/image.mjs
+//   node test/image.mjs [image]
+// With an image's name, it checks that image, built from this checkout,
+// and builds none: the publishing workflow checks the image it pushes
+// (.github/workflows/publish-image.yml).
 // It passes when the image holds only node_modules and the files git
 // tracks among those .dockerignore lists, the page has its math typeset
 // and the PDF beside it, and no file of the page names a CDN. Each docker
@@ -17,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-const image = 'tex8web-image-test';
+const image = process.argv[2] ?? 'tex8web-image-test';
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };
 
@@ -32,7 +35,7 @@ function docker(args, seconds, options = {}) {
 }
 
 // (the first build pulls TeX Live's image, of several GB)
-docker(['build', '-t', image, root], 3600, { stdio: ['ignore', 2, 2] });
+if (!process.argv[2]) docker(['build', '-t', image, root], 3600, { stdio: ['ignore', 2, 2] });
 
 // (every file but node_modules, against the files git tracks among those
 // .dockerignore lists, so an untracked file in a listed folder fails)
