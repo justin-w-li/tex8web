@@ -1,7 +1,10 @@
 % Text set smaller than the body: footnotes, an abstract, a \small
-% quotation, a \small group, and a bibliography after \small. The lines
-% of each are as far apart as the body's lines scaled by the PDF's
-% \baselineskip at their size over the body's (test/visual.mjs)
+% quotation, \small groups, a \small list with a list inside it, and a
+% bibliography after \small. The lines of each are as far apart as the
+% body's lines scaled by the PDF's \baselineskip in force at the end of
+% their paragraph over the body's (test/visual.mjs). One group ends
+% before its paragraph does, so its lines are as far apart as the body's
+% in the PDF
 \documentclass{article}
 \begin{document}
 \begin{abstract}
@@ -35,6 +38,26 @@ the PDF.
 three lines or more on any screen, so that its line pitch can be measured
 against the body's. It ends inside the group, so that its lines are all
 in the small size.\par}
+
+{\small A paragraph in a group in the small size that ends after the
+group, at a blank line, so that the PDF sets its lines with the body's
+leading, as TeX takes the leading in force at the end of a paragraph.}
+
+{\small A second paragraph in the small size, with a footnote mark after
+its first words,\footnote{A short footnote.} and long enough after the
+mark to run over two lines or more on any screen, so that the line pitch
+can be measured after the mark too, which ends inside its group.\par}
+
+{\small
+\begin{itemize}
+\item An item of a list in the small size, long enough to run over two
+  lines or more on any screen, before a list inside it.
+  \begin{itemize}
+  \item An item of the inner list, also long enough to run over two lines
+    or more on any screen.
+  \end{itemize}
+\end{itemize}
+\par}
 
 A last paragraph of the body, before a short bibliography in the small
 size, which runs over several lines on any screen as well.

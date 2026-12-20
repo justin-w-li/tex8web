@@ -2355,8 +2355,9 @@ const thankMark = want => `(() => {
 // the bare text of the first paragraph whose bare text has three lines or
 // more, and each block's from the bottoms of its largest font span's
 // lines, each gap within 0.25px. A block of one line is not measured.
-// want: the ratio of each kind, and the count of blocks measured.
-// Failures: [what, got, want]
+// want: the ratio of each kind, or of each block of a kind in the order
+// of the page, and the count of blocks measured. Failures: [what, got,
+// want]
 const smallLeading = want => `(() => {
   const wrong = [], range = document.createRange(), want = ${JSON.stringify(want)};
   const bottoms = nodes => {
@@ -2378,6 +2379,7 @@ const smallLeading = want => `(() => {
     group: 'main p:not(aside *, .abstract *, .quotation *, .thebibliography *, .addresses *)' };
   let count = 0;
   for (const [kind, selector] of Object.entries(kinds)) {
+    let index = 0;
     for (const p of document.querySelectorAll(selector)) {
       if (kind === 'group' && bare(p).length) continue;
       const span = [...p.querySelectorAll('span')].filter(s => !s.closest('.footnote-mark, mjx-container'))
@@ -2386,9 +2388,10 @@ const smallLeading = want => `(() => {
       if (!lines.length) continue;
       count++;
       const name = \`the \${kind} "\${span.textContent.trim().slice(0, 20)}"\`;
-      if (!(kind in want)) { wrong.push([name, 'measured', 'no block of its kind']); continue; }
+      const ratio = Array.isArray(want[kind]) ? want[kind][index++] : want[kind];
+      if (ratio === undefined) { wrong.push([name, 'measured', 'no block of its kind']); continue; }
       lines.forEach((gap, i) => {
-        if (Math.abs(gap - pitch * want[kind]) > 0.25) wrong.push([\`\${name}'s line \${i + 2}\`, gap.toFixed(2) + 'px', (pitch * want[kind]).toFixed(2) + 'px']);
+        if (Math.abs(gap - pitch * ratio) > 0.25) wrong.push([\`\${name}'s line \${i + 2}\`, gap.toFixed(2) + 'px', (pitch * ratio).toFixed(2) + 'px']);
       });
     }
   }
@@ -2397,10 +2400,13 @@ const smallLeading = want => `(() => {
 })()`;
 // (\footnotesize's 9.5pt and \small's 11pt over the 10pt article's
 // 12pt, and in an 11pt amsart \small's 12pt and \footnotesize's 11pt,
-// which its bibliography and addresses are set in, over 13pt)
+// which its bibliography and addresses are set in, over 13pt. The second
+// \small group of test-small-leading ends at a blank line, after the
+// group, so the PDF sets it with the body's leading, and the last two
+// are the items of a \small list and of a list inside it)
 const smallLeadings = {
-  'test-small-leading': { footnote: 9.5 / 12, abstract: 11 / 12, quotation: 11 / 12, group: 11 / 12,
-    bibliography: 11 / 12, count: 7 },
+  'test-small-leading': { footnote: 9.5 / 12, abstract: 11 / 12, quotation: 11 / 12,
+    group: [11 / 12, 1, 11 / 12, 11 / 12, 11 / 12], bibliography: 11 / 12, count: 11 },
   'test-small-leading-amsart': { group: 12 / 13, bibliography: 11 / 13, address: 11 / 13, count: 5 },
 };
 // (the PDF's font sizes, from pdflatex's Tf operators: \textsuperscript's

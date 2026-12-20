@@ -883,27 +883,34 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     equal(d:query_selector("span.cmr-7")[1]:get_attribute("style"), "font-size: 70%")
   end,
 
-  ["text.small_leading: a block all in one smaller size takes its leading"] = function()
-    local css = ":root { --tex8web-small-leadings: 0.91324 0.92308, 0.82191 0.84616; }\n"
-      .. ".cmr-10{font-size:90%;}\n.cmti-10{font-size:90%; font-style: italic;}\n.cmr-9{font-size:81%;}\n"
-      .. ".cmr-8{font-size:72%;}\n.cmr-12{font-size:110%;}\n.cmmi-10{}\n"
+  ["text.small_leading: a block marked at the size of its spans takes the mark's leading"] = function()
+    local css = ".cmr-10{font-size:90%;}\n.cmti-10{font-size:90%; font-style: italic;}\n.cmr-9{font-size:81%;}\n"
+    local function mark(leading, size) return "<!-- tex8web:leading " .. leading .. " " .. size .. " -->" end
     local d = parse("<p id='small'> <span class='cmr-10'>a <span class='tex8web-nbsp'> </span></span>"
-      .. "<span class='cmti-10'>b</span> <span class='mathjax-inline'>x</span></p>"
-      .. "<dl><dt><span class='cmr-9'>[1]</span></dt><dd><a id='X'></a><span class='cmr-9'>c</span></dd></dl>"
-      .. "<p id='body'>d <span class='cmr-10'>e</span></p>"
-      .. "<p id='two'><span class='cmr-10'>f</span><span class='cmr-9'>g</span></p>"
-      .. "<p id='unknown'><span class='cmr-8'>h</span></p><p id='larger'><span class='cmr-12'>i</span></p>"
-      .. "<p id='unsized'><span class='cmmi-10'>j</span></p>"
-      .. "<ul><li id='outer'><span class='cmr-10'>k</span><p id='inner'><span class='cmr-10'>l</span></p></li></ul>"
-      .. "<aside class='footnotetext'><p id='note'><span class='cmr-10'>m</span></p></aside>"
-      .. "<div class='abstract'><p id='abstract'><span class='cmr-10'>n</span></p></div>")
+      .. "<span class='footnote-mark'><a><sup>1</sup></a></span>" .. mark("0.84616", "0.82191")
+      .. "<span class='cmti-10'>b</span> <span class='mathjax-inline'>x</span>" .. mark("0.92308", "0.91324") .. "</p>"
+      .. "<p id='note'><span class='cmr-10'>c</span>" .. mark("0.84616", "0.82191") .. "</p>"
+      .. "<p id='unmarked'><span class='cmr-10'>d</span></p>"
+      .. "<p id='body'>e <span class='cmr-10'>f</span>" .. mark("0.92308", "0.91324") .. "</p>"
+      .. "<p id='two'><span class='cmr-10'>g</span><span class='cmr-9'>h</span>" .. mark("0.92308", "0.91324") .. "</p>"
+      .. "<blockquote><p id='quote'><span class='cmr-10'>i</span></p></blockquote>" .. mark("0.92308", "0.91324")
+      .. "<dl><dt><span class='cmr-9'>[1]</span></dt><dd><span class='cmr-9'>j</span>" .. mark("0.84616", "0.82191")
+      .. "</dd><dt><span class='cmr-9'>[2]</span></dt><dd><span class='cmr-9'>k</span></dd></dl>" .. mark("0.84616", "0.82191")
+      .. "<ul><li id='outer'><span class='cmr-10'>l</span>" .. mark("0.92308", "0.91324")
+      .. "<ul><li id='inner'><span class='cmr-10'>m</span>" .. mark("0.92308", "0.91324") .. "</li></ul></li></ul>"
+      .. "<aside class='footnotetext'><p id='aside'><span class='cmr-10'>n</span>" .. mark("0.92308", "0.91324") .. "</p></aside>"
+      .. "<div class='abstract'><p id='abstract'><span class='cmr-10'>o</span>" .. mark("0.92308", "0.91324") .. "</p></div>")
     text.small_leading(d, {}, css)
     local function leading(selector) return d:query_selector(selector)[1]:get_attribute("style") end
     equal(leading("#small"), "--tex8web-block-leading: 0.92308")
-    equal(leading("dd"), "--tex8web-block-leading: 0.84616")
-    equal(leading("dt"), "--tex8web-block-leading: 0.84616")
-    equal(leading("#inner"), "--tex8web-block-leading: 0.92308")
-    for _, id in ipairs({"body", "two", "unknown", "larger", "unsized", "outer", "note", "abstract"}) do
+    equal(leading("#quote"), "--tex8web-block-leading: 0.92308")
+    equal(leading("#outer"), "--tex8web-block-leading: 0.92308")
+    for _, el in ipairs(d:query_selector("dt, dd")) do
+      equal(el:get_attribute("style"), "--tex8web-block-leading: 0.84616")
+    end
+    -- (the last mark is a footnote's; no mark; text at the body's size; two
+    -- sizes; inside a block with the leading; a footnote; the abstract)
+    for _, id in ipairs({"note", "unmarked", "body", "two", "inner", "aside", "abstract"}) do
       equal(leading("#" .. id), nil)
     end
   end,

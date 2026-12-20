@@ -949,57 +949,78 @@ function M.literal_sizes(document, context, css)
   end
 end
 
--- A paragraph, list item, or bibliography entry whose text is all in
--- font spans of one size smaller than the text's, as after \small, is
--- given the PDF's leading at that size (css/tex8web.css). tex4ht sizes
--- only the spans, so the block would keep the text's leading.
--- tex8web-page.tex writes each smaller size with its leading, both as
--- fractions of the text's. A font class's size is cut to a whole percent
--- of a size cut to whole points, as 90% for 10pt under 10.95pt, so a
--- span's size matches within 0.02. Math has sizes of its own. A block
--- that holds another block is left to the inner one, as line-height's lh
--- is the parent's. A bibliography's label has its entry's leading, so
--- that their first lines share a baseline. Footnotes and the abstract
--- have rules of their own.
-function M.small_leading(document, context, css)
-  css = page_css(context, css)
-  local size_of, leadings = font_sizes(css), {}
-  for size, leading in (css:match("%-%-tex8web%-small%-leadings:([^;}]*)") or ""):gmatch("([%d.]+)%s+([%d.]+)") do
-    leadings[#leadings + 1] = {tonumber(size), leading}
+-- A paragraph, list item, or bibliography entry set with a leading other
+-- than the text's, as in \small, whose text is all in font spans of that
+-- size, is given that leading (css/tex8web.css). tex4ht sizes only the
+-- spans, so the block would keep the text's leading. tex8web-page.tex
+-- marks the end of each such paragraph with its leading and size. The
+-- mark is inside the block at a \par, and after the block when tex4ht
+-- closes a list or quotation first. A footnote's mark comes where its
+-- note is, so only a block's last mark counts, and only at the size of
+-- its spans. A font class's size is cut to a whole percent of a size cut
+-- to whole points, as 90% for 10pt under 10.95pt, so it matches within
+-- 0.02. Math and raised marks have sizes of their own. A block inside a
+-- block with the leading inherits it, as line-height's lh is the
+-- parent's. A bibliography's label has its entry's leading, so that
+-- their first lines share a baseline. Footnotes and the abstract have
+-- rules of their own.
+local leading_blocks = {p = true, dd = true, li = true}
+
+-- the leading block a mark ends: the one it is in after text, or the
+-- last one in the block it follows
+local function marked_block(mark)
+  local before
+  for _, node in ipairs(mark:get_parent():get_children()) do
+    if node == mark then break end
+    if node:is_element() or node:is_text() and node:get_text():find("%S") then before = node end
   end
-  local function leading_of(block)
+  if not before then return end
+  if before:is_element() and blocks[before:get_element_name()] then
+    local last = leading_blocks[before:get_element_name()] and before or nil
+    before:traverse_elements(function(el)
+      if leading_blocks[el:get_element_name()] then last = el end
+    end)
+    return last
+  end
+  local block = dom.closest(mark:get_parent(), function(el) return blocks[el:get_element_name()] end)
+  return block and leading_blocks[block:get_element_name()] and block
+end
+
+function M.small_leading(document, context, css)
+  local size_of, marks = font_sizes(page_css(context, css)), {}
+  document:traverse(function(node)
+    local leading, size = (dom.comment_text(node) or ""):match("^%s*tex8web:leading (%S+)%s+(%S+)")
+    local block = leading and marked_block(node)
+    if block then marks[block] = {leading, tonumber(size)} end
+  end)
+  local function text_size(block)
     local size, ok = nil, true
     local function walk(el, font)
       for _, node in ipairs(el:get_children()) do
-        if not ok then return end
-        if node:is_text() then
-          if node:get_text():find("%S") then
-            if not font or (size and size ~= font) then ok = false end
-            size = font
-          end
-        elseif node:is_element() and not is_math(node) then
-          if blocks[node:get_element_name()] then ok = false return end
+        if node:is_text() and node:get_text():find("%S") then
+          if not font or (size and size ~= font) then ok = false end
+          size = font
+        elseif node:is_element() and not is_math(node) and not dom.has_class(node, "footnote-mark")
+            and node:get_element_name() ~= "sup" and node:get_element_name() ~= "sub" then
           walk(node, size_of(node) or font)
         end
       end
     end
     walk(block)
-    if not ok or not size then return end
-    for _, entry in ipairs(leadings) do
-      if math.abs(size / 100 - entry[1]) <= 0.02 then return entry[2] end
-    end
+    return ok and size
   end
+  local marked = {}
   for _, block in ipairs(document:query_selector("p, dd, li")) do
+    local mark = marks[block]
     local skipped = dom.closest(block, function(el)
-      return el:get_element_name() == "aside" or dom.has_class(el, "abstract")
+      return marked[el] or el:get_element_name() == "aside" or dom.has_class(el, "abstract")
     end)
-    if not skipped then
-      local leading = leading_of(block)
-      if leading then
-        dom.add_style(block, "--tex8web-block-leading: " .. leading)
-        local label = block:get_element_name() == "dd" and dom.previous_element(block)
-        if label and label:get_element_name() == "dt" then dom.add_style(label, "--tex8web-block-leading: " .. leading) end
-      end
+    local size = mark and not skipped and text_size(block)
+    if size and math.abs(size / 100 - mark[2]) <= 0.02 then
+      marked[block] = true
+      dom.add_style(block, "--tex8web-block-leading: " .. mark[1])
+      local label = block:get_element_name() == "dd" and dom.previous_element(block)
+      if label and label:get_element_name() == "dt" then dom.add_style(label, "--tex8web-block-leading: " .. mark[1]) end
     end
   end
 end

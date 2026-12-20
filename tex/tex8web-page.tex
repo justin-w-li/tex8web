@@ -913,17 +913,16 @@
     \footnotesize
     \web@Css{:root { --tex8web-footnote-leading: \web@over\baselineskip\dimen@; }}
 \endgroup
-% the size of \small, \footnotesize, \scriptsize, and \tiny as a fraction
-% of the text's, each with its leading as a fraction of the text's, for
-% text.small_leading
-\begingroup
-    \dimen@\baselineskip
-    \def\web@b{}%
-    \def\web@a#1{{#1\xdef\web@b{\web@b\ifx\web@b\@empty\else,\fi
-        \space\web@over{\f@size pt}\web@bodysize\space\web@over\baselineskip\dimen@}}}%
-    \web@a\small\web@a\footnotesize\web@a\scriptsize\web@a\tiny
-    \web@Css{:root { --tex8web-small-leadings:\web@b; }}
-\endgroup
+% a mark at the end of each paragraph whose leading differs from the
+% text's, as in \small, with its leading and its font size as fractions
+% of the text's, for text.small_leading. TeX sets a paragraph's lines
+% with the \baselineskip in force at its end, so {\small text} before a
+% blank line has the text's leading. A \baselineskip of 0, as in tex4ht's
+% list items and amsart's addresses, sets no paragraph's lines
+\edef\web@baselineskip{\the\baselineskip}
+\AddToHook{para/end}{\ifdim\baselineskip=\web@baselineskip\else\ifdim\baselineskip=\z@\else
+    \HCode{<!-- tex8web:leading \web@over\baselineskip\web@baselineskip\space
+        \web@over{\f@size pt}\web@bodysize\space-->}\fi\fi}
 % abstract leading as in the PDF, as a fraction of the text's: tex4ht sets
 % \small as a span, which leaves the paragraph's line height at the text's.
 % When the abstract is a list, as article's quotation is, also its margins
