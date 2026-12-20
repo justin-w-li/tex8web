@@ -6834,6 +6834,46 @@ if (staleMtc) jobs.push(async () => {
   report(`${staleMtc.name} (built twice)`, problems);
 });
 
+// The documents of test/fixtures/test-stalefirst/ built twice as doc.tex
+// into the default build folder. The first has a list, index, or glossary
+// line with a macro that the second does not define, and the first LaTeX
+// run of the second build reads the build folder's file of the first. The
+// second build exits with 0, its log has no LaTeX error, and its page has
+// the second document's lines and none of the first's.
+const staleFirstCases = [
+  // [the fixture whose run builds the case, first document, second document, the page's patterns]
+  ['test-staleaux-toc', 'list-color', 'list', [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/]],
+  ['test-staleaux-toc', 'list-include-color', 'list-include', [/Examples<\/span>/, /Text of the included section\./]],
+  ['test-staleaux-ind', 'index-fmt', 'index', [/<div class='index-item'>New apple, <a href='#[^']+'>1<\/a> <\/div>/]],
+  ['test-staleaux-ind', 'gls-fmt', 'gls', [glossary('Glossary', entry('fruit', 'fruit', 'the seed-bearing part of a plant\\. 1'))]],
+];
+for (const [fixture, first, second, patterns] of staleFirstCases) {
+  const doc = docs.find(d => d.name === fixture);
+  if (doc) jobs.push(async () => {
+    const source = join(doc.dir, 'test-stalefirst'), dir = join(testDir(doc), 'stalefirst', second);
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    for (const name of readdirSync(source)) writeFileSync(join(dir, name), readFileSync(join(source, name)));
+    const once = name => {
+      writeFileSync(join(dir, 'doc.tex'), readFileSync(join(source, `${name}.tex`)));
+      return run(join(root, 'bin/tex8web'), ['-c', doc.cfg, '-a', 'info', 'doc.tex'], { cwd: dir, slot: true, env: { ...process.env, ...doc.env } });
+    };
+    const problems = [];
+    const before = await once(first);
+    if (before.code !== 0) problems.push(`the first build exited with ${before.code}`);
+    const result = await once(second);
+    const log = result.log ?? '';
+    writeFileSync(join(dir, 'second.log'), log);
+    if (result.code !== 0) problems.push(`the second build exited with ${result.code}`, ...log.split('\n').filter(line => /\[(ERROR|FATAL)\]/.test(line)).slice(0, 4));
+    if (log.includes('Undefined control sequence')) problems.push('the second build\'s log has "Undefined control sequence"');
+    const page = join(dir, 'build/html/doc.html');
+    const flat = existsSync(page) ? readFileSync(page, 'utf8').replace(/[^\S\u202F]+/g, ' ') : '';
+    if (!flat) problems.push('no page');
+    else for (const pattern of [...patterns, /^(?![^]*Old)/]) if (!pattern.test(flat)) problems.push(`the page does not match ${pattern}`);
+    report(`${fixture} (${first}, then ${second})`, problems);
+  });
+}
+
 // test-mathescape built twice, without prerendering: with tex8web-math.tex's
 // escaping of each formula's source, and with tex4ht's slower escaping. The
 // two pages must be the same.

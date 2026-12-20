@@ -1,0 +1,11 @@
+% The first build of gls.tex: a glossary entry with a page number in
+% \myfmt, which the second build does not define.
+\documentclass{article}
+\usepackage{glossaries}
+\makeglossaries
+\newcommand\myfmt[1]{\textbf{#1}}
+\newglossaryentry{fruit}{name={fruit},description={the seed-bearing part of a plant}}
+\begin{document}
+An apple is a \gls[format=myfmt]{fruit}.
+\printglossary
+\end{document}

@@ -507,6 +507,12 @@ else
   -- and the next build, read the file beside the document, as the PDF
   -- build does. (The empty file is dated 1970, and a write dates it now.
   -- makeindex writes an empty .ind for an index without entries.)
+  -- The build directory's own sorted files of those names, and the lists
+  -- there that the earlier build filled, may hold a macro that this build
+  -- no longer defines, and pdflatex fails once on them too. When the run
+  -- gives errors, it is made again with those files empty, as above. A
+  -- sorted file is then one that "unsorted" removes. (So a document with
+  -- other errors and such files also runs twice here.)
   local placeholders = {}
   Make:add("htlatex_first", function(par)
     local base = par.builddir .. "/" .. par.input
@@ -524,6 +530,23 @@ else
     end
     if mode == "draft" or not (separate or saved.aux or saved.bbl) then
       return htlatex.htlatex(par)
+    end
+    -- (the lists in the build directory that the earlier build filled, as
+    -- the \@writefile lines of its .aux files name them. Read before the
+    -- run, as \@starttoc rewrites each list it reads, and the run rewrites
+    -- the .aux files of \include)
+    local lists = {}
+    if separate and saved.aux then
+      local old = saved.aux
+      for _, part in ipairs(bibliography.parts(par.builddir, saved.aux)) do old = old .. part.text end
+      local seen = {}
+      for extension in old:gmatch("\\@writefile%s*{([^}]*)}") do
+        local name = par.input .. "." .. extension
+        if not seen[name] and (lfs.attributes(par.builddir .. "/" .. name, "size") or 0) > 0 then
+          lists[#lists + 1] = name
+        end
+        seen[name] = true
+      end
     end
     -- (htlatex.htlatex calls Make.testlogfile, which prints the log's
     -- errors, after the run)
@@ -579,8 +602,9 @@ else
       return content and content ~= "" and (content:find(mark, 1, true) ~= nil) ~= biblatex
     end
     local aux, bbl = stale(saved.aux, "\\abx@aux@"), stale(saved.bbl, "% $ biblatex auxiliary file $")
-    local sorted = {}
+    local sorted, shipped, earlier = {}, {}, {}
     if errors > 0 and separate then
+      for _, name in ipairs(lists) do earlier[#earlier + 1] = name end
       local names = {}
       for _, found in ipairs(index.indexes(written, par.input, lfs.attributes(base .. ".idx"))) do
         names[#names + 1] = found.name .. ".ind"
@@ -592,13 +616,18 @@ else
       end
       local seen = {}
       for _, name in ipairs(names) do
-        if not seen[name] and lfs.attributes(name) and not lfs.attributes(par.builddir .. "/" .. name) then
+        local size = not seen[name] and lfs.attributes(par.builddir .. "/" .. name, "size")
+        if size and size > 0 then
           sorted[#sorted + 1] = name
+          earlier[#earlier + 1] = name
+        elseif size == nil and lfs.attributes(name) then
+          sorted[#sorted + 1] = name
+          shipped[#shipped + 1] = name
         end
         seen[name] = true
       end
     end
-    if not (beside or aux or bbl or natbib or #sorted > 0) then return testlogfile(par) end
+    if not (beside or aux or bbl or natbib or #sorted > 0 or #earlier > 0) then return testlogfile(par) end
     if beside then
       log:status("the first LaTeX run gave errors and a .bbl is beside the document, so it runs again without that .bbl")
     elseif natbib then
@@ -606,8 +635,11 @@ else
     elseif aux or bbl then
       log:status("the first LaTeX run gave errors and the build directory has files of a build with another bibliography backend, so it runs again without them")
     end
-    if #sorted > 0 then
-      log:status("the first LaTeX run gave errors and sorted index or glossary files are beside the document, so it runs again without them: " .. table.concat(sorted, ", "))
+    if #shipped > 0 then
+      log:status("the first LaTeX run gave errors and sorted index or glossary files are beside the document, so it runs again without them: " .. table.concat(shipped, ", "))
+    end
+    if #earlier > 0 then
+      log:status("the first LaTeX run gave errors and the build directory has lists or sorted index or glossary files of an earlier build, so it runs again with them empty: " .. table.concat(earlier, ", "))
     end
     saved.bbl = nil
     if aux then
@@ -639,6 +671,9 @@ else
       io.open(path, "w"):close()
       lfs.touch(path, 0, 0)
       placeholders[#placeholders + 1] = path
+    end
+    if errors > 0 then
+      for _, name in ipairs(lists) do io.open(par.builddir .. "/" .. name, "w"):close() end
     end
     return htlatex.htlatex(par)
   end, {correct_exit = 0})

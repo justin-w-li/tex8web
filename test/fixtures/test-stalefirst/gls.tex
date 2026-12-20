@@ -1,0 +1,9 @@
+% A glossary without \myfmt.
+\documentclass{article}
+\usepackage{glossaries}
+\makeglossaries
+\newglossaryentry{fruit}{name={fruit},description={the seed-bearing part of a plant}}
+\begin{document}
+An apple is a \gls{fruit}.
+\printglossary
+\end{document}

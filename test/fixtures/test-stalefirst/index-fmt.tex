@@ -1,0 +1,10 @@
+% The first build of index.tex: an index entry with a page number in
+% \myfmt, which the second build does not define.
+\documentclass{article}
+\usepackage{makeidx}
+\makeindex
+\newcommand\myfmt[1]{\textbf{#1}}
+\begin{document}
+An old apple\index{Old apple|myfmt} and a new apple\index{New apple}.
+\printindex
+\end{document}

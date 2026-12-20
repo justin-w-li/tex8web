@@ -1,0 +1,11 @@
+% The first build of list-include.tex: the note that part.tex writes to
+% the list of examples has \textcolor, which the second build does not
+% define. LaTeX writes the line to the .aux of part.tex.
+\documentclass{article}
+\usepackage{xcolor,tocloft}
+\newlistof{example}{exp}{Examples}
+\newcommand{\note}{\protect\textcolor{red}{Old note}}
+\begin{document}
+\listofexample
+\include{part}
+\end{document}
