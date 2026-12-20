@@ -1,0 +1,20 @@
+% Text in XCharter, whose normal line height is about 1.25 of its size.
+% The body's lines are as far apart as Latin Modern's, 23px for 16px
+% text, and the lines of the abstract are the body's scaled by the PDF's
+% \baselineskip at its size over the body's (test/visual.mjs)
+\documentclass{article}
+\usepackage{XCharter}
+\begin{document}
+\begin{abstract}
+The abstract of a short paper about the spacing of lines, set in the
+smaller size that the class gives it. Its lines should sit closer together
+than those of the text below, in the same ratio as in the PDF.
+\end{abstract}
+
+\section{Lines}
+A paragraph of the body, long enough to run over several lines of the
+column on any screen, so that the distance between its baselines can be
+measured. The paragraph goes on with a few more words to fill its lines
+and then some more, so that the line pitch of the body can be measured on
+two or three lines of it, as in the PDF, where its lines are 12pt apart.
+\end{document}

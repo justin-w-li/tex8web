@@ -2357,7 +2357,8 @@ const thankMark = want => `(() => {
 // lines, each gap within 0.25px. A block of one line is not measured.
 // want: the ratio of each kind, or of each block of a kind in the order
 // of the page, where null is a block that keeps the line height the page
-// gives it, and the count of blocks measured. Failures: [what, got,
+// gives it, and the count of blocks measured. The body's pitch is Latin
+// Modern's in every font, 23px for 16px text. Failures: [what, got,
 // want]
 const smallLeading = want => `(() => {
   const wrong = [], range = document.createRange(), want = ${JSON.stringify(want)};
@@ -2372,9 +2373,14 @@ const smallLeading = want => `(() => {
   };
   const gaps = lines => lines.slice(1).map((y, i) => y - lines[i]);
   const bare = p => [...p.childNodes].filter(node => node.nodeType === Node.TEXT_NODE && node.data.trim());
-  const body = [...document.querySelectorAll('main p')].map(p => gaps(bottoms(bare(p)))).find(g => g.length >= 2);
-  if (!body) return [['the body paragraph', 'fewer than three lines', 'three or more']];
+  const paragraph = [...document.querySelectorAll('main p')].find(p => gaps(bottoms(bare(p))).length >= 2);
+  if (!paragraph) return [['the body paragraph', 'fewer than three lines', 'three or more']];
+  const body = gaps(bottoms(bare(paragraph)));
   const pitch = body.reduce((a, b) => a + b) / body.length;
+  const size = parseFloat(getComputedStyle(paragraph).fontSize);
+  body.forEach((gap, i) => {
+    if (Math.abs(gap - size * 23 / 16) > 0.25) wrong.push([\`the body's line \${i + 2}\`, gap.toFixed(2) + 'px', (size * 23 / 16).toFixed(2) + 'px']);
+  });
   const kinds = { footnote: 'aside.footnotetext p', abstract: '.abstract p', quotation: '.quotation p',
     bibliography: '.thebibliography dd', address: '.addresses p',
     group: 'main p:not(aside *, .abstract *, .quotation *, .thebibliography *, .addresses *)' };
@@ -2413,6 +2419,8 @@ const smallLeadings = {
   'test-small-leading': { footnote: 9.5 / 12, abstract: 11 / 12, quotation: 11 / 12,
     group: [11 / 12, 1, 11 / 12, 11 / 12, 11 / 12, null], bibliography: 11 / 12, count: 12 },
   'test-small-leading-amsart': { group: 12 / 13, bibliography: 11 / 13, address: 11 / 13, count: 5 },
+  'test-body-leading-pagella': { abstract: 11 / 12, count: 1 },
+  'test-body-leading-xcharter': { abstract: 11 / 12, count: 1 },
 };
 // (the PDF's font sizes, from pdflatex's Tf operators: \textsuperscript's
 // script size of the font size at the \thanks, and of \footnotesize in the
@@ -5000,7 +5008,8 @@ const moreverbNumbers = `(() => {
 
 // A verbatim block in a typewriter font tex8web does not have keeps the
 // line pitch of the document's typewriter font, as every other verbatim
-// block does, and not the shorter one of the browser's monospace.
+// block of a page in Latin Modern does, and not the shorter one of the
+// browser's monospace.
 const fallbackPitch = `(async () => {
   await document.fonts.load('16px "Latin Modern Mono"');
   const pre = document.querySelector('pre.verbatim');

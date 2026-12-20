@@ -269,8 +269,10 @@ html body { font-size: calc(var(--tex8web-pdf-scale, 1) * 1rem); }
    here. Text is justified and hyphenated only on a wide screen, and not in
    the margin notes: in a narrow column, a formula that cannot break leaves
    wide gaps. Hyphenation uses the root's lang, which tex4ht takes from
-   babel */
-html body { line-height: var(--tex8web-pdf-leading, normal); }
+   babel. A page in another font than Latin Modern gets Latin Modern's
+   line height, --tex8web-body-leading (assets.lua), as the normal line
+   heights of fonts range from 1.0 to 1.47 of their size */
+html body { line-height: var(--tex8web-pdf-leading, var(--tex8web-body-leading, normal)); }
 p.indent { text-indent: var(--tex8web-parindent, 0); }
 p + p { margin-top: var(--tex8web-parskip, 1em); }
 @media (--tex8web-wide) {

@@ -232,6 +232,9 @@ local function font_css(roles)
     faces(font)
     css[#css + 1] = ('%s { font-family: "%s"; }'):format(selector(font.classes), font.name)
   end
+  -- (Latin Modern's normal line height at the reader's default 16px, its
+  -- ascent and descent rounded to 18px and 5px)
+  if roles[roles.body] then css[#css + 1] = ":root { --tex8web-body-leading: 1.4375; }" end
   if roles.body ~= "roman" then
     css[#css + 1] = ("html body { font-family: var(--tex8web-%s); }"):format(roles.body)
     css[#css + 1] = (".tex8web-listing-label { font-family: var(--tex8web-%s); }"):format(roles.body)
