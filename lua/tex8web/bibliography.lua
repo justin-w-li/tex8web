@@ -7,14 +7,19 @@ local log = logging.new("tex8web")
 
 local M = {}
 
--- (after the paths already set, as tex8web.mk4 sets TEXINPUTS)
-local function path(name) return name .. "=" .. files.quote(lfs.currentdir() .. ":" .. (os.getenv(name) or "")) end
+-- (the document's directory, after the paths already set, as tex8web.mk4
+-- sets TEXINPUTS, for a command run in the directory dir)
+local function path(name, dir)
+  local here = lfs.currentdir()
+  if dir ~= "" and dir ~= "." and dir ~= here then here = files.searchable(here, dir, "tex8web-doc-") end
+  return name .. "=" .. files.quote(here .. ":" .. (os.getenv(name) or ""))
+end
 
 -- the first of the .bib files named that kpsewhich does not find, looked
 -- up from the directory from
 function M.missing(names, from)
   for _, name in ipairs(names) do
-    local p = io.popen("cd " .. files.quote(from) .. " && " .. path("BIBINPUTS")
+    local p = io.popen("cd " .. files.quote(from) .. " && " .. path("BIBINPUTS", from)
       .. " kpsewhich -format=bib " .. files.quote(name))
     local found = p:read("a")
     p:close()
@@ -146,7 +151,7 @@ function M.run(par)
         for name in list:gmatch("[^,]+") do names[#names + 1] = name end
       end
     end
-    command = "cd " .. files.quote(dir) .. " && " .. path("BIBINPUTS") .. " " .. path("BSTINPUTS")
+    command = "cd " .. files.quote(dir) .. " && " .. path("BIBINPUTS", dir) .. " " .. path("BSTINPUTS", dir)
       .. " bibtex " .. files.quote(par.input)
   else
     -- (with no bibtex or biber run, a .bbl beside the document is read

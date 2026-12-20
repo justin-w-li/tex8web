@@ -74,6 +74,9 @@ for (const dir of cleanOnly ? [] : texinputs) {
   if (real(dir) !== resolve(dir) || !statSync(dir).isDirectory() || !mounted(resolve(dir))) {
     refuse(`contain: refusing --texinputs ${dir}: it is not a directory, a symbolic link is in its path, or it is in no mount`);
   }
+  // (kpathsea splits TEXINPUTS at a colon, a semicolon, or a comma, and
+  // expands braces and a $ before a variable's name)
+  if (/[:;,{}$]/.test(resolve(dir))) refuse(`contain: refusing --texinputs ${dir}: kpathsea reads a character of its path as path syntax`);
 }
 
 // runs docker with args, killed after seconds. A call that does not end in

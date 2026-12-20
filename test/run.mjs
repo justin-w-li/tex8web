@@ -7761,8 +7761,9 @@ if (staleTocDraft) jobs.push(async () => {
 // whose path has a character that tex4ht's option list, TeX, make4ht's
 // quoting, or kpathsea reads. The characters are a space, as in a synced
 // folder named My Drive, a comma, %, #, ', a brace, ~, \, ^, a colon, a
-// semicolon, $, and a letter outside ASCII. Each build has a copy of the fixture in a folder of its own, so
-// that the file its config inputs is found only beside the config.
+// semicolon, $, and a letter outside ASCII. Each build has a copy of the
+// fixture in a folder of its own, so that the file its config inputs is
+// found only beside the config.
 // Each build makes a page with the config's terms (none with tex8web.cfg),
 // the section and equation references, the prerendered formula with the
 // document's macro, and the fonts and scripts it loads, and writes nothing
@@ -7902,7 +7903,7 @@ if (pathspace) {
     ['docaccent', 'a document name outside ASCII, with a config that is copied', namedDocument('Étude', 'Études')],
     ['commaspace', 'a config folder with a comma and a space', top => absolute(top, 'My Notes, 2025')],
     ['apostrophespace', 'a config folder with an apostrophe and a space (guard)', top => absolute(top, "Justin's Drive")],
-    ['specials', 'config folders with &, _, and $, read from a copy (guard)', top => absolute(top, 'R&D/my_notes/a$b')],
+    ['specials', 'config folders with &, _, and a $ before no variable, read from a copy (guard)', top => absolute(top, 'R&D/my_notes/a$b')],
     ['doccommaplain', 'a document name with a comma, with a plain config (guard)', namedDocument('hw,1', 'cfg')],
     // (the copy goes in build/ beside the document, whatever -B is, so a
     // -B with a character outside the safe list builds as it does with a
@@ -8428,6 +8429,23 @@ if (builddirspace) {
     report(`${doc.name} (${label})`, problems);
   };
   for (const [key, label, setup] of more) jobs.push(buildMore(`space${key}`, 'build/my aux', false, setup, `-B build/my aux, ${label}`));
+  // the bibliography, and an index with a style file beside the document,
+  // from a document folder with a comma, at which kpathsea splits the
+  // paths that bibtex and makeindex search from the build folder
+  jobs.push(async () => {
+    const top = join(testDir(doc), 'spacecommadoc'), dir = join(top, 'Notes,2025');
+    rmSync(top, { recursive: true, force: true });
+    copy(dir, name, preamble(fixture, '\\usepackage{imakeidx}\\makeindex[options=-s spacestyle.ist]')
+      .replace('citation~\\cite{spacebook}.', 'citation~\\cite{spacebook}, and an indexed\\index{spaceindex} word.')
+      .replace('\\end{document}', '\\printindex\n\\end{document}'));
+    place(dir, 'spacestyle.ist', 'delim_0 " : "\n');
+    const result = await run8(dir, ['-B', 'build/aux'], `${name}.tex`);
+    writeFileSync(join(top, 'build.log'), result.log);
+    const problems = result.code !== 0 ? [`tex8web exited with ${result.code}`] : [];
+    problems.push(...pageProblems(join(dir, 'build/html', `${name}.html`), name, true));
+    if (!visible(join(dir, 'build/html', `${name}.html`)).includes('spaceindex : 1')) problems.push('the index does not show spaceindex : 1, from spacestyle.ist');
+    report(`${doc.name} (-B build/aux, from a document folder with a comma, with a bibliography and an index style)`, problems);
+  });
   // a build into build/my aux, and one into build-x, whose - is a
   // character of a Lua pattern, that hangs, stopped once LaTeX has started:
   // - term: SIGTERM to its process group, as a terminal or timeout sends it

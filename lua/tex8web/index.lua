@@ -93,9 +93,12 @@ end
 -- not pages, so three \index in a row are not a range. A failed run is a
 -- warning, as for the bibliography.
 local function sort(par, changed)
-  local styles = lfs.currentdir() .. ":" .. (os.getenv("INDEXSTYLE") or "")
   local ran = false
   local indexes, dir = found(par)
+  -- (the document's directory, as files.searchable says)
+  local here = lfs.currentdir()
+  if dir ~= "." then here = files.searchable(here, dir, "tex8web-doc-") end
+  local styles = here .. ":" .. (os.getenv("INDEXSTYLE") or "")
   for _, index in ipairs(indexes) do
     if not changed or given[index.name] ~= index.compared then
       given[index.name], ran = index.compared, true

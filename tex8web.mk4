@@ -99,19 +99,13 @@ do
     end
   end
 end
--- (kpathsea splits a TEXINPUTS entry at a colon, a semicolon, or a comma,
--- and expands braces and a $ before a variable's name, so a tex/ whose
--- path has one of these is added through a link in the build folder, as
--- bin/tex8web adds a config's folder. The link stays, named with a
--- checksum of the path.)
+-- (tex/, or a link to it, as files.searchable says)
 do
-  local tex = root .. "/tex"
-  if tex:find("[:;,{}$]") then
-    local target = (tex:find("^/") and "" or lfs.currentdir() .. "/") .. tex
-    local dir = (settings.builddir or ""):gsub("/+$", "")
-    tex = (dir == "" and "" or dir .. "/") .. "tex8web-tex-" .. md5.sumhexa(target):sub(1, 8)
-    if not lfs.symlinkattributes(tex) then lfs.link(target, tex, true) end
-  end
+  local dir = ((settings.builddir or ""):gsub("/+$", ""))
+  if dir == "" then dir = "." end
+  local tex = require("tex8web.files").searchable((root:find("^/") and "" or lfs.currentdir() .. "/") .. root .. "/tex", dir, "tex8web-tex-")
+  -- (a link's name is relative to the build directory)
+  if not tex:find("^/") then tex = dir .. "/" .. tex end
   os.setenv("TEXINPUTS", tex .. ":" .. (os.getenv("TEXINPUTS") or ""))
 end
 -- tex4ht reads <name>.4ht after a package or class of that name, and a
