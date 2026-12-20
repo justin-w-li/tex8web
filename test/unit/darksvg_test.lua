@@ -84,6 +84,12 @@ return {
     equal(darksvg.dark(picture("", "<use x='10' y='20' xlink:href='#g1'/>")), nil)
     equal(darksvg.dark(picture("", "<rect x='10' y='10' width='5' height='5'/>")), nil)
     equal(darksvg.dark(picture("", "<path d='M 20,20 L 0 0'/>")), nil)
+    equal(darksvg.dark(picture("", "<g transform='translate(0,40)'><path d='M20-20L0 0'/></g>")), nil)
+    equal(darksvg.dark(picture("", "<g transform='translate(0,19.5)'><path d='M20.5.5L0 0'/></g>")), nil)
+    check(darksvg.dark(picture("", "<clipPath id='c'><path d='M20 20H30V30Z'/></clipPath>")), "a clip path on the graphic")
+    check(darksvg.dark("<svg width='100pt' height='100pt' viewBox='0 0 100 100'><g id='page1' transform='matrix(2 0 0 2 0 0)'>"
+      .. "<use x='10' y='20' xlink:href='#g1'/><svg x='5' y='5' width='25' height='25' viewBox='0 0 1 1'><image width='1' height='1'/></svg>"
+      .. "</g></svg>"), "a glyph drawn before the graphic")
     check(darksvg.dark(picture("", "<rect x='5' y='4.8' width='25' height='0.4'/>")), "a rule along the graphic's edge")
     -- rotated by 90 degrees about 0 0, the graphic lies at -30..-5 and 5..30
     equal(darksvg.dark(picture("rotate(90)", "<use x='-20' y='20' xlink:href='#g1'/>")), nil)

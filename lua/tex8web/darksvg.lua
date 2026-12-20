@@ -111,14 +111,17 @@ end
 -- whether the picture is drawn for a graphic: one graphic covers 95% of it
 -- or more, or a glyph, a rule, or the start of a path lies on a graphic
 -- drawn before it, as an overpic's labels and grid do. dvisvgm puts each
--- <image> in an <svg> with its place and size. A mark within one unit of a
--- graphic's edge, such as a frame around it, is not on it.
+-- <image> in an <svg> with its place and size. A mark within 1pt of a
+-- graphic's edge, such as a frame around it, is not on it, nor is a clip
+-- path, which pgf writes in place (pgfsys-common-svg.def).
 local function forGraphic(svg)
   local _, _, width, height = (svg:match("<svg[^>]- viewBox='([^']+)'") or ""):match("^(%S+) (%S+) (%S+) (%S+)$")
-  local m, stack, graphics = {1, 0, 0, 1, 0, 0}, {}, {}
+  local m, stack, graphics, clip = {1, 0, 0, 1, 0, 0}, {}, {}, false
   for slash, name, attrs in svg:gmatch("<(/?)([%a][%w:-]*)([^>]*)>") do
-    local num = function(key) return tonumber(attrs:match("%f[%w]" .. key .. "='([-%d.e]+)'")) end
-    if name == "g" and slash == "/" then
+    local num = function(key) return tonumber(attrs:match("%s" .. key .. "='([-%d.e]+)'")) end
+    if name == "clipPath" then
+      clip = slash == "" and not attrs:match("/$")
+    elseif name == "g" and slash == "/" then
       m = table.remove(stack)
     elseif name == "g" and not attrs:match("/$") then
       stack[#stack + 1] = m
@@ -132,13 +135,15 @@ local function forGraphic(svg)
       end
       if (x1 - x0) * (y1 - y0) >= 0.95 * width * height then return true end
       graphics[#graphics + 1] = {x0 + 1, y0 + 1, x1 - 1, y1 - 1}
-    elseif #graphics > 0 and slash == "" then
+    elseif #graphics > 0 and slash == "" and not clip then
       local x, y
       if name == "use" then x, y = num("x"), num("y")
       elseif name == "rect" and num("width") then
         x, y = (num("x") or 0) + num("width") / 2, (num("y") or 0) + num("height") / 2
       elseif name == "path" then
-        x, y = attrs:match("%sd='M%s*([-%d.e]+)[%s,]+([-%d.e]+)")
+        -- (dvisvgm writes no space before a minus sign or a second point:
+        -- M-31.7-46.0, M20.5.5)
+        x, y = attrs:match("%sd='%s*M%s*([-+]?%d*%.?%d+)[%s,]*([-+]?%d*%.?%d+)")
         x, y = tonumber(x), tonumber(y)
       end
       if x and y then
