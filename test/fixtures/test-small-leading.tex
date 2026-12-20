@@ -4,7 +4,7 @@
 % body's lines scaled by the PDF's \baselineskip in force at the end of
 % their paragraph over the body's (test/visual.mjs). One group ends
 % before its paragraph does, so its lines are as far apart as the body's
-% in the PDF
+% in the PDF. A \large group keeps the spacing the page gives it
 \documentclass{article}
 \begin{document}
 \begin{abstract}
@@ -58,6 +58,9 @@ can be measured after the mark too, which ends inside its group.\par}
   \end{itemize}
 \end{itemize}
 \par}
+
+{\large A paragraph in a group in a larger size, long enough to run over
+two lines or more on any screen, which keeps its spacing on the page.\par}
 
 A last paragraph of the body, before a short bibliography in the small
 size, which runs over several lines on any screen as well.

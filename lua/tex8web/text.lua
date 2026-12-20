@@ -949,8 +949,8 @@ function M.literal_sizes(document, context, css)
   end
 end
 
--- A paragraph, list item, or bibliography entry set with a leading other
--- than the text's, as in \small, whose text is all in font spans of that
+-- A paragraph or bibliography entry set smaller than the text with
+-- another leading, as in \small, whose text is all in font spans of that
 -- size, is given that leading (css/tex8web.css). tex4ht sizes only the
 -- spans, so the block would keep the text's leading. tex8web-page.tex
 -- marks the end of each such paragraph with its leading and size. The
@@ -961,10 +961,11 @@ end
 -- to whole points, as 90% for 10pt under 10.95pt, so it matches within
 -- 0.02. Math and raised marks have sizes of their own. A block inside a
 -- block with the leading inherits it, as line-height's lh is the
--- parent's. A bibliography's label has its entry's leading, so that
--- their first lines share a baseline. Footnotes and the abstract have
+-- parent's. The label of a bibliography entry, or of a list item that
+-- starts with the paragraph, has its leading, so that their first lines
+-- share a baseline. Footnotes and the abstract have
 -- rules of their own.
-local leading_blocks = {p = true, dd = true, li = true}
+local leading_blocks = {p = true, dd = true}
 
 -- the leading block a mark ends: the one it is in after text, or the
 -- last one in the block it follows
@@ -1010,7 +1011,7 @@ function M.small_leading(document, context, css)
     return ok and size
   end
   local marked = {}
-  for _, block in ipairs(document:query_selector("p, dd, li")) do
+  for _, block in ipairs(document:query_selector("p, dd")) do
     local mark = marks[block]
     local skipped = dom.closest(block, function(el)
       return marked[el] or el:get_element_name() == "aside" or dom.has_class(el, "abstract")
@@ -1019,8 +1020,12 @@ function M.small_leading(document, context, css)
     if size and math.abs(size / 100 - mark[2]) <= 0.02 then
       marked[block] = true
       dom.add_style(block, "--tex8web-block-leading: " .. mark[1])
+      local item = block:get_parent()
       local label = block:get_element_name() == "dd" and dom.previous_element(block)
-      if label and label:get_element_name() == "dt" then dom.add_style(label, "--tex8web-block-leading: " .. mark[1]) end
+        or dom.elements(item)[1] == block and item:get_parent():get_element_name() == "li" and dom.previous_element(item)
+      if label and (label:get_element_name() == "dt" or dom.has_class(label, "tex8web-label")) then
+        dom.add_style(label, "--tex8web-block-leading: " .. mark[1])
+      end
     end
   end
 end

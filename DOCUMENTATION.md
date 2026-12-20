@@ -168,7 +168,6 @@ Your document's measurements are CSS custom properties. To change them, set them
 | `--tex8web-bibitem-sep`, `--tex8web-biblabelsep` | the space between bibliography entries, and after their labels, on each bibliography's list element. To change them, set `\bibsep` (natbib), `\bibitemsep`, or `\biblabelsep` (biblatex) in your document, before the bibliography |
 | `--tex8web-bibhang`, `--tex8web-bibitemindent` | in place of `--tex8web-biblabelsep`, for an author-year bibliography without labels: the indent of each entry after its first line, and the negative indent of its first line from the later ones. To change them, set `\bibhang` (natbib or biblatex) before the bibliography |
 | `--tex8web-footnote-leading`, `--tex8web-abstract-leading` | the line spacing of footnotes and the abstract, as a multiple of the text line spacing |
-| `--tex8web-block-leading` | the line spacing of a paragraph, list item, or bibliography entry set in a smaller size, such as after `\small`, as a multiple of the text line spacing, on its element |
 | `--tex8web-abstract-left`, `--tex8web-abstract-right` | the abstract margins on a wide screen |
 | `--tex8web-abstract-left-share`, `--tex8web-abstract-right-share` | the abstract margins on a narrow screen, as shares of the column |
 | `--tex8web-abstract-title-after` | the space below the abstract's heading, beyond the abstract's line spacing. Set on `:root`, it changes the headings that have the first abstract's space |

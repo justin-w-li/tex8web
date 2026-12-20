@@ -2356,7 +2356,8 @@ const thankMark = want => `(() => {
 // more, and each block's from the bottoms of its largest font span's
 // lines, each gap within 0.25px. A block of one line is not measured.
 // want: the ratio of each kind, or of each block of a kind in the order
-// of the page, and the count of blocks measured. Failures: [what, got,
+// of the page, where null is a block that keeps the line height the page
+// gives it, and the count of blocks measured. Failures: [what, got,
 // want]
 const smallLeading = want => `(() => {
   const wrong = [], range = document.createRange(), want = ${JSON.stringify(want)};
@@ -2390,6 +2391,10 @@ const smallLeading = want => `(() => {
       const name = \`the \${kind} "\${span.textContent.trim().slice(0, 20)}"\`;
       const ratio = Array.isArray(want[kind]) ? want[kind][index++] : want[kind];
       if (ratio === undefined) { wrong.push([name, 'measured', 'no block of its kind']); continue; }
+      if (ratio === null) {
+        if (p.style.getPropertyValue('--tex8web-block-leading')) wrong.push([name, 'a leading of its own', 'none']);
+        continue;
+      }
       lines.forEach((gap, i) => {
         if (Math.abs(gap - pitch * ratio) > 0.25) wrong.push([\`\${name}'s line \${i + 2}\`, gap.toFixed(2) + 'px', (pitch * ratio).toFixed(2) + 'px']);
       });
@@ -2402,11 +2407,11 @@ const smallLeading = want => `(() => {
 // 12pt, and in an 11pt amsart \small's 12pt and \footnotesize's 11pt,
 // which its bibliography and addresses are set in, over 13pt. The second
 // \small group of test-small-leading ends at a blank line, after the
-// group, so the PDF sets it with the body's leading, and the last two
-// are the items of a \small list and of a list inside it)
+// group, so the PDF sets it with the body's leading, the next two are the
+// items of a \small list and of a list inside it, and the last is \large)
 const smallLeadings = {
   'test-small-leading': { footnote: 9.5 / 12, abstract: 11 / 12, quotation: 11 / 12,
-    group: [11 / 12, 1, 11 / 12, 11 / 12, 11 / 12], bibliography: 11 / 12, count: 11 },
+    group: [11 / 12, 1, 11 / 12, 11 / 12, 11 / 12, null], bibliography: 11 / 12, count: 12 },
   'test-small-leading-amsart': { group: 12 / 13, bibliography: 11 / 13, address: 11 / 13, count: 5 },
 };
 // (the PDF's font sizes, from pdflatex's Tf operators: \textsuperscript's

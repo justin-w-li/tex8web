@@ -896,16 +896,21 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
       .. "<blockquote><p id='quote'><span class='cmr-10'>i</span></p></blockquote>" .. mark("0.92308", "0.91324")
       .. "<dl><dt><span class='cmr-9'>[1]</span></dt><dd><span class='cmr-9'>j</span>" .. mark("0.84616", "0.82191")
       .. "</dd><dt><span class='cmr-9'>[2]</span></dt><dd><span class='cmr-9'>k</span></dd></dl>" .. mark("0.84616", "0.82191")
-      .. "<ul><li id='outer'><span class='cmr-10'>l</span>" .. mark("0.92308", "0.91324")
-      .. "<ul><li id='inner'><span class='cmr-10'>m</span>" .. mark("0.92308", "0.91324") .. "</li></ul></li></ul>"
+      .. "<ul><li><span class='tex8web-label'><span class='cmr-10'>a</span></span><div><p id='item'>"
+      .. "<span class='cmr-10'>l</span></p>" .. mark("0.92308", "0.91324") .. "</div></li></ul>"
+      .. "<dl><dt id='outer'></dt><dd id='entry'><span class='cmr-10'>m</span>" .. mark("0.92308", "0.91324")
+      .. "<p id='inner'><span class='cmr-10'>m</span>" .. mark("0.92308", "0.91324") .. "</p></dd></dl>"
       .. "<aside class='footnotetext'><p id='aside'><span class='cmr-10'>n</span>" .. mark("0.92308", "0.91324") .. "</p></aside>"
       .. "<div class='abstract'><p id='abstract'><span class='cmr-10'>o</span>" .. mark("0.92308", "0.91324") .. "</p></div>")
     text.small_leading(d, {}, css)
     local function leading(selector) return d:query_selector(selector)[1]:get_attribute("style") end
     equal(leading("#small"), "--tex8web-block-leading: 0.92308")
     equal(leading("#quote"), "--tex8web-block-leading: 0.92308")
+    equal(leading("#item"), "--tex8web-block-leading: 0.92308")
+    equal(leading(".tex8web-label"), "--tex8web-block-leading: 0.92308")
+    equal(leading("#entry"), "--tex8web-block-leading: 0.92308")
     equal(leading("#outer"), "--tex8web-block-leading: 0.92308")
-    for _, el in ipairs(d:query_selector("dt, dd")) do
+    for _, el in ipairs(d:query_selector("dl")[1]:query_selector("dt, dd")) do
       equal(el:get_attribute("style"), "--tex8web-block-leading: 0.84616")
     end
     -- (the last mark is a footnote's; no mark; text at the body's size; two
