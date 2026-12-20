@@ -91,9 +91,9 @@ const dockerfile = readFileSync(join(root, 'Dockerfile'));
 const image = `tex8web-tools:${createHash('sha256').update(dockerfile).digest('hex').slice(0, 12)}`;
 if (docker(['image', 'inspect', image], { stdio: 'ignore' }).status !== 0) {
   console.error(`contain: building the image ${image}`);
-  // (without a build context, as the Dockerfile copies nothing)
+  // (the tools stage alone, without a build context, as it copies nothing)
   // (the first build pulls TeX Live's image, of several GB)
-  const built = docker(['build', '-t', image, '-'], { input: dockerfile, stdio: ['pipe', 2, 2] }, 3600);
+  const built = docker(['build', '--target', 'tools', '-t', image, '-'], { input: dockerfile, stdio: ['pipe', 2, 2] }, 3600);
   if (built.status !== 0) process.exit(built.status ?? 1);
 }
 

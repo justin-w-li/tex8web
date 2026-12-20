@@ -56,6 +56,8 @@ npm ci
 
 To print your version, run `bin/tex8web --version`.
 
+With Docker, you need nothing else: build tex8web's image and run it on your document. See [Building with Docker](DOCUMENTATION.md#building-with-docker).
+
 Node is used only when you build, to typeset the math and cut the fonts down to the characters used. Without Node, MathJax is loaded from the network when the page is opened. See [Without Node](DOCUMENTATION.md#without-node).
 
 ## Use

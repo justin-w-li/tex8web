@@ -1,11 +1,12 @@
-# The tools that build a page, for documents whose source is not trusted:
-# CI's TeX Live image with Node, for prerendering, and Poppler. tex8web
-# itself is mounted at run time by test/lib/contain.mjs, which tags the
-# image by a hash of this file.
+# Two images. The first, tools, has the programs that build a page: CI's
+# TeX Live image with Node, for prerendering, and Poppler. It builds
+# documents whose source is not trusted, with tex8web mounted at run time
+# by test/lib/contain.mjs, which tags it by a hash of this file. The last
+# adds tex8web, for writers: see "Building with Docker" in DOCUMENTATION.md.
 # To update Node, pick a 22.x.y release at least two weeks old from
 # https://nodejs.org/dist/index.json, and copy the SHA256 of its
 # linux-arm64 and linux-x64 .tar.gz files from its SHASUMS256.txt.
-FROM texlive/texlive@sha256:07e8062637249c4f780ca59f42cc2ed592bc2dc1db4320769406aee3f98aa70e
+FROM texlive/texlive@sha256:07e8062637249c4f780ca59f42cc2ed592bc2dc1db4320769406aee3f98aa70e AS tools
 ARG TARGETARCH
 ARG NODE=22.23.4
 RUN case $TARGETARCH in \
@@ -47,3 +48,14 @@ with zipfile.ZipFile(wheel) as old:
 shutil.copymode(wheel, '/tmp/patched.whl')
 os.replace('/tmp/patched.whl', wheel)
 PATCH
+
+FROM tools
+WORKDIR /opt/tex8web
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev && npm cache clean --force
+# (.dockerignore lists the files copied: no tests, examples, or builds)
+COPY . .
+# (HOME and TEXMFVAR in /tmp, which any user may write, for a container
+# run with --user as you)
+ENV PATH=/opt/tex8web/bin:$PATH HOME=/tmp TEXMFVAR=/tmp/texmf-var
+WORKDIR /doc

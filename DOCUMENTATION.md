@@ -82,6 +82,26 @@ make4ht -u -c path/to/tex8web/tex8web.cfg -e path/to/tex8web/tex8web.mk4 -B buil
 
 Pass both files every time. Without `-e path/to/tex8web/tex8web.mk4`, the build fails with "tex8web-core.tex not found". To link the PDF, set `TEX8WEB_PDF` to its path, absolute or relative to your document. To link up to a page, set `TEX8WEB_UP` to its URL. To leave out the table of contents made for a document that prints none, set `TEX8WEB_NO_CONTENTS` to any value.
 
+### Building with Docker
+
+tex8web's image holds TeX Live, Node, and tex8web, so you need only Docker. Build the image once, in the tex8web directory:
+
+```sh
+docker build -t tex8web .
+```
+
+The first build downloads TeX Live's image, of about 3 GB, and the image takes about 9.5 GB on disk. Build the image again after you update tex8web. Then, in your document's directory, build the PDF and the page:
+
+```sh
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/doc" tex8web latexmk -pdf -outdir=build/pdf document.tex
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/doc" tex8web tex8web -p build/pdf/document.pdf document.tex
+```
+
+- `-u` makes you the owner of the files written. Without it, they belong to root on Linux.
+- The build needs no network. Add `--network none` to build a document you do not trust without network access.
+- The image has the whole of TeX Live, from the release that tex8web is tested with. A package newer than that release is missing until tex8web updates it.
+- Only your document's directory is in the container. A document that reads files above its directory needs that directory mounted instead, with `-v` and `-w`, for example `-v "$PWD/..:/doc" -w /doc/chapter`.
+
 ### Platform
 
 tex8web runs Node, bibtex, makeindex, and makeglossaries through a POSIX shell, so it works on macOS and Linux, not Windows.

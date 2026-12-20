@@ -1,0 +1,13 @@
+# The files of the writers' image (Dockerfile): what bin/tex8web reads
+*
+!LICENSE
+!bin
+!css
+!fonts
+!js
+!lua
+!package.json
+!package-lock.json
+!tex
+!tex8web.cfg
+!tex8web.mk4
