@@ -90,17 +90,17 @@ tex8web's image holds TeX Live, Node, and tex8web, so you need only Docker. Buil
 docker build -t tex8web .
 ```
 
-The first build downloads TeX Live's image, of about 3 GB, and the image takes about 9.5 GB on disk. Build the image again after you update tex8web. Then, in your document's directory, build the PDF and the page:
+The first build downloads TeX Live's image, of about 3 GB, and the image takes about 9.6 GB on disk. Build the image again after you update tex8web. Then, in your document's directory, build the PDF and the page:
 
 ```sh
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/doc" tex8web latexmk -pdf -outdir=build/pdf document.tex
 docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/doc" tex8web tex8web -p build/pdf/document.pdf document.tex
 ```
 
-- `-u` makes you the owner of the files written. Without it, they belong to root on Linux.
-- The build needs no network. Add `--network none` to build a document you do not trust without network access.
+- With `-u`, the files written are yours. Without it, they belong to root on Linux.
+- The build needs no network, so `--network none` may be added. It does not make a document you do not trust safe to build: its `.latexmkrc` and its TeX can still write to its directory. Build such a document with [`regress --contain`](#checking-your-documents-after-an-upgrade).
 - The image has the whole of TeX Live, from the release that tex8web is tested with. A package newer than that release is missing until tex8web updates it.
-- Only your document's directory is in the container. A document that reads files above its directory needs that directory mounted instead, with `-v` and `-w`, for example `-v "$PWD/..:/doc" -w /doc/chapter`.
+- Only your document's directory is in the container. A document that reads files above its directory needs that directory mounted instead, with `-v` and `-w`, for example `-v "$PWD/..:/doc" -w "/doc/$(basename "$PWD")"`.
 
 ### Platform
 

@@ -3,11 +3,12 @@
 // as the current user, builds examples/basic's PDF and page in a scratch
 // directory, as DOCUMENTATION.md, "Building with Docker", says. Needs
 // Docker, so it is not part of npm test; CI runs it on x86_64 and arm64
-// when the image's files change (.github/workflows/image.yml).
+// (.github/workflows/image.yml).
 //   node test/image.mjs
-// It passes when the image holds only the files .dockerignore lists and
-// node_modules, the page has its math typeset and the PDF beside it, and
-// no file of the page names a CDN. Each docker call has a deadline.
+// It passes when the image holds only node_modules and the files git
+// tracks among those .dockerignore lists, the page has its math typeset
+// and the PDF beside it, and no file of the page names a CDN. Each docker
+// call has a deadline.
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
@@ -20,12 +21,12 @@ const image = 'tex8web-image-test';
 const failures = [];
 const check = (ok, message) => { if (!ok) failures.push(message); };
 
+// runs docker, killed after seconds; throws if it fails
 function docker(args, seconds, options = {}) {
   const result = spawnSync('docker', args, { encoding: 'utf8', timeout: seconds * 1000, killSignal: 'SIGKILL', ...options });
   if (result.error || result.status !== 0) {
-    console.error(result.error?.code === 'ETIMEDOUT' ? `docker ${args[0]} did not end in ${seconds} s`
+    throw new Error(result.error?.code === 'ETIMEDOUT' ? `docker ${args[0]} did not end in ${seconds} s`
       : `docker ${args[0]} failed: ${result.error?.message ?? result.stderr ?? ''}`);
-    process.exit(1);
   }
   return result.stdout;
 }
@@ -33,20 +34,33 @@ function docker(args, seconds, options = {}) {
 // (the first build pulls TeX Live's image, of several GB)
 docker(['build', '-t', image, root], 3600, { stdio: ['ignore', 2, 2] });
 
-const allowed = readFileSync(join(root, '.dockerignore'), 'utf8').split('\n')
+// (every file but node_modules, against the files git tracks among those
+// .dockerignore lists, so an untracked file in a listed folder fails)
+const listed = readFileSync(join(root, '.dockerignore'), 'utf8').split('\n')
   .filter((line) => line.startsWith('!')).map((line) => line.slice(1));
-const held = docker(['run', '--rm', '--network', 'none', image, 'ls', '-A', '/opt/tex8web'], 60).trim().split('\n');
-check(JSON.stringify(held.sort()) === JSON.stringify([...allowed, 'node_modules'].sort()),
-  `the image holds ${held.join(' ')}`);
+const tracked = spawnSync('git', ['-C', root, 'ls-files', '--', ...listed], { encoding: 'utf8' }).stdout.trim().split('\n');
+const held = docker(['run', '--rm', '--network', 'none', '-w', '/opt/tex8web', image, 'find', '.', '-path', './node_modules', '-prune', '-o', '-type', 'f', '-printf', '%P\\n'], 60)
+  .trim().split('\n');
+const extra = held.filter((name) => !tracked.includes(name));
+const missing = tracked.filter((name) => !held.includes(name));
+check(!extra.length && !missing.length && held.length > 0,
+  `the image's files differ from git's: extra ${extra.join(' ') || 'none'}, missing ${missing.join(' ') || 'none'}`);
 
 // (the real path, as Docker Desktop shares /private/var, not /var)
 const dir = mkdtempSync(join(realpathSync(tmpdir()), 'tex8web-image-'));
 try {
   for (const name of ['main.tex', 'frog.jpg', 'sample.bib']) cpSync(join(root, 'examples', 'basic', name), join(dir, name));
   const { uid, gid } = userInfo();
-  docker(['run', '--rm', '--network', 'none', '--user', `${uid}:${gid}`, '-v', `${dir}:/doc`, image,
-    'sh', '-c', 'latexmk -pdf -outdir=build/pdf main.tex && tex8web -p build/pdf/main.pdf main.tex'], 600,
-  { stdio: ['ignore', 'ignore', 2] });
+  // (named, as a docker run killed at its deadline leaves its container)
+  const name = `tex8web-image-test-${process.pid}`;
+  try {
+    docker(['run', '--rm', '--name', name, '--network', 'none', '--user', `${uid}:${gid}`, '-v', `${dir}:/doc`, image,
+      'sh', '-c', 'latexmk -pdf -outdir=build/pdf main.tex && tex8web -p build/pdf/main.pdf main.tex'], 600,
+    { stdio: ['ignore', 'ignore', 2] });
+  } catch (error) {
+    spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore', timeout: 60_000 });
+    throw error;
+  }
   const out = join(dir, 'build', 'html');
   const page = existsSync(join(out, 'main.html')) ? readFileSync(join(out, 'main.html'), 'utf8') : '';
   check(page.includes('<mjx-container'), 'the page has no typeset math');

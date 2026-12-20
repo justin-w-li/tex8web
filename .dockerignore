@@ -1,4 +1,5 @@
-# The files of the writers' image (Dockerfile): what bin/tex8web reads
+# The files of the writers' image (Dockerfile): what bin/tex8web reads,
+# and the package files for npm ci
 *
 !LICENSE
 !bin

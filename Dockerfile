@@ -55,6 +55,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 # (.dockerignore lists the files copied: no tests, examples, or builds)
 COPY . .
+# (readable by any user, whatever the modes of the checkout)
+RUN find . -path ./node_modules -prune -o -exec chmod a+rX {} +
 # (HOME and TEXMFVAR in /tmp, which any user may write, for a container
 # run with --user as you)
 ENV PATH=/opt/tex8web/bin:$PATH HOME=/tmp TEXMFVAR=/tmp/texmf-var

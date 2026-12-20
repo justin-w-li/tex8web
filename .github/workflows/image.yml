@@ -1,15 +1,13 @@
 # Builds the writers' image, the Dockerfile, on x86_64 and arm64, and
-# converts an example in it with the network off (test/image.mjs). Runs
-# only when a file of the image changes, on main and on a branch pushed for
-# its checks as ci/<name>. Nothing is published.
+# converts an example in it with the network off (test/image.mjs), on
+# main and on a branch pushed for its checks as ci/<name>. Nothing is
+# published.
 name: Image
 
 on:
   push:
     branches: [main, 'ci/**']
-    paths: [Dockerfile, .dockerignore, package.json, package-lock.json, test/image.mjs, .github/workflows/image.yml]
   pull_request:
-    paths: [Dockerfile, .dockerignore, package.json, package-lock.json, test/image.mjs, .github/workflows/image.yml]
   workflow_dispatch:
 
 permissions:
