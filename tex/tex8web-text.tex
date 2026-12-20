@@ -559,11 +559,15 @@
 % foot and headandfoot, or those of a style defined with fancyhdr's
 % \fancypagestyle. The first page's style is the last that \thispagestyle
 % sets on it, or else the last \pagestyle (tex8web-hooks.sty keeps the
-% preamble's). A part with a page number is left out, as the words around
-% it, such as "Page 1 of 3", would be left without it. So is a part with a
-% rule, a picture, or a box, or one taller than two lines (fancyhdr ends
-% each part with a \strut of its own size): the note is text. The page is
-% the first in exam's \iflastpage.
+% preamble's). The parts are set when the first page ends, as a style
+% that does not clear them takes the \fancyfoot set after. A part that
+% changes with the page is left out, as the words around it, such as
+% "Page 1 of 3", would be left without it: one with a page number, a page
+% count, or a running mark, each set from the page number here, so the
+% part is set again at another page number and compared. So is a part
+% with a rule, a picture, or a box, or one taller than two lines
+% (fancyhdr ends each part with a \strut of its own size): the note is
+% text. The page is the first in exam's \iflastpage.
 % The first page runs from \EndPreamble, after which tex4ht ships its own
 % pages, to the next page shipped. A page that \maketitle ships under
 % tex4ht does not end it, as the PDF's first page goes on below the
@@ -574,14 +578,14 @@
 \def\EndPreamble{\web@EndPreamble\global\web@pageonetrue}
 \let\web@outputpage\@outputpage
 \def\@outputpage{%
-    \ifx\if@titlepage\iftrue\global\web@pageonefalse\fi
-    \ifweb@intitle\else\global\web@pageonefalse\fi
+    \ifx\if@titlepage\iftrue\web@pageoneends\fi
+    \ifweb@intitle\else\web@pageoneends\fi
     \web@outputpage}
 \def\pagestyle#1{\ifweb@pageone\gdef\web@pagestyle{#1}\fi}
 \def\thispagestyle#1{\ifweb@pageone\gdef\web@thisstyle{#1}\fi}
 \newif\ifweb@footer
-\newif\ifweb@pagenumber
-\AddToHook{env/document/end}{\begingroup
+\newbox\web@lfbox \newbox\web@cfbox \newbox\web@rfbox
+\def\web@pageoneends{\ifweb@pageone\global\web@pageonefalse\begingroup
     \ifdefined\web@thisstyle\let\web@pagestyle\web@thisstyle\fi
     \let\web@lf\@empty \let\web@cf\@empty \let\web@rf\@empty
     \ifcsname ver@exam.cls\endcsname
@@ -593,27 +597,33 @@
         \let\web@lf\f@nch@olf \let\web@cf\f@nch@ocf \let\web@rf\f@nch@orf
     \fi
     \normalfont\footnotesize
-    \c@page\@ne
-    \def\thepage{\global\web@pagenumbertrue}%
-    \let\numpages\thepage \let\totalnumpages\thepage
+    \def\numpages{\number\c@page}%
+    \let\totalnumpages\numpages \let\numcoverpages\numpages
+    \let\leftmark\numpages \let\rightmark\numpages
     \def\pageref{\@ifstar\web@pageref\web@pageref}%
-    \web@footpart\web@lf \web@footpart\web@cf \web@footpart\web@rf
-    \ifweb@footer\IgnorePar\EndP\HCode{</aside>}\fi
-\endgroup}
-\def\web@footpart#1{%
-    \global\web@pagenumberfalse
-    \setbox\z@\hbox{#1}%
+    \web@footpart\web@lf\web@lfbox \web@footpart\web@cf\web@cfbox \web@footpart\web@rf\web@rfbox
+\endgroup\fi}
+\AddToHook{env/document/end}{\web@pageoneends
+    \ifweb@footer
+        \par\IgnorePar\EndP\HCode{<aside class="footnotetext tex8web-footer" role="note">}%
+        \web@footline\web@lfbox \web@footline\web@cfbox \web@footline\web@rfbox
+        \IgnorePar\EndP\HCode{</aside>}%
+    \fi}
+% (the page number 22, as a page number in \alph or \fnsymbol stops at 26
+% or nine)
+\def\web@footpart#1#2{%
+    \c@page22 \setbox\z@\hbox{#1}\dimen@\wd\z@
+    \c@page\@ne \setbox\z@\hbox{#1}%
     \expandafter\web@boxed\expandafter{#1}%
-    \ifweb@pagenumber\in@true\fi
+    \ifdim\dimen@=\wd\z@\else\in@true\fi
     \ifdim\ht\z@>2\baselineskip\in@true\fi
     \ifdim\dp\z@>\baselineskip\in@true\fi
     \ifdim\wd\z@>\z@ \ifin@\else
-        \ifweb@footer\else
-            \web@footertrue
-            \par\IgnorePar\EndP\HCode{<aside class="footnotetext tex8web-footer" role="note">}%
-        \fi
-        \IgnorePar\HCode{<p class="noindent">}\leavevmode\unhbox\z@\IgnorePar\EndP\HCode{</p>}\par
+        \global\web@footertrue \global\setbox#2\box\z@
     \fi\fi}
+\def\web@footline#1{\ifvoid#1\else
+    \IgnorePar\HCode{<p class="noindent">}\leavevmode\unhbox#1\IgnorePar\EndP\HCode{</p>}\par
+\fi}
 \def\web@pageref#1{\thepage}
 % (the tokens of the part as written: a rule or a picture inside a macro
 % of the document's own is not found)

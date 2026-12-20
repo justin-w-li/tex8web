@@ -1,0 +1,28 @@
+% The first page's footer as it is when the first page ends (checked in
+% test/run.mjs). The plain style, which \maketitle sets on the first page,
+% adds a left part to the fancy style's parts, without \fancyhf{}. Its
+% center part changes after the first page, which leaves the first page's
+% footer as it was. Its left part is the running mark and its right part
+% holds the page number, and both are left out, as they change from page
+% to page.
+\documentclass{article}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{Words of the first page}
+\fancyfoot[R]{Page \arabic{page}}
+\fancypagestyle{plain}{\fancyfoot[L]{\leftmark}%
+    \renewcommand{\headrulewidth}{0pt}}
+\title{Notes With a Footer That Changes}
+\author{A. Writer}
+\date{}
+\begin{document}
+\maketitle
+\section{The first section}
+A paragraph of text below the title, with a footnote.\footnote{A note in
+the margin.} It goes on for a while, so that the page has some body.
+\newpage
+\section{The last section}
+\fancyfoot[C]{Words of a later page}
+A paragraph on the second page.
+\end{document}

@@ -3,8 +3,9 @@
 % the second moves down below the first by about a line; then a cluster of
 % five long footnotes marked in a short span of text, each cut short, the
 % last one too, and the last with a link in its hidden part; then text to
-% scroll by, and two long footnotes in the last line, cut short, the last
-% of which runs past the page's end when opened. Three sections give the
+% scroll by, and two long footnotes in the last line, cut short: the first
+% with a picture in its hidden part, and the last running past the page's
+% end when opened. Three sections give the
 % page a search field.
 % The first page's footer of exam, beside the title: its left and right
 % parts. Its center part holds only the page number and is left out, as
@@ -12,6 +13,7 @@
 % style on the first page, and \thispagestyle after it brings the footer
 % back, as in the PDF.
 \documentclass{exam}
+\usepackage{graphicx}
 \lfoot[Set by the course staff]{Running left words}
 \cfoot[\thepage]{Page \thepage\ of \numpages}
 \rfoot[Version of the third of May]{Running right words}
@@ -135,7 +137,9 @@ leaves the margin alone.
 The page ends here.\footnote{The sixth long note, near the page's end. It
 runs on for several lines, as the notes above do, so that the note after
 it would be pushed far below its mark, and both notes are cut short.
-Each further sentence adds another line to it.} And
+Each further sentence adds another line to it. Its hidden part ends in a
+picture, which opens in the picture viewer.
+\includegraphics[width=2cm]{test-picture.png}} And
 here.\footnote{The seventh long note, the last on the page. Opened, it
 runs below the end of the text, and the page grows to hold it. A reader
 who scrolls down to its last lines and closes it again would see the page

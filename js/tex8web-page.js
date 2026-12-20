@@ -11,6 +11,10 @@
 (() => {
   const root = document.documentElement;
   const target = a => document.getElementById(decodeURIComponent(a.hash.slice(1)));
+  // a footnote's id, for aria-controls and aria-describedby (tex4ht gives a
+  // footnote none)
+  let noteIds = 0;
+  const noteId = note => (note.id ||= `tex8web-note-${++noteIds}`);
   const layout = () => getComputedStyle(root).getPropertyValue('--tex8web-layout').trim();
   // twice css/tex8web.css's --tex8web-fade (in seconds), in ms: after the
   // fades end
@@ -653,8 +657,6 @@
   // the root.
   function sidenotes() {
     const tolerance = 3, least = 3;
-    // (a cut note's padding and border below its text: css/tex8web.css)
-    const edge = 5;
     // an empty box on a line's baseline (css/tex8web.css)
     const probe = () => {
       const span = document.createElement('span');
@@ -725,7 +727,7 @@
       }
       const [shown, next] = [lines[k - 1], lines[k]];
       const between = shown.bottom <= next.top ? (shown.bottom + next.top) / 2 : (shown.mid + next.mid) / 2;
-      n.cap = Math.min(n.cap, Math.max(shown.bottom, between)) + edge;
+      n.cap = Math.min(n.cap, Math.max(shown.bottom, between)) + n.edge;
       n.mid = shown.mid;
     };
     // the ellipsis of a cut note: after the rightmost word or formula of
@@ -755,7 +757,7 @@
         below = n.top + (n.cap && !opened.has(n.note) ? n.cap : n.full) + n.space;
       }
       const unmeasured = [];
-      notes.forEach(({ note }, i) => {
+      notes.forEach(({ note }) => {
         const n = byNote.get(note), cut = n?.cap && !opened.has(note);
         let button = note.querySelector(':scope > .tex8web-note-toggle');
         if (!n?.cap) {
@@ -763,13 +765,11 @@
           button = null;
           if (!n) return;
         } else if (!button) {
-          // (tex4ht gives a footnote no id)
-          note.id ||= `tex8web-sidenote-${i + 1}`;
           button = document.createElement('button');
           button.type = 'button';
           button.className = 'tex8web-note-toggle';
           button.setAttribute('aria-label', 'Whole note');
-          button.setAttribute('aria-controls', note.id);
+          button.setAttribute('aria-controls', noteId(note));
           note.append(button);
         }
         button?.setAttribute('aria-expanded', String(!cut));
@@ -801,9 +801,11 @@
         const box = note.getBoundingClientRect(), boxes = boxesOf(note);
         // (where the note's top goes for its first baseline to be level
         // with its mark's line's)
-        const at = probes ? probes[0].getBoundingClientRect().top - probes[1].getBoundingClientRect().top + box.top
+        const level = probes ? probes[0].getBoundingClientRect().top - probes[1].getBoundingClientRect().top + box.top
           : mark.getBoundingClientRect().top;
-        return [{ note, at: box.top, mark: at, full: box.height, space: parseFloat(style.marginBottom), boxes,
+        // (a cut note's padding and border below its text)
+        const edge = parseFloat(style.getPropertyValue('--tex8web-sidenote-padding')) + parseFloat(style.getPropertyValue('--tex8web-sidenote-border'));
+        return [{ note, at: box.top, mark: level, full: box.height, space: parseFloat(style.marginBottom), boxes, edge,
           line: pitch(boxes, parseFloat(getComputedStyle(note.querySelector('p') ?? note).lineHeight)) }];
       });
       byNote = new Map(laid.map(n => [n.note, n]));
@@ -861,19 +863,25 @@
       if (held !== null) release();
     });
     // a click on a cut note, or Enter or Space on its button, opens or
-    // closes it; a click on a link in it follows the link, and the second
-    // click of a double click, or a drag, selects text. (Not told by the
-    // selection: a click on a word a double click selected keeps it)
-    let pressed = [0, 0];
+    // closes it; a click on a link, a picture, or another control in it
+    // acts on that, and a drag selects text. A click closes an opened note
+    // only after the time a double click takes, unless a second click
+    // comes, as a double click selects a word. (A drag is told by the
+    // pointer's path, not the selection: a click on a word a double click
+    // selected keeps it)
+    let pressed = [0, 0], closing;
     document.addEventListener('pointerdown', event => {
       pressed = [event.clientX, event.clientY];
     });
     document.addEventListener('click', event => {
-      const note = event.target.closest?.('.tex8web-sidenote');
-      if (!note?.querySelector(':scope > .tex8web-note-toggle') || event.target.closest('a[href]') || event.detail > 1
+      const note = event.target.closest?.('.tex8web-sidenote'), toggle = note?.querySelector(':scope > .tex8web-note-toggle');
+      const control = toggle && event.target.closest('a[href], button, input, select, textarea, summary, label, [tabindex], [role="button"]');
+      if (event.detail > 1) clearTimeout(closing);
+      if (!toggle || (control && control !== toggle && note.contains(control)) || event.detail > 1
           || (event.detail && Math.hypot(event.clientX - pressed[0], event.clientY - pressed[1]) > 4)) return;
-      if (opened.has(note)) close(note);
-      else open(note);
+      if (!opened.has(note)) open(note);
+      else if (event.detail) closing = setTimeout(() => close(note), 300);
+      else close(note);
     });
     // a link followed to a cut note, as its mark, opens it, before the
     // scroll to it (near(), registered after this)
@@ -2331,7 +2339,7 @@
     document.body.append(card);
     // shown: the link whose card, or tinted footnote, is shown. tapped:
     // the page's scroll when a tap showed the card
-    let shown, tinted, tapped = null, timer, notes = 0;
+    let shown, tinted, tapped = null, timer;
     const hide = () => {
       clearTimeout(timer);
       if (!shown) return;
@@ -2361,9 +2369,7 @@
       tinted = beside(a);
       if (tinted) {
         tinted.classList.add('tex8web-pointed');
-        // (tex4ht gives a footnote no id)
-        tinted.id ||= `tex8web-note-${++notes}`;
-        a.setAttribute('aria-describedby', tinted.id);
+        a.setAttribute('aria-describedby', noteId(tinted));
         return;
       }
       card.replaceChildren(...previewOf(a).map(copyOf));

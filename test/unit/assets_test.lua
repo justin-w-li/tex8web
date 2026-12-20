@@ -143,14 +143,14 @@ return {
   end,
 
   ["assets.wide_screens: the text's width, and a column and its gaps from the text and the edge each side"] = function()
-    local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-edge: 1.5rem; }\n"
+    local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-margin-edge: 1.5rem; }\n"
       .. ":root { --tex8web-textwidth: 40em; }\n:root { --tex8web-textwidth: 42.9em; }\n"
       .. "@media not (--tex8web-wide) { x { width: var(--tex8web-textwidth); } }"
     equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-wide%)", "(min-width: 78.90em)")))
   end,
 
   ["assets.wide_screens: comments skipped, and !important read"] = function()
-    local css = "/* --tex8web-textwidth: see below; */ :root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-edge: 1.5rem; }\n"
+    local css = "/* --tex8web-textwidth: see below; */ :root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-margin-edge: 1.5rem; }\n"
       .. ":root { --tex8web-textwidth: 45em !important; }\n@media (--tex8web-wide) { x }"
     equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-wide%)", "(min-width: 81.00em)")))
   end,
@@ -158,7 +158,7 @@ return {
   -- (\WebLikePDF in a 14.4pt document: an em of the text is 1.2 of the
   -- query's, also when marked !important. A width in rems is not scaled)
   ["assets.wide_screens: the text's ems at \\WebLikePDF's size"] = function()
-    local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-edge: 1.5rem; --tex8web-textwidth: 32.5em; }\n"
+    local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-margin-edge: 1.5rem; --tex8web-textwidth: 32.5em; }\n"
       .. ":root { --tex8web-pdf-scale: 1.2; }\n@media (--tex8web-wide) { x }"
     equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-wide%)", "(min-width: 75.00em)")))
     css = css:gsub("1%.2;", "1.2 !important;")
@@ -168,14 +168,14 @@ return {
   end,
 
   ["assets.wide_screens: a width not in ems, a warning and no wide screens"] = function()
-    local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-edge: 1.5rem; --tex8web-textwidth: 700px }\n"
+    local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-margin-edge: 1.5rem; --tex8web-textwidth: 700px }\n"
       .. "@media (--tex8web-wide) { x }"
     equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-wide%)", "(min-width: 10000.00em)")))
     check(logged[1]:find("--tex8web-textwidth is 700px, not", 1, true), logged[1])
   end,
 
   ["assets.wide_screens: a phone's screen narrower than the text, its padding, and a scrollbar"] = function()
-    local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-edge: 1.5rem; --tex8web-textwidth: 32.5em; }\n"
+    local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-margin-edge: 1.5rem; --tex8web-textwidth: 32.5em; }\n"
       .. "html body { --tex8web-gutter: 1.25rem; }\n@media screen and (--tex8web-phone) { x }"
     equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 36.25em)")))
     css = css .. "\n:root { --tex8web-pdf-scale: 1.2; }"
@@ -187,7 +187,7 @@ return {
   end,
 
   ["assets.wide_screens: a padding not in ems, a warning and no phone's screens"] = function()
-    local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-edge: 1.5rem; --tex8web-textwidth: 32.5em; }\n"
+    local css = ":root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-margin-edge: 1.5rem; --tex8web-textwidth: 32.5em; }\n"
       .. "html body { --tex8web-gutter: 20px; }\n@media screen and (--tex8web-phone) { x }"
     equal(assets.wide_screens(css), (css:gsub("%(%-%-tex8web%-phone%)", "(width < 0.00em)")))
     check(logged[1]:find("--tex8web-gutter is 20px, not", 1, true), logged[1])

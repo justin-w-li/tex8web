@@ -1395,16 +1395,16 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 
 /* @media (--tex8web-wide): a screen with room beside the text for the
    table of contents and footnotes, on each side a column --tex8web-margin
-   wide, --tex8web-gap from the text and --tex8web-edge from the screen's
-   edge. assets.lua (wide_screens) computes the width from these and the
-   text width. --tex8web-layout tells
+   wide, --tex8web-gap from the text and --tex8web-margin-edge from the
+   screen's edge. assets.lua (wide_screens) computes the width from these
+   and the text width. --tex8web-layout tells
    tex8web-page.js which layout applies. --tex8web-icons-inset and
    --tex8web-column-inset place the icons and the table of contents column
    on a wide screen, and where they fade out when the screen narrows.
    --tex8web-fade is the duration of motion, read by tex8web-page.js.
    --tex8web-leave is ease reversed in time: what slides out with it plays
    its entrance backward, so it does not seem to leave faster than it came */
-:root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-edge: 1.5rem; --tex8web-fade: 0.2s;
+:root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-margin-edge: 1.5rem; --tex8web-fade: 0.2s;
     --tex8web-leave: cubic-bezier(0.75, 0, 0.75, 0.9);
     --tex8web-icons-inset: calc(env(safe-area-inset-top, 0px) + 0.5rem) auto auto 0.75rem;
     --tex8web-column-inset: 4rem auto 1rem 0.75rem;
@@ -1707,21 +1707,22 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
        below its box, is given the room it moved into, so the page ends
        below it and its space. Print drops the script's offsets and room) */
     @media screen {
-        .tex8web-sidenotes .tex8web-sidenote { clear: none; }
+        .tex8web-sidenotes .tex8web-sidenote { clear: none; --tex8web-sidenote-padding: 3px; --tex8web-sidenote-border: 2px; }
         /* a long footnote cut short where notes crowd, after a whole line,
            and its button, which opens it (tex8web-page.js, which sets the
            cap and where the last line shown and its last word are). Its
-           edge is a dotted line 3px below that line's text, and a strip of
-           the page's background in the padding hides the next line. The
-           cap counts the padding and the border. A float of no width as
+           edge is a dotted line below that line's text, and a strip of the
+           page's background in the padding hides the next line. The cap
+           counts the padding and the border, which the script reads from
+           their properties. A float of no width as
            tall as the middle of the last line, and a float below it, keep
            room for an ellipsis at that line's end; the ellipsis follows the
            last word, in its size */
         .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped { box-sizing: border-box;
-            max-height: var(--tex8web-sidenote-cap); overflow: clip; padding-bottom: 3px;
-            border-bottom: 2px dotted var(--tex8web-faint); border-radius: 0.2em 0.2em 0 0; }
-        .tex8web-sidenote.tex8web-clipped::after { content: ""; position: absolute; inset: auto 0 0; height: 3px;
-            background-color: var(--tex8web-bg); }
+            max-height: var(--tex8web-sidenote-cap); overflow: clip; padding-bottom: var(--tex8web-sidenote-padding);
+            border-bottom: var(--tex8web-sidenote-border) dotted var(--tex8web-faint); border-radius: 0.2em 0.2em 0 0; }
+        .tex8web-sidenote.tex8web-clipped::after { content: ""; position: absolute; inset: auto 0 0;
+            height: var(--tex8web-sidenote-padding); background-color: var(--tex8web-bg); }
         .tex8web-sidenote.tex8web-clipped::before { content: ""; float: right; height: var(--tex8web-sidenote-mid); }
         .tex8web-sidenote.tex8web-clipped > p:first-of-type::before { content: ""; float: right; clear: right;
             width: 1.1em; height: 1px; margin-inline-start: 0.3em; }

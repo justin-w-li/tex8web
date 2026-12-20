@@ -2790,6 +2790,26 @@ async function clipping(chrome, file) {
     if (!await until(() => page.evaluate(state), open)) problems.push(`${name} double-clicked: not whole`);
     await click(x, y);
     if (!await until(() => page.evaluate(state), s => s.clipped)) problems.push(`${name} double-clicked, then clicked: not cut again`);
+    // (a double click on a word of the opened note: the word selected, and
+    // the note still open after the time a double click takes)
+    const [wx, wy] = await page.evaluate(`(note => {
+      note.querySelector('.tex8web-note-toggle').click();
+      const walker = document.createTreeWalker(note.querySelector('p'), NodeFilter.SHOW_TEXT);
+      let text;
+      while ((text = walker.nextNode()) && text.data.trim().length < 8);
+      const range = document.createRange();
+      range.setStart(text, text.data.search(/\\S/));
+      range.setEnd(text, text.data.search(/\\S/) + 3);
+      const r = range.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    })(document.querySelectorAll('.tex8web-sidenote')[${i}])`);
+    await click(wx, wy);
+    await click(wx, wy, 2);
+    await new Promise(done => setTimeout(done, 500));
+    const [doubled, word] = await Promise.all([page.evaluate(state), page.evaluate('getSelection().toString()')]);
+    if (!open(doubled) || !word.trim()) problems.push(`${name} opened, then a word double-clicked: ${open(doubled) ? 'no word selected' : 'the note cut again'}`);
+    await page.evaluate(`getSelection().removeAllRanges(), document.querySelectorAll('.tex8web-sidenote')[${i}].querySelector('.tex8web-note-toggle').click()`);
+    if (!await until(() => page.evaluate(state), s => s.clipped)) problems.push(`${name} closed by its button: not cut again`);
     await page.evaluate(`document.querySelectorAll('.tex8web-sidenote')[${i}].querySelector('.tex8web-note-toggle').focus()`);
     await page.press('Enter', 13, 0, '\r');
     if (!await until(() => page.evaluate(state), open)) problems.push(`${name} focused, then Enter: not whole`);
@@ -2856,6 +2876,25 @@ async function clipping(chrome, file) {
       if (Math.abs(kept[0] - at) > 1 || kept[1] < height) problems.push(`the last note closed at the page's end: the window moved from ${at}px to ${kept[0]}px, the page ${height}px tall, then ${kept[1]}px`);
       await page.evaluate(`scrollTo({ top: 0, behavior: 'instant' })`);
       if (!await until(() => page.evaluate('document.documentElement.scrollHeight'), h => h < height)) problems.push('the window scrolled to the top: the page still as tall as with the last note open');
+    }
+    // (the picture in the hidden part of the sixth long note, clicked once
+    // the note is open: the picture opened, and the note still open)
+    const sixth = `[...document.querySelectorAll('.tex8web-sidenote')].find(n => n.textContent.includes('The sixth long note'))`;
+    const [px, py] = await page.evaluate(`(note => {
+      note.querySelector('.tex8web-note-toggle').click();
+      const img = note.querySelector('img');
+      img.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = img.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    })(${sixth})`);
+    await click(px, py);
+    const viewed = await until(() => page.evaluate(`!!document.querySelector('.tex8web-viewer:popover-open')`));
+    await new Promise(done => setTimeout(done, 500));
+    const sixthOpen = await page.evaluate(`!${sixth}.classList.contains('tex8web-clipped')`);
+    if (!viewed || !sixthOpen) problems.push(`the picture in the opened sixth long note clicked: ${viewed ? '' : 'the picture not opened'}${!viewed && !sixthOpen ? ', and ' : ''}${sixthOpen ? '' : 'the note cut again'}`);
+    if (viewed) {
+      await page.press('Escape', 27);
+      await until(() => page.evaluate(`!document.querySelector('.tex8web-viewer:popover-open')`));
     }
     await page.media('print');
     whole(await page.evaluate(sidenoteBoxes), 'printed');
@@ -4277,12 +4316,16 @@ async function sizing(chrome, file) {
     const sizes = await page.evaluate(`(() => {
       const size = selector => parseFloat(getComputedStyle(document.querySelector(selector)).fontSize);
       const box = document.createElement('div');
-      box.style.width = 'calc(var(--tex8web-textwidth) + 2 * (var(--tex8web-margin) + var(--tex8web-gap) + var(--tex8web-edge)))';
+      box.style.width = 'calc(var(--tex8web-textwidth) + 2 * (var(--tex8web-margin) + var(--tex8web-gap) + var(--tex8web-margin-edge)))';
       document.body.append(box);
       const wide = box.getBoundingClientRect().width;
       box.remove();
-      return { text: size('body'), controls: size('.tex8web-controls'), toc: size('#tex8web-toc .tableofcontents'), wide };
+      return { text: size('body'), controls: size('.tex8web-controls'), toc: size('#tex8web-toc .tableofcontents'), wide,
+        edge: getComputedStyle(document.documentElement).getPropertyValue('--tex8web-edge').trim() };
     })()`);
+    // (the fades' width, which a property of the same name declared later
+    // would replace)
+    if (sizes.edge !== '2.5em') problems.push(`--tex8web-edge ${sizes.edge}, not 2.5em`);
     const wanted = { text: 0.9125 * 20, controls: 20, toc: 0.875 * 20 };
     for (const [what, px] of Object.entries(wanted)) {
       if (Math.abs(sizes[what] - px) > 0.01) problems.push(`${what} at ${sizes[what]}px, not ${px}px`);

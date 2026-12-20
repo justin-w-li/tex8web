@@ -1657,8 +1657,6 @@ const thanksNoteMark = mark => new RegExp(`<aside class='footnotetext[^']*'[^>]*
   + `<span class='footnote-mark'>\\s*<a href='#[^']+' id='[^']+'><sup class='textsuperscript'>${mark}<\\/sup><\\/a><\\/span>`);
 const thanksSize = (text, bodyNote) =>
   new RegExp(`<aside class='footnotetext[^']*'(?:(?!<\\/aside>)[^])*<span class='([a-z]+-\\d+)'>${text}[^]*<span class='\\1'>${bodyNote}`);
-// the first page's footer's parts, alone, in a note right after the title
-// block
 const pageFoot = parts => ({
   source: `the footer's parts ${parts.join(', ')}, alone, in a note right after the title block`,
   test: html => {
@@ -2673,6 +2671,8 @@ const contents = {
     { source: 'no running footer', test: html => !/Running fancy words/.test(html) }],
   // (the footer of the style set after a title page, which is not the
   // first page's)
+  'test-pagefoot-later': [pageFoot(['Words of the first page']),
+    { source: 'no later footer, running mark, or page number', test: html => !/Words of a later page|SECTION|Page 1/.test(html) }],
   'test-pagefoot-titlepage': [{ source: "no first page's footer", test: html => !/tex8web-footer|Words of the page/.test(html) }],
   'test-thanksnote': [
     thanksPlaced('Thanks Date', ['A note on the title.', 'A note on the first author.', 'A second note on the first author.',

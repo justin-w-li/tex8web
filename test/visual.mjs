@@ -4542,8 +4542,8 @@ const chapterHeads = { 'test-chapneg': 11, 'test-chapneg-hyperref': 11, 'test-ch
 // label's box, and its text's first line are the same within 0.5px with
 // the footnotes hidden, as CSS places a float, such as a label, no higher
 // than an earlier float, and so are the text after an \hfill and a
-// proof's QED box. Each footnote is level with its mark or below the
-// footnote above it, all start at the same left, and the page ends below
+// proof's QED box. Each footnote's first baseline is level with its
+// mark's line's, or the footnote is below the one above it, all start at the same left, and the page ends below
 // the last one and its space. A list inside a footnote is not measured.
 // descLabels has the number of labels, of footnotes beside the text, and
 // of the other floats. Failures: [the label, float, or footnote, what is
@@ -4592,9 +4592,26 @@ const descLabeled = `(async () => {
   const notes = [...document.querySelectorAll('.tex8web-sidenote')].filter(aside);
   let below = -Infinity, before;
   const left = notes[0]?.getBoundingClientRect().left;
+  // the top that puts a footnote's first baseline on its mark's line's,
+  // from empty boxes put on the two; the first page's footer's is the
+  // title block's top
+  const baseline = put => {
+    const probe = document.createElement('span');
+    probe.style.cssText = 'font-size: 0; line-height: 0';
+    put(probe);
+    const y = probe.getBoundingClientRect().top;
+    probe.remove();
+    return y;
+  };
+  const level = (note, box) => {
+    if (note.matches('.tex8web-footer')) return note.previousElementSibling.getBoundingClientRect().top;
+    const back = note.querySelector('.footnote-mark a'), mark = document.getElementById(decodeURIComponent(back.hash.slice(1)));
+    const first = note.querySelector(':scope > p:first-child');
+    if (!first) return mark.getBoundingClientRect().top;
+    return baseline(probe => mark.before(probe)) - baseline(probe => first.prepend(probe)) + box.top;
+  };
   for (const note of notes) {
-    const box = note.getBoundingClientRect(), back = note.querySelector('.footnote-mark a');
-    const mark = document.getElementById(decodeURIComponent(back.hash.slice(1))).getBoundingClientRect().top;
+    const box = note.getBoundingClientRect(), mark = level(note, box);
     const want = Math.max(mark, below);
     if (Math.abs(box.top - want) > 0.5) wrong.push([name(note), \`the footnote at \${box.top.toFixed(1)}px, not \${want.toFixed(1)}px (\${want === mark ? 'its mark' : 'below ' + name(before)})\`]);
     if (Math.abs(box.left - left) > 0.5) wrong.push([name(note), \`the footnote \${(box.left - left).toFixed(1)}px right of the first\`]);
@@ -4623,7 +4640,7 @@ const descLabeled = `(async () => {
   return { checked: [lists.reduce((n, dl) => n + dl.querySelectorAll(':scope > dt').length, 0), notes.length, floats.length], wrong };
 })()`;
 const descLabels = { 'test-desclabel': [66, 35, 2], 'test-desclabel-report': [63, 33, 1], 'test-desclabel-amsart': [66, 35, 2],
-  // (\thanks notes beside the title block, each level with its mark)
+  // (\thanks notes beside the title block, each level with its mark's line)
   'test-thanksnote': [0, 7, 0], 'test-thanksnote-koma': [0, 4, 0], 'test-thanksnote-hyperref': [0, 4, 0],
   'test-thanksnote-titlepage': [0, 3, 0], 'test-thanksnote-titling': [0, 2, 0] };
 // The pages of a PDF included with pdfpages, each a page of its own in the
