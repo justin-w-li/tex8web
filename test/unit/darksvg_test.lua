@@ -1,0 +1,82 @@
+-- darksvg.lua: the colors of a picture's dark copy
+local darksvg = require "tex8web.darksvg"
+
+-- the lightness, chroma, and hue of an oklch() color
+local function lch(color)
+  local l, c, h = color:match("^oklch%((%S+) (%S+) (%S+)%)$")
+  check(l, color .. " is not an oklch() color")
+  return tonumber(l), tonumber(c), tonumber(h)
+end
+
+local function near(actual, expected, what)
+  check(math.abs(actual - expected) < 0.002, string.format("%s: %.4f, not %.4f", what, actual, expected))
+end
+
+return {
+  ["darksvg.color: black is the text's color, and a white fill the page's background"] = function()
+    equal(darksvg.color(0, 0, 0, true), "#E3E3E3")
+    equal(darksvg.color(0, 0, 0, false), "#E3E3E3")
+    equal(darksvg.color(255, 255, 255, true), "#201E1D")
+    -- (a white stop or line gets the rule of lines, and stays white)
+    near(lch(darksvg.color(255, 255, 255, false)), 1, "a white line")
+  end,
+
+  ["darksvg.color: a fill with 40% white or more is a tint, min(L, 1.24 - L)"] = function()
+    -- (blue!10, #E6E6FF: L 0.9325, chroma 0.0337, hue 285.728)
+    local l, c, h = lch(darksvg.color(0xE6, 0xE6, 0xFF, true))
+    near(l, 1.24 - 0.9325, "blue!10's lightness")
+    near(c, 0.0337, "blue!10's chroma")
+    near(h, 285.728, "blue!10's hue")
+    -- (gray 128 is a tint, at its lightness 0.5999)
+    near(lch(darksvg.color(128, 128, 128, true)), 0.5999, "gray 128")
+    -- (a gray tint that comes out within 0.03 of the background is the
+    -- background; one further off, or one with chroma, is not)
+    equal(darksvg.color(0xF8, 0xF8, 0xF8, true), "#201E1D")
+    check(darksvg.color(0xF5, 0xF5, 0xF5, true) ~= "#201E1D", "gray 245 is the background")
+    check(darksvg.color(0xFF, 0xFF, 0xCC, true) ~= "#201E1D", "yellow!20 is the background")
+    -- (a smallest channel under 0.4 * 255 is no tint, as is a stop)
+    near(lch(darksvg.color(0xFF, 0xFF, 101, true)), 0.9722, "a yellow fill under 40% white")
+    near(lch(darksvg.color(0xE6, 0xE6, 0xFF, false)), 0.9325, "blue!10 as a stop")
+  end,
+
+  ["darksvg.color: other colors max(L, 1 - L, 0.75), with chroma and hue kept"] = function()
+    -- (yellow, L 0.9680; blue, L 0.4520, chroma 0.3132, hue 264.052)
+    near(lch(darksvg.color(255, 255, 0, false)), 0.9680, "yellow")
+    local l, c, h = lch(darksvg.color(0, 0, 255, false))
+    near(l, 0.75, "blue's lightness")
+    near(c, 0.3132, "blue's chroma")
+    near(h, 264.052, "blue's hue")
+    near(lch(darksvg.color(0, 0, 255, true)), 0.75, "a blue fill")
+    -- (gray 51, L 0.3211, and gray 17, L 0.1776)
+    near(lch(darksvg.color(51, 51, 51, false)), 0.75, "gray 51")
+    near(lch(darksvg.color(17, 17, 17, false)), 1 - 0.1776, "gray 17")
+  end,
+
+  ["darksvg.dark: the colors of attributes and styles, the root, and graphics"] = function()
+    local svg = "<?xml version='1.0' encoding='UTF-8'?>\n"
+      .. "<svg version='1.1' width='100pt' height='100pt' viewBox='0 0 100 100'>\n"
+      .. "<g fill='#000' stroke='#f00' fill-opacity='0.1'><path d='M0 0' fill='none'/></g>\n"
+      .. "<linearGradient id='pgfsh2'><stop offset='0' stop-color=' #fff '/></linearGradient>\n"
+      .. "<path style='fill:url(#pgfsh2); stroke:#000' d='M0 0'/><g color='currentColor'/>\n"
+      .. "<svg x='0' y='0' width='10' height='10'><image width='10' height='10' fill='#fff' xlink:href='data:,'/></svg>\n"
+      .. "</svg>"
+    local red = darksvg.color(255, 0, 0, false)
+    equal(darksvg.dark(svg), "<?xml version='1.0' encoding='UTF-8'?>\n"
+      .. "<svg fill='#E3E3E3' color='#E3E3E3' version='1.1' width='100pt' height='100pt' viewBox='0 0 100 100'>\n"
+      .. "<g fill='#E3E3E3' stroke='" .. red .. "' fill-opacity='0.1'><path d='M0 0' fill='none'/></g>\n"
+      .. "<linearGradient id='pgfsh2'><stop offset='0' stop-color=' " .. darksvg.color(255, 255, 255, false) .. " '/></linearGradient>\n"
+      .. "<path style='fill:url(#pgfsh2); stroke:#E3E3E3' d='M0 0'/><g color='currentColor'/>\n"
+      .. "<svg x='0' y='0' width='10' height='10'><image width='10' height='10' fill='#fff' xlink:href='data:,'/></svg>\n"
+      .. "</svg>")
+  end,
+
+  ["darksvg.dark: no copy of a picture that one graphic covers 95% or more of"] = function()
+    local picture = function(size)
+      return "<svg width='100pt' height='100pt' viewBox='0 0 100 100'><g id='page1' transform='matrix(2 0 0 2 0 0)'>"
+        .. "<svg x='0' y='0' width='" .. size .. "' height='50'><image width='1' height='1'/></svg>"
+        .. "<path fill='#000' d='M0 0'/></g></svg>"
+    end
+    equal(darksvg.dark(picture(47.5)), nil)
+    check(darksvg.dark(picture(47)), "a graphic over 94% of the picture: no dark copy")
+  end,
+}
