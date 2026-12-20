@@ -21,8 +21,8 @@ export function checkTexLog(path) {
 }
 
 // make4ht's warnings and errors in its log, except the warning that the
-// document's class or its twocolumn option is partly supported, which
-// run.mjs checks
+// document's class or its two-column layout is partly supported, which is
+// no fault of the build (run.mjs checks where it shows)
 export const scopeWarning = /^\[WARNING\] +tex8web: (.*) is partly supported, /;
 export function checkLog(log) {
   // (the warnings of MathJax in prerendering start with "MathJax:", and those

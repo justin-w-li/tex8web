@@ -15,14 +15,14 @@ To change tex8web, see [CONTRIBUTING.md](CONTRIBUTING.md).
 tex8web builds documents that pdfLaTeX builds, running LaTeX in DVI mode through tex4ht.
 
 - **Supported:** the classes article, report, and book, the AMS classes, memoir, KOMA-Script, and classes of your own built on these.
-- **Partly supported:** the classes revtex4-1, revtex4-2, IEEEtran, acmart, tufte-handout, tufte-book, and exam, and any class with the `twocolumn` option. tex8web builds the page and warns that it may differ from the PDF. A two-column document is shown in one column. Some of these documents give LaTeX errors, such as an acmart document or a tufte document with `\sidenote`.
+- **Partly supported:** the classes revtex4, revtex4-1, revtex4-2, IEEEtran, acmart, tufte-handout, tufte-book, and exam, and any other class set in two columns, such as with the `twocolumn` option. tex8web builds the page and warns that it may differ from the PDF. A two-column document is shown in one column. Some of these documents give LaTeX errors, such as an acmart document or a tufte document with `\sidenote`.
 - **Not supported:** beamer slides, documents for LuaLaTeX or XeLaTeX, and documents split into several pages. tex8web stops with an error and writes no page. tex8web does not run on Windows ([Platform](#platform)).
 
 tex8web stops a document of the beamer class, or of a class built on it, with the error "beamer slides are not supported". To make a page of the frames, print them in an article with beamerarticle.
 
-tex8web stops a document that loads fontspec, unicode-math, or luacode with the error "LuaLaTeX and XeLaTeX documents are not supported yet". To build the page, load these packages only under LuaLaTeX or XeLaTeX, for example in the `\else` branch of `\ifPDFTeX` from the iftex package. The page then uses the fonts of your pdfLaTeX build.
+tex8web stops a document that loads fontspec, unicode-math, or luacode, or a package that loads fontspec, such as polyglossia, with the error "LuaLaTeX and XeLaTeX documents are not supported yet". To build the page, load these packages only under LuaLaTeX or XeLaTeX, for example in the `\else` branch of `\ifPDFTeX` from the iftex package. The page then uses the fonts of your pdfLaTeX build.
 
-For a document split into several pages, see "One page per document" in [Known limitations](#building).
+For a document split into several pages, see "One page per document" in [Building](#building), under Known limitations.
 
 ## Building a page
 
@@ -119,7 +119,7 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/doc" tex8web tex8web -p build/p
 
 ### Platform
 
-tex8web runs Node, bibtex, makeindex, and makeglossaries through a POSIX shell, so it works on macOS and Linux, not Windows.
+tex8web runs Node, bibtex, makeindex, and makeglossaries through a POSIX shell, so it works on macOS and Linux, not Windows. On Windows, make4ht with `tex8web.mk4` stops with an error.
 
 ## Your own config
 

@@ -5667,7 +5667,7 @@ function commentProblems(out, names) {
 }
 
 // the classes that tex8web-hooks.sty warns are partly supported
-const partlyClasses = ['revtex4-1', 'revtex4-2', 'IEEEtran', 'acmart', 'tufte-handout', 'tufte-book', 'exam'];
+const partlyClasses = ['revtex4', 'revtex4-1', 'revtex4-2', 'IEEEtran', 'acmart', 'tufte-handout', 'tufte-book', 'exam'];
 
 // the problems in a built page's logs, the page, and the files beside it
 function check(doc, result, out, aux) {
@@ -6551,13 +6551,13 @@ function check(doc, result, out, aux) {
   for (const pattern of texLines[doc.name] ?? []) {
     if (!pattern.test(texLogText.replace(/\n/g, ''))) problems.push(`no ${pattern.source} in the TeX log`);
   }
-  // (the warning that the class or its twocolumn option is partly
-  // supported, for the classes that tex8web-hooks.sty names, and only
-  // there)
+  // (the warning that the class or its two-column layout is partly
+  // supported, for the classes that tex8web-hooks.sty names and for the
+  // twocolumn option, and only there)
   const warned = result.log.split('\n').map(l => l.match(scopeWarning)?.[1]).find(Boolean);
   const [, options = '', cls] = readFileSync(join(doc.dir, doc.tex), 'latin1').match(/^\\documentclass(?:\[([^\]]*)\])?\{([^}]*)\}/m) ?? [];
   const partly = partlyClasses.includes(cls) ? `the ${cls} class`
-    : options.split(',').map(o => o.trim()).includes('twocolumn') ? 'the twocolumn option' : undefined;
+    : options.split(',').map(o => o.trim()).includes('twocolumn') ? 'the two-column layout' : undefined;
   if (warned !== partly) problems.push(`the scope warning names ${warned ?? 'nothing'}, not ${partly ?? 'nothing'}`);
   return [...problems, ...checkTexLog(texLog), ...checkLog(result.log), ...checkOutput(out)];
 }
@@ -6569,11 +6569,13 @@ if (once) {
 
 const refused = new Set(['test-split', 'test-cutat']);
 // (tex8web refuses a beamer deck, through the class or a class built on
-// it, and a document for LuaLaTeX or XeLaTeX, through fontspec or luacode,
-// before it writes a page, with an error that says why)
+// it, and a document for LuaLaTeX or XeLaTeX, through fontspec,
+// unicode-math, or luacode, before it writes a page, with an error that
+// says why)
 const beamer = /beamer slides are not supported/, engine = /LuaLaTeX and XeLaTeX documents are not supported yet/;
 const stopped = new Map([...['test-beamer', 'test-beamer-notitle', 'test-beamer-class', 'test-beamer-standalone',
-  'test-beamer-bbl'].map(name => [name, beamer]), ['test-engine-fontspec', engine], ['test-engine-luacode', engine]]);
+  'test-beamer-bbl'].map(name => [name, beamer]), ['test-engine-fontspec', engine], ['test-engine-unicodemath', engine],
+  ['test-engine-luacode', engine]]);
 const jobs = largestFirst(docs).map(doc => async () => {
   const out = join(testDir(doc), 'html'), aux = join(testDir(doc), 'aux');
   const result = await build(doc, out, aux, { TEX8WEB_MATHML: '1' });
