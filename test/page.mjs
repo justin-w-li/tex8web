@@ -3717,7 +3717,7 @@ async function banding(chrome, file) {
 // On a wide touch screen, with a closed section's chevron, whose tap area
 // is larger than its line, last in a column that scrolls: the column
 // scrolls no further than the entry and the space after it. On a narrow screen, the open drawer,
-// which scrolls, ends at the window's bottom, and its last entry can be
+// which scrolls, reaches the window's bottom, and its last entry can be
 // scrolled into view
 async function reaching(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600, height: 200, touch: true }, async page => {
@@ -3741,7 +3741,7 @@ async function reaching(chrome, file) {
       return { scrolls, window: innerHeight, bottom: toc.getBoundingClientRect().bottom, last: last.getBoundingClientRect().bottom };
     })()`);
     if (!drawer.scrolls) return [...problems, 'the narrow drawer does not scroll'];
-    if (Math.abs(drawer.bottom - drawer.window) > 0.5) problems.push(`the drawer's bottom at ${drawer.bottom}px, in a window ${drawer.window}px tall`);
+    if (drawer.bottom < drawer.window - 0.5) problems.push(`the drawer's bottom at ${drawer.bottom}px, in a window ${drawer.window}px tall`);
     if (drawer.last > drawer.window) problems.push(`the drawer scrolled to its end, its last entry ${drawer.last - drawer.window}px below the window`);
     return problems;
   });

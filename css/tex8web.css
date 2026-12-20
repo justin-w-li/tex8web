@@ -1535,14 +1535,19 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 /* (the page dimmed by an outline in place of ::backdrop, which leaves
    with the closing drawer's top layer at once) */
 .tex8web-toc:popover-open { outline-color: rgb(0 0 0 / 0.3); }
-/* (with a phone's keyboard up, the open drawer from the top of the part
-   of the window that is seen, as tall as the window, and its end padded
-   by the keyboard's height, so that its entries and the fade below them
-   end above the keyboard (tex8web-page.js)) */
+/* (the drawer from the top of the part of the window that is seen, past
+   the window's end by --tex8web-toc-below, into the strip under Safari's
+   toolbar on an iPhone, which shows it. Its end padding holds that length
+   and, with a phone's keyboard up, the keyboard's height
+   (tex8web-page.js), so that its entries and the fade below them end
+   above the keyboard and the toolbar's strip. tex8web-page.js measures
+   whether all entries fit with its own margin, without that length) */
 @media not (--tex8web-wide) {
-    .tex8web-toc { inset-block: var(--tex8web-visible-top, 0px) calc(-1 * var(--tex8web-visible-top, 0px));
-        padding-block-end: calc(var(--tex8web-toc-end) + var(--tex8web-keyboard, 0px));
-        scroll-padding-block-end: calc(var(--tex8web-edge) + var(--tex8web-keyboard, 0px)); }
+    .tex8web-toc { --tex8web-toc-below: 50vh;
+        inset-block: var(--tex8web-visible-top, 0px) calc(-1 * var(--tex8web-visible-top, 0px));
+        margin-block-end: calc(-1 * var(--tex8web-toc-below));
+        padding-block-end: calc(var(--tex8web-toc-end) + var(--tex8web-keyboard, 0px) + var(--tex8web-toc-below));
+        scroll-padding-block-end: calc(var(--tex8web-edge) + var(--tex8web-keyboard, 0px) + var(--tex8web-toc-below)); }
 }
 @media (prefers-reduced-motion: no-preference) {
     .tex8web-toc { translate: -100% 0; transition: translate var(--tex8web-fade) var(--tex8web-leave),
