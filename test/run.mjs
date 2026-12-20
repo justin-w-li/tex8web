@@ -8429,15 +8429,17 @@ if (builddirspace) {
     report(`${doc.name} (${label})`, problems);
   };
   for (const [key, label, setup] of more) jobs.push(buildMore(`space${key}`, 'build/my aux', false, setup, `-B build/my aux, ${label}`));
-  // the bibliography, and an index with a style file beside the document,
-  // from a document folder with a comma, at which kpathsea splits the
-  // paths that bibtex and makeindex search from the build folder
+  // the bibliography, named as ./test-builddirspace, and an index with a
+  // style file beside the document, from a document folder with a comma,
+  // at which kpathsea splits the paths that bibtex and makeindex search
+  // from the build folder, and bibtex its list of .bib files
   jobs.push(async () => {
     const top = join(testDir(doc), 'spacecommadoc'), dir = join(top, 'Notes,2025');
     rmSync(top, { recursive: true, force: true });
     copy(dir, name, preamble(fixture, '\\usepackage{imakeidx}\\makeindex[options=-s spacestyle.ist]')
       .replace('citation~\\cite{spacebook}.', 'citation~\\cite{spacebook}, and an indexed\\index{spaceindex} word.')
-      .replace('\\end{document}', '\\printindex\n\\end{document}'));
+      .replace('\\end{document}', '\\printindex\n\\end{document}')
+      .replace('\\bibliography{test-builddirspace}', '\\bibliography{./test-builddirspace}'));
     place(dir, 'spacestyle.ist', 'delim_0 " : "\n');
     const result = await run8(dir, ['-B', 'build/aux'], `${name}.tex`);
     writeFileSync(join(top, 'build.log'), result.log);

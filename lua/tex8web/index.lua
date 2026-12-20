@@ -95,10 +95,9 @@ end
 local function sort(par, changed)
   local ran = false
   local indexes, dir = found(par)
-  -- (the document's directory, as files.searchable says)
-  local here = lfs.currentdir()
-  if dir ~= "." then here = files.searchable(here, dir, "tex8web-doc-") end
-  local styles = here .. ":" .. (os.getenv("INDEXSTYLE") or "")
+  -- (the document's directory from the build directory, or a link to it
+  -- there, as files.searchable gives it)
+  local styles = files.searchable(lfs.currentdir(), dir, "tex8web-doc-") .. ":" .. (os.getenv("INDEXSTYLE") or "")
   for _, index in ipairs(indexes) do
     if not changed or given[index.name] ~= index.compared then
       given[index.name], ran = index.compared, true

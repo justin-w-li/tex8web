@@ -7,12 +7,14 @@ local log = logging.new("tex8web")
 
 local M = {}
 
+-- the document's directory for a command run in the build directory dir
+-- ("" for none), as files.searchable gives it
+function M.docdir(dir) return files.searchable(lfs.currentdir(), dir ~= "" and dir or ".", "tex8web-doc-") end
+
 -- (the document's directory, after the paths already set, as tex8web.mk4
 -- sets TEXINPUTS, for a command run in the directory dir)
 local function path(name, dir)
-  local here = lfs.currentdir()
-  if dir ~= "" and dir ~= "." and dir ~= here then here = files.searchable(here, dir, "tex8web-doc-") end
-  return name .. "=" .. files.quote(here .. ":" .. (os.getenv(name) or ""))
+  return name .. "=" .. files.quote(M.docdir(dir) .. ":" .. (os.getenv(name) or ""))
 end
 
 -- the first of the .bib files named that kpsewhich does not find, looked
@@ -135,15 +137,16 @@ function M.run(par)
     -- here. BIBINPUTS and BSTINPUTS find the .bib and .bst files in the
     -- document's directory. kpathsea looks up a name that begins with ./
     -- or ../ only from the current directory, so such names in \bibdata
-    -- and \bibstyle are made absolute for bibtex's run only: a changed
-    -- .aux would take one more LaTeX run.
+    -- and \bibstyle are made relative to bibtex's directory for its run
+    -- only: a changed .aux would take one more LaTeX run.
     -- (LaTeX writes a name in a file read by \include as given, so it
     -- too is relative to the document's directory.)
+    local base = M.docdir(dir)
     for _, file in ipairs(auxes) do
       local fixed = file.text:gsub("(\\bib%a+){([^}]*)}", function(cs, list)
         if cs ~= "\\bibdata" and cs ~= "\\bibstyle" then return end
         return cs .. "{" .. list:gsub("[^,]+", function(name)
-          if name:find("^%.%.?/") then return here .. "/" .. name end
+          if name:find("^%.%.?/") then return base .. "/" .. name end
         end) .. "}"
       end)
       if fixed ~= file.text then changed[#changed + 1] = {path = file.path, text = file.text, fixed = fixed} end
