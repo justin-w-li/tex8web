@@ -82,7 +82,7 @@ Run `npm run examples` to build each example and its PDF into `examples/<name>/b
 ## Documentation
 
 - [DOCUMENTATION.md](DOCUMENTATION.md): building a page, writing a config, what is on the page, and known limitations
-- [CONTRIBUTING.md](CONTRIBUTING.md): how tex8web works, and how it is tested and released
+- [CONTRIBUTING.md](CONTRIBUTING.md): the guide for contributors, with how tex8web works, and how it is tested and released
 
 ## License
 

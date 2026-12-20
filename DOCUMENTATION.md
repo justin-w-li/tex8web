@@ -1,6 +1,6 @@
 # tex8web documentation
 
-For how tex8web works and how it is tested, see [CONTRIBUTING.md](CONTRIBUTING.md).
+To change tex8web itself, see [CONTRIBUTING.md](CONTRIBUTING.md), the guide for contributors.
 
 1. [Building a page](#building-a-page)
 2. [Your own config](#your-own-config)
@@ -445,8 +445,6 @@ Without `--latexmk`, no PDFs are built, and if the PDF linked with `\WebPDF` in 
 
 ## Known limitations
 
-Smaller differences in the math are listed in [CONTRIBUTING.md](CONTRIBUTING.md#small-known-differences).
-
 ### Building
 
 - **One page per document.** A document is split into several pages by a number such as `2` in the `\Preamble` options, by `splitat=`, or by `\CutAt` in a config. With any of these, tex8web stops with an error. Remove the option.
@@ -525,3 +523,16 @@ Smaller differences in the math are listed in [CONTRIBUTING.md](CONTRIBUTING.md#
 - **Long footnotes, with JavaScript off.** On a wide screen, after long footnotes, the labels of a description list can be below their text. So can the text after an `\hfill` and a proof's QED box.
 - **A page opened from disk, or read with JavaScript off.** Fonts are not preloaded. On a phone, the layout of a long page can take a moment longer to settle.
 - **Safari after a swipe back.** After a swipe back to a page in Safari, the pages no longer slide when the reader returns to that page from history with the up or back button. The reader still returns to the same place.
+
+### Small differences
+
+- **Math in a page built with Node is laid out from estimates**, not browser measurements, for example text in math without MathJax glyphs. A box can be a pixel or so off.
+- **Radicals, and delimiters in a math font other than Latin Modern Math,** can differ slightly in size from the PDF, as they come from the MathJax font.
+- **The space before inline math after a word in another font**, for example an algorithm2e keyword before its argument. It can be in the word's font without Node, and is in the text font with Node. The two pages can be a pixel apart, and neither always matches the PDF.
+- **An `\fbox` or `\colorbox` in a line** is a few points taller than in the PDF. Its text is as tall as a line of the font, where TeX's box is as tall as its letters.
+- **Text commands in math.** `\emph` in math is always italic, also in italic text such as a theorem, where the PDF sets it upright. `\textsc` in math is upright, without small capitals.
+- **Two [H] algorithms of algorithm2e in a row** are 2em apart, the margins of both. In the PDF, they are about 1em apart.
+- **A long caption of algorithm2e's plain, boxed, or plainruled style** ends short of the right edge where the PDF's caption reaches it.
+- **A row taller than its strut** in an alignment or in mathtools' cases environments is `\lineskip`, usually 1pt, closer to the next row than in the PDF. In the PDF, `\openup\jot` raises `\lineskip` as well as `\baselineskip`, so such rows are `\lineskip` plus `\jot` apart.
+- **A space at the end of the text in a starred cases environment**, as in `otherwise \end{rcases*}`, is dropped. In the PDF, the space is kept, so the column is an interword space wider.
+- **Text in another size**, such as a footnote, is set by tex4ht at a whole percent of the body size, rounded down: 81% for 9pt text in an 11pt document, where the PDF has 82.2%. Its math is at the PDF's size, so the math can be up to 2% larger than the words around it.

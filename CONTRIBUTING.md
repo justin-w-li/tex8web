@@ -389,21 +389,6 @@ Build the pages before and after the change, then run `diff.mjs` on the two buil
 
 The problems a document is allowed to have are listed in `test/expected.json`, each with its reason. Make each entry as specific as the message it matches. An entry that no longer matches anything is a failure until it is removed.
 
-### Small known differences
-
-Differences from the PDF too small for the [known limitations](DOCUMENTATION.md#known-limitations):
-
-- **Math in a page built with Node is laid out from estimates**, not browser measurements, for example text in math without MathJax glyphs. A box can be a pixel or so off.
-- **Radicals, and delimiters in a math font other than Latin Modern Math,** can differ slightly in size from the PDF, as they come from the MathJax font.
-- **The space before inline math after a word in another font**, for example an algorithm2e keyword before its argument. It can be in the word's font without Node, and is in the text font with Node. The two pages can be a pixel apart, and neither always matches the PDF.
-- **An `\fbox` or `\colorbox` in a line** is a few points taller than in the PDF. Its text is as tall as a line of the font, where TeX's box is as tall as its letters.
-- **Text commands in math.** `\emph` in math is always italic, also in italic text such as a theorem, where the PDF sets it upright. `\textsc` in math is upright, without small capitals.
-- **Two [H] algorithms of algorithm2e in a row** are 2em apart, the margins of both. In the PDF, they are about 1em apart.
-- **A long caption of algorithm2e's plain, boxed, or plainruled style** ends short of the right edge where the PDF's caption reaches it.
-- **A row taller than its strut** in an alignment or in mathtools' cases environments is `\lineskip`, usually 1pt, closer to the next row than in the PDF. In the PDF, `\openup\jot` raises `\lineskip` as well as `\baselineskip`, so such rows are `\lineskip` plus `\jot` apart.
-- **A space at the end of the text in a starred cases environment**, as in `otherwise \end{rcases*}`, is dropped. In the PDF, the space is kept, so the column is an interword space wider.
-- **Text in another size**, such as a footnote, is set by tex4ht at a whole percent of the body size, rounded down: 81% for 9pt text in an 11pt document, where the PDF has 82.2%. Its math is at the PDF's size, so the math can be up to 2% larger than the words around it.
-
 ### CI
 
 On every push to main and every pull request, `npm test` and `npm run test:visual` run in CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)). CI runs in the TeX Live Docker image, pinned by digest. `npm test` runs in shards (`node test/run.mjs --shard k/n`), each with every n-th job: the documents, the largest first, then the special builds. The first shard also runs the unit tests, the tests of the test tools, and the check that each document the tables name exists. The parts of `npm run test:visual` run in parallel jobs: `visual.mjs` in shards (`--shard k/n`), each with every n-th document, and `page.mjs` with the tests of the test tools. A last job sums the subjects that each check of `visual.mjs` found in every shard (`--sum`), and fails a check that found none. The published site is also built in CI and published to GitHub Pages from main.
