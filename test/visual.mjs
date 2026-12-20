@@ -2412,11 +2412,11 @@ const smallLeading = want => `(() => {
 // (\footnotesize's 9.5pt and \small's 11pt over the 10pt article's
 // 12pt, and in an 11pt amsart \small's 12pt and \footnotesize's 11pt,
 // which its bibliography and addresses are set in, over 13pt. The
-// subcaption of test-small-leading-captions is in \footnotesize, between
-// two captions in caption's font=small. The second
-// \small group of test-small-leading ends at a blank line, after the
-// group, so the PDF sets it with the body's leading, the next two are the
-// items of a \small list and of a list inside it, and the last is \large)
+// subcaption of test-small-leading-captions is in \footnotesize, and its
+// other captions in caption's font=small. The second \small group of
+// test-small-leading ends at a blank line, after the group, so the PDF
+// sets it with the body's leading, the next two are the items of a \small
+// list and of a list inside it, and the last is \large)
 const smallLeadings = {
   'test-small-leading': { footnote: 9.5 / 12, abstract: 11 / 12, quotation: 11 / 12,
     group: [11 / 12, 1, 11 / 12, 11 / 12, 11 / 12, null], bibliography: 11 / 12, count: 12 },

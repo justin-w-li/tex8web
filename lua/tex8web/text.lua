@@ -949,8 +949,8 @@ function M.literal_sizes(document, context, css)
   end
 end
 
--- A paragraph or bibliography entry set smaller than the text with
--- another leading, as in \small, whose text is all in font spans of that
+-- A paragraph, bibliography entry, or caption set smaller than the text
+-- with another leading, as in \small, whose text is all in font spans of that
 -- size, is given that leading (css/tex8web.css). tex4ht sizes only the
 -- spans, so the block would keep the text's leading. tex8web-page.tex
 -- marks the end of each such paragraph with its leading and size. The
@@ -964,11 +964,11 @@ end
 -- parent's. The label of a bibliography entry, or of a list item that
 -- starts with the paragraph, has its leading, so that their first lines
 -- share a baseline. Footnotes and the abstract have
--- rules of their own. A caption, a figcaption or a div as tex4ht writes
--- it for caption's font option, is one block with its label.
+-- rules of their own. A caption, a figcaption or a div, is one block with
+-- its label.
 local function leading_block(el)
   local name = el:get_element_name()
-  return name == "p" or name == "dd" or dom.has_class(el, "caption")
+  return name == "p" or name == "dd" or (name == "figcaption" or name == "div") and dom.has_class(el, "caption")
 end
 
 -- the leading block a mark ends: the one it is in after text, or the
