@@ -6871,26 +6871,31 @@ if (staleMtc) jobs.push(async () => {
 // log has no LaTeX error, and its page has the second document's lines
 // and none of the first's. A draft build sorts no index, so its index is
 // empty. A document with an error of its own keeps its error and its
-// index, which makeindex sorts again after the run that emptied it.
+// index, which makeindex sorts again after the run that emptied it. A
+// list is also built with -B ., where the list is in the document's
+// folder.
 const staleFirstCases = [
   { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
   { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', draft: true, patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
   { fixture: 'test-staleaux-toc', first: 'list-include-color', second: 'list-include', patterns: [/Examples<\/span>/, /Text of the included section\./] },
+  { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', here: true, patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
+  { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', here: true, draft: true, patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
+  { fixture: 'test-staleaux-toc', first: 'list-include-color', second: 'list-include', here: true, patterns: [/Examples<\/span>/, /Text of the included section\./] },
   { fixture: 'test-staleaux-ind', first: 'index-fmt', second: 'index', patterns: [/<div class='index-item'>New apple, <a href='#[^']+'>1<\/a> <\/div>/] },
   { fixture: 'test-staleaux-ind', first: 'index-fmt', second: 'index', draft: true, patterns: [/A new apple/] },
   { fixture: 'test-staleaux-ind', first: 'index-error', second: 'index-error', error: true, patterns: [/<div class='index-item'>New apple, <a href='#[^']+'>1<\/a> <\/div>/] },
   { fixture: 'test-staleaux-ind', first: 'gls-fmt', second: 'gls', patterns: [glossary('Glossary', entry('fruit', 'fruit', 'the seed-bearing part of a plant\\. 1'))] },
 ];
-for (const { fixture, first, second, draft, error, patterns } of staleFirstCases) {
+for (const { fixture, first, second, here, draft, error, patterns } of staleFirstCases) {
   const doc = docs.find(d => d.name === fixture);
   if (doc) jobs.push(async () => {
-    const source = join(doc.dir, 'test-stalefirst'), dir = join(testDir(doc), 'stalefirst', `${second}${draft ? '-draft' : ''}`);
+    const source = join(doc.dir, 'test-stalefirst'), dir = join(testDir(doc), 'stalefirst', `${second}${here ? '-here' : ''}${draft ? '-draft' : ''}`);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
     for (const name of readdirSync(source)) writeFileSync(join(dir, name), readFileSync(join(source, name)));
     const once = (name, ...options) => {
       writeFileSync(join(dir, 'doc.tex'), readFileSync(join(source, `${name}.tex`)));
-      return run(join(root, 'bin/tex8web'), ['-c', doc.cfg, ...options, '-a', 'info', 'doc.tex'], { cwd: dir, slot: true, env: { ...process.env, ...doc.env } });
+      return run(join(root, 'bin/tex8web'), ['-c', doc.cfg, ...(here ? ['-B', '.'] : []), ...options, '-a', 'info', 'doc.tex'], { cwd: dir, slot: true, env: { ...process.env, ...doc.env } });
     };
     const problems = [];
     const before = await once(first);
@@ -6909,7 +6914,7 @@ for (const { fixture, first, second, draft, error, patterns } of staleFirstCases
     const flat = existsSync(page) ? readFileSync(page, 'utf8').replace(/[^\S\u202F]+/g, ' ') : '';
     if (!flat) problems.push('no page');
     else for (const pattern of [...patterns, /^(?![^]*Old)/]) if (!pattern.test(flat)) problems.push(`the page does not match ${pattern}`);
-    report(`${fixture} (${first}, then ${second}${draft ? ' in draft mode' : ''})`, problems);
+    report(`${fixture} (${first}, then ${second}${here ? ' with -B .' : ''}${draft ? ' in draft mode' : ''})`, problems);
   });
 }
 

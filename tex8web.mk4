@@ -546,7 +546,11 @@ else
   -- mode. "unsorted" removes such a sorted file when its tool did not
   -- write it again. (So a document with other errors and such files also
   -- runs twice here. A draft build runs no makeindex or makeglossaries,
-  -- so its page then has those indexes and glossaries empty.)
+  -- so its page then has those indexes and glossaries empty.) When the
+  -- build directory is the document's directory, only the lists that the
+  -- run opened for writing are emptied, as its log's \openout lines name
+  -- them: \@starttoc rewrites each list it reads. The sorted files there
+  -- are the document's, which the run does not write, so they are kept.
   local placeholders = {}
   Make:add("htlatex_first", function(par)
     local base = par.builddir .. "/" .. par.input
@@ -565,15 +569,13 @@ else
     for _, extension in ipairs {"aux", "xref", "4tc", "bbl"} do
       saved[extension] = files.read(base .. "." .. extension) or false
     end
-    if not (separate or saved.aux or saved.bbl) or draft and not separate then
-      return htlatex.htlatex(par)
-    end
+    if not (separate or saved.aux or saved.bbl) then return htlatex.htlatex(par) end
     -- (the lists in the build directory that the earlier build filled, as
     -- the \@writefile lines of its .aux files name them. Read before the
     -- run, as \@starttoc rewrites each list it reads, and the run rewrites
     -- the .aux files of \include)
     local lists = {}
-    if separate and saved.aux then
+    if saved.aux then
       local old = saved.aux
       for _, part in ipairs(bibliography.parts(par.builddir, saved.aux)) do old = old .. part.text end
       local seen = {}
@@ -587,9 +589,9 @@ else
     end
     -- (htlatex.htlatex calls Make.testlogfile, which prints the log's
     -- errors, after the run)
-    local testlogfile, errors, refused = Make.testlogfile, 0, false
+    local testlogfile, errors, refused, content = Make.testlogfile, 0, false, ""
     Make.testlogfile = function(p)
-      local content = files.read(p.builddir .. "/" .. p.input .. ".log") or ""
+      content = files.read(p.builddir .. "/" .. p.input .. ".log") or ""
       if content:find("\n!") or content:find("[^:]+:%d+:.+") then errors = #errorlogparser.parse(content) end
       -- (tex8web-hooks.sty ends the run of a beamer deck, or of a document
       -- for LuaLaTeX or XeLaTeX, in its preamble)
@@ -602,6 +604,16 @@ else
     -- (a refused document stops at this run, which a run again cannot
     -- change)
     if refused then return testlogfile(par) end
+    if not separate then
+      -- (a long name is broken over lines of the log)
+      local opened = {}
+      for name in content:gmatch("\\openout%d+ = `(.-)'%.\n") do opened[(name:gsub("\n", ""))] = true end
+      local kept = {}
+      for _, name in ipairs(lists) do
+        if opened[name] then kept[#kept + 1] = name end
+      end
+      lists = kept
+    end
     -- natbib writes \NAT@force@numbers to the .aux when the .bbl has an
     -- item without author-year data, and the next run raises an error for
     -- an author-year style (natbib.sty, \NAT@stdbsttrue). A .bbl that
@@ -644,8 +656,10 @@ else
     local aux = not draft and stale(saved.aux, "\\abx@aux@")
     local bbl = not draft and stale(saved.bbl, "% $ biblatex auxiliary file $")
     local sorted, shipped, earlier = {}, {}, {}
-    if errors > 0 and separate then
+    if errors > 0 then
       for _, name in ipairs(lists) do earlier[#earlier + 1] = name end
+    end
+    if errors > 0 and separate then
       local names = {}
       for _, found in ipairs(index.indexes(written, par.input, lfs.attributes(base .. ".idx"))) do
         names[#names + 1] = found.name .. ".ind"
