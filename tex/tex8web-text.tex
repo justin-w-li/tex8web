@@ -2435,6 +2435,14 @@
         \fi \fi
         \web@typesetpicturebox#1}%
 }
+% a clip under the even-odd rule, such as one that cuts a hole around a
+% label: pgfsys-common-svg.def writes the rule only as fill-rule, and a
+% <clipPath> follows clip-rule, so a hole is lost. The <clipPath> is
+% written inside the rule's <g>, from which it inherits clip-rule.
+\@ifundefined{pgf@sys@svg@gs}{}{%
+    \def\pgfsys@eoruletrue{\pgf@sys@svg@gs{fill-rule="evenodd" clip-rule="evenodd"}}%
+    \def\pgfsys@eorulefalse{\pgf@sys@svg@gs{fill-rule="nonzero" clip-rule="nonzero"}}%
+}
 % a tikzcd's picture, with no alt text: tikz-cd.4ht starts it with
 % \Picture+{}, which takes the diagram's labels as the alt text
 \ConfigureEnv{tikzcd}{\Picture+[]{}}{\EndPicture}{}{}

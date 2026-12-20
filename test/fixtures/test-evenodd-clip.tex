@@ -1,0 +1,42 @@
+% Holes cut by a clip under the even-odd rule, around an open circle and a
+% label, which keep the blue lines out of both, over a grid that shows
+% through. Then the same clip under the nonzero rule, in a scope inside
+% one with the even-odd rule: the label's rectangle, drawn the same way
+% round as the outer one, is no hole there, and the circle still is. Last,
+% a blue shaded ring, which pgf clips to its path under the even-odd rule.
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\section{Even-odd rule}
+\begin{tikzpicture}
+\draw[gray!40] (-1,-1) grid (4,3);
+\node (x) at (2.5,0.5) {$x$};
+\begin{scope}[even odd rule]
+\clip (-1,-1) rectangle (4,3) (1.5,1) circle (4pt)
+    (x.south west) rectangle (x.north east);
+\draw[blue, thick] (0,0) -- (3,2);
+\draw[blue, thick] (0,1) -- (3,0.5);
+\end{scope}
+\draw (1.5,1) circle (4pt);
+\end{tikzpicture}
+\section{Nonzero rule}
+\begin{tikzpicture}
+\draw[gray!40] (-1,-1) grid (4,3);
+\node (x) at (2.5,0.5) {$x$};
+\begin{scope}[even odd rule]
+\begin{scope}[nonzero rule]
+\clip (-1,-1) rectangle (4,3) (1.5,1) circle (4pt)
+    (x.south west) rectangle (x.north east);
+\draw[blue, thick] (0,0) -- (3,2);
+\draw[blue, thick] (0,1) -- (3,0.5);
+\end{scope}
+\end{scope}
+\draw (1.5,1) circle (4pt);
+\end{tikzpicture}
+\section{Shaded ring}
+\begin{tikzpicture}
+\draw[gray!40] (-1,-1) grid (4,3);
+\shade[even odd rule, left color=blue, right color=blue]
+    (1.5,1) circle (1.5) (1.5,1) circle (0.5);
+\end{tikzpicture}
+\end{document}

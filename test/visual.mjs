@@ -3092,6 +3092,23 @@ const graphicOutside = svg => `(() => {
     return box.left < root.left - 0.5 || box.top < root.top - 0.5 || box.right > root.right + 0.5 || box.bottom > root.bottom + 0.5;
   });
 })()`;
+// Holes cut by a clip under the even-odd rule: in each picture, in order,
+// whether blue shows near each point [x, y, blue]. The point is in cm in
+// the picture's coordinates, which a grid from (-1,-1) to (4,3) bounds.
+// Near is a square 0.16cm wide. A blue pixel has its blue at least 64
+// above its red and green (test-evenodd-clip.tex)
+const clipHoles = { 'test-evenodd-clip': [
+  [[0.75, 0.5, true], [1.5, 1, false], [2.5, 0.583, false]],
+  [[0.75, 0.5, true], [1.5, 1, false], [2.5, 0.583, true]],
+  [[1.5, 2, true], [1.5, 1, false]],
+] };
+const clipHoleSvg = svg => `(() => {
+  document.body.style.margin = 0;
+  document.body.innerHTML = ${JSON.stringify(svg)};
+  const root = document.body.firstElementChild;
+  root.style.cssText = 'display: block; width: 1000px; height: auto';
+  return root.getBoundingClientRect().height;
+})()`;
 // In dark mode, a picture keeps each color's hue, as \textcolor text
 // does: for each colored word, the word's color in light mode drawn under
 // the pictures' filter, and the word's color in dark mode, differ in hue
@@ -6203,6 +6220,29 @@ async function compare(chrome, doc, ok) {
       });
       if (checked !== graphicsInside[doc.name]) problems.push(`${html}: ${checked} graphics not clipped in the pictures, not ${graphicsInside[doc.name]}`);
     }
+    if (doc.name in clipHoles) {
+      const want = clipHoles[doc.name];
+      const srcs = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false },
+        page => page.evaluate(`[...document.images].map(img => img.getAttribute('src')).filter(src => /\\d+x\\.svg$/.test(src))`));
+      if (srcs.length !== want.length) problems.push(`${html}: ${srcs.length} pictures with holes, not ${want.length}`);
+      await chrome.withPage('about:blank', { javascript: false, width: 1000 }, async page => {
+        for (const [n, src] of srcs.entries()) {
+          const height = await page.evaluate(clipHoleSvg(readFileSync(join(pre, src), 'utf8').replace(/^<\?xml[^>]*>/, '')));
+          const { width, channels, rows } = decode(Buffer.from(await page.screenshot(0, Math.ceil(height)), 'base64'));
+          const px = cm => Math.round(cm / 5 * width);
+          for (const [x, y, shows] of want[n]) {
+            let blue = 0;
+            for (let row = px(3 - y - 0.08); row < px(3 - y + 0.08); row++) {
+              for (let col = px(x + 1 - 0.08); col < px(x + 1 + 0.08); col++) {
+                const [r, g, b] = rows.subarray((row * width + col) * channels);
+                if (b - Math.max(r, g) >= 64) blue++;
+              }
+            }
+            if (shows !== blue > 0) problems.push(`${src}: ${shows ? 'no blue' : `${blue} blue pixels`} at (${x}, ${y})`);
+          }
+        }
+      });
+    }
     for (const [width, [wide, claps]] of Object.entries(wideBlocks[doc.name] ?? {})) {
       const blocks = await chrome.withPage(pathToFileURL(join(pre, html)).href, { javascript: false, width: Number(width) },
         page => page.evaluate(scrollers));
@@ -6546,6 +6586,7 @@ stray.push(...strayKeys(darkPictures).map(name => `no document ${name} for its p
 stray.push(...strayKeys(itemCenters).map(name => `no document ${name} for its pictures in list items`));
 stray.push(...strayKeys(darkHues).map(name => `no document ${name} for its picture colors in dark mode`));
 stray.push(...strayKeys(graphicsInside).map(name => `no document ${name} for its graphics in pictures`));
+stray.push(...strayKeys(clipHoles).map(name => `no document ${name} for its holes in pictures`));
 stray.push(...strayKeys(wideBlocks).map(name => `no document ${name} for its wide blocks`));
 stray.push(...strayKeys(abstractIndents).map(name => `no document ${name} for its abstracts' indents`));
 stray.push(...strayKeys(abstractTitles).map(name => `no document ${name} for its abstracts' headings`));
