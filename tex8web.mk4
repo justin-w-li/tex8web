@@ -295,16 +295,18 @@ if reuse then
   Make:latex_reused(latex)
 else
   -- LaTeX writes the .aux of \include{dir/file} to dir in the build
-  -- directory, and stops if dir does not exist, as for any \openout, such
-  -- as filecontents' file in a folder. So each directory of the document
-  -- is made there first, except hidden ones, build, links, and the build
-  -- directory itself, which would otherwise be made inside itself on each
-  -- run. Also except the build and page directories of other builds, which
-  -- hold tex4ht's .4tc, written in LaTeX's first run, or the page's
-  -- tex8web-head.js. Each build would make these again, with the
-  -- folders made inside them, so their number would grow with each build.
-  -- Then the document's .aux, .xref, .4tc, and lists of an earlier build
-  -- beside it are hidden, as described below.
+  -- directory, and stops if dir does not exist. The same holds for any
+  -- \openout, such as a filecontents file in a folder. So each directory
+  -- of the document is made there first, except hidden ones, build, links,
+  -- and the build directory itself, which would otherwise be made inside
+  -- itself on each run. The build and page directories of other builds
+  -- are skipped too, as each build would make them again, with the folders
+  -- made inside them. A build directory holds tex4ht's X.4tc, written in
+  -- LaTeX's first run, and no X.tex, which a document built in place has
+  -- beside its X.4tc. (A build stopped in the preamble may leave no .4tc.)
+  -- A page directory holds tex8web-head.js. Then the document's .aux,
+  -- .xref, .4tc, and lists of an earlier build beside it are hidden, as
+  -- described below.
   Make:add("folders", function(par)
     if par.builddir == "" then return 0 end
     local out = lfs.attributes(par.builddir)
@@ -313,9 +315,9 @@ else
       -- one a container left owned by root)
       local ok, names, state = pcall(lfs.dir, dir)
       if not ok then return end
-      local folders = {}
+      local folders, held = {}, {}
       for name in names, state do
-        if dir ~= "." and (name:find("%.4tc$") or name == "tex8web-head.js") then return end
+        held[name] = true
         local path = dir .. "/" .. name
         local attributes = lfs.symlinkattributes(path)
         if not name:find("^%.") and path ~= "./build" and attributes.mode == "directory"
@@ -323,7 +325,13 @@ else
           table.insert(folders, path)
         end
       end
-      if dir ~= "." then lfs.mkdir(par.builddir .. "/" .. dir:sub(3)) end
+      if dir ~= "." then
+        for name in pairs(held) do
+          local job = name:match("^(.*)%.4tc$")
+          if name == "tex8web-head.js" or job and not held[job .. ".tex"] then return end
+        end
+        lfs.mkdir(par.builddir .. "/" .. dir:sub(3))
+      end
       for _, path in ipairs(folders) do walk(path) end
     end
     walk(".")

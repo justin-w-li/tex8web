@@ -8257,11 +8257,13 @@ if (builddirspace) {
     // (the -B and -d folders of an earlier build beside the document, which
     // the next build does not make in its build folder: each build would
     // make those of all builds before it, with the folders made inside
-    // them. A folder with no .tex file, where filecontents writes, is made)
+    // them. A folder with no .tex file, where filecontents writes, is made,
+    // and so is one with a .4tc beside its .tex, from a build in place)
     ['others', 'aux2 with -d out2, after a build into aux1 and out1', top => {
       copy(join(top, 'doc'), name, fixture.replace('\\begin{document}',
         '\\begin{filecontents*}[overwrite]{data/values.dat}\n1 2\n\\end{filecontents*}\n\\begin{document}'));
       place(join(top, 'doc'), 'data/values.csv', '1,2\n');
+      place(join(top, 'doc'), `${name}/part.4tc`, '');
       return { cwd: join(top, 'doc'), builds: [['-B', 'aux1', '-d', 'out1'], ['-B', 'aux2', '-d', 'out2']], aux: 'aux2',
         page: join(top, 'doc/out2', `${name}.html`), absent: ['aux1', 'out1'], present: ['data/values.dat'] };
     }],
