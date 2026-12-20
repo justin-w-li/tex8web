@@ -2307,7 +2307,7 @@
   // Tab, shows a copy of the target in a card. On a touch screen, the first
   // tap shows the card, and the second tap, or a tap on the card, follows
   // the link. On a wide screen, a link to a footnote beside the text tints
-  // the footnote in place of a card.
+  // the footnote in place of a card while any of it is on screen.
   const here = a => a.pathname === location.pathname && a.hash && target(a);
   const previewable = 'a[href*="#"]:not(.tex8web-permalink, #tex8web-toc a, .footnotetext .footnote-mark a, .tex8web-preview a)';
   const blank = el => !el.textContent.trim() && !el.querySelector('img, svg, mjx-container');
@@ -2384,13 +2384,14 @@
       const box = document.body.getBoundingClientRect(), style = getComputedStyle(document.body);
       return [box.left + parseFloat(style.paddingLeft), box.right - parseFloat(style.paddingRight)];
     };
-    // the footnote of a's target if it is beside the text and all in view;
+    // the footnote of a's target if it is beside the text and any of it in
+    // view, as the tint shows where it is and the rest is a scroll away;
     // not one in a table, figure, box, or formula, at the end of the page
     const beside = a => {
       const note = target(a).closest('.tex8web-sidenote');
       if (!note) return null;
       const box = note.getBoundingClientRect();
-      return box.left >= column()[1] && box.top >= 0 && box.bottom <= innerHeight ? note : null;
+      return box.left >= column()[1] && box.bottom > 0 && box.top < innerHeight ? note : null;
     };
     // y, the pointer's height in the window, picks the line of a link that
     // wraps; the keyboard's card is placed from the first line

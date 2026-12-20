@@ -425,15 +425,6 @@ async function cardNoting(chrome, file) {
     else if (tabbed.open || tabbed.described !== 'the note') problems.push(`Tab to the footnote's mark: ${tabbed.open ? 'a card' : `described by ${tabbed.described}`}`);
     await page.press('Escape', 27);
 
-    // (the mark's line at the window's bottom, its note below it)
-    await page.evaluate(`(a => scrollBy(0, a.getBoundingClientRect().bottom - innerHeight + 4))(${cardLinks}.footnote)`);
-    const low = await page.evaluate(cardState('footnote'));
-    if (!(low.note.box[3] > low.window[1])) problems.push('the footnote not below the window, for its card');
-    else {
-      await pointAt(page, 'footnote');
-      const shown = await until(() => page.evaluate(cardState('footnote')), s => s.open);
-      if (!shown || shown.note.tint) problems.push(`the footnote's mark pointed at, its note partly below the window: ${shown ? 'its note tinted' : 'no card'}`);
-    }
     await page.evaluate(`${cardLinks}.table.scrollIntoView({ block: 'center', behavior: 'instant' })`);
     await pointAt(page, 'table');
     if (!await until(() => page.evaluate(cardOpen))) problems.push('the mark of the footnote in the table pointed at: no card');
@@ -443,6 +434,119 @@ async function cardNoting(chrome, file) {
     await pointAt(page, 'footnote');
     const outlined = await until(() => page.evaluate(cardState('footnote')), s => s.note.outline !== 'none');
     if (!outlined) problems.push('forced colors, the footnote\'s mark pointed at: its note not outlined');
+  });
+  return problems;
+}
+
+// test-sidenote-hover's notes and the links pointed at: the long note
+// and its mark, the link to it in the short note, and the cut note and
+// its mark
+const partNotes = `(() => {
+  const notes = [...document.querySelectorAll('.tex8web-sidenote')];
+  const to = a => document.getElementById(decodeURIComponent(a.hash.slice(1)))?.closest('aside');
+  const marks = [...document.querySelectorAll('a[href^="#"]:not(aside a, #tex8web-toc a)')];
+  const long = notes.find(n => n.textContent.includes('The long note')), cut = notes.find(n => n.matches('.tex8web-clipped'));
+  return { long, cut, longMark: marks.find(a => to(a) === long), cutMark: marks.find(a => to(a) === cut),
+    inner: [...notes.find(n => n.textContent.includes('A short note')).querySelectorAll('p a[href^="#"]')].find(a => to(a) === long) };
+})()`;
+const partState = (note, link) => `(() => {
+  const { ${note}: note, ${link}: a } = ${partNotes}, box = note.getBoundingClientRect(), card = document.getElementById('tex8web-preview');
+  const line = parseFloat(getComputedStyle(note.querySelector('p') || note).lineHeight);
+  return { open: card.matches(':popover-open'), background: getComputedStyle(note).backgroundColor,
+    hover: getComputedStyle(document.documentElement).getPropertyValue('--tex8web-hover').trim(),
+    shown: Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, 0)), height: box.height, line,
+    described: (el => el === card ? 'the card' : el === note ? 'the note' : el ? el.outerHTML.slice(0, 40) : null)(document.getElementById(a.getAttribute('aria-describedby'))) };
+})()`;
+
+// Links to a footnote beside the text, at 1400px: the note is tinted, with
+// no card, while any of it is in the window: whole, half below or above
+// the window, or one line of it at the window's bottom or top; a cut note
+// in the window, or half below it. A note wholly out of the window gets a
+// card. The link is described by the note it tints, or by the card. A
+// note that is already the target keeps its highlight, with no card.
+async function cardParting(chrome, file) {
+  const problems = [];
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 700 }, async page => {
+    const rest = async () => {
+      await page.press('Escape', 27);
+      await page.mouse('moved', 4, 690, { button: 'none', buttons: 0 });
+      await until(() => page.evaluate(`!${cardOpen}`));
+    };
+    const point = async link => {
+      const [x, y] = await page.evaluate(`(r => [r.left + r.width / 2, r.top + r.height / 2])(${partNotes}.${link}.getClientRects()[0])`);
+      await page.mouse('moved', x, y, { button: 'none', buttons: 0 });
+    };
+    // where: the note's top in the window, from its box (top, height, and
+    // the window's height, in px, and its line)
+    const cases = [
+      ['whole', 'long', 'longMark', '0.3 * innerHeight', true],
+      ['half below the window', 'long', 'longMark', 'innerHeight - box.height / 2', true],
+      ['one line at the window\'s bottom', 'long', 'longMark', 'innerHeight - line * 1.2', true],
+      ['half above the window, from the link in a note', 'long', 'inner', '-box.height / 2', true],
+      ['one line at the window\'s top, from the link in a note', 'long', 'inner', 'line * 1.2 - box.height', true],
+      ['above the window, from the link in a note', 'long', 'inner', '-box.height - 10', false],
+      ['cut, in the window', 'cut', 'cutMark', '0.3 * innerHeight', true],
+      ['cut, half below the window', 'cut', 'cutMark', 'innerHeight - box.height / 2', true],
+    ];
+    let tint;
+    for (const [name, note, link, where, tinted] of cases) {
+      await rest();
+      const placed = await page.evaluate(`(() => {
+        const { ${note}: note, ${link}: a } = ${partNotes}, box = note.getBoundingClientRect();
+        const line = parseFloat(getComputedStyle(note.querySelector('p') || note).lineHeight);
+        scrollBy({ top: box.top - (${where}), behavior: 'instant' });
+        const r = a.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= innerHeight;
+      })()`);
+      // (a scroll closes a card or a tint, and stops one about to open)
+      await page.evaluate(scrollSettled);
+      const before = await page.evaluate(partState(note, link));
+      const fits = { whole: before.shown >= before.height - 0.5, half: Math.abs(before.shown - before.height / 2) < before.line,
+        line: before.shown > 0 && before.shown < 2 * before.line, none: before.shown === 0 };
+      const wanted = name.startsWith('whole') || name === 'cut, in the window' ? 'whole' : name.startsWith('half') || name.includes('half') ? 'half'
+        : name.startsWith('one line') ? 'line' : 'none';
+      if (!placed || !fits[wanted]) {
+        problems.push(`${name}: the window not placed (${before.shown.toFixed(1)}px of ${before.height.toFixed(1)}px shown, the link ${placed ? 'in' : 'out of'} the window)`);
+        continue;
+      }
+      await point(link);
+      const s = await until(() => page.evaluate(partState(note, link)), s => s.open || s.background !== 'rgba(0, 0, 0, 0)');
+      if (s && name === 'whole') tint = s.background;
+      if (!s) problems.push(`${name}: pointed at, no tint and no card`);
+      else if (tinted && (s.open || s.described !== 'the note')) problems.push(`${name}: pointed at, ${s.open ? 'a card' : `described by ${s.described}`}`);
+      else if (!tinted && (!s.open || s.described !== 'the card')) problems.push(`${name}: pointed at, ${s.open ? `described by ${s.described}` : 'no card'}`);
+    }
+    // (Tab to the long note's mark, its note half below the window)
+    await rest();
+    await page.evaluate(`(() => {
+      const { long, longMark } = ${partNotes}, links = [...document.querySelectorAll('a[href]')];
+      scrollBy({ top: long.getBoundingClientRect().top - innerHeight + long.offsetHeight / 2, behavior: 'instant' });
+      links[links.indexOf(longMark) - 1].focus({ preventScroll: true });
+    })()`);
+    await page.evaluate(scrollSettled);
+    await page.press('Tab', 9);
+    const tabbed = await until(() => page.evaluate(`document.activeElement === ${partNotes}.longMark && ${partState('long', 'longMark')}`),
+      s => s && (s.open || s.background !== 'rgba(0, 0, 0, 0)'));
+    if (!tabbed || tabbed.open || tabbed.described !== 'the note' || !(tabbed.shown < tabbed.height - 1)) {
+      problems.push(`Tab to the long note's mark, the note half below the window: ${!tabbed ? 'no tint' : tabbed.open ? 'a card' : `described by ${tabbed.described}, ${tabbed.shown.toFixed(1)}px of ${tabbed.height.toFixed(1)}px shown`}`);
+    }
+    // (the short note's link followed, then pointed at again, the long note
+    // half above the window)
+    await rest();
+    await page.evaluate(`(() => {
+      const { long, inner } = ${partNotes};
+      inner.click();
+      scrollBy({ top: long.getBoundingClientRect().top + long.offsetHeight / 2, behavior: 'instant' });
+    })()`);
+    await page.evaluate(scrollSettled);
+    const lit = (await page.evaluate(partState('long', 'inner'))).background;
+    await point('inner');
+    // (a card or a tint opens 50 ms after the pointer arrives)
+    await new Promise(done => setTimeout(done, 400));
+    const target = await page.evaluate(partState('long', 'inner'));
+    if (lit === 'rgba(0, 0, 0, 0)' || lit === tint || target.open || target.background !== lit) {
+      problems.push(`the long note the target, then a link to it pointed at: ${target.open ? 'a card' : `its background ${lit}, then ${target.background}, the tint ${tint}`}`);
+    }
   });
   return problems;
 }
@@ -4681,6 +4785,9 @@ async function siting(chrome, docs) {
 //   marks and a \thanks mark, a footnote in a table, theorems that end in
 //   a display and in a list, and a box that ends in a display
 //   (test-previewcards.tex)
+// - cardPart: a footnote of nine lines with a link to it in a short
+//   footnote, and a cut footnote, with text to scroll by
+//   (test-sidenote-hover.tex)
 // - noteTarget, noteScroll, and targetReload: the same, with a citation
 //   right before its bibliography
 // - entryTarget: a citation in each of tex4ht's forms of a bibliography
@@ -4749,6 +4856,7 @@ const checks = {
   cardPlace: [['test-previewcards'], each(cardPlacing)],
   cardPass: [['test-previewcards'], each(cardPassing)],
   cardNote: [['test-previewcards'], each(cardNoting)],
+  cardPart: [['test-sidenote-hover'], each(cardParting)],
   cardTap: [['test-previewcards'], each(cardTapping)],
   cardCopy: [['test-previewcards'], each(cardCopying)],
   cardFocus: [['test-previewcards'], each(cardFocusing)],
