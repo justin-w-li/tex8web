@@ -1734,7 +1734,6 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
        below it and its space. Print drops the script's offsets and room) */
     @media screen {
         .tex8web-sidenotes .tex8web-sidenote { clear: none; --tex8web-sidenote-border: 2px; }
-        /* (a cut note's edge: a dotted line below its last line shown) */
         .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped {
             border-bottom: var(--tex8web-sidenote-border) dotted var(--tex8web-faint); border-radius: 0.2em 0.2em 0 0; }
         /* (the tint of a note that opens or closes reaches past its text;
@@ -1752,11 +1751,12 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     }
 }
 @media screen and not (--tex8web-wide) {
-    /* (a cut note's edge: the last 16px of its side bar in dots, drawn
-       by a border image, as a border has no style that changes along its
-       length) */
+    /* (a note that opens or closes holds its button, and a cut note's
+       side bar ends in dots, drawn by a border image, as a border has no
+       style that changes along its length) */
     .tex8web-sidenotes .tex8web-sidenote { --tex8web-sidenote-border: 0px; }
-    .tex8web-sidenote.tex8web-clipped { position: relative; border-image: linear-gradient(to top, transparent 2px,
+    .tex8web-sidenote:has(> .tex8web-note-toggle) { position: relative; }
+    .tex8web-sidenote.tex8web-clipped { border-image: linear-gradient(to top, transparent 2px,
         var(--tex8web-sidenote-bar) 0 4px, transparent 0 6px, var(--tex8web-sidenote-bar) 0 8px, transparent 0 10px,
         var(--tex8web-sidenote-bar) 0 12px, transparent 0 14px, var(--tex8web-sidenote-bar) 0) 0 2; }
     @media (hover: hover) {

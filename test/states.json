@@ -126,5 +126,12 @@
     "widths": [390],
     "clip": ".tex8web-sidenote.tex8web-clipped",
     "options": ["--hover", ".tex8web-sidenote.tex8web-clipped", "--pad", "20"]
+  },
+  {
+    "name": "forced-colors-phone-note-cut",
+    "page": "test-phone-long-notes",
+    "widths": [390],
+    "clip": ".tex8web-sidenote.tex8web-clipped",
+    "options": ["--forced-colors", "--pad", "20"]
   }
 ]

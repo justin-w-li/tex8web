@@ -3054,8 +3054,8 @@ async function clipping(chrome, file) {
 // Each footnote's lines after the text on a narrow screen, from its top
 // left, with formulas' parts on each line they are broken across; the end
 // of its text shown, above its padding; its cap if it is cut short, its
-// edge below, and the border image of its side bar; and its ellipsis's
-// left, from its border box, and size.
+// edge below, and the border image of its side bar; its ellipsis's left,
+// from its border box, and size; and the lines that hold formulas.
 const phoneNotes = `[...document.querySelectorAll('.tex8web-sidenote')].map(note => {
   const box = note.getBoundingClientRect(), s = getComputedStyle(note), range = document.createRange(), rects = [];
   const walker = document.createTreeWalker(note, NodeFilter.SHOW_TEXT);
@@ -3064,7 +3064,8 @@ const phoneNotes = `[...document.querySelectorAll('.tex8web-sidenote')].map(note
     range.selectNodeContents(t);
     rects.push(...range.getClientRects());
   }
-  for (const m of note.querySelectorAll('mjx-container')) rects.push(...m.getClientRects());
+  const formula = [...note.querySelectorAll('mjx-container')].flatMap(m => [...m.getClientRects()]);
+  rects.push(...formula);
   const line = parseFloat(getComputedStyle(note.querySelector('p')).lineHeight), lines = [];
   for (const r of rects.filter(r => r.width && r.height).sort((a, b) => (a.top + a.bottom) - (b.top + b.bottom))) {
     const last = lines.at(-1), mid = (r.top + r.bottom) / 2 - box.top;
@@ -3073,7 +3074,9 @@ const phoneNotes = `[...document.querySelectorAll('.tex8web-sidenote')].map(note
     } else lines.push({ at: mid, top: r.top - box.top, bottom: r.bottom - box.top, right: r.right - box.left });
   }
   const after = getComputedStyle(note.querySelector(':scope > p'), '::after');
-  return { text: note.textContent.trim().slice(0, 16), lines, formula: !!note.querySelector('mjx-container'),
+  // (the lines that hold a part of a formula)
+  const parts = lines.flatMap((l, k) => formula.some(r => Math.abs((r.top + r.bottom) / 2 - box.top - l.at) < line / 2) ? [k + 1] : []);
+  return { text: note.textContent.trim().slice(0, 16), lines, formula: parts.join(),
     height: box.height, whole: note.scrollHeight, end: box.height - parseFloat(s.borderBottomWidth) - parseFloat(s.paddingBottom),
     clipped: note.classList.contains('tex8web-clipped'), cap: s.maxHeight === 'none' ? null : parseFloat(s.maxHeight),
     edge: s.borderBottomStyle === 'none' ? 'none' : s.borderBottomStyle + ' ' + s.borderBottomWidth, image: s.borderImageSource !== 'none',
@@ -3090,7 +3093,8 @@ const phoneShown = 5, phoneHidden = 2;
 // the next line. Pointed at, the note is tinted, and its side bar and
 // ellipsis are in the text's color. A tap opens it whole, and a second
 // tap closes it; a tap on its mark shows the mark's card, and a second
-// tap follows the link and opens the note. After a switch to a wide
+// tap follows the link and opens the note. Enter on its button opens it,
+// with the button in the note, and Space closes it. After a switch to a wide
 // window, the notes are as on a wide page, and back at 390px, as before.
 // In print, every note is whole.
 async function phoneClipping(chrome, file) {
@@ -3118,8 +3122,8 @@ async function phoneClipping(chrome, file) {
     };
     const notes = await read(page), cut = notes.filter(n => n.clipped);
     const whole = notes.filter(n => !n.clipped).map(n => n.lines.length);
-    if (![1, 4, 6].every(k => whole.includes(k)) || !cut.some(n => n.lines.length === 7) || !cut.some(n => n.formula)) {
-      problems.push(`whole notes of ${whole.join(', ')} lines, and cut notes of ${cut.map(n => n.lines.length).join(', ')} lines (not notes of 1, 4, and 6 lines whole, and notes of 7 lines and with a formula cut)`);
+    if (![1, 4, 6].every(k => whole.includes(k)) || !cut.some(n => n.lines.length === 7) || !cut.some(n => n.formula === '5,6')) {
+      problems.push(`whole notes of ${whole.join(', ')} lines, and cut notes of ${cut.map(n => n.lines.length).join(', ')} lines, with formulas on lines ${cut.map(n => n.formula || 'none').join('; ')} (not notes of 1, 4, and 6 lines whole, and a note of 7 lines and one with a formula on lines 5 and 6 cut)`);
     }
     for (const [i, n] of notes.entries()) {
       const name = `note ${i + 1} (${n.text}), of ${n.lines.length} lines`;
@@ -3133,15 +3137,15 @@ async function phoneClipping(chrome, file) {
       if (shown !== phoneShown || through) problems.push(`${name}: ${shown} lines shown, ${through} cut through`);
       if (n.edge !== 'none') problems.push(`${name}: an edge below, ${n.edge}`);
       const after = n.ellipsisLeft - n.lines[phoneShown - 1].right;
-      if (!(n.ellipsis === '"\u2026"' && after >= 0 && after <= 0.5 * n.size)) {
-        problems.push(`${name}: its ellipsis ${n.ellipsis}, ${after.toFixed(1)}px after its fifth line${n.formula ? ', which ends in a formula' : ''}`);
+      if (!(n.ellipsis === '"\u2026"' && Math.abs(after - 0.2 * n.size) <= 0.5)) {
+        problems.push(`${name}: its ellipsis ${n.ellipsis}, ${after.toFixed(1)}px after its fifth line${n.formula ? `, with a formula on lines ${n.formula}` : ''}, not 0.2em`);
       }
       const { gaps } = await bar(i), h = gaps.length;
       const runs = gaps.slice(h - 16).filter((gap, y, all) => gap && !all[y - 1]).length;
       if (gaps.slice(2, h - 18).some(Boolean) || runs < 3) problems.push(`${name}: its side bar ${runs < 3 ? `ends in ${runs} gaps, not dots` : 'broken above its last 16px'}`);
     }
     const i = notes.findIndex(n => n.clipped && n.lines.length > phoneShown + phoneHidden);
-    if (i < 0) return;
+    if (i < 0) return [...problems, `no cut note of more than ${phoneShown + phoneHidden} lines`];
     const name = `note ${i + 1}`, state = `(${phoneNotes})[${i}]`;
     // (a point in the note's text, pointed at)
     const middle = `(note => {
@@ -3191,6 +3195,17 @@ async function phoneClipping(chrome, file) {
     }
     await page.evaluate(`document.querySelectorAll('.tex8web-sidenote')[${i}].querySelector('.tex8web-note-toggle').click()`);
     if (!await until(() => page.evaluate(state), n => n.clipped)) problems.push(`${name} closed by its button: not cut again`);
+    // (the button, focused, and the note, from the window's top left)
+    const focused = `(note => [note.querySelector('.tex8web-note-toggle'), note].map(el => (r => [r.left, r.top, r.right, r.bottom])(el.getBoundingClientRect())))(document.querySelectorAll('.tex8web-sidenote')[${i}])`;
+    await page.evaluate(`document.querySelectorAll('.tex8web-sidenote')[${i}].querySelector('.tex8web-note-toggle').focus()`);
+    await page.press('Enter', 13, 0, '\r');
+    if (!await until(() => page.evaluate(state), open)) problems.push(`${name} focused, then Enter: not whole`);
+    const [button, box] = await page.evaluate(focused);
+    if (!(button[0] >= box[0] && button[1] >= box[1] && button[2] <= box[2] && button[3] <= box[3])) {
+      problems.push(`${name} opened with Enter: its button at ${button.map(v => v.toFixed(0)).join(', ')}, outside the note at ${box.map(v => v.toFixed(0)).join(', ')}`);
+    }
+    await page.press(' ', 32);
+    if (!await until(() => page.evaluate(state), n => n.clipped)) problems.push(`${name} open, then Space: not cut again`);
     await page.resize(1400, 900);
     if (!await until(() => read(page), now => layout(now) === layout(wide))) problems.push('at 1400px after 390px: the notes not as on a page opened at 1400px');
     await page.resize(390, 844);

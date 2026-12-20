@@ -5,6 +5,8 @@
 % onto its sixth.
 \documentclass{article}
 \newcommand\more{The note goes on with a reason, a step, or a source.}
+% (a last line with room to spare, so that it stays one line)
+\newcommand\done{The note ends here.}
 \begin{document}
 
 \section{Notes of many lengths}
@@ -13,16 +15,16 @@ A short note comes first.\footnote{A note of one line.} The paragraph
 goes on for a few more words, so that its note sits below a full line of
 text.
 
-The next paragraph has a note of four lines.\footnote{Four lines. \more\ \more\ \more\ \more}
+The next paragraph has a note of four lines.\footnote{Four lines. \more\ \more\ \more\ \done}
 The text goes on after it, and a reader who skips the note looks for this
 place again.
 
-The next paragraph has a note of six lines.\footnote{Six lines. \more\ \more\ \more\ \more\ \more\ \more}
+The next paragraph has a note of six lines.\footnote{Six lines. \more\ \more\ \more\ \more\ \more\ \done}
 The text goes on after it, and a reader who skips the note looks for this
 place again.
 
 The next paragraph has a note of seven lines.\footnote{Seven lines. \more\ \more\ \more\ \more\ \more\ \more\
-\more}
+\done}
 The text goes on after it, and a reader who skips the note looks for this
 place again.
 
