@@ -1396,7 +1396,8 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 /* @media (--tex8web-wide): a screen with room beside the text for the
    table of contents and footnotes, on each side a column --tex8web-margin
    wide, --tex8web-gap from the text and --tex8web-margin-edge from the
-   screen's edge. assets.lua (wide_screens) computes the width from these
+   screen's edge (the table of contents column's own inset from the edge,
+   in --tex8web-column-inset). assets.lua (wide_screens) computes the width from these
    and the text width. --tex8web-layout tells
    tex8web-page.js which layout applies. --tex8web-icons-inset and
    --tex8web-column-inset place the icons and the table of contents column
@@ -1404,7 +1405,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
    --tex8web-fade is the duration of motion, read by tex8web-page.js.
    --tex8web-leave is ease reversed in time: what slides out with it plays
    its entrance backward, so it does not seem to leave faster than it came */
-:root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-margin-edge: 1.5rem; --tex8web-fade: 0.2s;
+:root { --tex8web-margin: 14rem; --tex8web-gap: 2.5rem; --tex8web-margin-edge: 0.75rem; --tex8web-fade: 0.2s;
     --tex8web-leave: cubic-bezier(0.75, 0, 0.75, 0.9);
     --tex8web-icons-inset: calc(env(safe-area-inset-top, 0px) + 0.5rem) auto auto 0.75rem;
     --tex8web-column-inset: 4rem auto 1rem 0.75rem;
