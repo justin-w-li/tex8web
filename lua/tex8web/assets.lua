@@ -871,22 +871,20 @@ function M.unsized_fonts(context)
   f:close()
 end
 
--- a rule that gives a line height of 0 to inline math and to the page's
--- font spans no larger than the text, in a paragraph, from tex4ht's rules
--- in css. Each line is then as high as the paragraph's line height in
--- its own font. With the line height of the paragraph, a span in a font
--- whose ascent less descent is larger, as Latin Modern Mono beside TeX
--- Gyre Pagella, would make its line taller, as would a smaller span in
--- Chrome, which rounds down the leading above each span to whole pixels.
--- tex4ht's font spans hold only text. A larger span keeps its line
--- height, so that it moves its line apart from the others
-local function text_spans(classes, css)
+-- the rule that gives inline math, and the font spans no larger than the
+-- text, a line height of 0 in a paragraph, so that each line is as high
+-- as its block's line height in the block's font. A font with a larger
+-- ascent less descent than the text's would make its line taller, and so
+-- would a smaller span in Chrome, which rounds the leading above it down
+-- to whole pixels. tex4ht's font spans hold only text. A larger span
+-- keeps its line height
+local function span_line_height(classes, css)
   local sizes, seen, each = dom.font_sizes(css), {}, {".mathjax-inline"}
   for _, class in ipairs(classes) do
     if not seen[class] and (sizes[class] or 100) <= 100 then each[#each + 1] = "." .. class end
     seen[class] = true
   end
-  return (":is(p, li, dd) :is(%s) { line-height: 0; }\n"):format(table.concat(each, ", "))
+  return (":is(p, li, dd, dt) span:is(%s) { line-height: 0; }\n"):format(table.concat(each, ", "))
 end
 
 -- inserts css/tex8web.css and the font rules where tex8web-core.tex marks
@@ -897,7 +895,7 @@ function M.stylesheet(context)
   local css = assert(files.read(path))
   local i, j = assert(css:find("/* tex8web.css */", 1, true))
   css = M.other_lists(css:sub(1, i - 1)) .. license .. "\n"
-    .. assert(files.read(context.root .. "/css/tex8web.css")) .. text_spans(context.font_classes, css:sub(1, i - 1))
+    .. assert(files.read(context.root .. "/css/tex8web.css")) .. span_line_height(context.font_classes, css:sub(1, i - 1))
     .. font_css(context.roles) .. css:sub(j + 1)
   local f = assert(io.open(path, "w"))
   f:write(M.without_comments(M.wide_screens(M.colors_in_dark_mode(M.rules_in_text_color(css)))))
