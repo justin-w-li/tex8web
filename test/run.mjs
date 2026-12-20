@@ -5191,8 +5191,8 @@ const sizes = {
 // \belowcaptionskip (0pt): the kernel's above a caption, whether it is
 // below a figure or above a table; with the caption package, the other way
 // round for the caption at the top of a table, and subcaption's skip of
-// 6pt above a subcaption
-const caption = (before, after, text) => new RegExp(`class='caption' style='--tex8web-caption-before: ${before}; --tex8web-caption-after: ${after}'>(?:(?!</(?:figcaption|div)>)[^])*${text}`);
+// 6pt above a subcaption (and a small caption's leading after them)
+const caption = (before, after, text) => new RegExp(`class='caption' style='--tex8web-caption-before: ${before}; --tex8web-caption-after: ${after}(?:; [^']*)?'>(?:(?!</(?:figcaption|div)>)[^])*${text}`);
 const captions = {
   'test-blockspace': [caption('0\\.83333em', '0em', 'A picture, with'), caption('0\\.83333em', '0em', 'A table, with')],
   'test': [caption('0em', '0\\.91324em', 'A table with math'), caption('0\\.54794em', '0em', 'One\\.')],

@@ -965,7 +965,7 @@ end
 -- starts with the paragraph, has its leading, so that their first lines
 -- share a baseline. Footnotes and the abstract have
 -- rules of their own. A caption, a figcaption or a div, is one block with
--- its label.
+-- its label. subfig's caption holds its text in a div inside it.
 local function leading_block(el)
   local name = el:get_element_name()
   return name == "p" or name == "dd" or (name == "figcaption" or name == "div") and dom.has_class(el, "caption")
@@ -988,6 +988,8 @@ local function marked_block(mark)
     return last
   end
   local block = dom.closest(mark:get_parent(), function(el) return blocks[el:get_element_name()] end)
+  local parent = block and block:get_parent()
+  if block and block:get_element_name() == "div" and dom.has_class(parent, "caption") then block = parent end
   return block and leading_block(block) and block
 end
 

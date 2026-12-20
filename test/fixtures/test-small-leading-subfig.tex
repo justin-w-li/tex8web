@@ -1,0 +1,22 @@
+% subfig's captions set smaller than the body: a subfloat's caption in
+% subfig's \footnotesize and a figure caption in caption's font=small. The
+% lines of each are as far apart as the body's lines scaled by the PDF's
+% \baselineskip in force at the end of their paragraph over the body's
+% (test/visual.mjs)
+\documentclass{article}
+\usepackage{subfig}
+\captionsetup{font=small}
+\begin{document}
+A paragraph of the body, long enough to run over several lines of the
+column on any screen, so that the distance between its baselines can be
+measured against the distance between the lines of each caption below it.
+
+\begin{figure}[h]
+  \centering
+  \subfloat[A subfloat's caption long enough to wrap over two lines or
+    more in its part of the column.]{\fbox{\parbox{0.4\textwidth}{Left}}}
+  \caption{A caption in the small size, long enough to wrap over two or
+    three lines at every width of the page, so that the distance between
+    its lines can be measured against the body's.}
+\end{figure}
+\end{document}
