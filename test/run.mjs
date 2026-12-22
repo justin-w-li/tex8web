@@ -4245,13 +4245,13 @@ const latexAux = [
 ];
 // (\autoref of a label that tex4ht wrote under hyperref: only the link to
 // that document's page)
-const autoTex4ht = page => new RegExp(`Auto written by tex4ht <a href='test-xr\\/\\.\\.\\/${page}\\.html#x1-90001\\.1'>1\\.1<\\/a>\\.`);
+const autoTex4ht = /Auto written by tex4ht <a href='test-xr\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>\./;
 // (a reference to a label of an .aux that LaTeX wrote under hyperref, whose
 // \externaldocument gives a URL: its number, page, name, and \autoref as in
 // the PDF, with no link)
 const latexUrl = name => said(`${name} @, page @, named @, auto @.`, '1\\.1', 'iv', 'Main\\s+theorem', `Theorem${nbsp}2`);
 // (a link to a label of an .aux that tex4ht wrote, on that document's page)
-const tex4htLink = (page, anchor) => `<a href='test-xrurl\\/\\.\\.\\/${page}\\.html#${anchor}'>1\\.1<\\/a>`;
+const tex4htLink = anchor => `<a href='test-xrurl\\/\\.\\.\\/index\\.html#${anchor}'>1\\.1<\\/a>`;
 // (a reference to a file that does not exist yet, as LaTeX prints it)
 const missing = name => said(`${name} @.`, '\\?\\?');
 // (the URL is dropped: no text or link of it anywhere on the page)
@@ -4276,23 +4276,23 @@ const external = {
     ...[['cmti-10', 'In italics'], ['cmr-8', 'In a footnote'], ['cmss-10', 'In sans-serif'], ['cmtt-10', 'In typewriter'], ['cmti-10', 'In a theorem']]
       .map(([font, context]) => new RegExp(`<span class='${font}'>${context}, 1\\.1\\.\\s*<\\/span>`)),
     /<h4 class='subsectionHead'[^>]*>(?:(?!<\/h4>)[^])*>Heading 1\.1<\/h4>/,
-    /Written by tex4ht under hyperref: <a href='test-xr\/\.\.\/test-xr\.html#x1-90001\.1'>1\.1<\/a>, <a href='test-xr\/\.\.\/test-xr\.html#x1-90001\.1'>Two<\/a>\./,
-    autoTex4ht('test-xr'), local(2)],
+    /Written by tex4ht under hyperref: <a href='test-xr\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>, <a href='test-xr\/\.\.\/index\.html#x1-90001\.1'>Two<\/a>\./,
+    autoTex4ht, local(2)],
   // (without hyperref, from an .aux written without hyperref and from one
   // written under it; a label of an .aux that tex4ht wrote, with its .xref)
   'test-xr-plain': [said('Section @, subsection @, page @, item @, bold @, empty [@].', '1', '1\\.1', 'iv', '\\(a\\)', bold, ''),
     said('Getrefnumber @.', '1'), said('Equal @.', 'yes'),
     said('Under hyperref: subsection @, page @, bold @, spaced @, included @.', '1\\.1', 'iv', bold, 'Step 2', '3'),
-    /Written by tex4ht: <a href='test-xr\/\.\.\/test-xr-plain\.html#x1-20001\.1'>1\.1<\/a>\./, local(1)],
+    /Written by tex4ht: <a href='test-xr\/\.\.\/index\.html#x1-20001\.1'>1\.1<\/a>\./, local(1)],
   // (also from an .aux written without hyperref)
-  'test-xr-hyper': [...latexAux, said('Without hyperref: subsection @, page @.', '1\\.1', 'iv'), autoTex4ht('test-xr-hyper'), local(1)],
+  'test-xr-hyper': [...latexAux, said('Without hyperref: subsection @, page @.', '1\\.1', 'iv'), autoTex4ht, local(1)],
   // (with xr's and xr-hyper's URL of the other document's PDF: each as
   // without the URL, in each context; the nocite option,
   // \externalcitedocument, no prefix, and the URL on the next line, after a
   // space, empty, and holding ~ and _)
   'test-xrurl': [latexUrl('CaseA'), said('CaseD @, page @.', '1\\.1', 'iv'),
-    new RegExp(`CaseB ${tex4htLink('test-xrurl', 'x1-90001\\.1')}, auto ${tex4htLink('test-xrurl', 'x1-90001\\.1')}\\.`),
-    new RegExp(`CaseC ${tex4htLink('test-xrurl', 'x1-20001\\.1')}\\.`),
+    new RegExp(`CaseB ${tex4htLink('x1-90001\\.1')}, auto ${tex4htLink('x1-90001\\.1')}\\.`),
+    new RegExp(`CaseC ${tex4htLink('x1-20001\\.1')}\\.`),
     ...[['cmti-10', 'In italics'], ['cmr-8', 'In a footnote'], ['cmss-10', 'In sans-serif'], ['cmtt-10', 'In typewriter'], ['cmti-10', 'In a theorem']]
       .map(([font, context]) => new RegExp(`<span class='${font}'>${context}, 1\\.1\\.\\s*<\\/span>`)),
     /<h3 class='sectionHead'[^>]*>(?:(?!<\/h3>)[^])*>See 1\.1<\/h3>/, local(2), missing('CaseE'), noUrl],
@@ -4300,47 +4300,47 @@ const external = {
   // (xr-hyper without hyperref)
   'test-xrurl-nohyperref': [said('CaseO @, page @.', '1\\.1', 'iv'), local(1), noUrl],
   'test-xrurl-xr': [said('CaseG @, page @.', '1\\.1', 'iv'),
-    new RegExp(`CaseH ${tex4htLink('test-xrurl-xr', 'x1-20001\\.1')}\\.`),
+    new RegExp(`CaseH ${tex4htLink('x1-20001\\.1')}\\.`),
     said('CaseJ @, page @, cited @.', '1\\.1', 'iv', '1'), local(1), missing('CaseN'), noUrl],
   'test-xrurl-xr-first': [latexUrl('CaseK'), local(1), noUrl],
   'test-xrurl-xr-hyperref': [latexUrl('CaseL'),
-    new RegExp(`CaseM ${tex4htLink('test-xrurl-xr-hyperref', 'x1-90001\\.1')}\\.`), local(1), noUrl],
+    new RegExp(`CaseM ${tex4htLink('x1-90001\\.1')}\\.`), local(1), noUrl],
   'test-xrurl-zref': [said('CaseZ @, page @.', '1\\.1', 'iv'), local(1)],
   // (xr's old release: an \@input of the other .aux read as written, beside
   // this document, in each context)
   'test-xrold': [said('CaseA @, included @.', '5', '6'), said('CaseB @, page @, included @.', '1\\.1', 'iv', '\\?\\?'),
-    /CaseC <a href='test-xrold\/\.\.\/test-xrold\.html#x1-20001\.1'>1\.1<\/a>\./,
+    /CaseC <a href='test-xrold\/\.\.\/index\.html#x1-20001\.1'>1\.1<\/a>\./,
     said('CaseD @, included @.', '7', '8'), missing('CaseE'), said('CaseF cited @, page @.', '1', 'iv'),
     ...[['cmti-10', 'In italics'], ['cmr-8', 'In a footnote'], ['cmss-10', 'In sans-serif'], ['cmtt-10', 'In typewriter'], ['cmti-10', 'In a theorem']]
       .map(([font, context]) => new RegExp(`<span class='${font}'>${context}, 1\\.1\\.\\s*<\\/span>`)),
     /<h3 class='sectionHead'[^>]*>(?:(?!<\/h3>)[^])*>See 1\.1<\/h3>/, local(2)],
   // (xr's old release, loaded with a date, under hyperref)
   'test-xrold-hyperref': [latexUrl('CaseL'),
-    /Written by tex4ht under hyperref: <a href='test-xrold\/\.\.\/test-xrold-hyperref\.html#x1-90001\.1'>1\.1<\/a>, <a href='test-xrold\/\.\.\/test-xrold-hyperref\.html#x1-90001\.1'>Two<\/a>\./,
-    /Auto written by tex4ht <a href='test-xrold\/\.\.\/test-xrold-hyperref\.html#x1-90001\.1'>1\.1<\/a>\./, local(1), missing('Included')],
+    /Written by tex4ht under hyperref: <a href='test-xrold\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>, <a href='test-xrold\/\.\.\/index\.html#x1-90001\.1'>Two<\/a>\./,
+    /Auto written by tex4ht <a href='test-xrold\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>\./, local(1), missing('Included')],
   // (xr's old release loaded before hyperref)
   'test-xrold-first': [latexUrl('CaseL'), missing('Included'), local(1)],
   // (both xr and xr-hyper, in each load order: each reference as with one
   // of them alone)
   'test-xrboth': [latexUrl('CaseA'),
-    /CaseB <a href='test-xrboth\/\.\.\/test-xrboth\.html#x1-90001\.1'>1\.1<\/a>, auto <a href='test-xrboth\/\.\.\/test-xrboth\.html#x1-90001\.1'>1\.1<\/a>\./,
-    /CaseC <a href='test-xrboth\/\.\.\/test-xrboth\.html#x1-20001\.1'>1\.1<\/a>\./,
-    /CaseEarly <a href='test-xrboth\/\.\.\/test-xrboth\.html#x1-90001\.1'>1\.1<\/a>\./,
+    /CaseB <a href='test-xrboth\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>, auto <a href='test-xrboth\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>\./,
+    /CaseC <a href='test-xrboth\/\.\.\/index\.html#x1-20001\.1'>1\.1<\/a>\./,
+    /CaseEarly <a href='test-xrboth\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>\./,
     said('CaseD @, page @.', '1\\.1', 'iv'), missing('CaseE'), said('Included @.', '3'),
     ...[['cmti-10', 'In italics'], ['cmr-8', 'In a footnote'], ['cmss-10', 'In sans-serif'], ['cmtt-10', 'In typewriter'], ['cmti-10', 'In a theorem']]
       .map(([font, context]) => new RegExp(`<span class='${font}'>${context}, 1\\.1\\.\\s*<\\/span>`)),
     /<h3 class='sectionHead'[^>]*>(?:(?!<\/h3>)[^])*>See 1\.1<\/h3>/, local(2), noUrl],
   'test-xrboth-hyper-first': [said('CaseF @, page @.', '1\\.1', 'iv'),
-    /CaseG <a href='test-xrboth\/\.\.\/test-xrboth-hyper-first\.html#x1-20001\.1'>1\.1<\/a>\./, local(1), noUrl],
+    /CaseG <a href='test-xrboth\/\.\.\/index\.html#x1-20001\.1'>1\.1<\/a>\./, local(1), noUrl],
   'test-xrboth-old': [latexUrl('CaseH'),
-    /CaseI <a href='test-xrboth\/\.\.\/test-xrboth-old\.html#x1-90001\.1'>1\.1<\/a>\./, local(1), noUrl],
+    /CaseI <a href='test-xrboth\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>\./, local(1), noUrl],
   'test-xrboth-old-last': [latexUrl('CaseJ'),
-    /CaseK <a href='test-xrboth\/\.\.\/test-xrboth-old-last\.html#x1-90001\.1'>1\.1<\/a>\./, missing('Included'), local(1)],
+    /CaseK <a href='test-xrboth\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>\./, missing('Included'), local(1)],
   'test-xrboth-hyper-xr': [latexUrl('CaseX'),
-    /CaseY <a href='test-xrboth\/\.\.\/test-xrboth-hyper-xr\.html#x1-90001\.1'>1\.1<\/a>, auto <a href='test-xrboth\/\.\.\/test-xrboth-hyper-xr\.html#x1-90001\.1'>1\.1<\/a>\./,
+    /CaseY <a href='test-xrboth\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>, auto <a href='test-xrboth\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>\./,
     local(1), noUrl],
   'test-xrboth-old-early': [latexUrl('CaseM'),
-    /CaseN <a href='test-xrboth\/\.\.\/test-xrboth-old-early\.html#x1-90001\.1'>1\.1<\/a>\./, missing('Included'), local(1)],
+    /CaseN <a href='test-xrboth\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>\./, missing('Included'), local(1)],
 };
 
 // Text after the last \hfill of a line, up to the end of the paragraph or of
