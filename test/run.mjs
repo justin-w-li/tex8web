@@ -6641,9 +6641,11 @@ const siteDocs = docs.filter(doc => siteNames.includes(doc.name));
 if (siteDocs.length === siteNames.length) jobs.push(async () => {
   const top = join(testDir(siteDocs[0]), 'site'), site = join(top, 'site'), changed = join(top, 'changed');
   const pagella = siteDocs.find(doc => doc.name === 'test-pagella');
-  // (the build of test-pagella's job with prerendering failing)
+  // (test-pagella with prerendering failing, in folders of its own: on
+  // Linux, builds take no lock (test/lib/slots.mjs), and the job with
+  // prerendering failing builds into its folders at the same time)
   const builds = [...siteDocs.map(doc => [doc, 'html', 'aux', { TEX8WEB_MATHML: '1' }, basename(testDir(doc))]),
-    [pagella, 'failing', 'failingaux', { NODE_OPTIONS: '--no-such-option' }, 'nested/whole']];
+    [pagella, 'sitefailing', 'sitefailingaux', { NODE_OPTIONS: '--no-such-option' }, 'nested/whole']];
   const shared = join(site, 'tex8web-shared'), folders = builds.map(([, , , , folder]) => folder);
   rmSync(top, { recursive: true, force: true });
   const widths = new Set();
