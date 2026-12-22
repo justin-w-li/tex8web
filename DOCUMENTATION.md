@@ -164,16 +164,16 @@ Settings go under `with:` in the workflow file, below `uses:`:
 
 - **`document`**: your main `.tex` file, relative to the top folder of the repository. Without it, the document is found as described below.
 - **`pdf`**: `false` to publish the page without the PDF. By default the PDF is built with latexmk, published beside the page, and linked from it.
-- **`options`**: more options for tex8web, separated by spaces, from [Building a page](#building-a-page). A path is relative to your document's folder. With `--shell-escape`, the PDF is built with shell escape too. Leave out `-d` and `-p`, which the workflow sets.
+- **`options`**: more options for tex8web, separated by spaces, from [Building a page](#building-a-page). A path is relative to your document's folder, inside the zip for a project uploaded as a zip. With `--shell-escape`, the PDF is built with shell escape too. Leave out `-d` and `-p`, which the workflow sets.
 
 ### Which document is published
 
-Without `document`, the workflow looks at the top folder of the repository:
+Without `document`, the workflow finds the document:
 
-- When the folder holds a `.zip` file, the document is in the zip, which is a project downloaded from Overleaf. The zip may hold the project's files or one folder with them. With several zips, the one changed by the push is published, so a renamed project needs no cleanup.
-- Otherwise the document is `main.tex`, or the one `.tex` file with a `\documentclass` line, other than a standalone figure or a subfiles part.
+- A `.zip` file at the top of the repository with a `.tex` file at its top, or in its one folder, is a project downloaded from Overleaf. When such a zip was committed after the `.tex` files at the top of the repository, the document is taken from the zip. Among several such zips, the one committed last is used, so a renamed project needs no cleanup.
+- In the zip, or else at the top of the repository, the document is `main.tex`, or else the one `.tex` file with a `\documentclass` line, other than a standalone figure or a subfiles part.
 
-When neither gives one document, the build stops and lists the candidates. Set `document` to the one to publish.
+When this gives no document, or several, the build stops and lists them. Set `document` to the one to publish.
 
 ### When a build fails
 

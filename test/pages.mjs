@@ -7,10 +7,10 @@
 // source, the document, the options, and the annotations run without
 // TeX. With an image's name, two more cases build in that image: the
 // sample's PDF and page, and a LaTeX error. CI runs both on x86_64, after
-// test/image.mjs (.github/workflows/image.yml). Needs bash 4, jq, zip, and
-// unzip.
+// test/image.mjs (.github/workflows/image.yml). Needs bash 4, git, zip,
+// and unzip.
 import { spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -61,13 +61,14 @@ chmodSync(join(bin, 'docker'), 0o755);
 
 const article = (first = '% a document') => `${first}\n\\documentclass{article}\n\\begin{document}\nText.\n\\end{document}\n`;
 
-// writes files into dir: { 'path': text }, and zips: { 'a.zip': { files, wrap } }
+// writes files, { 'path': text }, into dir
 function write(dir, files) {
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, name)), { recursive: true });
     writeFileSync(join(dir, name), text);
   }
 }
+// writes a zip of files into dir, in a folder named wrap when given
 function zip(dir, name, files, wrap = '') {
   const tmp = mkdtempSync(join(base, 'zip-'));
   write(join(tmp, wrap), files);
@@ -75,21 +76,34 @@ function zip(dir, name, files, wrap = '') {
   if (result.status !== 0) throw new Error(`zip failed for ${name}`);
 }
 
-// runs build.sh on a repository; returns { status, out, site, calls }
-function build({ files = {}, zips = {}, env = {}, event, real }) {
+function git(dir, args, date) {
+  const time = `@${date} +0000`;
+  const result = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], {
+    cwd: dir, encoding: 'utf8', env: { ...process.env, GIT_AUTHOR_DATE: time, GIT_COMMITTER_DATE: time },
+  });
+  if (result.status !== 0) throw new Error(`git ${args[0]} failed: ${result.stderr}`);
+}
+
+// runs build.sh on a repository of files and zips, or of commits, each
+// { files, zips }, made one minute apart; returns { status, out, site, calls }
+function build({ files = {}, zips = {}, commits, env = {}, real }) {
   const dir = mkdtempSync(join(base, 'repo-'));
   const temp = mkdtempSync(join(base, 'temp-'));
   const site = join(temp, 'site');
   mkdirSync(site);
+  if (commits) {
+    git(dir, ['init', '-q'], 0);
+    commits.forEach((commit, i) => {
+      write(dir, commit.files ?? {});
+      for (const [name, z] of Object.entries(commit.zips ?? {})) zip(dir, name, z.files, z.wrap);
+      git(dir, ['add', '-A'], 1_800_000_000 + 60 * i);
+      git(dir, ['commit', '-q', '-m', `commit ${i}`], 1_800_000_000 + 60 * i);
+    });
+  }
   write(dir, files);
   for (const [name, z] of Object.entries(zips)) zip(dir, name, z.files, z.wrap);
   const log = join(temp, 'docker.log');
   writeFileSync(log, '');
-  let eventPath = '';
-  if (event) {
-    eventPath = join(temp, 'event.json');
-    writeFileSync(eventPath, JSON.stringify(event));
-  }
   const result = spawnSync('bash', [script], {
     cwd: dir,
     encoding: 'utf8',
@@ -101,13 +115,18 @@ function build({ files = {}, zips = {}, env = {}, event, real }) {
       IMAGE: real ?? 'stub',
       SITE: site,
       RUNNER_TEMP: temp,
-      GITHUB_EVENT_PATH: eventPath,
+      CALLER_WORKFLOW: 'writer/paper/.github/workflows/publish.yml@refs/heads/main',
       DOCUMENT: '',
       PDF: 'true',
       OPTIONS: '',
       ...env,
     },
   });
+  // (a killed build leaves its container running)
+  if (real && result.error) {
+    const left = spawnSync('docker', ['ps', '-q', '--filter', `ancestor=${real}`], { encoding: 'utf8' }).stdout.trim().split('\n').filter(Boolean);
+    if (left.length) spawnSync('docker', ['rm', '-f', ...left], { stdio: 'ignore', timeout: 60_000 });
+  }
   const calls = readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map((line) => JSON.parse(line));
   return { status: result.status, out: (result.stdout ?? '') + (result.stderr ?? ''), site, calls };
 }
@@ -136,8 +155,9 @@ test('the sample, main.tex', { files: { 'main.tex': article(), 'references.bib':
   check(!sitefiles(r).includes('main.html'), 'main.html left beside index.html');
   const latexmk = command(r, 'latexmk');
   check(latexmk && latexmk.includes('/doc/.') && latexmk.includes('--network') && !latexmk.includes('-shell-escape'), 'latexmk not run in /doc without network');
+  check(latexmk?.includes('max_print_line=10000'), 'latexmk run with broken log lines');
   const tex = command(r, 'tex8web');
-  check(tex && tex.join(' ').endsWith('-p build/pdf/main.pdf -d /site main.tex'), `tex8web called as ${tex?.join(' ')}`);
+  check(tex && tex.join(' ').endsWith('-p build/pdf/main.pdf -d /site main.tex') && !tex.includes('max_print_line=10000'), `tex8web called as ${tex?.join(' ')}`);
 });
 
 test('document in a folder, beside a zip', {
@@ -187,7 +207,7 @@ test('two main files', { files: { 'a.tex': article(), 'b.tex': article() } }, (r
 
 test('no main file', { files: { 'notes.txt': '', 'src/paper.tex': article(), 'src/fig.tex': '\\documentclass{standalone}\n' } }, (r, check) => {
   check(r.status === 1, `exit ${r.status}`);
-  check(/No main \.tex file found at the top of the repository\. Files with \\documentclass: src\/fig\.tex src\/paper\.tex \. Set document/.test(errors(r)[0] ?? ''), 'no annotation listing src/');
+  check(/No main \.tex file found at the top of the repository\. Files with \\documentclass: src\/fig\.tex src\/paper\.tex\. Set document in \.github\/workflows\/publish\.yml/.test(errors(r)[0] ?? ''), 'no annotation listing src/');
 });
 
 test('an Overleaf zip beside the sample', {
@@ -206,28 +226,42 @@ test('a zip of a folder, with __MACOSX', {
   check(page(r) === 'page of thesis.tex: % wrapped', `page is "${page(r)}"`);
 });
 
-test('two zips, one pushed', {
-  zips: { 'old.zip': { files: { 'main.tex': article('% old') } }, 'new.zip': { files: { 'main.tex': article('% new') } } },
-  event: { commits: [{ added: ['new.zip'], modified: [] }, { added: [], modified: ['README.md'] }] },
+test('two zips, the one committed last', {
+  commits: [
+    { files: { 'main.tex': article('% the sample') } },
+    { zips: { 'Old_Name.zip': { files: { 'main.tex': article('% old') } } } },
+    { zips: { 'New_Name.zip': { files: { 'main.tex': article('% new') } } } },
+    { files: { 'README.md': 'edited' } },
+  ],
 }, (r, check) => {
   check(r.status === 0, `exit ${r.status}`);
   check(page(r) === 'page of main.tex: % new', `page is "${page(r)}"`);
 });
 
-test('two zips, none pushed', {
-  zips: { 'a.zip': { files: { 'main.tex': article() } }, 'b.zip': { files: { 'main.tex': article() } } },
+test('the .tex files changed after the zip', {
+  commits: [
+    { zips: { 'project.zip': { files: { 'main.tex': article('% zip') } } } },
+    { files: { 'main.tex': article('% edited') } },
+  ],
+}, (r, check) => {
+  check(r.status === 0, `exit ${r.status}`);
+  check(page(r) === 'page of main.tex: % edited', `page is "${page(r)}"`);
+});
+
+test('two zips in one commit', {
+  commits: [{ zips: { 'a.zip': { files: { 'main.tex': article() } }, 'b.zip': { files: { 'main.tex': article() } } } }],
+  env: { CALLER_WORKFLOW: 'writer/paper/.github/workflows/site.yml@refs/heads/main' },
 }, (r, check) => {
   check(r.status === 1, `exit ${r.status}`);
-  check(/several zip files: a\.zip b\.zip\. Delete/.test(errors(r)[0] ?? ''), 'no annotation listing the zips');
+  check(/changed in the same commit: a\.zip b\.zip\. Delete the ones you do not publish, or set document in \.github\/workflows\/site\.yml\./.test(errors(r)[0] ?? ''), 'no annotation listing the zips');
 });
 
 test('a zip without LaTeX', {
   files: { 'main.tex': article('% the sample') },
-  zips: { 'data.zip': { files: { 'data.csv': '1,2' } } },
+  zips: { 'data.zip': { files: { 'data.csv': '1,2', 'deep/deeper/x.tex': article() } } },
 }, (r, check) => {
-  check(r.status === 1, `exit ${r.status}`);
-  check(/No main \.tex file found at the top of data\.zip\. Set document/.test(errors(r)[0] ?? ''), 'no annotation naming data.zip');
-  check(!sitefiles(r).length, 'the sample was published');
+  check(r.status === 0, `exit ${r.status}`);
+  check(page(r) === 'page of main.tex: % the sample', `page is "${page(r)}"`);
 });
 
 test('options with a config and shell escape', {
@@ -247,7 +281,7 @@ const errorLog = [
 ].join('\n');
 
 test('a LaTeX error, in a folder', {
-  files: { 'paper/main.tex': article('% stub: latexmk fails'), 'paper/stub.log': errorLog }, env: { DOCUMENT: 'paper/main.tex' },
+  files: { 'paper/main.tex': article('% stub: latexmk fails'), 'paper/stub.log': errorLog }, env: { DOCUMENT: './paper/main.tex' },
 }, (r, check) => {
   check(r.status === 1, `exit ${r.status}`);
   const e = errors(r);
