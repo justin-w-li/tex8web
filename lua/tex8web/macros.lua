@@ -375,8 +375,8 @@ function M.define(document, context)
       if definition.def and definition.def:match("^\\let\\[%a@]+\\m@th$") then
         definition.def, definition.body = "\\def" .. name .. "{}", ""
       end
-      -- (a definition MathJax cannot have, such as xparse's with an `o`
-      -- argument, has no def, only its problem)
+      -- (a definition with a problem, such as xparse's with an `o`
+      -- argument, may have no def)
       definition.def = definition.def and rewrite(definition.def, prims)
       definition.body = rewrite(definition.body, prims)
       used[name] = definition

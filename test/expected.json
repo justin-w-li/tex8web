@@ -11,7 +11,7 @@
     ]
   },
   "test-xparse-spec": {
-    "why": "MathJax has no xparse argument specs other than mandatory arguments and one optional argument with a default, so these macros are left undefined and their names show in red",
+    "why": "MathJax's \\newcommand cannot express these xparse argument specs, so these macros are left undefined and their names show in red",
     "allow": [
       "left undefined for MathJax, which can't read their definitions: \\Ber (has the argument spec {r()}), \\Nor (has the argument spec {o})",
       "macro(s) MathJax doesn't know, shown in red: \\Ber, \\Nor.",
