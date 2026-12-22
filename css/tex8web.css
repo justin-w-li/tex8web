@@ -978,12 +978,14 @@ span.tcolorbox > .tcolorbox-title { display: block; }
    lines do. Only a space parts it from the text, as \hfill has no natural
    width, so a narrow table cell holds both on one line as the PDF does.
    The space keeps its width at the end of a full line, where a space that
-   collapses has none and the rest would touch the text.
+   collapses has none and the rest would touch the text. It is not drawn,
+   so a link's underline stops at the text, as the ancestor's underline is
+   painted with the text it lies under.
    Its line (text.hfill) is a flow root, as the QED box's paragraph is. So
    is a paragraph, heading, or caption holding one, for a line in a link or
    a color, or in a heading or caption */
 .tex8web-hfill { float: right; float: inline-end; text-indent: 0; }
-.tex8web-hfill-gap { white-space: pre; }
+.tex8web-hfill-gap { white-space: pre; opacity: 0; }
 .tex8web-hfill-line { display: flow-root; }
 .tex8web-hfill-line:not(:first-child) { text-indent: 0; }
 p:has(.tex8web-hfill), h1:has(.tex8web-hfill), h2:has(.tex8web-hfill), h3:has(.tex8web-hfill),
