@@ -8,16 +8,27 @@
 # caller's github.workflow_ref, for the messages), and RUNNER_TEMP. The
 # checkout needs its history, without file contents, for the zip rule.
 #
-# The source is the repository, or a zip at its top (below). Errors are printed as GitHub annotations,
-# which the run's summary page shows.
+# The source is the repository, or a zip at its top (below). Errors are
+# printed as GitHub annotations, which the run's summary page shows.
 set -euo pipefail
-shopt -s nullglob nocaseglob
+shopt -s nullglob
 
 # (an annotation's text and properties, encoded as GitHub's workflow
 # commands read them)
 encode() { local s=${1//'%'/%25}; s=${s//$'\r'/%0D}; printf '%s' "${s//$'\n'/%0A}"; }
 property() { local s; s=$(encode "$1"); s=${s//:/%3A}; printf '%s' "${s//,/%2C}"; }
 fail() { echo "::error::$(encode "$1")"; exit 1; }
+# (runs a command whose output a document controls with GitHub's workflow
+# commands off, so that a line of the document's cannot add annotations or
+# hide the next ones)
+quiet() {
+  local token status=0
+  token=$(od -An -tx1 -N16 /dev/urandom | tr -d ' \n')
+  echo "::stop-commands::$token"
+  "$@" || status=$?
+  echo "::$token::"
+  return "$status"
+}
 
 # (the caller's workflow file, from github.workflow_ref)
 workflow=${CALLER_WORKFLOW:-owner/repository/.github/workflows/publish.yml@}
@@ -52,17 +63,31 @@ documents() {
 changed() { git log -1 --format=%ct -- "$@" 2>/dev/null || true; }
 
 # (a project downloaded from Overleaf and uploaded as it is: a zip with a
-# .tex file at its top or in its one folder. When several such zips, or
-# such a zip and the .tex files at the top, are in the repository, the one
-# changed last is built, so a renamed project or a return to the .tex
-# files needs no cleanup)
-src=$PWD
+# .tex file at its top or in its one folder. Of several such zips, the one
+# committed last is used, so a renamed project needs no cleanup. The .tex
+# files at the top of the repository are used instead when they changed
+# after that zip, or when they hold document)
+project() {
+  unzip -Z1 "./$1" 2>/dev/null | awk '
+    !/^__MACOSX\// { names[++n] = $0; top = $0; sub(/\/.*/, "", top); tops[top] = 1; if ($0 != top) folders[top] = 1 }
+    END {
+      for (t in tops) count++
+      for (t in folders) prefix = t "/"
+      if (count != 1) prefix = ""
+      for (i = 1; i <= n; i++) {
+        rest = tolower(substr(names[i], length(prefix) + 1))
+        if (substr(names[i], 1, length(prefix)) == prefix && rest ~ /^[^\/]+\.tex$/) found = 1
+      }
+      exit !found
+    }'
+}
+
 zip=
-if [ -z "${DOCUMENT:-}" ]; then
+if [ -z "${DOCUMENT:-}" ] || [ ! -f "$DOCUMENT" ]; then
   last=-1
   tied=()
-  for z in *.zip; do
-    unzip -Z1 "$z" 2>/dev/null | grep -v '^__MACOSX/' | grep -qiE '^([^/]+/)?[^/]+\.tex$' || continue
+  for z in *.[zZ][iI][pP]; do
+    project "$z" || continue
     t=$(changed "$z")
     t=${t:-0}
     if [ "$t" -gt "$last" ]; then
@@ -74,18 +99,26 @@ if [ -z "${DOCUMENT:-}" ]; then
     fi
   done
   if [ -n "$zip" ]; then
-    [ ${#tied[@]} -eq 0 ] || fail "Several zip files were changed in the same commit: $zip ${tied[*]}. Delete the ones you do not publish, or set document in $workflow."
+    [ ${#tied[@]} -eq 0 ] || fail "Several zip files were committed at the same time: $zip ${tied[*]}. Delete all but the one to publish."
+    tex=(*.tex)
     t=$(changed ':(glob)*.tex')
-    [ "${t:-0}" -le "$last" ] || zip=
+    if [ -z "${DOCUMENT:-}" ] && [ ${#tex[@]} -gt 0 ] && [ "${t:-0}" -ge "$last" ]; then
+      zip=
+    fi
   fi
 fi
+src=$PWD
 if [ -n "$zip" ]; then
   src=$RUNNER_TEMP/source
   rm -rf "$src"
   mkdir -p "$src"
-  unzip -q "$zip" -d "$src" || fail "$zip could not be unzipped."
+  unzip -q "./$zip" -d "$src" || fail "$zip could not be unzipped."
+  # (a link in a zip could point the container's mount, or the page, at
+  # the runner's files)
+  find "$src" -type l -delete
   rm -rf "$src/__MACOSX"
-  # (a zip of a folder, as the Finder makes it, holds that folder alone)
+  # (a zip of a folder, as the Finder and Overleaf make it, holds that
+  # folder alone)
   entries=("$src"/* "$src"/.[!.]*)
   if [ ${#entries[@]} -eq 1 ] && [ -d "${entries[0]}" ]; then
     src=${entries[0]}
@@ -94,8 +127,9 @@ fi
 
 # --- the document ---
 
+where=${zip:-the repository}
 if [ -n "${DOCUMENT:-}" ]; then
-  [ -f "$src/$DOCUMENT" ] || fail "$DOCUMENT not found: set document in $workflow to your main .tex file."
+  [ -f "$src/$DOCUMENT" ] || fail "$DOCUMENT not found in $where: set document in $workflow to your main .tex file."
   document=$DOCUMENT
 elif [ -f "$src/main.tex" ]; then
   document=main.tex
@@ -104,9 +138,8 @@ else
   if [ ${#found[@]} -eq 1 ]; then
     document=${found[0]}
   else
-    where=${zip:-the repository}
     listed=$(cd "$src" && find . -maxdepth 3 -name '*.tex' -type f | sed 's|^\./||' | sort | while read -r f; do
-      c=$(class "$f"); [ -n "$c" ] && echo "$f"; done | paste -sd ' ' - || true)
+      c=$(class "./$f"); [ -n "$c" ] && echo "$f"; done | paste -sd ' ' - || true)
     if [ ${#found[@]} -eq 0 ]; then
       fail "No main .tex file found at the top of $where.${listed:+ Files with \\documentclass: $listed.} Set document in $workflow to your main .tex file."
     fi
@@ -121,18 +154,19 @@ dir=$(dirname "$document")
 file=$(basename "$document")
 name=${file%.tex}
 read -ra options <<< "${OPTIONS:-}"
-container=(--rm --network none -u "$(id -u):$(id -g)" -v "$src:/doc" -v "$SITE:/site" -w "/doc/$dir")
+container=(--rm --init --network none --cap-drop ALL --security-opt no-new-privileges --pids-limit 512
+  -u "$(id -u):$(id -g)" -v "$src:/doc" -v "$SITE:/site" -w "/doc/$dir")
 
 pdf=()
 if [ "${PDF:-true}" = true ]; then
   escape=()
   case " ${OPTIONS:-} " in *" --shell-escape "*) escape=(-shell-escape) ;; esac
   # (log lines unbroken, so that a long path keeps its line number)
-  if ! docker run "${container[@]}" -e max_print_line=10000 "$IMAGE" latexmk -pdf "${escape[@]}" -interaction=nonstopmode -halt-on-error -file-line-error -outdir=build/pdf "$file"; then
+  if ! quiet docker run "${container[@]}" -e max_print_line=10000 "$IMAGE" latexmk -pdf "${escape[@]}" -interaction=nonstopmode -halt-on-error -file-line-error -outdir=build/pdf "$file"; then
     log=$src/$dir/build/pdf/$name.log
-    [ -f "$log" ] || fail "The PDF build of $document failed before LaTeX ran: see the log of this step."
+    { [ -f "$log" ] && [ ! -L "$log" ]; } || fail "The PDF build of $document failed before LaTeX ran: see the log of this step."
     if grep -q 'fontspec package requires either XeTeX' "$log"; then
-      fail "$document needs XeLaTeX or LuaLaTeX, as it loads fontspec, and tex8web builds with pdfLaTeX. On Overleaf, the compiler is in the project's settings. See https://github.com/justin-w-li/tex8web/blob/main/DOCUMENTATION.md#supported-documents"
+      fail "$document loads fontspec, which needs XeLaTeX or LuaLaTeX, and tex8web builds with pdfLaTeX only. Supported documents, in tex8web's documentation, says how a document can build with both: https://github.com/justin-w-li/tex8web/blob/main/DOCUMENTATION.md#supported-documents"
     fi
     # (LaTeX's errors, with their file and line. A file of a zip, or of
     # TeX Live, which LaTeX names by its absolute path, is not in the
@@ -162,10 +196,13 @@ if [ "${PDF:-true}" = true ]; then
   pdf=(-p "build/pdf/$name.pdf")
 fi
 out=$RUNNER_TEMP/tex8web.out
-if ! docker run "${container[@]}" "$IMAGE" tex8web "${pdf[@]}" "${options[@]}" -d /site "$file" 2>&1 | tee "$out"; then
+page() { docker run "${container[@]}" "$IMAGE" tex8web "${pdf[@]}" "${options[@]}" -d /site "$file" 2>&1 | tee "$out"; }
+if ! quiet page; then
   reason=$(grep -m1 -oE 'Package tex8web Error: .*|^tex8web: .*' "$out" || true)
-  fail "tex8web could not build the page of $document${reason:+: ${reason#Package tex8web Error: }}. See the log of this step."
+  fail "tex8web could not build the page of $document${reason:+: ${reason#Package tex8web Error: }}. See the log of this step. If your document builds as a PDF, report the problem at https://github.com/justin-w-li/tex8web/issues with this log."
 fi
+# (the upload follows links, which would publish the runner's files)
+[ -z "$(find "$SITE" ! -type f ! -type d -print -quit)" ] || fail "The page's folder holds a link or a special file, which is not published."
 
 # (Pages serves index.html at the site's address)
 if [ ! -f "$SITE/index.html" ]; then

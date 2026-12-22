@@ -10,7 +10,7 @@
 // test/image.mjs (.github/workflows/image.yml). Needs bash 4, git, zip,
 // and unzip.
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +31,7 @@ const mounts = {}; let cwd = '/doc', i = 1;
 for (; args[i].startsWith('-'); i++) {
   if (args[i] === '-v') { const [host, inside] = args[++i].split(':'); mounts[inside] = host; }
   else if (args[i] === '-w') cwd = args[++i];
-  else if (args[i] !== '--rm') i++;
+  else if (!['--rm', '--init'].includes(args[i])) i++;
 }
 const host = (p) => mounts['/doc'] + p.slice(4);
 const [command, ...rest] = args.slice(i + 1);
@@ -50,6 +50,8 @@ if (command === 'latexmk') {
     process.exit(1);
   }
   fs.writeFileSync(path.join(mounts['/site'], name + '.html'), 'page of ' + file + ': ' + tex.split('\\n')[0]);
+  console.log(tex.split('\\n')[0]);
+  if (tex.includes('% stub: link')) fs.symlinkSync('/etc/hosts', path.join(mounts['/site'], 'hosts'));
 }
 `;
 
@@ -68,11 +70,13 @@ function write(dir, files) {
     writeFileSync(join(dir, name), text);
   }
 }
-// writes a zip of files into dir, in a folder named wrap when given
-function zip(dir, name, files, wrap = '') {
+// writes a zip of files and of symbolic links, { 'path': target }, into
+// dir, in a folder named wrap when given
+function zip(dir, name, files, wrap = '', links = {}) {
   const tmp = mkdtempSync(join(base, 'zip-'));
   write(join(tmp, wrap), files);
-  const result = spawnSync('zip', ['-qr', join(dir, name), '.'], { cwd: tmp });
+  for (const [link, target] of Object.entries(links)) symlinkSync(target, join(tmp, link));
+  const result = spawnSync('zip', ['-qry', join(dir, name), '.'], { cwd: tmp });
   if (result.status !== 0) throw new Error(`zip failed for ${name}`);
 }
 
@@ -95,13 +99,14 @@ function build({ files = {}, zips = {}, commits, env = {}, real }) {
     git(dir, ['init', '-q'], 0);
     commits.forEach((commit, i) => {
       write(dir, commit.files ?? {});
-      for (const [name, z] of Object.entries(commit.zips ?? {})) zip(dir, name, z.files, z.wrap);
+      for (const [name, z] of Object.entries(commit.zips ?? {})) zip(dir, name, z.files, z.wrap, z.links);
+      for (const name of commit.remove ?? []) rmSync(join(dir, name));
       git(dir, ['add', '-A'], 1_800_000_000 + 60 * i);
       git(dir, ['commit', '-q', '-m', `commit ${i}`], 1_800_000_000 + 60 * i);
     });
   }
   write(dir, files);
-  for (const [name, z] of Object.entries(zips)) zip(dir, name, z.files, z.wrap);
+  for (const [name, z] of Object.entries(zips)) zip(dir, name, z.files, z.wrap, z.links);
   const log = join(temp, 'docker.log');
   writeFileSync(log, '');
   const result = spawnSync('bash', [script], {
@@ -210,13 +215,85 @@ test('no main file', { files: { 'notes.txt': '', 'src/paper.tex': article(), 'sr
   check(/No main \.tex file found at the top of the repository\. Files with \\documentclass: src\/fig\.tex src\/paper\.tex\. Set document in \.github\/workflows\/publish\.yml/.test(errors(r)[0] ?? ''), 'no annotation listing src/');
 });
 
-test('an Overleaf zip beside the sample', {
-  files: { 'main.tex': article('% the sample') },
-  zips: { 'My_Project.zip': { files: { 'main.tex': article('% from the zip'), 'ppp.png': 'x' } } },
+test('an Overleaf zip uploaded beside the sample', {
+  commits: [
+    { files: { 'main.tex': article('% the sample') } },
+    { zips: { 'My_Project.zip': { files: { 'main.tex': article('% from the zip'), 'ppp.png': 'x' } } } },
+  ],
 }, (r, check) => {
   check(r.status === 0, `exit ${r.status}`);
   check(page(r) === 'page of main.tex: % from the zip', `page is "${page(r)}"`);
   check(/Building main\.tex from My_Project\.zip/.test(r.out), 'no line naming the zip');
+});
+
+test('a zip committed with the .tex files', {
+  commits: [{ files: { 'main.tex': article('% the paper') }, zips: { 'submission.zip': { files: { 'main.tex': article('% old') } } } }],
+}, (r, check) => {
+  check(page(r) === 'page of main.tex: % the paper', `page is "${page(r)}"`);
+});
+
+test('the sample deleted after the zip', {
+  commits: [
+    { files: { 'main.tex': article('% the sample') } },
+    { zips: { 'project.zip': { files: { 'main.tex': article('% zip') } } } },
+    { remove: ['main.tex'] },
+  ],
+}, (r, check) => {
+  check(page(r) === 'page of main.tex: % zip', `page is "${page(r)}"`);
+});
+
+test('a zip of 2000 files', {
+  commits: [
+    { files: { 'main.tex': article('% the sample') } },
+    { zips: { 'big.zip': { files: { 'main.tex': article('% big'), ...Object.fromEntries(Array.from({ length: 2000 }, (_, i) => [`figures/figure-with-a-long-name-${i}.png`, 'x'])) } } } },
+  ],
+}, (r, check) => {
+  check(page(r) === 'page of main.tex: % big', `page is "${page(r)}"`);
+});
+
+test('document in a zip', {
+  commits: [
+    { files: { 'main.tex': article('% the sample') } },
+    { zips: { 'P.zip': { files: { 'thesis.tex': article('% thesis'), 'cover.tex': article('% cover') } } } },
+  ],
+  env: { DOCUMENT: 'thesis.tex' },
+}, (r, check) => {
+  check(r.status === 0, `exit ${r.status}`);
+  check(page(r) === 'page of thesis.tex: % thesis', `page is "${page(r)}"`);
+});
+
+test('a zip with .tex files in several folders', {
+  commits: [
+    { files: { 'main.tex': article('% the sample') } },
+    { zips: { 'extras.zip': { files: { 'figures/plot.tex': article(), 'code/run.py': 'x' } } } },
+  ],
+}, (r, check) => {
+  check(page(r) === 'page of main.tex: % the sample', `page is "${page(r)}"`);
+});
+
+test('a zip that holds a link', {
+  zips: { 'link.zip': { files: { 'main.tex': article('% zip') }, links: { up: '/' } } },
+}, (r, check) => {
+  check(r.status === 0, `exit ${r.status}`);
+  check(!existsSync(join(r.site, '..', 'source', 'up')), 'the link was kept');
+});
+
+// (a folder outside the repository, which a zip's link names)
+const outside = join(base, 'outside');
+write(outside, { 'main.tex': article('% outside') });
+test('a zip that is a link alone', { zips: { 'only.zip': { files: {}, links: { 'only.tex': outside } } } }, (r, check) => {
+  check(r.status === 1 && /No main \.tex file found at the top of only\.zip/.test(errors(r)[0] ?? ''), `exit ${r.status}, annotation ${errors(r)[0]}`);
+  check(!r.calls.length, 'docker ran');
+});
+
+test('a link in the page folder', { files: { 'main.tex': article('% stub: link') } }, (r, check) => {
+  check(r.status === 1 && /holds a link/.test(errors(r)[0] ?? ''), `exit ${r.status}, annotation ${errors(r)[0]}`);
+});
+
+test('workflow commands in the output', { files: { 'main.tex': article('::error::forged') } }, (r, check) => {
+  const stop = [...r.out.matchAll(/^::stop-commands::([0-9a-f]{32})$/gm)].at(-1);
+  check(stop && r.out.indexOf('::error::forged') > r.out.indexOf(stop[0]) && r.out.indexOf('::error::forged') < r.out.indexOf(`::${stop[1]}::`),
+    'the document\'s output is not between ::stop-commands:: and its token');
 });
 
 test('a zip of a folder, with __MACOSX', {
@@ -253,7 +330,7 @@ test('two zips in one commit', {
   env: { CALLER_WORKFLOW: 'writer/paper/.github/workflows/site.yml@refs/heads/main' },
 }, (r, check) => {
   check(r.status === 1, `exit ${r.status}`);
-  check(/changed in the same commit: a\.zip b\.zip\. Delete the ones you do not publish, or set document in \.github\/workflows\/site\.yml\./.test(errors(r)[0] ?? ''), 'no annotation listing the zips');
+  check(/committed at the same time: a\.zip b\.zip\. Delete all but the one to publish\./.test(errors(r)[0] ?? ''), 'no annotation listing the zips');
 });
 
 test('a zip without LaTeX', {
@@ -308,7 +385,7 @@ test('a XeLaTeX document', {
   },
 }, (r, check) => {
   check(r.status === 1, `exit ${r.status}`);
-  check(errors(r).length === 1 && /main\.tex needs XeLaTeX or LuaLaTeX/.test(errors(r)[0]), 'no XeLaTeX annotation');
+  check(errors(r).length === 1 && /main\.tex loads fontspec, which needs XeLaTeX or LuaLaTeX/.test(errors(r)[0]), 'no XeLaTeX annotation');
 });
 
 test('an error in a file of TeX Live', {
@@ -331,7 +408,7 @@ test('tex8web fails', { files: { 'main.tex': article('% stub: tex8web fails') },
 });
 
 test('document missing', { files: { 'main.tex': article() }, env: { DOCUMENT: 'paper.tex' } }, (r, check) => {
-  check(r.status === 1 && /^::error::paper\.tex not found: set document/.test(errors(r)[0] ?? ''), `exit ${r.status}, annotation ${errors(r)[0]}`);
+  check(r.status === 1 && /^::error::paper\.tex not found in the repository: set document/.test(errors(r)[0] ?? ''), `exit ${r.status}, annotation ${errors(r)[0]}`);
 });
 
 if (image) {
@@ -349,7 +426,7 @@ if (image) {
   });
   test('a XeLaTeX document in the image', { files: { 'main.tex': article().replace('\\begin{document}', '\\usepackage{fontspec}\n\\begin{document}') }, real: image }, (r, check) => {
     check(r.status === 1, `exit ${r.status}`);
-    check(errors(r).length === 1 && /main\.tex needs XeLaTeX or LuaLaTeX/.test(errors(r)[0]), `annotations are ${errors(r).join(' | ')}`);
+    check(errors(r).length === 1 && /main\.tex loads fontspec, which needs XeLaTeX or LuaLaTeX/.test(errors(r)[0]), `annotations are ${errors(r).join(' | ')}`);
   });
 }
 

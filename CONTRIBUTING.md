@@ -450,7 +450,8 @@ The pushed tag starts [`.github/workflows/publish-image.yml`](.github/workflows/
 
 - To build and check the image without publishing it, run the workflow by hand: `gh workflow run publish-image.yml --ref vX.Y.Z`. It pushes nothing, and its last job prints the tags it would push. From a branch, the only tag is `sha-`.
 - To publish again from a tag, for example after a failed run, run `gh workflow run publish-image.yml --ref vX.Y.Z -f publish=true`.
-- Writers' repositories call `.github/workflows/pages.yml` at a version tag, and it pulls the image tagged `sha-` with that tag's commit. A tag pushed without its image makes every writer's build build the image, which takes minutes.
+- Writers' repositories call `.github/workflows/pages.yml` at a version tag, and it pulls the image tagged `sha-` with that tag's commit, whose label `org.opencontainers.image.revision` must name the commit. A tag pushed without its image makes every writer's build build the image, which takes minutes.
+- After the image is published, change the version after `pages.yml@` in DOCUMENTATION.md, "Publishing on GitHub Pages", in `examples/publish.html`, and in the template repository's `.github/workflows/publish.yml`. Writers who made their repository from the template get a pull request from Dependabot.
 - After the first release, make the package public once: in the package's settings on GitHub, under "Danger Zone", choose "Change visibility". A package published from a workflow starts private.
 
 ## Reporting a problem

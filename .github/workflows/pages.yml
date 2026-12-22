@@ -9,7 +9,7 @@ on:
   workflow_call:
     inputs:
       document:
-        description: The main .tex file, relative to the top folder; found when empty
+        description: The main .tex file, relative to the top folder of the repository or of the zip; found when empty
         type: string
         default: ''
       pdf:
@@ -33,11 +33,17 @@ jobs:
     concurrency:
       group: tex8web-pages-build-${{ github.ref }}
       cancel-in-progress: true
+    # (only a push to the default branch, or a run started by hand on it, is
+    # published: not a tag of the same name, nor a pull request's run)
+    env:
+      PUBLISH: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+    outputs:
+      publish: ${{ env.PUBLISH }}
     steps:
       # (first, so that a new repository's first run fails in seconds with
       # the setting to change)
       - name: Check that Pages publishes from GitHub Actions
-        if: github.ref_name == github.event.repository.default_branch
+        if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PRIVATE: ${{ github.event.repository.private }}
@@ -47,15 +53,15 @@ jobs:
           if [ "$code" = 404 ]; then
             message="GitHub Pages is off for this repository. Open $settings, set Source to GitHub Actions, then select Re-run all jobs on this page."
             if [ "$PRIVATE" = true ]; then
-              message="$message On GitHub Free, Pages needs a public repository: make it public in Settings, General, Danger Zone."
+              message="$message On GitHub's free plan, Pages needs a public repository: in Settings, General, select Change visibility at the bottom of the page. This makes your files and their history public."
             fi
             echo "::error::$message"
             exit 1
           elif [ "$code" = 200 ] && [ "$(jq -r .build_type "$RUNNER_TEMP/pages.json")" != workflow ]; then
-            echo "::error::GitHub Pages publishes from a branch. Open $settings, set Source to GitHub Actions, then select Re-run all jobs on this page."
+            echo "::error::GitHub Pages is set to publish from a branch, and not from GitHub Actions. Open $settings, set Source to GitHub Actions, then select Re-run all jobs on this page."
             exit 1
           elif [ "$code" != 200 ]; then
-            echo "::warning::The Pages setting could not be read (HTTP $code), so it is not checked."
+            echo "::warning::The setting of GitHub Pages could not be read (HTTP $code), so the build goes on without checking it."
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,14 +82,16 @@ jobs:
           git -C "$RUNNER_TEMP/tex8web" checkout -q FETCH_HEAD
       # (the image is published for each release, tagged with its commit,
       # so a writer who calls this file at a release, by tag or by commit,
-      # pulls the image of that commit)
+      # pulls the image of that commit. Its label names the whole commit,
+      # which the short tag does not)
       - name: Get tex8web's image
         env:
           REPOSITORY: ${{ job.workflow_repository }}
           COMMIT: ${{ job.workflow_sha }}
         run: |
           image=ghcr.io/${REPOSITORY,,}:sha-${COMMIT::7}
-          if ! docker pull -q "$image"; then
+          label='{{ index .Config.Labels "org.opencontainers.image.revision" }}'
+          if ! docker pull -q "$image" || [ "$(docker inspect -f "$label" "$image")" != "$COMMIT" ]; then
             echo "::notice::tex8web $COMMIT has no published image, so the image is built here, which takes about 3 minutes."
             image=tex8web
             docker build -q -t "$image" "$RUNNER_TEMP/tex8web"
@@ -99,18 +107,18 @@ jobs:
         run: |
           mkdir "$SITE"
           bash "$RUNNER_TEMP/tex8web/.github/pages/build.sh"
-      - name: Note that another branch is not published
-        if: github.ref_name != github.event.repository.default_branch
+      - name: Note that this run is not published
+        if: env.PUBLISH != 'true'
         env:
           DEFAULT: ${{ github.event.repository.default_branch }}
-        run: echo "::notice::Built and not published. Only the branch $DEFAULT is published, and this run is for $GITHUB_REF_NAME."
-      - if: github.ref_name == github.event.repository.default_branch
+        run: echo "::notice::Built and not published. Only pushes to the branch $DEFAULT are published, and this run is for $GITHUB_REF_NAME. To publish these changes, merge them into $DEFAULT."
+      - if: env.PUBLISH == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/site
 
   deploy:
-    if: github.ref_name == github.event.repository.default_branch
+    if: needs.build.outputs.publish == 'true'
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 10
