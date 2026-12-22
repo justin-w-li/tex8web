@@ -89,7 +89,7 @@ export function documents() {
 }
 
 // examples/*/main.tex, the published examples, which npm run examples
-// builds with tex8web.cfg, adding the tex8web.cfg beside one. An example
+// builds with tex8web's config and the tex8web.cfg beside one. An example
 // keeps the real date, as it is published beside its PDF, links that PDF,
 // and links the index of the site as its up link
 export function examples() {
@@ -415,7 +415,9 @@ async function buildHere(doc, out, aux, env, from) {
   // (-a info makes make4ht print each step. By default make4ht is silent
   // between its first and last lines, so run()'s idle limit would time the
   // whole build, and a stalled build would not show where)
-  const args = ['-c', relative(doc.dir, doc.cfg), '-B', relative(doc.dir, aux), '-d', relative(doc.dir, out),
+  // (tex8web's config is left to bin/tex8web, which builds with a full
+  // tex8web.cfg beside the document in its place)
+  const args = [...resolve(doc.cfg) === join(root, 'tex8web.cfg') ? [] : ['-c', relative(doc.dir, doc.cfg)], '-B', relative(doc.dir, aux), '-d', relative(doc.dir, out),
     ...!own && doc.pdf ? ['-p', join(doc.dir, doc.pdf)] : ['--no-pdf'], ...doc.up ? ['-u', doc.up] : [], ...doc.draft ? ['-m', 'draft'] : [],
     ...doc.noContents ? ['--no-contents'] : [],
     ...doc.shellEscape ? ['--shell-escape'] : [], '-a', 'info', doc.tex];

@@ -35,7 +35,7 @@ tex8web builds the PDF with latexmk in `build/pdf/`, then writes the page to `bu
 
 The options:
 
-- **`-c config`**: Build with `config`, a full config kept in another place, instead of tex8web's config. A `tex8web.cfg` beside your document is read without `-c`. See [Your own config](#your-own-config).
+- **`-c config`**: Build with `config`, a full config kept in another place, instead of tex8web's config. A `tex8web.cfg` of additions beside your document is still read, and a full one is not. See [Your own config](#your-own-config).
 - **`-d out`**: Write the page to `out/` instead of `build/html/document/`. The path is relative to the directory you run tex8web from.
 - **`-B aux`**: Write tex4ht's working files to `aux/` instead of `build/tex4ht/document/`. The path is relative to the directory you run tex8web from.
 - **`-p pdf`**: Link the page to `pdf`, a PDF you built, instead of building the PDF. `pdf` is copied next to the page. The path is relative to the directory you run tex8web from. With both `-p` and `\WebPDF`, the page links to the PDF given with `-p`.
@@ -97,7 +97,7 @@ To build without `bin/tex8web`, run this command in your document's directory:
 make4ht -u -c path/to/tex8web/tex8web.cfg -e path/to/tex8web/tex8web.mk4 -B build/tex4ht/document -d build/html/document document.tex
 ```
 
-Pass both files every time. Without `-e path/to/tex8web/tex8web.mk4`, the build fails with "tex8web-core.tex not found". This command builds no PDF: build it first, for example with `latexmk -pdf -outdir=build/pdf document.tex`. To link the PDF, set `TEX8WEB_PDF` to its path, absolute or relative to your document. To link up to a page, set `TEX8WEB_UP` to its URL. To leave out the table of contents made for a document that prints none, set `TEX8WEB_NO_CONTENTS` to any value.
+Pass both files every time. With a full config in a `tex8web.cfg` beside your document, pass that file with `-c` in place of tex8web's. Without `-e path/to/tex8web/tex8web.mk4`, the build fails with "tex8web-core.tex not found". This command builds no PDF: build it first, for example with `latexmk -pdf -outdir=build/pdf document.tex`. To link the PDF, set `TEX8WEB_PDF` to its path, absolute or relative to your document. To link up to a page, set `TEX8WEB_UP` to its URL. To leave out the table of contents made for a document that prints none, set `TEX8WEB_NO_CONTENTS` to any value.
 
 ### Building with Docker
 
@@ -218,7 +218,7 @@ Put your additions in `tex8web.cfg` beside your document. tex8web reads this fil
 \WebTerm\term
 ```
 
-A config that needs other options of tex4ht's `\Preamble` is a full config: a copy of tex8web's `tex8web.cfg` with your additions after `\input{tex8web-core.tex}`. Put it beside your document as `tex8web.cfg`, and tex8web builds with it in place of its config. Pass a full config kept in another place, such as one that several documents share, with `-c`. tex8web adds the config's folder to the end of `TEXINPUTS`, so your config can input a file beside it. A file of that name beside your document or in TeX's tree is read instead. Your document's own `\input` and `\usepackage` also find a file in that folder, when neither its folder nor TeX's tree has one. With the default config, that folder is tex8web's. A file of yours found there can get tex4ht's configuration, as in [Known limitations](#known-limitations). If the path of your config, or of tex8web, has a character other than a letter, a digit, or `/ . _ + -`, tex8web builds with a copy of the config, `build/tex8web-<document>-<number>.cfg` beside your document.
+A config that needs other options of tex4ht's `\Preamble` is a full config: a copy of tex8web's `tex8web.cfg` with your additions after `\input{tex8web-core.tex}`. Put it beside your document as `tex8web.cfg`, and tex8web builds with it in place of its config. Put only comments above its `\Preamble`. Pass a full config kept in another place, such as one that several documents share, with `-c`. tex8web adds the config's folder to the end of `TEXINPUTS`, so your config can input a file beside it. A file of that name beside your document or in TeX's tree is read instead. Your document's own `\input` and `\usepackage` also find a file in that folder, when neither its folder nor TeX's tree has one. With the default config, that folder is tex8web's. A file of yours found there can get tex4ht's configuration, as in [Known limitations](#known-limitations). If the path of your config, or of tex8web, has a character other than a letter, a digit, or `/ . _ + -`, tex8web builds with a copy of the config, `build/tex8web-<document>-<number>.cfg` beside your document.
 
 | Command | Use it when |
 | --- | --- |

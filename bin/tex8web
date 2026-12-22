@@ -9,7 +9,8 @@
 # goes to out/index.html (default: build/html/<document> beside the
 # document), and tex4ht's files to aux (default: build/tex4ht/<document>
 # beside the document). -d, -B, -p, and -c are relative to the directory
-# tex8web runs from.
+# tex8web runs from. A tex8web.cfg beside the document is added to the
+# config, or, with a \Preamble and without -c, replaces it.
 # The page links to the PDF, as \WebPDF does, and -u to the page above,
 # as \WebUp does, through TEX8WEB_PDF and TEX8WEB_UP. --no-contents leaves
 # out the table of contents made for a document that prints none, as
@@ -38,7 +39,7 @@ help="$usage
 Builds the PDF of document.tex in build/pdf/ with latexmk, then its web page
 in build/html/document/, both beside document.tex.
 
-  -c config       build with config instead of tex8web's
+  -c config       build with config instead of tex8web's or a full tex8web.cfg
   -d out          write the page to out/ instead of build/html/document/
   -B aux          write working files to aux/ instead of build/tex4ht/document/
   -u url          add an up button that links to url

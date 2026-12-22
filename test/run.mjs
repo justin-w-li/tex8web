@@ -7842,7 +7842,8 @@ if (staleTocDraft) jobs.push(async () => {
 // tex8web.cfg of additions beside it: the PDF built by latexmk in build/pdf
 // and linked, the additions read, and the PDF left out with --no-pdf and in
 // a draft build, and linked with no latexmk run with -p. A tex8web.cfg with
-// a \Preamble is built with as the config, and read once. With an error in a
+// a \Preamble is built with as the config, and read once. With -c, the
+// additions are read after the config's own lines. With an error in a
 // file whose path is longer than a line of LaTeX's log, the build stops
 // with LaTeX's error and makes no page. -B is relative to the directory
 // tex8web runs from, and --shell-escape reaches latexmk.
@@ -7869,14 +7870,20 @@ if (writerCommands) jobs.push(async () => {
     return { ...result, dir, html: existsSync(page) ? readFileSync(page, 'utf8') : '', css: existsSync(css) ? readFileSync(css, 'utf8') : '' };
   };
   const full = readFileSync(join(root, 'tex8web.cfg'), 'utf8').replace('\\EndPreamble', '\\Css{.writer-full { color: red; }}\n\\EndPreamble');
-  const [plain, nopdf, draft, linked, broken, aux, escape, own] = await Promise.all([
+  mkdirSync(join(top, 'shared'), { recursive: true });
+  writeFileSync(join(top, 'shared/shared.cfg'), full.replace('writer-full', 'writer-shared'));
+  const [plain, nopdf, draft, linked, broken, aux, escape, own, shared] = await Promise.all([
     tex8web('plain', []), tex8web('nopdf', ['--no-pdf']), tex8web('draft', ['-m', 'draft']),
     tex8web('linked', ['-p', 'doc/given.pdf']), tex8web('broken', [], source.replace('Text of', `\\input{${long}/part}Text of`)),
-    tex8web('aux', ['-B', 'aux']), tex8web('escape', ['--shell-escape']), tex8web('own', ['--no-pdf'], source, full)]);
+    tex8web('aux', ['-B', 'aux']), tex8web('escape', ['--shell-escape']), tex8web('own', ['--no-pdf'], source, full),
+    tex8web('shared', ['--no-pdf', '-c', 'shared.cfg'])]);
   for (const [what, r] of Object.entries({ plain, nopdf, draft, linked, aux, escape })) {
     if (r.code !== 0) problems.push(`the ${what} build exited with ${r.code}`);
     if (!/Text of the first section\./.test(r.html)) problems.push(`the ${what} build has no page`);
     if (!/\.writer-additions/.test(r.css)) problems.push(`the ${what} build did not read tex8web.cfg`);
+  }
+  if (shared.code !== 0 || !(shared.css.indexOf('.writer-shared') >= 0 && shared.css.indexOf('.writer-shared') < shared.css.indexOf('.writer-additions'))) {
+    problems.push(`the build with -c exited with ${shared.code}, or did not read the additions after the config`);
   }
   if (own.code !== 0 || (own.css.match(/\.writer-full/g) ?? []).length !== 1) problems.push(`the build with a full config in tex8web.cfg exited with ${own.code}, or did not read it once`);
   for (const [what, r] of Object.entries({ plain, aux, escape })) {
