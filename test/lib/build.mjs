@@ -71,30 +71,30 @@ export const testDir = (doc, base = 'test') => join(root, 'build', base, doc.nam
 
 // the date of \today and \year in the test fixtures, January 1, 2000
 // (web2c's SOURCE_DATE_EPOCH, with FORCE_SOURCE_DATE), so that a build
-// reused from another day matches a build made today. The examples keep the
-// real date, as they are published beside their PDF
+// reused from another day matches a build made today
 const fixedDate = { SOURCE_DATE_EPOCH: '946684800', FORCE_SOURCE_DATE: '1' };
 
-// test/fixtures/*.tex and examples/*/main.tex, each with the <name>.cfg
-// beside it, else tex8web.cfg. A fixture has the fixed date. An example
-// links its PDF, and the index of the site as its up link
+// test/fixtures/*.tex, the documents the tests build, each with the
+// <name>.cfg beside it, else tex8web.cfg, and the fixed date
 export function documents() {
-  const docs = [];
   const fixtures = join(root, 'test/fixtures');
-  for (const file of readdirSync(fixtures).filter(f => f.endsWith('.tex')).sort()) {
+  return readdirSync(fixtures).filter(f => f.endsWith('.tex')).sort().map(file => {
     const name = file.replace(/\.tex$/, ''), own = join(fixtures, `${name}.cfg`);
-    docs.push({ name, dir: fixtures, tex: file, cfg: existsSync(own) ? own : join(root, 'tex8web.cfg'), env: fixedDate });
-  }
-  const examples = join(root, 'examples');
-  for (const name of existsSync(examples) ? readdirSync(examples).sort() : []) {
-    const dir = join(examples, name);
-    if (!existsSync(join(dir, 'main.tex'))) continue;
-    const own = join(dir, `${name}.cfg`);
-    docs.push({ name: `examples/${name}`, dir, tex: 'main.tex',
-      cfg: existsSync(own) ? own : join(root, 'tex8web.cfg'), pdf: 'build/pdf/main.pdf',
-      up: '../index.html' });
-  }
-  return docs;
+    return { name, dir: fixtures, tex: file, cfg: existsSync(own) ? own : join(root, 'tex8web.cfg'), env: fixedDate };
+  });
+}
+
+// examples/*/main.tex, the published examples, which npm run examples
+// builds, each with the <name>.cfg beside it, else tex8web.cfg. An example
+// keeps the real date, as it is published beside its PDF, links that PDF,
+// and links the index of the site as its up link
+export function examples() {
+  const dir = join(root, 'examples');
+  return readdirSync(dir).sort().filter(name => existsSync(join(dir, name, 'main.tex'))).map(name => {
+    const own = join(dir, name, `${name}.cfg`);
+    return { name: `examples/${name}`, dir: join(dir, name), tex: 'main.tex',
+      cfg: existsSync(own) ? own : join(root, 'tex8web.cfg'), pdf: 'build/pdf/main.pdf', up: '../index.html' };
+  });
 }
 
 // the documents named on the command line, or all of them. A name that

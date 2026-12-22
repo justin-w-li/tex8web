@@ -48,7 +48,7 @@ Rules for the stack:
 ### Simplicity
 
 - Write the minimum code that solves the problem.
-- Nothing speculative: no unrequested features, configurability, or abstractions for single-use code. A case is real when some document reproduces it, even if the documents at hand do not use it. A short document in `examples/` with a check on it is enough.
+- Nothing speculative: no unrequested features, configurability, or abstractions for single-use code. A case is real when some document reproduces it, even if the documents at hand do not use it. A short fixture in `test/fixtures/` with a check on it is enough.
 - No error handling for impossible cases.
 - If 200 lines could be 50, rewrite them. Would a senior engineer call the code overcomplicated?
 

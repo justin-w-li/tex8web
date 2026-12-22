@@ -4444,8 +4444,9 @@ async function serve(site) {
 }
 
 // Moving between pages of a site, served over HTTP, as pages opened from
-// files share no origin: from another page, as the site's index at /, to an
-// example (which links up to ../index.html, the same page), then up again.
+// files share no origin: from another page, as the site's index at /, to a
+// page in a folder (which links up to ../index.html, the same page), then
+// up again.
 // The first move runs css/tex8web.css's view transition forward and the
 // second back (tex8web-head.js), and the up link goes back in history
 // instead of adding an entry (tex8web-page.js). Then by history: forward
@@ -4466,12 +4467,12 @@ addEventListener('pagereveal', event => event.viewTransition?.ready.then(() => {
   const all = JSON.parse(sessionStorage.getItem('durations') ?? '[]');
   sessionStorage.setItem('durations', JSON.stringify([...all, durations]));
 }));`;
-async function navigating(chrome, [example, index]) {
-  const site = join(testDir(example, 'page'), 'site');
+async function navigating(chrome, [below, index]) {
+  const site = join(testDir(below, 'page'), 'site'), address = `/below/${basename(pageFile(below))}`;
   rmSync(site, { recursive: true, force: true });
   cpSync(join(testDir(index, 'page'), 'html'), site, { recursive: true });
   renameSync(join(site, `${index.name}.html`), join(site, 'index.html'));
-  cpSync(join(testDir(example, 'page'), 'html'), join(site, 'example'), { recursive: true });
+  cpSync(join(testDir(below, 'page'), 'html'), join(site, 'below'), { recursive: true });
   const server = await serve(site);
   try {
     return await chrome.withPage(`http://127.0.0.1:${server.address().port}/`, { before: seenTypes }, async page => {
@@ -4484,21 +4485,21 @@ async function navigating(chrome, [example, index]) {
         if (!there) throw new Error(`not at ${path} in 10s`);
       };
       await arrive('/', 1);
-      await page.evaluate(`location.href = 'example/main.html'`);
-      await arrive('/example/main.html', 2);
+      await page.evaluate(`location.href = '${address.slice(1)}'`);
+      await arrive(address, 2);
       await page.evaluate(`document.querySelector('.tex8web-up').click()`);
       await arrive('/', 3);
       const entry = await page.evaluate('navigation.currentEntry.index');
-      // then forward to the example by history; a new entry up to the
+      // then forward to the page below by history; a new entry up to the
       // index, a back transition as it is the page above; and back to the
-      // example by history, a back transition although it is not the page
+      // page below by history, a back transition although it is not the page
       // above
       await page.evaluate('history.forward()');
-      await arrive('/example/main.html', 4);
+      await arrive(address, 4);
       await page.evaluate(`location.href = '/'`);
       await arrive('/', 5);
       await page.evaluate('history.back()');
-      await arrive('/example/main.html', 6);
+      await arrive(address, 6);
       const seen = await page.evaluate(`JSON.parse(sessionStorage.getItem('seen'))`);
       const problems = [];
       if (seen.join(' ') !== 'none tex8web-forward tex8web-back tex8web-forward tex8web-back tex8web-back') {
@@ -4976,7 +4977,7 @@ async function siting(chrome, docs) {
 }
 
 // Each check, with the fixtures it runs on, which must have its feature:
-// - viewer: an SVG and a raster picture
+// - viewer: an SVG and a raster picture (test-photo.tex)
 // - bar, fade, browsing, wheel, recolor, recolorControls, brackets, and
 //   one filter: test.tex's long page, with its display that scrolls, its
 //   previews, its term, and its sections' subsections
@@ -4988,7 +4989,7 @@ async function siting(chrome, docs) {
 //   fraction in formulas; a phrase across an emphasis; a section not in
 //   the table of contents; a footnote's mark before a numbered equation;
 //   an index; and a glossary (test-search.tex)
-// - transitions: an example and the page that links to it
+// - transitions: a page with an up link, and the page above it
 // - band: a long page with a long table of contents, a section taller
 //   than the column, and cross-references (test-tocband.tex)
 // - above: a page with a link to an equation before its first heading
@@ -4996,18 +4997,22 @@ async function siting(chrome, docs) {
 // - contents, isolated, and lazy: a page with subsections before its first
 //   section
 // - tint: a page with a run-in heading in its table of contents
+//   (test-lawreview.tex)
 // - clip: two short footnotes with marks a line apart, a line with five
 //   long footnotes, two long footnotes at the page's end, a first page's
 //   footer, and a search field (test-sidenote-clip.tex)
 // - phoneClip: footnotes of 1, 4, 6, and 7 lines on a phone, a long one,
 //   one whose fifth line ends in a formula broken onto its sixth, and one
 //   of six lines with a tall display (test-phone-long-notes.tex)
-// - fit: a short example whose one section with subsections is not the first
-// - jumps: an example with sections and subsections
+// - fit: a short page whose one section with subsections is not the first
+//   (test-lawreview.tex)
+// - jumps: a long page with sections, subsections, and subsubsections
+//   (test-complex.tex)
 // - settle: a short page with two headings above a quarter of a phone's
 //   window at the top
-// - ending: two examples, each with a heading that stays below the window's
-//   top quarter at the end, and one with two
+// - ending: two pages, each with a heading that stays below the window's
+//   top quarter at the end, and one with two (test-complex.tex and
+//   test-lawreview.tex)
 // - sizes: \WebLikePDF at a size other than 12pt, and a table of contents
 // - spaces: a document with each length that spaces tables, boxes, arrays,
 //   and description lists set away from its default
@@ -5039,7 +5044,7 @@ async function siting(chrome, docs) {
 //   fractions, scripts on groups, limits, roots, cases, an array, accents,
 //   enclosures, and scripts before a base, prerendered and typeset in the
 //   browser (test-copymath.tex)
-// - site: the examples, of several text widths, test-sans in sans serif, and
+// - site: pages of several text widths, test-sans in sans serif, and
 //   test-pagella in TeX Gyre Pagella, as wide as test-sans, as in
 //   test/run.mjs's site check
 const each = check => async (chrome, docs) => {
@@ -5048,33 +5053,33 @@ const each = check => async (chrome, docs) => {
   return problems;
 };
 const checks = {
-  viewer: [['test-article', 'examples/basic'], each(viewing)],
+  viewer: [['test-article', 'test-photo'], each(viewing)],
   mirror: [['test-reflectbox'], each(mirroring)],
   darkViewer: [Object.keys(darkViewed), each(darkViewing)],
-  touch: [['examples/basic'], each(touching)],
+  touch: [['test-photo'], each(touching)],
   bar: [['test'], each(async (...args) => [...await naming(...args), ...await hiding(...args), ...await landing(...args)])],
-  narrow: [['test', 'examples/complex'], each(narrowing)],
-  anchorless: [['test', 'examples/complex'], each(async (chrome, file, doc) => [
+  narrow: [['test', 'test-complex'], each(narrowing)],
+  anchorless: [['test', 'test-complex'], each(async (chrome, file, doc) => [
     ...await narrowing(chrome, file, doc, anchorless),
     ...(await narrowing(chrome, file, doc, anchorless, gap)).map(problem => `above a display: ${problem}`)])],
   anchorlessNotes: [['test-phone-long-notes'], each((chrome, file, doc) => narrowing(chrome, file, doc, anchorless, afterNotes, undefined, true))],
   anchorlessColumns: [['test-multicols-place'], each((chrome, file, doc) => narrowing(chrome, file, doc, anchorless, columnsThird, columnsTwoThirds))],
   keep: [['test-multicols-place'], each(keeping)],
-  reload: [['test', 'examples/complex'], each(reloading)],
+  reload: [['test', 'test-complex'], each(reloading)],
   fade: [['test'], each(fading)],
   theme: [['test-generic'], each(themed)],
   reshape: [['test-generic'], each(reshaping)],
   recolor: [['test'], each(recoloring)],
   recolorControls: [['test'], each(controlRecoloring)],
   target: [['test-generic', 'test-index'], each(targeting)],
-  tint: [['examples/footnotes'], each(tinting)],
+  tint: [['test-lawreview'], each(tinting)],
   clip: [['test-sidenote-clip'], each(clipping)],
   phoneClip: [['test-phone-long-notes'], each(phoneClipping)],
   filter: [['test', 'test-tcolorbox'], each(filtering)],
   partTerm: [['test-term'], each(partTerm)],
   search: [['test-search'], each(searching)],
   brackets: [['test'], each(bracketing)],
-  keyboard: [['examples/basic'], each(keying)],
+  keyboard: [['test-photo'], each(keying)],
   lazy: [['test-tocsub'], lazily],
   contents: [['test-tocsub'], each(opening)],
   reach: [['test-tocsub'], each(reaching)],
@@ -5083,16 +5088,16 @@ const checks = {
   band: [['test-tocband'], each(banding)],
   browsing: [['test'], each(async (...args) => [...await browsing(...args), ...await following(...args)])],
   settle: [['test-thechap-culver'], each(settling)],
-  ending: [['examples/complex', 'examples/footnotes'], ending],
-  jumps: [['examples/complex'], each(jumping)],
+  ending: [['test-complex', 'test-lawreview'], ending],
+  jumps: [['test-complex'], each(jumping)],
   back: [['test'], each(returning)],
   isolated: [['test-tocsub'], each(isolating)],
-  fit: [['examples/footnotes'], each(fitting)],
+  fit: [['test-lawreview'], each(fitting)],
   preloads: [['test'], each(preloading)],
   fontsFirst: [['test-thinspace-times'], each(fontsFirst)],
   thinHeights: [['test-thinspace-times'], each(thinHeights)],
   wheel: [['test'], each(wheeling)],
-  transitions: [['examples/basic', 'test-generic'], navigating],
+  transitions: [['test-photo', 'test-generic'], navigating],
   sizes: [['test-likepdf'], each(sizing)],
   spaces: [['test-boxseps'], each(spacing)],
   cases: [['test'], each(casing)],
@@ -5110,7 +5115,7 @@ const checks = {
   copyLink: [['test-previewcards'], each(linkCopying)],
   copyMath: [['test-copymath'], each(mathCopying)],
   entryTarget: [['test-previewcards', 'test-biblatex-authoryear', 'test-natbib'], each(entryTargeting)],
-  site: [['test-sans', 'test-pagella', ...select([]).filter(doc => doc.name.startsWith('examples/')).map(doc => doc.name)], siting],
+  site: [['test-sans', 'test-pagella', 'test-photo', 'test-complex', 'test-lawreview'], siting],
 };
 
 const unknown = process.argv.slice(2).filter(name => !(name in checks));

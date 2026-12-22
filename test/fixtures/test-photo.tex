@@ -1,0 +1,47 @@
+% A short article with a photograph in a figure, a quarter of the line
+% wide, and hyperref's colorlinks with allcolors and only the color
+% package: the picture viewer by mouse, touch, and keyboard, the move to
+% the page above and back (test-photo.cfg's \WebUp), and the site
+% (test/page.mjs: viewer, touch, keyboard, transitions, and site), the
+% link colors and the picture's width (test/run.mjs), and the writers'
+% image (test/image.mjs). test-photo.jpg is a drawing of our own.
+\documentclass{article}
+\usepackage[letterpaper,top=2cm,bottom=2cm,left=3cm,right=3cm]{geometry}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+
+\title{A Photograph}
+\author{A. Writer}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A short article with one picture.
+\end{abstract}
+
+\section{Introduction}
+
+This article shows a photograph in a figure, as Figure~\ref{fig:photo}, with a caption below it. Its source is at \url{https://example.com/photo}, and more about pictures is in \href{https://example.com/pictures}{a guide}.
+
+\begin{figure}
+\centering
+\includegraphics[width=0.25\linewidth]{test-photo.jpg}
+\caption{\label{fig:photo}A drawing of hills and a house.}
+\end{figure}
+
+\section{Some mathematics}
+
+Let $X_1, X_2, \ldots, X_n$ be independent random variables with mean $\mu$ and variance $\sigma^2 < \infty$, and let
+\[S_n = \frac{X_1 + X_2 + \cdots + X_n}{n} = \frac{1}{n}\sum_{i}^{n} X_i\]
+denote their mean. Then as $n$ approaches infinity, $\sqrt{n}(S_n - \mu)$ converges in distribution to $\mathcal{N}(0, \sigma^2)$.
+
+\section{A list}
+
+\begin{enumerate}
+\item The first item,
+\item and the second.
+\end{enumerate}
+
+\end{document}

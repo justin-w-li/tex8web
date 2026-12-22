@@ -1,8 +1,8 @@
-// npm test: the Lua unit tests, then every document in test/fixtures/ and
-// examples/ built with make4ht and checked, while the tests of the test tools
-// run beside them. Pages go to build/test/<document>/html. The pages of the
-// examples, test-sans, and test-pagella are also shared as a site with
-// tex8web --site, and checked.
+// npm test: the Lua unit tests, then every document in test/fixtures/
+// built with make4ht and checked, while the tests of the test tools run
+// beside them. Pages go to build/test/<document>/html. The pages of
+// test-sans, test-pagella, test-photo, test-complex, and test-lawreview are
+// also shared as a site with tex8web --site, and checked.
 //   node test/run.mjs [--shard k/n] [document names...]
 // With --shard, only every n-th job, from the k-th, for CI's parallel jobs:
 // the documents come first, the largest first, then the special builds.
@@ -83,8 +83,8 @@ const tools = once ? new Promise(done => {
 // test-generic's links are boxed, so underlined.
 const switched = {
   'test': 'tex8web-plain-links', 'test-hidelinks': 'tex8web-plain-links',
-  'test-declared': 'tex8web-plain-links', 'examples/basic': 'tex8web-plain-links',
-  'examples/complex': 'tex8web-plain-links', 'test-likepdf': 'tex8web-like-pdf',
+  'test-declared': 'tex8web-plain-links', 'test-photo': 'tex8web-plain-links',
+  'test-complex': 'tex8web-plain-links', 'test-likepdf': 'tex8web-like-pdf',
   'test-multicols-likepdf': 'tex8web-like-pdf', 'test-hrulefill-box-likepdf': 'tex8web-like-pdf',
   'test-pdftex': 'tex8web-plain-links', 'test-pdftex-class': 'tex8web-plain-links',
   'test-pdftex-sty': 'tex8web-plain-links',
@@ -103,7 +103,7 @@ const measured = {
     '--tex8web-section-after-text': '0.64583em', '--tex8web-section-labelsep': '1.125em',
     '--tex8web-title-size': '1.44em', '--tex8web-framed-sep': '0.8em' },
   // (also test.cfg's \WebColor, from an xcolor expression and an RGB color,
-  // and the link colors, which examples/basic has with only the color
+  // and the link colors, which test-photo has with only the color
   // package; \intextsep and \floatsep of 12pt, display skips of 11pt, and
   // \topsep 9pt, in an 11pt document)
   'test': { '--highlight': 'light-dark(#FFFFCC, #4A4325)', '--tex8web-abstract-leading': '0.88235',
@@ -115,9 +115,9 @@ const measured = {
   // \topsep 10pt)
   'test-blockspace': { '--tex8web-intextsep': '1.16667em', '--tex8web-floatsep': '1em',
     '--tex8web-display-above': '1em', '--tex8web-display-below': '1em', '--tex8web-list-sep': '0.83333em' },
-  'examples/basic': { '--tex8web-url': 'light-dark(#0000FF, oklch(from #0000FF var(--tex8web-dark-link) var(--tex8web-dark-link-chroma) h))' },
+  'test-photo': { '--tex8web-url': 'light-dark(#0000FF, oklch(from #0000FF var(--tex8web-dark-link) var(--tex8web-dark-link-chroma) h))' },
   // (linkcolor=.: no property, so a link is in the color of the text around it)
-  'examples/complex': { '--tex8web-link': null },
+  'test-complex': { '--tex8web-link': null },
   'test-tocentry': { '--tex8web-toc-chapter-skip': '1em' },
   // (hyperref's linkcolor after a braced comma in its options, and urlcolor
   // from \hypersetup; with the class's option, colorlinks' magenta URLs;
@@ -1143,7 +1143,7 @@ const pictures = {
     'natural picture', 'subfigure', 'found'].map(after => overpic('test-overpic', 'svg', after)), plainPng, ...plainSized],
   'test-overpic-drawn': [...['overpic', 'picture', 'node', 'found'].map(after => overpic('test-overpic-drawn', 'svg', after)),
     plainPng],
-  'examples/basic': [/<img [^>]*style='width:calc\(var\(--tex8web-textwidth\) \* 0\.25\)'/],
+  'test-photo': [/<img [^>]*style='width:calc\(var\(--tex8web-textwidth\) \* 0\.25\)'/],
   // (in minipages, where \textwidth is the minipage's width)
   'test': [/<img [^>]*style='width:calc\(var\(--tex8web-textwidth\) \* 0\.225\)'/,
     /<img [^>]*style='width:calc\(var\(--tex8web-textwidth\) \* 0\.45\)'/],
@@ -3031,9 +3031,9 @@ const lists = {
   'test-generic': [new RegExp(`<ol class='tex8web-list enumitem-steps' [^>]*>${item('Step 1\\.')}First\\.`),
     new RegExp(`${item('Note:')}A label of the list’s own\\.`), new RegExp(`${item('•', true)}The class’s bullet\\.`),
     /<dl class='tex8web-list enumitem-terms' [^>]*><div><dt>\s*<span class='cmbx-10'>Term<\/span>\s*<\/dt><dd>\s*<p class='noindent'>A list of/],
-  'examples/complex': [
+  'test-complex': [
     /see \[<a id='[^']*'><\/a><a id='[^']*'><\/a><a href='#X0-evanchen'>1<\/a>/,
-    /^(?![^]*<a href='main\.html)/,
+    /^(?![^]*<a href='test-complex\.html)/,
     /<nav (?:(?!<\/nav>)[^])*>References<(?:(?!<\/nav>|>References<)[^])*<\/nav>/,
     // (with Latin Modern in T1, a bullet that is \textbullet's •)
     new RegExp(`${item('•', true)}<a href='https:\\/\\/castel\\.dev\\/'>`),
@@ -3066,7 +3066,7 @@ const bibliographies = {
   'test-openbib': [bibliography('0.6em', '0.5em')],
   // (biblatex's \bibitemsep, the list's \itemsep of 4pt, its \bibparsep of
   // 0pt, and its \biblabelsep, twice \labelsep)
-  'examples/complex': [bibliography('0.4em', '1em', " class='thebibliography'")],
+  'test-complex': [bibliography('0.4em', '1em', " class='thebibliography'")],
   // (author-year lists, whose \itemindent is -\leftmargin, with \leftmargin
   // and \itemindent in place of the label space: natbib's \bibsep, the
   // list's \itemsep plus \parsep at load, and its \bibhang of 1em, and
@@ -3962,11 +3962,11 @@ const permalinks = {
     // (and on a boxed title)
     /<div class='tcolorbox tcolorbox tex8web-tcb-boxed-center' id='[^']+'><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>/,
   ],
-  'examples/custom': [
+  'test-tcolorbox-breakable': [
     /<div class='tcolorbox theorem' id='[^']+'><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>/,
     /<div class='tcolorbox proof' id='[^']+'>\s*<div class='tcolorbox-title'>\s*<p/,
   ],
-  'examples/complex': [
+  'test-complex': [
     /<div class='tcolorbox definition' id='[^']+'><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*<span[^>]*>Definition<span class='tex8web-nbsp'>.<\/span>1\.2[^]*Note that <a href='#\1'><span style='color:[^']*;'>Definition/,
   ],
   'test-ntheorem': [
@@ -4395,9 +4395,9 @@ const hfill = {
     /^(?:(?!tex8web-hfill')[^])*(?:tex8web-hfill'(?:(?!tex8web-hfill')[^])*){4}$/,
     /^(?![^]*tex8web-(?:hfill-mark|break))/,
   ],
-  'examples/complex': [/^(?:(?!\(not differentiable)[^])*(?:<span class='tex8web-hfill-gap'> <\/span><span class='tex8web-hfill'>\(not differentiable(?:(?!\(not differentiable)[^])*){2}$/],
+  'test-complex': [/^(?:(?!\(not differentiable)[^])*(?:<span class='tex8web-hfill-gap'> <\/span><span class='tex8web-hfill'>\(not differentiable(?:(?!\(not differentiable)[^])*){2}$/],
   // (tcolorbox's after upper, from tex/tex8web-boxes.tex)
-  'examples/custom': [/<span class='tex8web-hfill-gap'><\/span><span class='tex8web-hfill'><mjx-container/],
+  'test-tcolorbox-breakable': [/<span class='tex8web-hfill-gap'><\/span><span class='tex8web-hfill'><mjx-container/],
 };
 
 // A \rule in text as a box: its width a share of the text width, its height
@@ -5162,7 +5162,7 @@ const families = {
     '[class^="bch"], [class*="-bch"], [class^="XCharter"], [class*="-XCharter"] { font-family: var(--tex8web-roman); }',
     '[class*="-ntx-"] { font-family: "TeX Gyre Termes"; }'],
   // (the title's \fontfamily{bch})
-  'examples/complex': ['[class*="-XCharter"] { font-family: "XCharter"; }'],
+  'test-complex': ['[class*="-XCharter"] { font-family: "XCharter"; }'],
   'test-titlefont': ['[class^="bch"], [class*="-bch"]', ':root { --tex8web-title-size: 1em; }'],
 };
 
@@ -5974,8 +5974,6 @@ function check(doc, result, out, aux) {
   }
   const classes = html.match(/<html[^>]*\sclass='([^']*)'/)?.[1] ?? '';
   if (classes !== (switched[doc.name] ?? '')) problems.push(`<html> has classes '${classes}'`);
-  // (the examples are published: the title is shown in tabs and link previews)
-  if (doc.name.startsWith('examples/') && !/<title>\s*\S/.test(html)) problems.push('no <title>');
   // (one <main>, for screen readers to jump to the text)
   if ((html.match(/<main[\s>]/g) || []).length !== 1) problems.push('not one <main>');
   // (tex4ht's <!--l. 65--> and its marks, such as <!-- tex4ht:ref: one -->,
@@ -5985,9 +5983,6 @@ function check(doc, result, out, aux) {
   for (const name of readdirSync(out).filter(name => /\dx\.svg$/.test(name))) {
     if (readFileSync(join(out, name), 'utf8').includes('<!--')) problems.push(`${name} has comments`);
   }
-  // (with -p, or custom.cfg's \WebPDF)
-  if (doc.pdf && !(html.includes("href='main.pdf'") && existsSync(join(out, 'main.pdf')))) problems.push('no link to the PDF beside it');
-  if (doc.up && !html.includes(`class='tex8web-control tex8web-up' href='${doc.up}'`)) problems.push('no link up to the index');
   // (each caption with its skips: text.block_spacing puts them from the
   // mark of \@makecaption, which a caption's own macros might skip)
   for (const file of existsSync(out) ? readdirSync(out).filter(f => f.endsWith('.html')) : []) {
@@ -6626,9 +6621,9 @@ const jobs = largestFirst(docs).map(doc => async () => {
   report(doc.name, check(doc, result, out, aux));
 });
 
-// The examples, test-sans in sans serif, and test-pagella in TeX Gyre
-// Pagella, as wide as test-sans, copied into a site, each in a folder, with
-// an index.html for the examples' up link. test-pagella built with
+// Pages of several text widths, test-sans in sans serif, and test-pagella
+// in TeX Gyre Pagella, as wide as test-sans, copied into a site, each in a
+// folder, with an index.html for test-photo's up link. test-pagella built with
 // prerendering failing, with whole fonts, goes two folders down, and a
 // .DS_Store into a fonts/. The site is shared with tex8web --site
 // (js/site.mjs): no page folder keeps fonts/ or tex8web's scripts, every
@@ -6637,7 +6632,7 @@ const jobs = largestFirst(docs).map(doc => async () => {
 // width, and each shared file but the fonts' license has a hash of its
 // content in its name. A second run, and a run on a copy of the site with
 // one font changed, are refused. test/page.mjs compares the pages' screens.
-const siteNames = ['test-sans', 'test-pagella', ...select([]).filter(doc => doc.name.startsWith('examples/')).map(doc => doc.name)];
+const siteNames = ['test-sans', 'test-pagella', 'test-photo', 'test-complex', 'test-lawreview'];
 const siteDocs = docs.filter(doc => siteNames.includes(doc.name));
 if (siteDocs.length === siteNames.length) jobs.push(async () => {
   const top = join(testDir(siteDocs[0]), 'site'), site = join(top, 'site'), changed = join(top, 'changed');

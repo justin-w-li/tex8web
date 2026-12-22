@@ -1,9 +1,9 @@
 // The check of the writers' image, the last stage of the Dockerfile: it
 // builds the image from this checkout, and in it, with the network off and
-// as the current user, builds examples/basic's PDF and page in a scratch
-// directory, as DOCUMENTATION.md, "Building with Docker", says. Needs
-// Docker, so it is not part of npm test; CI runs it on x86_64 and arm64
-// (.github/workflows/image.yml).
+// as the current user, builds the PDF and page of test-photo.tex in a
+// scratch directory, as DOCUMENTATION.md, "Building with Docker", says.
+// Needs Docker, so it is not part of npm test; CI runs it on x86_64 and
+// arm64 (.github/workflows/image.yml).
 //   node test/image.mjs [image]
 // With an image's name, it checks that image, built from this checkout,
 // and builds none: the publishing workflow checks the image it pushes
@@ -53,7 +53,8 @@ check(!extra.length && !missing.length && held.length > 0,
 // (the real path, as Docker Desktop shares /private/var, not /var)
 const dir = mkdtempSync(join(realpathSync(tmpdir()), 'tex8web-image-'));
 try {
-  for (const name of ['main.tex', 'frog.jpg', 'sample.bib']) cpSync(join(root, 'examples', 'basic', name), join(dir, name));
+  cpSync(join(root, 'test/fixtures/test-photo.tex'), join(dir, 'main.tex'));
+  cpSync(join(root, 'test/fixtures/test-photo.jpg'), join(dir, 'test-photo.jpg'));
   const { uid, gid } = userInfo();
   // (named, as a docker run killed at its deadline leaves its container)
   const name = `tex8web-image-test-${process.pid}`;
@@ -77,5 +78,5 @@ try {
 }
 
 for (const failure of failures) console.log(`not ok: ${failure}`);
-console.log(failures.length ? `${failures.length} failed` : 'ok: the image builds examples/basic offline');
+console.log(failures.length ? `${failures.length} failed` : 'ok: the image builds test-photo.tex offline');
 process.exit(failures.length ? 1 : 0);

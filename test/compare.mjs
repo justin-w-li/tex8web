@@ -1,8 +1,8 @@
 // What a branch changes in the pages of the test documents. Every document
-// in test/fixtures/ and examples/ is built on this checkout and at the
-// commit where the branch left main (git merge-base main HEAD), and each
-// pair is compared as regress.mjs compares a page with its baseline: the
-// HTML with test/diff.mjs, then, if the HTML changed, the screens with
+// in test/fixtures/ is built on this checkout and at the commit where the
+// branch left main (git merge-base main HEAD), and each pair is compared
+// as regress.mjs compares a page with its baseline: the HTML with
+// test/diff.mjs, then, if the HTML changed, the screens with
 // test/shots.mjs, while other documents build.
 //   node test/compare.mjs [--base <commit>] [--shard k/n] [--bases <dir>]
 //     [--out <dir>] [document names...]

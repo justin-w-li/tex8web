@@ -1,0 +1,38 @@
+% tcolorbox boxes of a shared enhanced, breakable style, in a section: a
+% labelled theorem numbered by auto counter has one anchor and a link at
+% its title, a titled proof box has none, and the proof's after upper, an
+% \hfill before a square, puts the square at the right of its line.
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb}
+\usepackage[most]{tcolorbox}
+\tcbset{
+  note/.style={
+    enhanced,
+    breakable,
+    boxrule=0.7pt,
+    arc=2pt,
+    left=8pt,
+    right=8pt,
+    top=6pt,
+    bottom=6pt,
+    before skip=10pt,
+    after skip=10pt,
+    fonttitle=\bfseries
+  }
+}
+\newtcbtheorem[auto counter]{theorem}{Theorem}{
+  note, colback=blue!5, colframe=blue!60!black
+}{thm}
+\newtcolorbox{proof}[1][Proof]{
+  note, colback=gray!5, colframe=gray, title={#1},
+  after upper={\hfill$\square$}
+}
+\begin{document}
+\section{Convexity}
+\begin{theorem}{Jensen}{jensen}
+For a convex function $f$ and a random variable $X$, $f(\mathbb{E}[X]) \le \mathbb{E}[f(X)]$.
+\end{theorem}
+\begin{proof}
+Take a line below $f$ that touches it at $\mathbb{E}[X]$, and take the expectation of both sides.
+\end{proof}
+\end{document}
