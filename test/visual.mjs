@@ -418,8 +418,8 @@ const filled = `(() => {
       wrong.push([name, 'its lines not at the left']);
     }
     // (what the line shows first, in its flow: not a line number set in the
-    // margin, as algorithm2e's are)
-    const first = [...block.querySelectorAll('img, mjx-container'), ...shown(block)]
+    // margin, as algorithm2e's are. The space of a ~ counts, as in the PDF)
+    const first = [...block.querySelectorAll('img, mjx-container, .tex8web-nbsp'), ...shown(block)]
       .filter(node => !node.parentElement.closest('mjx-container') && !outOfFlow(node, block)
         && node.compareDocumentPosition(rest) & Node.DOCUMENT_POSITION_FOLLOWING)
       .sort((a, b) => a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1)
@@ -4466,6 +4466,8 @@ const multicolScrollbar = "document.documentElement.style.paddingInlineEnd = '17
 // names by their first words. The text of a nested table is that table's
 // cells', and a formula's lines are its boxes. Each spec may give:
 // - lines: the least and most lines of the text
+// - narrowLines: the least and most lines of the text where the column is
+//   narrower than the PDF's text width, as on a phone; lines elsewhere
 // - width: the share of the text width that a p, m, or b column, or a
 //   minipage, has in the PDF. That share of the column holds the text, or
 //   the column does for a box in a column narrower than the text, where a
@@ -4527,7 +4529,7 @@ const cellLines = `(specs => {
       if (r.top >= bottom - 1) lines++;
       bottom = r.top >= bottom - 1 ? r.bottom : Math.max(bottom, r.bottom);
     }
-    const [least, most] = spec.lines ?? [1, 1];
+    const [least, most] = (narrow && spec.narrowLines) || (spec.lines ?? [1, 1]);
     if (lines < least || lines > most) problems.push(\`on \${lines} lines, not \${least === most ? least : least + ' to ' + most}\`);
     const style = getComputedStyle(td), box = td.getBoundingClientRect();
     const inner = {
@@ -4652,6 +4654,13 @@ const cellWraps = { 'test-cellwrap': { cells: 232, specs: {
   'Store by hour by category fixed effects in an adjustbox': { fits: 1400, fills: 1400 },
   'A picture in a scaled table': { picture: 0.1649 },
   'A picture in a table scaled twice': { picture: 0.0825 },
+} },
+// the two numbers of a register diagram's narrow cells, at 1.2in, 0.4in,
+// and 0.3in of the 345pt text width, around an \hfill
+'test-cell-hfill': { cells: 6, specs: {
+  '31 20': { width: 0.2514, cell: true },
+  '19 15': { width: 0.0838, narrowLines: [1, 2] },
+  '14 12': { width: 0.0628, narrowLines: [1, 2] },
 } },
 // cellspace's S columns of paragraphs, at their 3cm
 'test-cellwrap-cellspace': { cells: 17, specs: {

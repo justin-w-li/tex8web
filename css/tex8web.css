@@ -975,12 +975,12 @@ span.tcolorbox > .tcolorbox-title { display: block; }
 /* the text after an \hfill (tex8web-text.tex), at the right of its line
    as in the PDF, or on the line below if the line has no room. Text longer
    than a line starts on the line below, at the left, as the PDF's later
-   lines do, so its quad from the text is a span before it, not a margin.
+   lines do. It is a space from the text, as \hfill has no width of its
+   own, so a narrow table cell holds both on one line as the PDF does.
    Its line (text.hfill) is a flow root, as the QED box's paragraph is. So
    is a paragraph, heading, or caption holding one, for a line in a link or
    a color, or in a heading or caption */
 .tex8web-hfill { float: right; float: inline-end; text-indent: 0; }
-.tex8web-hfill-gap { padding-inline-end: 1em; }
 .tex8web-hfill-line { display: flow-root; }
 .tex8web-hfill-line:not(:first-child) { text-indent: 0; }
 p:has(.tex8web-hfill), h1:has(.tex8web-hfill), h2:has(.tex8web-hfill), h3:has(.tex8web-hfill),
