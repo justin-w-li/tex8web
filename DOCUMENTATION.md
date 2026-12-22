@@ -31,19 +31,20 @@ For a document split into several pages, see "One page per document" in [Buildin
 path/to/tex8web/bin/tex8web document.tex
 ```
 
-tex8web writes the page to `build/html/document/index.html`, next to your document. If a build fails, see tex4ht's working files and logs in `build/tex4ht/document/`. To run tex8web as `tex8web` from any directory, run `npm link` in the tex8web directory, or add its `bin/` directory to your `PATH`.
+tex8web builds the PDF with latexmk in `build/pdf/`, then writes the page to `build/html/document/index.html`, both next to your document. The page has a PDF button that links to a copy of the PDF. latexmk reads your `.latexmkrc`, and builds with pdfLaTeX whatever engine your `.latexmkrc` sets. If the PDF does not build, tex8web prints LaTeX's errors and builds no page. If the page does not build, see tex4ht's working files and logs in `build/tex4ht/document/`. To run tex8web as `tex8web` from any directory, run `npm link` in the tex8web directory, or add its `bin/` directory to your `PATH`.
 
 The options:
 
-- **`-c config`**: Build with `config` instead of `tex8web.cfg`. See [Your own config](#your-own-config).
+- **`-c config`**: Build with `config`, a full config, instead of `tex8web.cfg`. Most documents need only a `tex8web-config.cfg` beside them, without `-c`. See [Your own config](#your-own-config).
 - **`-d out`**: Write the page to `out/` instead of `build/html/document/`. The path is relative to the directory you run tex8web from.
-- **`-B aux`**: Write tex4ht's working files to `aux/` instead of `build/tex4ht/document/`. The path is relative to your document.
-- **`-p pdf`**: Add a PDF button that links to `pdf`, and copy `pdf` next to the page. The path is relative to the directory you run tex8web from. Build the PDF first, for example with `latexmk -pdf -outdir=build/pdf document.tex`. With both `-p` and `\WebPDF`, the page links to the PDF given with `-p`.
+- **`-B aux`**: Write tex4ht's working files to `aux/` instead of `build/tex4ht/document/`. The path is relative to the directory you run tex8web from.
+- **`-p pdf`**: Link the page to `pdf`, a PDF you built, instead of building the PDF. `pdf` is copied next to the page. The path is relative to the directory you run tex8web from. With both `-p` and `\WebPDF`, the page links to the PDF given with `-p`.
+- **`--no-pdf`**: Build no PDF. The page has no PDF button, unless your config adds one with `\WebPDF`.
 - **`-u url`**: Add an up button that links to the page above this one on your site, such as a list of your documents. The URL is relative to the page, for example `../index.html`. With both `-u` and `\WebUp`, the up button links to the URL given with `-u`.
-- **`-m draft`**: Run LaTeX once, and skip the bibliography, the index, and the glossaries. Draft builds are quicker, but references and citations can show as ??. The first draft build has no title, so the browser tab, the link preview, and the link to the top of the table of contents are empty until a later build. Its table of contents and its lists, such as the list of figures or one from KOMA-Script's `\DeclareNewTOC` or thmtools' `\listoftheorems`, are empty until a later build too.
+- **`-m draft`**: Run LaTeX once, and skip the PDF, the bibliography, the index, and the glossaries. Draft builds are quicker, but references and citations can show as ??. The first draft build has no title, so the browser tab, the link preview, and the link to the top of the table of contents are empty until a later build. Its table of contents and its lists, such as the list of figures or one from KOMA-Script's `\DeclareNewTOC` or thmtools' `\listoftheorems`, are empty until a later build too.
 - **`--version`**: Print the tex8web version, and in a git clone the commit, for example `tex8web 0.1.0 (a1b2c3d)`. With uncommitted changes, `-dirty` follows the commit.
 - **`-h`, `--help`**: Print the options, one line each.
-- **`--shell-escape`**: Run LaTeX with full shell escape, for a document that runs commands TeX Live does not allow by default, as pythontex and the svg package do. The document can then run any command as you, with access to your files, so use this option only on a document you trust. Build the PDF with full shell escape too, for example with `latexmk -pdf -shell-escape document.tex`. The commands that TeX Live allows, such as minted's `latexminted` and `extractbb`, run without this option.
+- **`--shell-escape`**: Run LaTeX with full shell escape, for a document that runs commands TeX Live does not allow by default, as pythontex and the svg package do. The document can then run any command as you, with access to your files, so use this option only on a document you trust. The PDF is built with full shell escape too. The commands that TeX Live allows, such as minted's `latexminted` and `extractbb`, run without this option.
 - **`--no-contents`**: Leave out the table of contents that tex8web makes for a document that prints none. See [Table of contents](#table-of-contents).
 - **`--site folder`**: Build no page, and share the files of the pages in `folder` instead. See [Several documents on one site](#several-documents-on-one-site).
 - Any other option is passed to make4ht. Put your document last.
@@ -51,7 +52,7 @@ The options:
 The output directory contains:
 
 - `index.html`, the page, and its stylesheets
-- the pictures, as PNG files for PDF and EPS pictures, and the PDF if you link it with `-p` or `\WebPDF`
+- the pictures, as PNG files for PDF and EPS pictures, and the PDF
 - `tex8web-pictures/`, with a copy of each picture from outside the document's directory, such as one named with `../` or an absolute path
 - `fonts/`, with Latin Modern, TeX Gyre or XCharter, the MathJax fonts, and `LICENSE.txt` with their licenses
 - `tex8web-head.js` and `tex8web-page.js`, for the controls
@@ -96,7 +97,7 @@ To build without `bin/tex8web`, run this command in your document's directory:
 make4ht -u -c path/to/tex8web/tex8web.cfg -e path/to/tex8web/tex8web.mk4 -B build/tex4ht/document -d build/html/document document.tex
 ```
 
-Pass both files every time. Without `-e path/to/tex8web/tex8web.mk4`, the build fails with "tex8web-core.tex not found". To link the PDF, set `TEX8WEB_PDF` to its path, absolute or relative to your document. To link up to a page, set `TEX8WEB_UP` to its URL. To leave out the table of contents made for a document that prints none, set `TEX8WEB_NO_CONTENTS` to any value.
+Pass both files every time. Without `-e path/to/tex8web/tex8web.mk4`, the build fails with "tex8web-core.tex not found". This command builds no PDF: build it first, for example with `latexmk -pdf -outdir=build/pdf document.tex`. To link the PDF, set `TEX8WEB_PDF` to its path, absolute or relative to your document. To link up to a page, set `TEX8WEB_UP` to its URL. To leave out the table of contents made for a document that prints none, set `TEX8WEB_NO_CONTENTS` to any value.
 
 ### Building with Docker
 
@@ -109,8 +110,7 @@ docker build -t tex8web .
 The first build downloads TeX Live's image, of about 3 GB, and the image takes about 9.6 GB on disk. Build the image again after you update tex8web. Then, in your document's directory, build the PDF and the page:
 
 ```sh
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/doc" tex8web latexmk -pdf -outdir=build/pdf document.tex
-docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/doc" tex8web tex8web -p build/pdf/document.pdf document.tex
+docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/doc" tex8web tex8web document.tex
 ```
 
 - With `-u`, the files written are yours. Without it, they belong to root on Linux.
@@ -163,12 +163,12 @@ Settings go under `with:` in the workflow file, below `uses:`:
     with:
       document: paper/article.tex
       pdf: false
-      options: -c web.cfg
+      options: --no-contents
 ```
 
 - **`document`**: your main `.tex` file, relative to the top folder of the repository, or of the zip for a project uploaded as a zip. Without it, the document is found as described below.
 - **`pdf`**: `false` to publish the page without the PDF. By default the PDF is built with latexmk, published beside the page, and linked from it.
-- **`options`**: more options for tex8web, separated by spaces, from [Building a page](#building-a-page). A path is relative to your document's folder, inside the zip for a project uploaded as a zip. With `--shell-escape`, the PDF is built with shell escape too. Leave out `-d` and `-p`, which the workflow sets.
+- **`options`**: more options for tex8web, separated by spaces, from [Building a page](#building-a-page). A path is relative to your document's folder, inside the zip for a project uploaded as a zip. A `tex8web-config.cfg` beside your document is read without an option. Leave out `-d`, which the workflow sets.
 
 ### Which document is published
 
@@ -199,13 +199,9 @@ tex8web reads a document's macros, colors, theorem styles, and lists, and the se
 - float, for its `ruled` style, as used by algorithm
 - algorithm2e, for algorithms
 
-A config is a copy of `tex8web.cfg` with your additions after `\input{tex8web-core.tex}`. Pass it with `-c`. tex8web adds the config's folder to the end of `TEXINPUTS`, so your config can input a file beside it. A file of that name beside your document or in TeX's tree is read instead. Your document's own `\input` and `\usepackage` also find a file in that folder, when neither its folder nor TeX's tree has one. With the default config, that folder is tex8web's. A file of yours found there can get tex4ht's configuration, as in [Known limitations](#known-limitations). If the path of your config, or of tex8web, has a character other than a letter, a digit, or `/ . _ + -`, tex8web builds with a copy of the config, `build/tex8web-<document>-<number>.cfg` beside your document. For worked examples, see `examples/custom/custom.cfg` and `examples/complex/complex.cfg`.
+Put your additions in `tex8web-config.cfg` beside your document. tex8web reads this file after its own config, with no option, for each document in that folder. For worked examples, see `examples/custom/tex8web-config.cfg` and `examples/complex/tex8web-config.cfg`.
 
 ```latex
-\Preamble{xhtml,mathjax}
-\begin{document}
-\input{tex8web-core.tex}
-
 % a macro that tex8web cannot translate for MathJax, here one with \scalebox
 \WebMathMacros{
     \newcommand{\bigtimes}{\mathop{\Large\times}}
@@ -220,19 +216,16 @@ A config is a copy of `tex8web.cfg` with your additions after `\input{tex8web-co
 
 % the terms marked with \term{...}, for the search field
 \WebTerm\term
-
-% a PDF button (build the PDF first)
-\WebPDF{build/pdf/document.pdf}
-
-\EndPreamble
 ```
+
+A config that needs other options of tex4ht's `\Preamble` is a full config: a copy of `tex8web.cfg` with your additions after `\input{tex8web-core.tex}`. Pass it with `-c`. tex8web adds the config's folder to the end of `TEXINPUTS`, so your config can input a file beside it. A file of that name beside your document or in TeX's tree is read instead. Your document's own `\input` and `\usepackage` also find a file in that folder, when neither its folder nor TeX's tree has one. With the default config, that folder is tex8web's. A file of yours found there can get tex4ht's configuration, as in [Known limitations](#known-limitations). If the path of your config, or of tex8web, has a character other than a letter, a digit, or `/ . _ + -`, tex8web builds with a copy of the config, `build/tex8web-<document>-<number>.cfg` beside your document.
 
 | Command | Use it when |
 | --- | --- |
 | `\WebMathMacros{definitions}` | tex8web warns of "macro(s) left undefined for MathJax" or "macro(s) MathJax doesn't know", or math shows in red |
 | `\WebColor{name}{light}{dark}` | you add HTML or CSS in your config with different colors in light and dark mode |
 | `\WebTerm\cs` | you mark defined terms with a one-argument command, and want readers to find them with the search field |
-| `\WebPDF{path}` | you want a PDF button without passing `-p` |
+| `\WebPDF{path}` | you build without the wrapper, or pass `--no-pdf`, and want a PDF button |
 | `\WebUp{url}` | you want an up button without passing `-u` |
 | `\WebNoContents` | your document prints no table of contents, and you want none on the page |
 | `\WebLikePDF` | you want the text set as in the PDF: its size and line spacing, indented paragraphs, and justified text |
@@ -249,7 +242,7 @@ The commands:
 - **`\WebTerm\cs`**: Make the text of each `\cs{...}` a term in the search field. A term in a heading or a theorem note is found as that heading or theorem. Pass each command to `\WebTerm` once. A term's id, for links, is `term-` and the term's text in lower case, with a hyphen for each run of spaces or punctuation, and without math: `\term{Convex set}` has the id `term-convex-set`. Terms with the same text have `-2`, `-3`, and so on added to their ids.
 - **`\WebLikePDF`**: Set the text as in the PDF instead of with the [reading defaults](#reading-defaults). The text is at the PDF's size when the reader's default font size is 12pt, and scales with that default. The column width scales with the text size. The controls and the table of contents stay at the reader's default font size. Paragraphs are spaced as in the PDF, usually with no space between them. The text is justified and hyphenated only on a wide screen, because formulas that cannot break would leave wide gaps on a narrow screen.
 - **`\WebSpeechGiven`**: Speak `|` and `\mid` as "given" in the [speech for screen readers](#screen-readers), as in `P(A | B)`. Without this command, they are spoken as "divides", as in `a | b`.
-- **`\WebPDF{path}`**: Add a PDF button, as with [`-p`](#building-a-page). The path is relative to your document.
+- **`\WebPDF{path}`**: Add a PDF button, as with [`-p`](#building-a-page). The path is relative to your document. The PDF that tex8web builds, or the one given with `-p`, is linked instead.
 - **`\WebUp{url}`**: Add an up button, as with [`-u`](#building-a-page).
 - **`\WebNoContents`**: Leave out the table of contents that tex8web makes for a document that prints none, as with [`--no-contents`](#building-a-page).
 - **`\Css{...}`**: Add a CSS style after the tex8web styles in `css/tex8web.css`. Inside `\Css`, write `#` as `\#` and `%` as `\%`.
@@ -297,7 +290,7 @@ The controls are small buttons at the top left of the page, in this order:
 
 1. the up button, with `-u` or `\WebUp`
 2. the table of contents button
-3. the PDF button, with `-p` or `\WebPDF`
+3. the PDF button, unless you pass `--no-pdf`
 4. the theme button
 5. a link to tex8web
 

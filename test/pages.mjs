@@ -38,14 +38,16 @@ const [command, ...rest] = args.slice(i + 1);
 const file = rest[rest.length - 1], dir = host(cwd), name = file.replace(/\\.tex$/, '');
 const tex = fs.readFileSync(path.join(dir, file), 'utf8');
 console.log(tex.split('\\n')[0]);
-if (command === 'latexmk') {
-  fs.mkdirSync(path.join(dir, 'build/pdf'), { recursive: true });
-  if (tex.includes('% stub: latexmk fails')) {
-    if (fs.existsSync(path.join(dir, 'stub.log'))) fs.copyFileSync(path.join(dir, 'stub.log'), path.join(dir, 'build/pdf', name + '.log'));
-    process.exit(12);
+if (command === 'tex8web') {
+  if (!rest.includes('--no-pdf')) {
+    fs.mkdirSync(path.join(dir, 'build/pdf'), { recursive: true });
+    if (tex.includes('% stub: latexmk fails')) {
+      if (fs.existsSync(path.join(dir, 'stub.log'))) fs.copyFileSync(path.join(dir, 'stub.log'), path.join(dir, 'build/pdf', name + '.log'));
+      console.error('tex8web: the PDF of ' + file + ' did not build, so neither did its page. To build the page alone, pass --no-pdf.');
+      process.exit(1);
+    }
+    fs.writeFileSync(path.join(mounts['/site'], name + '.pdf'), '%PDF');
   }
-  fs.writeFileSync(path.join(dir, 'build/pdf', name + '.pdf'), '%PDF');
-} else if (command === 'tex8web') {
   if (tex.includes('% stub: tex8web fails')) {
     console.log('! Package tex8web Error: LuaLaTeX and XeLaTeX documents are not supported yet.');
     process.exit(1);
@@ -159,11 +161,11 @@ const errors = (r) => r.out.split('\n').filter((line) => line.startsWith('::erro
 test('the sample, main.tex', { files: { 'main.tex': article(), 'references.bib': '' } }, (r, check) => {
   check(r.status === 0, `exit ${r.status}`);
   check(page(r).startsWith('page of main.tex'), 'no index.html from main.tex');
-  const latexmk = command(r, 'latexmk');
-  check(latexmk && latexmk.includes('/doc/.') && latexmk.includes('--network') && !latexmk.includes('-shell-escape'), 'latexmk not run in /doc without network');
-  check(latexmk?.includes('max_print_line=10000'), 'latexmk run with broken log lines');
   const tex = command(r, 'tex8web');
-  check(tex && tex.join(' ').endsWith('-p build/pdf/main.pdf -d /site main.tex') && !tex.includes('max_print_line=10000'), `tex8web called as ${tex?.join(' ')}`);
+  check(tex && tex.includes('/doc/.') && tex.includes('--network'), 'tex8web not run in /doc without network');
+  check(tex?.join(' ').endsWith(' tex8web -d /site main.tex'), `tex8web called as ${tex?.join(' ')}`);
+  check(sitefiles(r).includes('main.pdf'), 'no PDF in the site');
+  check(r.calls.length === 1, `docker ran ${r.calls.length} times`);
 });
 
 test('document in a folder, beside a zip', {
@@ -178,8 +180,8 @@ test('document in a folder, beside a zip', {
 
 test('pdf false', { files: { 'main.tex': article() }, env: { PDF: 'false' } }, (r, check) => {
   check(r.status === 0, `exit ${r.status}`);
-  check(!command(r, 'latexmk'), 'latexmk ran');
-  check(!command(r, 'tex8web')?.includes('-p'), 'tex8web given a PDF');
+  check(command(r, 'tex8web')?.includes('--no-pdf'), 'tex8web without --no-pdf');
+  check(!sitefiles(r).includes('main.pdf'), 'a PDF in the site');
   check(page(r).startsWith('page of main.tex'), 'no page');
 });
 
@@ -292,8 +294,8 @@ test('a link in the page folder', { files: { 'main.tex': article('% stub: link')
 });
 
 test('workflow commands in the output', { files: { 'main.tex': article('::error::forged') } }, (r, check) => {
-  // (each line the document printed, in latexmk's run and in tex8web's,
-  // between a ::stop-commands:: and its token)
+  // (each line the document printed between a ::stop-commands:: and its
+  // token)
   let off = null, printed = 0;
   for (const line of r.out.split('\n')) {
     const stop = line.match(/^::stop-commands::([0-9a-f]{32})$/);
@@ -301,7 +303,7 @@ test('workflow commands in the output', { files: { 'main.tex': article('::error:
     else if (off && line === `::${off}::`) off = null;
     else if (line === '::error::forged') printed += off ? 1 : 100;
   }
-  check(printed === 2, `the document's lines are not all between ::stop-commands:: and its token (${printed})`);
+  check(printed === 1, `the document's lines are not all between ::stop-commands:: and its token (${printed})`);
 });
 
 test('zips committed with the .tex files', {
@@ -367,8 +369,7 @@ test('options with a config and shell escape', {
   files: { 'main.tex': article(), 'web.cfg': '' }, env: { OPTIONS: '-c web.cfg --shell-escape' },
 }, (r, check) => {
   check(r.status === 0, `exit ${r.status}`);
-  check(command(r, 'latexmk')?.includes('-shell-escape'), 'latexmk without -shell-escape');
-  check(command(r, 'tex8web')?.join(' ').includes('-p build/pdf/main.pdf -c web.cfg --shell-escape -d /site main.tex'), 'tex8web without the options');
+  check(command(r, 'tex8web')?.join(' ').endsWith(' tex8web -c web.cfg --shell-escape -d /site main.tex'), 'tex8web without the options');
 });
 
 const errorLog = [
@@ -387,7 +388,7 @@ test('a LaTeX error, in a folder', {
   check(e.length === 2, `${e.length} annotations`);
   check(e[0] === '::error file=paper/main.tex,line=25::Undefined control sequence.', `first is ${e[0]}`);
   check(e[1] === '::error file=paper/chapters/a.tex,line=3::Missing $ inserted: 50%25 of it', `second is ${e[1]}`);
-  check(!command(r, 'tex8web') && !sitefiles(r).length, 'the page was built');
+  check(!sitefiles(r).length, 'the page was built');
 });
 
 test('a LaTeX error in a zip', {

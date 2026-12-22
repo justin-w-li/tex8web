@@ -1,13 +1,16 @@
 #!/bin/sh
 # Builds a LaTeX document's web page:
-#   tex8web [-c config] [-d out] [-B aux] [-p pdf] [-u url] [--no-contents] [make4ht options] document.tex
+#   tex8web [-c config] [-d out] [-B aux] [-p pdf | --no-pdf] [-u url] [--no-contents] [make4ht options] document.tex
 #   tex8web --version
 #   tex8web --site folder
 #   tex8web --help
-# The page goes to out/index.html (default: build/html/<document> beside the
-# document), and tex4ht's files to aux, relative to the document (default:
-# build/tex4ht/<document>).
-# -p links the page to the PDF, as \WebPDF does, and -u to the page above,
+# latexmk builds the PDF first, in build/pdf beside the document, unless -p
+# names a PDF, --no-pdf leaves it out, or the build is a draft. The page
+# goes to out/index.html (default: build/html/<document> beside the
+# document), and tex4ht's files to aux (default: build/tex4ht/<document>
+# beside the document). -d, -B, -p, and -c are relative to the directory
+# tex8web runs from.
+# The page links to the PDF, as \WebPDF does, and -u to the page above,
 # as \WebUp does, through TEX8WEB_PDF and TEX8WEB_UP. --no-contents leaves
 # out the table of contents made for a document that prints none, as
 # \WebNoContents does, through TEX8WEB_NO_CONTENTS. make4ht runs in the
@@ -27,20 +30,22 @@ done
 root=$(cd "$(dirname "$self")/.." && pwd -P)
 
 absolute() { case $1 in /*) printf '%s\n' "$1" ;; *) printf '%s\n' "$PWD/$1" ;; esac; }
-usage="usage: tex8web [-c config] [-d out] [-B aux] [-u url] [-p pdf] [--no-contents] [make4ht options] document.tex
+usage="usage: tex8web [-c config] [-d out] [-B aux] [-u url] [-p pdf | --no-pdf] [--no-contents] [make4ht options] document.tex
        tex8web --site folder
        tex8web --version"
 help="$usage
 
-Builds a web page for document.tex beside it in build/html/document/.
+Builds the PDF of document.tex in build/pdf/ with latexmk, then its web page
+in build/html/document/, both beside document.tex.
 
   -c config       build with config instead of tex8web.cfg
   -d out          write the page to out/ instead of build/html/document/
   -B aux          write working files to aux/ instead of build/tex4ht/document/
   -u url          add an up button that links to url
-  -p pdf          add a PDF button that links to a copy of pdf next to the page
+  -p pdf          link the page to pdf instead of building the PDF
+  --no-pdf        build no PDF
   --no-contents   leave out the table of contents made by tex8web
-  -m draft        run LaTeX once, without bibliography, index, or glossaries
+  -m draft        run LaTeX once, without bibliography, index, glossaries, or PDF
   --shell-escape  run LaTeX with full shell escape (only for trusted documents)
   --site folder   share common files for built pages in folder/
   --version       print tex8web version
@@ -71,7 +76,7 @@ if [ "$1" = --site ]; then
   exec node "$root/js/site.mjs" "$2"
 fi
 
-config=$root/tex8web.cfg out= aux= document=
+config=$root/tex8web.cfg out= aux= document= pdf=1 nopdf= escape= previous=
 count=$#
 while [ "$count" -gt 0 ]; do
   arg=$1; shift; count=$((count - 1))
@@ -82,16 +87,21 @@ while [ "$count" -gt 0 ]; do
       case $arg in
         -c) config=$(absolute "$value") ;;
         -d) out=$(absolute "$value") ;;
-        -B) aux=$value ;;
-        -p) TEX8WEB_PDF=$(absolute "$value"); export TEX8WEB_PDF ;;
+        -B) aux=$(absolute "$value") ;;
+        -p) TEX8WEB_PDF=$(absolute "$value"); export TEX8WEB_PDF; pdf= ;;
         -u) TEX8WEB_UP=$value; export TEX8WEB_UP ;;
       esac ;;
     --no-contents) TEX8WEB_NO_CONTENTS=1; export TEX8WEB_NO_CONTENTS ;;
+    --no-pdf) pdf= nopdf=1 ;;
     *)
       # the last argument is the document; the others go to make4ht
-      if [ "$count" -eq 0 ]; then document=$arg; else set -- "$@" "$arg"; fi ;;
+      if [ "$count" -eq 0 ]; then document=$arg; else set -- "$@" "$arg"; fi
+      case "$previous $arg" in '-m draft'|'--mode draft') pdf= ;; esac
+      case $arg in -s|--shell-escape) escape=-shell-escape ;; esac ;;
   esac
+  previous=$arg
 done
+[ -z "$nopdf" ] || unset TEX8WEB_PDF
 [ -f "$document" ] || { echo "$usage" >&2; exit 2; }
 name=$(basename "$document" .tex)
 # (the default folders are named after the job, for which make4ht replaces
@@ -104,6 +114,26 @@ out=${out:-build/html/$job} aux=${aux:-build/tex4ht/$job}
 folder=$(dirname "$config")
 
 cd "$(dirname "$document")"
+# (a -B inside the document's folder is passed relative to it, so that only
+# its own characters decide whether it needs the link below)
+case $aux in "$PWD"/*) aux=${aux#"$PWD"/} ;; esac
+# (max_print_line keeps each error's file and line on one line of the log.
+# -pv- and -pvc- turn off a viewer that a .latexmkrc may start, which
+# would keep latexmk running)
+if [ -n "$pdf" ]; then
+  max_print_line=10000 latexmk -pdf -pv- -pvc- -silent -halt-on-error -file-line-error $escape -outdir=build/pdf "$(basename "$document")" </dev/null || {
+    log=build/pdf/$name.log
+    if [ -f "$log" ]; then
+      # (LaTeX's errors, or else the end of its log, as -silent shows no
+      # LaTeX output)
+      errors=$(grep -E '^\.?/[^:]+:[0-9]+: ' "$log" | grep -v '==> Fatal error' | awk '!seen[$0]++' | head -10)
+      if [ -n "$errors" ]; then echo "$errors" >&2; else tail -n 20 "$log" >&2; fi
+    fi
+    echo "tex8web: the PDF of $document did not build, so neither did its page. LaTeX's log is $(dirname "$document")/$log. To build the page alone, pass --no-pdf." >&2
+    exit 1
+  }
+  TEX8WEB_PDF=$PWD/build/pdf/$name.pdf; export TEX8WEB_PDF
+fi
 # (tex4ht splits the config's path at spaces and commas, TeX reads a
 # percent sign, #, backslash, caret, brace, tilde, or byte above 127 in it,
 # and an apostrophe ends make4ht's quoting of it. So a config whose path

@@ -89,15 +89,14 @@ export function documents() {
 }
 
 // examples/*/main.tex, the published examples, which npm run examples
-// builds, each with the <name>.cfg beside it, else tex8web.cfg. An example
+// builds with tex8web.cfg, which reads a tex8web-config.cfg beside one. An example
 // keeps the real date, as it is published beside its PDF, links that PDF,
 // and links the index of the site as its up link
 export function examples() {
   const dir = join(root, 'examples');
   return readdirSync(dir).sort().filter(name => existsSync(join(dir, name, 'main.tex'))).map(name => {
-    const own = join(dir, name, `${name}.cfg`);
     return { name: `examples/${name}`, dir: join(dir, name), tex: 'main.tex',
-      cfg: existsSync(own) ? own : join(root, 'tex8web.cfg'), pdf: 'build/pdf/main.pdf', up: '../index.html' };
+      cfg: join(root, 'tex8web.cfg'), pdf: 'build/pdf/main.pdf', up: '../index.html' };
   });
 }
 
@@ -406,14 +405,18 @@ export async function build(doc, out, aux, env = {}, from) {
 async function buildHere(doc, out, aux, env, from) {
   env = { ...doc.env, ...env };
   // the PDF the page links, which may not be built yet: passed with -p,
-  // unless the config links it with \WebPDF, so that \WebPDF stays tested
-  const own = readFileSync(doc.cfg, 'utf8').match(/^\\WebPDF\{([^}]+)\}/m)?.[1];
+  // unless the config, or the tex8web-config.cfg beside the document, links
+  // it with \WebPDF, so that \WebPDF stays tested. Without -p, tex8web gets
+  // --no-pdf, as a PDF is built here (latexmk below) or not at all
+  const additions = join(doc.dir, 'tex8web-config.cfg');
+  const own = [doc.cfg, ...existsSync(additions) ? [additions] : []].map(file => readFileSync(file, 'utf8'))
+    .join('\n').match(/^\\WebPDF\{([^}]+)\}/m)?.[1];
   const pdf = own ?? doc.pdf;
   // (-a info makes make4ht print each step. By default make4ht is silent
   // between its first and last lines, so run()'s idle limit would time the
   // whole build, and a stalled build would not show where)
   const args = ['-c', relative(doc.dir, doc.cfg), '-B', relative(doc.dir, aux), '-d', relative(doc.dir, out),
-    ...!own && doc.pdf ? ['-p', join(doc.dir, doc.pdf)] : [], ...doc.up ? ['-u', doc.up] : [], ...doc.draft ? ['-m', 'draft'] : [],
+    ...!own && doc.pdf ? ['-p', join(doc.dir, doc.pdf)] : ['--no-pdf'], ...doc.up ? ['-u', doc.up] : [], ...doc.draft ? ['-m', 'draft'] : [],
     ...doc.noContents ? ['--no-contents'] : [],
     ...doc.shellEscape ? ['--shell-escape'] : [], '-a', 'info', doc.tex];
   const stampNow = () => {

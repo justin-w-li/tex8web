@@ -158,12 +158,12 @@ read -ra options <<< "${OPTIONS:-}"
 container=(--rm --init --network none --cap-drop ALL --security-opt no-new-privileges --pids-limit 512
   -u "$(id -u):$(id -g)" -v "$src:/doc" -v "$SITE:/site" -w "/doc/$dir")
 
-pdf=()
-if [ "${PDF:-true}" = true ]; then
-  escape=()
-  case " ${OPTIONS:-} " in *" --shell-escape "*) escape=(-shell-escape) ;; esac
-  # (log lines unbroken, so that a long path keeps its line number)
-  if ! quiet docker run "${container[@]}" -e max_print_line=10000 "$IMAGE" latexmk -pdf "${escape[@]}" -interaction=nonstopmode -halt-on-error -file-line-error -outdir=build/pdf "$file"; then
+nopdf=()
+[ "${PDF:-true}" = true ] || nopdf=(--no-pdf)
+out=$RUNNER_TEMP/tex8web.out
+page() { docker run "${container[@]}" "$IMAGE" tex8web "${nopdf[@]}" "${options[@]}" -d /site "$file" 2>&1 | tee "$out"; }
+if ! quiet page; then
+  if grep -q '^tex8web: the PDF of ' "$out"; then
     log=$src/$dir/build/pdf/$name.log
     # (a link in the repository could point the log at the runner's files)
     case $(realpath "$log" 2>/dev/null) in "$(realpath "$src")"/*) ;; *) log= ;; esac
@@ -196,11 +196,6 @@ if [ "${PDF:-true}" = true ]; then
     [ $n -gt 0 ] || fail "The PDF build of $document failed: see LaTeX's output in the log of this step."
     exit 1
   fi
-  pdf=(-p "build/pdf/$name.pdf")
-fi
-out=$RUNNER_TEMP/tex8web.out
-page() { docker run "${container[@]}" "$IMAGE" tex8web "${pdf[@]}" "${options[@]}" -d /site "$file" 2>&1 | tee "$out"; }
-if ! quiet page; then
   reason=$(grep -m1 -oE 'Package tex8web Error: .*|^tex8web: .*' "$out" || true)
   fail "tex8web could not build the page of $document${reason:+: ${reason#Package tex8web Error: }}. See the log of this step. If your document builds as a PDF, report the problem at https://github.com/justin-w-li/tex8web/issues with this log."
 fi

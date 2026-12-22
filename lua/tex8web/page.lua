@@ -280,7 +280,13 @@ function M.controls(document, context)
     if lfs.attributes(context.pdf) == nil then
       log:warning("no PDF at " .. context.pdf .. "; build it first")
     else
-      assets.add(context.pdf, context.dir .. "/" .. context.input .. ".pdf")
+      -- (written here, as mkutils' copy keeps the source's name, and the
+      -- PDF is linked under the document's)
+      local path = context.dir .. "/" .. context.input .. ".pdf"
+      local f = assert(io.open(path, "wb"))
+      f:write(assert(files.read(context.pdf)))
+      f:close()
+      Make:add_file(path)
       control(controls, "pdf", {class = "tex8web-control", href = context.input .. ".pdf",
         target = "_blank", title = label(context, "viewAsPdf"), ["aria-label"] = label(context, "viewAsPdf")})
     end

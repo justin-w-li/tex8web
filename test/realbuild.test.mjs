@@ -92,7 +92,7 @@ describe('real builds', { concurrency: true }, () => {
       writeFileSync(join(dir, 'kept/mine'), '');
       const direct = async body => {
         writeFileSync(join(dir, 'doc.tex'), `\\documentclass{article}\n\\begin{document}\n${body}\n\\end{document}\n`);
-        const { code, log } = await run(join(root, 'bin/tex8web'), ['doc.tex'], { cwd: dir, slot: true,
+        const { code, log } = await run(join(root, 'bin/tex8web'), ['--no-pdf', 'doc.tex'], { cwd: dir, slot: true,
           env: { ...process.env, TEX8WEB_NO_PRERENDER: '1', TEX8WEB_LATEX_REUSE: '1', TEX8WEB_LATEX_SAVE: join(dir, 'kept') } });
         assert.equal(code, 0, log);
         return readFileSync(join(dir, 'build/html/doc/index.html'), 'utf8');

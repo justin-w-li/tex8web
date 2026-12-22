@@ -61,7 +61,7 @@ try {
   const name = `tex8web-image-test-${process.pid}`;
   try {
     docker(['run', '--rm', '--name', name, '--network', 'none', '--user', `${uid}:${gid}`, '-v', `${dir}:/doc`, image,
-      'sh', '-c', 'latexmk -pdf -outdir=build/pdf main.tex && tex8web -p build/pdf/main.pdf main.tex'], 600,
+      'tex8web', 'main.tex'], 600,
     { stdio: ['ignore', 'ignore', 2] });
   } catch (error) {
     spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore', timeout: 60_000 });

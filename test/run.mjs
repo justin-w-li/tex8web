@@ -6801,7 +6801,7 @@ if (sortFails) jobs.push(async () => {
   const shipped = ['ind', 'gls'].map(name => readFileSync(join(source, `test-sortfail.${name}`), 'utf8'));
   const problems = [];
   for (const which of ['first', 'second']) {
-    const result = await run(join(root, 'bin/tex8web'), ['-c', sortFails.cfg, '-a', 'info', 'test-sortfail.tex'],
+    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', sortFails.cfg, '-a', 'info', 'test-sortfail.tex'],
       { cwd: dir, slot: true, env: { ...process.env, ...sortFails.env } });
     const log = result.log ?? '';
     const page = join(dir, 'build/html/test-sortfail/index.html');
@@ -6834,7 +6834,7 @@ if (shippedErr) jobs.push(async () => {
   writeFileSync(join(dir, 'build/tex4ht/test-shippederr/test-shippederr.idx'), '\\indexentry{Old entry}{1}\n');
   const problems = [];
   for (const which of ['first', 'second']) {
-    const result = await run(join(root, 'bin/tex8web'), ['-c', shippedErr.cfg, '-a', 'info', 'test-shippederr.tex'],
+    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', shippedErr.cfg, '-a', 'info', 'test-shippederr.tex'],
       { cwd: dir, slot: true, env: { ...process.env, ...shippedErr.env } });
     const page = join(dir, 'build/html/test-shippederr/index.html');
     const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
@@ -6861,7 +6861,7 @@ if (staleMtc) jobs.push(async () => {
   }
   const problems = [];
   for (const which of ['first', 'second']) {
-    const result = await run(join(root, 'bin/tex8web'), ['-c', staleMtc.cfg, '-a', 'info', 'test-staleaux-mtc.tex'],
+    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', staleMtc.cfg, '-a', 'info', 'test-staleaux-mtc.tex'],
       { cwd: dir, slot: true, env: { ...process.env, ...staleMtc.env } });
     if (result.code !== 0) problems.push(`the ${which} build exited with ${result.code}`);
     if (!/^\[STATUS\] +tex8web: minitoc's mini tables are empty: .*test-staleaux-mtc\.mlf1, .*test-staleaux-mtc\.mtc1, .*test-staleaux-mtc\.ptc1$/m.test(result.log ?? '')) {
@@ -6888,7 +6888,7 @@ if (twoDocs) jobs.push(async () => {
   const problems = [];
   let first;
   for (const name of ['paper', 'slides']) {
-    const result = await run(join(root, 'bin/tex8web'), ['-c', twoDocs.cfg, '-a', 'info', `${name}.tex`],
+    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', twoDocs.cfg, '-a', 'info', `${name}.tex`],
       { cwd: dir, slot: true, env: { ...process.env, ...twoDocs.env } });
     if (result.code !== 0) problems.push(`${name}.tex: tex8web exited with ${result.code}`);
     if (!existsSync(join(folder(name), 'index.html'))) problems.push(`no build/html/${name}/index.html`);
@@ -6943,7 +6943,7 @@ for (const { fixture, first, shipped, second, here, kept, draft, error, fatal, p
     for (const name of readdirSync(source)) writeFileSync(join(dir, name), readFileSync(join(source, name)));
     const once = (name, ...options) => {
       writeFileSync(join(dir, 'doc.tex'), readFileSync(join(source, `${name}.tex`)));
-      return run(join(root, 'bin/tex8web'), ['-c', doc.cfg, ...(here ? ['-B', '.'] : []), ...options, '-a', 'info', 'doc.tex'], { cwd: dir, slot: true, env: { ...process.env, ...doc.env } });
+      return run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', doc.cfg, ...(here ? ['-B', '.'] : []), ...options, '-a', 'info', 'doc.tex'], { cwd: dir, slot: true, env: { ...process.env, ...doc.env } });
     };
     const problems = [];
     if (shipped) writeFileSync(join(dir, `doc.${shipped}`), readFileSync(join(source, `stale.${shipped}`)));
@@ -7542,7 +7542,7 @@ if (noist) jobs.push(async () => {
   // (dated a minute back, as the earlier build wrote it)
   const minuteAgo = new Date(Date.now() - 60000);
   utimesSync(older, minuteAgo, minuteAgo);
-  const result = await run(join(root, 'bin/tex8web'), ['-c', relative(noist.dir, noist.cfg), '-B', relative(noist.dir, aux),
+  const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', relative(noist.dir, noist.cfg), '-B', relative(noist.dir, aux),
     '-d', relative(noist.dir, out), '-a', 'info', noist.tex], { cwd: noist.dir, slot: true, env: { ...process.env, ...noist.env } });
   const page = join(out, 'index.html');
   const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
@@ -7566,7 +7566,7 @@ if (oldhtf) jobs.push(async () => {
   mkdirSync(alias, { recursive: true });
   const lm = spawnSync('kpsewhich', ['-progname=tex4ht', '-format=othertext', 'lm-ec.htf'], { encoding: 'utf8' }).stdout.trim();
   writeFileSync(join(alias, 'tex8web-xcharter.htf'), readFileSync(lm, 'utf8').replace(/^lm-ec /gm, 'tex8web-xcharter '));
-  const result = await run(join(root, 'bin/tex8web'), ['-c', relative(oldhtf.dir, oldhtf.cfg), '-B', relative(oldhtf.dir, aux),
+  const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', relative(oldhtf.dir, oldhtf.cfg), '-B', relative(oldhtf.dir, aux),
     '-d', relative(oldhtf.dir, out), '-a', 'info', oldhtf.tex], { cwd: oldhtf.dir, slot: true, env: { ...process.env, ...oldhtf.env } });
   const page = join(out, 'index.html');
   const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
@@ -7672,7 +7672,7 @@ if (staleBcf) for (const [first, second, folder = 'build/tex4ht/doc', draft] of 
   for (const name of readdirSync(source)) writeFileSync(join(dir, name), readFileSync(join(source, name)));
   const once = (name, ...options) => {
     writeFileSync(join(dir, 'doc.tex'), readFileSync(join(source, `${name}.tex`)));
-    return run(join(root, 'bin/tex8web'), ['-c', staleBcf.cfg, '-B', folder, ...options, '-a', 'info', 'doc.tex'],
+    return run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', staleBcf.cfg, '-B', folder, ...options, '-a', 'info', 'doc.tex'],
       { cwd: dir, slot: true, env: { ...process.env, ...staleBcf.env } });
   };
   const problems = [];
@@ -7719,7 +7719,7 @@ if (staleBcf) for (const name of ['natbib-inclstyle', 'natbib-inclbib']) jobs.pu
   mkdirSync(dir, { recursive: true });
   for (const file of readdirSync(source)) writeFileSync(join(dir, file), readFileSync(join(source, file)));
   writeFileSync(join(dir, 'doc.tex'), readFileSync(join(source, `${name}.tex`)));
-  const once = () => run(join(root, 'bin/tex8web'), ['-c', staleBcf.cfg, '-a', 'info', 'doc.tex'],
+  const once = () => run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', staleBcf.cfg, '-a', 'info', 'doc.tex'],
     { cwd: dir, slot: true, env: { ...process.env, ...staleBcf.env } });
   const problems = [];
   const before = await once();
@@ -7779,7 +7779,7 @@ for (const { doc, name } of staleDraftCases) jobs.push(async () => {
       && statSync(join(dir, f)).isFile()).sort()
       .map(f => `${f} ${statSync(join(dir, f)).ctimeMs} ${readFileSync(join(dir, f), 'utf8')}`).join('\n');
     const before = state();
-    const result = await run(join(root, 'bin/tex8web'), ['-c', join(root, 'tex8web.cfg'), '-m', 'draft', '-a', 'info', `${name}.tex`],
+    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', join(root, 'tex8web.cfg'), '-m', 'draft', '-a', 'info', `${name}.tex`],
       { cwd: dir, slot: true, env: { ...process.env, ...doc.env } });
     if (state() !== before) problems.push(`a file beside the document ${variant === 'beside' ? 'with its lists' : 'without its lists'} was changed or added`);
     const log = result.log ?? '';
@@ -7819,7 +7819,7 @@ if (staleTocDraft) jobs.push(async () => {
   const problems = [], pages = [];
   for (const options of [[], ['-m', 'draft']]) {
     const what = options.length ? 'draft build' : 'full build';
-    const result = await run(join(root, 'bin/tex8web'), ['-c', join(root, 'tex8web.cfg'), ...options, '-a', 'info', 'doc.tex'],
+    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', join(root, 'tex8web.cfg'), ...options, '-a', 'info', 'doc.tex'],
       { cwd: dir, slot: true, env: { ...process.env, ...staleTocDraft.env } });
     writeFileSync(join(dir, `${options.length ? 'draft' : 'full'}.log`), result.log ?? '');
     if (result.code !== 0) problems.push(`the ${what} exited with ${result.code}`);
@@ -7836,6 +7836,64 @@ if (staleTocDraft) jobs.push(async () => {
   }
   if (readFileSync(join(dir, 'doc.lox'), 'utf8') !== readFileSync(join(staleTocDraft.dir, 'test-staleaux-toc-koma.lox'), 'utf8')) problems.push('doc.lox changed');
   report(`${staleTocDraft.name} (full, then draft)`, problems);
+});
+
+// test-writer-commands built with bin/tex8web's defaults, in a copy with a
+// tex8web-config.cfg beside it: the PDF built by latexmk in build/pdf and
+// linked, the additions read, and the PDF left out with --no-pdf and in a
+// draft build, and linked with no latexmk run with -p. With an error in a
+// file whose path is longer than a line of LaTeX's log, the build stops
+// with LaTeX's error and makes no page. -B is relative to the directory
+// tex8web runs from, and --shell-escape reaches latexmk.
+const writerCommands = docs.find(d => d.name === 'test-writer-commands');
+if (writerCommands) jobs.push(async () => {
+  const top = join(testDir(writerCommands), 'defaults');
+  rmSync(top, { recursive: true, force: true });
+  const problems = [];
+  const source = readFileSync(join(writerCommands.dir, 'test-writer-commands.tex'), 'utf8');
+  const long = 'a-folder-whose-name-is-long-enough-that-the-path-of-a-file-in-it-passes-a-line-of-the-log';
+  const tex8web = async (variant, args, body = source) => {
+    const dir = join(top, variant, 'doc');
+    mkdirSync(join(dir, long), { recursive: true });
+    writeFileSync(join(dir, 'doc.tex'), body);
+    writeFileSync(join(dir, long, 'part.tex'), '\\undefinedmacro\n');
+    writeFileSync(join(dir, 'given.pdf'), '%PDF-1.5\n');
+    writeFileSync(join(dir, 'tex8web-config.cfg'), '\\Css{.writer-additions { color: red; }}\n');
+    const result = await run(join(root, 'bin/tex8web'), [...args, '-a', 'info', 'doc/doc.tex'],
+      { cwd: join(top, variant), slot: true, env: { ...process.env, ...writerCommands.env } });
+    writeFileSync(join(top, `${variant}.log`), result.log ?? '');
+    const page = join(dir, 'build/html/doc/index.html');
+    const css = join(dir, 'build/html/doc/doc.css');
+    return { ...result, dir, html: existsSync(page) ? readFileSync(page, 'utf8') : '', css: existsSync(css) ? readFileSync(css, 'utf8') : '' };
+  };
+  const [plain, nopdf, draft, linked, broken, aux, escape] = await Promise.all([
+    tex8web('plain', []), tex8web('nopdf', ['--no-pdf']), tex8web('draft', ['-m', 'draft']),
+    tex8web('linked', ['-p', 'doc/given.pdf']), tex8web('broken', [], source.replace('Text of', `\\input{${long}/part}Text of`)),
+    tex8web('aux', ['-B', 'aux']), tex8web('escape', ['--shell-escape'])]);
+  for (const [what, r] of Object.entries({ plain, nopdf, draft, linked, aux, escape })) {
+    if (r.code !== 0) problems.push(`the ${what} build exited with ${r.code}`);
+    if (!/Text of the first section\./.test(r.html)) problems.push(`the ${what} build has no page`);
+    if (!/\.writer-additions/.test(r.css)) problems.push(`the ${what} build did not read tex8web-config.cfg`);
+  }
+  for (const [what, r] of Object.entries({ plain, aux, escape })) {
+    if (!existsSync(join(r.dir, 'build/pdf/doc.pdf'))) problems.push(`the ${what} build made no build/pdf/doc.pdf`);
+    if (!existsSync(join(r.dir, 'build/html/doc/doc.pdf')) || !/href='doc\.pdf'/.test(r.html)) problems.push(`the ${what} build does not link its PDF`);
+  }
+  for (const [what, r] of Object.entries({ nopdf, draft })) {
+    if (existsSync(join(r.dir, 'build/pdf')) || /href='doc\.pdf'/.test(r.html)) problems.push(`the ${what} build made or linked a PDF`);
+  }
+  // (the PDF given is linked under the document's name)
+  const given = join(linked.dir, 'build/html/doc/doc.pdf');
+  if (existsSync(join(linked.dir, 'build/pdf')) || !/href='doc\.pdf'/.test(linked.html)
+    || !existsSync(given) || readFileSync(given, 'utf8') !== '%PDF-1.5\n') problems.push('the build with -p ran latexmk, or does not link the PDF given');
+  if (broken.code !== 1 || !broken.log.includes(`./${long}/part.tex:1: Undefined control sequence.`) || !broken.log.includes('tex8web: the PDF of doc/doc.tex did not build')) {
+    problems.push(`the build with an error exited with ${broken.code}, without LaTeX's error and tex8web's message`);
+  }
+  if (existsSync(join(broken.dir, 'build/html'))) problems.push('the build with an error made a page');
+  if (!existsSync(join(top, 'aux/aux/doc.4ct')) || existsSync(join(aux.dir, 'aux'))) problems.push('-B aux was not read from the directory tex8web runs from');
+  const log = name => existsSync(join(name.dir, 'build/pdf/doc.log')) ? readFileSync(join(name.dir, 'build/pdf/doc.log'), 'utf8') : '';
+  if (!/^ \\write18 enabled\./m.test(log(escape)) || !/restricted \\write18 enabled\./.test(log(plain))) problems.push('--shell-escape did not reach latexmk');
+  report(`${writerCommands.name} (the defaults of bin/tex8web)`, problems);
 });
 
 // test-pathspace built with its config, or tex8web itself, in a folder
@@ -7999,7 +8057,7 @@ if (pathspace) {
     rmSync(top, { recursive: true, force: true });
     const { cwd, command, args, page, cfgDir, copy, noTerms, shared, aux } = setup(top);
     const before = cfgDir && readdirSync(cfgDir).sort().join(', ');
-    const result = await run(command, [...args.slice(0, -1), '-a', 'info', args.at(-1)],
+    const result = await run(command, ['--no-pdf', ...args.slice(0, -1), '-a', 'info', args.at(-1)],
       { cwd, slot: true, env: { ...process.env, ...pathspace.env } });
     writeFileSync(join(top, 'make4ht.log'), result.log);
     const problems = [];
@@ -8060,7 +8118,7 @@ if (pathspace) {
       place(dir, `${name}.cfg`, readFileSync(pathspace.cfg, 'utf8').replace(`${left}\n`, ''));
       place(dir, `${name}.tex`, fixture);
     }
-    const results = await Promise.all(pair.map(([name]) => run(tex8web, ['-c', `${name}.cfg`, '-d', join(top, 'html', name), '-a', 'info', `${name}.tex`],
+    const results = await Promise.all(pair.map(([name]) => run(tex8web, ['--no-pdf', '-c', `${name}.cfg`, '-d', join(top, 'html', name), '-a', 'info', `${name}.tex`],
       { cwd: dir, slot: true, env: { ...process.env, ...pathspace.env } })));
     const problems = [];
     pair.forEach(([name, , term, other], i) => {
@@ -8084,7 +8142,7 @@ if (pathspace) {
       place(dir, `web${i}.cfg`, readFileSync(pathspace.cfg, 'utf8').replace(`${left}\n`, ''));
       place(dir, `${name}.tex`, fixture);
     });
-    const results = await Promise.all(pair.map(([name], i) => run(tex8web, ['-c', `web${i}.cfg`, '-d', join(top, `html/${i}`), '-a', 'info', `${name}.tex`],
+    const results = await Promise.all(pair.map(([name], i) => run(tex8web, ['--no-pdf', '-c', `web${i}.cfg`, '-d', join(top, `html/${i}`), '-a', 'info', `${name}.tex`],
       { cwd: dir, slot: true, env: { ...process.env, ...pathspace.env } })));
     const problems = [];
     pair.forEach(([name, , term, other], i) => {
@@ -8118,7 +8176,7 @@ if (pathspace) {
       ['b', '\\WebTerm\\term', 'term-sibling-word', 'term-config-word']];
     for (const [name, left] of pair) place(dir, `${name}.cfg`, readFileSync(pathspace.cfg, 'utf8').replace(`${left}\n`, ''));
     place(dir, 'doc.tex', fixture);
-    const results = await Promise.all(pair.map(([name]) => run(tex8web, ['-c', `${name}.cfg`, '-B', `build/${name}`, '-d', join(top, `html/${name}`), '-a', 'info', 'doc.tex'],
+    const results = await Promise.all(pair.map(([name]) => run(tex8web, ['--no-pdf', '-c', `${name}.cfg`, '-B', `build/${name}`, '-d', join(top, `html/${name}`), '-a', 'info', 'doc.tex'],
       { cwd: dir, slot: true, env: { ...process.env, ...pathspace.env } })));
     const problems = [];
     pair.forEach(([name, , term, other], i) => {
@@ -8342,7 +8400,7 @@ if (builddirspace) {
     }],
   ];
   // (a -c in args comes after the fixture's config, and so replaces it)
-  const run8 = (cwd, args, tex, env = {}, slot = true) => run(join(root, 'bin/tex8web'), ['-c', doc.cfg, ...args, '-a', 'info', tex],
+  const run8 = (cwd, args, tex, env = {}, slot = true) => run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', doc.cfg, ...args, '-a', 'info', tex],
     { cwd, slot, env: { ...process.env, ...doc.env, ...env } });
   // the problems of a build folder after a document's build
   const kept = (aux, tex, included = true) => [`${tex}.aux`, `${tex}.log`, `${tex}.dvi`, `${tex}.bbl`, ...included ? [`${name}/part.aux`] : []]
@@ -8578,7 +8636,7 @@ if (builddirspace) {
     rmSync(top, { recursive: true, force: true });
     copy(dir, name, fixture.replace('\\begin{document}\n', '\\begin{document}\n\\def\\x{\\x}\\x\n'));
     const problems = [];
-    const child = spawn(join(root, 'bin/tex8web'), ['-c', doc.cfg, '-B', folder, `${name}.tex`],
+    const child = spawn(join(root, 'bin/tex8web'), ['--no-pdf', '-c', doc.cfg, '-B', folder, `${name}.tex`],
       { cwd: dir, detached: true, stdio: 'ignore', env: { ...process.env, ...doc.env } });
     hung.add(child.pid);
     const ended = new Promise(done => child.on('exit', done));
@@ -8630,7 +8688,7 @@ if (builddirspace) {
     const inBuild = () => existsSync(join(dir, 'build')) && readdirSync(join(dir, 'build')).some(file => file.startsWith('tex8web_aux_'));
     for (let waited = 0; !inBuild() && waited < 120000; waited += 100) await pause(100);
     if (!inBuild()) problems.push("the first build's link is not in build/ after 120 s");
-    const child = spawn(join(root, 'bin/tex8web'), ['-c', doc.cfg, ...args, 'second.tex'],
+    const child = spawn(join(root, 'bin/tex8web'), ['--no-pdf', '-c', doc.cfg, ...args, 'second.tex'],
       { cwd: dir, detached: true, stdio: 'ignore', env: { ...process.env, ...doc.env } });
     hung.add(child.pid);
     const ended = new Promise(done => child.on('exit', done));

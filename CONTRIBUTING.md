@@ -469,8 +469,8 @@ Open an issue with the bug report template in [`.github/ISSUE_TEMPLATE`](.github
 
 | Path | Contents |
 | --- | --- |
-| `bin/tex8web` | the command to build a page, or to share the files of a site's pages |
-| `tex8web.cfg` | the config for documents without a config |
+| `bin/tex8web` | the command to build a PDF with latexmk and then its page, or to share the files of a site's pages |
+| `tex8web.cfg` | the config for documents without a full config, which reads a `tex8web-config.cfg` beside the document |
 | `tex8web.mk4` | the build file: search paths, build steps, HTML passes, and prerendering |
 | `tex/tex8web-core.tex` | the entry point, with the four modules below |
 | `tex/tex8web-math.tex` | the MathJax configuration, `\WebMathMacros`, the escaping of formula source, siunitx, equation numbers, `\intertext`, TikZ in display math, and the space around display math |
