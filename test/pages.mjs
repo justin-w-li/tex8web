@@ -37,6 +37,7 @@ const host = (p) => mounts['/doc'] + p.slice(4);
 const [command, ...rest] = args.slice(i + 1);
 const file = rest[rest.length - 1], dir = host(cwd), name = file.replace(/\\.tex$/, '');
 const tex = fs.readFileSync(path.join(dir, file), 'utf8');
+console.log(tex.split('\\n')[0]);
 if (command === 'latexmk') {
   fs.mkdirSync(path.join(dir, 'build/pdf'), { recursive: true });
   if (tex.includes('% stub: latexmk fails')) {
@@ -50,7 +51,6 @@ if (command === 'latexmk') {
     process.exit(1);
   }
   fs.writeFileSync(path.join(mounts['/site'], name + '.html'), 'page of ' + file + ': ' + tex.split('\\n')[0]);
-  console.log(tex.split('\\n')[0]);
   if (tex.includes('% stub: link')) fs.symlinkSync('/etc/hosts', path.join(mounts['/site'], 'hosts'));
 }
 `;
@@ -89,8 +89,9 @@ function git(dir, args, date) {
 }
 
 // runs build.sh on a repository of files and zips, or of commits, each
-// { files, zips }, made one minute apart; returns { status, out, site, calls }
-function build({ files = {}, zips = {}, commits, env = {}, real }) {
+// { files, zips }, made one minute apart, and links, { 'path': target };
+// returns { status, out, site, calls }
+function build({ files = {}, zips = {}, links = {}, commits, env = {}, real }) {
   const dir = mkdtempSync(join(base, 'repo-'));
   const temp = mkdtempSync(join(base, 'temp-'));
   const site = join(temp, 'site');
@@ -106,6 +107,7 @@ function build({ files = {}, zips = {}, commits, env = {}, real }) {
     });
   }
   write(dir, files);
+  for (const [link, target] of Object.entries(links)) symlinkSync(target, join(dir, link));
   for (const [name, z] of Object.entries(zips)) zip(dir, name, z.files, z.wrap, z.links);
   const log = join(temp, 'docker.log');
   writeFileSync(log, '');
@@ -291,9 +293,30 @@ test('a link in the page folder', { files: { 'main.tex': article('% stub: link')
 });
 
 test('workflow commands in the output', { files: { 'main.tex': article('::error::forged') } }, (r, check) => {
-  const stop = [...r.out.matchAll(/^::stop-commands::([0-9a-f]{32})$/gm)].at(-1);
-  check(stop && r.out.indexOf('::error::forged') > r.out.indexOf(stop[0]) && r.out.indexOf('::error::forged') < r.out.indexOf(`::${stop[1]}::`),
-    'the document\'s output is not between ::stop-commands:: and its token');
+  // (each line the document printed, in latexmk's run and in tex8web's,
+  // between a ::stop-commands:: and its token)
+  let off = null, printed = 0;
+  for (const line of r.out.split('\n')) {
+    const stop = line.match(/^::stop-commands::([0-9a-f]{32})$/);
+    if (stop) off = stop[1];
+    else if (off && line === `::${off}::`) off = null;
+    else if (line === '::error::forged') printed += off ? 1 : 100;
+  }
+  check(printed === 2, `the document's lines are not all between ::stop-commands:: and its token (${printed})`);
+});
+
+test('zips committed with the .tex files', {
+  commits: [{ files: { 'main.tex': article('% the paper') }, zips: { 'a.zip': { files: { 'main.tex': article() } }, 'b.zip': { files: { 'main.tex': article() } } } }],
+}, (r, check) => {
+  check(page(r) === 'page of main.tex: % the paper', `page is "${page(r)}"`);
+});
+
+const runner = join(base, 'runner');
+write(runner, { 'pdf/main.log': './secret.txt:1: the runner\'s file' });
+test('a build folder that is a link', {
+  files: { 'main.tex': article('% stub: latexmk fails') }, links: { build: runner },
+}, (r, check) => {
+  check(r.status === 1 && /failed before LaTeX ran/.test(errors(r)[0] ?? ''), `exit ${r.status}, annotation ${errors(r)[0]}`);
 });
 
 test('a zip of a folder, with __MACOSX', {

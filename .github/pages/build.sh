@@ -65,8 +65,9 @@ changed() { git log -1 --format=%ct -- "$@" 2>/dev/null || true; }
 # (a project downloaded from Overleaf and uploaded as it is: a zip with a
 # .tex file at its top or in its one folder. Of several such zips, the one
 # committed last is used, so a renamed project needs no cleanup. The .tex
-# files at the top of the repository are used instead when they changed
-# after that zip, or when they hold document)
+# files at the top of the repository are used instead when they were
+# committed with that zip or after it, and the repository is used when
+# document names a file in it)
 project() {
   unzip -Z1 "./$1" 2>/dev/null | awk '
     !/^__MACOSX\// { names[++n] = $0; top = $0; sub(/\/.*/, "", top); tops[top] = 1; if ($0 != top) folders[top] = 1 }
@@ -98,13 +99,13 @@ if [ -z "${DOCUMENT:-}" ] || [ ! -f "$DOCUMENT" ]; then
       tied+=("$z")
     fi
   done
-  if [ -n "$zip" ]; then
-    [ ${#tied[@]} -eq 0 ] || fail "Several zip files were committed at the same time: $zip ${tied[*]}. Delete all but the one to publish."
-    tex=(*.tex)
-    t=$(changed ':(glob)*.tex')
-    if [ -z "${DOCUMENT:-}" ] && [ ${#tex[@]} -gt 0 ] && [ "${t:-0}" -ge "$last" ]; then
-      zip=
-    fi
+  tex=(*.tex)
+  t=$(changed ':(glob)*.tex')
+  if [ -n "$zip" ] && [ -z "${DOCUMENT:-}" ] && [ ${#tex[@]} -gt 0 ] && [ "${t:-0}" -ge "$last" ]; then
+    zip=
+  fi
+  if [ -n "$zip" ] && [ ${#tied[@]} -gt 0 ]; then
+    fail "Several zip files were committed at the same time: $zip ${tied[*]}. Delete all but the one to publish."
   fi
 fi
 src=$PWD
@@ -127,9 +128,9 @@ fi
 
 # --- the document ---
 
-where=${zip:-the repository}
+source=${zip:-the repository}
 if [ -n "${DOCUMENT:-}" ]; then
-  [ -f "$src/$DOCUMENT" ] || fail "$DOCUMENT not found in $where: set document in $workflow to your main .tex file."
+  [ -f "$src/$DOCUMENT" ] || fail "$DOCUMENT not found in $source: set document in $workflow to your main .tex file."
   document=$DOCUMENT
 elif [ -f "$src/main.tex" ]; then
   document=main.tex
@@ -141,9 +142,9 @@ else
     listed=$(cd "$src" && find . -maxdepth 3 -name '*.tex' -type f | sed 's|^\./||' | sort | while read -r f; do
       c=$(class "./$f"); [ -n "$c" ] && echo "$f"; done | paste -sd ' ' - || true)
     if [ ${#found[@]} -eq 0 ]; then
-      fail "No main .tex file found at the top of $where.${listed:+ Files with \\documentclass: $listed.} Set document in $workflow to your main .tex file."
+      fail "No main .tex file found at the top of $source.${listed:+ Files with \\documentclass: $listed.} Set document in $workflow to your main .tex file."
     fi
-    fail "Several main .tex files at the top of $where: ${found[*]}. Set document in $workflow to the one to publish."
+    fail "Several main .tex files at the top of $source: ${found[*]}. Set document in $workflow to the one to publish."
   fi
 fi
 echo "Building $document${zip:+ from $zip}"
@@ -164,7 +165,9 @@ if [ "${PDF:-true}" = true ]; then
   # (log lines unbroken, so that a long path keeps its line number)
   if ! quiet docker run "${container[@]}" -e max_print_line=10000 "$IMAGE" latexmk -pdf "${escape[@]}" -interaction=nonstopmode -halt-on-error -file-line-error -outdir=build/pdf "$file"; then
     log=$src/$dir/build/pdf/$name.log
-    { [ -f "$log" ] && [ ! -L "$log" ]; } || fail "The PDF build of $document failed before LaTeX ran: see the log of this step."
+    # (a link in the repository could point the log at the runner's files)
+    case $(realpath "$log" 2>/dev/null) in "$(realpath "$src")"/*) ;; *) log= ;; esac
+    [ -f "$log" ] || fail "The PDF build of $document failed before LaTeX ran: see the log of this step."
     if grep -q 'fontspec package requires either XeTeX' "$log"; then
       fail "$document loads fontspec, which needs XeLaTeX or LuaLaTeX, and tex8web builds with pdfLaTeX only. Supported documents, in tex8web's documentation, says how a document can build with both: https://github.com/justin-w-li/tex8web/blob/main/DOCUMENTATION.md#supported-documents"
     fi
