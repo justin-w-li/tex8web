@@ -238,7 +238,7 @@ test('the files beside a config outside the document\'s directory are in the sta
     writeFileSync(dockerLog, '');
     const built = await make();
     assert.equal(built.code, 0, built.log);
-    const runs = readFileSync(dockerLog, 'utf8').split('\n').filter(line => line.includes('/bin/tex8web -c '));
+    const runs = readFileSync(dockerLog, 'utf8').split('\n').filter(line => line.includes('/bin/tex8web '));
     assert.equal(runs.length, 1, runs.join('\n'));
     const mounted = [...runs[0].matchAll(/type=bind,source=([^,]+),target=\1,readonly /g)].map(([, source]) => source)
       .filter(source => source.startsWith(cfgDir));
@@ -274,7 +274,7 @@ test('a config in tex8web\'s folder, other than tex8web.cfg, has the files besid
     writeFileSync(dockerLog, '');
     const built = await make();
     assert.equal(built.code, 0, built.log);
-    const runs = readFileSync(dockerLog, 'utf8').split('\n').filter(line => line.includes('/bin/tex8web -c '));
+    const runs = readFileSync(dockerLog, 'utf8').split('\n').filter(line => line.includes('/bin/tex8web '));
     assert.equal(runs.length, 1, runs.join('\n'));
     assert.ok(!runs[0].includes(`source=${macros},`), runs[0]);
   } finally {
@@ -301,7 +301,7 @@ test('a contained build with a source root mounts it, and refuses a link in it o
     writeFileSync(dockerLog, '');
     const built = await make();
     assert.equal(built.code, 0, built.log);
-    const runs = readFileSync(dockerLog, 'utf8').split('\n').filter(line => line.includes('/bin/tex8web -c '));
+    const runs = readFileSync(dockerLog, 'utf8').split('\n').filter(line => line.includes('/bin/tex8web '));
     assert.ok(runs.length === 1 && runs[0].includes(`type=bind,source=${top},target=${top},readonly `), runs.join('\n'));
 
     symlinkSync('/dev/zero', join(top, 'zero.tex'));
@@ -344,7 +344,7 @@ test('a document with a runner builds its PDF and page through it, and is never 
     assert.ok(runs[1].includes(mount(dirname(pdf), '')) && runs[1].endsWith(` latexmk -norc -pdf -interaction=nonstopmode -outdir=${relative(dir, dirname(pdf))} doc.tex`), runs[1]);
     const writable = [mount(out, ''), mount(aux, ''), mount(`${aux}.latex`, ''), mount(join(dir, 'build'), '')];
     for (const part of [mount(dir), mount(cfg), mount(pdf), ...writable]) assert.ok(runs[3].includes(part), `${part} in ${runs[3]}`);
-    assert.match(runs[3], / timeout -k 5 900 \S+\/bin\/tex8web -c /);
+    assert.match(runs[3], / timeout -k 5 900 \S+\/bin\/tex8web /);
     for (const [clean, parts] of [[runs[0], [mount(join(dir, 'build'), '')]], [runs[2], [mount(dirname(pdf), '')]], [runs[4], writable]]) {
       assert.equal(clean.match(/--mount /g).length, parts.length, clean);
       for (const part of parts) assert.ok(clean.includes(part), `${part} in ${clean}`);

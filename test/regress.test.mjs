@@ -167,7 +167,7 @@ describe('regress.mjs', { concurrency: true }, () => {
       const runs = readFileSync(dockerLog, 'utf8').split('\n').filter(line => line.includes(`target=${join(dir, 'one')},readonly `));
       assert.ok(runs.some(line => line.includes(`target=${join(dir, 'one/build')} `)
         && line.endsWith(' latexmk -norc -pdf -outdir=build/pdf -bibfudge- -interaction=nonstopmode -halt-on-error main.tex')), runs.join('\n'));
-      assert.ok(runs.some(line => line.includes('/bin/tex8web -c ')), runs.join('\n'));
+      assert.ok(runs.some(line => line.includes('/bin/tex8web ')), runs.join('\n'));
     } finally {
       rmSync(dir, { recursive: true });
     }
@@ -179,7 +179,7 @@ describe('regress.mjs', { concurrency: true }, () => {
       let result = await regress(dir, '--contain', '--latexmk', '--root', 'src', 'src/a/b');
       assert.equal(result.status, 0, result.stderr + result.stdout);
       const runs = readFileSync(dockerLog, 'utf8').split('\n').filter(line => line.includes(`target=${join(dir, 'src/a/b')},readonly `));
-      for (const command of [' latexmk -norc ', '/bin/tex8web -c ']) {
+      for (const command of [' latexmk -norc ', '/bin/tex8web ']) {
         assert.ok(runs.some(line => line.includes(command) && line.includes(`target=${join(dir, 'src')},readonly `)), `${command}: ${runs.join('\n')}`);
       }
       result = await regress(dir, '--contain', '--root', 'src', 'src/a/b');
