@@ -1,0 +1,119 @@
+# The workflow that a writer's repository calls to publish its LaTeX
+# document on GitHub Pages (DOCUMENTATION.md, "Publishing on GitHub
+# Pages"). It builds the PDF and the page in tex8web's image of the commit
+# it is called at, and deploys them from the default branch. The build
+# step is .github/pages/build.sh, tested by test/pages.mjs.
+name: Pages
+
+on:
+  workflow_call:
+    inputs:
+      document:
+        description: The main .tex file, relative to the top folder; found when empty
+        type: string
+        default: ''
+      pdf:
+        description: Build the PDF and link it from the page
+        type: boolean
+        default: true
+      options:
+        description: More options for tex8web, separated by spaces
+        type: string
+        default: ''
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      # (first, so that a new repository's first run fails in seconds with
+      # the setting to change)
+      - name: Check that Pages publishes from GitHub Actions
+        if: github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          settings=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/pages
+          code=$(curl -s -o "$RUNNER_TEMP/pages.json" -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
+          if [ "$code" = 404 ]; then
+            message="GitHub Pages is off for this repository. Open $settings, set Source to GitHub Actions, then select Re-run all jobs on this page."
+            if [ "$PRIVATE" = true ]; then
+              message="$message On GitHub Free, Pages needs a public repository: make it public in Settings, General, Danger Zone."
+            fi
+            echo "::error::$message"
+            exit 1
+          elif [ "$code" = 200 ] && [ "$(jq -r .build_type "$RUNNER_TEMP/pages.json")" != workflow ]; then
+            echo "::error::GitHub Pages publishes from a branch. Open $settings, set Source to GitHub Actions, then select Re-run all jobs on this page."
+            exit 1
+          elif [ "$code" != 200 ]; then
+            echo "::warning::The Pages setting could not be read (HTTP $code), so it is not checked."
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # (no token in .git/config, where a document built with shell
+          # escape could read it)
+          persist-credentials: false
+      - name: Get tex8web
+        env:
+          REPOSITORY: ${{ job.workflow_repository }}
+          COMMIT: ${{ job.workflow_sha }}
+        run: |
+          git init -q "$RUNNER_TEMP/tex8web"
+          git -C "$RUNNER_TEMP/tex8web" fetch -q --depth 1 "$GITHUB_SERVER_URL/$REPOSITORY.git" "$COMMIT"
+          git -C "$RUNNER_TEMP/tex8web" checkout -q FETCH_HEAD
+      # (the image is published for each release, tagged with its commit,
+      # so a writer who calls this file at a release, by tag or by commit,
+      # pulls the image of that commit)
+      - name: Get tex8web's image
+        env:
+          REPOSITORY: ${{ job.workflow_repository }}
+          COMMIT: ${{ job.workflow_sha }}
+        run: |
+          image=ghcr.io/${REPOSITORY,,}:sha-${COMMIT::7}
+          if ! docker pull -q "$image"; then
+            echo "::notice::tex8web $COMMIT has no published image, so the image is built here, which takes about 3 minutes."
+            image=tex8web
+            docker build -q -t "$image" "$RUNNER_TEMP/tex8web"
+          fi
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      - name: Build the PDF and the page
+        env:
+          DOCUMENT: ${{ inputs.document }}
+          PDF: ${{ inputs.pdf }}
+          OPTIONS: ${{ inputs.options }}
+          SITE: ${{ runner.temp }}/site
+        run: |
+          mkdir "$SITE"
+          bash "$RUNNER_TEMP/tex8web/.github/pages/build.sh"
+      - name: Note that another branch is not published
+        if: github.ref_name != github.event.repository.default_branch
+        env:
+          DEFAULT: ${{ github.event.repository.default_branch }}
+        run: echo "::notice::Built and not published. Only the branch $DEFAULT is published, and this run is for $GITHUB_REF_NAME."
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    if: github.ref_name == github.event.repository.default_branch
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    # (one deploy at a time; a newer run's deploy replaces one still
+    # waiting)
+    concurrency:
+      group: tex8web-pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

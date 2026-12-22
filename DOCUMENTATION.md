@@ -4,11 +4,12 @@ To change tex8web, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 1. [Supported documents](#supported-documents)
 2. [Building a page](#building-a-page)
-3. [Your own config](#your-own-config)
-4. [On the page](#on-the-page)
-5. [Differences from the PDF](#differences-from-the-pdf)
-6. [Checking your documents after an upgrade](#checking-your-documents-after-an-upgrade)
-7. [Known limitations](#known-limitations)
+3. [Publishing on GitHub Pages](#publishing-on-github-pages)
+4. [Your own config](#your-own-config)
+5. [On the page](#on-the-page)
+6. [Differences from the PDF](#differences-from-the-pdf)
+7. [Checking your documents after an upgrade](#checking-your-documents-after-an-upgrade)
+8. [Known limitations](#known-limitations)
 
 ## Supported documents
 
@@ -120,6 +121,69 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/doc" tex8web tex8web -p build/p
 ### Platform
 
 tex8web runs Node, bibtex, makeindex, and makeglossaries through a POSIX shell, so it works on macOS and Linux, not Windows. On Windows, make4ht with `tex8web.mk4` stops with an error.
+
+## Publishing on GitHub Pages
+
+A workflow of tex8web builds your document's PDF and page on GitHub each time you push, and publishes them with GitHub Pages at `https://<user>.github.io/<repository>/`. You need a GitHub account, and no install. On GitHub's free plan, Pages publishes only from a public repository. The published page is public in any case.
+
+### Setting up
+
+1. Make the repository:
+   - To start a new document, open [the template](https://github.com/justin-w-li/tex8web-template), select **Use this template**, then **Create a new repository**.
+   - For a project on Overleaf with GitHub sync, open the project, select **Integrations** in the left sidebar, then **GitHub**, and create a repository.
+   - Or use a repository you already have.
+2. In the repository on GitHub, open **Settings**, then **Pages**. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. Add the workflow file, unless the repository came from the template. On [the setup page](https://justin-w-li.github.io/tex8web/publish.html), enter the repository's address and follow its link, which opens the file on GitHub ready to commit. Or commit this file as `.github/workflows/publish.yml` yourself:
+
+   ```yaml
+   name: Publish
+   on: [push, workflow_dispatch]
+   permissions:
+     contents: read
+     pages: write
+     id-token: write
+   jobs:
+     publish:
+       uses: justin-w-li/tex8web/.github/workflows/pages.yml@v0.1.0
+   ```
+
+The commit starts the first build. Follow it in the repository's **Actions** tab. A build takes a few minutes, and the published address is shown on the run's page. After that, each push to the default branch publishes the document again. From Overleaf, a push is **Integrations**, **GitHub**, then **Push Overleaf changes to GitHub**. If you added the file on GitHub and work in a clone, run `git pull` before your next push.
+
+On Overleaf's free plan, which has no GitHub sync, make the repository from the template and turn on Pages as above. To publish, open **File**, then **Download**, and select **Download as source (.zip)** in your project. In the repository on GitHub, select **Add file**, then **Upload files**, and drop the zip there, as it is, without unzipping it. GitHub takes files of up to 25 MB this way.
+
+### The settings
+
+Settings go under `with:` in the workflow file, below `uses:`:
+
+```yaml
+    with:
+      document: paper/article.tex
+      pdf: false
+      options: -c web.cfg
+```
+
+- **`document`**: your main `.tex` file, relative to the top folder of the repository. Without it, the document is found as described below.
+- **`pdf`**: `false` to publish the page without the PDF. By default the PDF is built with latexmk, published beside the page, and linked from it.
+- **`options`**: more options for tex8web, separated by spaces, from [Building a page](#building-a-page). A path is relative to your document's folder. With `--shell-escape`, the PDF is built with shell escape too. Leave out `-d` and `-p`, which the workflow sets.
+
+### Which document is published
+
+Without `document`, the workflow looks at the top folder of the repository:
+
+- When the folder holds a `.zip` file, the document is in the zip, which is a project downloaded from Overleaf. The zip may hold the project's files or one folder with them. With several zips, the one changed by the push is published, so a renamed project needs no cleanup.
+- Otherwise the document is `main.tex`, or the one `.tex` file with a `\documentclass` line, other than a standalone figure or a subfiles part.
+
+When neither gives one document, the build stops and lists the candidates. Set `document` to the one to publish.
+
+### When a build fails
+
+A failed build publishes nothing, and the site keeps the last page. The run's page in the **Actions** tab shows the reason, such as LaTeX's error with its file and line, a setting of GitHub Pages to change, or a document for XeLaTeX or LuaLaTeX ([Supported documents](#supported-documents)). The log of the step **Build the PDF and the page** holds the whole output.
+
+A push to a branch other than the default branch builds the page and publishes nothing. Overleaf pushes to such a branch when its changes conflict with GitHub's. Merge that branch into the default branch to publish it.
+
+### Updating tex8web
+
+The version of tex8web is the one after `@` in the workflow file, and your page changes only when you change it. To update, replace it with the version of a newer [release](https://github.com/justin-w-li/tex8web/releases). In a repository made from the template, a pull request proposes the change after each release.
 
 ## Your own config
 

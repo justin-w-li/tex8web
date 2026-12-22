@@ -1,7 +1,8 @@
 # Builds the writers' image, the Dockerfile, on x86_64 and arm64, and
 # converts a test document in it with the network off (test/image.mjs), on
-# main and on a branch pushed for its checks as ci/<name>. Nothing is
-# published.
+# main and on a branch pushed for its checks as ci/<name>. On x86_64, it
+# also checks the build step of the writers' Pages workflow in that image
+# (test/pages.mjs). Nothing is published.
 name: Image
 
 on:
@@ -27,3 +28,5 @@ jobs:
         with:
           node-version: 22
       - run: node test/image.mjs
+      - if: matrix.runner == 'ubuntu-latest'
+        run: node test/pages.mjs tex8web-image-test
