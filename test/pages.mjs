@@ -50,7 +50,7 @@ if (command === 'latexmk') {
     console.log('! Package tex8web Error: LuaLaTeX and XeLaTeX documents are not supported yet.');
     process.exit(1);
   }
-  fs.writeFileSync(path.join(mounts['/site'], name + '.html'), 'page of ' + file + ': ' + tex.split('\\n')[0]);
+  fs.writeFileSync(path.join(mounts['/site'], 'index.html'), 'page of ' + file + ': ' + tex.split('\\n')[0]);
   if (tex.includes('% stub: link')) fs.symlinkSync('/etc/hosts', path.join(mounts['/site'], 'hosts'));
 }
 `;
@@ -159,7 +159,6 @@ const errors = (r) => r.out.split('\n').filter((line) => line.startsWith('::erro
 test('the sample, main.tex', { files: { 'main.tex': article(), 'references.bib': '' } }, (r, check) => {
   check(r.status === 0, `exit ${r.status}`);
   check(page(r).startsWith('page of main.tex'), 'no index.html from main.tex');
-  check(!sitefiles(r).includes('main.html'), 'main.html left beside index.html');
   const latexmk = command(r, 'latexmk');
   check(latexmk && latexmk.includes('/doc/.') && latexmk.includes('--network') && !latexmk.includes('-shell-escape'), 'latexmk not run in /doc without network');
   check(latexmk?.includes('max_print_line=10000'), 'latexmk run with broken log lines');

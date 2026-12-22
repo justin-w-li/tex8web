@@ -206,8 +206,3 @@ if ! quiet page; then
 fi
 # (the upload follows links, which would publish the runner's files)
 [ -z "$(find "$SITE" ! -type f ! -type d -print -quit)" ] || fail "The page's folder holds a link or a special file, which is not published."
-
-# (Pages serves index.html at the site's address)
-if [ ! -f "$SITE/index.html" ]; then
-  mv "$SITE/$name.html" "$SITE/index.html"
-fi
