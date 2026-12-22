@@ -975,10 +975,10 @@ span.tcolorbox > .tcolorbox-title { display: block; }
 /* the text after an \hfill (tex8web-text.tex), at the right of its line
    as in the PDF, or on the line below if the line has no room. Text longer
    than a line starts on the line below, at the left, as the PDF's later
-   lines do. It is a space from the text, as \hfill has no width of its
-   own, so a narrow table cell holds both on one line as the PDF does. The
-   gap keeps its space, which would hang at the end of the line and let
-   the rest touch the text.
+   lines do. Only a space parts it from the text, as \hfill has no natural
+   width, so a narrow table cell holds both on one line as the PDF does.
+   The space keeps its width at the end of a full line, where a space that
+   collapses has none and the rest would touch the text.
    Its line (text.hfill) is a flow root, as the QED box's paragraph is. So
    is a paragraph, heading, or caption holding one, for a line in a link or
    a color, or in a heading or caption */

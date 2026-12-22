@@ -418,7 +418,7 @@ const filled = `(() => {
       wrong.push([name, 'its lines not at the left']);
     }
     // (what the line shows first, in its flow: not a line number set in the
-    // margin, as algorithm2e's are. The space of a ~ counts, as in the PDF)
+    // margin, as algorithm2e's are; the space of a ~ counts)
     const first = [...block.querySelectorAll('img, mjx-container, .tex8web-nbsp'), ...shown(block)]
       .filter(node => !node.parentElement.closest('mjx-container') && !outOfFlow(node, block)
         && node.compareDocumentPosition(rest) & Node.DOCUMENT_POSITION_FOLLOWING)
@@ -4658,7 +4658,7 @@ const cellWraps = { 'test-cellwrap': { cells: 232, specs: {
 // the two numbers of a register diagram's narrow cells, at 1.2in, 0.4in,
 // and 0.3in of the 345pt text width, around an \hfill. The 0.3in cell
 // has no room for both and a space, in the PDF either. The second
-// diagram's cells are on one line
+// diagram's cells have no spec, so each is on one line
 'test-cell-hfill': { cells: 13, specs: {
   '31 20': { width: 0.2514, cell: true },
   '19 15': { width: 0.0838, narrowLines: [1, 2] },

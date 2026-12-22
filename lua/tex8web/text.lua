@@ -492,10 +492,11 @@ end
 
 -- the children of el, with each no-break space as a space in a
 -- <span class="tex8web-nbsp">, and each narrow no-break space in a text
--- node of its own. A line end that tex4ht writes right after a no-break
--- space, in a long line, is dropped: it is no space in TeX, and make4ht's
--- joincharacters would move it into the span, whose pre makes it a line
--- break
+-- node of its own. A line end alone after a no-break space, at the end of
+-- its text, is dropped: tex4ht ends a long line of a table there, where
+-- TeX has no space, and make4ht's joincharacters would move it into the
+-- span, whose pre shows it as a line break. A line end before text, as
+-- in "a~ b", stands for a space and is kept
 local function mark_nbsp(el)
   local children = {}
   for _, child in ipairs(el:get_children()) do
@@ -505,8 +506,8 @@ local function mark_nbsp(el)
       repeat
         local i, j = next_space(text, start)
         local run = text:sub(start, (i or 0) - 1)
-        if after then run = run:gsub("^\n+", "") end
-        after = i and text:sub(i, j) ~= narrow
+        if after and not i and run:match("^\n+$") then run = "" end
+        after = i ~= nil and text:sub(i, j) ~= narrow
         if run ~= "" then children[#children + 1] = el:create_text_node(run) end
         if i and text:sub(i, j) == narrow then
           children[#children + 1] = el:create_text_node(narrow)

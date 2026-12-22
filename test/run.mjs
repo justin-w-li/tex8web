@@ -6002,7 +6002,7 @@ function check(doc, result, out, aux) {
   }
   problems.push(...ligatureProblems(doc.name, flat));
   problems.push(...marginnoteProblems(doc.name, flat));
-  // (a ~'s span, whose pre would show a line end in it as a line break,
+  // (no line end in a ~'s span, where pre would show it as a line break,
   // which flat joins)
   if (/<span class='tex8web-nbsp'>[^<]*\n/.test(html)) problems.push("a line end in a ~'s span");
   // (a mark of tex8web-page.tex in a smaller verbatim block, whose line
