@@ -1,7 +1,9 @@
-% \hfill in narrow p cells, as in a register diagram: each cell's two
-% numbers on one line, at its left and its right, as in the PDF, where
-% \hfill has no width of its own. They may wrap only where the column is
-% narrower than the PDF's text width.
+% \hfill in narrow p cells, as in a register diagram: the two numbers of
+% the first and second cells on one line, at its left and its right, as in
+% the PDF, where \hfill has no width of its own. They may wrap only where
+% the column is narrower than the PDF's text width. The third cell is
+% narrower than its numbers and the space between them, so its second
+% number is on the line below, as in the PDF.
 \documentclass{article}
 \newcommand{\range}[2]{~\mbox{\scriptsize #1} \hfill \mbox{\scriptsize #2}~}
 \begin{document}

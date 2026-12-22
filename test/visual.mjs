@@ -4656,11 +4656,12 @@ const cellWraps = { 'test-cellwrap': { cells: 232, specs: {
   'A picture in a table scaled twice': { picture: 0.0825 },
 } },
 // the two numbers of a register diagram's narrow cells, at 1.2in, 0.4in,
-// and 0.3in of the 345pt text width, around an \hfill
+// and 0.3in of the 345pt text width, around an \hfill. The 0.3in cell
+// has no room for both and a space, in the PDF either
 'test-cell-hfill': { cells: 6, specs: {
   '31 20': { width: 0.2514, cell: true },
   '19 15': { width: 0.0838, narrowLines: [1, 2] },
-  '14 12': { width: 0.0628, narrowLines: [1, 2] },
+  '14 12': { width: 0.0628, lines: [2, 2] },
 } },
 // cellspace's S columns of paragraphs, at their 3cm
 'test-cellwrap-cellspace': { cells: 17, specs: {
