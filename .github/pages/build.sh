@@ -131,23 +131,31 @@ if [ "${PDF:-true}" = true ]; then
   if ! docker run "${container[@]}" -e max_print_line=10000 "$IMAGE" latexmk -pdf "${escape[@]}" -interaction=nonstopmode -halt-on-error -file-line-error -outdir=build/pdf "$file"; then
     log=$src/$dir/build/pdf/$name.log
     [ -f "$log" ] || fail "The PDF build of $document failed before LaTeX ran: see the log of this step."
-    if grep -q 'requires either XeTeX or LuaTeX' "$log"; then
+    if grep -q 'fontspec package requires either XeTeX' "$log"; then
       fail "$document needs XeLaTeX or LuaLaTeX, as it loads fontspec, and tex8web builds with pdfLaTeX. On Overleaf, the compiler is in the project's settings. See https://github.com/justin-w-li/tex8web/blob/main/DOCUMENTATION.md#supported-documents"
     fi
-    # (LaTeX's errors, with their file and line; a file of a zip is not in
-    # the repository, so its place goes in the message)
+    # (LaTeX's errors, with their file and line. A file of a zip, or of
+    # TeX Live, which LaTeX names by its absolute path, is not in the
+    # repository, so its place goes in the message)
     at=${dir#.}
+    command=::error::
+    [ -z "$zip" ] || command="::error title=$(property "$zip")::"
     n=0
     while IFS= read -r line; do
-      [[ $line =~ ^\./([^:]+):([0-9]+):\ (.*)$ ]] || continue
-      path=${at:+$at/}${BASH_REMATCH[1]}
-      if [ -n "$zip" ]; then
-        echo "::error title=$(property "$zip")::$(encode "$path:${BASH_REMATCH[2]}: ${BASH_REMATCH[3]}")"
+      [[ $line =~ ^([^:]+):([0-9]+):\ (.*)$ ]] || continue
+      where=${BASH_REMATCH[1]}
+      if [[ $where == ./* ]]; then
+        where=${at:+$at/}${where#./}
       else
-        echo "::error file=$(property "$path"),line=${BASH_REMATCH[2]}::$(encode "${BASH_REMATCH[3]}")"
+        where=${where##*/}
+      fi
+      if [ -z "$zip" ] && [[ ${BASH_REMATCH[1]} == ./* ]]; then
+        echo "::error file=$(property "$where"),line=${BASH_REMATCH[2]}::$(encode "${BASH_REMATCH[3]}")"
+      else
+        echo "$command$(encode "$where:${BASH_REMATCH[2]}: ${BASH_REMATCH[3]}")"
       fi
       n=$((n + 1))
-    done < <(grep -E '^\./[^:]+:[0-9]+: ' "$log" | grep -v '==> Fatal error' | awk '!seen[$0]++' | head -10)
+    done < <(grep -E '^\.?/[^:]+:[0-9]+: ' "$log" | grep -v '==> Fatal error' | awk '!seen[$0]++' | head -10)
     [ $n -gt 0 ] || fail "The PDF build of $document failed: see LaTeX's output in the log of this step."
     exit 1
   fi

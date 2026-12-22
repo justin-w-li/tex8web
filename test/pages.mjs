@@ -5,8 +5,8 @@
 // the script there with a stand-in docker on PATH, which records its
 // arguments and writes a fake PDF, log, and page, so the rules for the
 // source, the document, the options, and the annotations run without
-// TeX. With an image's name, two more cases build in that image: the
-// sample's PDF and page, and a LaTeX error. CI runs both on x86_64, after
+// TeX. With an image's name, three more cases build in that image: the
+// sample's PDF and page, a LaTeX error, and a XeLaTeX document. CI runs both on x86_64, after
 // test/image.mjs (.github/workflows/image.yml). Needs bash 4, git, zip,
 // and unzip.
 import { spawnSync } from 'node:child_process';
@@ -301,11 +301,24 @@ test('a LaTeX error in a zip', {
 test('a XeLaTeX document', {
   files: {
     'main.tex': article('% stub: latexmk fails'),
-    'stub.log': "! Fatal Package fontspec Error: The fontspec package requires either XeTeX or LuaTeX.\n./main.tex:2: Emergency stop.",
+    'stub.log': [
+      '/usr/local/texlive/2026/texmf-dist/tex/latex/fontspec/fontspec.sty:100: Fatal Package fontspec Error: The fontspec package requires either XeTeX or',
+      '(fontspec)                      LuaTeX.',
+    ].join('\n'),
   },
 }, (r, check) => {
   check(r.status === 1, `exit ${r.status}`);
   check(errors(r).length === 1 && /main\.tex needs XeLaTeX or LuaLaTeX/.test(errors(r)[0]), 'no XeLaTeX annotation');
+});
+
+test('an error in a file of TeX Live', {
+  files: {
+    'main.tex': article('% stub: latexmk fails'),
+    'stub.log': '/usr/local/texlive/2026/texmf-dist/tex/latex/base/article.cls:12: LaTeX Error: Option clash.',
+  },
+}, (r, check) => {
+  check(r.status === 1, `exit ${r.status}`);
+  check(errors(r)[0] === '::error::article.cls:12: LaTeX Error: Option clash.', `annotation is ${errors(r)[0]}`);
 });
 
 test('latexmk fails before LaTeX', { files: { 'main.tex': article('% stub: latexmk fails') } }, (r, check) => {
@@ -333,6 +346,10 @@ if (image) {
     check(r.status === 1, `exit ${r.status}`);
     check(errors(r)[0] === '::error file=main.tex,line=4::Undefined control sequence.', `annotation is ${errors(r)[0]}`);
     check(!sitefiles(r).length, 'the site is not empty');
+  });
+  test('a XeLaTeX document in the image', { files: { 'main.tex': article().replace('\\begin{document}', '\\usepackage{fontspec}\n\\begin{document}') }, real: image }, (r, check) => {
+    check(r.status === 1, `exit ${r.status}`);
+    check(errors(r).length === 1 && /main\.tex needs XeLaTeX or LuaLaTeX/.test(errors(r)[0]), `annotations are ${errors(r).join(' | ')}`);
   });
 }
 
