@@ -1,7 +1,7 @@
 -- make4ht build file for tex8web: HTML that looks like the PDF, with MathJax
 -- typesetting the math from its LaTeX source. Use with tex8web.cfg, or a
 -- config that \inputs tex8web-core.tex:
---   make4ht -c path/to/tex8web.cfg -e path/to/tex8web.mk4 -B build/tex4ht -d build/html document.tex
+--   make4ht -c path/to/tex8web.cfg -e path/to/tex8web.mk4 -B build/tex4ht/document -d build/html/document document.tex
 -- Sets TeX's and Lua's search paths and the build steps, and runs the HTML
 -- passes (lua/tex8web/) and prerendering (prerender.lua). See "How it works"
 -- in CONTRIBUTING.md.
@@ -912,6 +912,16 @@ Make:match("html$", function(filename, par)
     assets.add_script(root .. "/js/tex8web.js", context.dir .. "/tex8web.js")
     assets.originals(context)
     assets.drop_preloads(filename, context.roles)
+  end
+  -- the page is index.html in the output folder, so that a server gives it
+  -- at the folder's address. make4ht's own copy, the match after this one,
+  -- would keep the document's name, so it is skipped. mkutils.copy makes
+  -- the folder and copies into it, keeping the file's name (mkutils.lua).
+  if status ~= false and par.outdir ~= "" and filename:match("[^/]*$") == par.input .. ".html" then
+    mkutils.copy(filename, par.outdir .. "/index.html")
+    local copied, page = par.outdir .. "/" .. par.input .. ".html", par.outdir .. "/index.html"
+    if copied ~= page then assert(os.rename(copied, page)) end
+    return false, "copied as index.html"
   end
   return status
 end)

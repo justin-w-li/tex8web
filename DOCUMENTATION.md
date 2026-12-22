@@ -31,13 +31,13 @@ For a document split into several pages, see "One page per document" in [Buildin
 path/to/tex8web/bin/tex8web document.tex
 ```
 
-tex8web writes the page to `build/html/document.html`, next to your document. If a build fails, see tex4ht's working files and logs in `build/tex4ht/`. To run tex8web as `tex8web` from any directory, run `npm link` in the tex8web directory, or add its `bin/` directory to your `PATH`.
+tex8web writes the page to `build/html/document/index.html`, next to your document. If a build fails, see tex4ht's working files and logs in `build/tex4ht/document/`. To run tex8web as `tex8web` from any directory, run `npm link` in the tex8web directory, or add its `bin/` directory to your `PATH`.
 
 The options:
 
 - **`-c config`**: Build with `config` instead of `tex8web.cfg`. See [Your own config](#your-own-config).
-- **`-d out`**: Write the page to `out/` instead of `build/html/`. The path is relative to the directory you run tex8web from.
-- **`-B aux`**: Write tex4ht's working files to `aux/` instead of `build/tex4ht/`. The path is relative to your document.
+- **`-d out`**: Write the page to `out/` instead of `build/html/document/`. The path is relative to the directory you run tex8web from.
+- **`-B aux`**: Write tex4ht's working files to `aux/` instead of `build/tex4ht/document/`. The path is relative to your document.
 - **`-p pdf`**: Add a PDF button that links to `pdf`, and copy `pdf` next to the page. The path is relative to the directory you run tex8web from. Build the PDF first, for example with `latexmk -pdf -outdir=build/pdf document.tex`. With both `-p` and `\WebPDF`, the page links to the PDF given with `-p`.
 - **`-u url`**: Add an up button that links to the page above this one on your site, such as a list of your documents. The URL is relative to the page, for example `../index.html`. With both `-u` and `\WebUp`, the up button links to the URL given with `-u`.
 - **`-m draft`**: Run LaTeX once, and skip the bibliography, the index, and the glossaries. Draft builds are quicker, but references and citations can show as ??. The first draft build has no title, so the browser tab, the link preview, and the link to the top of the table of contents are empty until a later build. Its table of contents and its lists, such as the list of figures or one from KOMA-Script's `\DeclareNewTOC` or thmtools' `\listoftheorems`, are empty until a later build too.
@@ -50,18 +50,18 @@ The options:
 
 The output directory contains:
 
-- `document.html` and its stylesheets
+- `index.html`, the page, and its stylesheets
 - the pictures, as PNG files for PDF and EPS pictures, and the PDF if you link it with `-p` or `\WebPDF`
 - `tex8web-pictures/`, with a copy of each picture from outside the document's directory, such as one named with `../` or an absolute path
 - `fonts/`, with Latin Modern, TeX Gyre or XCharter, the MathJax fonts, and `LICENSE.txt` with their licenses
 - `tex8web-head.js` and `tex8web-page.js`, for the controls
 - in a page built [without Node](#without-node), `tex8web.js` in place of the MathJax fonts
 
-All paths in the page are relative, so you can publish the output directory as it is. With Node, the fonts contain only the characters your document uses, so give each document a separate output directory. The page is named `document.html`, not `index.html`, so link to it by name, for example `https://you.github.io/repo/document.html` on GitHub Pages.
+All paths in the page are relative, so you can publish the output directory as it is. A web server gives the page at the directory's address, for example `https://you.github.io/repo/` on GitHub Pages. With Node, the fonts contain only the characters your document uses, so give each document a separate output directory when you pass `-d`. To link to a page from a file on your computer, name `index.html` in the link, as a browser opens no `index.html` for a link to a directory there.
 
 ### Several documents on one site
 
-Each page has its own fonts, scripts, and stylesheet, so readers fetch them again for each document they open. When you publish several documents together, put a copy of each output directory into one folder, laid out as your site is, and run:
+Each page has its own fonts, scripts, and stylesheet, so readers fetch them again for each document they open. When you publish several documents together, put a copy of each output directory into one folder, laid out as your site is. For the documents of one directory, a copy of their `build/html/` is such a folder. Then run:
 
 ```sh
 tex8web --site folder
@@ -93,7 +93,7 @@ In a page built without Node, the math is typeset in the browser with MathJax fr
 To build without `bin/tex8web`, run this command in your document's directory:
 
 ```sh
-make4ht -u -c path/to/tex8web/tex8web.cfg -e path/to/tex8web/tex8web.mk4 -B build/tex4ht -d build/html document.tex
+make4ht -u -c path/to/tex8web/tex8web.cfg -e path/to/tex8web/tex8web.mk4 -B build/tex4ht/document -d build/html/document document.tex
 ```
 
 Pass both files every time. Without `-e path/to/tex8web/tex8web.mk4`, the build fails with "tex8web-core.tex not found". To link the PDF, set `TEX8WEB_PDF` to its path, absolute or relative to your document. To link up to a page, set `TEX8WEB_UP` to its URL. To leave out the table of contents made for a document that prints none, set `TEX8WEB_NO_CONTENTS` to any value.
