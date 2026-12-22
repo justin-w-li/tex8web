@@ -35,7 +35,7 @@ tex8web builds the PDF with latexmk in `build/pdf/`, then writes the page to `bu
 
 The options:
 
-- **`-c config`**: Build with `config`, a full config, instead of `tex8web.cfg`. Most documents need only a `tex8web-config.cfg` beside them, without `-c`. See [Your own config](#your-own-config).
+- **`-c config`**: Build with `config`, a full config kept in another place, instead of tex8web's config. A `tex8web.cfg` beside your document is read without `-c`. See [Your own config](#your-own-config).
 - **`-d out`**: Write the page to `out/` instead of `build/html/document/`. The path is relative to the directory you run tex8web from.
 - **`-B aux`**: Write tex4ht's working files to `aux/` instead of `build/tex4ht/document/`. The path is relative to the directory you run tex8web from.
 - **`-p pdf`**: Link the page to `pdf`, a PDF you built, instead of building the PDF. `pdf` is copied next to the page. The path is relative to the directory you run tex8web from. With both `-p` and `\WebPDF`, the page links to the PDF given with `-p`.
@@ -168,7 +168,7 @@ Settings go under `with:` in the workflow file, below `uses:`:
 
 - **`document`**: your main `.tex` file, relative to the top folder of the repository, or of the zip for a project uploaded as a zip. Without it, the document is found as described below.
 - **`pdf`**: `false` to publish the page without the PDF. By default the PDF is built with latexmk, published beside the page, and linked from it.
-- **`options`**: more options for tex8web, separated by spaces, from [Building a page](#building-a-page). A path is relative to your document's folder, inside the zip for a project uploaded as a zip. A `tex8web-config.cfg` beside your document is read without an option. Leave out `-d`, which the workflow sets.
+- **`options`**: more options for tex8web, separated by spaces, from [Building a page](#building-a-page). A path is relative to your document's folder, inside the zip for a project uploaded as a zip. A `tex8web.cfg` beside your document is read without an option. Leave out `-d`, which the workflow sets.
 
 ### Which document is published
 
@@ -199,7 +199,7 @@ tex8web reads a document's macros, colors, theorem styles, and lists, and the se
 - float, for its `ruled` style, as used by algorithm
 - algorithm2e, for algorithms
 
-Put your additions in `tex8web-config.cfg` beside your document. tex8web reads this file after its own config, with no option, for each document in that folder. For worked examples, see `examples/custom/tex8web-config.cfg` and `examples/complex/tex8web-config.cfg`.
+Put your additions in `tex8web.cfg` beside your document. tex8web reads this file after its own config, with no option, for each document in that folder. For worked examples, see `examples/custom/tex8web.cfg` and `examples/complex/tex8web.cfg`.
 
 ```latex
 % a macro that tex8web cannot translate for MathJax, here one with \scalebox
@@ -218,7 +218,7 @@ Put your additions in `tex8web-config.cfg` beside your document. tex8web reads t
 \WebTerm\term
 ```
 
-A config that needs other options of tex4ht's `\Preamble` is a full config: a copy of `tex8web.cfg` with your additions after `\input{tex8web-core.tex}`. Pass it with `-c`. tex8web adds the config's folder to the end of `TEXINPUTS`, so your config can input a file beside it. A file of that name beside your document or in TeX's tree is read instead. Your document's own `\input` and `\usepackage` also find a file in that folder, when neither its folder nor TeX's tree has one. With the default config, that folder is tex8web's. A file of yours found there can get tex4ht's configuration, as in [Known limitations](#known-limitations). If the path of your config, or of tex8web, has a character other than a letter, a digit, or `/ . _ + -`, tex8web builds with a copy of the config, `build/tex8web-<document>-<number>.cfg` beside your document.
+A config that needs other options of tex4ht's `\Preamble` is a full config: a copy of tex8web's `tex8web.cfg` with your additions after `\input{tex8web-core.tex}`. Put it beside your document as `tex8web.cfg`, and tex8web builds with it in place of its config. Pass a full config kept in another place, such as one that several documents share, with `-c`. tex8web adds the config's folder to the end of `TEXINPUTS`, so your config can input a file beside it. A file of that name beside your document or in TeX's tree is read instead. Your document's own `\input` and `\usepackage` also find a file in that folder, when neither its folder nor TeX's tree has one. With the default config, that folder is tex8web's. A file of yours found there can get tex4ht's configuration, as in [Known limitations](#known-limitations). If the path of your config, or of tex8web, has a character other than a letter, a digit, or `/ . _ + -`, tex8web builds with a copy of the config, `build/tex8web-<document>-<number>.cfg` beside your document.
 
 | Command | Use it when |
 | --- | --- |

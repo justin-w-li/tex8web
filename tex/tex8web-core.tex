@@ -61,4 +61,11 @@
 
 \makeatletter
 \web@restorecatcodes
+% the tex8web.cfg beside the document: lines added to the config, or a
+% full config. A full config there is the config being run, or one that
+% -c replaced, so its reading stops at its \Preamble
+\def\web@readconfig{\let\web@preamble\Preamble \def\Preamble##1{\endinput}%
+    \input{./tex8web.cfg}\let\Preamble\web@preamble}
 \makeatother
+% (read with the document's catcodes, so @ is not a letter in it)
+\IfFileExists{./tex8web.cfg}{\csname web@readconfig\endcsname}{}

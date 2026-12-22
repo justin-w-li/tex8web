@@ -89,7 +89,7 @@ export function documents() {
 }
 
 // examples/*/main.tex, the published examples, which npm run examples
-// builds with tex8web.cfg, which reads a tex8web-config.cfg beside one. An example
+// builds with tex8web.cfg, adding the tex8web.cfg beside one. An example
 // keeps the real date, as it is published beside its PDF, links that PDF,
 // and links the index of the site as its up link
 export function examples() {
@@ -405,10 +405,10 @@ export async function build(doc, out, aux, env = {}, from) {
 async function buildHere(doc, out, aux, env, from) {
   env = { ...doc.env, ...env };
   // the PDF the page links, which may not be built yet: passed with -p,
-  // unless the config, or the tex8web-config.cfg beside the document, links
+  // unless the config, or the tex8web.cfg beside the document, links
   // it with \WebPDF, so that \WebPDF stays tested. Without -p, tex8web gets
   // --no-pdf, as a PDF is built here (latexmk below) or not at all
-  const additions = join(doc.dir, 'tex8web-config.cfg');
+  const additions = join(doc.dir, 'tex8web.cfg');
   const own = [doc.cfg, ...existsSync(additions) ? [additions] : []].map(file => readFileSync(file, 'utf8'))
     .join('\n').match(/^\\WebPDF\{([^}]+)\}/m)?.[1];
   const pdf = own ?? doc.pdf;

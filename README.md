@@ -70,7 +70,7 @@ path/to/tex8web/bin/tex8web document.tex
 
 tex8web builds the PDF with latexmk, then writes the page and its files to `build/html/document/`, next to your document. The page links to the PDF. Publish this directory as it is. Each document of a directory has a separate directory in `build/html/`.
 
-Write a short config, `tex8web-config.cfg` beside your document, if tex8web warns of macros left undefined for MathJax, or to change the page style. See [Your own config](DOCUMENTATION.md#your-own-config).
+Write a short config, `tex8web.cfg` beside your document, if tex8web warns of macros left undefined for MathJax, or to change the page style. See [Your own config](DOCUMENTATION.md#your-own-config).
 
 ## Examples
 

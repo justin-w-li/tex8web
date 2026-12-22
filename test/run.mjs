@@ -7839,9 +7839,10 @@ if (staleTocDraft) jobs.push(async () => {
 });
 
 // test-writer-commands built with bin/tex8web's defaults, in a copy with a
-// tex8web-config.cfg beside it: the PDF built by latexmk in build/pdf and
-// linked, the additions read, and the PDF left out with --no-pdf and in a
-// draft build, and linked with no latexmk run with -p. With an error in a
+// tex8web.cfg of additions beside it: the PDF built by latexmk in build/pdf
+// and linked, the additions read, and the PDF left out with --no-pdf and in
+// a draft build, and linked with no latexmk run with -p. A tex8web.cfg with
+// a \Preamble is built with as the config, and read once. With an error in a
 // file whose path is longer than a line of LaTeX's log, the build stops
 // with LaTeX's error and makes no page. -B is relative to the directory
 // tex8web runs from, and --shell-escape reaches latexmk.
@@ -7852,13 +7853,14 @@ if (writerCommands) jobs.push(async () => {
   const problems = [];
   const source = readFileSync(join(writerCommands.dir, 'test-writer-commands.tex'), 'utf8');
   const long = 'a-folder-whose-name-is-long-enough-that-the-path-of-a-file-in-it-passes-a-line-of-the-log';
-  const tex8web = async (variant, args, body = source) => {
+  const additions = '% lines added to the config, without a \\Preamble\n\\Css{.writer-additions { color: red; }}\n';
+  const tex8web = async (variant, args, body = source, config = additions) => {
     const dir = join(top, variant, 'doc');
     mkdirSync(join(dir, long), { recursive: true });
     writeFileSync(join(dir, 'doc.tex'), body);
     writeFileSync(join(dir, long, 'part.tex'), '\\undefinedmacro\n');
     writeFileSync(join(dir, 'given.pdf'), '%PDF-1.5\n');
-    writeFileSync(join(dir, 'tex8web-config.cfg'), '\\Css{.writer-additions { color: red; }}\n');
+    writeFileSync(join(dir, 'tex8web.cfg'), config);
     const result = await run(join(root, 'bin/tex8web'), [...args, '-a', 'info', 'doc/doc.tex'],
       { cwd: join(top, variant), slot: true, env: { ...process.env, ...writerCommands.env } });
     writeFileSync(join(top, `${variant}.log`), result.log ?? '');
@@ -7866,15 +7868,17 @@ if (writerCommands) jobs.push(async () => {
     const css = join(dir, 'build/html/doc/doc.css');
     return { ...result, dir, html: existsSync(page) ? readFileSync(page, 'utf8') : '', css: existsSync(css) ? readFileSync(css, 'utf8') : '' };
   };
-  const [plain, nopdf, draft, linked, broken, aux, escape] = await Promise.all([
+  const full = readFileSync(join(root, 'tex8web.cfg'), 'utf8').replace('\\EndPreamble', '\\Css{.writer-full { color: red; }}\n\\EndPreamble');
+  const [plain, nopdf, draft, linked, broken, aux, escape, own] = await Promise.all([
     tex8web('plain', []), tex8web('nopdf', ['--no-pdf']), tex8web('draft', ['-m', 'draft']),
     tex8web('linked', ['-p', 'doc/given.pdf']), tex8web('broken', [], source.replace('Text of', `\\input{${long}/part}Text of`)),
-    tex8web('aux', ['-B', 'aux']), tex8web('escape', ['--shell-escape'])]);
+    tex8web('aux', ['-B', 'aux']), tex8web('escape', ['--shell-escape']), tex8web('own', ['--no-pdf'], source, full)]);
   for (const [what, r] of Object.entries({ plain, nopdf, draft, linked, aux, escape })) {
     if (r.code !== 0) problems.push(`the ${what} build exited with ${r.code}`);
     if (!/Text of the first section\./.test(r.html)) problems.push(`the ${what} build has no page`);
-    if (!/\.writer-additions/.test(r.css)) problems.push(`the ${what} build did not read tex8web-config.cfg`);
+    if (!/\.writer-additions/.test(r.css)) problems.push(`the ${what} build did not read tex8web.cfg`);
   }
+  if (own.code !== 0 || (own.css.match(/\.writer-full/g) ?? []).length !== 1) problems.push(`the build with a full config in tex8web.cfg exited with ${own.code}, or did not read it once`);
   for (const [what, r] of Object.entries({ plain, aux, escape })) {
     if (!existsSync(join(r.dir, 'build/pdf/doc.pdf'))) problems.push(`the ${what} build made no build/pdf/doc.pdf`);
     if (!existsSync(join(r.dir, 'build/html/doc/doc.pdf')) || !/href='doc\.pdf'/.test(r.html)) problems.push(`the ${what} build does not link its PDF`);

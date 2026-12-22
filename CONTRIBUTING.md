@@ -470,9 +470,9 @@ Open an issue with the bug report template in [`.github/ISSUE_TEMPLATE`](.github
 | Path | Contents |
 | --- | --- |
 | `bin/tex8web` | the command to build a PDF with latexmk and then its page, or to share the files of a site's pages |
-| `tex8web.cfg` | the config for documents without a full config, which reads a `tex8web-config.cfg` beside the document |
+| `tex8web.cfg` | the config for documents without a full config. `bin/tex8web` builds with a `tex8web.cfg` beside the document instead when that file has a `\Preamble` |
 | `tex8web.mk4` | the build file: search paths, build steps, HTML passes, and prerendering |
-| `tex/tex8web-core.tex` | the entry point, with the four modules below |
+| `tex/tex8web-core.tex` | the entry point, with the four modules below. At its end, it reads the `tex8web.cfg` beside the document, and stops reading at a full config's `\Preamble` |
 | `tex/tex8web-math.tex` | the MathJax configuration, `\WebMathMacros`, the escaping of formula source, siunitx, equation numbers, `\intertext`, TikZ in display math, and the space around display math |
 | `tex/tex8web-text.tex` | links, cross-references, theorems, `\hfill` and line breaks, `\rule` in text, the space in table cells, the line breaks and widths of table cells, of tabulary's cells, and of a `\parbox` or a varwidth box in a cell, the alignment of paragraph cells, dcolumn's D cells, array's `\endtabular` in LaTeX pictures, the table of contents, lists, `\fbox` and `\colorbox`, bibliographies, boxes of framed and mdframed, algorithms (the ruled style of float, algorithmicx, algorithm2e), figures, the pages of pdfpages, `\WebTerm`, and TS1 symbols |
 | `tex/tex8web-page.tex` | `<head>`, `\WebPDF`, `\WebUp`, `\WebNoContents`, `\WebColor`, `\color` as a declaration, colortbl's cell and row colors and `\rowcolors`, also in LaTeX pictures, and the measurements and heading fonts of the document |
