@@ -211,9 +211,12 @@ local function contents(document, body, title)
     if contents_entries(candidate) > 0 then list = candidate break end
   end
   local made = generated and generated:query_selector("div.tableofcontents")[1]
+  local skipped = (os.getenv("TEX8WEB_NO_CONTENTS") or "") ~= ""
   if list and made then
     log:warning("a table of contents was made for a document that prints one")
-  elseif made and (os.getenv("TEX8WEB_NO_CONTENTS") or "") == "" and contents_entries(made) >= 3 then
+  elseif list and skipped then
+    log:warning("--no-contents has no effect: a table of contents that the document prints is always shown")
+  elseif made and not skipped and contents_entries(made) >= 3 then
     list = made
   end
   if not list then return end
