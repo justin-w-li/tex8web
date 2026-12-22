@@ -15,7 +15,7 @@
     "allow": [
       "left undefined for MathJax, which can't read their definitions: \\Ber (has the argument spec {r()}), \\Nor (has the argument spec {o})",
       "macro(s) MathJax doesn't know, shown in red: \\Ber, \\Nor.",
-      "test-xparse-spec.html: macros MathJax doesn't know: \\Nor, \\Ber"
+      "index.html: macros MathJax doesn't know: \\Nor, \\Ber"
     ]
   },
   "test-htmlread": {
