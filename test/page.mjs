@@ -5,7 +5,7 @@
 // once the builds are done. The check site compares the screens of pages
 // before and after tex8web --site.
 //   node test/page.mjs [check names...]
-import { cpSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { basename, dirname, extname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -3418,7 +3418,7 @@ async function lazily(chrome, [doc]) {
   const out = join(dir, 'html');
   const { code } = await build(doc, out, join(dir, 'aux'), { TEX8WEB_NO_PRERENDER: '1' });
   if (code !== 0) return ['build failed'];
-  const file = join(out, doc.tex.replace(/\.tex$/, '.html')), late = file.replace(/\.html$/, '.late.html');
+  const file = join(out, 'index.html'), late = file.replace(/\.html$/, '.late.html');
   const html = readFileSync(file, 'utf8');
   const loader = html.match(/<script [^>]*id='MathJax-script'[^>]*><\/script>/)?.[0];
   if (!loader) return ['no script for MathJax to leave out'];
@@ -4471,7 +4471,6 @@ async function navigating(chrome, [below, index]) {
   const site = join(testDir(below, 'page'), 'site'), address = `/below/${basename(pageFile(below))}`;
   rmSync(site, { recursive: true, force: true });
   cpSync(join(testDir(index, 'page'), 'html'), site, { recursive: true });
-  renameSync(join(site, `${index.name}.html`), join(site, 'index.html'));
   cpSync(join(testDir(below, 'page'), 'html'), join(site, 'below'), { recursive: true });
   const server = await serve(site);
   try {
@@ -5126,7 +5125,7 @@ if (unknown.length) {
 const names = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(checks);
 const wanted = [...new Set(names.flatMap(name => checks[name][0]))];
 const docs = new Map(select(wanted).map(doc => [doc.name, doc]));
-const pageFile = doc => join(testDir(doc, 'page'), 'html', doc.tex.replace(/\.tex$/, '.html'));
+const pageFile = doc => join(testDir(doc, 'page'), 'html', 'index.html');
 
 // The fixtures are built and prerendered before any check runs, as a build
 // slows the machine and a check that waits for a state would take longer.

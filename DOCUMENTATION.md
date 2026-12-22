@@ -57,7 +57,7 @@ The output directory contains:
 - `tex8web-head.js` and `tex8web-page.js`, for the controls
 - in a page built [without Node](#without-node), `tex8web.js` in place of the MathJax fonts
 
-All paths in the page are relative, so you can publish the output directory as it is. A web server gives the page at the directory's address, for example `https://you.github.io/repo/` on GitHub Pages. With Node, the fonts contain only the characters your document uses, so give each document a separate output directory when you pass `-d`. To link to a page from a file on your computer, name `index.html` in the link, as a browser opens no `index.html` for a link to a directory there.
+All paths in the page are relative, so you can publish the output directory as it is. The page is served at the directory's address, for example `https://you.github.io/repo/` on GitHub Pages. When you pass `-d`, give each document a separate output directory. The page of a second document replaces the first, and with Node, the fonts contain only the characters of the last document built. To link to a page from a file on your computer, name `index.html` in the link, as a browser opens no `index.html` for a link to a directory there.
 
 ### Several documents on one site
 

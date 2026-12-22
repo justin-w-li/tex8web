@@ -16,7 +16,7 @@ await pool(docs, workers, async doc => {
   // (the PDF first, as the page build copies it)
   const pdf = (await latexmk(doc, 'build/pdf')).code;
   const html = (await build(doc, join(doc.dir, 'build/html'), join(doc.dir, 'build/tex4ht'))).code;
-  const missing = ['build/html/main.html', 'build/pdf/main.pdf'].filter(file => !existsSync(join(doc.dir, file)));
+  const missing = ['build/html/index.html', 'build/pdf/main.pdf'].filter(file => !existsSync(join(doc.dir, file)));
   const wrong = [...missing.map(file => `no ${file}`), ...pdf ? [`latexmk exited with ${pdf}`] : [],
     ...html ? [`make4ht exited with ${html}`] : []];
   failed ||= wrong.length > 0;
@@ -49,7 +49,7 @@ console.log(`site: ${wrong.join(', ') || 'built'} (${site})`);
 
 // (the title is shown in tabs and link previews)
 for (const doc of docs) {
-  const file = join(site, basename(doc.dir), 'main.html');
+  const file = join(site, basename(doc.dir), 'index.html');
   const html = read(file);
   if (!html) continue;
   const wrong = [...!/<title>\s*\S/.test(html) ? ['no <title>'] : [],

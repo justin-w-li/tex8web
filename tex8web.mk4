@@ -913,15 +913,22 @@ Make:match("html$", function(filename, par)
     assets.originals(context)
     assets.drop_preloads(filename, context.roles)
   end
-  -- the page is index.html in the output folder, so that a server gives it
-  -- at the folder's address. make4ht's own copy, the match after this one,
-  -- would keep the document's name, so it is skipped. mkutils.copy makes
-  -- the folder and copies into it, keeping the file's name (mkutils.lua).
-  if status ~= false and par.outdir ~= "" and filename:match("[^/]*$") == par.input .. ".html" then
-    mkutils.copy(filename, par.outdir .. "/index.html")
-    local copied, page = par.outdir .. "/" .. par.input .. ".html", par.outdir .. "/index.html"
-    if copied ~= page then assert(os.rename(copied, page)) end
-    return false, "copied as index.html"
-  end
   return status
 end)
+
+-- the page is index.html in the output folder, so that a server gives it at
+-- the folder's address. make4ht copies each file to the output folder in a
+-- match that it adds after this file runs (make4ht:125), and a match that
+-- returns false skips the later ones, the format's passes too
+-- (make4ht-lib.lua). So the rename is a match added after make4ht's copy,
+-- by a step of the build, which runs before the files are matched.
+Make:add("index_page", function()
+  Make:match("html$", function(filename, par)
+    if par.outdir ~= "" and filename:match("[^/]*$") == par.input .. ".html" then
+      assert(os.rename(par.outdir .. "/" .. par.input .. ".html", par.outdir .. "/index.html"))
+    end
+    return true
+  end)
+  return 0
+end)
+Make:index_page {}

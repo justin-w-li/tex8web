@@ -3,7 +3,7 @@
     "why": "MathJax can't parse the macros that split comma-separated arguments (\\cvc, \\rvc, \\mat and \\passtonextarg), and the build can't see the large operators a command of the document's defines (\\Sum and co.); tex4ht writes a stray </p> in a multicols of tcolorbox listings, so make4ht reads the page as HTML, as a browser does",
     "allow": [
       "left undefined for MathJax, which can't read their definitions: \\cvc",
-      "test-complex.html: macros MathJax doesn't know: \\cvc, \\rvc, \\mat, \\Sum, \\Prod, \\Coprod, \\Capp, \\Cupp, \\Kupp, \\Odot, \\Oplus, \\Otimes, \\Uplus, \\Wedge, \\Vee",
+      "index.html: macros MathJax doesn't know: \\cvc, \\rvc, \\mat, \\Sum, \\Prod, \\Coprod, \\Capp, \\Cupp, \\Kupp, \\Odot, \\Oplus, \\Otimes, \\Uplus, \\Wedge, \\Vee",
       "15 macro(s) MathJax doesn't know, shown in red: \\Capp, \\Coprod, \\Cupp, \\Kupp, \\Odot, \\Oplus, \\Otimes, \\Prod, \\Sum, \\Uplus, \\Vee, \\Wedge, \\cvc, \\mat, \\rvc.",
       "XML DOM parsing of",
       "Unbalanced Tag (/p)",
@@ -71,13 +71,13 @@
   "test-nestpic": {
     "why": "the footnote of a minipage in a box that a TikZ picture draws is written after the text, and its link back goes to its mark, which is drawn in the picture. A box with no picture in it does the same.",
     "allow": [
-      "test-nestpic.html: no target for #fn1x18-bk"
+      "index.html: no target for #fn1x18-bk"
     ]
   },
   "test-nestpic-hyperref": {
     "why": "the footnote of a minipage in a box that a TikZ picture draws is written after the text, and its link back goes to its mark, which is drawn in the picture. A box with no picture in it does the same.",
     "allow": [
-      "test-nestpic-hyperref.html: no target for #fn1x18-bk"
+      "index.html: no target for #fn1x18-bk"
     ]
   }
 }

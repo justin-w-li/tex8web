@@ -38,7 +38,7 @@ fi
 echo tex8web-latex-end
 { echo "<head><script id='tex8web-fonts'>/*<![CDATA[*/ /*]]>*/</script></head>"; cat "$1"
   [ -z "$TEX8WEB_NO_CONTENTS" ] || echo '<!-- no contents -->'
-  [ -z "$TEX8WEB_PDF$TEX8WEB_UP" ] || echo "<!-- pdf $TEX8WEB_PDF up $TEX8WEB_UP -->"; } > "$out/\${1%.tex}.html"
+  [ -z "$TEX8WEB_PDF$TEX8WEB_UP" ] || echo "<!-- pdf $TEX8WEB_PDF up $TEX8WEB_UP -->"; } > "$out/index.html"
 : > "$aux/\${1%.tex}.log"
 `, { mode: 0o755 });
 // A stand-in for docker, for test/lib/contain.mjs: it adds each call's

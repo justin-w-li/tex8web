@@ -5910,7 +5910,7 @@ async function compare(chrome, doc, ok) {
   const visual = join(dir, 'visual');
   rmSync(visual, { recursive: true, force: true });
   // build failures are reported by npm test; this test needs only the pages
-  if (!ok && !existsSync(join(pre, `${doc.tex.replace(/\.tex$/, '')}.html`))) {
+  if (!ok && !existsSync(join(pre, 'index.html'))) {
     return { lines: [`not ok - ${doc.name}`, '    build failed'], failed: true };
   }
   const problems = [];

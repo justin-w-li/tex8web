@@ -1,7 +1,8 @@
 // Screenshots of built pages, for checking a visual change: each page whole,
 // a screen at a time, 1400 and 390px wide, light and dark, with JavaScript.
 //   node test/shots.mjs <out> <page.html | html directory>
-//     writes <page>-<width>-<scheme>-<n>.png into out
+//     writes <page>-<width>-<scheme>-<n>.png into out, where <page> is the
+//     page's file name without .html, or its folder's name for index.html
 //   node test/shots.mjs <out> <old html directory> <new html directory>
 //     compares two builds screen by screen and writes the differing screens
 //     as <page>-<width>-<scheme>-<n>-old.png and -new.png. Exits 1 if a
@@ -340,7 +341,7 @@ const chrome = await launch({ fontSize, touch, offline: offline && builds.map(bu
 let differ = false;
 try {
   for (const page of builds.length === 1 ? pages(builds[0]) : [...names].map(name => join(builds[0], name))) {
-    const name = basename(page, '.html');
+    const name = basename(page) === 'index.html' ? basename(dirname(page)) : basename(page, '.html');
     const only = builds.filter(build => !existsSync(join(build, basename(page))));
     if (builds.length === 2 && only.length) {
       console.log(`${name}: only in ${builds.find(build => !only.includes(build))}`);

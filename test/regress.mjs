@@ -52,7 +52,7 @@
 //                      document's directory, as -p does, where --contain
 //                      --latexmk writes the PDF
 //   --up <url>         link each page to the page above it, as -u does.
-//                      url is relative to the page, html/<name>/<file>.html
+//                      url is relative to the page, html/<name>/index.html
 //   --no-contents      leave out the table of contents made for a document
 //                      that prints none, as --no-contents does
 import { spawnSync } from 'node:child_process';

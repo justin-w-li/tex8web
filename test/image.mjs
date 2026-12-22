@@ -67,8 +67,8 @@ try {
     spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore', timeout: 60_000 });
     throw error;
   }
-  const out = join(dir, 'build', 'html');
-  const page = existsSync(join(out, 'main.html')) ? readFileSync(join(out, 'main.html'), 'utf8') : '';
+  const out = join(dir, 'build', 'html', 'main');
+  const page = existsSync(join(out, 'index.html')) ? readFileSync(join(out, 'index.html'), 'utf8') : '';
   check(page.includes('<mjx-container'), 'the page has no typeset math');
   check(existsSync(join(out, 'main.pdf')), 'the PDF is not beside the page');
   for (const name of readdirSync(out, { recursive: true })) {

@@ -28,7 +28,7 @@ describe('real builds', { concurrency: true }, () => {
   test('a page built without its PDF links it once it is there, and a real build is reused', { timeout: 180000 }, async () => {
     const { dir, doc, make } = pdfDoc({ noLatexmk: true });
     try {
-      const page = () => readFileSync(join(dir, 'html/doc.html'), 'utf8');
+      const page = () => readFileSync(join(dir, 'html/index.html'), 'utf8');
       const first = await make();
       assert.equal(first.code, 0, first.log);
       assert.equal(first.reused, undefined);
@@ -77,7 +77,7 @@ describe('real builds', { concurrency: true }, () => {
       const third = await make(fixed);
       assert.equal(third.code, 0, third.log);
       assert.equal(third.latexReused, undefined);
-      assert.match(readFileSync(join(dir, 'html/doc.html'), 'utf8'), /changed/);
+      assert.match(readFileSync(join(dir, 'html/index.html'), 'utf8'), /changed/);
     } finally {
       rmSync(dir, { recursive: true });
     }
@@ -95,7 +95,7 @@ describe('real builds', { concurrency: true }, () => {
         const { code, log } = await run(join(root, 'bin/tex8web'), ['doc.tex'], { cwd: dir, slot: true,
           env: { ...process.env, TEX8WEB_NO_PRERENDER: '1', TEX8WEB_LATEX_REUSE: '1', TEX8WEB_LATEX_SAVE: join(dir, 'kept') } });
         assert.equal(code, 0, log);
-        return readFileSync(join(dir, 'build/html/doc.html'), 'utf8');
+        return readFileSync(join(dir, 'build/html/doc/index.html'), 'utf8');
       };
       await direct('first');
       assert.deepEqual(readdirSync(join(dir, 'kept')), ['mine']);
@@ -115,7 +115,7 @@ describe('real builds', { concurrency: true }, () => {
       const draft = await make();
       assert.equal(draft.code, 0, draft.log);
       assert.equal(draft.reused, undefined);
-      assert.ok(existsSync(join(dir, 'html/doc.html')));
+      assert.ok(existsSync(join(dir, 'html/index.html')));
     } finally {
       rmSync(dir, { recursive: true });
     }
@@ -131,7 +131,7 @@ describe('real builds', { concurrency: true }, () => {
       writeFileSync(join(doc.dir, 'doc.tex'), '\\documentclass{article}\n\\begin{document}\nCited~\\cite{shipped}. \\undefinedmacro\n'
         + '\\bibliographystyle{plain}\n\\bibliography{missing}\n\\end{document}\n');
       writeFileSync(join(doc.dir, 'doc.bbl'), '\\begin{thebibliography}{1}\n\\bibitem{shipped} A.~Writer. \\newblock Shipped entry.\n\\end{thebibliography}\n');
-      const page = () => readFileSync(join(dir, 'html/doc.html'), 'utf8');
+      const page = () => readFileSync(join(dir, 'html/index.html'), 'utf8');
       const full = await make();
       assert.match(page(), /Shipped entry/, full.log);
       doc.draft = true;
@@ -152,7 +152,7 @@ describe('real builds', { concurrency: true }, () => {
         + '\\GenericError{}{An error that LaTeX recovers from}{}{}\n\\input{\\jobname.bbl}\n\\end{document}\n');
       writeFileSync(join(doc.dir, 'doc.bbl'), '\\begin{thebibliography}{1}\n\\bibitem{shipped} A.~Writer. \\newblock Shipped entry.\n\\end{thebibliography}\n');
       const full = await make();
-      assert.match(readFileSync(join(dir, 'html/doc.html'), 'utf8'), /Shipped entry/, full.log);
+      assert.match(readFileSync(join(dir, 'html/index.html'), 'utf8'), /Shipped entry/, full.log);
     } finally {
       rmSync(dir, { recursive: true });
     }

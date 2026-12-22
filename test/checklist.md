@@ -5,7 +5,7 @@
 ```sh
 cd test/fixtures
 latexmk test.tex          # build/pdf/test.pdf
-node ../run.mjs test      # ../../build/test/test/html/test.html
+node ../run.mjs test      # ../../build/test/test/html/index.html
 ```
 
 Open the two side by side, in light mode, and go through the tables below. Their sections have the numbers of the PDF's sections. The "typical failure" column is what plain tex4ht does.

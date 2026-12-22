@@ -131,7 +131,7 @@ async function bibindex() {
     unstamp(join(base, key));
     const result = await build({ ...doc, runner }, join(base, key, 'html'), join(base, key, 'aux'));
     if (result.code !== 0) return `the ${key} build exited with ${result.code}:\n${result.log.trim().split('\n').slice(-8).join('\n')}`;
-    html[key] = readFileSync(join(base, key, 'html/test-bibindex.html'), 'utf8');
+    html[key] = readFileSync(join(base, key, 'html/index.html'), 'utf8');
   }
   for (const part of [/<a href='#Xgroups'>1<\/a>/, /<div class='index-subitem'>order, /, /<mjx-container/])
     if (!part.test(html.bibindex)) return `no ${part} in the contained page`;
@@ -161,7 +161,7 @@ async function rooted() {
   }
   result = await build({ ...doc, sourceRoot: top }, out, aux);
   if (result.code !== 0) return `the build with the source's root exited with ${result.code}:\n${result.log.trim().split('\n').slice(-8).join('\n')}`;
-  if (!readFileSync(join(out, 'main.html'), 'utf8').includes('Text from the top of the source.')) return 'no text from top.tex in the page';
+  if (!readFileSync(join(out, 'index.html'), 'utf8').includes('Text from the top of the source.')) return 'no text from top.tex in the page';
   if (containers()) return `a container was left: ${containers()}`;
   return { line: 'failed without the source\'s root, and built with it' };
 }
@@ -200,7 +200,7 @@ function picparent() {
   const log = `${result.stderr}${result.stdout}`;
   if (result.status !== 0) return `regress.mjs exited with ${result.status}:\n${log.trim().split('\n').slice(-8).join('\n')}`;
   const html = join(own, 'out/html/chapters');
-  const page = existsSync(join(html, 'main.html')) ? readFileSync(join(html, 'main.html'), 'utf8') : '';
+  const page = existsSync(join(html, 'index.html')) ? readFileSync(join(html, 'index.html'), 'utf8') : '';
   const srcs = [...page.matchAll(/<img [^>]*src='([^']*)'/g)].map(([, src]) => src);
   if (srcs.length !== 4) return `${srcs.length} pictures in the page, not 4`;
   const outside = srcs.filter(src => /^\/|(^|\/)\.\.(\/|$)/.test(src) || !existsSync(join(html, src)));
@@ -225,7 +225,7 @@ function shellescape() {
   const log = `${result.stderr}${result.stdout}`;
   if (result.status !== 0) return `regress.mjs exited with ${result.status}:\n${log.trim().split('\n').slice(-8).join('\n')}`;
   if (!existsSync(join(dir, 'build/pdf/main.pdf'))) return 'no PDF';
-  const page = readFileSync(join(own, 'out/html/shellescape/main.html'), 'utf8');
+  const page = readFileSync(join(own, 'out/html/shellescape/index.html'), 'utf8');
   if (!/<span style='color:[^']*'><span class='cmtt-10'>def<\/span>/.test(page)) return 'no colored def from minted in the page';
   const pictures = page.match(/<img /g)?.length ?? 0;
   if (pictures !== 4) return `${pictures} pictures from pdfpages in the page, not 4`;
@@ -246,7 +246,7 @@ function texinputs() {
   const log = `${result.stderr}${result.stdout}`;
   if (result.status !== 0) return `regress.mjs exited with ${result.status}:\n${log.trim().split('\n').slice(-8).join('\n')}`;
   if (!existsSync(join(dir, 'build/pdf/main.pdf'))) return 'no PDF';
-  if (!readFileSync(join(own, 'out/html/texinputs/main.html'), 'utf8').includes('Text from the package in lib.')) return 'no text from lib/fromlib.sty in the page';
+  if (!readFileSync(join(own, 'out/html/texinputs/index.html'), 'utf8').includes('Text from the package in lib.')) return 'no text from lib/fromlib.sty in the page';
   const outside = sync(join(root, 'test/lib/contain.mjs'), ['--texinputs', scratch, '--', 'true']);
   if (outside.status !== 2 || !/contain: refusing --texinputs .*, or it is in no mount/.test(outside.stderr)) {
     return `the runner exited with ${outside.status} for a --texinputs directory in no mount:\n${outside.stderr}`;

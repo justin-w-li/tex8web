@@ -43,7 +43,7 @@ if (!out || !dirs.length || dirs.length > 2 || (pages.length && pages.length !==
 const fixture = (dir, name) => {
   const doc = documents().find(doc => doc.name === name);
   if (!doc) throw new Error(`test/states.json: no document named ${name}`);
-  return join(resolve(dir), basename(testDir(doc)), 'html', doc.tex.replace(/\.tex$/, '.html'));
+  return join(resolve(dir), basename(testDir(doc)), 'html', 'index.html');
 };
 // (an old build may lack a fixture added since: its states show none there)
 const missing = names.filter(name => !existsSync(fixture(dirs.at(-1), name)));

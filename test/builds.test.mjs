@@ -77,7 +77,7 @@ test('a build is reused only while nothing it was built from has changed', { tim
     const write = body => writeFileSync(tex, `\\documentclass{article}\n\\begin{document}\n${body}\n\\end{document}\n`);
     const doc = { name: 'reuse', dir, tex: 'doc.tex', cfg: join(root, 'tex8web.cfg') };
     const make = env => build(doc, join(dir, 'build/html'), join(dir, 'build/aux'), { ...stubbed, ...env });
-    const html = () => readFileSync(join(dir, 'build/html/doc.html'), 'utf8');
+    const html = () => readFileSync(join(dir, 'build/html/index.html'), 'utf8');
 
     write('first');
     assert.equal((await make()).reused, undefined);
@@ -332,7 +332,7 @@ test('a document with a runner builds its PDF and page through it, and is never 
     const first = await make();
     assert.equal(first.code, 0, first.log);
     assert.ok(existsSync(pdf), 'no PDF');
-    assert.match(readFileSync(join(out, 'doc.html'), 'utf8'), /Text/);
+    assert.match(readFileSync(join(out, 'index.html'), 'utf8'), /Text/);
     // each command with the files it reads outside the document's directory
     // read-only, and the directories it writes writable
     const mount = (path, mode = ',readonly') => `type=bind,source=${path},target=${path}${mode} `;

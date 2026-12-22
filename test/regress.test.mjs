@@ -48,7 +48,7 @@ describe('regress.mjs', { concurrency: true }, () => {
 
       result = await regress(dir, '--accept', 'one', 'two/note.tex');
       assert.equal(result.status, 0, result.stderr + result.stdout);
-      assert.ok(existsSync(join(out, 'accepted/one/main.html')));
+      assert.ok(existsSync(join(out, 'accepted/one/index.html')));
 
       result = await regress(dir, 'one', 'two');
       assert.equal(result.status, 0, result.stderr + result.stdout);
@@ -71,11 +71,11 @@ describe('regress.mjs', { concurrency: true }, () => {
       result = await regress(dir, '--out', 'my-out', '--baseline', join(out, 'accepted'), '-c', 'my.cfg', 'one');
       assert.equal(result.status, 0, result.stderr + result.stdout);
       assert.match(result.stdout, /^one: unchanged/m);
-      assert.ok(existsSync(join(dir, 'my-out/html/one/main.html')));
+      assert.ok(existsSync(join(dir, 'my-out/html/one/index.html')));
 
       result = await regress(dir, '--draft', '--out', 'drafts', 'one');
       assert.equal(result.status, 0, result.stderr + result.stdout);
-      assert.ok(existsSync(join(dir, 'drafts/html/one/main.html')));
+      assert.ok(existsSync(join(dir, 'drafts/html/one/index.html')));
     } finally {
       rmSync(dir, { recursive: true });
     }
@@ -98,9 +98,9 @@ describe('regress.mjs', { concurrency: true }, () => {
       writeFileSync(join(dir, 'two/note.tex'), article('Second, and more words than before'));
       result = await regress(dir, '--accept', 'two');
       assert.equal(result.status, 0, result.stderr + result.stdout);
-      assert.match(result.stdout, /^two: changed: note\.html/m);
+      assert.match(result.stdout, /^two: changed: index\.html/m);
       assert.equal(existsSync(join(out, 'logs/two.shots.log')), false);
-      assert.match(readFileSync(join(out, 'accepted/two/note.html'), 'utf8'), /more words/);
+      assert.match(readFileSync(join(out, 'accepted/two/index.html'), 'utf8'), /more words/);
       result = await regress(dir, 'two');
       assert.match(result.stdout, /^two: unchanged/m);
     } finally {
@@ -116,7 +116,7 @@ describe('regress.mjs', { concurrency: true }, () => {
       assert.ok(existsSync(join(dir, 'one/main.pdf')), 'no PDF');
       // without lockf, as on Linux, there are no locks
       if (lockf) assert.ok(existsSync(join(dir, 'one/build/pdf.lock')), 'no lock');
-      assert.ok(existsSync(join(dir, 'build/regress/html/one/main.html')));
+      assert.ok(existsSync(join(dir, 'build/regress/html/one/index.html')));
       assert.match(result.stdout, /^one: no baseline/m);
       assert.match(result.stdout, /^bad: failed to build its PDF, exit \d+ \(log: .*bad\.pdf\.log\)/m);
       assert.equal(existsSync(join(dir, 'build/regress/html/bad')), false);
@@ -148,7 +148,7 @@ describe('regress.mjs', { concurrency: true }, () => {
     try {
       const result = await regress(dir, '--no-contents', 'one');
       assert.equal(result.status, 0, result.stderr + result.stdout);
-      assert.match(readFileSync(join(dir, 'build/regress/html/one/main.html'), 'utf8'), /<!-- no contents -->/);
+      assert.match(readFileSync(join(dir, 'build/regress/html/one/index.html'), 'utf8'), /<!-- no contents -->/);
     } finally {
       rmSync(dir, { recursive: true });
     }
@@ -163,7 +163,7 @@ describe('regress.mjs', { concurrency: true }, () => {
       assert.equal(result.status, 0, result.stderr + result.stdout);
       assert.ok(existsSync(join(dir, 'one/build/pdf/main.pdf')), 'no PDF');
       assert.ok(existsSync(join(dir, 'one/build/pdf/chapter')), 'no chapter in build/pdf');
-      assert.match(readFileSync(join(dir, 'build/regress/html/one/main.html'), 'utf8'), /<!-- pdf \/\S*\/one\/build\/pdf\/main\.pdf up \.\.\/\.\.\/index\.html -->/);
+      assert.match(readFileSync(join(dir, 'build/regress/html/one/index.html'), 'utf8'), /<!-- pdf \/\S*\/one\/build\/pdf\/main\.pdf up \.\.\/\.\.\/index\.html -->/);
       const runs = readFileSync(dockerLog, 'utf8').split('\n').filter(line => line.includes(`target=${join(dir, 'one')},readonly `));
       assert.ok(runs.some(line => line.includes(`target=${join(dir, 'one/build')} `)
         && line.endsWith(' latexmk -norc -pdf -outdir=build/pdf -bibfudge- -interaction=nonstopmode -halt-on-error main.tex')), runs.join('\n'));
@@ -409,8 +409,8 @@ process.exitCode = screen === false || screen === undefined ? 0 : 1;
       for (const name of pages) writeFileSync(join(tree, `test/fixtures/${name}.tex`), article('After'));
       const result = await compare(tree, '--bases', join(dir, 'bases'), ...pages);
       assert.equal(result.status, 3, result.stderr + result.stdout);
-      assert.match(result.stdout, /^test-flaky: changed: test-flaky\.html.* \(first: looks different: main-1400-light \(screens 0\)\)$/m);
-      assert.match(result.stdout, /^test-late: changed: test-late\.html.* \(first: looks different: main-1400-light \(screens 1\)\)$/m);
+      assert.match(result.stdout, /^test-flaky: changed: index\.html.* \(first: looks different: main-1400-light \(screens 0\)\)$/m);
+      assert.match(result.stdout, /^test-late: changed: index\.html.* \(first: looks different: main-1400-light \(screens 1\)\)$/m);
       assert.match(result.stdout, /^test-real: looks different: main-1400-light \(screens 0\) \(first: looks different/m);
       assert.match(result.stdout, new RegExp(`^test-wobbly: unstable \\(as is the page at ${commit}\\): main-1400-light \\(screens 1\\) \\(first: looks different`, 'm'));
       assert.match(result.stdout, /^test-crash: changed: .* \(first: changed: .*; could not compare the screens: Chrome did not start/m);
