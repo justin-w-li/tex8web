@@ -375,7 +375,10 @@ function M.define(document, context)
       if definition.def and definition.def:match("^\\let\\[%a@]+\\m@th$") then
         definition.def, definition.body = "\\def" .. name .. "{}", ""
       end
-      definition.def, definition.body = rewrite(definition.def, prims), rewrite(definition.body, prims)
+      -- (a definition MathJax cannot have, such as xparse's with an `o`
+      -- argument, has no def, only its problem)
+      definition.def = definition.def and rewrite(definition.def, prims)
+      definition.body = rewrite(definition.body, prims)
       used[name] = definition
       texts[#texts + 1] = definition.body
       for _, inner in ipairs(preamble.uses(definition.body)) do queue[#queue + 1] = inner end

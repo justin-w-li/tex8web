@@ -1,0 +1,10 @@
+% Math macros made with xparse whose argument specs \newcommand cannot
+% express: an optional argument with no default, and a required argument
+% in parentheses. The page builds, and these macros are left undefined
+% for MathJax with a warning, so their names show in red.
+\documentclass{article}
+\NewDocumentCommand{\Nor}{o}{\mathcal{N}}
+\NewDocumentCommand{\Ber}{r()}{\operatorname{Ber}(#1)}
+\begin{document}
+A sample from $\Nor$ and a coin from $\Ber(p)$.
+\end{document}
