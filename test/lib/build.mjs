@@ -74,13 +74,17 @@ export const testDir = (doc, base = 'test') => join(root, 'build', base, doc.nam
 // reused from another day matches a build made today
 const fixedDate = { SOURCE_DATE_EPOCH: '946684800', FORCE_SOURCE_DATE: '1' };
 
+// the fixtures built as a page beside its PDF on a site: the PDF, which
+// latexmk builds first, given with -p, and the page above with -u
+const linked = { 'test-photo': { pdf: 'build/pdf/test-photo.pdf', up: '../index.html' } };
+
 // test/fixtures/*.tex, the documents the tests build, each with the
 // <name>.cfg beside it, else tex8web.cfg, and the fixed date
 export function documents() {
   const fixtures = join(root, 'test/fixtures');
   return readdirSync(fixtures).filter(f => f.endsWith('.tex')).sort().map(file => {
     const name = file.replace(/\.tex$/, ''), own = join(fixtures, `${name}.cfg`);
-    return { name, dir: fixtures, tex: file, cfg: existsSync(own) ? own : join(root, 'tex8web.cfg'), env: fixedDate };
+    return { name, dir: fixtures, tex: file, cfg: existsSync(own) ? own : join(root, 'tex8web.cfg'), env: fixedDate, ...linked[name] };
   });
 }
 

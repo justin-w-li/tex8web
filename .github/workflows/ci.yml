@@ -176,7 +176,7 @@ jobs:
           retention-days: 14
 
   # the examples as the site, which npm run examples builds in build/site
-  # and checks, on every run, as the examples are no test documents. Only
+  # and checks, on every run, as the examples are not test documents. Only
   # a push to main uploads it for the deploy
   site:
     runs-on: ubuntu-latest

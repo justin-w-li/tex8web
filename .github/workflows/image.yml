@@ -1,5 +1,5 @@
 # Builds the writers' image, the Dockerfile, on x86_64 and arm64, and
-# converts an example in it with the network off (test/image.mjs), on
+# converts a test document in it with the network off (test/image.mjs), on
 # main and on a branch pushed for its checks as ci/<name>. Nothing is
 # published.
 name: Image

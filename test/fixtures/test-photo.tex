@@ -1,10 +1,11 @@
 % A short article with a photograph in a figure, a quarter of the line
 % wide, and hyperref's colorlinks with allcolors and only the color
 % package: the picture viewer by mouse, touch, and keyboard, the move to
-% the page above and back (test-photo.cfg's \WebUp), and the site
-% (test/page.mjs: viewer, touch, keyboard, transitions, and site), the
-% link colors and the picture's width (test/run.mjs), and the writers'
-% image (test/image.mjs). test-photo.jpg is a drawing of our own.
+% the page above and back, and the site (test/page.mjs: viewer, touch,
+% keyboard, transitions, and site), the link colors, the picture's width,
+% and the links to its PDF and the page above, which test/lib/build.mjs
+% passes with -p and -u (test/run.mjs), and bibtex in the writers' image
+% (test/image.mjs). test-photo.jpg is a drawing of our own.
 \documentclass{article}
 \usepackage[letterpaper,top=2cm,bottom=2cm,left=3cm,right=3cm]{geometry}
 \usepackage{amsmath}
@@ -35,7 +36,7 @@ This article shows a photograph in a figure, as Figure~\ref{fig:photo}, with a c
 
 Let $X_1, X_2, \ldots, X_n$ be independent random variables with mean $\mu$ and variance $\sigma^2 < \infty$, and let
 \[S_n = \frac{X_1 + X_2 + \cdots + X_n}{n} = \frac{1}{n}\sum_{i}^{n} X_i\]
-denote their mean. Then as $n$ approaches infinity, $\sqrt{n}(S_n - \mu)$ converges in distribution to $\mathcal{N}(0, \sigma^2)$.
+denote their mean. Then as $n$ approaches infinity, $\sqrt{n}(S_n - \mu)$ converges in distribution to $\mathcal{N}(0, \sigma^2)$, as in \cite{lindeberg,feller}.
 
 \section{A list}
 
@@ -43,5 +44,8 @@ denote their mean. Then as $n$ approaches infinity, $\sqrt{n}(S_n - \mu)$ conver
 \item The first item,
 \item and the second.
 \end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{test-photo}
 
 \end{document}

@@ -5983,6 +5983,10 @@ function check(doc, result, out, aux) {
   for (const name of readdirSync(out).filter(name => /\dx\.svg$/.test(name))) {
     if (readFileSync(join(out, name), 'utf8').includes('<!--')) problems.push(`${name} has comments`);
   }
+  // (with -p and -u, which test/lib/build.mjs passes for test-photo)
+  const pdfName = doc.tex.replace(/\.tex$/, '.pdf');
+  if (doc.pdf && !(html.includes(`href='${pdfName}'`) && existsSync(join(out, pdfName)))) problems.push('no link to the PDF beside it');
+  if (doc.up && !html.includes(`class='tex8web-control tex8web-up' href='${doc.up}'`)) problems.push('no link up to the index');
   // (each caption with its skips: text.block_spacing puts them from the
   // mark of \@makecaption, which a caption's own macros might skip)
   for (const file of existsSync(out) ? readdirSync(out).filter(f => f.endsWith('.html')) : []) {

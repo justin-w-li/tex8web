@@ -31,7 +31,7 @@ tex8web runs real TeX through tex4ht, so your document needs no changes. The pag
 
 ## Tested documents
 
-tex8web is tested on about 100 short test documents, the four [examples](#examples), and several long sets of class notes. Other documents and packages have not been checked against their PDF yet.
+tex8web is tested on about 100 short test documents and several long sets of class notes. Other documents and packages have not been checked against their PDF yet.
 
 Two of the examples build without a config. The other two use one: `complex` for macros that MathJax cannot read, and `custom` for its title and header box. The class notes use one for their colors, macros, and styles.
 

@@ -55,6 +55,7 @@ const dir = mkdtempSync(join(realpathSync(tmpdir()), 'tex8web-image-'));
 try {
   cpSync(join(root, 'test/fixtures/test-photo.tex'), join(dir, 'main.tex'));
   cpSync(join(root, 'test/fixtures/test-photo.jpg'), join(dir, 'test-photo.jpg'));
+  cpSync(join(root, 'test/fixtures/test-photo.bib'), join(dir, 'test-photo.bib'));
   const { uid, gid } = userInfo();
   // (named, as a docker run killed at its deadline leaves its container)
   const name = `tex8web-image-test-${process.pid}`;
