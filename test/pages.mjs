@@ -521,7 +521,7 @@ if (image) {
     check(r.status === 0, `exit ${r.status}`);
     check(page(r).includes('<mjx-container'), 'the page has no typeset math');
     check(sitefiles(r).includes('main.pdf') && !sitefiles(r).includes('main.html'), `the site holds ${sitefiles(r).join(' ')}`);
-    check(sitefiles(r).includes('preview.png') && page(r).includes("<meta content='https://writer.github.io/paper/preview.png' property='og:image' />"),
+    check(sitefiles(r).includes('tex8web-preview.png') && page(r).includes("<meta content='https://writer.github.io/paper/tex8web-preview.png' property='og:image' />"),
       'the page has no picture for link previews');
   });
   test('a LaTeX error in the image', { files: { 'main.tex': article().replace('Text.', 'Text \\undefinedmacro.') }, real: image }, (r, check) => {

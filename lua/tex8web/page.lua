@@ -111,7 +111,8 @@ end
 -- the page above (context.up: TEX8WEB_UP, from --up, or else \WebUp's), the
 -- tab icon (context.icon: TEX8WEB_ICON, from --icon, or else \WebIcon's), the
 -- address of the page's folder, ending in / (context.base_url:
--- TEX8WEB_PAGE_URL, from --page-url, or else \WebPageURL's), the font families (context.families), the \WebMathMacros definitions
+-- TEX8WEB_PAGE_URL, from --page-url, or else \WebPageURL's), the font
+-- families (context.families), the \WebMathMacros definitions
 -- (context.macros), the colors for math (context.colors), and \contentsname
 -- as tex4ht writes it (context.contents). Also gives <html> its classes, as
 -- html5.4ht's tag has no hook for them.
@@ -137,10 +138,12 @@ function M.build_data(document, context)
   if url == "" then url = element:get_attribute("data-page-url") or "" end
   if url ~= "" then
     -- (Open Graph's apps read only a full address. The page is index.html
-    -- in its folder)
+    -- in its folder, and an address copied from a browser may end in a
+    -- query or a heading's #)
     if not url:match("^https?://[^/]") then
       error("the page's address " .. url .. " is not a full address, starting with https://")
     end
+    url = url:gsub("[?#].*", "")
     context.base_url = url:match("^(.*/)index%.html$") or url:match("/$") and url or url .. "/"
   end
   local body, roman, sans, mono = (element:get_attribute("data-fonts") or ""):match("(%S+) (%S+) (%S+) (%S+)")
@@ -559,13 +562,12 @@ function M.equation_anchors(document)
   end
 end
 
--- the picture of a link's preview card, preview.png beside the page, from
--- the PDF's first page (js/preview.mjs). Made only when pdftoppm is on the
--- path, with no message otherwise, and not in a build without Node
--- (TEX8WEB_NO_PRERENDER)
+-- the picture of a link's preview card, tex8web-preview.png beside the
+-- page, from the PDF's first page (js/preview.mjs). Made only when pdftoppm
+-- is on the path, with no message otherwise
 local function preview(context)
-  if os.getenv("TEX8WEB_NO_PRERENDER") or not context.pdf or lfs.attributes(context.pdf) == nil then return false end
-  local path = context.dir .. "/preview.png"
+  if not context.pdf or lfs.attributes(context.pdf) == nil then return false end
+  local path = context.dir .. "/tex8web-preview.png"
   -- (preview.mjs writes nothing without pdftoppm, and a picture left from
   -- an earlier build would be linked)
   os.remove(path)
@@ -664,7 +666,7 @@ function M.meta_tags(document, context)
   if context.base_url then
     add("property", "og:url", context.base_url)
     if preview(context) then
-      add("property", "og:image", context.base_url .. "preview.png")
+      add("property", "og:image", context.base_url .. "tex8web-preview.png")
       add("property", "og:image:width", "1200")
       add("property", "og:image:height", "630")
       if title_text ~= "" then add("property", "og:image:alt", title_text) end

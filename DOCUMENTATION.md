@@ -100,7 +100,7 @@ tex8web typesets the math with Node. tex8web warns and builds without Node when:
 - `node_modules` has a different MathJax version from the one in `package.json`
 - typesetting the math with Node fails
 
-In a page built without Node, the math is typeset in the browser with MathJax from jsDelivr, so readers need a network connection to see it. The fonts are not cut down to the characters your document uses. The tab has no icon, unless you set one with `--icon` or `\WebIcon`. To build without Node on purpose, set `TEX8WEB_NO_PRERENDER` to any value. A shared link to a page built so has no picture.
+In a page built without Node, the math is typeset in the browser with MathJax from jsDelivr, so readers need a network connection to see it. The fonts are not cut down to the characters your document uses. The tab has no icon, unless you set one with `--icon` or `\WebIcon`. To build without Node on purpose, set `TEX8WEB_NO_PRERENDER` to any value.
 
 ### Building with Docker
 

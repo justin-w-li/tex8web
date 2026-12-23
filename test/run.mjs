@@ -6075,7 +6075,8 @@ function check(doc, result, out, aux) {
     }
   }
   // (a link's preview card, with \WebPageURL's address as the page's
-  // folder, ending in /, also when given without the / or with index.html:
+  // folder, ending in /, also when given without the /, with a query and a
+  // #, or with index.html:
   // og:url, and the picture of the PDF's first page beside the page, 1200 ×
   // 630 px and under WhatsApp's 600 KB. Its bottom rows fade to the page's
   // color, white or \pagecolor's, with a softened line in the fade, and a
@@ -6086,15 +6087,15 @@ function check(doc, result, out, aux) {
   if (previews[doc.name]) {
     const [url, background] = previews[doc.name];
     const title = html.match(/<meta content='([^']*)' property='og:title' \/>/)?.[1];
-    const tags = [`<meta content='${url}' property='og:url' />`, `<meta content='${url}preview.png' property='og:image' />`,
+    const tags = [`<meta content='${url}' property='og:url' />`, `<meta content='${url}tex8web-preview.png' property='og:image' />`,
       "<meta content='1200' property='og:image:width' />", "<meta content='630' property='og:image:height' />",
       `<meta content='${title}' property='og:image:alt' />`, "<meta content='summary_large_image' name='twitter:card' />"];
     if (!html.includes(tags.join(''))) problems.push(`not the tags of a link's preview card: ${tags.join(' ')}`);
-    const file = join(out, 'preview.png');
+    const file = join(out, 'tex8web-preview.png');
     const png = existsSync(file) ? readFileSync(file) : Buffer.alloc(0);
     const { width, height, channels, rows } = png.length ? decode(png) : {};
     if (width !== 1200 || height !== 630 || channels !== 3 || png.length >= 600 * 1024) {
-      problems.push(`preview.png is ${width} × ${height} px with ${channels} channels, ${png.length} bytes`);
+      problems.push(`tex8web-preview.png is ${width} × ${height} px with ${channels} channels, ${png.length} bytes`);
     } else {
       const pixel = (x, y) => [...rows.subarray((y * width + x) * 3, (y * width + x) * 3 + 3)];
       const row = y => Array.from({ length: width }, (_, x) => pixel(x, y));
@@ -6103,12 +6104,12 @@ function check(doc, result, out, aux) {
         // page's color to any other)
         const off = p => Math.max(...p.map((c, k) => Math.abs(c - background[k])));
         const fade = Array.from({ length: 60 }, (_, i) => [row(height - 60 + i), 255 * (1 - (i / 59) ** 2.5) + 1]);
-        if (fade.some(([r, most]) => r.some(p => off(p) > most))) problems.push(`preview.png's bottom rows do not fade to ${background}`);
-        if (!fade.some(([r]) => r.some(p => off(p) > 24))) problems.push('preview.png has no softened line in its fade');
-      } else if (!row(height - 1).some(p => Math.max(...p) < 100)) problems.push('preview.png has no line cut at its last row');
+        if (fade.some(([r, most]) => r.some(p => off(p) > most))) problems.push(`tex8web-preview.png's bottom rows do not fade to ${background}`);
+        if (!fade.some(([r]) => r.some(p => off(p) > 24))) problems.push('tex8web-preview.png has no softened line in its fade');
+      } else if (!row(height - 1).some(p => Math.max(...p) < 100)) problems.push('tex8web-preview.png has no line cut at its last row');
     }
   }
-  if (doc.name === 'test-photo' && (/og:url|og:image|twitter:card/.test(html) || existsSync(join(out, 'preview.png')))) {
+  if (doc.name === 'test-photo' && (/og:url|og:image|twitter:card/.test(html) || existsSync(join(out, 'tex8web-preview.png')))) {
     problems.push('a page without an address has the tags or the picture of a link\'s preview card');
   }
   // (no picture, and no error, without pdftoppm on the path)

@@ -288,7 +288,7 @@ A build of a beamer deck, of the class or of a class built on it, is stopped in 
 
 ### The link-preview picture
 
-With the page's address, `page.meta_tags` runs `js/preview.mjs`, which writes `preview.png` beside the page, and links it in `og:image`. Open Graph's apps read only full addresses, so the page's address is the folder's, ending in `/`. The picture is the top of the PDF's first page, 1200 × 630 px, which the apps show at 1.91:1:
+With the page's address, `page.meta_tags` runs `js/preview.mjs`, which writes `tex8web-preview.png` beside the page, and links it in `og:image`. Open Graph's apps read only full addresses, so the page's address is the folder's, ending in `/`. The picture is the top of the PDF's first page, 1200 × 630 px, which the apps show at 1.91:1:
 
 1. The page is rendered by `pdftoppm` at 1200 px on its long side. The page's color is the most common color of its outer 2% on each side, if it covers 90% of that margin. The ink is every pixel inside that margin that differs from the page's color by more than 24 in a channel.
 2. The frame is as wide as the ink plus 6% of the ink's width on each side, and starts 6% of that width above the first ink, kept on the page when it fits. The frame is rendered again by `pdftoppm`, scaled to 1200 px wide and cut to 630 px. A frame taller than the page is filled below with the page's color.

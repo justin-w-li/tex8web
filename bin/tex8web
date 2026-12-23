@@ -132,7 +132,7 @@ out=${out:-build/html/$job} aux=${aux:-build/tex4ht/$job}
 # (checked here, as page.lua checks \WebIcon's and \WebPageURL's only after
 # LaTeX runs)
 case $TEX8WEB_PAGE_URL in
-  ''|http://?*|https://?*) ;;
+  ''|http://[!/]*|https://[!/]*) ;;
   *) echo "tex8web: the page's address $TEX8WEB_PAGE_URL is not a full address, starting with https://" >&2; exit 2 ;;
 esac
 case $TEX8WEB_ICON in

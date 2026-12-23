@@ -2,12 +2,12 @@
 // the top of the PDF's first page, 1200 × 630 px, which Open Graph's apps
 // show at 1.91:1. Run by page.lua; see CONTRIBUTING.md, "The link-preview
 // picture".
-//   node preview.mjs document.pdf preview.png
+//   node preview.mjs document.pdf tex8web-preview.png
 // Writes nothing when pdftoppm is not on the path: TeX Live has no PDF
-// renderer, and tex8web's image has poppler's.
+// renderer, and tex8web's image has Poppler's.
 import { spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { crc32, deflateSync } from 'node:zlib';
+import { deflateSync } from 'node:zlib';
 
 const [pdf, png] = process.argv.slice(2);
 const width = 1200, height = 630, fade = 60;
@@ -17,8 +17,8 @@ function render(options) {
   const result = spawnSync('pdftoppm', ['-f', '1', '-l', '1', '-singlefile', ...options, pdf], { maxBuffer: 1 << 30 });
   if (result.error?.code === 'ENOENT') process.exit(0);
   if (result.status !== 0) throw new Error(`pdftoppm failed: ${result.stderr}`);
-  const header = result.stdout.toString('latin1', 0, 32).match(/^P6\s(\d+)\s(\d+)\s255\s/);
-  return { w: +header[1], h: +header[2], pixels: result.stdout.subarray(header[0].length) };
+  const ppm = result.stdout.toString('latin1', 0, 32).match(/^P6\s(\d+)\s(\d+)\s255\s/);
+  return { w: +ppm[1], h: +ppm[2], pixels: result.stdout.subarray(ppm[0].length) };
 }
 
 // The page's color: the most common color of its outer 2% on each side,
@@ -118,6 +118,16 @@ for (let row = 0; row < height; row++) {
     }
   }
 }
+// (node:zlib's crc32 is in Node 22.2 and later)
+const crcTable = Int32Array.from({ length: 256 }, (_, n) => {
+  for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1;
+  return n;
+});
+const crc32 = bytes => {
+  let c = -1;
+  for (const byte of bytes) c = crcTable[(c ^ byte) & 0xff] ^ (c >>> 8);
+  return (c ^ -1) >>> 0;
+};
 const chunk = (type, data) => {
   const out = Buffer.alloc(12 + data.length);
   out.writeUInt32BE(data.length, 0);

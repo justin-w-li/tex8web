@@ -64,7 +64,7 @@ jobs:
           elif [ "$code" != 200 ]; then
             echo "::warning::The setting of GitHub Pages could not be read (HTTP $code), so the build goes on without checking it."
           else
-            echo "url=$(jq -r .html_url "$RUNNER_TEMP/pages.json")" >> "$GITHUB_OUTPUT"
+            echo "url=$(jq -r '.html_url // empty' "$RUNNER_TEMP/pages.json")" >> "$GITHUB_OUTPUT"
           fi
           echo publish=true >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
