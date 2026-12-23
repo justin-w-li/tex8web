@@ -1,0 +1,39 @@
+% memoir's contents with each level's page number set by a command that
+% takes one argument (\textrm, \textbf, \textit, \textsf), from hooks such
+% as \cftchapterpagefont, with hyperref. The page builds, with the entries
+% as memoir's default hooks give them, measured from memoir's lengths: the
+% chapter 2em below the entry before, sections indented 2em with numbers
+% 3em wide, and subsections indented 5em with numbers 4em wide. Chapters
+% are bold, and sections in the normal weight, whatever font sets their
+% page numbers.
+\documentclass{memoir}
+\usepackage{hyperref}
+\setcounter{tocdepth}{4}
+\setcounter{secnumdepth}{4}
+\setlength{\cftbeforechapterskip}{2em}
+\setlength{\cftsectionindent}{2em}
+\setlength{\cftsectionnumwidth}{3em}
+\setlength{\cftsubsectionindent}{5em}
+\setlength{\cftsubsectionnumwidth}{4em}
+\renewcommand{\cftpartpagefont}{\textbf}
+\renewcommand{\cftchapterpagefont}{\textrm}
+\renewcommand{\cftsectionpagefont}{\textbf}
+\renewcommand{\cftsubsectionpagefont}{\textit}
+\renewcommand{\cftsubsubsectionpagefont}{\textsf}
+\renewcommand{\cftparagraphpagefont}{\textrm}
+\begin{document}
+\tableofcontents
+\part{Beginnings}
+\chapter{Alpha}
+Text of alpha.
+\section{Beta}
+Text of beta.
+\subsection{Gamma}
+Text of gamma.
+\subsubsection{Delta}
+Text of delta.
+\paragraph{Epsilon}
+Text of epsilon.
+\chapter{Zeta}
+Text of zeta.
+\end{document}

@@ -1,0 +1,19 @@
+% A guard: cases the fix for one-argument page-number hooks must not break.
+% tocloft in report: the page numbers of parts, chapters, and sections set by
+% commands that take one argument (\textbf, \textrm, \textit). The page
+% builds, with the entries as tocloft's default hooks give them.
+\documentclass{report}
+\usepackage{tocloft}
+\renewcommand{\cftpartpagefont}{\textbf}
+\renewcommand{\cftchappagefont}{\textrm}
+\renewcommand{\cftsecpagefont}{\textit}
+\begin{document}
+\tableofcontents
+\part{Beginnings}
+\chapter{Alpha}
+Text of alpha.
+\section{Beta}
+Text of beta.
+\chapter{Gamma}
+Text of gamma.
+\end{document}

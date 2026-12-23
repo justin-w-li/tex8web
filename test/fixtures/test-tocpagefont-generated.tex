@@ -1,0 +1,17 @@
+% memoir without hyperref and without \tableofcontents: the contents that
+% tex8web adds for the drawer, with the chapter's and the section's page
+% numbers set by \textrm and \textit from memoir's hooks. The page builds,
+% with the entries as memoir's default hooks give them.
+\documentclass{memoir}
+\renewcommand{\cftchapterpagefont}{\textrm}
+\renewcommand{\cftsectionpagefont}{\textit}
+\begin{document}
+\chapter{Alpha}
+Text of alpha.
+\section{Beta}
+Text of beta.
+\chapter{Gamma}
+Text of gamma.
+\section{Delta}
+Text of delta.
+\end{document}

@@ -1,0 +1,32 @@
+% A guard: cases the fix for one-argument page-number hooks must not break.
+% tocloft in article: the page numbers of sections, subsections,
+% subsubsections, figures, and tables set by commands that take one argument
+% (\textrm, \textbf, \textit), with hyperref. The page builds, with the
+% entries as tocloft's default hooks give them.
+\documentclass{article}
+\usepackage{tocloft}
+\usepackage{hyperref}
+\renewcommand{\cftsecpagefont}{\textrm}
+\renewcommand{\cftsubsecpagefont}{\textbf}
+\renewcommand{\cftsubsubsecpagefont}{\textit}
+\renewcommand{\cftfigpagefont}{\textrm}
+\renewcommand{\cfttabpagefont}{\textbf}
+\begin{document}
+\tableofcontents
+\listoffigures
+\listoftables
+\section{Alpha}
+Text of alpha.
+\subsection{Beta}
+Text of beta.
+\subsubsection{Gamma}
+Text of gamma.
+\begin{figure}
+\centering A drawn box.
+\caption{A figure}
+\end{figure}
+\begin{table}
+\centering A set table.
+\caption{A table}
+\end{table}
+\end{document}

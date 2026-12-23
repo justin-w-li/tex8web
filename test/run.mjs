@@ -323,6 +323,27 @@ const measured = {
   'test-tocpart': { '--tex8web-toc-part-skip': '2.25em' },
   'test-tocpart-report': { '--tex8web-toc-part-skip': '2.25em' },
   'test-tocpart-tocloft': { '--tex8web-toc-part-skip': '1.5em' },
+  // (contents whose page numbers a command with one argument sets, from
+  // memoir's or tocloft's hooks: each level measured as with the default
+  // hooks. In test-tocpagefont-memoir, memoir's lengths from the fixture:
+  // the chapter 2em below the entry before, sections indented 2em with
+  // numbers 3em wide, subsections indented 5em with numbers 4em wide;
+  // memoir's own for the levels below. A section whose page number
+  // \textbf sets keeps the normal weight)
+  'test-tocpagefont-memoir': { '--tex8web-toc-chapter-skip': '2em', '--tex8web-toc-chapter-weight': 'bold',
+    '--tex8web-toc-section-indent': '2em', '--tex8web-toc-section-number': '3em',
+    '--tex8web-toc-section-weight': 'normal', '--tex8web-toc-subsection-indent': '5.00002em',
+    '--tex8web-toc-subsection-number': '4em', '--tex8web-toc-subsubsection-indent': '7.00002em',
+    '--tex8web-toc-subsubsection-number': '4.1em', '--tex8web-toc-paragraph-number': '5.00002em' },
+  'test-tocpagefont-generated': { '--tex8web-toc-chapter-skip': '1em', '--tex8web-toc-chapter-weight': 'bold',
+    '--tex8web-toc-section-indent': '1.5em', '--tex8web-toc-section-number': '2.3em',
+    '--tex8web-toc-section-weight': 'normal' },
+  'test-tocpagefont-tocloft': { '--tex8web-toc-section-number': '1.5em', '--tex8web-toc-section-weight': 'bold',
+    '--tex8web-toc-subsection-indent': '1.5em', '--tex8web-toc-subsection-number': '2.3em',
+    '--tex8web-toc-subsection-weight': 'normal' },
+  'test-tocpagefont-report': { '--tex8web-toc-chapter-number': '1.5em', '--tex8web-toc-chapter-weight': 'bold',
+    '--tex8web-toc-section-indent': '1.5em', '--tex8web-toc-section-number': '2.3em',
+    '--tex8web-toc-section-weight': 'normal' },
 };
 
 // test.tex's math as tex8web.js typesets it through MathJax's internals,
@@ -1642,6 +1663,9 @@ const generatedToc = (...entries) => [...titled('Contents'),
   { source: 'one table of contents, in the column, and no heading of it in the text', test: html =>
     html.match(/class='tableofcontents'/g)?.length === 1 && !html.includes('tex8web-generated')
       && !/<h[1-6][^>]*>(?:<[^>]*>|\s)*Contents(?:<[^>]*>|\s)*<\/h[1-6]>/.test(html) }];
+// The table of contents in the column, under \contentsname: each [level,
+// number, id, title] in order, with nothing after its title
+const columnToc = (...entries) => generatedToc(...entries).slice(0, 3);
 const noToc = { source: 'no table of contents', test: html => !/id='tex8web-toc'|tex8web-contents|tex8web-generated/.test(html) };
 // The table of contents beside the text: the entries that before matches,
 // then titletoc's run-in entries in order, each with its number and a link
@@ -2252,6 +2276,21 @@ const contents = {
     /<div class='maketitle'[^>]*>(?:\s*<a [^>]*><\/a>)*\s*<div class='author'>(?:(?!<\/div>)[^])*Someone\s+Empty(?:(?!<\/div>)[^])*<\/div>\s*<div class='affil'>(?:(?!<\/div>)[^])*An\s+Empty\s+Institute/,
     /Text of the article with an empty title\./,
   ],
+  // (contents whose page numbers a command with one argument sets, from
+  // memoir's or tocloft's hooks: every entry, and in test-tocpagefont-tocloft
+  // the lists of figures and tables, as with the default hooks, with no
+  // page number)
+  'test-tocpagefont-memoir': columnToc(['part', 'I', 'beginnings', 'Beginnings'], ['chapter', '1', 'alpha', 'Alpha'],
+    ['section', '1.1', 'beta', 'Beta'], ['subsection', '1.1.1', 'gamma', 'Gamma'], ['subsubsection', '1.1.1.1', 'delta', 'Delta'],
+    ['paragraph', '1.1.1.1.1', 'epsilon', 'Epsilon'], ['chapter', '2', 'zeta', 'Zeta']),
+  'test-tocpagefont-generated': generatedToc(['chapter', '1', 'alpha', 'Alpha'], ['section', '1.1', 'beta', 'Beta'],
+    ['chapter', '2', 'gamma', 'Gamma'], ['section', '2.1', 'delta', 'Delta']),
+  'test-tocpagefont-tocloft': [...columnToc(['section', '1', 'alpha', 'Alpha'], ['subsection', '1.1', 'beta', 'Beta'],
+    ['subsubsection', '1.1.1', 'gamma', 'Gamma']),
+    /<div class='tableofcontents'><span class='lofToc'>1<span class='tex8web-nbsp'> <\/span><a href='#a-figure'>A figure<\/a><\/span><br \/>\s*<\/div>/,
+    /<div class='tableofcontents'><span class='lotToc'>1<span class='tex8web-nbsp'> <\/span><a href='#a-table'>A table<\/a><\/span><br \/>\s*<\/div>/],
+  'test-tocpagefont-report': columnToc(['part', 'I', 'beginnings', 'Beginnings'], ['chapter', '1', 'alpha', 'Alpha'],
+    ['section', '1.1', 'beta', 'Beta'], ['chapter', '2', 'gamma', 'Gamma']),
   'test-report': [
     /<nav [^>]*id='tex8web-toc'[^>]*><a class='tex8web-toc-doctitle' href='#'>[^<]+<\/a><p [^>]*>Contents<\/p><input [^>]*><div class='tableofcontents'>(?:(?!<\/nav>)[^])*<span class='chapterToc'><span class='tocnumber'>1<\/span>/,
     /<\/nav>(?:(?!<\/nav>)[^])*<div class='tableofcontents'>\s*<span class='lofToc'>/,
