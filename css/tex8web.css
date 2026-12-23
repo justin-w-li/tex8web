@@ -279,16 +279,18 @@ p + p { margin-top: var(--tex8web-parskip, 1em); }
     .tex8web-like-pdf body { text-align: justify; hyphens: auto; } }
 .tex8web-toc, .tex8web-sidenote, .tex8web-controls { text-align: start; hyphens: manual; }
 /* no word alone on the last line of a paragraph or of a heading that
-   wraps, as in the PDF, whose breaks were chosen for its width. Not on a
-   wide screen, whose column is the PDF's: there Safari 26 breaks lines
-   short where a white-space: nowrap span holds an inline around an
-   inline-block, as a formula kept with its comma, and more paragraphs
-   end in a word alone. Nor in a paragraph with an \hspace, where Chrome
-   158 may break a line before the \hspace's span, and the next line then
-   starts with its width. Nor in a listing, whose layout with pretty
-   never ends in Chrome 158 at some widths. Firefox ignores pretty */
+   wraps, as in the PDF, whose breaks were chosen for its width. Only in
+   a column narrower than the text (--tex8web-phone, assets.lua). A
+   column as wide as the text is the PDF's, and its lines break the same
+   way in either layout. There Safari 26 breaks lines short where a
+   white-space: nowrap span holds an inline around an inline-block, as a
+   formula kept with its comma, and more paragraphs end in a word alone.
+   Nor in a paragraph with an \hspace, where Chrome 158 may break a line
+   before the \hspace's span, and the next line then starts with its
+   width. Nor in a listing, whose layout with pretty never ends in Chrome
+   158 at some widths. Firefox ignores pretty */
 h1, h2, h3, h4, h5, h6 { text-wrap-style: balance; }
-@media not (--tex8web-wide) {
+@media (--tex8web-phone) {
     body { text-wrap-style: pretty; }
     .tex8web-toc, .tex8web-controls, table, pre, p:has(.tex8web-hspace), li:has(.tex8web-hspace),
     dd:has(.tex8web-hspace) {
@@ -328,10 +330,10 @@ aside.footnotetext[style*="--tex8web-thank-note-mark"] span.footnote-mark sup.te
 .abstracttitle span { line-height: 0; }
 section.abstract { margin-inline: 0; }
 .abstract p { margin-inline: var(--tex8web-abstract-left, 0) var(--tex8web-abstract-right, 0); }
-/* (on a narrow screen, and on a page printed narrower than that, the
-   margins are the same shares of the column as of the PDF's text width.
-   The column is the abstract's box, which has no side margins) */
-@media not (--tex8web-wide) { .abstract p {
+/* (in a column narrower than the text, on a screen or a printed page,
+   the margins are the same shares of the column as of the PDF's text
+   width. The column is the abstract's box, which has no side margins) */
+@media (--tex8web-phone) { .abstract p {
     margin-inline: calc(var(--tex8web-abstract-left-share, 0) * 100%) calc(var(--tex8web-abstract-right-share, 0) * 100%); } }
 /* (a part's or chapter's label, "Chapter 1", sits above the title in a
    separate size, and in memoir in a separate font, unless titlesec formats
