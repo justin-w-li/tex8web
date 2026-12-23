@@ -1359,8 +1359,8 @@ const titles = {
   'test-titlepar-toc': [/<title>Main Title<\/title>/, /<meta content='Main Title' property='og:title' \/>/,
     /<a class='tex8web-toc-doctitle' href='#'>Main Title<\/a>/],
   // (scrreprt writes the title twice, from its title page and from
-  // \maketitle, so only the start is checked)
-  'test-titlepar-scrreprt': [/<title>Main\s+Title\s+Robust[,<]/, /<meta content='Main\s+Title\s+Robust[,']/,
+  // \maketitle, and the <title> has it once)
+  'test-titlepar-scrreprt': [/<title>Main\s+Title\s+Robust</, /<meta content='Main\s+Title\s+Robust'/,
     titleHead('Main', 'Title', 'Robust')],
   // (letters with accents, as UTF-8 or accent commands, in any font
   // encoding; an accent command that the document defines for math, and a

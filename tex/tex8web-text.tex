@@ -526,12 +526,18 @@
 % page's <title> as \Tag{TITLE+}{\@title//}, which revtex4.4ht's
 % \titleblock@produce reaches through \a:mktl. With no title, the \Tag
 % is skipped, which leaves the <title> empty: an empty \Tag gives its
-% page number.
+% page number. Only the first title is written, as tex4ht joins the texts
+% of a \Tag written twice with a comma (\Cross:Word, tex4ht.sty), and
+% scrreprt's title page writes it a second time.
 \let\web@Tag\Tag
 \def\web@titletag{TITLE+}
+\newif\ifweb@titletagged
 \def\Tag#1#2{\begingroup\let\par\space
     \def\web@tagname{#1}%
-    \ifx\web@tagname\web@titletag\web@testtitle\else\web@untitledfalse\fi
+    \ifx\web@tagname\web@titletag\web@testtitle
+        \ifweb@titletagged\web@untitledtrue\fi
+        \ifweb@untitled\else\global\web@titletaggedtrue\fi
+    \else\web@untitledfalse\fi
     \ifweb@untitled\else\web@Tag{#1}{#2}\fi\endgroup}
 
 % The <title>'s text. tex4ht reads the .xref with the bytes 128 to 255
