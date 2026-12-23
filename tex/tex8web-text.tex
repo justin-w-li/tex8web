@@ -2283,6 +2283,20 @@
     {\global\web@contentsfalse
         \web@needs{:tableofcontents}\csname :tableofcontents\endcsname}{\web@starttoc{#1}}}
 
+% tex4ht reads each \@writefile line of the .aux at \end{document} with
+% \:wrtfile, which latex.4ht defines without \long, where LaTeX's
+% \@writefile is \long. A \par in the text of \addtocontents, which the
+% PDF allows, then stops the build with "Paragraph ended before \:wrtfile
+% was complete". The same macro is made \long. A tex4ht that defines it
+% otherwise is left alone.
+\begingroup
+\catcode`\:11
+\def\web@a#1#2{\egroup\:writefile{#1}{#2}}
+\ifx\:wrtfile\web@a
+    \long\gdef\:wrtfile#1#2{\egroup\:writefile{#1}{#2}}
+\fi
+\endgroup
+
 % a table of contents for a document that prints none: tex4ht's list, as
 % \tableofcontents makes it without its heading, at the end of the text.
 % page.lua moves it into the column, or removes it when it is short or
