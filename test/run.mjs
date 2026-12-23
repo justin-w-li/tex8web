@@ -4864,7 +4864,11 @@ const tblrCases = (v2021) => [
   // (2021's label=none: no number and no caption-sep, and the next
   // table takes the next number)
   ...v2021 ? [/<caption[^>]*>(?:<a id='[^']*'><\/a>\s*)*\s*Unnumbered<\/caption>/, /^(?![^]*Table(?:\s|<[^>]*>)*\d[^<]*Unnumbered)/, tblrIn('talltblr', tblrCaption(7, ' – After none'), tblrCell('After one'))] : [],
-  { source: `${v2021 ? 20 : 16} tabularray tables`, test: html => (html.match(/<table class='tabularray /g) ?? []).length === (v2021 ? 20 : 16) },
+  // (a cell of two paragraphs keeps both in its <td>, in a tblr and in a
+  // longtblr; the current release, too, writes them without <p>)
+  tblrIn('tblr', tblrCell('Short first\\.\\s+Short second\\.')),
+  tblrIn('longtblr', tblrCell('First\\s+para\\.\\s+Second\\s+para\\.')),
+  { source: `${v2021 ? 22 : 18} tabularray tables`, test: html => (html.match(/<table class='tabularray /g) ?? []).length === (v2021 ? 22 : 18) },
 ];
 
 // Where each table sits, from its class: at the indent of a paragraph it
