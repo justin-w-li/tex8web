@@ -1,0 +1,23 @@
+% An article whose first page has a shading over its text, so that its
+% margin has no one color: the picture of a link's preview card keeps a
+% hard edge at its bottom (test/run.mjs).
+\documentclass{article}
+\usepackage{tikz}
+
+\title{Notes on a Shaded Page}
+\author{A. Writer}
+\date{}
+
+\begin{document}
+\maketitle
+\begin{tikzpicture}[remember picture, overlay]
+\shade[top color=blue, bottom color=white, opacity=0.3] (current page.north west) rectangle (current page.south east);
+\end{tikzpicture}
+
+\section{First section}
+
+The first page of this document is shaded from blue at its top to white at its bottom, so the picture of its card has no fade.
+
+A third paragraph adds lines, so that the text runs well past the bottom edge of the picture. The picture is as wide as the text with a margin on each side, and its height is that width divided by 1.91, so a short page would end above it.
+
+\end{document}

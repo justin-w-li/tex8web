@@ -4,9 +4,10 @@
 # test/pages.mjs.
 #
 # Env: IMAGE (tex8web's image), SITE (an empty folder for the page),
-# DOCUMENT, PDF, and OPTIONS (the workflow's inputs), CALLER_WORKFLOW (the
-# caller's github.workflow_ref, for the messages), GITHUB_REPOSITORY, and
-# RUNNER_TEMP. The checkout needs its history, without file contents, for
+# DOCUMENT, PDF, and OPTIONS (the workflow's inputs), PAGE_URL (the
+# address Pages publishes at, when the page is published), CALLER_WORKFLOW
+# (the caller's github.workflow_ref, for the messages), GITHUB_REPOSITORY,
+# and RUNNER_TEMP. The checkout needs its history, without file contents, for
 # the zip rule.
 #
 # DOCUMENT may name several documents, one per line. Their pages then go
@@ -193,20 +194,22 @@ out=$RUNNER_TEMP/tex8web.out
 sandbox=(--rm --init --network none --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 -u "$(id -u):$(id -g)")
 
 # builds the PDF and the page of the document $1 into the folder $2, with
-# the up link $3 when given
+# the up link $3 and the page's address $4 when given. The address goes
+# before the options, so that a --page-url of the writer's is used
 publish() {
-  local document=$1 target=$2 dir file name up=()
+  local document=$1 target=$2 dir file name up=() url=()
   dir=$(dirname "$document")
   file=$(basename "$document")
   name=${file%.tex}
   [ -z "${3:-}" ] || up=(--up "$3")
+  [ -z "${4:-}" ] || url=(--page-url "$4")
   # (a config given with -c is read from the document's folder)
   for i in "${!options[@]}"; do
     if [ "${options[$i]}" = -c ] && [[ ${options[$i + 1]:-} != /* ]] && [ ! -f "$src/$dir/${options[$i + 1]:-}" ]; then
       fail "The config ${options[$i + 1]:-} given with -c in options is not in $dir/, the folder of $document, where it is read from."
     fi
   done
-  page() { docker run "${sandbox[@]}" -v "$src:/doc" -v "$target:/site" -w "/doc/$dir" "$IMAGE" tex8web "${nopdf[@]}" "${options[@]}" "${up[@]}" -d /site "$file" 2>&1 | tee "$out"; }
+  page() { docker run "${sandbox[@]}" -v "$src:/doc" -v "$target:/site" -w "/doc/$dir" "$IMAGE" tex8web "${nopdf[@]}" "${url[@]}" "${options[@]}" "${up[@]}" -d /site "$file" 2>&1 | tee "$out"; }
   if ! quiet page; then
     if grep -q '^tex8web: the PDF of ' "$out"; then
       log=$src/$dir/build/pdf/$name.log
@@ -254,7 +257,7 @@ if [ ${#paths[@]} -gt 1 ]; then
     mkdir -p "$html/${folders[$i]}"
     up=index.html
     for _ in $(seq "$(tr -cd / <<< "${folders[$i]}/" | wc -c)"); do up=../$up; done
-    publish "${paths[$i]}" "$html/${folders[$i]}" "$up"
+    publish "${paths[$i]}" "$html/${folders[$i]}" "$up" "${PAGE_URL:+${PAGE_URL%/}/${folders[$i]}/}"
   done
   echo "Building the site and its root page"
   site() {
@@ -268,7 +271,7 @@ if [ ${#paths[@]} -gt 1 ]; then
   fi
 else
   echo "Building $document${zip:+ from $zip}"
-  publish "$document" "$SITE"
+  publish "$document" "$SITE" "" "${PAGE_URL:-}"
 fi
 # (the upload follows links, which would publish the runner's files)
 [ -z "$(find "$SITE" ! -type f ! -type d -print -quit)" ] || fail "The page's folder holds a link or a special file, which is not published."

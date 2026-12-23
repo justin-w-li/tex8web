@@ -1,0 +1,23 @@
+% An article with \pagecolor, whose page's address, given with
+% \WebPageURL in test-preview-color.cfg, names index.html: the picture of
+% a link's preview card fades to the page's color (test/run.mjs).
+\documentclass{article}
+\usepackage{xcolor}
+\pagecolor[rgb]{1,0.95,0.8}
+
+\title{Notes on a Colored Page}
+\author{A. Writer}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section{First section}
+
+The page of this document has a color, and the fade at the bottom of the picture of its card goes to that color, not to white.
+
+A second paragraph runs past the bottom edge of the picture, so that the fade softens the line that the edge cuts. Its letters take the color of the page toward the last row.
+
+A third paragraph adds lines, so that the text runs well past the bottom edge of the picture. The picture is as wide as the text with a margin on each side, and its height is that width divided by 1.91, so a short page would end above it.
+
+\end{document}

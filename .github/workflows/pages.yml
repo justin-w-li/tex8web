@@ -45,7 +45,8 @@ jobs:
       # output publish is false when Pages is off, and the run then offers
       # the page as a download only. The API answers 404 for Pages off, the
       # one code its docs list besides 200, so also on GitHub's free plan,
-      # where a private repository has no Pages)
+      # where a private repository has no Pages. Its output url is the
+      # address Pages publishes at, for link previews)
       - name: Read the setting of GitHub Pages
         id: pages
         if: env.PUBLISH == 'true'
@@ -62,6 +63,8 @@ jobs:
             exit 1
           elif [ "$code" != 200 ]; then
             echo "::warning::The setting of GitHub Pages could not be read (HTTP $code), so the build goes on without checking it."
+          else
+            echo "url=$(jq -r .html_url "$RUNNER_TEMP/pages.json")" >> "$GITHUB_OUTPUT"
           fi
           echo publish=true >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -103,6 +106,7 @@ jobs:
           DOCUMENT: ${{ inputs.document }}
           PDF: ${{ inputs.pdf }}
           OPTIONS: ${{ inputs.options }}
+          PAGE_URL: ${{ steps.pages.outputs.url }}
           SITE: ${{ runner.temp }}/site
           CALLER_WORKFLOW: ${{ github.workflow_ref }}
         run: |

@@ -6074,6 +6074,50 @@ function check(doc, result, out, aux) {
       problems.push(`the tab icon is not the title's Ü: ${icon.slice(0, 200)}`);
     }
   }
+  // (a link's preview card, with \WebPageURL's address as the page's
+  // folder, ending in /, also when given without the / or with index.html:
+  // og:url, and the picture of the PDF's first page beside the page, 1200 ×
+  // 630 px and under WhatsApp's 600 KB. Its bottom rows fade to the page's
+  // color, white or \pagecolor's, with a softened line in the fade, and a
+  // page with a shading over it keeps the line cut at the last row.
+  // test-photo, with a PDF and no address, has neither tag nor picture)
+  const previews = { 'test-preview': ['https://example.org/notes/', [255, 255, 255]],
+    'test-preview-color': ['https://example.org/notes/color/', [255, 242, 204]], 'test-preview-shade': ['https://example.org/notes/shade/'] };
+  if (previews[doc.name]) {
+    const [url, background] = previews[doc.name];
+    const title = html.match(/<meta content='([^']*)' property='og:title' \/>/)?.[1];
+    const tags = [`<meta content='${url}' property='og:url' />`, `<meta content='${url}preview.png' property='og:image' />`,
+      "<meta content='1200' property='og:image:width' />", "<meta content='630' property='og:image:height' />",
+      `<meta content='${title}' property='og:image:alt' />`, "<meta content='summary_large_image' name='twitter:card' />"];
+    if (!html.includes(tags.join(''))) problems.push(`not the tags of a link's preview card: ${tags.join(' ')}`);
+    const file = join(out, 'preview.png');
+    const png = existsSync(file) ? readFileSync(file) : Buffer.alloc(0);
+    const { width, height, channels, rows } = png.length ? decode(png) : {};
+    if (width !== 1200 || height !== 630 || channels !== 3 || png.length >= 600 * 1024) {
+      problems.push(`preview.png is ${width} × ${height} px with ${channels} channels, ${png.length} bytes`);
+    } else {
+      const pixel = (x, y) => [...rows.subarray((y * width + x) * 3, (y * width + x) * 3 + 3)];
+      const row = y => Array.from({ length: width }, (_, x) => pixel(x, y));
+      if (background) {
+        // (in the fade, a pixel is at most 1 - t^2.5 of the way from the
+        // page's color to any other)
+        const off = p => Math.max(...p.map((c, k) => Math.abs(c - background[k])));
+        const fade = Array.from({ length: 60 }, (_, i) => [row(height - 60 + i), 255 * (1 - (i / 59) ** 2.5) + 1]);
+        if (fade.some(([r, most]) => r.some(p => off(p) > most))) problems.push(`preview.png's bottom rows do not fade to ${background}`);
+        if (!fade.some(([r]) => r.some(p => off(p) > 24))) problems.push('preview.png has no softened line in its fade');
+      } else if (!row(height - 1).some(p => Math.max(...p) < 100)) problems.push('preview.png has no line cut at its last row');
+    }
+  }
+  if (doc.name === 'test-photo' && (/og:url|og:image|twitter:card/.test(html) || existsSync(join(out, 'preview.png')))) {
+    problems.push('a page without an address has the tags or the picture of a link\'s preview card');
+  }
+  // (no picture, and no error, without pdftoppm on the path)
+  if (doc.name === 'test-preview') {
+    const missing = join(dirname(out), 'missing.png');
+    rmSync(missing, { force: true });
+    const r = spawnSync(process.execPath, [join(root, 'js/preview.mjs'), join(doc.dir, 'build/pdf/test-preview.pdf'), missing], { env: { PATH: '' } });
+    if (r.status !== 0 || existsSync(missing)) problems.push(`preview.mjs without pdftoppm exited with ${r.status} or wrote a picture`);
+  }
   // (each caption with its skips: text.block_spacing puts them from the
   // mark of \@makecaption, which a caption's own macros might skip)
   for (const file of existsSync(out) ? readdirSync(out).filter(f => f.endsWith('.html')) : []) {
@@ -8000,7 +8044,8 @@ if (cutat) jobs.push(async () => {
 // directory tex8web runs from, and --shell-escape reaches latexmk. --icon
 // is relative to it too, and is linked in place of \WebIcon's icon. An
 // icon that is not an SVG, PNG, or ICO file, or is missing, stops the
-// build before LaTeX runs.
+// build before LaTeX runs. --page-url is used in place of \WebPageURL's
+// address, and a relative address stops the build, given either way.
 const writerCommands = docs.find(d => d.name === 'test-writer-commands');
 if (writerCommands) jobs.push(async () => {
   const top = join(testDir(writerCommands), 'defaults');
@@ -8029,7 +8074,7 @@ if (writerCommands) jobs.push(async () => {
   mkdirSync(join(top, 'shared'), { recursive: true });
   writeFileSync(join(top, 'shared/shared.cfg'), additions.replace('writer-additions', 'writer-shared'));
   const iconConfig = `${additions}\\WebIcon{beside.svg}\n`;
-  const [plain, nopdf, draft, linked, broken, aux, escape, own, ended, shared, same, icon, badIcon, noIcon, missingIcon, kindIcon] = await Promise.all([
+  const [plain, nopdf, draft, linked, broken, aux, escape, own, ended, shared, same, icon, badIcon, noIcon, missingIcon, kindIcon, pageUrl, badUrl, kindUrl] = await Promise.all([
     tex8web('plain', []), tex8web('nopdf', ['--no-pdf']), tex8web('draft', ['-m', 'draft']),
     tex8web('linked', ['--pdf', 'doc/given.pdf']), tex8web('broken', [], source.replace('Text of', `\\input{${long}/part}Text of`)),
     tex8web('aux', ['-B', 'aux']), tex8web('escape', ['--shell-escape']), tex8web('own', ['--no-pdf'], source, full),
@@ -8038,7 +8083,10 @@ if (writerCommands) jobs.push(async () => {
     tex8web('icon', ['--no-pdf', '--icon', 'doc/given.png'], source, iconConfig),
     tex8web('badicon', ['--no-pdf', '--icon', 'doc/given.pdf']), tex8web('noicon', ['--no-pdf', '--icon', 'doc/missing.svg']),
     tex8web('missingicon', ['--no-pdf'], source, `${additions}\\WebIcon{missing.svg}\n`),
-    tex8web('kindicon', ['--no-pdf'], source, `${additions}\\WebIcon{given.pdf}\n`)]);
+    tex8web('kindicon', ['--no-pdf'], source, `${additions}\\WebIcon{given.pdf}\n`),
+    tex8web('pageurl', ['--no-pdf', '--page-url', 'https://example.org/given'], source, `${additions}\\WebPageURL{https://example.org/written/}\n`),
+    tex8web('badurl', ['--no-pdf', '--page-url', 'example.org/notes/']),
+    tex8web('kindurl', ['--no-pdf'], source, `${additions}\\WebPageURL{notes/}\n`)]);
   for (const [what, r] of Object.entries({ plain, nopdf, draft, linked, aux, escape, icon })) {
     if (r.code !== 0) problems.push(`the ${what} build exited with ${r.code}`);
     if (!/Text of the first section\./.test(r.html)) problems.push(`the ${what} build has no page`);
@@ -8077,6 +8125,13 @@ if (writerCommands) jobs.push(async () => {
     problems.push(`the build with a missing \\WebIcon file exited with ${missingIcon.code}, without its warning, or linked an icon`);
   }
   if (kindIcon.code === 0 || !kindIcon.log.includes('is not an SVG, PNG, or ICO file')) problems.push(`the build with \\WebIcon given a PDF exited with ${kindIcon.code}, without its error`);
+  // (--page-url in place of \\WebPageURL's address; with no PDF, no picture)
+  if (pageUrl.code !== 0 || !pageUrl.html.includes("<meta content='https://example.org/given/' property='og:url' />") || /og:image/.test(pageUrl.html)) {
+    problems.push(`the build with --page-url exited with ${pageUrl.code}, or does not give its address in place of \\WebPageURL's, or has a picture without a PDF`);
+  }
+  for (const [what, r, code] of [['--page-url', badUrl, 2], ['\\WebPageURL', kindUrl]]) {
+    if ((code ? r.code !== code : r.code === 0) || !r.log.includes('is not a full address')) problems.push(`the build with ${what} given a relative address exited with ${r.code}, without its error`);
+  }
   if (!existsSync(join(top, 'aux/aux/doc.4ct')) || existsSync(join(aux.dir, 'aux'))) problems.push('-B aux was not read from the directory tex8web runs from');
   const log = name => existsSync(join(name.dir, 'build/pdf/doc.log')) ? readFileSync(join(name.dir, 'build/pdf/doc.log'), 'utf8') : '';
   if (!/^ \\write18 enabled\./m.test(log(escape)) || !/restricted \\write18 enabled\./.test(log(plain))) problems.push('--shell-escape did not reach latexmk');

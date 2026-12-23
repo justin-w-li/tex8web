@@ -11,7 +11,7 @@
 
 ## Setup
 
-You need TeX Live 2026, Node 22 or later, and, for `npm run test:visual`, Chrome or Chromium.
+You need TeX Live 2026, Node 22 or later, Poppler's `pdftoppm` for `npm test`, and, for `npm run test:visual`, Chrome or Chromium.
 
 ```sh
 git clone https://github.com/justin-w-li/tex8web.git
@@ -286,6 +286,17 @@ A build with a tex4ht split option, a number or `splitat=`, is stopped in `tex/t
 
 A build of a beamer deck, of the class or of a class built on it, is stopped in `tex/tex8web-hooks.sty` before `beamer.cls` is read, with an error that names beamer. `htlatex_first` in `tex8web.mk4` then runs LaTeX no second time. The `test-beamer*.tex` decks check the refusal, and `test-beamer-article.tex` checks that an article with beamerarticle builds.
 
+### The link-preview picture
+
+With the page's address, `page.meta_tags` runs `js/preview.mjs`, which writes `preview.png` beside the page, and links it in `og:image`. Open Graph's apps read only full addresses, so the page's address is the folder's, ending in `/`. The picture is the top of the PDF's first page, 1200 × 630 px, which the apps show at 1.91:1:
+
+1. The page is rendered by `pdftoppm` at 1200 px on its long side. The page's color is the most common color of its outer 2% on each side, if it covers 90% of that margin. The ink is every pixel inside that margin that differs from the page's color by more than 24 in a channel.
+2. The frame is as wide as the ink plus 6% of the ink's width on each side, and starts 6% of that width above the first ink, kept on the page when it fits. The frame is rendered again by `pdftoppm`, scaled to 1200 px wide and cut to 630 px. A frame taller than the page is filled below with the page's color.
+3. The bottom 60 rows fade to the page's color, with opacity t^2.5, from t = 0 at the fade's first row to 1 at the last. The lines above keep their color, and the line the edge cuts softens. A page of no one color keeps the hard edge.
+4. The PNG is written with `node:zlib`, each row with the filter whose bytes sum least. A page of text gives about 20 to 80 KB, under WhatsApp's limit of 600 KB.
+
+Without `pdftoppm` on the path, `preview.mjs` writes nothing, and the page has no picture and no message: TeX Live has no PDF renderer, and the writers' image has Poppler. The workflow gives the address that the Pages API returns as `html_url`. The checks are on `test-preview*.tex` and `test-writer-commands.tex` in `test/run.mjs`, and in `test/pages.mjs`.
+
 ### The search field
 
 The [search field](DOCUMENTATION.md#search-field) is made by `filter()` in `js/tex8web-page.js`. Its index is built on the field's first focus. In a page typeset in the browser, the index is built again once MathJax has typeset the math that ui/lazy leaves for later.
@@ -513,6 +524,7 @@ Open an issue with the bug report template in [`.github/ISSUE_TEMPLATE`](.github
 | `js/labels.json` | the text of the page's controls and messages, read by `page.lua` and written into `tex8web-page.js` by `assets.add_script`. Its strings hold no backslashes. |
 | `js/prerender.mjs`, `prerender-rules.mjs` | MathJax in Node, and the MathJax CSS rules that the removal of elements depends on |
 | `js/subset.mjs` | the cut of a font down to some characters, the characters a font has, and the outline of a glyph |
+| `js/preview.mjs` | the picture of a link's preview card, from the PDF's first page |
 | `js/site.mjs` | `tex8web --site`: the site of a folder of pages, with its root page and the files that the pages have in common |
 | `fonts/` | Latin Modern as WOFF2, the math glyphs of lmsy10, lmbsy10, and lmex10, and of lmmi, lmr, and lmsy at 5 to 8pt, with `make-math-fonts.py`, which makes them, `make-thin-spaces.py`, which writes the fonts of thin spaces into `assets.lua`, and `LICENSE.txt`, which is copied with every page |
 | `examples/` | the examples, and `index.tex`, the index of the published site. They are not test documents: `npm run examples` builds and checks them |

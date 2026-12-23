@@ -6,7 +6,8 @@
 // arguments and writes a fake PDF, log, and page, so the rules for the
 // source, the document, the options, and the annotations run without
 // TeX. With an image's name, three more cases build in that image: the
-// sample's PDF and page, a LaTeX error, and a XeLaTeX document. CI runs both on x86_64, after
+// sample's PDF, page, and picture for link previews, a LaTeX error, and
+// a XeLaTeX document. CI runs both on x86_64, after
 // test/image.mjs (.github/workflows/image.yml). Needs bash 4, git, zip,
 // and unzip.
 import { spawnSync } from 'node:child_process';
@@ -135,6 +136,7 @@ function build({ files = {}, zips = {}, links = {}, commits, env = {}, real }) {
       DOCUMENT: '',
       PDF: 'true',
       OPTIONS: '',
+      PAGE_URL: '',
       ...env,
     },
   });
@@ -379,6 +381,13 @@ test('options with a config and shell escape', {
   check(command(r, 'tex8web')?.join(' ').endsWith(' tex8web -c web.cfg --shell-escape -d /site main.tex'), 'tex8web without the options');
 });
 
+test('the address of the published page, before the options', {
+  files: { 'main.tex': article(), 'web.cfg': '' }, env: { OPTIONS: '-c web.cfg', PAGE_URL: 'https://writer.github.io/paper/' },
+}, (r, check) => {
+  check(r.status === 0, `exit ${r.status}`);
+  check(command(r, 'tex8web')?.join(' ').endsWith(' tex8web --page-url https://writer.github.io/paper/ -c web.cfg -d /site main.tex'), 'tex8web without the address');
+});
+
 const errorLog = [
   'This is pdfTeX',
   './main.tex:25: Undefined control sequence.',
@@ -506,10 +515,14 @@ test('a config given with -c missing beside one of several documents', {
 if (image) {
   const photo = (name) => readFileSync(join(root, 'test/fixtures', name));
   const sample = { 'main.tex': photo('test-photo.tex'), 'test-photo.jpg': photo('test-photo.jpg'), 'test-photo.bib': photo('test-photo.bib') };
-  test('the sample in the image', { files: sample, real: image }, (r, check) => {
+  // (with the address, the picture of a link's preview card, which needs
+  // the image's pdftoppm)
+  test('the sample in the image', { files: sample, real: image, env: { PAGE_URL: 'https://writer.github.io/paper/' } }, (r, check) => {
     check(r.status === 0, `exit ${r.status}`);
     check(page(r).includes('<mjx-container'), 'the page has no typeset math');
     check(sitefiles(r).includes('main.pdf') && !sitefiles(r).includes('main.html'), `the site holds ${sitefiles(r).join(' ')}`);
+    check(sitefiles(r).includes('preview.png') && page(r).includes("<meta content='https://writer.github.io/paper/preview.png' property='og:image' />"),
+      'the page has no picture for link previews');
   });
   test('a LaTeX error in the image', { files: { 'main.tex': article().replace('Text.', 'Text \\undefinedmacro.') }, real: image }, (r, check) => {
     check(r.status === 1, `exit ${r.status}`);

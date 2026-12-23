@@ -17,6 +17,7 @@
 % \WebPDF{path}: an icon linking to the PDF, which page.lua copies next to
 % the page (path from the document's directory)
 % \WebUp{url}: an icon linking to the page above this one on its site
+% \WebPageURL{url}: the page's published address, for a link's preview
 % \WebIcon{path}: the page's tab icon, an SVG, PNG, or ICO file, which
 % page.lua copies next to the page (path from the document's directory)
 % \WebNoContents: no table of contents for a document that prints none
@@ -101,6 +102,8 @@
 \NewDocumentCommand\WebPDF{m}{\tl_gset:Nn \g__web_pdf_tl {#1}}
 \tl_new:N \g__web_up_tl
 \NewDocumentCommand\WebUp{m}{\tl_gset:Nn \g__web_up_tl {#1}}
+\tl_new:N \g__web_page_url_tl
+\NewDocumentCommand\WebPageURL{m}{\tl_gset:Nn \g__web_page_url_tl {#1}}
 \tl_new:N \g__web_icon_tl
 \NewDocumentCommand\WebIcon{m}{\tl_gset:Nn \g__web_icon_tl {#1}}
 \NewDocumentCommand\WebNoContents{}{\global\web@contentsfalse}
@@ -126,7 +129,9 @@
     \__web_text:NN \l__web_pdf_tl \g__web_pdf_tl
     \__web_text:NN \l__web_up_tl \g__web_up_tl
     \__web_text:NN \l__web_icon_tl \g__web_icon_tl
+    \__web_text:NN \l__web_page_url_tl \g__web_page_url_tl
     \HCode{<script~type="text/x-tex8web-build"~data-pdf="\l__web_pdf_tl"~data-up="\l__web_up_tl"\c_space_tl
+        data-page-url="\l__web_page_url_tl"\c_space_tl
         data-icon="\l__web_icon_tl"\c_space_tl
         data-classes="\clist_use:Nn \g__web_classes_clist {~}"\c_space_tl
         data-fonts="\familydefault\c_space_tl\rmdefault\c_space_tl\sfdefault\c_space_tl\ttdefault"\c_space_tl
@@ -160,6 +165,7 @@
 \tl_new:N \l__web_pdf_tl
 \tl_new:N \l__web_up_tl
 \tl_new:N \l__web_icon_tl
+\tl_new:N \l__web_page_url_tl
 \Configure{@HEAD}{}
 \Configure{@HEAD}{\HCode{<meta~charset="utf-8"~/>\Hnewline}}
 \Configure{@HEAD}{\HCode{<meta~name="viewport"~content="width=device-width,initial-scale=1"~/>\Hnewline}}
