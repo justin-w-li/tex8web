@@ -136,9 +136,13 @@ jobs:
             echo "::warning::GitHub Pages is off, so this run is not published. To publish, open $settings, set Source to GitHub Actions, then select Re-run all jobs on this page. On GitHub's free plan, Pages needs a public repository.${DOWNLOAD:+ Download the page: $DOWNLOAD}"
             heading="Not published: GitHub Pages is off"
             text="To publish, open [the settings of Pages]($settings), set **Source** to **GitHub Actions**, then select **Re-run all jobs** on this page. On GitHub's free plan, Pages needs a public repository."
+          elif [ "$STATE" != true ] && [[ $GITHUB_EVENT_NAME == pull_request* ]]; then
+            echo "::notice::Built and not published. A pull request's run is not published and offers no download."
+            heading="Not published: the run of a pull request"
+            text="A pull request's run is not published and offers no download."
           elif [ "$STATE" != true ]; then
             echo "::notice::Built and not published. Only a push to the branch $DEFAULT, or a run started by hand on it, is published. To publish the changes of another branch, merge it into $DEFAULT.${DOWNLOAD:+ Download the page: $DOWNLOAD}"
-            heading="Not published: built from a branch other than $DEFAULT"
+            heading="Not published: built from $GITHUB_REF_NAME, not $DEFAULT"
             text="Only a push to $DEFAULT, or a run started by hand on it, is published. To publish the changes of another branch, merge it into $DEFAULT."
           fi
           {
@@ -172,4 +176,4 @@ jobs:
       - name: Say where the page is published
         env:
           URL: ${{ steps.deployment.outputs.page_url }}
-        run: printf '### Published at %s\n' "$URL" >> "$GITHUB_STEP_SUMMARY"
+        run: printf '### Published at [%s](%s)\n' "$URL" "$URL" >> "$GITHUB_STEP_SUMMARY"
