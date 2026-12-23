@@ -1,0 +1,16 @@
+% Several names in one \author, without \and: split at commas and "and",
+% without a mark typed as text (*). The lines after \\ hold a table with
+% its own \\, all left out. A \thanks after the date is not part of it.
+\documentclass{article}
+\title{Groups and Rings}
+\author{Ann One*, Bo Two, and Cy Three \\[0.5em]
+  \small
+  \begin{tabular}[t]{@{}c@{}}
+    *Corresponding author: \\
+    \texttt{ann@one.org}
+  \end{tabular}}
+\date{October 20, 2026\thanks{Last updated October 25, 2026.}}
+\begin{document}
+\maketitle
+Some text.
+\end{document}

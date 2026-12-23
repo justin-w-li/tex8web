@@ -602,6 +602,36 @@
         \endgroup
     \fi\fi\fi}
 
+% The authors, for page.lua's citation tags: each in a <script> of type
+% text/x-tex8web-author, written as \maketitle starts, since the standard
+% classes' \maketitle empties \@author. The AMS classes keep the authors
+% in \authors, which their \maketitle prints in capitals. What follows a
+% \\ on an author's line, such as an affiliation or an email address, goes
+% in a <script> of type text/x-tex8web-author-more, which page.lua drops.
+% The names are typeset outside the title block, so only the classes are
+% taken whose \author holds names and text: IEEEtran's holds alignments,
+% and elsarticle's and authblk's \@author is not the list of names.
+\def\web@noauthor{\@latex@warning@no@line{No \noexpand\author given}}
+\def\web@authorscript#1{\HCode{</script><script type="text/x-tex8web-#1">}}
+\protected\def\web@authorcr{\@ifstar\web@authorcr@\web@authorcr@}
+\newcommand\web@authorcr@[1][]{\web@authorscript{author-more}}
+\newif\ifweb@authors
+\ifdefined\maketitle
+    \AddToHook{cmd/maketitle/before}{%
+        \web@authorsfalse
+        \@for\web@a:=article,report,book,scrartcl,scrreprt,scrbook,memoir,amsart,amsbook,amsproc\do
+            {\@ifclassloaded\web@a\web@authorstrue\relax}%
+        \@ifpackageloaded{authblk}\web@authorsfalse\relax
+        \ifdefined\author@andify\let\web@a\authors\else\let\web@a\@author\fi
+        \ifx\web@a\web@noauthor\web@authorsfalse\fi
+        \ifweb@authors\hbox{\NoFonts
+            \def\and{\web@authorscript{author}}\let\AND\and
+            \let\\\web@authorcr \let\newline\web@authorcr
+            \let\thanks\@gobble \let\footnote\@gobble \let\footnotemark\@empty
+            \HCode{<script type="text/x-tex8web-author">}\web@a\HCode{</script>}%
+        \EndNoFonts}\fi}
+\fi
+
 % --- the first page's footer ------------------------------------------------
 
 % The first page's footer in the PDF, as a margin note that text.lua moves

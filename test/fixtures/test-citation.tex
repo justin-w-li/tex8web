@@ -1,0 +1,14 @@
+% The tags for citation managers in the page's head: one citation_author
+% for each author of \author, split at \and, without \thanks, the lines
+% after \\ (an affiliation, an email address), or footnote marks; a name
+% with an accent command; and the date that \date prints, as YYYY/MM/DD.
+\documentclass{article}
+\title{Groups and Rings}
+\author{A. One$^{1}$ \and B. Two\thanks{Supported by a grant.}\textsuperscript{2} \and C. Three\\ Some University\\ \texttt{c@three.org}
+  \and D.~Erd\H{o}s\footnote{A footnote.}}
+\date{March 3, 2024}
+\begin{document}
+\maketitle
+\section{A section}
+Some text.
+\end{document}

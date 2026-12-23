@@ -504,15 +504,22 @@ return {
       .. [[<pre class='lstlisting'><span style='color:#0000FF'>if</span> x</pre>]])
   end,
 
-  ["page.build_data: the PDF, the fonts, \\contentsname and the macros, and the elements removed"] = function()
-    local d = parse("", [[<script type="text/x-tex8web-build" data-pdf="build/doc.pdf" data-fonts="phv ptm phv pcr">\newcommand{\x}{x}</script>]]
+  ["page.build_data: the PDF, the fonts, \\contentsname, the macros, the authors, and the elements removed"] = function()
+    -- (parsed as XML, as make4ht's domfilter does: LuaXML's HTML parser
+    -- reads a script's content as text)
+    local d = dom.parse([[<html><head><title>T</title><script type="text/x-tex8web-build" data-pdf="build/doc.pdf" data-fonts="phv ptm phv pcr">\newcommand{\x}{x}</script>]]
       .. [[<script type="text/x-tex8web-contents">
 Table des
-matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.39216;</script>]])
+matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.39216;</script></head><body>]]
+      .. [[<script type="text/x-tex8web-author">A.&#160;One<sup>1</sup> <span class="mathjax-inline">\(^2\)</span></script>]]
+      .. [[<script type="text/x-tex8web-author-more">Some University</script>]]
+      .. [[<script type="text/x-tex8web-author">B. Two (b@two.org)</script>]]
+      .. [[<script type="text/x-tex8web-author">C. Three*, D. Four, and E. Five</script></body></html>]])
     local context = {}
     page.build_data(d, context)
     equal(context, {pdf = "build/doc.pdf", contents = "Table des matières", macros = "\\newcommand{\\x}{x}",
-      colors = "ink 0.78432,0,0.39216;", families = {body = "phv", roman = "ptm", sans = "phv", mono = "pcr"}})
+      colors = "ink 0.78432,0,0.39216;", families = {body = "phv", roman = "ptm", sans = "phv", mono = "pcr"},
+      authors = {"A. One", "B. Two", "C. Three", "D. Four", "E. Five"}})
     equal(#d:query_selector("script"), 0)
     local e = parse("", [[<script type="text/x-tex8web-build" data-pdf=""></script>]]
       .. [[<script type="text/x-tex8web-contents">Contents</script>]]
@@ -642,7 +649,7 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
   ["page.meta_tags: title, and the abstract cut at a word"] = function()
     local long = string.rep("word ", 60)
     local d = parse([[<div class="abstract"><h3>Abstract</h3><p>About \(x\) and ]] .. long .. [[</p></div>]])
-    page.meta_tags(d)
+    page.meta_tags(d, {authors = {}})
     local function meta(attribute, name)
       return d:query_selector("meta[" .. attribute .. "='" .. name .. "']")[1]:get_attribute("content")
     end
@@ -653,9 +660,26 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     check(utf8.len(description) <= 200, "too long: " .. utf8.len(description))
   end,
 
+  ["page.meta_tags: the citation date from the date that the title block prints"] = function()
+    local cases = {
+      ["March 3, 2024"] = "2024/03/03", ["March 3rd, 2024"] = "2024/03/03", ["3 March 2024"] = "2024/03/03",
+      ["Sept. 30, 2024"] = "2024/09/30", ["Dec 2024"] = "2024/12", ["2024-03-03"] = "2024/03/03",
+      ["2024/3"] = "2024/03", ["2024"] = "2024", ["Date:\u{a0}January 1, 2000."] = "2000/01/01",
+      ["Fall 2025"] = false, ["Spring 2025"] = false, ["March 32, 2024"] = false, ["2024-13"] = false,
+      ["October 20, 2026<a href='#tk-1'><span class='thank-mark'>∗</span></a>"] = "2026/10/20",
+      ["March 3x, 2024"] = false, ["Draft of March 3, 2024"] = false, ["202403"] = false, [""] = false,
+    }
+    for text, want in pairs(cases) do
+      local d = parse([[<div class="maketitle"><div class="date"><span>]] .. text .. [[</span></div></div>]])
+      page.meta_tags(d, {authors = {}})
+      local tag = d:query_selector("meta[name='citation_publication_date']")[1]
+      equal(tag and tag:get_attribute("content") or false, want)
+    end
+  end,
+
   ["page.meta_tags: no og:title for an empty title"] = function()
     local d = dom.html_parse("<html><head><title> </title></head><body><p>a</p></body></html>")
-    page.meta_tags(d)
+    page.meta_tags(d, {authors = {}})
     equal(#d:query_selector("meta[property='og:title']"), 0)
   end,
 
@@ -783,7 +807,7 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
 
   ["page.meta_tags: an abstract without spaces cut at 197 characters"] = function()
     local d = parse([[<div class="abstract"><p>]] .. string.rep("字", 250) .. [[</p></div>]])
-    page.meta_tags(d)
+    page.meta_tags(d, {authors = {}})
     local description = d:query_selector("meta[name='description']")[1]:get_attribute("content")
     equal(description, string.rep("字", 197) .. "…")
   end,

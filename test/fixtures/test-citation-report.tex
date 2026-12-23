@@ -1,0 +1,14 @@
+% The tags for citation managers in report, with its title page: two
+% authors, the second with an email address in \href; hyperref without
+% pdfauthor, so the names come from \author. An empty \date gives no
+% citation_publication_date.
+\documentclass{report}
+\usepackage{hyperref}
+\title{Groups and Rings}
+\author{Ann One \and Bo Two\\ \href{mailto:bo@two.org}{bo@two.org}}
+\date{}
+\begin{document}
+\maketitle
+\chapter{A chapter}
+Some text.
+\end{document}

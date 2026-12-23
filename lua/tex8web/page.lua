@@ -31,6 +31,49 @@ local function text_of(element)
   return trim((element:get_text():gsub("%s+", " ")))
 end
 
+-- an element's text without its marks: superscripts, the marks of
+-- \thanks and footnotes in a title block, and inline math
+local function unmarked_text(node)
+  if node:is_text() then return node:get_text() end
+  if not node:is_element() or node:get_element_name() == "sup" or dom.has_class(node, "thank-mark")
+    or dom.has_class(node, "mathjax-inline") then
+    return ""
+  end
+  local parts = {}
+  for _, child in ipairs(node:get_children()) do parts[#parts + 1] = unmarked_text(child) end
+  return table.concat(parts)
+end
+
+-- the authors for the citation tags: the names in hyperref's pdfauthor, if
+-- the writer set it, or else in the scripts that tex8web-text.tex writes
+-- from \author. Each may hold several names, split at commas, semicolons,
+-- and "and". Marks typed as text, such as *, and email addresses are left
+-- out.
+local function authors(document)
+  local names = {}
+  local function add(text)
+    text = text:gsub("\u{a0}", " "):gsub("%S*@%S*", "")
+    for _, mark in ipairs({"%*", "†", "‡", "§", "¶"}) do text = text:gsub(mark, "") end
+    for name in (text:gsub("%s+", " "):gsub(",? and ", ";"):gsub(",", ";") .. ";"):gmatch("([^;]*);") do
+      name = trim(name)
+      if name ~= "" then names[#names + 1] = name end
+    end
+  end
+  local pdfauthor = document:query_selector("script[type='text/x-tex8web-pdfauthor']")[1]
+  if pdfauthor then
+    add(pdfauthor:get_text())
+    pdfauthor:remove_node()
+  end
+  for _, script in ipairs(document:query_selector("script[type='text/x-tex8web-author']")) do
+    if not pdfauthor then add(unmarked_text(script)) end
+    script:remove_node()
+  end
+  for _, script in ipairs(document:query_selector("script[type='text/x-tex8web-author-more']")) do
+    script:remove_node()
+  end
+  return names
+end
+
 -- moves tex8web-page.tex's build elements into context, for the later
 -- passes: the PDF (context.pdf: TEX8WEB_PDF, set by --pdf, or else \WebPDF's),
 -- the page above (context.up: TEX8WEB_UP, from --up, or else \WebUp's), the
@@ -68,6 +111,7 @@ function M.build_data(document, context)
   name:remove_node()
   context.colors = colors:get_text()
   colors:remove_node()
+  context.authors = authors(document)
 end
 
 local function permalink(el, id, context)
@@ -298,6 +342,7 @@ function M.controls(document, context)
       log:warning("no PDF at " .. context.pdf .. "; build it first")
     else
       copy(context, context.pdf, context.input .. ".pdf")
+      context.pdf_copy = context.input .. ".pdf"
       control(controls, "pdf", {class = "tex8web-control tex8web-pdf", href = context.input .. ".pdf",
         target = "_blank", title = label(context, "viewAsPdf"), ["aria-label"] = label(context, "viewAsPdf")})
     end
@@ -486,9 +531,50 @@ local function abstract_text(document)
   return text
 end
 
+local months = {"january", "february", "march", "april", "may", "june", "july", "august",
+  "september", "october", "november", "december"}
+
+-- a month's number from its English name, or the name's first three
+-- letters or more
+local function month(name)
+  name = name:lower()
+  if #name < 3 then return end
+  for i, full in ipairs(months) do
+    if full:sub(1, #name) == name then return i end
+  end
+end
+
+local ordinals = {[""] = true, st = true, nd = true, rd = true, th = true}
+
+-- the date that the title block prints, as YYYY/MM/DD, YYYY/MM, or YYYY,
+-- if it is a date in English or in numbers. The AMS classes print a label
+-- ("Date:") before it and a period after.
+local function citation_date(document)
+  local date = document:query_selector(".maketitle .date")[1]
+  if not date then return end
+  local text = trim(unmarked_text(date):gsub("\u{a0}", " "):gsub("%s+", " ")):gsub("^[^%s:]+: ", ""):gsub("%.$", "")
+  local name, year, m, day, suffix
+  name, day, suffix, year = text:match("^(%a+)%.? (%d%d?)(%a*),? (%d%d%d%d)$")
+  if not name then day, suffix, name, year = text:match("^(%d%d?)(%a*) (%a+)%.?,? (%d%d%d%d)$") end
+  if not name then name, year = text:match("^(%a+)%.?,? (%d%d%d%d)$") end
+  if name then
+    m = month(name)
+    if not m or suffix and not ordinals[suffix] then return end
+  else
+    year, m, day = text:match("^(%d%d%d%d)[-/](%d%d?)[-/](%d%d?)$")
+    if not year then year, m = text:match("^(%d%d%d%d)[-/](%d%d?)$") end
+    if not year then year = text:match("^%d%d%d%d$") end
+    if not year then return end
+  end
+  m, day = tonumber(m), tonumber(day)
+  if m and (m < 1 or m > 12) or day and (day < 1 or day > 31) then return end
+  return year .. (m and ("/%02d"):format(m) or "") .. (day and ("/%02d"):format(day) or "")
+end
+
 -- og:title (if the title is not empty), og:type, and, from the abstract,
--- if there is one, the description
-function M.meta_tags(document)
+-- if there is one, the description; then the tags that citation managers
+-- and Google Scholar read: the title, each author, the date, and the PDF
+function M.meta_tags(document, context)
   local head = document:query_selector("head")[1]
   local title = document:query_selector("title")[1]
   local function add(attribute, name, content)
@@ -502,6 +588,12 @@ function M.meta_tags(document)
     add("name", "description", description)
     add("property", "og:description", description)
   end
+  if #context.authors > 0 then add("name", "author", table.concat(context.authors, ", ")) end
+  if title_text ~= "" then add("name", "citation_title", title_text) end
+  for _, author in ipairs(context.authors) do add("name", "citation_author", author) end
+  local date = citation_date(document)
+  if date then add("name", "citation_publication_date", date) end
+  if context.pdf_copy then add("name", "citation_pdf_url", context.pdf_copy) end
 end
 
 -- the scripts, and the color-scheme meta tag before the stylesheet link,

@@ -1378,6 +1378,32 @@ const titles = {
     /<meta content='A Manual Volume I Version 2 Draft' property='og:title' \/>/],
 };
 
+// The tags for citation managers, in order: the authors joined, the title,
+// each author, and the date as YYYY/MM/DD, YYYY/MM, or YYYY ([name,
+// content]). The authors come from hyperref's pdfauthor when the writer
+// set it, or else from \author, without \thanks, footnote and superscript
+// marks, the lines after \\, or email addresses. A date that is empty, or
+// not a date, gives no tag. \today is the fixed date of lib/build.mjs.
+const citations = {
+  'test-citation': [['author', 'A. One, B. Two, C. Three, D. Erdős'], ['citation_title', 'Groups and Rings'],
+    ['citation_author', 'A. One'], ['citation_author', 'B. Two'], ['citation_author', 'C. Three'],
+    ['citation_author', 'D. Erdős'], ['citation_publication_date', '2024/03/03']],
+  'test-citation-pdfauthor': [['author', 'Ann One, Bo Two, Cy Thrëe, Dée Four'], ['citation_title', 'Groups and Rings'],
+    ['citation_author', 'Ann One'], ['citation_author', 'Bo Two'], ['citation_author', 'Cy Thrëe'],
+    ['citation_author', 'Dée Four']],
+  'test-citation-amsart': [['author', 'Ann One, Bo Two'], ['citation_title', 'Groups and Rings'],
+    ['citation_author', 'Ann One'], ['citation_author', 'Bo Two'], ['citation_publication_date', '2000/01/01']],
+  'test-citation-report': [['author', 'Ann One, Bo Two'], ['citation_title', 'Groups and Rings'],
+    ['citation_author', 'Ann One'], ['citation_author', 'Bo Two']],
+  'test-citation-names': [['author', 'Ann One, Bo Two, Cy Three'], ['citation_title', 'Groups and Rings'],
+    ['citation_author', 'Ann One'], ['citation_author', 'Bo Two'], ['citation_author', 'Cy Three'],
+    ['citation_publication_date', '2026/10/20']],
+  'test-citation-koma': [['author', 'Ann One, Bo Two'], ['citation_title', 'Groups and Rings'],
+    ['citation_author', 'Ann One'], ['citation_author', 'Bo Two'], ['citation_publication_date', '2024/03/03']],
+  'test-citation-book': [['author', 'Paul Erdős'], ['citation_title', 'Groups and Rings'],
+    ['citation_author', 'Paul Erdős'], ['citation_publication_date', '2000/01/01']],
+};
+
 // \today, at the fixed date set in lib/build.mjs
 const dates = {
   'test-letter': [/January 1, 2000/],
@@ -6002,6 +6028,11 @@ function check(doc, result, out, aux) {
   // (with --pdf and --up, which test/lib/build.mjs passes for test-photo)
   const pdfName = doc.tex.replace(/\.tex$/, '.pdf');
   if (doc.pdf && !(html.includes(`href='${pdfName}'`) && existsSync(join(out, pdfName)))) problems.push('no link to the PDF beside it');
+  if (doc.pdf && !html.includes(`<meta content='${pdfName}' name='citation_pdf_url' />`)) problems.push('no citation_pdf_url for the PDF');
+  if (citations[doc.name]) {
+    const tags = [...html.matchAll(/<meta content='([^']*)' name='(author|citation_\w+)' \/>/g)].map(([, content, name]) => [name, content]);
+    if (JSON.stringify(tags) !== JSON.stringify(citations[doc.name])) problems.push(`citation tags ${JSON.stringify(tags)}`);
+  }
   if (doc.up && !html.includes(`class='tex8web-control tex8web-up' href='${doc.up}'`)) problems.push('no link up to the index');
   // (test-icon.cfg's \WebIcon: the SVG beside the document, copied and
   // linked)
@@ -6625,7 +6656,7 @@ function check(doc, result, out, aux) {
 }
 
 if (once) {
-  const stray = strayKeys(measured, preloads, families, tikz, nested, boxmath, boxgfx, picgfx, picgfxTexts, boxcenter, coveredPictures, tablePictures, glyphs, logs, untouched, ligatures, texWarnings, texLines, copied, pixelSizes, unspaced, pdfPages, expected, hypcap, ...patterns.map(([table]) => table));
+  const stray = strayKeys(measured, citations, preloads, families, tikz, nested, boxmath, boxgfx, picgfx, picgfxTexts, boxcenter, coveredPictures, tablePictures, glyphs, logs, untouched, ligatures, texWarnings, texLines, copied, pixelSizes, unspaced, pdfPages, expected, hypcap, ...patterns.map(([table]) => table));
   report('the documents the tables name', stray.map(name => `no document ${name}`));
 }
 

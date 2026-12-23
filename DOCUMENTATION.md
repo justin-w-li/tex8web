@@ -490,6 +490,10 @@ Screen readers are given each formula in spoken English from MathJax, for exampl
 
 A link to the page shared in a chat app or on a social site has a preview with the document title, and the abstract if there is one.
 
+### Citation managers
+
+The title, authors, date, and PDF are written in the page's head as Google Scholar's citation tags. A page saved to Zotero or another reference manager is saved with them. The authors are the names in `\author`, separated by `\and`, commas, semicolons, or "and", without `\thanks`, footnotes, marks, and the lines after `\\`, such as an affiliation or an email address. If you set hyperref's `pdfauthor`, its names are used instead. The names are read in the standard classes, KOMA-Script, memoir, and the AMS classes, and are left out in other classes, such as IEEEtran, and with authblk. The date is the date that `\maketitle` prints, when it is in English or in numbers, such as March 3, 2024, or 2024-03-03. A date such as "Fall 2025" is left out. The PDF is the one given with `-p` or `\WebPDF`.
+
 ## Differences from the PDF
 
 ### Reading defaults
