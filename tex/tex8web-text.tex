@@ -2199,7 +2199,12 @@
     % them. Entries that set neither, for example titletoc's, keep article's
     % values. \@dottedtocline is redefined because tex4ht replaces it
     % (article.4ht, report.4ht). \selectfont is disabled because a font
-    % loaded here would renumber the fonts of the page's pictures.
+    % loaded here would renumber the fonts of the page's pictures. The page
+    % number is 1, not empty, because its font hook may take an argument
+    % (memoir's \cftchapterpagefont as \textrm). The weight is the one at
+    % the entry's text, when the entry has one, as a \bfseries after the
+    % text sets the page number. titletoc typesets the text twice, the
+    % second time after its format (\ttl@tocentry, titletoc.sty).
     \def\web@tocmeasure#1#2#3#4#5{%
         \web@tocset{#1}{indent}{\the\dimexpr#2}\web@tocset{#1}{number}{\the\dimexpr#3}%
         \web@tocset{#1}{skip}{\the\dimexpr#4}\web@tocset{#1}{weight}{#5}%
@@ -2218,12 +2223,14 @@
             \def\previous@toc@level{-1000}%
             \web@tocset{#1}{skip}{0pt}\web@tocset{#1}{weight}{normal}%
             \def\leavevmode{\ifvmode\web@tocset{#1}{skip}{\the\dimexpr\lastskip}\fi\unhbox\voidb@x}%
+            \web@tocset{#1}{entryweight}{}%
             \def\bfseries{\web@tocset{#1}{weight}{bold}}%
             \def\@dottedtocline##1##2##3##4##5{\leavevmode
                 \leftskip##2\relax \@tempdima##3\relax \advance\leftskip\@tempdima ##4}%
             \def\web@tocentry{\ifdim\@tempdima=-\maxdimen\else
                 \web@tocset{#1}{indent}{\the\dimexpr\leftskip-\@tempdima}%
-                \web@tocset{#1}{number}{\the\@tempdima}\fi}%
+                \web@tocset{#1}{number}{\the\@tempdima}\fi
+                \web@tocset{#1}{entryweight}{\web@tocget{#1}{weight}}}%
             \@tempdima-\maxdimen \leftskip\z@
             % revtex's \l@@sections reads widths that its \tableofcontents
             % sets (\toc@pre@auto, revtex4.cls), so only its \l@f@<level>,
@@ -2232,11 +2239,13 @@
                 {\expandafter\meaning\csname l@#1\endcsname}}%
             \web@tocin
             \ifin@\def\web@tocline{\csname l@f@#1\endcsname\leavevmode}%
-            \else\def\web@tocline{\csname l@#1\endcsname{\web@tocentry}{}}\fi
+            \else\def\web@tocline{\csname l@#1\endcsname{\web@tocentry}{1}}\fi
             % titletoc's run-in entry, from \titlecontents*, leaves a group
             % open until \contentsfinish, which closes it inside the box
             % and does nothing when no run-in entry is open
             \setbox\z@\vbox{\web@tocline\ifdefined\contentsfinish\contentsfinish\fi}%
+            \edef\web@a{\web@tocget{#1}{entryweight}}%
+            \ifx\web@a\@empty\else\web@tocset{#1}{weight}{\web@a}\fi
         \endgroup\fi\fi\fi}
     \web@tocmeasure{part}{0pt}{3em}{2.25em}{bold}
     \ifdefined\c@chapter\web@tocmeasure{chapter}{0pt}{1.5em}{1em}{bold}\fi
