@@ -8,10 +8,11 @@
 % lowers by its first argument in ex, em, or pt, with optional height and
 % depth, with math, \ensuremath, \llap, and \rlap in its text, and inside
 % alignedat; in \textbf and \textit the raised text keeps the font.
-% \ensuremath in \text at the top of a display, in align, and in a
-% script, in \fbox,
-% and with an unbraced argument; \raisebox in \mathrel and with \tiny; a
-% \qedsymbol written with \ensuremath, after \qedhere in a display.
+% \ensuremath and $...$ in \text at the top of a display, in align, and in
+% aligned, all in display style as in the PDF; \ensuremath in \text in a
+% script, in \fbox, and with an unbraced argument; \raisebox in \mathrel
+% and with \tiny; a \qedsymbol written with \ensuremath, after \qedhere
+% in a display.
 \documentclass{article}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{hyperref}
@@ -57,6 +58,8 @@ Display
 \[ \text{if \ensuremath{\sum_{i=1}^{n} x_i} holds} \]
 and in align
 \begin{align*} y &= \text{so \ensuremath{\sum_{j=1}^{m} y_j}} \end{align*}
+with dollars \[ x = \text{if $\sum_{k=1}^{p} a_k = 1$} \]
+and in aligned $\begin{aligned} z &= \text{$\frac{1}{w}$} \end{aligned}$
 in a script $\sum_{\text{all \ensuremath{i^2}}} a_i$, in a box
 $\fbox{f \ensuremath{x^2}}$, unbraced $\text{with \ep}$, a relation
 $a \mathrel{\raisebox{-0.5ex}{$\sim$}} b$, and a size

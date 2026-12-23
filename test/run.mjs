@@ -779,10 +779,12 @@ const typeset = {
   // before. \raisebox in math and in text in math moved by its length, its
   // text as text, with [h][d] as its height and depth, \llap and \rlap,
   // the font of \textbf and \textit kept, and in alignedat around \llap
-  // and cases. \ensuremath in \text in a display and in align in text
-  // style, with the limits at the side, in a script, in \fbox, and with
-  // an unbraced argument; \raisebox in \mathrel with a relation's spaces,
-  // and with \tiny; a \qedsymbol written with \ensuremath in a display.
+  // and cases. \ensuremath and $...$ in \text in a display, in align, and
+  // in aligned in display style, as in the PDF: the limits above and below
+  // the sum (pdftotext -bbox of the fixture's PDF), and a display fraction;
+  // \ensuremath in \text in a script, in \fbox, and with an unbraced
+  // argument; \raisebox in \mathrel with a relation's spaces, and with
+  // \tiny; a \qedsymbol written with \ensuremath in a display.
   'test-textensure': [
     /<mtext[^>]*>s[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>h<\/mi><mn>2<\/mn><\/msup>/,
     /<mtext[^>]*>word[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>x<\/mi><mn>2<\/mn><\/msup>(?:<\/?mrow[^>]*>)*<mtext[^>]*>[  ]end<\/mtext>/,
@@ -817,8 +819,10 @@ const typeset = {
     /<mpadded depth='0pt' height='0pt' voffset='-0?\.5ex'>/,
     /<mpadded depth='-0?\.3em' height='1ex' voffset='\+0?\.3em'>/,
     /<mpadded depth='-1ex' height='2pt' voffset='\+1ex'>/,
-    /aria-label='if the sum[^']*'(?:(?!<\/mjx-container>)[^])*<mjx-munderover limits='false'>/,
-    /aria-label='y equals so the sum[^']*'(?:(?!<\/mjx-container>)[^])*<mjx-munderover limits='false'>/,
+    /aria-label='if the sum[^']*'(?:(?!<\/mjx-container>)[^])*<mjx-munderover><mjx-over[ >]/,
+    /aria-label='y equals so the sum[^']*'(?:(?!<\/mjx-container>)[^])*<mjx-munderover><mjx-over[ >]/,
+    /aria-label='x equals if the sum[^']*'(?:(?!<\/mjx-container>)[^])*<mjx-munderover><mjx-over[ >]/,
+    /aria-label='z equals 1 over w'(?:(?!<\/mjx-container>)[^])*<mjx-frac[^>]* type='d'>/,
     /<munder><mo>∑<\/mo>(?:<\/?mrow[^>]*>)*<mtext[^>]*>all[  ]<\/mtext>(?:<\/?m(?:row|style)[^>]*>)*<msup><mi>i<\/mi><mn>2<\/mn><\/msup>/,
     /<menclose notation='box'>(?:<\/?mrow[^>]*>)*<mtext[^>]*>f[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>x<\/mi><mn>2<\/mn><\/msup>/,
     /<mtext[^>]*>with[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mi>ϵ<\/mi>/,

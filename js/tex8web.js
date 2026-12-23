@@ -1594,17 +1594,11 @@ function tex8web(config, tex, sizes) {
     Configuration.create('tex8web-raisebox', {handler: {macro: ['tex8web-raisebox']}});
     // (math in \text is marked tex8web-text-math, as amstext sets it in
     // text style at the size of the text around it, so that a script
-    // level counts from there: tex8web-dots. In a display or a display's
-    // alignment, where the math would be in display style, it is set in
-    // text style. Internal: textmacros' PushMath, which adds the math as a
-    // TeXAtom, and the items of the formula's parser, with its display or
-    // an alignment's displaystyle)
+    // level counts from there: tex8web-dots. Internal: textmacros'
+    // PushMath, which adds the math as a TeXAtom)
     const {TextParser} = MathJax._.input.tex.textmacros.TextParser;
     const pushMath = TextParser.prototype.PushMath;
     TextParser.prototype.PushMath = function (mml) {
-      if (this.texParser.stack.stack.some(item => item.env?.display || item.arraydef?.displaystyle)) {
-        mml = this.create('node', 'mstyle', [mml], {displaystyle: false});
-      }
       pushMath.call(this, mml);
       this.nodes[this.nodes.length - 1].setProperty('tex8web-text-math', true);
     };
