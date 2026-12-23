@@ -403,6 +403,7 @@ const character = (hex, base = 16) => {
 // that would reach above 1 or below 31, as an accented capital or a Q
 // does, is centered vertically on its ink too. Its fill is the text's
 // color, --tex8web-text, in light and dark mode.
+// A link of the config's, such as rel="shortcut icon", is kept alone.
 // The title's text keeps its entities in MathJax's lite parser. Those that
 // tex4ht names (&amp;, &lt;, &gt;) are no letters.
 const head = adaptor.head(document);
@@ -414,7 +415,7 @@ const body = [...styles.matchAll(/html body \{ font-family: var\(--tex8web-(\w+)
 const family = body && [...styles.matchAll(new RegExp(`--tex8web-${body}: "([^"]+)"`, 'g'))].at(-1)?.[1];
 const face = family && styles.match(new RegExp(`@font-face \\{ font-family: "${family}";\\s*src: url\\("(fonts/[\\w-]+\\.woff2)"`))?.[1];
 const bodyFont = face && fonts.find(([, path]) => path === join(dir, face))?.[0];
-const glyph = letter && bodyFont && !adaptor.tags(head, 'link').some(link => adaptor.getAttribute(link, 'rel') === 'icon')
+const glyph = letter && bodyFont && !adaptor.tags(head, 'link').some(link => /(^|\s)icon(\s|$)/i.test(adaptor.getAttribute(link, 'rel') ?? ''))
   && await outline(readFileSync(bodyFont), letter);
 let icon;
 if (glyph) {

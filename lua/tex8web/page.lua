@@ -259,11 +259,14 @@ local function contents(document, body, title)
 end
 
 -- copies source next to the page as name, and adds it to the output. It is
--- written here, as mkutils' copy keeps the source's name.
+-- written here, as mkutils' copy keeps the source's name. The source is
+-- read first, as it may be the file written: a \WebIcon{favicon.svg} with
+-- the page in the document's directory.
 local function copy(context, source, name)
   local path = context.dir .. "/" .. name
+  local data = assert(files.read(source))
   local f = assert(io.open(path, "wb"))
-  f:write(assert(files.read(source)))
+  f:write(data)
   f:close()
   Make:add_file(path)
 end

@@ -5997,9 +5997,13 @@ function check(doc, result, out, aux) {
   }
   // (the tab icon drawn for a page without one: Latin Modern Roman's Z, the
   // first letter of the title, a capital 24 of 32 units tall, from 4 to 28)
+  // test-icon-sans's, from TeX Gyre Heros, a font of TeX Live for the body
+  if (doc.name === 'test-icon-letter' || doc.name === 'test-icon-sans') {
+    const icon = existsSync(join(out, 'favicon.svg')) ? readFileSync(join(out, 'favicon.svg'), 'utf8') : '';
+    if (!html.includes("<link href='favicon.svg' rel='icon' type='image/svg+xml' />") || !icon.includes('<path d="M')) problems.push('no tab icon drawn');
+  }
   if (doc.name === 'test-icon-letter') {
     const icon = existsSync(join(out, 'favicon.svg')) ? readFileSync(join(out, 'favicon.svg'), 'utf8') : '';
-    if (!html.includes("<link href='favicon.svg' rel='icon' type='image/svg+xml' />")) problems.push('no link to the tab icon');
     if (!icon.includes('<path d="M24.86,18.62L23.98,18.62C23.7,23.5 23.03,26.81 16.53,26.81L10.76,26.81L24.4,5.23C24.64,4.84 24.64,4.81 24.64,4.56C24.64,4 24.43,4 23.73,4L7.99,4L7.6,11.91L8.48,11.91C8.73,7.94 9.78,5.09 15.54,5.09L21.06,5.09L7.39,26.7C7.14,27.09 7.14,27.12 7.14,27.4C7.14,28 7.32,28 8.06,28L24.26,28L24.86,18.62Z"/>')) {
       problems.push(`the tab icon is not the title's Z: ${icon.slice(0, 200)}`);
     }
@@ -7913,14 +7917,16 @@ if (writerCommands) jobs.push(async () => {
   mkdirSync(join(top, 'shared'), { recursive: true });
   writeFileSync(join(top, 'shared/shared.cfg'), additions.replace('writer-additions', 'writer-shared'));
   const iconConfig = `${additions}\\WebIcon{beside.svg}\n`;
-  const [plain, nopdf, draft, linked, broken, aux, escape, own, ended, shared, same, icon, badIcon, noIcon] = await Promise.all([
+  const [plain, nopdf, draft, linked, broken, aux, escape, own, ended, shared, same, icon, badIcon, noIcon, missingIcon, kindIcon] = await Promise.all([
     tex8web('plain', []), tex8web('nopdf', ['--no-pdf']), tex8web('draft', ['-m', 'draft']),
     tex8web('linked', ['-p', 'doc/given.pdf']), tex8web('broken', [], source.replace('Text of', `\\input{${long}/part}Text of`)),
     tex8web('aux', ['-B', 'aux']), tex8web('escape', ['--shell-escape']), tex8web('own', ['--no-pdf'], source, full),
     tex8web('ended', ['--no-pdf'], source, `${additions}\\EndPreamble\n`), tex8web('shared', ['--no-pdf', '-c', 'shared.cfg']),
     tex8web('same', ['--no-pdf', '-c', 'doc/tex8web.cfg'], source, `\\newcommand\\writersame{}\n${additions}`),
     tex8web('icon', ['--no-pdf', '--icon', 'doc/given.png'], source, iconConfig),
-    tex8web('badicon', ['--no-pdf', '--icon', 'doc/given.pdf']), tex8web('noicon', ['--no-pdf', '--icon', 'doc/missing.svg'])]);
+    tex8web('badicon', ['--no-pdf', '--icon', 'doc/given.pdf']), tex8web('noicon', ['--no-pdf', '--icon', 'doc/missing.svg']),
+    tex8web('missingicon', ['--no-pdf'], source, `${additions}\\WebIcon{missing.svg}\n`),
+    tex8web('kindicon', ['--no-pdf'], source, `${additions}\\WebIcon{given.pdf}\n`)]);
   for (const [what, r] of Object.entries({ plain, nopdf, draft, linked, aux, escape, icon })) {
     if (r.code !== 0) problems.push(`the ${what} build exited with ${r.code}`);
     if (!/Text of the first section\./.test(r.html)) problems.push(`the ${what} build has no page`);
@@ -7953,6 +7959,12 @@ if (writerCommands) jobs.push(async () => {
     || !existsSync(givenIcon) || readFileSync(givenIcon, 'utf8') !== 'given png\n') problems.push('the build with --icon does not link the icon given in place of \\WebIcon\'s');
   if (badIcon.code !== 2 || !badIcon.log.includes('is not an SVG, PNG, or ICO file')) problems.push(`the build with --icon given a PDF exited with ${badIcon.code}, without its error`);
   if (noIcon.code !== 2 || !noIcon.log.includes('no icon at')) problems.push(`the build with --icon given a missing file exited with ${noIcon.code}, without its error`);
+  // (\WebIcon's file, read by page.lua after LaTeX runs: a missing one is
+  // warned of and not linked, and one of another kind stops the build)
+  if (missingIcon.code !== 0 || !missingIcon.log.includes('no icon at missing.svg') || /favicon/.test(missingIcon.html)) {
+    problems.push(`the build with a missing \\WebIcon file exited with ${missingIcon.code}, without its warning, or linked an icon`);
+  }
+  if (kindIcon.code === 0 || !kindIcon.log.includes('is not an SVG, PNG, or ICO file')) problems.push(`the build with \\WebIcon given a PDF exited with ${kindIcon.code}, without its error`);
   if (!existsSync(join(top, 'aux/aux/doc.4ct')) || existsSync(join(aux.dir, 'aux'))) problems.push('-B aux was not read from the directory tex8web runs from');
   const log = name => existsSync(join(name.dir, 'build/pdf/doc.log')) ? readFileSync(join(name.dir, 'build/pdf/doc.log'), 'utf8') : '';
   if (!/^ \\write18 enabled\./m.test(log(escape)) || !/restricted \\write18 enabled\./.test(log(plain))) problems.push('--shell-escape did not reach latexmk');

@@ -54,7 +54,7 @@ The output directory contains:
 
 - `index.html`, the page, and its stylesheets
 - the pictures, as PNG files for PDF and EPS pictures, and the PDF
-- the tab icon, as `favicon.svg`, or the icon you set, as `favicon.png` or `favicon.ico`
+- the tab icon, as `favicon.svg`, `favicon.png`, or `favicon.ico`
 - `tex8web-pictures/`, with a copy of each picture from outside the document's directory, such as one named with `../` or an absolute path
 - `fonts/`, with Latin Modern, TeX Gyre or XCharter, the MathJax fonts, and `LICENSE.txt` with their licenses
 - `tex8web-head.js` and `tex8web-page.js`, for the controls
@@ -278,7 +278,7 @@ Inside `\Css`, use `@media (--tex8web-wide)` for a wide screen, and `@media not 
 
 A screen is wide when the text column fits on it with a side column and its gaps on each side, and narrow otherwise. To change the widths, set `--tex8web-textwidth`, `--tex8web-margin`, `--tex8web-gap`, and `--tex8web-margin-edge` with [`\Css`](#your-own-config).
 
-The tab icon is the first letter or digit of the title, in the text's font, unless you set an icon with [`--icon`](#building-a-page) or [`\WebIcon`](#your-own-config). A page whose title has no letter or digit, such as a page without a title, has no tab icon.
+The tab icon is the first letter or digit of the title, in the text's font, unless you set an icon with [`--icon`](#building-a-page) or [`\WebIcon`](#your-own-config). A page has no tab icon when its title has no letter or digit, such as a page without a title, or when the text's font has no glyph for the first one, such as a Greek or Chinese letter in Latin Modern.
 
 ### Controls
 
