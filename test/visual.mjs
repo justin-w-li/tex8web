@@ -142,30 +142,35 @@ const misaligned = `(() => {
 })()`;
 
 // Printing (css/tex8web.css) from a wide screen, with dark mode set by both
-// the system and the reader: light mode's colors and pictures, with no
-// filter and no dark copy, no white behind a picture that holds a
+// the system and the reader: light mode's colors and pictures, as the same
+// page shows them on the screen in light mode (white and black, or a page
+// color with its text color), no white behind a picture that holds a
 // graphic, and no page controls. Then at the width of Letter paper inside Chrome's margins:
 // footnotes after their paragraph, and nothing cut off on the right.
 async function printed(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600, colorScheme: 'dark' }, async page => {
+    const seen = theme => page.evaluate(`(() => {
+      document.documentElement.dataset.theme = '${theme}';
+      const body = getComputedStyle(document.body);
+      return { colors: \`text \${body.color} on \${body.backgroundColor}\`,
+        pictures: [...document.images].map(img => getComputedStyle(img).filter + ' ' + getComputedStyle(img).content) };
+    })()`);
+    const light = await seen('light');
     await page.media('print');
+    const print = await seen('dark');
     const wrong = await page.evaluate(`(() => {
-      document.documentElement.dataset.theme = 'dark';
-      const wrong = [], body = getComputedStyle(document.body);
-      if (body.backgroundColor !== 'rgb(255, 255, 255)' || body.color !== 'rgb(0, 0, 0)') {
-        wrong.push(\`text \${body.color} on \${body.backgroundColor}\`);
-      }
+      const wrong = [];
       const shown = [...document.querySelectorAll('.tex8web-controls, .tex8web-toc, .tex8web-permalink')]
         .filter(el => el.checkVisibility());
       if (shown.length) wrong.push(\`\${shown.length} of the controls, contents and # links shown\`);
-      const inverted = [...document.images].filter(img => getComputedStyle(img).filter !== 'none'
-        || getComputedStyle(img).content.endsWith('-dark.svg")'));
-      if (inverted.length) wrong.push(\`\${inverted.length} pictures inverted or shown as their dark copies\`);
       const backed = [...document.querySelectorAll('img.tex8web-graphic')]
         .filter(img => getComputedStyle(img).backgroundColor !== 'rgba(0, 0, 0, 0)');
       if (backed.length) wrong.push(\`\${backed.length} pictures with a graphic on white\`);
       return wrong;
     })()`);
+    if (print.colors !== light.colors) wrong.push(`${print.colors}, not ${light.colors} as in light mode`);
+    const other = print.pictures.filter((p, i) => p !== light.pictures[i]).length;
+    if (other) wrong.push(`${other} pictures shown otherwise than in light mode`);
     await page.resize(740, 900);
     wrong.push(...await page.evaluate(`(() => {
       const wrong = [];

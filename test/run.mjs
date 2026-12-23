@@ -101,7 +101,7 @@ const switched = {
   'test-headspace-largestsep': 'tex8web-largestsep',
   'test-pagecolor': 'tex8web-plain-links tex8web-text-color tex8web-page-color',
   'test-pagecolor-dark': 'tex8web-plain-links tex8web-text-color tex8web-dark-page',
-  'test-pagecolor-body': 'tex8web-dark-page',
+  'test-pagecolor-body': 'tex8web-dark-page', 'test-preview-color': 'tex8web-page-color',
 };
 const sectpartSizes = { '--tex8web-part-size': '2.488em', '--tex8web-part-label-size': '0.8336em', '--tex8web-part-label-after': '0.96432em' };
 const measured = {
