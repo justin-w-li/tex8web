@@ -76,8 +76,10 @@
 \web@restorecatcodes
 % the writer's config, at tex8web-make4ht.cfg's \EndPreamble: the lines of
 % the config given with -c, which tex8web.mk4 copies to the build folder,
-% then those of the tex8web.cfg beside the document
+% then those of the tex8web.cfg beside the document. (\Preamble holds
+% tex4ht's options by then, which \:CheckOption reads, so it is restored.)
 \let\web@endpreamblecfg\EndPreamble
-\def\EndPreamble{\let\Preamble\web@preamble \let\EndPreamble\web@configend \web@givenconfig
-    \IfFileExists{./tex8web.cfg}{\input{./tex8web.cfg}}{}\web@endpreamblecfg}
+\def\EndPreamble{\let\web@options\Preamble \let\Preamble\web@preamble \let\EndPreamble\web@configend
+    \web@givenconfig \IfFileExists{./tex8web.cfg}{\input{./tex8web.cfg}}{}%
+    \let\Preamble\web@options \let\EndPreamble\web@endpreamblecfg \web@endpreamblecfg}
 \makeatother
