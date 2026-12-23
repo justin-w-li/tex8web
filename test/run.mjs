@@ -825,6 +825,7 @@ const speech = {
       'double struck P of open paren A given B close paren', 'Corr of open paren X comma Y given Z close paren',
       'Y sub j given theta tilde N of open paren theta comma 1 close paren',
       'X given open paren X plus Y close paren tilde Bin of open paren n comma p close paren', 'theta given y',
+      'P of open paren times given s comma a close paren', 'open paren lamda comma p close paren given y',
       '2 lines Line 1: Y sub j given theta tilde N of open paren theta comma 1 close paren comma Line 2: theta given mu tilde N of open paren mu comma 1 close paren period',
       'P of open paren the absolute value of X minus Y is greater than 1 close paren', '3 divides 12',
       'the absolute value of x is less than or equal to 1', 'the set of all x such that x is greater than 0',

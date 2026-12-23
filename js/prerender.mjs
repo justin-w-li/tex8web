@@ -277,8 +277,8 @@ const pick = bars => {
   const bar = bars.length === 1 ? bars[0] : rel.length === 1 ? rel[0] : null;
   return bar && !hasNucleus(bar) ? bar : null;
 };
-// the nodes of nodes that are not inside a delimiter, without \middle's
-// empty atoms; from nodes[open] to its closing parenthesis or bracket when
+// the nodes of nodes that are not inside a delimiter, with the outermost
+// delimiters and without \middle's empty atoms; from nodes[open] to its closing parenthesis or bracket when
 // open is given. None when a delimiter closes one opened before, as the ⟩
 // of the ket |ψ⟩, or of a line that continues an earlier one.
 const level = (nodes, open) => {
@@ -288,10 +288,11 @@ const level = (nodes, open) => {
     if (!tokenText(nucleus(node))) {
       if (!depth && !empty(node)) top.push(node);
     } else if (opens(node)) {
-      depth++;
+      if (!depth++) top.push(node);
     } else if (closes(node)) {
-      if (depth) depth--;
-      else return open !== undefined && [')', ']'].includes(tokenText(nucleus(node))) ? top : [];
+      if (depth) {
+        if (!--depth) top.push(node);
+      } else return open !== undefined && [')', ']'].includes(tokenText(nucleus(node))) ? top : [];
     } else if (!depth) {
       top.push(node);
     }
@@ -350,15 +351,17 @@ const lone = [...MathJax.startup.document.math].some(({ root }) => {
 });
 const forSpeech = ({ data }) => data.root.walkTree(node => {
   const factory = data.nodeFactory;
-  // (with a space after the word, else the word before a parenthesis is
-  // read as a function's name: "X the given of open paren". An mo or an
-  // mspace is made as a node, not as a token, whose creator in
-  // boldsymbol.js reads the parser's stack, which some formulas no longer
-  // have here: their speech was empty)
+  // (the word is text followed by a space, as an mo "given" is read "given
+  // of open paren" before a parenthesis and "times given" after one; after
+  // an operator it is an mo, as text there is read "times given times", as
+  // in P(· | s). An mo or an mspace is made as a node, not as a token, whose
+  // creator in boldsymbol.js reads the parser's stack, which some formulas
+  // no longer have here: their speech was empty)
   for (const bar of conditionalBars(node, lone)) {
-    bar.parent.replaceChild(factory.create('node', 'mrow', [
-      factory.create('node', 'mtext', [], {}, factory.create('text', 'given')),
-      factory.create('node', 'mspace', [], { width: '0.2em' })]), bar);
+    const prev = bar.parent.childNodes[bar.parent.childNodes.indexOf(bar) - 1];
+    const word = text => factory.create('node', text, [], {}, factory.create('text', 'given'));
+    bar.parent.replaceChild(prev?.isKind('mo') && !closes(prev) ? word('mo')
+      : factory.create('node', 'mrow', [word('mtext'), factory.create('node', 'mspace', [], { width: '0.2em' })]), bar);
   }
   if (node.isKind('mi') && node.attributes.getExplicit('mathvariant') === 'normal') {
     node.attributes.unset('mathvariant');
