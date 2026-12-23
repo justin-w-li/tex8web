@@ -1,0 +1,27 @@
+% A dark page with light text, both set in the preamble: a navy page and
+% near-white text. The page has colored text, a pale blue and a dark box,
+% colored links, and a TikZ picture with a dark fill, a light line, and a
+% white node with black text, which the page shows as in the PDF in dark
+% mode and made light in light mode.
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[colorlinks, linkcolor=cyan]{hyperref}
+\pagecolor[RGB]{28,39,56}
+\color[RGB]{236,236,236}
+\definecolor{paleblue}{RGB}{230,240,250}
+\definecolor{darkred}{RGB}{60,20,20}
+\begin{document}
+\section{Text on a dark page}
+Light text, \textcolor{yellow}{yellow words}, \colorbox{paleblue}{\color{black}a pale blue box},
+\colorbox{darkred}{a dark red box}, and a link to \hyperref[pic]{the picture}.
+
+\section{A picture}\label{pic}
+\begin{center}
+\begin{tikzpicture}
+\fill[blue!40!black] (0, 0) rectangle (3, 1.5);
+\node[fill=white, text=black] at (1.5, 0.75) {a white node};
+\draw[thick, yellow] (3.2, 0.75) -- (4.5, 0.75);
+\end{tikzpicture}
+\end{center}
+\end{document}

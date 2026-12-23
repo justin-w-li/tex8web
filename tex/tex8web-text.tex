@@ -226,7 +226,7 @@
         \web@lstshadow{\begingroup\lst@rulesepcolor\web@hex{.}\web@lstcolor
             \web@Css{\#listing-\listingN{box-shadow:\web@lstx\space\web@lsty\space 0 0
                 \ifx\web@lstcolor\web@lstblack currentColor\else light-dark(\#\web@lstcolor,
-                oklch(from \#\web@lstcolor\space var(--tex8web-dark-border) c h))\fi;
+                oklab(from \#\web@lstcolor\space var(--tex8web-dark-border) a b))\fi;
                 --tex8web-shadow-x:\web@lstx; --tex8web-shadow-y:\web@lsty}}%
             \endgroup}{}}%
     \def\web@lstblack{000000}%

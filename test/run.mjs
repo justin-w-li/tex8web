@@ -81,7 +81,8 @@ const tools = once ? new Promise(done => {
 // - tocloft's font for each level of the table of contents
 // Classes on <html>: \WebLikePDF's justified, hyphenated text, links not
 // underlined, colored with colorlinks or hidden with hidelinks, and
-// titlesec's option largestsep. Every other document has none:
+// titlesec's option largestsep, and a page color, a dark page color, or a
+// text color that the document sets. Every other document has none:
 // test-generic's links are boxed, so underlined.
 const switched = {
   'test': 'tex8web-plain-links', 'test-hidelinks': 'tex8web-plain-links',
@@ -98,6 +99,9 @@ const switched = {
   'test-thankcolor-authblk': 'tex8web-plain-links', 'test-thankcolor-oldmaketitle': 'tex8web-plain-links',
   'test-thankcolor-authblk-first': 'tex8web-plain-links',
   'test-headspace-largestsep': 'tex8web-largestsep',
+  'test-pagecolor': 'tex8web-plain-links tex8web-text-color tex8web-page-color',
+  'test-pagecolor-dark': 'tex8web-plain-links tex8web-text-color tex8web-dark-page',
+  'test-pagecolor-body': 'tex8web-dark-page',
 };
 const sectpartSizes = { '--tex8web-part-size': '2.488em', '--tex8web-part-label-size': '0.8336em', '--tex8web-part-label-after': '0.96432em' };
 const measured = {
@@ -109,26 +113,32 @@ const measured = {
   // package; \intextsep and \floatsep of 12pt, display skips of 11pt, and
   // \topsep 9pt, in an 11pt document)
   'test': { '--highlight': 'light-dark(#FFFFCC, #4A4325)', '--tex8web-abstract-leading': '0.88235',
-    '--tex8web-link': 'light-dark(#FF0000, oklch(from #FF0000 var(--tex8web-dark-link) var(--tex8web-dark-link-chroma) h))',
+    '--tex8web-link': 'light-dark(#FF0000, oklab(from #FF0000 var(--tex8web-dark-color) var(--tex8web-dark-color-a) var(--tex8web-dark-color-b)))',
     '--tex8web-intextsep': '1.09589em', '--tex8web-floatsep': '1.09589em',
     '--tex8web-display-above': '1.00456em', '--tex8web-display-below': '1.00456em',
-    '--tex8web-list-sep': '0.82191em' },
+    '--tex8web-list-sep': '0.82191em', '--tex8web-page-color': null, '--tex8web-text-color': null },
   // (12pt: \intextsep 14pt, \floatsep 12pt, display skips of 12pt, and
   // \topsep 10pt)
   'test-blockspace': { '--tex8web-intextsep': '1.16667em', '--tex8web-floatsep': '1em',
     '--tex8web-display-above': '1em', '--tex8web-display-below': '1em', '--tex8web-list-sep': '0.83333em' },
-  'test-photo': { '--tex8web-url': 'light-dark(#0000FF, oklch(from #0000FF var(--tex8web-dark-link) var(--tex8web-dark-link-chroma) h))' },
+  // (the page color and text color in force as the text starts: set in
+  // the preamble, or the page color in the body before the first
+  // paragraph, and not a later one)
+  'test-pagecolor': { '--tex8web-page-color': '#F6EFDE', '--tex8web-page-l': '0.9530', '--tex8web-text-color': '#281E14' },
+  'test-pagecolor-dark': { '--tex8web-page-color': '#1C2738', '--tex8web-page-l': '0.2708', '--tex8web-text-color': '#ECECEC' },
+  'test-pagecolor-body': { '--tex8web-page-color': '#142814', '--tex8web-text-color': null },
+  'test-photo': { '--tex8web-url': 'light-dark(#0000FF, oklab(from #0000FF var(--tex8web-dark-color) var(--tex8web-dark-color-a) var(--tex8web-dark-color-b)))' },
   // (linkcolor=.: no property, so a link is in the color of the text around it)
   'test-complex': { '--tex8web-link': null },
   'test-tocentry': { '--tex8web-toc-chapter-skip': '1em' },
   // (hyperref's linkcolor after a braced comma in its options, and urlcolor
   // from \hypersetup; with the class's option, colorlinks' magenta URLs;
   // with \PassOptionsToPackage, its linkcolor)
-  'test-pdftex': { '--tex8web-link': 'light-dark(#00FFFF, oklch(from #00FFFF var(--tex8web-dark-link) var(--tex8web-dark-link-chroma) h))',
-    '--tex8web-url': 'light-dark(#0000FF, oklch(from #0000FF var(--tex8web-dark-link) var(--tex8web-dark-link-chroma) h))' },
-  'test-pdftex-class': { '--tex8web-link': 'light-dark(#FF0000, oklch(from #FF0000 var(--tex8web-dark-link) var(--tex8web-dark-link-chroma) h))',
-    '--tex8web-url': 'light-dark(#FF00FF, oklch(from #FF00FF var(--tex8web-dark-link) var(--tex8web-dark-link-chroma) h))' },
-  'test-pdftex-sty': { '--tex8web-link': 'light-dark(#00FFFF, oklch(from #00FFFF var(--tex8web-dark-link) var(--tex8web-dark-link-chroma) h))' },
+  'test-pdftex': { '--tex8web-link': 'light-dark(#00FFFF, oklab(from #00FFFF var(--tex8web-dark-color) var(--tex8web-dark-color-a) var(--tex8web-dark-color-b)))',
+    '--tex8web-url': 'light-dark(#0000FF, oklab(from #0000FF var(--tex8web-dark-color) var(--tex8web-dark-color-a) var(--tex8web-dark-color-b)))' },
+  'test-pdftex-class': { '--tex8web-link': 'light-dark(#FF0000, oklab(from #FF0000 var(--tex8web-dark-color) var(--tex8web-dark-color-a) var(--tex8web-dark-color-b)))',
+    '--tex8web-url': 'light-dark(#FF00FF, oklab(from #FF00FF var(--tex8web-dark-color) var(--tex8web-dark-color-a) var(--tex8web-dark-color-b)))' },
+  'test-pdftex-sty': { '--tex8web-link': 'light-dark(#00FFFF, oklab(from #00FFFF var(--tex8web-dark-color) var(--tex8web-dark-color-a) var(--tex8web-dark-color-b)))' },
   // (float.sty's ruled style: rules of 0.8pt and 0.4pt, 2pt from the text)
   'test-algorithmic': { '--tex8web-float-rule': '0.08em', '--tex8web-float-midrule': '0.04em',
     '--tex8web-float-endrule': '0.04em', '--tex8web-float-sep': '0.2em', '--tex8web-float-bodysep': '0.2em' },
@@ -2951,9 +2961,10 @@ const glyphs = {
 // \colorbox, \fcolorbox, listings, math, and \rule. Math and table cells
 // have the colors xcolor gives them: a color the document defines (ink), a
 // \colorlet (ember), a mix, and green, which is darker in CSS.
-const lightDark = (color, property) =>
-  `light-dark\\(${color}, oklch\\(from ${color} var\\(--tex8web-dark-${property}\\) c h\\)\\)`;
-const dark = hex => `light-dark(${hex}, oklch(from ${hex} var(--tex8web-dark-color) c h))`;
+const channels = property => property === 'color' ? 'var(--tex8web-dark-color-a) var(--tex8web-dark-color-b)' : 'a b';
+const lightDark = (color, property) => `light-dark\\(${color}, oklab\\(from ${color} var\\(--tex8web-dark-${property}\\) ${
+  channels(property).replace(/[()]/g, '\\$&')}\\)\\)`;
+const dark = hex => `light-dark(${hex}, oklab(from ${hex} var(--tex8web-dark-color) ${channels('color')}))`;
 const text = (hex, html) => `<span style='color:${dark(hex)};'>${html}</span>`;
 // (\fboxsep and \fboxrule, in a box's style attribute)
 const fbox = "style='--tex8web-fboxsep: 0.3em; --tex8web-fboxrule: 0.04em'";
@@ -2983,11 +2994,11 @@ const colors = {
     /^(?=(?:(?:(?!color:light-dark\(#FF0000)[^])*color:light-dark\(#FF0000){4}(?![^]*color:light-dark\(#FF0000))/],
   'test-color': [
     new RegExp(`<span style='color:${lightDark('#000080', 'color')};'>navy</span>`),
-    /<span style='color:var\(--tex8web-text\);'>black<\/span>/,
+    /<span style='color:var\(--tex8web-black, var\(--tex8web-text\)\);'>black<\/span>/,
     new RegExp(`#colorbox1\\{background-color:${lightDark('#FFFFB2', 'background')};\\}`),
     new RegExp(`#colorbox2\\{border: solid var\\(--tex8web-fboxrule\\) ${lightDark('#0000FF', 'border')};\\}`),
     new RegExp(`<mjx-mstyle style='color: ${lightDark('red', 'color')};'>`),
-    /<mjx-mstyle style='color: var\(--tex8web-text\);'>/,
+    /<mjx-mstyle style='color: var\(--tex8web-black, var\(--tex8web-text\)\);'>/,
     new RegExp(`<mjx-mpadded style='background-color: ${lightDark('yellow', 'background')};'>`),
     new RegExp(`<mjx-mpadded [^>]*style='border: \\S+ solid ${lightDark('blue', 'border')};`),
     /<mjx-mspace style='background-color: var\(--tex8web-text\);/,
@@ -3005,7 +3016,7 @@ const colors = {
     // (a complement, which tex4ht gives no rule)
     new RegExp(`#TBL-1-3- td\\{ background-color:${lightDark('#37FF9B', 'background')}\\}`),
     new RegExp(`#TBL-1-3-2\\{ background-color:${lightDark('#37FF9B', 'background')}\\}`),
-    /<pre class='lstlisting'[^>]*>(?:(?!<\/pre>)[^])*<span style='color:var\(--tex8web-text\)'>/,
+    /<pre class='lstlisting'[^>]*>(?:(?!<\/pre>)[^])*<span style='color:var\(--tex8web-black, var\(--tex8web-text\)\)'>/,
   ],
   // \color as a declaration: spans end with its group, a block wholly in the
   // color is colored itself, and no span stays open past an element tex4ht
@@ -3018,7 +3029,7 @@ const colors = {
     `Heading ${text('#0000FF', 'in blue')}</h3>`,
     `A ${text('#FF0000', 'red')} word, ${text('#000080', 'a mix')}, ${text('#008000', 'a model')} and `
       + `${text('#0A7828', `leaf ${text('#FF0000', 'red')} leaf`)}. `
-      + `${text('#FF0000', "Red, <span style='color:var(--tex8web-text);'>black,</span> red")}, `
+      + `${text('#FF0000', "Red, <span style='color:var(--tex8web-black, var(--tex8web-text));'>black,</span> red")}, `
       + `<span class='colorbox' id='colorbox1' ${fbox}>boxed</span>, `
       + `<span class='colorbox' id='colorbox2' ${fbox}>${text('#FF0000', 'red boxed')}</span>,\n`
       + `<a href='#here'>${text('#FF0000', 'linked')}</a> after.`,

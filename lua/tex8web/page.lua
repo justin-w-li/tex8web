@@ -2,6 +2,7 @@
 -- headings, theorems, and boxes, the controls, the table of contents beside
 -- the text, meta tags for link previews, and the scripts.
 local assets = require "tex8web.assets"
+local darksvg = require "tex8web.darksvg"
 local dom = require "tex8web.dom"
 local files = require "tex8web.files"
 
@@ -113,9 +114,13 @@ end
 -- address of the page's folder, ending in / (context.base_url:
 -- TEX8WEB_PAGE_URL, from --page-url, or else \WebPageURL's), the font
 -- families (context.families), the \WebMathMacros definitions
--- (context.macros), the colors for math (context.colors), and \contentsname
--- as tex4ht writes it (context.contents). Also gives <html> its classes, as
--- html5.4ht's tag has no hook for them.
+-- (context.macros), the colors for math (context.colors), \contentsname as
+-- tex4ht writes it (context.contents), and the document's text color
+-- (context.text_color) and page color (context.page: darksvg.page). Also
+-- gives <html> its classes, as html5.4ht's tag has no hook for them, with
+-- those of the page and text colors for css/tex8web.css: tex8web-page-color
+-- for a page lighter than its text, tex8web-dark-page for one darker, and
+-- tex8web-text-color.
 function M.build_data(document, context)
   local element = document:query_selector("script[type='text/x-tex8web-build']")[1]
   local name = document:query_selector("script[type='text/x-tex8web-contents']")[1]
@@ -150,13 +155,23 @@ function M.build_data(document, context)
   context.families = {body = body, roman = roman, sans = sans, mono = mono}
   context.textwidth = tonumber(element:get_attribute("data-textwidth"))
   local classes = element:get_attribute("data-classes") or ""
-  if classes ~= "" then document:query_selector("html")[1]:set_attribute("class", classes) end
   context.macros = element:get_text()
   element:remove_node()
   context.contents = text_of(name)
   name:remove_node()
   context.colors = colors:get_text()
+  local page, text = colors:get_attribute("data-page") or "", colors:get_attribute("data-text") or ""
   colors:remove_node()
+  if text ~= "" then
+    context.text_color = text
+    classes = classes .. " tex8web-text-color"
+  end
+  if page ~= "" then
+    context.page = darksvg.page(page, context.text_color)
+    classes = classes .. (context.page.dark and " tex8web-dark-page" or " tex8web-page-color")
+  end
+  classes = trim(classes)
+  if classes ~= "" then document:query_selector("html")[1]:set_attribute("class", classes) end
   context.authors = authors(document)
 end
 

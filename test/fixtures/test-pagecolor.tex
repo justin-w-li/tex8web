@@ -1,0 +1,24 @@
+% A page color set in the preamble, as a cream paper, and a text color set
+% there too. The PDF's pages are cream and its text dark brown.
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[colorlinks]{hyperref}
+\pagecolor[RGB]{246,239,222}
+\color[RGB]{40,30,20}
+\begin{document}
+\section{Text on the page}
+Text in the document's color, with \colorbox{yellow!30}{a pale yellow box},
+a link to \hyperref[pic]{the picture}, and \textcolor{blue}{blue words}.
+
+\section{A picture}\label{pic}
+\begin{center}
+\begin{tikzpicture}
+\fill[white] (0, 0) rectangle (3, 1.5);
+\draw[thick] (0, 0) rectangle (3, 1.5);
+\node[fill=yellow!40, draw] at (1.5, 0.75) {a node};
+\draw[->, blue] (3.2, 0.75) -- (4.5, 0.75);
+\fill[green!20] (5, 0) rectangle (6.5, 1.5);
+\end{tikzpicture}
+\end{center}
+\end{document}

@@ -1357,7 +1357,7 @@ function M.pictures(document, context)
   -- stylesheet that uses it.)
   for _, src in ipairs(svgs) do
     local svg = files.read(context.dir .. "/" .. src)
-    local dark, copy = darksvg.dark(svg), src:gsub("%.svg$", "-dark.svg")
+    local dark, copy = darksvg.dark(svg, context.page), src:gsub("%.svg$", "-dark.svg")
     if dark then
       local f = io.open(context.dir .. "/" .. copy, "w")
       f:write(dark)

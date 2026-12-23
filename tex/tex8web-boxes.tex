@@ -58,7 +58,10 @@
 %   lightness css/tex8web.css sets for a border, a background, or text.
 %   Black text gets the page's text color
 \def\web@tcb@add#1{\xdef\web@tcb@css{\web@tcb@css#1}}
-\def\web@tcb@lightdark#1#2{light-dark(\##1, oklch(from \##1 var(--tex8web-dark-#2) c h))}
+\def\web@tcb@lightdark#1#2{light-dark(\##1, oklab(from \##1 var(--tex8web-dark-#2) \csname web@tcb@ab@#2\endcsname))}
+\def\web@tcb@ab@color{var(--tex8web-dark-color-a) var(--tex8web-dark-color-b)}
+\def\web@tcb@ab@background{a b}
+\def\web@tcb@ab@border{a b}
 \def\web@tcb@color#1#2#3{% name, color, and the property it is for
     \web@hex{#2}\web@tcb@hex
     \web@tcb@add{--tcb-#1: \web@tcb@lightdark\web@tcb@hex{#3};}}
@@ -68,7 +71,7 @@
 \def\web@tcb@text#1#2{%
     \web@hex{#2}\web@tcb@hex
     \ifx\web@tcb@hex\web@tcb@black
-        \web@tcb@add{--tcb-#1: var(--tex8web-text);}%
+        \web@tcb@add{--tcb-#1: var(--tex8web-black, var(--tex8web-text));}%
     \else
         \web@tcb@color{#1}{#2}{color}%
     \fi}

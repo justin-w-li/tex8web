@@ -81,5 +81,5 @@
 \let\web@endpreamblecfg\EndPreamble
 \def\EndPreamble{\let\web@options\Preamble \let\Preamble\web@preamble \let\EndPreamble\web@configend
     \web@givenconfig \IfFileExists{./tex8web.cfg}{\input{./tex8web.cfg}}{}%
-    \let\Preamble\web@options \let\EndPreamble\web@endpreamblecfg \web@endpreamblecfg}
+    \let\Preamble\web@options \let\EndPreamble\web@endpreamblecfg \web@endpreamblecfg \web@textstarts}
 \makeatother

@@ -5066,6 +5066,86 @@ async function darkViewing(chrome, file, doc) {
   });
 }
 
+// A page color in each mode (css/tex8web.css): the page's background in
+// light mode and dark mode, as #RRGGBB where it is the document's color
+// and as an oklab lightness where it is made from it; and the box dvisvgm
+// draws in the page color behind a picture, seen at a place in the
+// picture with nothing drawn (x and y as parts of its width and height),
+// the same as the page beside the picture in the mode of the dark copy;
+// and on the dark page, black text in a pale box, black in both modes
+const pageColored = {
+  'test-pagecolor': { light: '#F6EFDE', dark: 1.24 - 0.9530, copy: 'dark', blank: [0.725, 0.15] },
+  'test-pagecolor-dark': { light: 1.24 - 0.2708, dark: '#1C2738', copy: 'light', blank: [0.85, 0.15], black: true },
+};
+async function pageColoring(chrome, file, doc) {
+  const problems = [], want = pageColored[doc.name];
+  for (const colorScheme of ['light', 'dark']) {
+    await chrome.withPage(pathToFileURL(file).href, { colorScheme, javascript: false }, async page => {
+      const shown = rgba(await page.evaluate('getComputedStyle(document.body).backgroundColor')).slice(0, 3);
+      const lightness = oklab(shown)[0];
+      if (want.black) {
+        const black = await page.evaluate(`[...document.querySelectorAll('main [style*="--tex8web-black"]')].map(e => getComputedStyle(e).color)`);
+        if (!black.length || black.some(color => hex(rgba(color).slice(0, 3)) !== '#000000')) {
+          problems.push(`${colorScheme} mode: black text in ${black.join(', ') || 'no element'}`);
+        }
+      }
+      if (typeof want[colorScheme] === 'string' ? hex(shown) !== want[colorScheme] : Math.abs(lightness - want[colorScheme]) > 0.01) {
+        problems.push(`${colorScheme} mode: the page is ${hex(shown)}, of lightness ${lightness.toFixed(3)} (not ${typeof want[colorScheme] === 'string' ? want[colorScheme] : want[colorScheme].toFixed(3)})`);
+      }
+      if (colorScheme !== want.copy) return;
+      const box = await page.evaluate(`(img => {
+        if (!img) return null;
+        img.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const r = img.getBoundingClientRect();
+        return { y: Math.floor(r.top + scrollY), h: Math.ceil(r.height), x: Math.round(r.left), w: r.width };
+      })(document.querySelector('img[style*="-dark.svg"]'))`);
+      if (!box) return problems.push('no picture with a dark copy');
+      const { width, channels, rows } = decode(Buffer.from(await page.screenshot(box.y, box.h, false), 'base64'));
+      const pixel = (x, y) => [...rows.subarray((y * width + x) * channels, (y * width + x) * channels + 3)];
+      const inside = pixel(Math.round(box.x + box.w * want.blank[0]), Math.round(box.h * want.blank[1])), beside = pixel(box.x - 8, Math.round(box.h * want.blank[1]));
+      if (Math.max(...inside.map((v, i) => Math.abs(v - beside[i]))) > 2) {
+        problems.push(`${colorScheme} mode: the picture's page is ${hex(inside)}, beside the page's ${hex(beside)}`);
+      }
+    });
+  }
+  return problems;
+}
+
+// In dark mode, the colored text of test-color, on the page and outside a
+// colored box, has a contrast of 4.5 or more with the page (WCAG's ratio)
+async function darkTexting(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { colorScheme: 'dark', javascript: false }, async page => {
+    const colors = await page.evaluate(`[...document.querySelectorAll('main [style*="color"]')]
+      .filter(e => /(^|;)\\s*color:\\s*light-dark/.test(e.getAttribute('style')) && e.textContent.trim()
+        && ![...document.querySelectorAll('main [style*="background"]')].some(box => box.contains(e)))
+      .map(e => [e.textContent.trim(), getComputedStyle(e).color, getComputedStyle(document.body).backgroundColor])`);
+    const luminance = rgb => rgb.map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const problems = colors.length < 10 ? [`${colors.length} colored texts outside boxes (not 10 or more)`] : [];
+    for (const [text, color, background] of colors) {
+      const [a, b] = [luminance(rgba(color).slice(0, 3)), luminance(rgba(background).slice(0, 3))].sort((x, y) => y - x);
+      const ratio = (a + 0.05) / (b + 0.05);
+      if (ratio < 4.5) problems.push(`"${text}" in ${color}: a contrast of ${ratio.toFixed(2)} in dark mode`);
+    }
+    return problems;
+  });
+}
+
+// In dark mode, the pale blue of a tcolorbox (blue!5, with a chroma of
+// about 0.02) keeps its hue (css/tex8web.css, oklab(from …))
+async function paleBoxing(chrome, file) {
+  const hue = rgb => { const [, a, b] = oklab(rgb); return Math.atan2(b, a) * 180 / Math.PI; };
+  // (the box is the first element in main with that background in light
+  // mode, found again by its place in dark mode)
+  const at = await chrome.withPage(pathToFileURL(file).href, { javascript: false }, page => page.evaluate(`[...document.querySelectorAll('main *')]
+    .findIndex(e => getComputedStyle(e).backgroundColor === 'rgb(242, 242, 255)')`));
+  if (at < 0) return ['no box in blue!5'];
+  const shown = { light: 'rgb(242, 242, 255)', dark: await chrome.withPage(pathToFileURL(file).href, { colorScheme: 'dark', javascript: false },
+    page => page.evaluate(`getComputedStyle(document.querySelectorAll('main *')[${at}]).backgroundColor`)) };
+  const [light, dark] = [shown.light, shown.dark].map(css => hue(rgba(css).slice(0, 3)));
+  return Math.abs(light - dark) > 10 ? [`blue!5's hue ${light.toFixed(0)} in light mode and ${dark.toFixed(0)} in dark mode (${shown.dark})`] : [];
+}
+
 // The pages copied into a folder, each in a folder, and made a site by
 // tex8web --site (js/site.mjs), then compared with the pages before, screen
 // by screen, opened from disk, by shots.mjs, whose Chrome holds a build
@@ -5132,6 +5212,10 @@ async function siting(chrome, docs) {
 // - mirror: mirrored pictures in figures, around and inside rotations
 // - darkViewer: in figures, a picture with a dark copy, and one that
 //   holds an \includegraphics and is shown as it is
+// - pageColor: a page color with a picture, on a light page and on a
+//   dark page
+// - darkText: colored text on the page, in at least 10 colors
+// - paleBox: a tcolorbox in blue!5
 // - anchorlessNotes: the footnotes of phoneClip, with paragraphs after
 //   them
 // - anchorlessColumns: a multicols block in two columns, with a paragraph
@@ -5168,6 +5252,9 @@ const checks = {
   viewer: [['test-article', 'test-photo'], each(viewing)],
   mirror: [['test-reflectbox'], each(mirroring)],
   darkViewer: [Object.keys(darkViewed), each(darkViewing)],
+  pageColor: [Object.keys(pageColored), each(pageColoring)],
+  darkText: [['test-color'], each(darkTexting)],
+  paleBox: [['test-tcolorbox-breakable'], each(paleBoxing)],
   touch: [['test-photo'], each(touching)],
   bar: [['test'], each(async (...args) => [...await naming(...args), ...await hiding(...args), ...await landing(...args)])],
   narrow: [['test', 'test-complex'], each(narrowing)],

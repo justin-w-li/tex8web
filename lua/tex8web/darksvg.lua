@@ -17,14 +17,24 @@
 -- and so does a dark fill, as its white text turns dark, and a fill less
 -- opaque, which shades the page. Graphics (<image>) and opacities are left
 -- as they are, and each graphic is drawn on white.
+-- On a page with the document's page color, colors are changed as
+-- css/tex8web.css changes the page's, in oklab. The page's color becomes
+-- the page in the other mode, so that the box dvisvgm fills with it stays
+-- unseen. On a page lighter than its text, white and tints are as far from
+-- the page in dark mode as in light mode, or darker. On a page darker than
+-- its text, the copy is for light mode: the text's color is as dark as it
+-- was light, a large fill and a fill of 0.62 or lighter are as far from
+-- the page in light mode as in dark mode, or lighter, as a background is,
+-- and every other color, as of text and lines, is at most 0.45, with
+-- chroma at most 0.14, as colored text is.
 local M = {}
 
 -- the page's text and background in dark mode
 local text, background = "#E3E3E3", "#201E1D"
 
--- the oklch lightness, chroma, and hue in degrees of an sRGB color, each
--- channel from 0 to 255 (Björn Ottosson's OKLab)
-local function oklch(r, g, b)
+-- the oklab lightness, a, and b of an sRGB color, each channel from 0 to
+-- 255 (Björn Ottosson's OKLab)
+function M.oklab(r, g, b)
   local function linear(c)
     c = c / 255
     return c <= 0.04045 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4
@@ -33,13 +43,23 @@ local function oklch(r, g, b)
   local l = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ^ (1 / 3)
   local m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ^ (1 / 3)
   local s = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ^ (1 / 3)
-  local L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s
-  local A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s
-  local B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+  return 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s
+end
+
+-- the oklch lightness, chroma, and hue in degrees of an sRGB color
+local function oklch(r, g, b)
+  local L, A, B = M.oklab(r, g, b)
   return L, math.sqrt(A * A + B * B), math.deg(math.atan(B, A)) % 360
 end
 
-local page = oklch(0x20, 0x1E, 0x1D)
+-- the channels of a color #rrggbb
+function M.rgb(hex)
+  return tonumber(hex:sub(2, 3), 16), tonumber(hex:sub(4, 5), 16), tonumber(hex:sub(6, 7), 16)
+end
+
+local background_l = oklch(0x20, 0x1E, 0x1D)
 
 -- whether the oklch color l, c, h is in sRGB (the inverse of oklch)
 local function inside(l, c, h)
@@ -55,17 +75,60 @@ local function inside(l, c, h)
   return true
 end
 
+local function oklab(l, a, b)
+  return string.format("oklab(%.4f %.4f %.4f)", l, a, b)
+end
+
+-- the colors of a page with a page color: the page's color and text color
+-- as #RRGGBB, the page's lightness (l) and its lightness in the other mode
+-- (other), and whether the page is darker than its text (dark). Nil
+-- without a page color. Without a text color, a page darker than 0.5 is
+-- taken to have white text, set where tex8web does not read it (as in the
+-- body), and another page black text.
+function M.page(color, textcolor)
+  if not color then return nil end
+  local l = M.oklab(M.rgb(color))
+  textcolor = (textcolor or l < 0.5 and "#FFFFFF" or "#000000"):upper()
+  local dark = l < M.oklab(M.rgb(textcolor))
+  return {color = color:upper(), text = textcolor, l = l, dark = dark,
+    other = dark and math.max(l, 1.24 - l) or math.min(l, 1.24 - l)}
+end
+
+-- the color of r, g, b on page, a page with a page color, in the other mode
+local function on_page(r, g, b, fill, page)
+  local hex, l, A, B = ("#%02X%02X%02X"):format(r, g, b), M.oklab(r, g, b)
+  if hex == page.color then return oklab(page.other, A, B) end
+  -- (the chroma of colored text, at most 0.14)
+  local k = math.min(1, 0.14 / math.max(math.sqrt(A * A + B * B), 1e-9))
+  if page.dark then
+    if hex == page.text then return oklab(math.min(l, 1 - l), A, B) end
+    if fill == "large" or fill and l >= 0.62 then return oklab(math.max(l, page.other - math.abs(page.l - l)), A, B) end
+    return oklab(math.min(l, 1 - l, 0.45), A * k, B * k)
+  end
+  -- (with a text color, black is a color like the others, as in the CSS's
+  -- --tex8web-black)
+  if hex == page.text and hex ~= "#000000" or hex == "#000000" and page.text ~= "#000000" then
+    return oklab(math.max(l, 1 - l, 0.75), A * k, B * k)
+  end
+  if r + g + b == 3 * 255 or fill and math.min(r, g, b) >= 0.4 * 255 then
+    return oklab(math.min(l, page.other + math.abs(page.l - l)), A, B)
+  end
+end
+
 -- the dark mode color of r, g, b, from 0 to 255, as a fill (true: a fill
 -- or a gradient's stop), a large fill ("large"), or else as a line (a
--- stroke or text). An oklch color is gamut-mapped by the browser, as the
--- page's oklch(from …) colors are.
-function M.color(r, g, b, fill)
+-- stroke or text), on page (M.page) if the document sets a page color. An
+-- oklch color is gamut-mapped by the browser, as the page's oklab(from …)
+-- colors are.
+function M.color(r, g, b, fill, page)
+  local mapped = page and on_page(r, g, b, fill, page)
+  if mapped then return mapped end
   if r + g + b == 0 then return text end
   if r + g + b == 3 * 255 then return background end
   local l, c, h = oklch(r, g, b)
   if fill and math.min(r, g, b) >= 0.4 * 255 then
     l = math.min(l, 1.24 - l)
-    if c < 0.01 and math.abs(l - page) <= 0.03 then return background end
+    if c < 0.01 and math.abs(l - background_l) <= 0.03 then return background end
   elseif fill == "large" and l > 0.57 then
     -- (with as much of its chroma as sRGB holds, found by halving: Chrome
     -- clips an oklch color out of sRGB channel by channel, which turns a
@@ -86,11 +149,11 @@ end
 -- value with each #rgb and #rrggbb in it mapped, the forms dvisvgm writes.
 -- none, currentColor, and url(#…) stay, as no id that pgf or dvisvgm
 -- writes is three or six hex digits.
-local function colors(value, fill)
+local function colors(value, fill, page)
   return (value:gsub("#(%x+)%f[^%w]", function(hex)
     if #hex == 3 then hex = hex:gsub(".", "%0%0") end
     if #hex ~= 6 then return end
-    return M.color(tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16), fill)
+    return M.color(tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16), fill, page)
   end))
 end
 
@@ -98,14 +161,14 @@ local roles = {fill = "fill", stroke = "line", ["stop-color"] = "fill", color = 
 
 -- a start tag's attributes, with the colors mapped in fill, stroke,
 -- stop-color, and color, and in those properties of a style attribute
-local function attributes(attrs)
+local function attributes(attrs, page)
   return (attrs:gsub("%f[%w-]([%a-]+)(%s*=%s*)(['\"])(.-)%3", function(name, eq, quote, value)
     if name == "style" then
       value = value:gsub("%f[%w-]([%a-]+)(%s*:%s*)([^;]*)", function(property, colon, v)
-        if roles[property] then return property .. colon .. colors(v, roles[property] == "fill") end
+        if roles[property] then return property .. colon .. colors(v, roles[property] == "fill", page) end
       end)
     elseif roles[name] then
-      value = colors(value, roles[name] == "fill")
+      value = colors(value, roles[name] == "fill", page)
     else
       return
     end
@@ -238,8 +301,10 @@ local function size(name, attrs, m)
   return x1 - x0, y1 - y0
 end
 
--- the dark copy of svg, or nil for a picture drawn for a graphic
-function M.dark(svg)
+-- the dark copy of svg, or nil for a picture drawn for a graphic, on page
+-- (M.page) if the document sets a page color: on a dark page, the copy is
+-- for light mode
+function M.dark(svg, page)
   if forGraphic(svg) then return nil end
   -- (1em of 10pt in the picture's units, bp, which tex4ht scales by the
   -- page's matrix: text.pictures)
@@ -268,11 +333,11 @@ function M.dark(svg)
         and alpha * opacity(attrs) >= 0.5 then
       local w, h = size(name, attrs, m)
       if w >= em and h >= em then
-        attrs = attributes(attrs:gsub("%sfill='[^']*'", ""))
-        return "<" .. name .. attrs:gsub("/?$", " fill='" .. colors(own or fill, "large") .. "'%0", 1) .. ">"
+        attrs = attributes(attrs:gsub("%sfill='[^']*'", ""), page)
+        return "<" .. name .. attrs:gsub("/?$", " fill='" .. colors(own or fill, "large", page) .. "'%0", 1) .. ">"
       end
     end
-    if name ~= "image" then return "<" .. name .. attributes(attrs) .. ">" end
+    if name ~= "image" then return "<" .. name .. attributes(attrs, page) .. ">" end
     -- (a white plate behind the graphic, whose transparent parts are drawn
     -- for a white page)
     local place = ""
@@ -281,7 +346,9 @@ function M.dark(svg)
     end
     return "<rect" .. place .. " fill='#fff'/><image" .. attrs .. ">"
   end)
-  -- (what has no fill or color is drawn in black)
+  -- (what has no fill or color is drawn in black, which stays black on a
+  -- dark page made light)
+  if page and page.dark then return svg end
   return (svg:gsub("<svg ", "<svg fill='" .. text .. "' color='" .. text .. "' ", 1))
 end
 

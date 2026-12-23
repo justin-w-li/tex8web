@@ -662,6 +662,47 @@
 \bool_new:N \g__web_late_color_bool
 \AddToHook { env/document/before }
     { \@ifpackageloaded { color } { } { \bool_gset_true:N \g__web_late_color_bool } }
+% The colors in force as the text starts, which tex4ht writes nowhere: the
+% page color, set with \pagecolor in the preamble or in the body before the
+% first paragraph, and the text color, set with \color in the preamble.
+% \pagecolor (color.sty, xcolor.sty, and color.4ht in the body) sets
+% \set@color to the driver's \set@page@color and calls \color, which calls
+% it with the color in \current@color, in the driver's form. \nopagecolor
+% calls the driver's \no@page@color. A later \pagecolor is left out: the
+% page has one color. tex8web-page.tex writes both for page.lua.
+\tl_new:N \g__web_page_color_tl
+\tl_new:N \g__web_text_color_tl
+\bool_new:N \g__web_text_started_bool
+\cs_new_protected:Npn \__web_page_color:N #1
+    { \bool_if:NF \g__web_text_started_bool { \tl_gset_eq:NN \g__web_page_color_tl #1 } }
+\cs_new_protected:Npn \__web_set_page_color:
+    { \__web_page_color:N \current@color \__web_driver_set_page_color: }
+\cs_new_protected:Npn \__web_no_page_color:
+    { \__web_page_color:N \c_empty_tl \__web_driver_no_page_color: }
+% (again after xcolor, which loads the driver again when the color package
+% came first)
+\cs_new_protected:Npn \__web_wrap_page_color: {
+    \cs_if_eq:NNF \set@page@color \__web_set_page_color: {
+        \cs_gset_eq:NN \__web_driver_set_page_color: \set@page@color
+        \cs_gset_eq:NN \set@page@color \__web_set_page_color:
+    }
+    \cs_if_exist:NT \no@page@color {
+        \cs_if_eq:NNF \no@page@color \__web_no_page_color: {
+            \cs_gset_eq:NN \__web_driver_no_page_color: \no@page@color
+            \cs_gset_eq:NN \no@page@color \__web_no_page_color:
+        }
+    }
+}
+\AddToHook { package/color/after } { \web@needs { set@page@color } \__web_wrap_page_color: }
+\AddToHook { package/xcolor/after } { \web@needs { set@page@color } \__web_wrap_page_color: }
+\AddToHook { begindocument/before } {
+    \cs_if_exist:NT \current@color { \tl_gset_eq:NN \g__web_text_color_tl \current@color }
+}
+% (tex8web-core.tex calls \web@textstarts after the configs, as tex4ht and
+% tex8web start paragraphs at \begin{document}: html4.4ht's Preamble
+% configuration, and the measures in boxes)
+\cs_new_protected:cpn { web@textstarts }
+    { \AddToHookNext { para/begin } { \bool_gset_true:N \g__web_text_started_bool } }
 \ExplSyntaxOff
 
 % pdfTeX's driver option, which a document written for pdflatex gives to

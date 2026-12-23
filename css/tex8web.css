@@ -19,16 +19,20 @@
    system's setting; "html body" outweighs tex4ht's body rules) */
 html body { color-scheme: inherit; }
 :root { --tex8web-bg: light-dark(#FFFFFF, #201E1D); --tex8web-text: light-dark(#000000, #E3E3E3); }
-/* the document's colors in dark mode: the same hue at another oklch
-   lightness (l), written as oklch(from <color> var(--tex8web-dark-<kind>)
-   c h) by tex8web-boxes.tex, tex8web-page.tex, assets.lua, and tex8web.js.
-   Text is as light as it was dark, backgrounds as dark as they were light,
-   and borders at least 0.62, so that they show. Links are at least 0.75,
-   with chroma (c) at most 0.14, so that they stand out on the dark
-   background as on white without glaring */
-:root { --tex8web-dark-color: max(l, 1 - l); --tex8web-dark-background: min(l, 1.24 - l);
-    --tex8web-dark-border: max(l, 0.62); --tex8web-dark-link: max(l, 1 - l, 0.75);
-    --tex8web-dark-link-chroma: min(c, 0.14); }
+/* the document's colors in dark mode: the same hue at another oklab
+   lightness (l), written as oklab(from <color> var(--tex8web-dark-<kind>)
+   a b) by tex8web-boxes.tex, tex8web-text.tex, tex8web-page.tex,
+   assets.lua, and tex8web.js, and for text and links with
+   var(--tex8web-dark-color-a) var(--tex8web-dark-color-b) as a and b. (In
+   oklch(from …), Chrome drops the hue of a color whose chroma is under
+   about 0.02, which then turns pink.) Backgrounds are as dark as they were
+   light, and borders at least 0.62, so that they show. Text and links are
+   as light as they were dark, and at least 0.75, with chroma at most 0.14,
+   so that they read on the dark background as on white without glaring */
+:root { --tex8web-dark-color: max(l, 1 - l, 0.75);
+    --tex8web-dark-color-a: calc(a * min(1, 0.14 / hypot(a, b)));
+    --tex8web-dark-color-b: calc(b * min(1, 0.14 / hypot(a, b)));
+    --tex8web-dark-background: min(l, 1.24 - l); --tex8web-dark-border: max(l, 0.62); }
 /* highlight: a link's target and the table of contents entry of the
    section being read. Hover: what is under the mouse. The dark highlight
    is a grayed mauve, distinct from yellow and pink highlighters */
@@ -81,21 +85,103 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
 :root { --tex8web-light-picture: normal; }
 /* The page is dark when data-theme, or else the reader's setting, says
    so. Without tex8web-page.js, the theme switch's checkbox (page.lua)
-   flips that. */
+   flips that. (:where, as the rules of a dark page below change
+   --tex8web-light-picture again) */
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]):has(.tex8web-theme-switch input:checked) { color-scheme: light; }
     :root[data-theme="light"]:has(.tex8web-theme-switch input:checked) { color-scheme: dark; }
-    :root:is(:not([data-theme="light"]):not(:has(.tex8web-theme-switch input:checked)),
+    :root:where(:not([data-theme="light"]):not(:has(.tex8web-theme-switch input:checked)),
         [data-theme="light"]:has(.tex8web-theme-switch input:checked)) { --tex8web-light-picture: initial; }
     :root:is(:not([data-theme="light"]):not(:has(.tex8web-theme-switch input:checked)),
         [data-theme="light"]:has(.tex8web-theme-switch input:checked)) img.tex8web-graphic { background-color: white; } }
 @media (prefers-color-scheme: light) {
     :root[data-theme="dark"]:has(.tex8web-theme-switch input:checked) { color-scheme: light; }
     :root:not([data-theme="dark"]):has(.tex8web-theme-switch input:checked) { color-scheme: dark; }
-    :root:is([data-theme="dark"]:not(:has(.tex8web-theme-switch input:checked)),
+    :root:where([data-theme="dark"]:not(:has(.tex8web-theme-switch input:checked)),
         :not([data-theme="dark"]):has(.tex8web-theme-switch input:checked)) { --tex8web-light-picture: initial; }
     :root:is([data-theme="dark"]:not(:has(.tex8web-theme-switch input:checked)),
         :not([data-theme="dark"]):has(.tex8web-theme-switch input:checked)) img.tex8web-graphic { background-color: white; } }
+/* The document's page color (\pagecolor) and text color (\color), as
+   its text starts: --tex8web-page-color, with its oklab lightness
+   --tex8web-page-l, and --tex8web-text-color, which assets.lua writes,
+   with the classes page.lua gives the root. Each rule is :root:where(),
+   so that a config's :root rules, which come later, take precedence. The
+   text has its color in light mode, and the rule of colored text in dark
+   mode. Black text, otherwise in the text's color
+   (--tex8web-black, unset), is then a color like the others, as it is on
+   a dark page */
+:root:where(.tex8web-text-color) {
+    --tex8web-text-dark: oklab(from var(--tex8web-text-color) var(--tex8web-dark-color)
+        var(--tex8web-dark-color-a) var(--tex8web-dark-color-b));
+    --tex8web-text: light-dark(var(--tex8web-text-color), var(--tex8web-text-dark)); }
+:root:where(.tex8web-text-color, .tex8web-dark-page) {
+    --tex8web-black: light-dark(#000000, oklab(from #000000 var(--tex8web-dark-color)
+        var(--tex8web-dark-color-a) var(--tex8web-dark-color-b))); }
+/* A page lighter than its text: in dark mode, the page is as dark as it
+   was light, as white becomes #201E1D, and a background is as far from
+   the page as it is in light mode, or darker. The grays and tints are
+   mixed from the background and the text of each mode, in the shares
+   that give the colors above on white and on #201E1D */
+:root:where(.tex8web-page-color) {
+    --tex8web-page-dark: oklab(from var(--tex8web-page-color) min(l, 1.24 - l) a b);
+    --tex8web-bg: light-dark(var(--tex8web-page-color), var(--tex8web-page-dark));
+    --tex8web-muted: light-dark(color-mix(in oklab, var(--tex8web-text-color, #000000) 48%, var(--tex8web-page-color)),
+        color-mix(in oklab, var(--tex8web-text-dark, #E3E3E3) 62%, var(--tex8web-page-dark)));
+    --tex8web-faint: light-dark(color-mix(in oklab, var(--tex8web-text-color, #000000) 36%, var(--tex8web-page-color)),
+        color-mix(in oklab, var(--tex8web-text-dark, #E3E3E3) 46%, var(--tex8web-page-dark)));
+    --tex8web-hover: light-dark(color-mix(in oklab, var(--tex8web-text-color, #000000) 5%, var(--tex8web-page-color)),
+        color-mix(in oklab, var(--tex8web-text-dark, #E3E3E3) 12%, var(--tex8web-page-dark)));
+    --tex8web-highlight: light-dark(color-mix(in srgb, #4B58BC 15%, var(--tex8web-page-color)),
+        color-mix(in srgb, #E3C3D1 20%, var(--tex8web-page-dark)));
+    --tex8web-mark: light-dark(color-mix(in srgb, #EFC115 50%, var(--tex8web-page-color)),
+        color-mix(in srgb, #B49627 50%, var(--tex8web-page-dark)));
+    --tex8web-dark-background: min(l, min(var(--tex8web-page-l), 1.24 - var(--tex8web-page-l))
+        + max(var(--tex8web-page-l) - l, l - var(--tex8web-page-l))); }
+/* A page darker than its text: dark mode shows the PDF's colors, and
+   light mode each rule above in reverse. The page's colors are set for
+   each mode, not with light-dark(), and the document is drawn in the
+   other color scheme (--tex8web-text-scheme), so that the light-dark()
+   of its colors gives the PDF's color in dark mode and the rule of
+   --tex8web-dark-* in light mode. The controls and the table of contents
+   keep the reader's scheme. A picture's copy is drawn for light mode
+   (darksvg.lua), so light mode shows it. The rules of dark mode are for
+   the screen: print is in light mode. A dark page without a text color
+   has white text, as its text color was set where tex8web does not
+   read it */
+:root:where(.tex8web-dark-page) {
+    --tex8web-bg: oklab(from var(--tex8web-page-color) max(l, 1.24 - l) a b);
+    --tex8web-text: oklab(from var(--tex8web-text-color, #FFFFFF) min(l, 1 - l) a b);
+    --tex8web-muted: color-mix(in oklab, var(--tex8web-text) 48%, var(--tex8web-bg));
+    --tex8web-faint: color-mix(in oklab, var(--tex8web-text) 36%, var(--tex8web-bg));
+    --tex8web-hover: color-mix(in oklab, var(--tex8web-text) 5%, var(--tex8web-bg));
+    --tex8web-highlight: color-mix(in srgb, #4B58BC 15%, var(--tex8web-bg));
+    --tex8web-mark: color-mix(in srgb, #EFC115 50%, var(--tex8web-bg));
+    --tex8web-dark-color: min(l, 1 - l, 0.45);
+    --tex8web-dark-background: max(l, max(var(--tex8web-page-l), 1.24 - var(--tex8web-page-l))
+        - max(var(--tex8web-page-l) - l, l - var(--tex8web-page-l)));
+    --tex8web-dark-border: min(l, 0.38);
+    --tex8web-light-picture: initial; --tex8web-text-scheme: dark; }
+@media screen and (prefers-color-scheme: dark) {
+    :root:where(.tex8web-dark-page):where(:not([data-theme="light"]):not(:has(.tex8web-theme-switch input:checked)),
+        [data-theme="light"]:has(.tex8web-theme-switch input:checked)) {
+        --tex8web-bg: var(--tex8web-page-color); --tex8web-text: var(--tex8web-text-color, #FFFFFF);
+        --tex8web-muted: color-mix(in oklab, var(--tex8web-text) 62%, var(--tex8web-bg));
+        --tex8web-faint: color-mix(in oklab, var(--tex8web-text) 46%, var(--tex8web-bg));
+        --tex8web-hover: color-mix(in oklab, var(--tex8web-text) 12%, var(--tex8web-bg));
+        --tex8web-highlight: color-mix(in srgb, #E3C3D1 20%, var(--tex8web-bg));
+        --tex8web-mark: color-mix(in srgb, #B49627 50%, var(--tex8web-bg));
+        --tex8web-light-picture: normal; --tex8web-text-scheme: light; } }
+@media screen and (prefers-color-scheme: light) {
+    :root:where(.tex8web-dark-page):where([data-theme="dark"]:not(:has(.tex8web-theme-switch input:checked)),
+        :not([data-theme="dark"]):has(.tex8web-theme-switch input:checked)) {
+        --tex8web-bg: var(--tex8web-page-color); --tex8web-text: var(--tex8web-text-color, #FFFFFF);
+        --tex8web-muted: color-mix(in oklab, var(--tex8web-text) 62%, var(--tex8web-bg));
+        --tex8web-faint: color-mix(in oklab, var(--tex8web-text) 46%, var(--tex8web-bg));
+        --tex8web-hover: color-mix(in oklab, var(--tex8web-text) 12%, var(--tex8web-bg));
+        --tex8web-highlight: color-mix(in srgb, #E3C3D1 20%, var(--tex8web-bg));
+        --tex8web-mark: color-mix(in srgb, #B49627 50%, var(--tex8web-bg));
+        --tex8web-light-picture: normal; --tex8web-text-scheme: light; } }
+.tex8web-dark-page main, .tex8web-dark-page .tex8web-preview { color-scheme: var(--tex8web-text-scheme); }
 
 /* --- fonts ------------------------------------------------------------- */
 
@@ -2206,6 +2292,9 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
         :root { --tex8web-light-picture: initial !important; }
         img.tex8web-graphic { background-color: white !important; }
     }
+    /* (on a dark page, the copy is drawn for light mode) */
+    :root.tex8web-dark-page { --tex8web-light-picture: initial !important; }
+    @media (prefers-color-scheme: dark) { :root.tex8web-dark-page { --tex8web-light-picture: normal !important; } }
 }
 
 /* --- print ------------------------------------------------------------- */
@@ -2227,6 +2316,7 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 @media print {
     :root { color-scheme: light !important; --tex8web-light-picture: normal !important;
         --tex8web-highlight: transparent; --tex8web-mark: transparent; print-color-adjust: exact; }
+    :root.tex8web-dark-page { --tex8web-light-picture: initial !important; }
     img.tex8web-graphic { background-color: transparent !important; }
     .tex8web-controls, .tex8web-toc, .tex8web-preview, .tex8web-viewer, .tex8web-permalink, .tex8web-copied {
         display: none !important; }

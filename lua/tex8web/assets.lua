@@ -765,10 +765,12 @@ end
 -- tex4ht's colors, in its stylesheet (\colorbox, \fcolorbox, soul's
 -- highlights) and in style attributes (\textcolor, listings), at another
 -- lightness in dark mode (css/tex8web.css's --tex8web-dark-*); black text
--- and rules in the text's color. (Without xcolor, tex4ht writes rgb(r,g,b):
+-- in the text's color, or --tex8web-black, and black rules in the text's.
+-- (Without xcolor, tex4ht writes rgb(r,g,b):
 -- html4.4ht's \Configure{HColor:rgb} and its gray and cmyk ones.)
 local kinds = {color = true, background = true, border = true}
-local black = {color = "var(--tex8web-text)", border = "currentColor"}
+local black = {color = "var(--tex8web-black, var(--tex8web-text))", border = "currentColor"}
+local channels = {color = "var(--tex8web-dark-color-a) var(--tex8web-dark-color-b)", background = "a b", border = "a b"}
 function M.colors_in_dark_mode(css)
   return (css:gsub("%f[%w-]([%a-]+)(%s*:%s*)([^;{}]*)", function(property, colon, value)
     local kind = property:match("^%a+")
@@ -778,7 +780,7 @@ function M.colors_in_dark_mode(css)
     end)
     return property .. colon .. value:gsub("#%x%x%x%x%x%x%f[^%w]", function(hex)
       if hex == "#000000" and black[kind] then return black[kind] end
-      return ("light-dark(%s, oklch(from %s var(--tex8web-dark-%s) c h))"):format(hex, hex, kind)
+      return ("light-dark(%s, oklab(from %s var(--tex8web-dark-%s) %s))"):format(hex, hex, kind, channels[kind])
     end)
   end))
 end
@@ -889,15 +891,28 @@ local function span_line_height(classes, css)
   return (":is(p, li, dd, dt, td, th, figcaption, .caption) span:is(%s):not(pre *) { line-height: 0; }\n"):format(table.concat(each, ", "))
 end
 
--- inserts css/tex8web.css and the font rules where tex8web-core.tex marks
--- their place in the document's stylesheet, then adjusts the colors and the
--- wide-screen query, and removes the comments but tex8web's license line
+-- the document's page and text colors (page.build_data), which
+-- css/tex8web.css's rules for them read
+local function document_colors(context)
+  local properties = {}
+  if context.page then
+    properties[#properties + 1] = ("--tex8web-page-color: %s; --tex8web-page-l: %.4f;"):format(context.page.color, context.page.l)
+  end
+  if context.text_color then properties[#properties + 1] = ("--tex8web-text-color: %s;"):format(context.text_color) end
+  return #properties > 0 and (":root { %s }\n"):format(table.concat(properties, " ")) or ""
+end
+
+-- inserts css/tex8web.css, the document's colors, and the font rules where
+-- tex8web-core.tex marks their place in the document's stylesheet, then
+-- adjusts the colors and the wide-screen query, and removes the comments
+-- but tex8web's license line
 function M.stylesheet(context)
   local path = context.dir .. "/" .. context.input .. ".css"
   local css = assert(files.read(path))
   local i, j = assert(css:find("/* tex8web.css */", 1, true))
   css = M.other_lists(css:sub(1, i - 1)) .. license .. "\n"
-    .. assert(files.read(context.root .. "/css/tex8web.css")) .. span_line_height(context.font_classes, css:sub(1, i - 1))
+    .. assert(files.read(context.root .. "/css/tex8web.css")) .. document_colors(context)
+    .. span_line_height(context.font_classes, css:sub(1, i - 1))
     .. font_css(context.roles) .. css:sub(j + 1)
   local f = assert(io.open(path, "w"))
   f:write(M.without_comments(M.wide_screens(M.colors_in_dark_mode(M.rules_in_text_color(css)))))

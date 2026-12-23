@@ -716,10 +716,12 @@ function tex8web(config, tex, sizes) {
 
   // colors (\color, \colorbox, \fcolorbox: mathcolor, mathbackground, and a
   // border in style) at another lightness in dark mode (css/tex8web.css's
-  // --tex8web-dark-*). Black text takes the text's color.
-  const lightDark = (color, property) =>
-    `light-dark(${color}, oklch(from ${color} var(--tex8web-dark-${property}) c h))`;
-  const text = color => /^(black|#000000)$/i.test(color) ? 'var(--tex8web-text)' : lightDark(color, 'color');
+  // --tex8web-dark-*). Black text takes the text's color, or
+  // --tex8web-black (css/tex8web.css), and a black rule the text's color.
+  const lightDark = (color, property) => `light-dark(${color}, oklab(from ${color} var(--tex8web-dark-${property}) ${
+    property === 'color' ? 'var(--tex8web-dark-color-a) var(--tex8web-dark-color-b)' : 'a b'}))`;
+  const text = (color, black = 'var(--tex8web-black, var(--tex8web-text))') =>
+    /^(black|#000000)$/i.test(color) ? black : lightDark(color, 'color');
   function darken(node) {
     const color = node.attributes.getExplicit('mathcolor');
     if (color) node.attributes.set('mathcolor', text(color));
@@ -727,7 +729,7 @@ function tex8web(config, tex, sizes) {
     const background = node.attributes.getExplicit('mathbackground');
     if (background) {
       node.attributes.set('mathbackground',
-        node.isKind('mspace') ? text(background) : lightDark(background, 'background'));
+        node.isKind('mspace') ? text(background, 'var(--tex8web-text)') : lightDark(background, 'background'));
     }
     const style = node.attributes.getExplicit('style');
     if (style?.startsWith('border: ')) {

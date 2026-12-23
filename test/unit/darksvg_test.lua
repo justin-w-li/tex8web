@@ -12,6 +12,13 @@ local function near(actual, expected, what)
   check(math.abs(actual - expected) < 0.002, string.format("%s: %.4f, not %.4f", what, actual, expected))
 end
 
+-- the lightness, a, and b of an oklab() color
+local function lab(color)
+  local l, a, b = color:match("^oklab%((%S+) (%S+) (%S+)%)$")
+  check(l, color .. " is not an oklab() color")
+  return tonumber(l), tonumber(a), tonumber(b)
+end
+
 return {
   ["darksvg.color: black is the text's color, and white the page's background"] = function()
     equal(darksvg.color(0, 0, 0, true), "#E3E3E3")
@@ -117,6 +124,15 @@ return {
       .. "</svg>")
   end,
 
+  ["darksvg.dark: on a page with a page color, the page's box is the page, and a dark page's copy has no root color"] = function()
+    local svg = "<svg width='100pt' height='100pt' viewBox='0 0 100 100'><rect width='100' height='100' fill='#f6efde'/></svg>"
+    local cream = darksvg.page("#F6EFDE", "#281E14")
+    equal(darksvg.dark(svg, cream), "<svg fill='#E3E3E3' color='#E3E3E3' width='100pt' height='100pt' viewBox='0 0 100 100'>"
+      .. "<rect width='100' height='100' fill='" .. darksvg.color(0xF6, 0xEF, 0xDE, "large", cream) .. "'/></svg>")
+    local navy = darksvg.page("#1C2738", "#ECECEC")
+    check(darksvg.dark(svg, navy):find("^<svg width"), "a root color on a dark page")
+  end,
+
   ["darksvg.dark: no copy of a picture drawn for a graphic"] = function()
     -- a 50 by 50 graphic at 10 10 in a picture of 100 by 100, at the page's
     -- matrix of 2, with a group's transform around it and a mark after it
@@ -145,5 +161,65 @@ return {
     -- 24.7, in a box of -17.7..17.7 by 7.1..42.4
     equal(darksvg.dark(picture("rotate(45)", "<use x='5' y='24' xlink:href='#g1'/>")), nil)
     check(darksvg.dark(picture("rotate(45)", "<use x='10' y='12' xlink:href='#g1'/>")), "a glyph in a corner of the turned graphic's box")
+  end,
+  ["darksvg.page: a cream page is light, and a navy page with light text dark"] = function()
+    equal(darksvg.page(nil, "#283C14"), nil)
+    local cream = darksvg.page("#f6efde", "#281E14")
+    equal(cream.color, "#F6EFDE")
+    check(not cream.dark, "the cream page is dark")
+    near(cream.other, 1.24 - cream.l, "the cream page in dark mode")
+    local navy = darksvg.page("#1C2738", "#ECECEC")
+    check(navy.dark, "the navy page is light")
+    near(navy.other, 1.24 - navy.l, "the navy page in light mode")
+    -- (without a text color, a page darker than 0.5 has white text)
+    check(darksvg.page("#1C2738").dark, "a navy page without a text color is light")
+    check(not darksvg.page("#F6EFDE").dark, "a cream page without a text color is dark")
+    check(not darksvg.page("#1C2738", "#000000").dark, "a navy page with black text is dark")
+  end,
+
+  ["darksvg.color: on a light page, the page's color is the page's dark color, and white and tints are anchored to the page"] = function()
+    local cream = darksvg.page("#F6EFDE", "#281E14")
+    local l, a, b = lab(darksvg.color(0xF6, 0xEF, 0xDE, "large", cream))
+    near(l, cream.other, "the page's color, as a large fill")
+    local _, A, B = darksvg.oklab(0xF6, 0xEF, 0xDE)
+    near(a, A, "the page's a")
+    near(b, B, "the page's b")
+    near(lab(darksvg.color(0xF6, 0xEF, 0xDE, false, cream)), cream.other, "the page's color as a line")
+    -- (white is as far from the page in dark mode as in light mode)
+    near(lab(darksvg.color(255, 255, 255, true, cream)), cream.other + 1 - cream.l, "white")
+    near(lab(darksvg.color(255, 255, 255, false, cream)), cream.other + 1 - cream.l, "a white line")
+    -- (blue!10, L 0.9325: min(L, other + |Lp - L|))
+    near(lab(darksvg.color(0xE6, 0xE6, 0xFF, true, cream)), cream.other + math.abs(cream.l - 0.9325), "blue!10")
+    -- (the text's color takes the rule of colored text: as light as it was
+    -- dark, with chroma at most 0.14)
+    near(lab(darksvg.color(0x28, 0x1E, 0x14, false, cream)), 1 - darksvg.oklab(0x28, 0x1E, 0x14), "the text's color")
+    -- (with a text color, black is a color like the others; other colors
+    -- as on a page without a page color, and black too without a text
+    -- color)
+    near(lab(darksvg.color(0, 0, 0, false, cream)), 1, "black")
+    equal(darksvg.color(0, 0, 0, false, darksvg.page("#F6EFDE")), "#E3E3E3")
+    near(lch(darksvg.color(0, 0, 255, false, cream)), 0.75, "blue")
+  end,
+
+  ["darksvg.color: on a dark page, the copy is for light mode"] = function()
+    local navy = darksvg.page("#1C2738", "#ECECEC")
+    near(lab(darksvg.color(0x1C, 0x27, 0x38, "large", navy)), navy.other, "the page's color")
+    local text = darksvg.oklab(0xEC, 0xEC, 0xEC)
+    near(lab(darksvg.color(0xEC, 0xEC, 0xEC, false, navy)), 1 - text, "the text's color")
+    -- (a large fill, and a fill of 0.62 or lighter, is as far from the page
+    -- as in dark mode, or lighter: blue!40!black, and white and blue!10,
+    -- which stay light; a small dark fill, as of text, is as a line)
+    local fill = darksvg.oklab(0, 0, 0x66)
+    near(lab(darksvg.color(0, 0, 0x66, "large", navy)), math.max(fill, navy.other - math.abs(navy.l - fill)), "blue!40!black as a large fill")
+    near(lab(darksvg.color(0, 0, 0x66, true, navy)), fill, "blue!40!black as a small fill")
+    near(lab(darksvg.color(255, 255, 255, true, navy)), 1, "white")
+    near(lab(darksvg.color(0xE6, 0xE6, 0xFF, "large", navy)), 0.9325, "blue!10")
+    -- (other colors as dark as they were light, and at most 0.45, with
+    -- chroma at most 0.14: blue, L 0.4520, and yellow, L 0.9680)
+    local l, a, b = lab(darksvg.color(0, 0, 255, false, navy))
+    near(l, 0.45, "blue's lightness")
+    near(math.sqrt(a * a + b * b), 0.14, "blue's chroma")
+    near(lab(darksvg.color(255, 255, 0, false, navy)), 1 - 0.9680, "yellow")
+    equal(darksvg.color(0, 0, 0, false, navy), "oklab(0.0000 0.0000 0.0000)")
   end,
 }

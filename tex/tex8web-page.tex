@@ -226,16 +226,21 @@
             \convertcolorspec \web@model \web@spec {HTML} #2
         }
         {
-            \tl_set:Nn \l__web_hex_tl {000000}
             \str_if_eq:nnTF {#1} {.}
                 { \tl_set_eq:NN \l__web_color_tl \current@color }
                 { \tl_set:Ne \l__web_color_tl { \cs_if_exist_use:c { \token_to_str:N \color@ #1 } } }
-            \tl_if_empty:NF \l__web_color_tl
-                {
-                    \regex_replace_all:nnN { \s+ } { \  } \l__web_color_tl
-                    \exp_after:wN \__web_hex_model:w \l__web_color_tl \q_stop
-                }
+            \__web_hex_driver:N \l__web_color_tl
             \tl_set_eq:NN #2 \l__web_hex_tl
+        }
+}
+% \l__web_hex_tl: the hex code of a color in the driver's form, held in #1
+\cs_new_protected:Npn \__web_hex_driver:N #1 {
+    \tl_set:Nn \l__web_hex_tl {000000}
+    \tl_set_eq:NN \l__web_color_tl #1
+    \tl_if_empty:NF \l__web_color_tl
+        {
+            \regex_replace_all:nnN { \s+ } { \  } \l__web_color_tl
+            \exp_after:wN \__web_hex_model:w \l__web_color_tl \q_stop
         }
 }
 \cs_new_protected:Npn \__web_hex_model:w #1 ~ #2 \q_stop {
@@ -344,7 +349,12 @@
 \clist_const:Nn \c__web_colors_clist
     { black, blue, brown, cyan, darkgray, gray, green, lightgray, lime, magenta,
       olive, orange, pink, purple, red, teal, violet, white, yellow }
+% With them, the page color and the text color recorded by
+% tex8web-hooks.sty, as hex codes, for page.lua: none for a white page or
+% black text, as tex8web's page has them.
 \tl_new:N \l__web_colors_tl
+\tl_new:N \l__web_page_hex_tl
+\tl_new:N \l__web_text_hex_tl
 \cs_new_protected:Npn \__web_colors_element: {
     \tl_clear:N \l__web_colors_tl
     \cs_if_exist:NT \@ifundefinedcolor
@@ -352,7 +362,19 @@
             \clist_map_inline:Nn \c__web_colors_clist { \__web_color:n {##1} }
             \clist_map_inline:Nn \g__web_colors_clist { \__web_color:n {##1} }
         }
-    \HCode{<script~type="text/x-tex8web-colors">\l__web_colors_tl</script>}
+    \__web_document_color:NNn \g__web_page_color_tl \l__web_page_hex_tl {FFFFFF}
+    \__web_document_color:NNn \g__web_text_color_tl \l__web_text_hex_tl {000000}
+    \HCode{<script~type="text/x-tex8web-colors"~data-page="\l__web_page_hex_tl"
+        ~data-text="\l__web_text_hex_tl">\l__web_colors_tl</script>}
+}
+% #2: the hex code of the color in the driver's form in #1, with a #, or
+% empty if there is none or it is #3
+\cs_new_protected:Npn \__web_document_color:NNn #1#2#3 {
+    \tl_clear:N #2
+    \tl_if_empty:NF #1 {
+        \__web_hex_driver:N #1
+        \str_if_eq:VnF \l__web_hex_tl {#3} { \tl_set:Ne #2 { \c_hash_str \l__web_hex_tl } }
+    }
 }
 \cs_new_protected:Npn \__web_color:n #1 {
     \@ifundefinedcolor {#1} {}
@@ -466,8 +488,8 @@
 \ExplSyntaxOff
 % links: hyperref's colors with colorlinks. Otherwise the PDF has boxes,
 % and the links keep the text color, underlined (css/tex8web.css). In dark
-% mode, link colors get another lightness and chroma. A link in color .
-% keeps the color around it, as in the PDF. Colored links and hidelinks get
+% mode, link colors get the lightness and chroma of colored text. A link
+% in color . keeps the color around it, as in the PDF. Colored links and hidelinks get
 % no underline. tex4ht turns colorlinks on itself, so colorlinks counts as
 % the document's only when the hyperref options name it or the link colors
 % are not hyperref's defaults
@@ -485,8 +507,9 @@
                     \str_if_eq:eeF { \use:c { @##1color } } { . }
                         {
                             \exp_args:Nv \web@hex { @##1color } \l__web_hex_tl
-                            \web@Css { :root~{~--tex8web-##1:~light-dark(\#\l__web_hex_tl,~oklch(from~
-                                \#\l__web_hex_tl \c_space_tl var(--tex8web-dark-link)~var(--tex8web-dark-link-chroma)~h));~} }
+                            \web@Css { :root~{~--tex8web-##1:~light-dark(\#\l__web_hex_tl,~oklab(from~
+                                \#\l__web_hex_tl \c_space_tl var(--tex8web-dark-color)~var(--tex8web-dark-color-a)~
+                                var(--tex8web-dark-color-b)));~} }
                         }
                 }
         }
