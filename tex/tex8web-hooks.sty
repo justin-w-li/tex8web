@@ -708,6 +708,32 @@
 % configuration, and the measures in boxes)
 \cs_new_protected:cpn { web@textstarts }
     { \AddToHookNext { para/begin } { \bool_gset_true:N \g__web_text_started_bool } }
+% \g__web_late_xcolor_bool: whether xcolor was not loaded in the preamble.
+% colortbl.4ht then loads it after tex4ht has passed xcolor.4ht, so
+% colortbl's own \rowcolors stays (tex8web-page.tex).
+\bool_new:N \g__web_late_xcolor_bool
+\AddToHook { env/document/before }
+    { \@ifpackageloaded { xcolor } { } { \bool_gset_true:N \g__web_late_xcolor_bool } }
+% The color package's dvips driver keeps no value for a color of the named
+% model, such as dvipsnames' Apricot: dvips reads the values from its own
+% file. \define@color@named gets the value in a driver's form, and it is
+% kept as \__web_named_<name>: for tex8web-page.tex's \web@hex.
+\cs_new_protected:Npn \__web_keep_named:
+    {
+        \cs_if_exist:NT \define@color@named
+            {
+                \cs_if_exist:NF \__web_define_named:nn
+                    {
+                        \cs_gset_eq:NN \__web_define_named:nn \define@color@named
+                        \cs_gset_protected:Npn \define@color@named ##1##2
+                            {
+                                \cs_gset:cpe { __web_named_ ##1 : } {##2}
+                                \__web_define_named:nn {##1} {##2}
+                            }
+                    }
+            }
+    }
+\AddToHook { file/dvipsnam.def/before } { \__web_keep_named: }
 \ExplSyntaxOff
 
 % pdfTeX's driver option, which a document written for pdflatex gives to

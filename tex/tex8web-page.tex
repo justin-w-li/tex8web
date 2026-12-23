@@ -215,23 +215,54 @@
 % \web@hex{color}\macro: the color's hex code, converted by xcolor. With
 % only the color package (loaded by hyperref's colorlinks), the code is read
 % from the driver's form that color keeps: rgb r g b, gray g, or
-% cmyk c m y k. The color . is the current one
+% cmyk c m y k. A color of the named model keeps its value in
+% \__web_named_<name>: (tex8web-hooks.sty). A color that the color package
+% defined before xcolor loaded, as colortbl.4ht loads it, is in the
+% driver's form too, which xcolor cannot read by name. xcolor then converts
+% the form's values, with TeX's precision, as the PDF has them: 0.9 is E5.
+% The color . is the current one
 \ExplSyntaxOn
 \tl_new:N \l__web_color_tl
 \tl_new:N \l__web_hex_tl
+\bool_new:N \l__web_driver_bool
 \cs_new_protected:Npn \web@hex #1#2 {
-    \cs_if_exist:NTF \convertcolorspec
+    \bool_set:Nn \l__web_driver_bool { ! \cs_if_exist_p:N \convertcolorspec }
+    \bool_lazy_and:nnT
+        { ! \str_if_eq_p:nn {#1} {.} }
+        { \cs_if_exist_p:c { \token_to_str:N \color@ #1 } }
         {
-            \extractcolorspecs {#1} \web@model \web@spec
-            \convertcolorspec \web@model \web@spec {HTML} #2
+            \exp_args:Nv \tl_if_head_eq_meaning:nNF { \token_to_str:N \color@ #1 } \xcolor@
+                { \bool_set_true:N \l__web_driver_bool }
         }
+    \bool_if:NTF \l__web_driver_bool
         {
             \str_if_eq:nnTF {#1} {.}
                 { \tl_set_eq:NN \l__web_color_tl \current@color }
                 { \tl_set:Ne \l__web_color_tl { \cs_if_exist_use:c { \token_to_str:N \color@ #1 } } }
-            \__web_hex_driver:N \l__web_color_tl
+            \exp_args:NV \tl_if_head_is_space:nT \l__web_color_tl
+                {
+                    \tl_trim_spaces:N \l__web_color_tl
+                    \tl_set:Ne \l__web_color_tl { \cs_if_exist_use:c { __web_named_ \l__web_color_tl : } }
+                }
+            \cs_if_exist:NTF \convertcolorspec
+                {
+                    \tl_set:Nn \l__web_hex_tl {000000}
+                    \tl_if_empty:NF \l__web_color_tl
+                        {
+                            \regex_replace_all:nnN { \s+ } { , } \l__web_color_tl
+                            \exp_after:wN \__web_hex_xcolor:w \l__web_color_tl \q_stop
+                        }
+                }
+                { \__web_hex_driver:N \l__web_color_tl }
             \tl_set_eq:NN #2 \l__web_hex_tl
         }
+        {
+            \extractcolorspecs {#1} \web@model \web@spec
+            \convertcolorspec \web@model \web@spec {HTML} #2
+        }
+}
+\cs_new_protected:Npn \__web_hex_xcolor:w #1 , #2 \q_stop {
+    \convertcolorspec {#1} {#2} {HTML} \l__web_hex_tl
 }
 % \l__web_hex_tl: the hex code of a color in the driver's form, held in #1
 \cs_new_protected:Npn \__web_hex_driver:N #1 {
@@ -424,24 +455,57 @@
                 \web@Css { \# TBL- \TableNo - #3 { ~ #1 : \# \l__web_hex_tl } }
             }
         \cs_generate_variant:Nn \__web_cell_color:nnn { nVn }
-        \cs_if_exist:NT \rowcolors { \web@needs{a:rowcolors} }
+        % \rowcolors colors a row from array's row hooks, which run in array's
+        % \halign, as old array's \everycr did (xcolor.4ht relies on
+        % \everycr). tex4ht builds another \halign, so the color is set as
+        % tex4ht starts a row, in \halignTR. The color goes on the row, under
+        % a \rowcolor or \cellcolor on its cells, as in the PDF. \rowcolors'
+        % commands for each row, such as [\hline], are dropped, because they
+        % cannot run there. In a picture, which writes no <table>, the image
+        % holds the color, and no CSS is written. There the table is array's
+        % \halign, and the commands run, as in the PDF. xcolor.4ht's
+        % \rowcolors calls \a:rowcolors with the color. Without xcolor in the
+        % preamble, tex4ht reads no xcolor.4ht, and colortbl's own \rowcolors
+        % only sets \CT@row@color.
+        \cs_if_exist:NT \rowcolors
+            {
+                \bool_if:NF \g__web_late_xcolor_bool { \web@needs{a:rowcolors} }
+                \bool_lazy_or:nnT { \g__web_late_xcolor_bool } { \cs_if_exist_p:N \a:rowcolors }
+                    {
+                        \web@needs{rowc@l@rs}
+                        \web@needs{@rowc@lors}
+                        \web@needs{halignTR}
+                        \cs_set_eq:NN \__web_rowcolors:w \rowc@l@rs
+                        \cs_set:Npn \rowc@l@rs [ #1 ]
+                            {
+                                \__web_rowcolors:w
+                                    [ \if_meaning:w \EndPicture \:UnDef \else: #1 \fi: ]
+                            }
+                    }
+            }
+        % colortbl's \@rowc@lors and \@rowcolors call the primitive \noalign,
+        % and a row's color is read from \CT@row@color, which is left as it
+        % was when \rowcolors gives the row no color
+        \bool_lazy_and:nnT { \g__web_late_xcolor_bool } { \cs_if_exist_p:N \rowcolors }
+            {
+                \web@needs{CT@row@color}
+                \cs_new_protected:Npn \__web_ctbl_row_colors:
+                    {
+                        \group_begin:
+                            \cs_set_eq:NN \noalign \use:n
+                            \cs_set_eq:NN \CT@row@color \scan_stop:
+                            \@rowc@lors
+                            \cs_set:Npn \CT@color ##1
+                                { \__web_cell_color:nnn { background-color } {##1} { \HRow - } }
+                            \CT@row@color
+                        \group_end:
+                    }
+                \append:def \halignTR { \__web_ctbl_row_colors: }
+            }
         \cs_if_exist:NT \a:rowcolors
             {
-                \web@needs{rowc@l@rs}
-                \web@needs{@rowc@lors}
-                \web@needs{halignTR}
                 \web@needs{o:noalign:}
-                % \rowcolors colors a row from array's row hooks, which run in
-                % array's \halign, as old array's \everycr did (xcolor.4ht
-                % relies on \everycr). tex4ht builds another \halign, so the
-                % color is set as tex4ht starts a row, in \halignTR; html4.4ht's
-                % \Configure{rowcolors} never draws it. The color goes on the
-                % row, under a \rowcolor or \cellcolor on its cells, as in the
-                % PDF. \rowcolors' commands for each row, such as [\hline], are
-                % dropped, because they cannot run there. In a picture, which
-                % writes no <table>, the image holds the color, and no CSS is
-                % written. There the table is array's \halign, and the
-                % commands run, as in the PDF.
+                % (html4.4ht's \Configure{rowcolors} never draws the color)
                 \cs_new_protected:Npn \__web_row_color:n #1
                     {
                         \if_meaning:w \EndPicture \:UnDef
@@ -449,12 +513,6 @@
                         \fi:
                     }
                 \Configure { rowcolors } { \__web_row_color:n }
-                \cs_set_eq:NN \__web_rowcolors:w \rowc@l@rs
-                \cs_set:Npn \rowc@l@rs [ #1 ]
-                    {
-                        \__web_rowcolors:w
-                            [ \if_meaning:w \EndPicture \:UnDef \else: #1 \fi: ]
-                    }
                 % From array 2026/02/24 on, array.sty's \ar@ialign runs
                 % colortbl's tbl/row/init hook, \@rowc@lors, in a \noalign
                 % where \noalign does nothing. xcolor.4ht's \@rowc@lors, and
