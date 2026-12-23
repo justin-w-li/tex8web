@@ -1493,10 +1493,12 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     @media not (--tex8web-wide) {
         .tex8web-js .tex8web-controls { transition: transform var(--tex8web-fade), opacity var(--tex8web-fade),
             border-color var(--tex8web-fade), background-color var(--tex8web-fade); }
+        /* (the line changes only once the bar is gone: a bar that leaves
+           the top, where it has no line, shows none as it slides) */
         .tex8web-controls.tex8web-away:not(:has(:focus-visible)) {
             transition: transform var(--tex8web-fade) var(--tex8web-leave),
                 opacity 0s var(--tex8web-fade),
-                border-color var(--tex8web-fade), background-color var(--tex8web-fade); }
+                border-color 0s var(--tex8web-fade), background-color var(--tex8web-fade); }
     }
 }
 

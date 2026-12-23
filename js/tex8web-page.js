@@ -343,9 +343,11 @@
     // reader's place as the width changes, and the return to that place on
     // a reload and on Back and Forward (restore()). Safari on iOS bounces past the page's ends and
     // jitters a pixel or two back as its own bars grow or shrink, so a
-    // change of direction counts only after 10px.
+    // change of direction counts only after 10px. tex8web-top changes after
+    // the handler reads the layout, which would restyle the bar between it
+    // and tex8web-away: the bar's line would then fade in as the bar leaves
+    // the top, with the transition of a bar in view.
     addEventListener('scroll', () => {
-      atTop();
       const end = document.documentElement.scrollHeight - innerHeight;
       const ours = scrollY === kept;
       kept = undefined;
@@ -359,6 +361,7 @@
         controls.classList.toggle('tex8web-away', was === 'narrow' && scrollY > last && !top());
         last = scrollY;
       }
+      atTop();
     }, { passive: true });
     // The layouts switch at once when the window crosses the breakpoint.
     // With transitions, the table of contents column would slide away as a

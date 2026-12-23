@@ -1639,6 +1639,25 @@ async function hiding(chrome, file) {
     if (top[1] !== clear) problems.push(`the bar's background ${top[1]} at the top`);
     if (down[0] === clear) problems.push("the bar's line clear 20px down");
     if (down[1] === clear) problems.push("the bar's background clear 20px down");
+    // a fast scroll from the top: no line on the bar as it slides away, and
+    // the line there once it is gone, for its return
+    await look(0);
+    await page.evaluate('scrollTo(0, 600)');
+    await page.frame();
+    const [sliding, gone] = await page.evaluate(`(async () => {
+      const controls = document.querySelector('.tex8web-controls');
+      const line = () => [controls.classList.contains('tex8web-away'), getComputedStyle(controls).borderBottomColor];
+      // (halfway through the slide, sought, as a wait could pass its end under load)
+      const moves = document.getAnimations().filter(a => a.effect.target === controls);
+      for (const a of moves) a.currentTime = 100;
+      const sliding = [...line(), moves.length];
+      for (const a of moves) a.finish();
+      return [sliding, line()];
+    })()`);
+    if (!sliding[0] || !sliding[2]) problems.push('the bar not sliding away after a fast scroll from the top');
+    // (a transition in progress gives the color in oklab)
+    else if (!/^rgba\(0, 0, 0, 0\)$|\/ 0\)$/.test(sliding[1])) problems.push(`the bar's line ${sliding[1]} as it slides away from the top`);
+    if (gone[1] === clear) problems.push("the bar's line clear once it slid away from the top");
     // a wide window, scrolled down, narrowed: the bar away at once, and no
     // transition then or on widening
     await page.resize(1600, 900);
