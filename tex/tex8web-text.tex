@@ -1665,6 +1665,13 @@
 \catcode58 12
 \let\web@underline\underline
 \protected\def\underline{\web@underline}
+% (the kernel's control space is a primitive, which an \edef leaves
+% alone. latex.4ht's is a macro that expands to the special of a no-break
+% space, which holds a &: a formula with a \ that an \edef saved, as a
+% package saves the label of a proof's line, then holds the &, and MathJax
+% reads it as a column's end. \protected keeps it whole, with the same
+% text)
+\expandafter\protected\expandafter\def\expandafter\ \expandafter{\ }
 % (an empty group after the font, as in \web@headsize, tex8web-page.tex)
 \catcode58 11
 \def\web@hspace@box#1#2#3{\ifx\EndPicture\:UnDef \leavevmode

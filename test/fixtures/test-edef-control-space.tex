@@ -1,0 +1,15 @@
+% A control space in formulas that an \edef saved, as a package saves the
+% label of a proof's line: a formula of two letters with a space between
+% them, in the text and in a table's cell, and a formula of the space
+% alone in an \mbox, as a blank label. Each reads as in the PDF.
+\documentclass{article}
+\begin{document}
+\edef\pair{$a\ b$}
+\edef\blank{\mbox{$\ $}}
+Text: \pair.
+
+\begin{tabular}{ll}
+\pair & first\\
+\blank & second\\
+\end{tabular}
+\end{document}

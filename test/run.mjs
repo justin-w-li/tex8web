@@ -3011,6 +3011,15 @@ const contents = {
   'test-gencontents-short': [noToc, /Text of the second section\./],
   'test-gencontents-off': [noToc, /Text of the third section\./],
   'test-gencontents-revtex': [noToc, /Text of the third section\./],
+  // (a control space in formulas that an \edef saved: each formula is
+  // MathJax's for the source, a space between two letters in the text and
+  // in a cell, and a space alone in a cell)
+  'test-edef-control-space': [{
+    source: 'two formulas a\\ b and one formula of a \\ alone, each a space in an mtext',
+    test: html => html.match(/<math [^>]*>[^]*?<\/math>/g)?.map(m => m.replace(/<\/?mrow>/g, '')
+      .replace(/<math [^>]*>|<\/math>/g, '')).join('|')
+      === '<mi>a</mi><mtext> </mtext><mi>b</mi>|<mi>a</mi><mtext> </mtext><mi>b</mi>|<mtext> </mtext>',
+  }],
   // (\underline in a heading followed by \label: the heading, its entry
   // in the contents, \ref, and \nameref read as in the PDF, whose
   // \underline sets its argument in a box, so an \hfill in it has no
