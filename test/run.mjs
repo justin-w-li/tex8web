@@ -3173,11 +3173,25 @@ const colors = {
     /^(?![^]*#TBL-(?:2-[135]|4-1)-\{)/, /^(?![^]*background-color:\})/,
     // (\therownum in the cells counts the rows, as in the PDF)
     /id='TBL-7-1-2'[^>]*>\s*1\s*</, /id='TBL-7-2-2'[^>]*>\s*2\s*</,
+    // (dvips names of the named model, as xcolor converts their cmyk; an
+    // RGB color; a longtable whose PDF counts the head row it does not show,
+    // so its rows a and b, the page's rows 7 and 8, are rows 3 and 4; and
+    // the rows over a \columncolor. Whether the \columncolor on the cells
+    // covers the row color, and the rows after plain \hline rules, are not
+    // checked: both differ from the PDF with xcolor's table option too.)
+    ...[['16-1-', 'FFAD7A'], ['16-2-', '61FFE0'], ['17-1-', 'FFE5CC'], ['17-2-', 'E5E5FF'], ['17-3-', 'FFE5CC'],
+      ['18-1-', 'FFE5E5'], ['18-7-', 'FFE5E5'], ['18-8-', 'E5E5FF'], ['19-1-', 'FFE5E5'], ['19-2-', 'E5E5FF']]
+      .map(([selector, hex]) =>
+        new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
   ],
   // (guards, as in the PDF: colortbl's \rowcolors after xcolor without its
   // table option, under a \cellcolor; xcolor's table option as a class
   // option, from row 2)
   'test-ctbl-xcolor': [['1-1-', 'FFE5E5'], ['1-2-', 'E5E5FF'], ['1-3-', 'FFE5E5'], ['1-2-2', 'BFFFBF']]
+    .map(([selector, hex]) => new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
+  // (guard, as in the PDF: xcolor without its table option after colortbl,
+  // whose 4ht file replaces colortbl's \rowcolors)
+  'test-ctbl-xcolorafter': [['1-1-', 'FFE5E5'], ['1-2-', 'E5E5FF'], ['1-3-', 'FFE5E5']]
     .map(([selector, hex]) => new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
   'test-ctbl-classopt': [...[['1-2-', 'E5E5FF'], ['1-3-', 'FFE5E5'], ['1-4-', 'E5E5FF']]
     .map(([selector, hex]) => new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),

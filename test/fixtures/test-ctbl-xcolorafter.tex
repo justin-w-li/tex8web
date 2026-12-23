@@ -1,0 +1,12 @@
+% Checks cases the fix must not break: colortbl's \rowcolors with xcolor
+% loaded after colortbl and without its table option, whose 4ht file
+% replaces colortbl's \rowcolors code, as in the PDF.
+\documentclass{article}
+\usepackage{colortbl}
+\usepackage{xcolor}
+\begin{document}
+{\rowcolors{1}{red!10}{blue!10}
+\begin{tabular}{l}
+a \\ b \\ c \\
+\end{tabular}}
+\end{document}

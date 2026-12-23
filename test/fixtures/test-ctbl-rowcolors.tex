@@ -5,9 +5,13 @@
 % gray and cmyk colors, with \therownum in the cells, set once for two
 % tables (the second counts on from the first's rows, the empty row after
 % its last \\ included, as in the PDF), in a table float with a caption,
-% in a theorem, and in tabularx, tabular*, and longtable, with hyperref. The build gives no warning that
-% tex4ht's \rowcolors code has gone.
+% in a theorem, and in tabularx, tabular*, and longtable, with hyperref;
+% then with dvips names of the named model, an RGB color, a longtable with
+% head rows, a \columncolor under the rows' colors, and plain \hline rules
+% between the rows. The build gives no warning that tex4ht's \rowcolors
+% code has gone.
 \documentclass{article}
+\usepackage[usenames,dvipsnames]{color}
 \usepackage{colortbl}
 \usepackage{tabularx,longtable}
 \usepackage{hyperref}
@@ -17,6 +21,7 @@
 \definecolor{ink}{RGB}{200,0,100}
 \definecolor{mygray}{gray}{0.85}
 \definecolor{leaf}{cmyk}{0.2,0,0.2,0}
+\definecolor{peach}{RGB}{255,229,204}
 \newtheorem{thm}{Theorem}
 \begin{document}
 {\rowcolors{1}{rose}{sky}
@@ -96,4 +101,34 @@ a & b \\
 c & d \\
 e & f \\
 \end{longtable}}
+
+{\rowcolors{1}{Apricot}{SkyBlue}
+\begin{tabular}{l}
+p \\ q \\
+\end{tabular}}
+
+{\rowcolors{1}{peach}{sky}
+\begin{tabular}{l}
+a \\ b \\ c \\
+\end{tabular}}
+
+{\rowcolors{1}{rose}{sky}
+\begin{longtable}{l}
+Head \\
+\endfirsthead
+Head cont. \\
+\endhead
+a \\ b \\
+\end{longtable}}
+
+{\rowcolors{1}{rose}{sky}
+\begin{tabular}{>{\columncolor{mint}}l l}
+a & b \\
+c & d \\
+\end{tabular}}
+
+{\rowcolors{1}{peach}{sky}
+\begin{tabular}{l}
+\hline a \\ \hline b \\ \hline c \\ \hline
+\end{tabular}}
 \end{document}
