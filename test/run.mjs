@@ -1651,10 +1651,16 @@ const runinToc = (entries, before = '') => new RegExp(`<nav [^>]*id='tex8web-toc
 // Each list on the page, in order: the table of contents beside the text,
 // then the lists in the text. A list reads its entries, with their
 // numbers, and nothing else. (A space at each </span> parts a number
-// from its title, and an entry from the next.)
-const listEntries = (...lists) => ({ source: `the lists read ${lists.map(list => list.join(' | ')).join(', ')}`,
-  test: html => JSON.stringify([...html.matchAll(/<div class='tableofcontents'>([^]*?)<\/div>/g)].map(([, list]) => plain(list.replace(/<\/span>/g, ' '))))
-    === JSON.stringify(lists.map(list => list.join(' '))) });
+// from its title, and an entry from the next.) Its markup is one entry's
+// span and line break for each entry, with only a number, a space, and a
+// link inside, so an empty paragraph, rule, or line break fails it.
+const listEntries = (...lists) => ({ source: `the lists read ${lists.map(list => list.join(' | ')).join(', ')}, with only their entries' markup`,
+  test: html => {
+    const found = [...html.matchAll(/<div class='tableofcontents'>([^]*?)<\/div>/g)].map(([, list]) => list);
+    return JSON.stringify(found.map(list => plain(list.replace(/<\/span>/g, ' ')))) === JSON.stringify(lists.map(list => list.join(' ')))
+      && found.every((list, i) => list.match(/<span class='\w+Toc'>/g)?.length === lists[i].length && list.match(/<br \/>/g)?.length === lists[i].length
+        && list.match(/<[^>]*>/g).every(tag => /^<(?:a [^>]*|\/a|\/span|span class='(?:\w+Toc|tocnumber|tex8web-nbsp)'|br \/)>$/.test(tag)));
+  } });
 // A heading with its number and title, then the text after it.
 const runinHead = (h, level, id, number, title, text) => new RegExp(`<${h} class='${level}Head' id='${id}'>(?:(?!</${h}>)[^])*` +
   `<span class='titlemark'>${number.replace(/\./g, '\\.')}</span>(?:(?!</${h}>)[^])*${title}(?:(?!</${h}>)[^])*</${h}>\\s*<p class='noindent'>${text}`);
@@ -2259,8 +2265,9 @@ const contents = {
   // \par.)
   'test-tocpar': [listEntries(['1 Alpha', 'Interlude', '2 Beta', '2.1 Gamma'], ['1 First figure', '2 Second figure'],
     ['Unnumbered table', '1 First table']), /Text of gamma\./],
-  'test-tocpar-book': [listEntries(['1 First chapter', '1.1 Alpha', 'Interlude', '2 Second chapter', '2.1 Beta'],
-    ['1.1 First figure', '2.1 Second figure'], ['1.1 First table', '2.1 Second table']), /Text of beta\./],
+  'test-tocpar-book': [listEntries(['1 First chapter', '1.1 Alpha', 'Interlude', '2 Second chapter', '2.1 Beta', '3 Third chapter', '3.1 Gamma'],
+    ['1.1 First figure', '2.1 Second figure', '3.1 Third figure'], ['1.1 First table', '2.1 Second table']), /Text of beta\./, /Text of gamma\./],
+  'test-tocpar-memoir': [listEntries(['1 First chapter', '1.1 Alpha', '2 Second chapter']), /Text of the second chapter\./],
   // (headings with titlesec's rules in their formats, each with its number
   // and title, and the text after \titlerule, \titlerule*, and \titleline
   // as paragraphs; in report, a subsubsection whose label is in \titleline,

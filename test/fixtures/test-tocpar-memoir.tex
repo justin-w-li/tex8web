@@ -1,0 +1,22 @@
+% test-tocpar.tex's \par in the text of \addtocontents, in memoir, which
+% writes its lists with commands of its own: before the first chapter,
+% between chapters, several calls in a row, and for the lists of figures
+% and tables, which the document does not print.
+\documentclass{memoir}
+\begin{document}
+\tableofcontents
+\addtocontents{toc}{\protect\mbox{}\protect\hrulefill\par}
+\chapter{First chapter}
+Text of the first chapter.
+\section{Alpha}
+Text of alpha.
+\begin{figure}[h]\centering A box.\caption{First figure}\end{figure}
+\begin{table}[h]\centering A box.\caption{First table}\end{table}
+\addtocontents{toc}{\protect\mbox{}\protect\hrulefill\par}
+\addtocontents{toc}{Added without protect\par}
+\addtocontents{lof}{\protect\mbox{}\protect\hrulefill\par}
+\addtocontents{lot}{\par}
+\chapter{Second chapter}
+Text of the second chapter.
+\begin{figure}[h]\centering A box.\caption{Second figure}\end{figure}
+\end{document}

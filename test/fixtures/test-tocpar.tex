@@ -1,9 +1,10 @@
 % \par in the text of \addtocontents for the table of contents and the
 % lists of figures and tables: with and without \protect, from a blank
 % line in the argument, several calls in a row, before the first section,
-% between sections, and at the end, beside \addcontentsline. The page
-% leaves the added text out of each list, as it does for the same calls
-% without \par (test/run.mjs, tocPar).
+% between sections, and at the end, beside \addcontentsline, and for an
+% extension that no list reads. The page leaves the added text out of
+% each list, as it does for the same calls without \par (test/run.mjs,
+% listEntries).
 \documentclass{article}
 \begin{document}
 \tableofcontents
@@ -12,6 +13,7 @@
 \addtocontents{toc}{\protect\mbox{}\protect\hrulefill\par}
 \addtocontents{lof}{\protect\textbf{Added before figures}\par}
 \addtocontents{lot}{\par}
+\addtocontents{xyz}{\protect\mbox{}\protect\hrulefill\par}
 \section{Alpha}
 Text of alpha.
 \begin{figure}[h]\centering A box.\caption{First figure}\end{figure}

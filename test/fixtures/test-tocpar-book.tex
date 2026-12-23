@@ -1,7 +1,8 @@
 % test-tocpar.tex's \par in the text of \addtocontents, in a book with
 % hyperref: before the first chapter, between chapters and sections,
 % several calls in a row, and beside \addcontentsline and the list
-% spacing that \chapter writes.
+% spacing that \chapter writes, and in a chapter that \include reads, whose
+% lines LaTeX writes to the chapter's own .aux.
 \documentclass{book}
 \usepackage{hyperref}
 \begin{document}
@@ -32,4 +33,5 @@ Text of the second chapter.
 Text of beta.
 \begin{figure}[h]\centering A box.\caption{Second figure}\end{figure}
 \begin{table}[h]\centering A box.\caption{Second table}\end{table}
+\include{test-tocpar-book/chapter}
 \end{document}
