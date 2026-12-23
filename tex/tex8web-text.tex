@@ -1992,14 +1992,18 @@
 % of one empty cell. So each \\ of a table leaves an element in its cell,
 % which keeps the row from tablerows, and text.empty_rows makes it the
 % row's text if the row has no other. The \\ of the kernel's tabular and
-% array, of array.sty, and of longtable. A tabular that writes no rules
-% (an empty \a:HBorder) writes no rows either, as article.4ht's \maketitle
-% sets the author's, which restores \a:tabular inside each cell. The
+% array, of array.sty, and of longtable, whose own \\ (\LT@tabularcr)
+% calls the patched \@tabularcr or \@arraycr, so that its rows have two
+% marks, which text.empty_rows takes as one; the patch of longtable's
+% covers the \\ that ends a chunk (\LT@xtabularcr). A table whose rows
+% start with nothing (an empty \@array:c, latex.4ht) writes no rows: the
+% \author lines of article.4ht's \maketitle, which restores \c:tabular
+% inside each cell, and the letter class's \opening (html4.4ht). The
 % space before the \\ is removed first, as \insert@column removes it at
 % the cell's end (latex.ltx), which the mark would stop.
-\def\web@rowend{\expandafter\ifx\csname a:HBorder\endcsname\empty\else
+\def\web@rowend{\expandafter\ifx\csname @array:c\endcsname\empty\else
     \ifhmode\unskip\fi \special{t4ht=<span class="tex8web-row"></span>}\fi}
-\web@needs{a:HBorder}
+\web@needs{c:tabular}
 \def\web@rowend@patch#1{\web@needs{#1}%
     \expandafter\let\csname web@#1\expandafter\endcsname\csname #1\endcsname
     \expandafter\protected\expandafter\edef\csname #1\endcsname{\noexpand\web@rowend

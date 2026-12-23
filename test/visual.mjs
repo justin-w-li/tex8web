@@ -1928,6 +1928,8 @@ const emptyRowCommon = [
   ['an empty row in tabular*', 'g2>g3', ['g1>g2', 'g1>g2']],
   ['an empty row between two \\hline in a longtable', 'n2>n3', ['n1>n2', 'n1>n2']],
   ['an empty row between rows with no rule in a longtable', 'n4>n5', ['n3>n4', 'n3>n4']],
+  // (MathJax sets the array from its source, which tex4ht passes
+  // through: a guard of MathJax's rows, which tex8web leaves alone)
   ['an empty row in an array in math', '𝑞>𝑟', ['𝑝>𝑞', '𝑝>𝑞']],
 ];
 const emptyRows = {
@@ -1950,7 +1952,8 @@ const emptyRows = {
     ['two empty rows', 'v1>v2', ['v2>v3', 'v2>v3', 'v2>v3']]],
   'test-emptyrow-color': [['a rule between rows', 'h1>h2', rowStep, 0.25],
     ['an empty row colored by \\rowcolor', 't2>t3', ['t1>t2', 't1>t2']],
-    ['the color of an empty row', 'color', 't2', 'rgb(128, 128, 128)']],
+    ['the color of an empty row', 'color', 't2', 'rgb(128, 128, 128)'],
+    ['an empty row in a colored column', 'z1>z2', ['z2>z3', 'z2>z3']]],
 };
 // Math too wide for a phone's column, which scrolls (tex8web.css),
 // with an array whose rules are at its edges: each rule is drawn whole,

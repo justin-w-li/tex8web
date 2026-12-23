@@ -143,7 +143,7 @@ The other passes are for:
 - spacing
 - the space around theorems and captions, which TeX knows only inside them, moved from a mark onto the block. With the caption package's `position=auto`, a caption's place at the top or bottom of its float is told from the page: caption reads it from `\prevdepth`, which is changed by the anchor that tex4ht puts at the start of a float.
 - text after `\hfill`, which is set at the right, and line ends at `\break` and `\linebreak`
-- an empty table row (`\\` with no cells), which make4ht's `tablerows` would remove with the empty rows that tex4ht writes around rules: each `\\` leaves a mark in its row, which `text.empty_rows` turns into a no-break space where the row has no other text, so that the row is a line high (`text.empty_rows`)
+- an empty table row (`\\` with no cells), which make4ht's `tablerows` would remove with the empty rows that tex4ht writes around rules: each `\\` leaves a mark in its row, which becomes a no-break space where the row shows nothing else, so that the row is a line high (`text.empty_rows`)
 - the alignment and width of a paragraph cell, from marks at its end that `tex8web-text.tex` writes: its `\centering` or `\raggedleft`, and its share of the text width, which the stylesheet gives the cell (`text.cell_align`)
 - tabulary's widths for its L, C, R, and J columns, from a mark in each cell with its natural width, which `tex8web-text.tex` measures in a box, as tabulary does (`text.tabulary`)
 - a `<div class="tabular">` around a table that tex4ht writes without one, such as a tabularx, so that a table wider than the column scrolls inside it (`text.scroll_tables`)

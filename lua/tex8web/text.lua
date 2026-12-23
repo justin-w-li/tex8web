@@ -299,6 +299,8 @@ local function is_wbr(node)
   return node:is_element() and node:get_element_name() == "wbr"
 end
 
+-- (past each <wbr>, and past the mark of a table row's \\, which
+-- text.empty_rows takes out later)
 local function ends_line_after(el, blocks)
   while el do
     local parent = el:get_parent()
@@ -307,7 +309,9 @@ local function ends_line_after(el, blocks)
     for _, node in ipairs(parent:get_children()) do
       if after then
         if node:is_text() and node:get_text():find("%S") then return false end
-        if node:is_element() and not is_wbr(node) then return node:get_element_name() == "br" end
+        if node:is_element() and not is_wbr(node) and not dom.has_class(node, "tex8web-row") then
+          return node:get_element_name() == "br"
+        end
       elseif node == el then
         after = true
       end
@@ -1681,16 +1685,18 @@ function M.fill_first(document)
 end
 
 -- an empty table row (\web@rowend, tex8web-text.tex): the mark that a \\
--- leaves in its row becomes a no-break space where the row holds no other
--- text or element, so that the row is a line high, as its strut is in
--- the PDF, and goes from every other row. A \multicolumn's text is in a
--- div (\HColAlign, html4.4ht).
+-- leaves in its row becomes a no-break space where the row shows nothing
+-- else, so that the row is a line high, as its strut is in the PDF. The
+-- mark goes from every other row. A row shows nothing if it has no text,
+-- and no element that shows without text (an image, SVG, MathML, or a
+-- break), in any element, such as a \multicolumn's div (\HColAlign,
+-- html4.4ht) or a column's color span (text.colors).
+local shown = {img = true, svg = true, math = true, br = true, hr = true, object = true,
+  embed = true, iframe = true, video = true, canvas = true, input = true}
 local function blank(el)
   for _, node in ipairs(el:get_children()) do
     if node:is_element() then
-      local name = node:get_element_name()
-      local holder = name == "td" or name == "p" or dom.has_class(node, "multicolumn")
-      if not (dom.has_class(node, "tex8web-row") or holder and blank(node)) then return false end
+      if shown[node:get_element_name()] or not blank(node) then return false end
     elseif node:is_text() and node:get_text():find("%S") then
       return false
     end

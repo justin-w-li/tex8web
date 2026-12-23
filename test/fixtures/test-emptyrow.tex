@@ -8,6 +8,7 @@
 % array package; test-emptyrow-array has it. The
 % row that array starts after the last \\ before an \hline or the end
 % still goes (the first table), and the title's \author keeps its lines.
+% An \hspace that ends a cell before its \\ is taken out.
 % Each table has rows with no empty row between them, which the checks
 % compare with (test/visual.mjs, emptyRows).
 \documentclass{article}
@@ -263,6 +264,19 @@ Two empty rows:
 \begin{tabular}{|l|}
     \hline
     \begin{tabular}{l} w1 \\ \\ w2 \\ w3 \end{tabular} \\
+    \hline
+\end{tabular}
+\noindent An \verb|\hspace| that ends a cell, which the cell's end
+takes out, in an l column:
+\begin{tabular}{|l|}
+    \hline
+    y1:\hspace{2cm}\\
+    \hline
+\end{tabular}
+and a p column:
+\begin{tabular}{|p{3cm}|}
+    \hline
+    y2:\hspace{1cm}\\
     \hline
 \end{tabular}
 \end{document}

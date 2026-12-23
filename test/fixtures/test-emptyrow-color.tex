@@ -1,6 +1,7 @@
-% An empty table row (\\ with no cells) colored by colortbl's \rowcolor
-% keeps a row's height, as in the PDF (test-emptyrow), in a table of its
-% own, as tabulary fails to build beside xcolor's table option.
+% An empty table row (\\ with no cells) colored by colortbl's \rowcolor,
+% or in a column colored by \color, keeps a row's height, as in the PDF
+% (test-emptyrow), in a table of its own, as tabulary fails to build
+% beside xcolor's table option.
 \documentclass{article}
 \usepackage[table]{xcolor}
 \begin{document}
@@ -25,5 +26,13 @@
     \hline
     t3 \\
     \hline
+\end{tabular}
+
+\noindent A column's color:
+\begin{tabular}{>{\color{blue}}l}
+    z1 \\
+    \\
+    z2 \\
+    z3
 \end{tabular}
 \end{document}

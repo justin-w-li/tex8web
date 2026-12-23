@@ -4926,7 +4926,7 @@ const tables = {
   // between its rules (test/visual.mjs, emptyRows, for the heights)
   'test-emptyrow': [
     /A\. Writer<\/span>\s*<br \/><span class='tex8web-rowskip' style='--tex8web-rowskip: 0\.5875em'><\/span>\s*<div class='tabular'>/,
-    /Department of Rows\s*<\/span><\/td><\/tr><tr[^>]*><td[^>]*>\s*<span class='cmr-12'>A University<\/span><\/td><\/tr><\/table>/,
+    /Department of Rows\s*<\/span>\s*<\/td><\/tr><tr[^>]*><td[^>]*>\s*<span class='cmr-12'>A University<\/span><\/td><\/tr><\/table>/,
     emptyRows(['hline', 'h1', 'hline', 'h2', 'h3', 'hline']),
     emptyRows(['', 'hline', 'a1', 'hline', '', 'hline', 'a2', 'hline']),
     emptyRows(['', 'd1']),
@@ -4934,6 +4934,9 @@ const tables = {
     emptyRows(['d3', '']),
     emptyRows(['hline', 'd4', '']),
     emptyRows(['hline', 'x1', 'hline', 'hline', 'x2', 'hline']),
+    // an \hspace that ends a cell, before its \\, taken out
+    /<td[^>]*>\s*y1:\s*<\/td>/,
+    /<td[^>]*>\s*<p class='noindent'>y2:\s*<\/p><\/td>/,
   ],
   'test-emptyrow-array': [
     emptyRows(['hline', 'h1', 'hline', 'h2', 'h3', 'hline']),
