@@ -1,0 +1,14 @@
+% Checks cases the fix must not break: colortbl's own \rowcolors after
+% xcolor without its table option, with xcolor's color expressions, and a
+% \cellcolor over a row's color, as in the PDF.
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\begin{document}
+{\rowcolors{1}{red!10}{blue!10}
+\begin{tabular}{ll}
+a & b \\
+c & \cellcolor{green!25} d \\
+e & f \\
+\end{tabular}}
+\end{document}

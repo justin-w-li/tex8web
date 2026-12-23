@@ -1,0 +1,10 @@
+% Checks cases the fix must not break: xcolor's table option given as a
+% class option, and xcolor's \rowcolors from row 2, as in the PDF.
+\documentclass[table]{article}
+\usepackage{xcolor}
+\begin{document}
+{\rowcolors{2}{red!10}{blue!10}
+\begin{tabular}{l}
+a \\ b \\ c \\ d \\
+\end{tabular}}
+\end{document}

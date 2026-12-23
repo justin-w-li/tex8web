@@ -3149,6 +3149,39 @@ const colors = {
     // (\rowcolors{2}{}{...} leaves the first row and every odd one without)
     /^(?![^]*#TBL-2-(?:1|3|5)-\{)/,
   ],
+  // colortbl's own \rowcolors, with colortbl loaded without xcolor, as in
+  // the PDF (its pixels beside each cell, from pdftoppm; the color
+  // package's yellow, cyan, and cmyk colors converted as xcolor does): rows
+  // from row 1 and from row 2, with [\hline] under a \cellcolor and a
+  // \rowcolor, starred from row 2, named, gray and cmyk colors, two tables
+  // counting on, a float, a theorem, tabularx (TBL-13, after its trial
+  // tables), tabular*, and longtable. The build's TeX log has no tex8web
+  // warning (checkTexLog).
+  'test-ctbl-rowcolors': [
+    ...[['1-1-', 'FFE5E5'], ['1-2-', 'E5E5FF'], ['1-3-', 'FFE5E5'], ['2-2-', 'E5FFE5'], ['2-4-', 'E5FFE5'],
+      ['3-1-', 'FFE5E5'], ['3-2-', 'E5E5FF'], ['3-3-', 'FFE5E5'], ['3-2- td', 'E5FFE5'],
+      ['4-2-', 'E5E5FF'], ['4-3-', 'FFE5E5'], ['5-1-', 'FFFF00'], ['5-2-', '00FFFF'], ['6-1-', 'D9D9D9'], ['6-2-', 'CCFFCC'],
+      ['7-1-', 'FFE5E5'], ['7-2-', 'E5E5FF'], ['8-1-', 'E5E5FF'], ['8-2-', 'FFE5E5'], ['9-1-', 'E5FFE5'], ['9-2-', 'FFE5E5'],
+      ['10-1-', 'E5E5FF'], ['10-2-', 'E5FFE5'], ['13-1-', 'FFE5E5'], ['13-2-', 'E5E5FF'], ['14-1-', 'FFE5E5'], ['14-2-', 'E5E5FF'],
+      ['15-1-', 'FFE5E5'], ['15-2-', 'E5E5FF'], ['15-3-', 'FFE5E5']]
+      .map(([selector, hex]) =>
+        new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
+    // (the \cellcolor over the row's color: RGB 200,0,100 through the color
+    // package's rgb, as on the merge base)
+    /#TBL-3-1-2\{ background-color:light-dark\(#C[78]006[34], /,
+    // (no color on rows before the start row, and none written empty)
+    /^(?![^]*#TBL-(?:2-[135]|4-1)-\{)/, /^(?![^]*background-color:\})/,
+    // (\therownum in the cells counts the rows, as in the PDF)
+    /id='TBL-7-1-2'[^>]*>\s*1\s*</, /id='TBL-7-2-2'[^>]*>\s*2\s*</,
+  ],
+  // (guards, as in the PDF: colortbl's \rowcolors after xcolor without its
+  // table option, under a \cellcolor; xcolor's table option as a class
+  // option, from row 2)
+  'test-ctbl-xcolor': [['1-1-', 'FFE5E5'], ['1-2-', 'E5E5FF'], ['1-3-', 'FFE5E5'], ['1-2-2', 'BFFFBF']]
+    .map(([selector, hex]) => new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
+  'test-ctbl-classopt': [...[['1-2-', 'E5E5FF'], ['1-3-', 'FFE5E5'], ['1-4-', 'E5E5FF']]
+    .map(([selector, hex]) => new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
+  /^(?![^]*#TBL-1-1-\{)/],
   // xcolor's table option asked for on a reload, which loads colortbl
   // inside the reload: after xcolor, after TikZ, with color names on both
   // loads and hyperref between, after colortbl and xcolor, twice, after a
@@ -4076,6 +4109,7 @@ const tablePictures = {
   'test-pictab-colortbl': [...inEveryTablePage, 'column types', 'booktabs', 'colortbl', 'rowcolor', 'rowcolors'],
   'test-pictab-booktabs': [...inEveryTablePage, 'booktabs'],
   'test-pictab-rollback': [...inEveryTablePage, 'column types', 'booktabs', 'colortbl', 'rowcolor', 'rowcolors'],
+  'test-pictab-ctblonly': [...inEveryTablePage, 'column types', 'booktabs', 'colortbl', 'rowcolor', 'rowcolors'],
   'test-pictab-book': ['label'],
   'test-pictab-plain': inEveryTablePage,
   'test-pictab-tikz': ['tikz', 'label'],

@@ -1,0 +1,99 @@
+% colortbl's own \rowcolors, with colortbl loaded without xcolor (colors
+% from the color package's \definecolor): alternating rows from the first
+% row and from row 2 with an empty odd color, with [\hline] under a
+% \cellcolor and a \rowcolor, starred, with the color package's names, with
+% gray and cmyk colors, with \therownum in the cells, set once for two
+% tables (the second counts on from the first's rows, the empty row after
+% its last \\ included, as in the PDF), in a table float with a caption,
+% in a theorem, and in tabularx, tabular*, and longtable, with hyperref. The build gives no warning that
+% tex4ht's \rowcolors code has gone.
+\documentclass{article}
+\usepackage{colortbl}
+\usepackage{tabularx,longtable}
+\usepackage{hyperref}
+\definecolor{rose}{rgb}{1,.9,.9}
+\definecolor{sky}{rgb}{.9,.9,1}
+\definecolor{mint}{rgb}{.9,1,.9}
+\definecolor{ink}{RGB}{200,0,100}
+\definecolor{mygray}{gray}{0.85}
+\definecolor{leaf}{cmyk}{0.2,0,0.2,0}
+\newtheorem{thm}{Theorem}
+\begin{document}
+{\rowcolors{1}{rose}{sky}
+\begin{tabular}{ll}
+a & b \\
+c & d \\
+e & f \\
+\end{tabular}}
+
+{\rowcolors{2}{}{mint}
+\begin{tabular}{l}
+h \\ i \\ j \\ k \\ l \\
+\end{tabular}}
+
+{\rowcolors[\hline]{1}{rose}{sky}
+\begin{tabular}{ll}
+a & \cellcolor{ink} b \\
+\rowcolor{mint} c & d \\
+e & f \\
+\end{tabular}}
+
+{\rowcolors*[\hline]{2}{rose}{sky}
+\begin{tabular}{l}
+m \\ n \\ o \\
+\end{tabular}}
+
+{\rowcolors{1}{yellow}{cyan}
+\begin{tabular}{l}
+p \\ q \\
+\end{tabular}}
+
+{\rowcolors{1}{mygray}{leaf}
+\begin{tabular}{l}
+r \\ s \\
+\end{tabular}}
+
+{\rowcolors{1}{rose}{sky}
+\begin{tabular}{ll}
+Row & \therownum \\
+Row & \therownum \\
+\end{tabular}
+\begin{tabular}{l}
+t \\ u \\
+\end{tabular}}
+
+\begin{table}[h]
+\centering
+\rowcolors{1}{mint}{rose}
+\begin{tabular}{l}
+v \\ w \\
+\end{tabular}
+\caption{A float}
+\end{table}
+
+\begin{thm}
+{\rowcolors{1}{sky}{mint}
+\begin{tabular}{l}
+x \\ y \\
+\end{tabular}}
+\end{thm}
+
+{\rowcolors{1}{rose}{sky}
+\begin{tabularx}{0.5\textwidth}{lX}
+a & b \\
+c & d \\
+\end{tabularx}}
+
+{\rowcolors{1}{rose}{sky}
+\begin{tabular*}{0.5\textwidth}{l@{\extracolsep{\fill}}l}
+a & b \\
+c & d \\
+\end{tabular*}}
+
+{\rowcolors{1}{rose}{sky}
+\begin{longtable}{ll}
+a & b \\
+c & d \\
+e & f \\
+\end{longtable}}
+\end{document}
