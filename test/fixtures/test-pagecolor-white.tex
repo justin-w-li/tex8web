@@ -1,0 +1,15 @@
+% A white page color, which counts as none: the page keeps tex8web's own
+% colors in both modes, and the picture's dark copy is made as on a page
+% without a page color.
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{tikz}
+\pagecolor{white}
+\begin{document}
+Text on a white page.
+
+\begin{tikzpicture}
+\fill[blue!10] (0, 0) rectangle (2, 1);
+\draw (0, 0) -- (2, 1);
+\end{tikzpicture}
+\end{document}
