@@ -463,6 +463,31 @@
      \else\HCode{<span class="footnote-mark">}\fi
      \global\web@optmarkfalse}
     {\HCode{</span>}}
+% tex4ht's \footnote is not robust (latex.4ht makes only \footnotemark
+% robust), so a \footnote in a caption breaks where hyperref writes the
+% caption's title, or the caption package reads it again ("Argument of
+% \:Advance has an extra }").
+\MakeRobust\footnote
+% The caption package sets a caption once in a box it throws away, to
+% test whether it fits on one line (\caption@slc, caption3.sty). A
+% footnote's mark there would take the id of the mark's link, which
+% html4.4ht writes once (\a:footnotemark), so the mark on the page had
+% none.
+% html4.4ht's footnote text makes an anchor for a \label in the text
+% (\AnchorLabel), and latex.4ht keeps that anchor's name global
+% (\cur:th). A \label after the footnote, as after a caption that holds
+% one, then named an anchor that is not on the page. LaTeX keeps a
+% footnote's label in a group, so the name is set back after the text.
+\let\web@footnotetext\@footnotetext
+\long\def\@footnotetext#1{%
+    \expandafter\let\expandafter\web@curth\csname cur:th\endcsname
+    \web@footnotetext{#1}%
+    \expandafter\global\expandafter\let\csname cur:th\endcsname\web@curth}
+\ifdefined\AtCaptionSingleLineCheck
+    \AtCaptionSingleLineCheck{%
+        \expandafter\let\csname a:footnotemark\endcsname\empty
+        \expandafter\let\csname b:footnotemark\endcsname\empty}
+\fi
 \Configure{thank}
     {\ifweb@titlelinks\Link[ class="tex8web-linked-mark"]{tk-\the\c@footnote}{kt-\the\c@footnote}%
      \else\Link{tk-\the\c@footnote}{kt-\the\c@footnote}\fi\web@thankmark}
