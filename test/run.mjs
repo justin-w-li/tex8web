@@ -1867,6 +1867,18 @@ const pageFoot = parts => ({
     return JSON.stringify(foot?.match(/<p[^>]*>[^]*?<\/p>/g)?.map(p => thanksText(p).trim())) === JSON.stringify(parts);
   },
 });
+// An \underline in a heading's title, in the heading, an entry of the
+// table of contents, and a \nameref: the title's text, where each of
+// `parts` is text or a { u } for the underline's argument as a pattern,
+// or a { u: null } for an argument of no text (a blank), with any markup.
+const ulTitle = parts => parts.map(part => typeof part === 'string' ? part.replace(/ /g, '\\s+')
+  : `<span class='underline'>${part.u ?? '(?:<[^>]*>|\\s|\u2060)*'}<\\/span>`).join('');
+const ulHead = (h, cls, ...parts) =>
+  new RegExp(`<${h} class='${cls}'[^>]*>(?:(?!<\\/${h}>)[^])*${ulTitle(parts)}<\\/${h}>`);
+const ulToc = (cls, number, ...parts) =>
+  new RegExp(`<span class='${cls}'><span class='tocnumber'>${number}<\\/span><a [^>]*>${ulTitle(parts)}<\\/a><\\/span>`);
+const ulNames = (...titles) => new RegExp(`Names: ${titles.map(parts => `<a [^>]*>${ulTitle(parts)}<\\/a>`).join(';\\s+')}\\.`);
+const ulRefs = (...numbers) => new RegExp(`Refs: ${numbers.map(n => `<a href='#[^']+'>${n.replace('.', '\\.')}<\\/a>`).join(', ')}\\.`);
 const contents = {
   // (subfig: the references read as in the PDF. A subtable's reads 1a
   // in the PDF, where the table's \caption first sets subfig's position,
@@ -2996,6 +3008,53 @@ const contents = {
   'test-gencontents-short': [noToc, /Text of the second section\./],
   'test-gencontents-off': [noToc, /Text of the third section\./],
   'test-gencontents-revtex': [noToc, /Text of the third section\./],
+  // (\underline in a heading followed by \label: the heading, its entry
+  // in the contents, \ref, and \nameref read as in the PDF, whose
+  // \underline sets its argument in a box, so an \hfill in it has no
+  // width and leaves "leftright")
+  'test-underline-label': [
+    ulHead('h3', 'sectionHead', 'Plain ', { u: 'word' }, ' one'),
+    ulHead('h3', 'likesectionHead', 'Starred ', { u: 'blank' }, ' two'),
+    ulHead('h4', 'likesubsectionHead', 'Space ', { u: null }, ' three'),
+    ulHead('h3', 'sectionHead', 'Fill ', { u: 'left(?:<[^>]*>)*right(?:<\\/span>)*' }, ' four'),
+    ulHead('h3', 'sectionHead', 'Rule ', { u: null }, ' five'),
+    ulHead('h4', 'subsectionHead', 'Italic ', { u: "<span class='[a-z]+-\\d+'>word<\\/span>" }, ' six'),
+    /<span class='content'>Caption <span class='underline'>word<\/span> seven<\/span>/,
+    ulToc('sectionToc', '1', 'Plain ', { u: 'word' }, ' one'),
+    ulToc('sectionToc', '2', 'Fill ', { u: 'left(?:<[^>]*>)*right(?:<\\/span>)*' }, ' four'),
+    ulToc('sectionToc', '3', 'Rule ', { u: null }, ' five'),
+    ulToc('subsectionToc', '3.1', 'Italic ', { u: "<span class='[a-z]+-\\d+'>word<\\/span>" }, ' six'),
+    ulRefs('1', '2', '3', '3.1', '1'),
+    ulNames(['Plain ', { u: 'word' }, ' one'], ['Starred ', { u: 'blank' }, ' two'], ['Space ', { u: null }, ' three'],
+      ['Fill ', { u: 'left(?:<[^>]*>)*right(?:<\\/span>)*' }, ' four'], ['Rule ', { u: null }, ' five'],
+      ['Italic ', { u: "<span class='[a-z]+-\\d+'>word<\\/span>" }, ' six']),
+  ],
+  // (the same with nameref alone, in a book's chapter and sections)
+  'test-underline-label-nameref': [
+    ulHead('h2', 'chapterHead', 'Chapter ', { u: 'word' }, ' one'),
+    ulHead('h3', 'sectionHead', 'Plain ', { u: 'word' }, ' two'),
+    ulHead('h3', 'likesectionHead', 'Starred ', { u: 'blank' }, ' three'),
+    ulHead('h4', 'likesubsectionHead', 'Space ', { u: null }, ' four'),
+    ulHead('h3', 'sectionHead', 'Rule ', { u: null }, ' five'),
+    ulHead('h3', 'sectionHead', 'Fill ', { u: 'left(?:<[^>]*>)*right(?:<\\/span>)*' }, ' six'),
+    ulToc('chapterToc', '1', 'Chapter ', { u: 'word' }, ' one'),
+    ulToc('sectionToc', '1.1', 'Plain ', { u: 'word' }, ' two'),
+    ulToc('sectionToc', '1.2', 'Rule ', { u: null }, ' five'),
+    ulToc('sectionToc', '1.3', 'Fill ', { u: 'left(?:<[^>]*>)*right(?:<\\/span>)*' }, ' six'),
+    ulRefs('1', '1.1', '1.2', '1.3'),
+    ulNames(['Chapter ', { u: 'word' }, ' one'], ['Plain ', { u: 'word' }, ' two'], ['Starred ', { u: 'blank' }, ' three'],
+      ['Space ', { u: null }, ' four'], ['Rule ', { u: null }, ' five'], ['Fill ', { u: 'left(?:<[^>]*>)*right(?:<\\/span>)*' }, ' six']),
+  ],
+  // (the same in a report's chapters, with hyperref)
+  'test-underline-label-report': [
+    ulHead('h2', 'likechapterHead', 'Starred ', { u: 'blank' }, ' one'),
+    ulHead('h2', 'chapterHead', 'Chapter ', { u: null }, ' two'),
+    ulHead('h3', 'sectionHead', 'Space ', { u: null }, ' three'),
+    ulToc('chapterToc', '1', 'Chapter ', { u: null }, ' two'),
+    ulToc('sectionToc', '1.1', 'Space ', { u: null }, ' three'),
+    ulRefs('1', '1.1'),
+    ulNames(['Starred ', { u: 'blank' }, ' one'], ['Chapter ', { u: null }, ' two'], ['Space ', { u: null }, ' three']),
+  ],
 };
 
 // Text back in its font after a font command that the PDF keeps in a

@@ -1,0 +1,28 @@
+% \underline in headings followed by \label, with nameref and without
+% hyperref, in a book: a chapter, numbered and starred sections, and a
+% starred subsection, with plain text, an \hspace, a \rule, and an \hfill
+% as the underline's argument, under the book's running heads, which read
+% the title in \markboth and \markright. Each heading holds its underline
+% as in the PDF, and \ref, \nameref, and the contents read as in the PDF.
+\documentclass{book}
+\usepackage{nameref}
+\begin{document}
+\tableofcontents
+\chapter{Chapter \underline{word} one}\label{chapter}
+Text one.
+\section{Plain \underline{word} two}\label{plain}
+Text two.
+\section*{Starred \underline{blank} three}\label{starred}
+Text three.
+\subsection*{Space \underline{\hspace{3em}} four}\label{space}
+Text four.
+\section{Rule \underline{\rule{2em}{0pt}} five}\label{rule}
+Text five.
+\section{Fill \underline{left\hfill right} six}\label{fill}
+Text six.
+
+Refs: \ref{chapter}, \ref{plain}, \ref{rule}, \ref{fill}.
+
+Names: \nameref{chapter}; \nameref{plain}; \nameref{starred};
+\nameref{space}; \nameref{rule}; \nameref{fill}.
+\end{document}

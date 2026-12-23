@@ -1434,6 +1434,23 @@ const hspaceNegative = `(() => {
     })
     .map(span => span.parentElement.previousSibling?.textContent.slice(-20) ?? '');
 })()`;
+// The width of each \underline in the text whose argument is a blank (an
+// \hspace or a \rule) or the words left and right about an \hfill, in
+// ems of its font, in the order of the page. LaTeX's \underline sets its
+// argument in a box, where the \hfill has no width. In cmbx12, the
+// headings' font, an em is 1.125 of the font's size (tftopl), so 2em and
+// 3em are 2.25 and 3.375; in cmr10, the text's, 1. "leftright" is
+// 56.997pt wide in a heading at 14.4pt and 34.896pt in the text at 10pt,
+// in the fixtures' PDFs by pdflatex, measured with pdftotext -bbox.
+const underlineWidths = {
+  'test-underline-label': [3.375, 3.958, 2.25, 3, 3.49, 2],
+  'test-underline-label-nameref': [3.375, 2.25, 3.958, 3, 2, 3.49],
+  'test-underline-label-report': [2.25, 3.375, 2, 3],
+};
+const underlineBlanks = `[...document.querySelectorAll('main .underline')]
+  .filter(at => /^(?:|leftright)$/.test(at.textContent.replace(/\\s|\\u2060/g, '')))
+  .map(at => [at.closest('p, h1, h2, h3, h4, h5, h6, figcaption').textContent.replace(/\\s+/g, ' ').trim().slice(0, 24),
+    at.getBoundingClientRect().width / parseFloat(getComputedStyle(at).fontSize)])`;
 // The lines of \underline and ulem's commands around nothing but an
 // \hspace: each span's box on the page, and the body's background. The
 // span is as wide as the \hspace, and the line, which html4.4ht draws as a
@@ -6196,6 +6213,13 @@ async function compare(chrome, doc, ok) {
           if (spaces.length !== want.length) problems.push(`${name}: ${spaces.length} thin spaces in the text, not ${want.length}`);
           spaces.forEach(([text, got], i) => {
             if (Math.abs(got - want[i]) > 0.003) problems.push(`${name}: the thin space after "${text}": ${got.toFixed(4)}em, not ${want[i]}`);
+          });
+        }
+        if (doc.name in underlineWidths) {
+          const want = underlineWidths[doc.name], got = await page.evaluate(underlineBlanks);
+          if (got.length !== want.length) problems.push(`${name}: ${got.length} underlined blanks, not ${want.length}`);
+          got.forEach(([text, width], i) => {
+            if (Math.abs(width - want[i]) > 0.02) problems.push(`${name}: the underline in "${text}": ${width.toFixed(3)}em, not ${want[i]}`);
           });
         }
         if (doc.name in hspaceWidths) {

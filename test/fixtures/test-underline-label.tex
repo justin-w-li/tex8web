@@ -1,0 +1,33 @@
+% \underline in headings followed by \label, with hyperref, whose nameref
+% reads a heading's title in an \edef as \label runs: plain text, an
+% \hspace, an \hfill, and a \rule (a fill-in blank) as the underline's
+% argument, in numbered and starred sections and subsections, in italic,
+% and in a caption, with \pagestyle{headings}, whose \markright
+% reads the title too. Each heading holds its underline as in the PDF, and
+% \ref, \nameref, and the contents read as in the PDF.
+\documentclass{article}
+\usepackage{hyperref}
+\pagestyle{headings}
+\begin{document}
+\tableofcontents
+\section{Plain \underline{word} one}\label{plain}
+Text one.
+\section*{Starred \underline{blank} two}\label{starred}
+Text two.
+\subsection*{Space \underline{\hspace{3em}} three}\label{space}
+Text three.
+\section{Fill \underline{left\hfill right} four}\label{fill}
+Text four.
+\section{Rule \underline{\rule{2em}{0pt}} five}\label{rule}
+Text five.
+\subsection{Italic \emph{\underline{word}} six}\label{italic}
+Text six.
+\begin{figure}[h]
+\centering A figure.
+\caption{Caption \underline{word} seven}\label{caption}
+\end{figure}
+Refs: \ref{plain}, \ref{fill}, \ref{rule}, \ref{italic}, \ref{caption}.
+
+Names: \nameref{plain}; \nameref{starred}; \nameref{space};
+\nameref{fill}; \nameref{rule}; \nameref{italic}.
+\end{document}
