@@ -476,6 +476,16 @@ test('several documents', {
   check(site.includes(' -w /doc ') && site.endsWith(' stub tex8web --site -d /site /html'), `tex8web --site called as ${site}`);
 });
 
+// (each page's address: the address of Pages and the page's folder)
+test('the addresses of several published documents', {
+  files: course, env: { DOCUMENT: 'lectures/lecture1.tex\nweek1/main.tex', PAGE_URL: 'https://writer.github.io/course/', GITHUB_REPOSITORY: 'writer/course' },
+}, (r, check) => {
+  check(r.status === 0, `exit ${r.status}`);
+  const called = r.calls.filter((call) => !call.includes('--site')).map((call) => call.slice(call.indexOf('tex8web') + 1).join(' '));
+  check(JSON.stringify(called) === JSON.stringify(['--page-url https://writer.github.io/course/lectures/lecture1/ --up ../../index.html -d /site lecture1.tex',
+    '--page-url https://writer.github.io/course/week1/ --up ../index.html -d /site main.tex']), `tex8web called as ${called.join(' | ')}`);
+});
+
 for (const [title, files, lines, message] of [
   ['two documents in one folder', { 'Week1.tex': article(), 'week1/main.tex': article() }, 'Week1.tex\nweek1/main.tex',
     /The pages of Week1\.tex and week1\/main\.tex would both be published in week1\/\. Rename/],
