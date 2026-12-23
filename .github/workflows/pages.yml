@@ -134,7 +134,7 @@ jobs:
           DOWNLOAD: ${{ steps.download.outputs.artifact-url }}
         run: |
           if [ "$OFF" = true ]; then
-            message="GitHub Pages is off for this repository, so the page is built as a download and is not published. To publish it, open $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/pages, set Source to GitHub Actions, then select Re-run all jobs on this page."
+            message="GitHub Pages is off for this repository, so the page is built as a download and is not published. To publish it, open $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/pages, set Source to GitHub Actions, then select Re-run all jobs on this page. On GitHub's free plan, Pages needs a public repository."
           else
             message="Built and not published. Only a push to the branch $DEFAULT, or a run started by hand on it, is published. To publish the changes of another branch, merge it into $DEFAULT."
           fi
