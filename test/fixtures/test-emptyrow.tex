@@ -3,7 +3,9 @@
 % rows with no rule, before the end, ended by \\[len], \tabularnewline,
 % or \\*, as a row of empty cells or an empty \multicolumn, and in
 % tabular*, \small text, a longtable, math, p columns, booktabs, and a
-% tabular in a cell, and two empty rows in a row. A double \hline keeps
+% tabular in a cell, and two empty rows in a row. A negative \\[len]
+% shortens its empty row, as in a regression table, and a row of only
+% rules gets no space beside them. A double \hline keeps
 % no row between its rules. The LaTeX kernel's tabular, without the
 % array package; test-emptyrow-array has it. The
 % row that array starts after the last \\ before an \hline or the end
@@ -162,6 +164,34 @@ and with none:
     \hline
     u3 \\
     \hline
+\end{tabular}
+
+\noindent A regression table, with the negative skips of its empty rows:
+\begin{tabular}{lc}
+    \\[-1.8ex]\hline\hline \\[-1.8ex]
+    & r1 \\
+    \hline \\[-1.8ex]
+    r2 & 0.5 \\
+    r3 & 0.6 \\
+    \\[-1.8ex]
+    r4 & 0.7 \\
+    \hline\hline \\[-1.8ex]
+\end{tabular}
+
+\noindent Rules for signatures:
+\begin{tabular}{|c|c|}
+    \rule{4cm}{0.4pt} & \rule{4cm}{0.4pt} \\
+    o1 & o2 \\
+\end{tabular}
+and filled:
+\begin{tabular}{p{3cm}p{3cm}}
+    \hrulefill & \hrulefill \\
+    o3 & o4 \\
+\end{tabular}
+and in boxes:
+\begin{tabular}{ll}
+    \makebox[3cm]{\hrulefill} & \makebox[3cm]{\hrulefill} \\
+    o5 & o6 \\
 \end{tabular}
 
 \noindent Starred:

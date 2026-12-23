@@ -1686,16 +1686,28 @@ end
 
 -- an empty table row (\web@rowend, tex8web-text.tex): the mark that a \\
 -- leaves in its row becomes a no-break space where the row shows nothing
--- else, so that the row is a line high, as its strut is in the PDF. The
--- mark goes from every other row. A row shows nothing if it has no text,
--- and no element that shows without text (an image, SVG, MathML, a
--- break, a rule, or an object), in any element, such as a \multicolumn's
--- div (\HColAlign, html4.4ht) or a column's color span (text.colors).
+-- else, so that the row is a line high, as its strut is in the PDF. A
+-- negative \\[len], which the mark carries, comes off the line's height
+-- (tex8web.css). The mark goes from every other row. A row shows nothing
+-- if it has no text, and no element that shows without text (an image,
+-- SVG, MathML, a break, a rule, or an object, or a box that tex8web or
+-- tex4ht draws: a \rule, \hrulefill, a box of fills, a frame, or a
+-- colored box), in any element, such as a \multicolumn's div
+-- (\HColAlign, html4.4ht) or a column's color span (text.colors).
 local shown = {img = true, svg = true, math = true, br = true, hr = true, object = true}
+local drawn = {["tex8web-rule"] = true, ["tex8web-hrulefill"] = true, ["tex8web-fillbox"] = true,
+  ["framebox-c"] = true, ["framebox-l"] = true, ["framebox-r"] = true,
+  fbox = true, colorbox = true, fcolorbox = true}
+local function is_drawn(el)
+  for class in (el:get_attribute("class") or ""):gmatch("%S+") do
+    if drawn[class] then return true end
+  end
+  return false
+end
 local function blank(el)
   for _, node in ipairs(el:get_children()) do
     if node:is_element() then
-      if shown[node:get_element_name()] or not blank(node) then return false end
+      if shown[node:get_element_name()] or is_drawn(node) or not blank(node) then return false end
     elseif node:is_text() and node:get_text():find("%S") then
       return false
     end
@@ -1714,6 +1726,16 @@ function M.empty_rows(document)
         children[#children + 1] = node
       elseif blank(row) then
         children[#children + 1] = parent:create_text_node("\u{A0}")
+        local len = (mark:get_attribute("style") or ""):match("%-%-tex8web%-rowlen:%s*([^;]+)")
+        local cell = len and dom.closest(parent, function(el)
+          local name = el:get_element_name()
+          return name == "td" or name == "th"
+        end)
+        if cell then
+          dom.add_style(cell, "--tex8web-rowlen: " .. len)
+          local class = cell:get_attribute("class")
+          cell:set_attribute("class", class and class .. " tex8web-rowlen" or "tex8web-rowlen")
+        end
       end
     end
     dom.set_children(parent, children)

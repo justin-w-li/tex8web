@@ -2007,14 +2007,26 @@
 % \@array:c, latex.4ht) writes no rows. Two such tables are the \author
 % lines of article.4ht's \maketitle, which restores \c:tabular inside
 % each cell, and the letter class's \opening (html4.4ht).
+% A negative \\[len] goes to \@yargarraycr (the kernel's \@argtabularcr
+% and \@argarraycr, array.sty's \@argarraycr, and longtable's
+% \LT@argtabularcr), whose \noalign{\vskip len} tex4ht drops. There it
+% notes len, in ems of the body, as the cell is at the body's size. The
+% mark carries it, and text.empty_rows takes it off the height of an
+% empty row, which in the PDF is the strut and len.
 \let\web@rowtable\relax
+\let\web@rowlen\empty
 \def\web@rowend{\expandafter\ifx\csname @array:c\endcsname\empty\else
-    \xdef\web@rowtable{\TableNo}\fi}
+    \xdef\web@rowtable{\TableNo}\global\let\web@rowlen\empty\fi}
 \def\web@rowmark{\edef\web@table{\TableNo}%
     \ifx\web@table\web@rowtable
-        \special{t4ht=<span class="tex8web-row"></span>}%
+        \special{t4ht=<span class="tex8web-row"\ifx\web@rowlen\empty\else
+            \space style="--tex8web-rowlen: \web@rowlen"\fi></span>}%
         \global\let\web@rowtable\relax
     \fi}
+\web@needs{@yargarraycr}
+\let\web@yargarraycr\@yargarraycr
+\def\@yargarraycr#1{{\setlength\dimen@{#1}\ifdim\dimen@<\z@
+    \xdef\web@rowlen{\web@bodyem\dimen@}\fi}\web@yargarraycr{#1}}
 \web@needs{TableNo}
 \web@needs{d:HA}
 \expandafter\let\expandafter\web@dHA\csname d:HA\endcsname

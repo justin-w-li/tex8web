@@ -910,6 +910,10 @@ table.tex8web-inline { display: inline-table; vertical-align: middle; }
 .tex8web-rowskip { height: var(--tex8web-rowskip); }
 span.tex8web-rowskip { display: block; }
 tr.tex8web-rowskip td { padding: 0; line-height: 0; }
+/* an empty row ended by a negative \\[len], shorter by len than a line
+   (text.empty_rows), as in the PDF, where it is the strut and len. (lh in
+   line-height is the parent's line height) */
+td.tex8web-rowlen { line-height: max(0px, 1lh + var(--tex8web-rowlen)); }
 /* a table or verbatim block too wide for the column scrolls sideways, as
    a wide display does, so that it covers no footnote and the page does
    not widen. The block does not scroll up and down. The line box of each

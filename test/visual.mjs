@@ -1861,11 +1861,11 @@ const arrayRules = {
 // across rows with none, in the same table or one beside it, within the
 // tolerance (0.1em if none). A distance 'a1>a2' runs from the top of the
 // word a1, or of a math letter, to the top of a2; '#a1' is the height of
-// the table that holds a1. A page's row is taller than the PDF's, so
-// the sums use the page's own rows: in the PDF, measured with pdftotext
-// -bbox, each holds to 0.0002em. \\[-0.5ex] after an empty row takes
-// 0.215em off in the PDF, which tex4ht leaves out (test-rowskip), so
-// that one is checked within 0.25em. An entry [what, 'color', word,
+// the table that holds a1, and a number is that many ems. A page's row
+// is taller than the PDF's, so the sums use the page's own rows: in the
+// PDF, measured with pdftotext -bbox, each holds to 0.0002em. A negative
+// \\[len] after an empty row takes len off in the PDF (-0.5ex and -1.8ex
+// of cmr10: 0.215em and 0.775em), and so on the page. An entry [what, 'color', word,
 // color] says that the first row after the one that holds the word,
 // past the rules between them, has the background color.
 // Failures: [what, got, want]
@@ -1905,7 +1905,8 @@ const emptyRow = want => `(() => {
       if (got !== tolerance) wrong.push([what, got, tolerance]);
       continue;
     }
-    const got = measure(distance) / size, wanted = sum.reduce((s, term) => s + measure(term), 0) / size;
+    const got = measure(distance) / size;
+    const wanted = sum.reduce((s, term) => s + (typeof term === 'number' ? term * size : measure(term)), 0) / size;
     if (!(Math.abs(got - wanted) <= tolerance)) wrong.push([\`\${what} (\${distance})\`, got.toFixed(4) + 'em', wanted.toFixed(4) + 'em']);
   }
   return wrong;
@@ -1924,7 +1925,7 @@ const emptyRowCommon = [
   ['an empty \\multicolumn', 'i2>i3', ['i1>i2', 'i1>i2']],
   ['an empty row ended by \\tabularnewline', 'l2>l3', ['l1>l2', 'l1>l2']],
   ['an empty row ended by \\\\*', 'l3>l4', ['l1>l2', 'l1>l2']],
-  ['an empty row ended by \\\\[-0.5ex]', 'u2>u3', ['u1>u2', ...rowStep], 0.25],
+  ['an empty row ended by \\\\[-0.5ex]', 'u2>u3', ['u1>u2', ...rowStep, -0.215], 0.08],
   ['an empty row in tabular*', 'g2>g3', ['g1>g2', 'g1>g2']],
   ['an empty row between two \\hline in a longtable', 'n2>n3', ['n1>n2', 'n1>n2']],
   ['an empty row between rows with no rule in a longtable', 'n4>n5', ['n3>n4', 'n3>n4']],
@@ -1936,6 +1937,8 @@ const emptyRows = {
   'test-emptyrow': [...emptyRowCommon,
     ['an empty row at the start, with no rule', '#d1', ['#d2', ...rowStep]],
     ['an empty row at the end, after an \\hline', '#d4', ['#d5', ...rowStep]],
+    ['an empty row ended by \\\\[-1.8ex]', 'r3>r4', ['r2>r3', 'r2>r3', -0.775], 0.03],
+    ['an empty row ended by \\\\[-1.8ex] after an \\hline', 'r1>r2', ['r2>r3', 'r2>r3', -0.775], 0.1],
     ['an empty row in \\small', 's2>s3', ['s1>s2', 's1>s2']],
     ['a double \\hline', 'x1>x2', ['h1>h2'], 0.25],
     ['two empty rows', 'v1>v2', ['v2>v3', 'v2>v3', 'v2>v3']],

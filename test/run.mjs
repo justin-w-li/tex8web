@@ -4934,6 +4934,9 @@ const tables = {
     emptyRows(['d3', '']),
     emptyRows(['hline', 'd4', '']),
     emptyRows(['hline', 'x1', 'hline', 'hline', 'x2', 'hline']),
+    // a row of only rules, or of boxes of \hrulefill, with no space added
+    /<span class='tex8web-rule'[^>]*><span><\/span><\/span>\s*<\/td><\/tr><tr[^>]*><td[^>]*>\s*o1 /,
+    /<span class='tex8web-hrulefill'><span><\/span><\/span><\/span>\s*<\/td><\/tr><tr[^>]*><td[^>]*>\s*o5 /,
     // an \hspace that ends a cell, before its \\, taken out
     /<td[^>]*>\s*y1:\s*<\/td>/,
     /<td[^>]*>\s*<p class='noindent'>y2:\s*<\/p><\/td>/,

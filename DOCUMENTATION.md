@@ -410,7 +410,7 @@ In a paragraph column, such as `p{3cm}`, `\centering` or `\raggedleft`, or ragge
 
 A table sits where it sits in the PDF. A tabular is at the left, at the paragraph's indent, unless `center`, `flushright`, `\centering`, or `\raggedleft` puts it elsewhere. A tabular in a table cell is placed by the cell's alignment. A longtable is centered, or placed by its `[l]` or `[r]` option, or by `\LTleft` and `\LTright` set to `\fill` or `0pt`. A tabularx is centered.
 
-The space that `\\[len]` adds below a row is kept, as in the PDF. This includes the lines of `\author` in the article, report, and book classes. A table's empty row, a `\\` with no cells, keeps a row's height, as in the PDF.
+The space that `\\[len]` adds below a row is kept, as in the PDF. This includes the lines of `\author` in the article, report, and book classes. A table's empty row, a `\\` with no cells, keeps a row's height, as in the PDF. A negative `\\[len]` that ends it takes len off that height, as in the PDF, where a regression table's `\\[-1.8ex]` makes its empty rows thin.
 
 ### Boxes
 
