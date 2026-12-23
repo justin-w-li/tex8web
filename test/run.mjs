@@ -793,8 +793,8 @@ const typeset = {
 // an equation number as MathJax reads it, with or without its parentheses
 const eqLabel = n => `Label (?:open paren )?${n}(?: close paren)?`;
 
-// What screen readers hear: ClearSpeak's words, | as "given" with
-// \WebSpeechGiven (test.cfg) and as "divides" without it, no "normal"
+// What screen readers hear: ClearSpeak's words, | as "given" in a
+// conditional and as "divides" or a fence elsewhere, no "normal"
 // before an upright letter, Δ as "Delta", and A^\top as "A transpose"; a
 // numbered equation without its number, then its label; an alignment of
 // several lines as one formula
@@ -809,7 +809,20 @@ const speech = {
     /aria-label='H of sub 2 O'/,
     /aria-label='CH sub 3 (?:CH sub 2 ){6}OH \uE429 with heat below and H of sub 2 SO sub 4 above CH sub 3 (?:CH sub 2 ){5}CH equals CH sub 2'/,
   ],
-  'test-speech': [/aria-label='a divides b'/, /aria-label='3 divides 12'/],
+  'test-speech': [/aria-label='a divides b'/, /aria-label='3 divides 12'/,
+    /aria-label='the set of all x such that x is greater than 0'/, /aria-label='the absolute value of x'/,
+    ...['P of open paren A given B close paren', 'P of open paren A given B comma C close paren',
+      'E of open bracket X given Y close bracket', 'p of open paren x given theta close paren',
+      'Var of open paren X given Y close paren', 'Cov of open paren X comma Y given Z close paren',
+      'the probability of open paren A given B close paren',
+      'double struck cap P sub theta times open paren A given B close paren',
+      'double struck E of open bracket X given Y close bracket', 'pi sub theta of open paren a given s close paren',
+      'P of open paren the absolute value of X is greater than 1 given Y close paren',
+      'P of open paren X is a member of the set of all y such that y is greater than 0 given Z close paren',
+    ].map(label => new RegExp(`aria-label='${label}'`)),
+    // (E[X | Y] and E\bigl[X \bigm| Y\bigr])
+    /(?:aria-label='E of open bracket X given Y close bracket'[^]*){2}/,
+    /^(?![^]*divides (?:[A-Z]|theta|s|y))/],
   // (amsmath's \iint and co., built of single ∫ signs on the page, spoken
   // as one integral, also with \limits)
   'test-math-multi-int': [/aria-label='the double integral of x'/, /aria-label='triple integral from V to a'/,

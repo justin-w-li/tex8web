@@ -1,8 +1,16 @@
-% A vertical bar spoken with ClearSpeak's default words, without
-% \WebSpeechGiven in the config: "divides" in a document about
-% divisibility. test.cfg has \WebSpeechGiven.
+% A vertical bar spoken as "given" in a conditional, after a letter or an
+% operator name, and with ClearSpeak's words elsewhere: "divides", "such
+% that" in a set, and the absolute value.
 \documentclass{article}
-\usepackage{amsmath}
+\usepackage{amsmath,amssymb}
+\DeclareMathOperator{\Var}{Var}
 \begin{document}
-If $a \mid b$ and $b \mid c$, then $a \mid c$. For example, $3 | 12$.
+If $a \mid b$ and $b \mid c$, then $a \mid c$. For example, $3 | 12$. The
+set $\{x \mid x > 0\}$ holds $|x|$ for every $x \neq 0$.
+
+Conditionals: $P(A | B)$, $P(A \mid B, C)$, $E[X | Y]$, $p(x \mid \theta)$,
+$\Var(X \mid Y)$, $\operatorname{Cov}(X, Y \mid Z)$, $\Pr(A \mid B)$,
+$\mathbb{P}_\theta(A \vert B)$, $\mathbb{E}\left[X \middle| Y\right]$,
+$\pi_\theta(a | s)$, $E\bigl[X \bigm| Y\bigr]$, $P(|X| > 1 \mid Y)$, and
+$P(X \in \{y \mid y > 0\} \mid Z)$.
 \end{document}

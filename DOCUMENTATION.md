@@ -254,7 +254,6 @@ Pass a config kept in another place, such as one that documents in several folde
 | `\WebIcon{file}` | you want a tab icon of your own without passing `--icon` |
 | `\WebNoContents` | your document prints no table of contents, and you want none on the page |
 | `\WebLikePDF` | you want the text set as in the PDF: its size and line spacing, indented paragraphs, and justified text |
-| `\WebSpeechGiven` | your document uses `\|` for "given", as in `P(A \| B)`, and you want screen readers to say "given" |
 | `\Css{...}` | you want to add a style or change a tex8web style |
 
 The commands:
@@ -266,7 +265,6 @@ The commands:
 - **`\WebColor{name}{light}{dark}`**: Define the CSS variable `--name` as `light` in light mode and `dark` in dark mode.
 - **`\WebTerm\cs`**: Make the text of each `\cs{...}` a term in the search field. A term in a heading or a theorem note is found as that heading or theorem. Pass each command to `\WebTerm` once. A term's id, for links, is `term-` and the term's text in lower case, with a hyphen for each run of spaces or punctuation, and without math: `\term{Convex set}` has the id `term-convex-set`. Terms with the same text have `-2`, `-3`, and so on added to their ids.
 - **`\WebLikePDF`**: Set the text as in the PDF instead of with the [reading defaults](#reading-defaults). The text is at the PDF's size when the reader's default font size is 12pt, and scales with that default. The column width scales with the text size. The controls and the table of contents stay at the reader's default font size. Paragraphs are spaced as in the PDF, usually with no space between them. The text is justified and hyphenated only on a wide screen, because formulas that cannot break would leave wide gaps on a narrow screen.
-- **`\WebSpeechGiven`**: Speak `|` and `\mid` as "given" in the [speech for screen readers](#screen-readers), as in `P(A | B)`. Without this command, they are spoken as "divides", as in `a | b`.
 - **`\WebPDF{path}`**: Add a PDF button, as with [`--pdf`](#building-a-page). The path is relative to your document. The PDF that tex8web builds, or the one given with `--pdf`, is linked instead.
 - **`\WebUp{url}`**: Add an up button, as with [`--up`](#building-a-page).
 - **`\WebPageURL{url}`**: Give the page's published address, as with [`--page-url`](#building-a-page).
@@ -487,7 +485,7 @@ The drawer and long footnotes are described in [Reading in a browser](#reading-i
 
 ### Screen readers
 
-Screen readers are given each formula in spoken English from MathJax, for example "the fraction with numerator 1 and denominator 1 minus gamma". In a page built [without Node](#without-node), they are given MathML instead. In that MathML, amsmath's `\iint`, `\iiint`, `\iiiint`, and `\idotsint` are separate integral signs, as on the page, so a screen reader may say each sign. A picture's alt text is the `alt` key of graphicx, or empty.
+Screen readers are given each formula in spoken English from MathJax, for example "the fraction with numerator 1 and denominator 1 minus gamma". A vertical bar (`|`, `\mid`, or `\vert`) is spoken as "given" when it is the bar of a conditional: the one bar inside the parentheses or brackets after a letter, or after `\Pr`, Var, or Cov, as in `P(A | B)`, `p_\theta(x | y)`, and `E[X | Y]`. Where there are several bars, the one `\mid` is spoken as "given", as in `P(|X| > 1 \mid Y)`. Other bars are spoken as "divides", as in `a | b`, as an absolute value, as in `|x|`, or as "such that" in a set, as in `\{x \mid x > 0\}`. In a page built [without Node](#without-node), they are given MathML instead. In that MathML, amsmath's `\iint`, `\iiint`, `\iiiint`, and `\idotsint` are separate integral signs, as on the page, so a screen reader may say each sign. A picture's alt text is the `alt` key of graphicx, or empty.
 
 ### Shared links
 
@@ -649,7 +647,7 @@ Without `--latexmk`, no PDFs are built, and if the PDF linked with `\WebPDF` in 
 
 ### Reading in a browser
 
-- **The controls are in English**, whatever the document language, and so is the speech for math. In the speech, `|` is "divides", or "given" with [`\WebSpeechGiven`](#your-own-config). In a document that uses `|` in both ways, one of them is spoken wrongly, for example `P(A | B)` as "P of open paren A divides B close paren". Two bars in one formula, as in `a \mid b, b \mid c`, are spoken as an absolute value.
+- **The controls are in English**, whatever the document language, and so is the speech for math. A conditional written without parentheses or brackets, as in `X | Y \sim N(Y, 1)`, is spoken with "divides". Two bars in one formula that are not a conditional, as in `a \mid b, b \mid c`, are spoken as an absolute value.
 - **Find in page.** Readers can find single characters of a formula with the browser's find-in-page command, but not a run of characters such as `Δ(S)`.
 - **The drawer, with JavaScript off.** On a narrow screen, the table of contents stays open after readers follow one of its entries. Readers close it with Escape or the table of contents button. A tap beside it also closes it, and follows a link under the tap.
 - **Long footnotes, with JavaScript off.** On a wide screen, after long footnotes, the labels of a description list can be below their text. So can the text after an `\hfill` and a proof's QED box.
