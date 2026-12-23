@@ -4946,6 +4946,10 @@ const tables = {
     emptyRows(['', 'hline', 'a1', 'hline', '', 'hline', 'a2', 'hline']),
     emptyRows(['d2']),
     emptyRows(['d3', '']),
+    // a longtable's \caption and its \\: the <caption>, then the table's
+    // first rule or row, with no empty row between them
+    /<\/caption>(?:<colgroup[^>]*>(?:<col[^>]*>)*<\/colgroup>)*\s*<tr class='hline'><td><\/td><td><\/td><\/tr><tr[^>]*><td[^>]*>\s*c1 /,
+    /<\/caption>(?:<colgroup[^>]*>(?:<col[^>]*>)*<\/colgroup>)*\s*<tr[^>]*><td[^>]*>\s*c3 /,
   ],
   'test-emptyrow-color': [
     emptyRows(['hline', 'h1', 'hline', 'h2', 'h3', 'hline']),

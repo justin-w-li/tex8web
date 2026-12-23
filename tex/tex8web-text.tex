@@ -2013,14 +2013,24 @@
 % notes len, in ems of the body, as the cell is at the body's size. The
 % mark carries it, and text.empty_rows takes it off the height of an
 % empty row, which in the PDF is the strut and len.
+% A longtable's \caption (\LT@makecaption) is the row that its \\ ends
+% in the PDF, and tex4ht writes it as the table's <caption>
+% (longtable.4ht) in tex4ht's own \noalign, so the row it leaves gets
+% no mark: tablerows removes it, as before. The note is set in a
+% \noalign too, as the caption starts its row.
 \let\web@rowtable\relax
 \let\web@rowlen\empty
 \def\web@rowend{\expandafter\ifx\csname @array:c\endcsname\empty\else
     \xdef\web@rowtable{\TableNo}\global\let\web@rowlen\empty\fi}
+\let\web@rowcaption\relax
 \def\web@rowmark{\edef\web@table{\TableNo}%
     \ifx\web@table\web@rowtable
-        \special{t4ht=<span class="tex8web-row"\ifx\web@rowlen\empty\else
-            \space style="--tex8web-rowlen: \web@rowlen"\fi></span>}%
+        \ifx\web@table\web@rowcaption
+            \global\let\web@rowcaption\relax
+        \else
+            \special{t4ht=<span class="tex8web-row"\ifx\web@rowlen\empty\else
+                \space style="--tex8web-rowlen: \web@rowlen"\fi></span>}%
+        \fi
         \global\let\web@rowtable\relax
     \fi}
 \web@needs{@yargarraycr}
@@ -2038,7 +2048,12 @@
         \expandafter\noexpand\csname web@#1\endcsname}}
 \web@rowend@patch{@tabularcr}
 \web@rowend@patch{@arraycr}
-\@ifpackageloaded{longtable}{\web@rowend@patch{LT@tabularcr}}{}
+\@ifpackageloaded{longtable}{%
+    \web@rowend@patch{LT@tabularcr}%
+    \web@needs{LT@makecaption}%
+    \let\web@LT@makecaption\LT@makecaption
+    \def\LT@makecaption{\csname o:noalign:\endcsname{\xdef\web@rowcaption{\TableNo}}%
+        \web@LT@makecaption}}{}
 
 % dcolumn: a D cell's math opens in \DC@centre or \DC@right and closes in
 % \DC@endcentre or \DC@endright, so the mathjax option cannot read it ahead
