@@ -1,0 +1,35 @@
+% test-tocpar.tex's \par in the text of \addtocontents, in a book with
+% hyperref: before the first chapter, between chapters and sections,
+% several calls in a row, and beside \addcontentsline and the list
+% spacing that \chapter writes.
+\documentclass{book}
+\usepackage{hyperref}
+\begin{document}
+\frontmatter
+\tableofcontents
+\listoffigures
+\listoftables
+\mainmatter
+\addtocontents{toc}{\protect\mbox{}\protect\hrulefill\par}
+\addtocontents{toc}{\par}
+\chapter{First chapter}
+Text of the first chapter.
+\section{Alpha}
+Text of alpha.
+\begin{figure}[h]\centering A box.\caption{First figure}\end{figure}
+\begin{table}[h]\centering A box.\caption{First table}\end{table}
+\addtocontents{toc}{\protect\mbox{}\protect\hrulefill\par}
+\addtocontents{toc}{\protect\mbox{}\protect\hrulefill\par}
+\addtocontents{lof}{\protect\addvspace{10pt}\par}
+\addtocontents{lot}{\protect\mbox{}\protect\hrulefill\par}
+\chapter*{Interlude}
+\addcontentsline{toc}{chapter}{Interlude}
+Text of the interlude.
+\chapter{Second chapter}
+\addtocontents{toc}{Added without protect\par}
+Text of the second chapter.
+\section{Beta}
+Text of beta.
+\begin{figure}[h]\centering A box.\caption{Second figure}\end{figure}
+\begin{table}[h]\centering A box.\caption{Second table}\end{table}
+\end{document}

@@ -1648,6 +1648,13 @@ const noToc = { source: 'no table of contents', test: html => !/id='tex8web-toc'
 // to its heading. The list ends after the last run-in entry.
 const runinToc = (entries, before = '') => new RegExp(`<nav [^>]*id='tex8web-toc'[^>]*>(?:(?!</nav>|<div class='tableofcontents'>)[^])*<div class='tableofcontents'>\\s*${before}${entries.map(([level, number, id, title]) =>
   `<span class='${level}Toc'><span class='tocnumber'>${number.replace(/\./g, '\\.')}</span><a href='#${id}'[^>]*>${title}(?:(?!</span>(?:<br />|\\s)*<span class='\\w+Toc'>)[^])*</a></span>`).join('(?:<br />|\\s)*')}(?:<br />|\\s)*</div></nav>`);
+// Each list on the page, in order: the table of contents beside the text,
+// then the lists in the text. A list reads its entries, with their
+// numbers, and nothing else. (A space at each </span> parts a number
+// from its title, and an entry from the next.)
+const listEntries = (...lists) => ({ source: `the lists read ${lists.map(list => list.join(' | ')).join(', ')}`,
+  test: html => JSON.stringify([...html.matchAll(/<div class='tableofcontents'>([^]*?)<\/div>/g)].map(([, list]) => plain(list.replace(/<\/span>/g, ' '))))
+    === JSON.stringify(lists.map(list => list.join(' '))) });
 // A heading with its number and title, then the text after it.
 const runinHead = (h, level, id, number, title, text) => new RegExp(`<${h} class='${level}Head' id='${id}'>(?:(?!</${h}>)[^])*` +
   `<span class='titlemark'>${number.replace(/\./g, '\\.')}</span>(?:(?!</${h}>)[^])*${title}(?:(?!</${h}>)[^])*</${h}>\\s*<p class='noindent'>${text}`);
@@ -2247,6 +2254,13 @@ const contents = {
   // to that heading, under the id named from its title)
   'test-tocstar': ['Before', 'After', 'Blank', 'Overview'].map(title =>
     new RegExp(`<a href='#${title.toLowerCase()}'>${title}</a>[^]*<h[34] class='like\\w*Head' id='${title.toLowerCase()}'>`)),
+  // (\par in the text of \addtocontents, for each list: the entries of
+  // the PDF, in its order. The added text is left out, as it is without
+  // \par.)
+  'test-tocpar': [listEntries(['1 Alpha', 'Interlude', '2 Beta', '2.1 Gamma'], ['1 First figure', '2 Second figure'],
+    ['Unnumbered table', '1 First table']), /Text of gamma\./],
+  'test-tocpar-book': [listEntries(['1 First chapter', '1.1 Alpha', 'Interlude', '2 Second chapter', '2.1 Beta'],
+    ['1.1 First figure', '2.1 Second figure'], ['1.1 First table', '2.1 Second table']), /Text of beta\./],
   // (headings with titlesec's rules in their formats, each with its number
   // and title, and the text after \titlerule, \titlerule*, and \titleline
   // as paragraphs; in report, a subsubsection whose label is in \titleline,

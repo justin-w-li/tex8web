@@ -1,0 +1,41 @@
+% \par in the text of \addtocontents for the table of contents and the
+% lists of figures and tables: with and without \protect, from a blank
+% line in the argument, several calls in a row, before the first section,
+% between sections, and at the end, beside \addcontentsline. The page
+% leaves the added text out of each list, as it does for the same calls
+% without \par (test/run.mjs, tocPar).
+\documentclass{article}
+\begin{document}
+\tableofcontents
+\listoffigures
+\listoftables
+\addtocontents{toc}{\protect\mbox{}\protect\hrulefill\par}
+\addtocontents{lof}{\protect\textbf{Added before figures}\par}
+\addtocontents{lot}{\par}
+\section{Alpha}
+Text of alpha.
+\begin{figure}[h]\centering A box.\caption{First figure}\end{figure}
+\addtocontents{toc}{\protect\mbox{}\protect\hrulefill\par}
+\addtocontents{toc}{\protect\textbf{Added in bold}\par\protect\vspace{4pt}}
+\addtocontents{toc}{Added without protect\par}
+\addtocontents{toc}{Added with a blank line
+
+}
+\addtocontents{toc}{\par}
+\addcontentsline{toc}{section}{Interlude}
+\section*{Interlude}
+Text of the interlude.
+\addtocontents{lof}{\protect\mbox{}\protect\hrulefill\par}
+\addtocontents{lof}{\par}
+\begin{figure}[h]\centering A box.\caption{Second figure}\end{figure}
+\section{Beta}
+Text of beta.
+\addtocontents{lot}{\protect\mbox{}\protect\hrulefill\par}
+\addtocontents{lot}{Added to tables\par}
+\addcontentsline{lot}{table}{Unnumbered table}
+\begin{table}[h]\centering A box.\caption{First table}\end{table}
+\addtocontents{lot}{\par}
+\subsection{Gamma}
+Text of gamma.
+\addtocontents{toc}{\protect\mbox{}\protect\hrulefill\par}
+\end{document}
