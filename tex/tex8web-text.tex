@@ -551,7 +551,11 @@
 % as html4.4ht's <title> drops accents (\let\"=\:same) and its \HCode
 % writes nothing there (\PictureOff). Only the accent commands that are
 % still LaTeX's are taken, as a document may define \H or \v for its
-% math. A \\ is a space, as it is a line break in the heading. Both runs
+% math. A \\ is a space, as it is a line break in the heading. A
+% t4ht@ special, as \HChar writes for \_ (latex.4ht), replaces the next
+% character typeset: in text the x of \Configure{HChar}, which html4.4ht
+% leaves out under \PictureOff, and so the title's next letter there,
+% unless the x is typeset in the title too. Both runs
 % of LaTeX write the same title: the first one reads the title too, as
 % html4.4ht's \ifTag defines it as \relax.
 \def\web@titletext#1{\csname ht:special\endcsname{t4ht=#1}}
@@ -579,6 +583,7 @@
     \long\def\UTFviii@four@octets##1##2##3##4{\web@titletext{\detokenize{##1##2##3##4}}}%
     \expandafter\@tfor\expandafter\web@a\expandafter:\expandafter=\web@titleaccents\do{%
         \expandafter\edef\web@a{\noexpand\web@titleaccent\expandafter\noexpand\web@a}}%
+    \Configure{HChar}{x}%
     \let\\\web@titlecr \let\newline\web@titlecr}
 
 % without \maketitle, the page's <title> is the \title's text, written as

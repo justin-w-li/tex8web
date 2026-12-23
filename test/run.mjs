@@ -1370,6 +1370,9 @@ const titles = {
   'test-titleutf8-t1': [/<title>Über Gruppen nach Erdős, "‘zitiert"’<\/title>/,
     /<meta content='Über Gruppen nach Erdős, &quot;‘zitiert&quot;’' property='og:title' \/>/],
   'test-titleutf8-cyr': [/<title>Теория групп<\/title>/, /<meta content='Теория групп' property='og:title' \/>/],
+  // (\_, which tex4ht writes with a special that replaces the next
+  // character typeset, and the letter after it)
+  'test-titlechars': [/<title>my_course, a_b<\/title>/, /<meta content='my_course, a_b' property='og:title' \/>/],
   // (a space for each line break)
   'test-titlebreak': [/<title>A Manual Volume I Version 2 Draft\s*<\/title>/,
     /<meta content='A Manual Volume I Version 2 Draft' property='og:title' \/>/],
