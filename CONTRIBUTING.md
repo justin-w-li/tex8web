@@ -259,7 +259,7 @@ An unknown macro is drawn by MathJax as its name, in red. During prerendering, t
 
 #### Tab icon
 
-The icon given with `--icon` or `\WebIcon` is copied next to the page as `favicon.svg`, `favicon.png`, or `favicon.ico` by `page.icon`, and linked in the head. A page without one gets `favicon.svg`, drawn by `prerender.mjs`: the first letter or digit of the `<title>`, upper-cased, as a path from the regular face of the body's font, read with HarfBuzz (`outline` in `js/subset.mjs`). So the icon loads no font, and a page built without Node has no icon. A title without a letter or digit, or whose first one the font has no glyph for, gets no icon. The path is filled with the light and dark values of `--tex8web-text`, under `prefers-color-scheme`. The checks are on `test-icon.tex`, `test-icon-letter.tex`, and `test-writer-commands.tex` in `test/run.mjs`, and in `test/unit/prerender.test.mjs`.
+The icon given with `--icon` or `\WebIcon` is copied next to the page as `favicon.svg`, `favicon.png`, or `favicon.ico` by `page.icon`, and linked in the head. A page without one gets `favicon.svg`, drawn by `prerender.mjs`: the first letter or digit of the `<title>`, upper-cased, as a path from the regular face of the body's font, read with HarfBuzz (`outline` in `js/subset.mjs`). So the icon loads no font, and a page built without Node has no icon. A title without a letter or digit, or whose first one the font has no glyph for, gets no icon. The path is filled with the light and dark values of `--tex8web-text`, under `prefers-color-scheme`. The checks are on `test-icon.tex`, `test-icon-letter.tex`, `test-icon-sans.tex`, and `test-writer-commands.tex` in `test/run.mjs`, and in `test/unit/prerender.test.mjs`.
 
 ### Building without the wrapper
 
