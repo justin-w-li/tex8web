@@ -255,32 +255,32 @@ MathJax.texReset();
 // a degree sign (siunitx's is {}^\circ), spoken as "composed with", becomes
 // °, spoken as "degrees". On a letter, as in A^\circ, it may be an interior.
 // The bar of a conditional becomes the word "given": the one bar at the top
-// level of the parentheses or brackets after a letter, scripted or not, or
-// after Pr, Var, or Cov, as in P(A | B), p_θ(x | y), and E[X | Y], or of
-// several bars there the one \mid, as in P(|X| > 1 \mid Y). ClearSpeak's
-// VerticalLine_Given would read every bar of the page as "given", and
-// without it a bar is "divides", or a fence when another bar pairs with it.
+// level of the parentheses or brackets after a letter or a name, scripted,
+// accented, or not, as in P(A | B), \hat p_θ(x | y), E[X | Y]^2, and
+// Var(X | Y), or of several bars there the one \mid, as in
+// P(|X| > 1 \mid Y). ClearSpeak's VerticalLine_Given would read every bar
+// of the page as "given", and without it a bar is "divides", or a fence
+// when another bar pairs with it.
 const tex = MathJax.startup.document.inputJax.find(jax => jax.name === 'TeX');
 const { OP, OPEN, CLOSE, REL } = MathJax._.core.MmlTree.MmlNode.TEXCLASS;
 const tokenText = node => node.isToken ? node.getText() : node.childNodes.length === 1 ? tokenText(node.childNodes[0]) : '';
 const empty = node => node.isToken ? !node.getText() : node.childNodes.every(empty);
-const core = node => node.isToken ? node
-  : node.isKind('msub') || node.isKind('msup') || node.isKind('msubsup') ? core(node.childNodes[node.base])
+const based = node => ['msub', 'msup', 'msubsup', 'munder', 'mover', 'munderover'].some(kind => node.isKind(kind));
+const base = node => based(node) ? base(node.childNodes[node.base]) : node;
+const core = node => node.isToken ? node : based(node) ? core(base(node))
   : node.childNodes.length === 1 ? core(node.childNodes[0]) : null;
-// (\Pr is an mo, an operator with limits)
-const conditioned = node => {
-  const text = node && core(node)?.getText();
-  return /^\p{L}$/u.test(text) || ['Pr', 'Var', 'Cov'].includes(text);
-};
-const opens = node => node?.texClass === OPEN && ['(', '['].includes(tokenText(node));
+// (\big( and \Big( are ORD atoms, so a delimiter is also known by its text)
+const opens = node => base(node).texClass === OPEN || ['(', '[', '{'].includes(tokenText(base(node)));
+const closes = node => base(node).texClass === CLOSE || [')', ']', '}'].includes(tokenText(base(node)));
 // the conditional bar of the group that nodes[open] opens, or null
 const givenBar = (nodes, open) => {
+  if (!['(', '['].includes(tokenText(nodes[open]))) return null;
   const bars = [];
   let depth = 0;
   for (const node of nodes.slice(open + 1)) {
-    if (!tokenText(node)) continue; // (\middle's empty atoms)
-    if (node.texClass === OPEN) depth++;
-    else if (node.texClass === CLOSE && !depth--) {
+    if (!tokenText(base(node))) continue; // (\middle's empty atoms)
+    if (opens(node)) depth++;
+    else if (closes(node) && !depth--) {
       const rel = bars.filter(bar => bar.texClass === REL);
       return bars.length === 1 ? bars[0] : rel.length === 1 ? rel[0] : null;
     } else if (!depth && ['|', '∣'].includes(tokenText(node))) bars.push(node);
@@ -291,13 +291,13 @@ const forSpeech = ({ data }) => data.root.walkTree(node => {
   const factory = data.nodeFactory;
   if (!node.isToken) {
     // (\left and \right, and physics' \Pr, group the parentheses in an
-    // mrow, and an operator name is followed by an invisible function
-    // application)
+    // mrow. An operator name is followed by an invisible function
+    // application, and \, or \! by an mspace)
     node.childNodes.forEach((group, i, nodes) => {
-      const before = nodes[i - 1] && tokenText(nodes[i - 1]) === '\u2061' ? nodes[i - 2] : nodes[i - 1];
-      if (!conditioned(before)) return;
-      const bar = opens(group) ? givenBar(nodes, i)
-        : group.isKind('mrow') && opens(group.childNodes[0]) ? givenBar(group.childNodes, 0) : null;
+      let j = i - 1;
+      while (j >= 0 && (empty(nodes[j]) || tokenText(nodes[j]) === '\u2061')) j--;
+      if (j < 0 || !/^\p{L}+$/u.test(core(nodes[j])?.getText() ?? '')) return;
+      const bar = base(group).isKind('mrow') ? givenBar(base(group).childNodes, 0) : givenBar(nodes, i);
       bar?.parent.replaceChild(factory.create('token', 'mtext', {}, 'given'), bar);
     });
   }

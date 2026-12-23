@@ -228,7 +228,7 @@ By default, hidden MathML copies of the formulas are added by MathJax: a quarter
 
 #### Speech
 
-Each formula has `role="math"` and its speech as an `aria-label`. The speech is made by MathJax's semantic enrichment, and the math is changed by it. So the page is typeset a second time only for the speech, with the math adjusted for the speech rule engine. Without this adjustment, Γ would be spoken as "normal Gamma", `^\top` as "raised to the down tack power", the degree sign `{}^\circ` as "composed with", and the bar of `P(A | B)` as "divides". The bar of a conditional is replaced by the word "given" (`forSpeech` in `js/prerender.mjs`), as ClearSpeak's style `VerticalLine_Given` would apply to every bar of the page. The check is `test-speech` in `test/run.mjs`.
+Each formula has `role="math"` and its speech as an `aria-label`. The speech is made by MathJax's semantic enrichment, and the math is changed by it. So the page is typeset a second time only for the speech, with the math adjusted for the speech rule engine. Without this adjustment, Γ would be spoken as "normal Gamma", `^\top` as "raised to the down tack power", the degree sign `{}^\circ` as "composed with", and the bar of `P(A | B)` as "divides". The bar of a conditional is replaced by the word "given" (`forSpeech` in `js/prerender.mjs`), because ClearSpeak's style `VerticalLine_Given` would apply to every bar of the page. The check is `test-speech` in `test/run.mjs`.
 
 Most of the prerendering time is spent in the speech rule engine, so each formula's speech is saved in a speech cache for the next build. The cache key is made of:
 

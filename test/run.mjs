@@ -819,9 +819,13 @@ const speech = {
       'double struck E of open bracket X given Y close bracket', 'pi sub theta of open paren a given s close paren',
       'P of open paren the absolute value of X is greater than 1 given Y close paren',
       'P of open paren X is a member of the set of all y such that y is greater than 0 given Z close paren',
+      'double struck E times open bracket X given Y close bracket squared', 'p hat of open paren x given y close paren',
+      'double struck P of open paren A given B close paren',
+      'Corr of open paren X comma Y given Z close paren',
     ].map(label => new RegExp(`aria-label='${label}'`)),
-    // (E[X | Y] and E\bigl[X \bigm| Y\bigr])
+    // (E[X | Y] and E\bigl[X \bigm| Y\bigr], P(A | B) and P\Big(A \Big| B\Big))
     /(?:aria-label='E of open bracket X given Y close bracket'[^]*){2}/,
+    /(?:aria-label='P of open paren A given B close paren'[^]*){2}/,
     /^(?![^]*divides (?:[A-Z]|theta|s|y))/],
   // (amsmath's \iint and co., built of single ∫ signs on the page, spoken
   // as one integral, also with \limits)
