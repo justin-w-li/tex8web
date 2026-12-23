@@ -509,7 +509,7 @@ Open an issue with the bug report template in [`.github/ISSUE_TEMPLATE`](.github
 | `tex/tex8web-index.tex` | the default root page of a site, which `tex8web --site` builds, and which a writer copies to `index.tex` to change it |
 | `tex/revtex4.4ht` | the class revtex4: tex4ht's `revtex4.4ht`, read by its folder's name, with the sections after `\appendix*` |
 | `tex/revtex4-2.4ht`, `revtex4-1.4ht` | the classes revtex4-2 and revtex4-1, for which tex4ht has no `.4ht` file: tex8web's `revtex4.4ht`, with the changes these classes need |
-| `tex/tex8web-hooks.sty` | loaded before the preamble: the refusal of beamer decks, settings lost under tex4ht, dcolumn's old names for `dcolumn.4ht`, `!` made ordinary while tex4ht reads its `.4ht` files, and `\web@needs` |
+| `tex/tex8web-hooks.sty` | loaded before the preamble: the refusal of beamer decks, settings lost under tex4ht, dcolumn's old names for `dcolumn.4ht`, the names that `tabularray.4ht` needs and older tabularray releases lack, `!` made ordinary while tex4ht reads its `.4ht` files, and `\web@needs` |
 | `css/tex8web.css` | the page styles |
 | `lua/tex8web/macros.lua`, `preamble.lua` | macros in math, and their colors |
 | `lua/tex8web/source.lua`, `text.lua`, `page.lua` | HTML passes: formula source, colors, spacing, theorems in boxes, footnotes, links, page controls, the table of contents, meta tags, scripts, and the tab icon of `--icon` or `\WebIcon` |

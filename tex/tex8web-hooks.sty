@@ -1,5 +1,6 @@
 % tex8web: the refusal of beamer decks, records of the preamble settings
-% that tex4ht discards, the names that dcolumn.4ht patches, and \web@needs
+% that tex4ht discards, the names that dcolumn.4ht patches, the names that
+% tabularray.4ht needs and older tabularray releases lack, and \web@needs
 % for every module. tex8web.mk4 loads this package with tex4ht, before the
 % preamble. The rest of tex8web is read after \begin{document}
 % (tex8web-core.tex).
@@ -209,6 +210,8 @@
 %   separator, as in the 2021 code. tabularray.4ht opens the <caption>
 %   only for a numbered table, and closes it after any caption's text, so
 %   label=none opens it here.
+% \g__web_tblr_old_bool marks the 2021 release, the one release without
+% the label and entry bools.
 % The 2021 release also starts paragraphs among a longtblr's rows, which
 % tex4ht writes as <p> inside the <table>, so tex4ht's paragraphs are off
 % while the 2021 release builds a longtblr. Where the longtblr breaks
@@ -216,7 +219,7 @@
 % release repeats at each break are left out: the page holds it as one
 % table.
 \ExplSyntaxOn
-\bool_new:N \l__web_tblr_label_bool
+\bool_new:N \g__web_tblr_old_bool
 \AddToHook { file/tabularray.4ht/before }
   {
     \cs_if_exist:NF \q__tblr_dash
@@ -245,7 +248,7 @@
       }
     \cs_if_exist:NF \l__tblr_table_no_label_bool
       {
-        \bool_set_true:N \l__web_tblr_label_bool
+        \bool_gset_true:N \g__web_tblr_old_bool
         \bool_new:N \l__tblr_table_no_label_bool
         \bool_new:N \l__tblr_table_no_entry_bool
         \tl_new:N \lTblrLabelTl
@@ -254,8 +257,10 @@
   }
 \AddToHook { file/tabularray.4ht/after }
   {
-    \bool_if:NT \l__web_tblr_label_bool
+    \bool_if:NT \g__web_tblr_old_bool
       {
+        \web@needs { __tblr_build_table_label_entry: }
+        \web@needs { __tblr_build_long_table:n }
         \cs_set_eq:NN \__web_tblr_label_entry: \__tblr_build_table_label_entry:
         \cs_set_eq:NN \__tblr_build_table_label_entry: \__web_tblr_keys:
         \cs_set_eq:NN \__web_tblr_build_long:n \__tblr_build_long_table:n

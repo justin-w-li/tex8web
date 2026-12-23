@@ -4949,7 +4949,8 @@ const tables = {
   'test-tabularray-2021': tblrCases(true),
   'test-tabularray-2024': tblrCases(false),
   'test-tabularray-current': tblrCases(false),
-  // (without hyperref: LaTeX's caption-sep, and \ref as text)
+  // (without hyperref: tabularray's default caption-sep, and \ref as the
+  // links tex4ht writes)
   'test-tabularray-2021-plain': [
     tblrIn('talltblr', tblrCaption(1, ': Plain tall'), tblrCell('Plain tall one', solid('0\\.797')), tblrCell('Plain tall two')),
     tblrIn('longtblr', tblrCaption(2, ': Plain long'), tblrCell('Plain head one', '', 'th'), tblrCell('Plain head two', '', 'th'),
@@ -8018,7 +8019,16 @@ if (ownpkg) {
         if (old === cls) throw new Error('no \\ProvidesClass line with a date and version in the tree\'s IEEEtran.cls');
         writeFileSync(join(dir, 'IEEEtran.cls'), old, 'latin1');
       }
-      if (key === 'tblr2021') cpSync(spawnSync('kpsewhich', ['tabularray-2021.sty'], { encoding: 'utf8' }).stdout.trim(), join(dir, 'tabularray.sty'));
+      // (TeX's tree holds 2021R, the 2021 code dated 2024-02-16. Against
+      // the 2021-12-01 release, 2021Q, it only adds six \prop_new lines for
+      // newer kernels, and no name tex8web uses differs. 2021Q, built once
+      // in the container on 2026-12-23 with a talltblr, a longtblr, spans,
+      // label=none, and a [m] tblr, gave the same tables as 2021R.)
+      if (key === 'tblr2021') {
+        const sty = spawnSync('kpsewhich', ['tabularray-2021.sty'], { encoding: 'utf8' }).stdout.trim();
+        if (!sty) throw new Error('no tabularray-2021.sty in the tree');
+        cpSync(sty, join(dir, 'tabularray.sty'));
+      }
       if (key === 'tikzcd') {
         const sty = readFileSync(spawnSync('kpsewhich', ['tikz-cd.sty'], { encoding: 'utf8' }).stdout.trim(), 'latin1');
         const edited = sty.replace(/^\\endinput\s*$/m, '');
