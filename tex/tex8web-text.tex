@@ -1988,19 +1988,21 @@
 
 % an empty row (\\ with no cells), which keeps a row's height in the PDF.
 % html4.4ht's tables write an empty row after each \\ and around each
-% rule (\Configure{noalign}), and make4ht's tablerows removes every row
-% of one empty cell. So each \\ of a table leaves an element in its cell,
-% which keeps the row from tablerows, and text.empty_rows makes it the
-% row's text if the row has no other. The \\ of the kernel's tabular and
-% array, of array.sty, and of longtable, whose own \\ (\LT@tabularcr)
-% calls the patched \@tabularcr or \@arraycr, so that its rows have two
-% marks, which text.empty_rows takes as one; the patch of longtable's
-% covers the \\ that ends a chunk (\LT@xtabularcr). A table whose rows
-% start with nothing (an empty \@array:c, latex.4ht) writes no rows: the
-% \author lines of article.4ht's \maketitle, which restores \c:tabular
-% inside each cell, and the letter class's \opening (html4.4ht). The
-% space before the \\ is removed first, as \insert@column removes it at
-% the cell's end (latex.ltx), which the mark would stop.
+% rule (\Configure{noalign}). make4ht's tablerows removes every row of
+% one empty cell. So each \\ of a table leaves an element in its cell,
+% which keeps the row from tablerows. text.empty_rows makes the element
+% the row's text if the row has no other. The patch covers the \\ of the
+% kernel's tabular and array, of array.sty, and of longtable. Longtable's
+% own \\ (\LT@tabularcr) calls the patched \@tabularcr or \@arraycr, so
+% its rows have two marks, which text.empty_rows takes as one. The patch
+% of \LT@tabularcr also covers the \\ that ends a chunk (\LT@xtabularcr).
+% A table whose rows start with nothing (an empty \@array:c, latex.4ht)
+% writes no rows. Two such tables are the \author lines of article.4ht's
+% \maketitle, which restores \c:tabular inside each cell, and the letter
+% class's \opening (html4.4ht). The space before the \\ is removed first,
+% as the cell's end removes it: \textonly@unskip in array.sty's
+% \insert@column, and the \unskip in the kernel's \@tabclassz
+% (latex.ltx). The mark would keep that space.
 \def\web@rowend{\expandafter\ifx\csname @array:c\endcsname\empty\else
     \ifhmode\unskip\fi \special{t4ht=<span class="tex8web-row"></span>}\fi}
 \web@needs{c:tabular}

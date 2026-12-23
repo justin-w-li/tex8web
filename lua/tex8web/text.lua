@@ -1688,11 +1688,10 @@ end
 -- leaves in its row becomes a no-break space where the row shows nothing
 -- else, so that the row is a line high, as its strut is in the PDF. The
 -- mark goes from every other row. A row shows nothing if it has no text,
--- and no element that shows without text (an image, SVG, MathML, or a
--- break), in any element, such as a \multicolumn's div (\HColAlign,
--- html4.4ht) or a column's color span (text.colors).
-local shown = {img = true, svg = true, math = true, br = true, hr = true, object = true,
-  embed = true, iframe = true, video = true, canvas = true, input = true}
+-- and no element that shows without text (an image, SVG, MathML, a
+-- break, a rule, or an object), in any element, such as a \multicolumn's
+-- div (\HColAlign, html4.4ht) or a column's color span (text.colors).
+local shown = {img = true, svg = true, math = true, br = true, hr = true, object = true}
 local function blank(el)
   for _, node in ipairs(el:get_children()) do
     if node:is_element() then
