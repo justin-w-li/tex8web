@@ -1,8 +1,6 @@
 % A page color and a text color set in the body before the first
-% paragraph, a dark green and white, and a second \pagecolor on the next
-% page, which the page leaves out: the PDF's first page is dark green and
-% its second yellow, and the page has one color. tex8web reads no text
-% color set in the body, so a dark page without one has white text.
+% paragraph, a dark green and white. tex8web reads no text color set in
+% the body, so a dark page without one has white text.
 \documentclass{article}
 \usepackage{xcolor}
 \begin{document}
@@ -11,6 +9,5 @@
 A first paragraph on a dark green page.
 
 \newpage
-\pagecolor{yellow}
-A second paragraph, after a second page color.
+A second paragraph, on the same color.
 \end{document}

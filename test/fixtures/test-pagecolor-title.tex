@@ -1,0 +1,15 @@
+% A title page in its own page color, which \nopagecolor ends: the PDF's
+% first page is navy and the others white. A page color the document
+% changes is none, so the page keeps tex8web's own colors.
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+\pagecolor[RGB]{20,30,60}
+\color{white}
+\begin{center}\Huge A title page\end{center}
+
+\newpage
+\nopagecolor
+\color{black}
+The text, on white pages.
+\end{document}

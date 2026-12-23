@@ -668,13 +668,18 @@
 % \pagecolor (color.sty, xcolor.sty, and color.4ht in the body) sets
 % \set@color to the driver's \set@page@color and calls \color, which calls
 % it with the color in \current@color, in the driver's form. \nopagecolor
-% calls the driver's \no@page@color. A later \pagecolor is left out: the
-% page has one color. tex8web-page.tex writes both for page.lua.
+% calls the driver's \no@page@color. The page has one color, so a later
+% \pagecolor or \nopagecolor that changes it, as after a colored title
+% page, leaves the page without one. tex8web-page.tex writes both for
+% page.lua.
 \tl_new:N \g__web_page_color_tl
 \tl_new:N \g__web_text_color_tl
 \bool_new:N \g__web_text_started_bool
-\cs_new_protected:Npn \__web_page_color:N #1
-    { \bool_if:NF \g__web_text_started_bool { \tl_gset_eq:NN \g__web_page_color_tl #1 } }
+\cs_new_protected:Npn \__web_page_color:N #1 {
+    \bool_if:NTF \g__web_text_started_bool
+        { \tl_if_eq:NNF \g__web_page_color_tl #1 { \tl_gclear:N \g__web_page_color_tl } }
+        { \tl_gset_eq:NN \g__web_page_color_tl #1 }
+}
 \cs_new_protected:Npn \__web_set_page_color:
     { \__web_page_color:N \current@color \__web_driver_set_page_color: }
 \cs_new_protected:Npn \__web_no_page_color:

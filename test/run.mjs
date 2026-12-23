@@ -123,10 +123,11 @@ const measured = {
     '--tex8web-display-above': '1em', '--tex8web-display-below': '1em', '--tex8web-list-sep': '0.83333em' },
   // (the page color and text color in force as the text starts: set in
   // the preamble, or the page color in the body before the first
-  // paragraph, and not a later one)
+  // paragraph; none when a later \nopagecolor changes it)
   'test-pagecolor': { '--tex8web-page-color': '#F6EFDE', '--tex8web-page-l': '0.9530', '--tex8web-text-color': '#281E14' },
   'test-pagecolor-dark': { '--tex8web-page-color': '#1C2738', '--tex8web-page-l': '0.2708', '--tex8web-text-color': '#ECECEC' },
   'test-pagecolor-body': { '--tex8web-page-color': '#142814', '--tex8web-text-color': null },
+  'test-pagecolor-title': { '--tex8web-page-color': null },
   // (a white page color is none, and so is a named color in the driver's
   // form)
   'test-pagecolor-white': { '--tex8web-page-color': null, '--tex8web-text-color': null },
