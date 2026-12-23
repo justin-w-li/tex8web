@@ -75,7 +75,7 @@ export const testDir = (doc, base = 'test') => join(root, 'build', base, doc.nam
 const fixedDate = { SOURCE_DATE_EPOCH: '946684800', FORCE_SOURCE_DATE: '1' };
 
 // the fixtures built as a page beside its PDF on a site: the PDF, which
-// latexmk builds first, given with -p, and the page above with -u
+// latexmk builds first, given with --pdf, and the page above with --up
 const linked = { 'test-photo': { pdf: 'build/pdf/test-photo.pdf', up: '../index.html' } };
 
 // test/fixtures/*.tex, the documents the tests build, each with the fixed
@@ -406,10 +406,10 @@ export async function build(doc, out, aux, env = {}, from) {
 
 async function buildHere(doc, out, aux, env, from) {
   env = { ...doc.env, ...env };
-  // the PDF the page links, which may not be built yet: passed with -p,
+  // the PDF the page links, which may not be built yet: passed with --pdf,
   // unless the config given with -c, or the tex8web.cfg beside the
   // document, links it with \WebPDF, so that \WebPDF stays tested. Without
-  // -p, tex8web gets --no-pdf, as a PDF is built here (latexmk below) or
+  // --pdf, tex8web gets --no-pdf, as a PDF is built here (latexmk below) or
   // not at all
   const beside = join(doc.dir, 'tex8web.cfg');
   const own = [doc.cfg, beside].filter(file => file && existsSync(file)).map(file => readFileSync(file, 'utf8'))
@@ -419,7 +419,7 @@ async function buildHere(doc, out, aux, env, from) {
   // between its first and last lines, so run()'s idle limit would time the
   // whole build, and a stalled build would not show where)
   const args = [...doc.cfg ? ['-c', relative(doc.dir, doc.cfg)] : [], '-B', relative(doc.dir, aux), '-d', relative(doc.dir, out),
-    ...!own && doc.pdf ? ['-p', join(doc.dir, doc.pdf)] : ['--no-pdf'], ...doc.up ? ['-u', doc.up] : [], ...doc.draft ? ['-m', 'draft'] : [],
+    ...!own && doc.pdf ? ['--pdf', join(doc.dir, doc.pdf)] : ['--no-pdf'], ...doc.up ? ['--up', doc.up] : [], ...doc.draft ? ['-m', 'draft'] : [],
     ...doc.noContents ? ['--no-contents'] : [],
     ...doc.shellEscape ? ['--shell-escape'] : [], '-a', 'info', doc.tex];
   const stampNow = () => {

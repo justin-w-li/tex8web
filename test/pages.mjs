@@ -456,8 +456,8 @@ test('several documents', {
   check(r.status === 0, `exit ${r.status}`);
   const pages = r.calls.filter((call) => !call.includes('--site'));
   const called = pages.map((call) => call.slice(call.indexOf('tex8web') + 1).join(' '));
-  check(JSON.stringify(called) === JSON.stringify(['-u ../../index.html -d /site lecture2.tex', '-u ../../index.html -d /site lecture1.tex',
-    '-u ../index.html -d /site main.tex']), `tex8web called as ${called.join(' | ')}`);
+  check(JSON.stringify(called) === JSON.stringify(['--up ../../index.html -d /site lecture2.tex', '--up ../../index.html -d /site lecture1.tex',
+    '--up ../index.html -d /site main.tex']), `tex8web called as ${called.join(' | ')}`);
   const read = (file) => (existsSync(join(r.site, file)) ? readFileSync(join(r.site, file), 'utf8') : '');
   check(read('lectures/lecture1/index.html') === 'page of lecture1.tex: % lecture 1', 'no page of lecture 1 in lectures/lecture1/');
   check(read('week1/index.html') === 'page of main.tex: % week 1', 'no page of week1/main.tex in week1/');

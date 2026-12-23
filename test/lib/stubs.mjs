@@ -15,7 +15,7 @@ after(() => rmSync(pooled, { recursive: true, force: true }));
 // The stand-in is first on the PATH of the builds and regress.mjs runs that
 // pass `stubbed`, for the tests of what happens around a build. bin/tex8web
 // runs it as make4ht. It prints its arguments. Its page is the document's
-// text, with the PDF and the up link that -p and -u give and a comment
+// text, with the PDF and the up link that --pdf and --up give and a comment
 // for --no-contents, and a document with \undefinedcs fails. It saves and
 // reuses the LaTeX run as tex8web.mk4 does, printing 'LaTeX ran' in
 // LaTeX's part of the log when not reusing it.

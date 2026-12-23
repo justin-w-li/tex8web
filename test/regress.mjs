@@ -50,10 +50,11 @@
 //                      must be in a document's directory or --root. May
 //                      be given more than once
 //   --pdf              link each page to build/pdf/<file>.pdf in its
-//                      document's directory, as -p does, where --contain
-//                      --latexmk writes the PDF
-//   --up <url>         link each page to the page above it, as -u does.
-//                      url is relative to the page, html/<name>/index.html
+//                      document's directory, as tex8web's --pdf does, where
+//                      --contain --latexmk writes the PDF
+//   --up <url>         link each page to the page above it, as tex8web's
+//                      --up does. url is relative to the page,
+//                      html/<name>/index.html
 //   --no-contents      leave out the table of contents made for a document
 //                      that prints none, as --no-contents does
 import { spawnSync } from 'node:child_process';

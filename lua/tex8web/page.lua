@@ -32,8 +32,8 @@ local function text_of(element)
 end
 
 -- moves tex8web-page.tex's build elements into context, for the later
--- passes: the PDF (context.pdf: TEX8WEB_PDF, set by -p, or else \WebPDF's),
--- the page above (context.up: TEX8WEB_UP, from -u, or else \WebUp's), the
+-- passes: the PDF (context.pdf: TEX8WEB_PDF, set by --pdf, or else \WebPDF's),
+-- the page above (context.up: TEX8WEB_UP, from --up, or else \WebUp's), the
 -- tab icon (context.icon: TEX8WEB_ICON, from --icon, or else \WebIcon's), the
 -- font families (context.families), the \WebMathMacros definitions
 -- (context.macros), the colors for math (context.colors), and \contentsname
@@ -271,9 +271,9 @@ local function copy(context, source, name)
   Make:add_file(path)
 end
 
--- the controls at the top left: the page above (-u, \WebUp), the table of
+-- the controls at the top left: the page above (--up, \WebUp), the table of
 -- contents (a drawer on a narrow screen; hidden or shown on a wide one),
--- the PDF (-p, \WebPDF, copied next to the page), the theme, tex8web's
+-- the PDF (--pdf, \WebPDF, copied next to the page), the theme, tex8web's
 -- repository, and, on a narrow screen, the section being read, which
 -- tex8web-page.js fills in and which also opens the table of contents.
 -- Without tex8web-page.js, a switch hides the column, and another flips

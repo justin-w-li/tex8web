@@ -199,7 +199,7 @@ publish() {
   dir=$(dirname "$document")
   file=$(basename "$document")
   name=${file%.tex}
-  [ -z "${3:-}" ] || up=(-u "$3")
+  [ -z "${3:-}" ] || up=(--up "$3")
   # (a config given with -c is read from the document's folder)
   for i in "${!options[@]}"; do
     if [ "${options[$i]}" = -c ] && [[ ${options[$i + 1]:-} != /* ]] && [ ! -f "$src/$dir/${options[$i + 1]:-}" ]; then

@@ -38,9 +38,9 @@ The options:
 - **`-c config`**: Read `config`, a config kept in another place, before the `tex8web.cfg` beside your document. See [Your own config](#your-own-config).
 - **`-d out`**: Write the page to `out/` instead of `build/html/document/`. The path is relative to the directory you run tex8web from.
 - **`-B aux`**: Write tex4ht's working files to `aux/` instead of `build/tex4ht/document/`. The path is relative to the directory you run tex8web from.
-- **`-p pdf`**: Link the page to `pdf`, a PDF you built, instead of building the PDF. `pdf` is copied next to the page. The path is relative to the directory you run tex8web from. With both `-p` and `\WebPDF`, the page links to the PDF given with `-p`.
+- **`--pdf file`**: Link the page to `file`, a PDF you built, instead of building the PDF. `file` is copied next to the page. The path is relative to the directory you run tex8web from. With both `--pdf` and `\WebPDF`, the page links to the PDF given with `--pdf`.
 - **`--no-pdf`**: Build no PDF. The page has no PDF button, unless your config adds one with `\WebPDF`.
-- **`-u url`**: Add an up button that links to the page above this one on your site, such as a list of your documents. The URL is relative to the page, for example `../index.html`. With both `-u` and `\WebUp`, the up button links to the URL given with `-u`.
+- **`--up url`**: Add an up button that links to the page above this one on your site, such as a list of your documents. The URL is relative to the page, for example `../index.html`. With both `--up` and `\WebUp`, the up button links to the URL given with `--up`.
 - **`--icon file`**: Use `file`, an SVG, PNG, or ICO file, as the page's tab icon. `file` is copied next to the page. The path is relative to the directory you run tex8web from. With both `--icon` and `\WebIcon`, the page uses the file given with `--icon`.
 - **`-m draft`**: Run LaTeX once, and skip the PDF, the bibliography, the index, and the glossaries. Draft builds are quicker, but references and citations can show as ??. The first draft build has no title, so the browser tab, the link preview, and the link to the top of the table of contents are empty until a later build. Its table of contents and its lists, such as the list of figures or one from KOMA-Script's `\DeclareNewTOC` or thmtools' `\listoftheorems`, are empty until a later build too.
 - **`--version`**: Print the tex8web version, and in a git clone the commit, for example `tex8web 0.1.0 (a1b2c3d)`. With uncommitted changes, `-dirty` follows the commit.
@@ -69,8 +69,8 @@ To publish several documents together, with a root page that links to each:
 1. Build each document, with an up button to the root page:
 
    ```sh
-   tex8web -u ../index.html lecture1.tex
-   tex8web -u ../index.html lecture2.tex
+   tex8web --up ../index.html lecture1.tex
+   tex8web --up ../index.html lecture2.tex
    ```
 
 2. In the same directory, run:
@@ -248,7 +248,7 @@ Pass a config kept in another place, such as one that documents in several folde
 | `\WebColor{name}{light}{dark}` | you add HTML or CSS in your config with different colors in light and dark mode |
 | `\WebTerm\cs` | you mark defined terms with a one-argument command, and want readers to find them with the search field |
 | `\WebPDF{path}` | you pass `--no-pdf` and want a PDF button |
-| `\WebUp{url}` | you want an up button without passing `-u` |
+| `\WebUp{url}` | you want an up button without passing `--up` |
 | `\WebIcon{file}` | you want a tab icon of your own without passing `--icon` |
 | `\WebNoContents` | your document prints no table of contents, and you want none on the page |
 | `\WebLikePDF` | you want the text set as in the PDF: its size and line spacing, indented paragraphs, and justified text |
@@ -265,8 +265,8 @@ The commands:
 - **`\WebTerm\cs`**: Make the text of each `\cs{...}` a term in the search field. A term in a heading or a theorem note is found as that heading or theorem. Pass each command to `\WebTerm` once. A term's id, for links, is `term-` and the term's text in lower case, with a hyphen for each run of spaces or punctuation, and without math: `\term{Convex set}` has the id `term-convex-set`. Terms with the same text have `-2`, `-3`, and so on added to their ids.
 - **`\WebLikePDF`**: Set the text as in the PDF instead of with the [reading defaults](#reading-defaults). The text is at the PDF's size when the reader's default font size is 12pt, and scales with that default. The column width scales with the text size. The controls and the table of contents stay at the reader's default font size. Paragraphs are spaced as in the PDF, usually with no space between them. The text is justified and hyphenated only on a wide screen, because formulas that cannot break would leave wide gaps on a narrow screen.
 - **`\WebSpeechGiven`**: Speak `|` and `\mid` as "given" in the [speech for screen readers](#screen-readers), as in `P(A | B)`. Without this command, they are spoken as "divides", as in `a | b`.
-- **`\WebPDF{path}`**: Add a PDF button, as with [`-p`](#building-a-page). The path is relative to your document. The PDF that tex8web builds, or the one given with `-p`, is linked instead.
-- **`\WebUp{url}`**: Add an up button, as with [`-u`](#building-a-page).
+- **`\WebPDF{path}`**: Add a PDF button, as with [`--pdf`](#building-a-page). The path is relative to your document. The PDF that tex8web builds, or the one given with `--pdf`, is linked instead.
+- **`\WebUp{url}`**: Add an up button, as with [`--up`](#building-a-page).
 - **`\WebIcon{file}`**: Use `file`, an SVG, PNG, or ICO file, as the page's tab icon, as with [`--icon`](#building-a-page). The path is relative to your document.
 - **`\WebNoContents`**: Leave out the table of contents that tex8web makes for a document that prints none, as with [`--no-contents`](#building-a-page).
 - **`\Css{...}`**: Add a CSS style after the tex8web styles in `css/tex8web.css`. Inside `\Css`, write `#` as `\#` and `%` as `\%`.
@@ -314,7 +314,7 @@ The tab icon is the first letter or digit of the title, in the text's font, unle
 
 The controls are small buttons at the top left of the page, in this order:
 
-1. the up button, with `-u` or `\WebUp`
+1. the up button, with `--up` or `\WebUp`
 2. the table of contents button
 3. the PDF button, unless you pass `--no-pdf`
 4. the theme button
@@ -560,8 +560,8 @@ The options:
 - **`--shell-escape`**: Build each page, and with `--latexmk` each PDF, with full shell escape, as [`--shell-escape`](#building-a-page) does. Use it only on documents you trust. `--shell-escape` cannot be used with `--contain`.
 - **`--root dir`**: With `--contain`, also let each build read `dir`, for a document that reads files above its directory, such as a chapter in a subdirectory of its project. `dir` must contain every document given, and must not contain the `--out`, `--baseline`, or `--shots-cache` directory. Like a document's directory, `dir` is refused if it holds a symbolic link or another special file.
 - **`--texinputs dir`**: With `--contain`, search `dir` for the files LaTeX reads before TeX's own folders, as `TEXINPUTS` does. Use it for a document whose `.latexmkrc` adds a folder to `TEXINPUTS`, such as a `lib` folder of packages. `dir` must be in a document's directory or in the `--root` directory. Give the option once for each folder. The `TEXINPUTS` of your shell is not used in the container.
-- **`--pdf`**: Give each page a PDF button, as [`-p`](#building-a-page) does. The button links to the PDF in `build/pdf` in the document's directory, named after its `.tex` file, where the PDF is written with `--contain` and `--latexmk`. A `\WebPDF` in your config is used instead.
-- **`--up url`**: Give each page an up button that links to `url`, as [`-u`](#building-a-page) does. The URL is relative to the page, which is in `html/<name>` in the `--out` directory.
+- **`--pdf`**: Give each page a PDF button, as tex8web's [`--pdf`](#building-a-page) does. The button links to the PDF in `build/pdf` in the document's directory, named after its `.tex` file, where the PDF is written with `--contain` and `--latexmk`. A `\WebPDF` in your config is used instead.
+- **`--up url`**: Give each page an up button that links to `url`, as tex8web's [`--up`](#building-a-page) does. The URL is relative to the page, which is in `html/<name>` in the `--out` directory.
 - **`--no-contents`**: Leave out the table of contents made for a document that prints none, as [`--no-contents`](#building-a-page) does.
 
 Without `--latexmk`, no PDFs are built, and if the PDF linked with `\WebPDF` in your config is missing, the page has no PDF button. A document is built again only when one of its inputs has changed: tex8web, the document's directory or the `--root` directory, the config or a file beside it that a config can input or load, the linked PDF, or the build tools. The files beside the config that count are those named `.tex`, `.sty`, `.cls`, `.cfg`, `.def`, `.fd`, `.clo`, `.ldf`, or `.4ht`, so that the other files of a synced folder, such as a PDF kept online only, are not downloaded. A file beside the config with another name, such as one without an extension, a file whose name starts with `.`, and a file in a folder inside the config's folder, which your config inputs by a path such as `\input{web/macros}`, are not among them, and with `--contain` they are not in the container.

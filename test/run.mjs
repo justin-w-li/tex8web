@@ -5999,7 +5999,7 @@ function check(doc, result, out, aux) {
   for (const name of readdirSync(out).filter(name => /\dx\.svg$/.test(name))) {
     if (readFileSync(join(out, name), 'utf8').includes('<!--')) problems.push(`${name} has comments`);
   }
-  // (with -p and -u, which test/lib/build.mjs passes for test-photo)
+  // (with --pdf and --up, which test/lib/build.mjs passes for test-photo)
   const pdfName = doc.tex.replace(/\.tex$/, '.pdf');
   if (doc.pdf && !(html.includes(`href='${pdfName}'`) && existsSync(join(out, pdfName)))) problems.push('no link to the PDF beside it');
   if (doc.up && !html.includes(`class='tex8web-control tex8web-up' href='${doc.up}'`)) problems.push('no link up to the index');
@@ -7987,7 +7987,7 @@ if (writerCommands) jobs.push(async () => {
   const iconConfig = `${additions}\\WebIcon{beside.svg}\n`;
   const [plain, nopdf, draft, linked, broken, aux, escape, own, ended, shared, same, icon, badIcon, noIcon, missingIcon, kindIcon] = await Promise.all([
     tex8web('plain', []), tex8web('nopdf', ['--no-pdf']), tex8web('draft', ['-m', 'draft']),
-    tex8web('linked', ['-p', 'doc/given.pdf']), tex8web('broken', [], source.replace('Text of', `\\input{${long}/part}Text of`)),
+    tex8web('linked', ['--pdf', 'doc/given.pdf']), tex8web('broken', [], source.replace('Text of', `\\input{${long}/part}Text of`)),
     tex8web('aux', ['-B', 'aux']), tex8web('escape', ['--shell-escape']), tex8web('own', ['--no-pdf'], source, full),
     tex8web('ended', ['--no-pdf'], source, `${additions}\\EndPreamble\n`), tex8web('shared', ['--no-pdf', '-c', 'shared.cfg']),
     tex8web('same', ['--no-pdf', '-c', 'doc/tex8web.cfg'], source, `\\newcommand\\writersame{}\n${additions}`),
@@ -8017,7 +8017,7 @@ if (writerCommands) jobs.push(async () => {
   // (the PDF given is linked under the document's name)
   const given = join(linked.dir, 'build/html/doc/doc.pdf');
   if (existsSync(join(linked.dir, 'build/pdf')) || !/href='doc\.pdf'/.test(linked.html)
-    || !existsSync(given) || readFileSync(given, 'utf8') !== '%PDF-1.5\n') problems.push('the build with -p ran latexmk, or does not link the PDF given');
+    || !existsSync(given) || readFileSync(given, 'utf8') !== '%PDF-1.5\n') problems.push('the build with --pdf ran latexmk, or does not link the PDF given');
   if (broken.code !== 1 || !broken.log.includes(`./${long}/part.tex:1: Undefined control sequence.`) || !broken.log.includes('tex8web: the PDF of doc/doc.tex did not build')) {
     problems.push(`the build with an error exited with ${broken.code}, without LaTeX's error and tex8web's message`);
   }
