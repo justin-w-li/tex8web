@@ -2327,7 +2327,7 @@ async function fading(chrome, file) {
 // JavaScript off, the button is hidden (checked by visual.mjs on every page).
 // The color-scheme meta tag, for a page drawn before its stylesheet
 // applies, comes before the stylesheet, and holds the reader's saved theme
-// (tex8web-head.js), or both schemes with none saved. Over HTTP, so that
+// (tex8web-fonts.js), or both schemes with none saved. Over HTTP, so that
 // the saved theme is the test server's alone.
 async function themed(chrome, file) {
   const problems = await earlyTheme(chrome, file);
@@ -2349,20 +2349,25 @@ async function themed(chrome, file) {
   }
   return problems;
 }
-async function earlyTheme(chrome, file) {
+// the page at file without tex8web-page.js, in a copy beside it, given to
+// check as its file URL
+async function withoutPageScript(file, check) {
   const early = file.replace(/\.html$/, '.early.html');
   const html = readFileSync(file, 'utf8');
   const without = html.replace(/<script [^>]*src='tex8web-page\.js'[^>]*><\/script>/, '');
   if (without === html) return ['no script for tex8web-page.js to leave out'];
   writeFileSync(early, without);
   try {
-    const shown = await chrome.withPage(pathToFileURL(early).href, {},
-      page => page.evaluate(`document.querySelector('.tex8web-theme').checkVisibility()`));
-    return shown ? [] : ['the theme button hidden with JavaScript on, before tex8web-page.js runs'];
+    return await check(pathToFileURL(early).href);
   } finally {
     rmSync(early);
   }
 }
+const earlyTheme = (chrome, file) => withoutPageScript(file, async url => {
+  const shown = await chrome.withPage(url, {},
+    page => page.evaluate(`document.querySelector('.tex8web-theme').checkVisibility()`));
+  return shown ? [] : ['the theme button hidden with JavaScript on, before tex8web-page.js runs'];
+});
 
 // The theme button's icon, switched twice from light mode: the sun and its
 // rays in light mode, the moon in dark, as page.lua draws them. A switch
@@ -2391,7 +2396,7 @@ const switching = reduced => `(async () => {
     // (the cover's fade of 0.2 s starts two frames after the click)
     for (let n = 0; n < 60 && document.querySelector('.tex8web-cover'); n++) await new Promise(requestAnimationFrame);
     const theme = document.documentElement.dataset.theme;
-    ends.push({ theme, scheme: document.querySelector('meta[name="color-scheme"]').content, morphed, between, covered, left: document.querySelectorAll('.tex8web-cover, .tex8web-from-light, .tex8web-from-dark').length,
+    ends.push({ theme, morphed, between, covered, left: document.querySelectorAll('.tex8web-cover, .tex8web-from-light, .tex8web-from-dark').length,
       at: JSON.stringify(shown()) === JSON.stringify(want[theme]) });
   }
   return ends;
@@ -2402,10 +2407,9 @@ async function reshaping(chrome, file) {
     const ends = await chrome.withPage(pathToFileURL(file).href, { reducedMotion: reduced },
       page => page.evaluate(switching(reduced)));
     const how = reduced ? 'with reduced motion' : 'with motion';
-    ends.forEach(({ theme, scheme, morphed, between, covered, left, at }, i) => {
+    ends.forEach(({ theme, morphed, between, covered, left, at }, i) => {
       const where = `${how}, switch ${i + 1} to ${theme} mode`;
       if (theme !== ['dark', 'light'][i]) problems.push(`${where}: not ${['dark', 'light'][i]} mode`);
-      if (scheme !== theme) problems.push(`${where}: the color-scheme meta tag ${scheme}`);
       if (!at) problems.push(`${where}: the icon not at the ${theme === 'dark' ? 'moon' : 'sun'}`);
       if (reduced && morphed) problems.push(`${where}: the icon reshaped`);
       if (!reduced && !(morphed && between)) problems.push(`${where}: the icon not reshaped through the shapes between`);
@@ -4502,32 +4506,23 @@ const drawnNames = `(() => {
   const counts = Object.groupBy(named, ([, name]) => name);
   return { drawn: named.length, unnamed, twice: Object.keys(counts).filter(name => counts[name].length > 1) };
 })()`;
-async function transitionNames(chrome, file) {
-  const early = file.replace(/\.html$/, '.early.html');
-  const html = readFileSync(file, 'utf8');
-  const without = html.replace(/<script [^>]*src='tex8web-page\.js'[^>]*><\/script>/, '');
-  if (without === html) return ['no script for tex8web-page.js to leave out'];
-  writeFileSync(early, without);
+const transitionNames = (chrome, file) => withoutPageScript(file, async early => {
   const problems = [];
-  try {
-    for (const [width, height] of [[1400, 900], [390, 844]]) {
-      for (const [when, url, javascript] of [['with JavaScript off', file, false],
-        ['before tex8web-page.js', early, true], ['after tex8web-page.js', file, true]]) {
-        const { drawn, unnamed, twice } = await chrome.withPage(pathToFileURL(url).href, { width, height, javascript },
-          page => page.evaluate(drawnNames));
-        const where = `at ${width}px ${when}`;
-        // (the bar, the theme's switch or button, and the link to
-        // tex8web's repository, at least)
-        if (drawn < 3) problems.push(`${where}: ${drawn} named elements drawn`);
-        if (unnamed.length) problems.push(`${where}: no view transition name on ${unnamed.join(', ')}`);
-        if (twice.length) problems.push(`${where}: names on two drawn elements: ${twice.join(', ')}`);
-      }
+  for (const [width, height] of [[1400, 900], [390, 844]]) {
+    for (const [when, url, javascript] of [['with JavaScript off', pathToFileURL(file).href, false],
+      ['before tex8web-page.js', early, true], ['after tex8web-page.js', pathToFileURL(file).href, true]]) {
+      const { drawn, unnamed, twice } = await chrome.withPage(url, { width, height, javascript },
+        page => page.evaluate(drawnNames));
+      const where = `at ${width}px ${when}`;
+      // (the bar, the theme's switch or button, and the link to
+      // tex8web's repository, at least)
+      if (drawn < 3) problems.push(`${where}: ${drawn} named elements drawn`);
+      if (unnamed.length) problems.push(`${where}: no view transition name on ${unnamed.join(', ')}`);
+      if (twice.length) problems.push(`${where}: names on two drawn elements: ${twice.join(', ')}`);
     }
-  } finally {
-    rmSync(early);
   }
   return problems;
-}
+});
 
 // Moving between pages of a site, served over HTTP, as pages opened from
 // files share no origin: from another page, as the site's index at /, to a

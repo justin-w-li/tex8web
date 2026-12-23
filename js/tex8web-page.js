@@ -182,7 +182,6 @@
     const flip = () => {
       root.dataset.theme = current() === 'dark' ? 'light' : 'dark';
       try { localStorage.setItem('tex8web-theme', root.dataset.theme); } catch {}
-      document.querySelector('meta[name="color-scheme"]').content = root.dataset.theme;
       label();
     };
     // the switch fades from a cover over the page (css/tex8web.css) that

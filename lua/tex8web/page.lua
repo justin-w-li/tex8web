@@ -504,10 +504,13 @@ function M.meta_tags(document)
   end
 end
 
--- the scripts:
+-- the scripts, and the color-scheme meta tag before the stylesheet link,
+-- for a page drawn before the stylesheet applies, such as the next page of
+-- a view transition:
 -- - tex8web-fonts.js, inline before the stylesheet link: inserts the font
---   preloads, so the fonts are requested as soon as the parser reaches it.
---   It must stay small: a large script there delays the stylesheet request.
+--   preloads, so the fonts are requested as soon as the parser reaches it,
+--   and writes the reader's theme into the meta tag. It must stay small: a
+--   large script there delays the stylesheet request.
 -- - tex8web-head.js (the reader's theme before the page is drawn, the
 --   transition from the previous page, and the listeners for the reader's
 --   scrolling before the page is styled), a file after the link. Inline
@@ -544,12 +547,9 @@ function M.scripts(document, context)
   inline:add_child_node(code)
   inline:add_child_node(inline:create_text_node("*/"))
   local link = head:query_selector("link[rel='stylesheet']")[1]
-  head:add_child_node(inline, link:find_element_pos())
-  -- the color scheme before the stylesheet applies, for a page drawn
-  -- before it, such as the next page of a view transition: the reader's
-  -- theme, which tex8web-head.js and tex8web-page.js write here
   head:add_child_node(head:create_element("meta", {name = "color-scheme", content = "light dark"}),
     link:find_element_pos())
+  head:add_child_node(inline, link:find_element_pos())
   script({src = "tex8web-head.js"})
   script({src = "data:text/javascript,", defer = "defer"})
   script({src = "tex8web-page.js", defer = "defer"})

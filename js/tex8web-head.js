@@ -6,10 +6,7 @@
 document.documentElement.classList.add('tex8web-js', 'tex8web-top');
 try {
   const theme = localStorage.getItem('tex8web-theme');
-  if (theme) {
-    document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="color-scheme"]').content = theme;
-  }
+  if (theme) document.documentElement.dataset.theme = theme;
   if (localStorage.getItem('tex8web-contents') === 'hidden') {
     document.documentElement.classList.add('tex8web-toc-hidden');
   }

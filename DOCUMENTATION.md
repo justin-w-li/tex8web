@@ -296,7 +296,7 @@ On a narrow screen, the controls are in a bar across the top, with the name of t
 
 With the up button, readers who came from the page above return to their place on it.
 
-Between tex8web pages on the same origin (the same scheme, host, and port), the old page moves a little left as it fades out, and then the new page fades in from the right. The pages move right when readers go up or back. The controls do not fade with the page. A control on both pages stays still or moves to its place on the new page, and a control on one page only fades in or out where it is. The table of contents fades without moving. In dark mode, the background stays dark throughout. In browsers without this transition, the new page fades in or appears at once. With reduced motion on, the new page appears at once.
+Between tex8web pages on the same origin (the same scheme, host, and port), the old page moves a little left as it fades out, and the new page then fades in from the right. The pages move right when readers go up or back. The controls do not fade with the page. A control on both pages stays still or moves to its place on the new page, and a control on one page only fades in or out where it is. The table of contents fades out and in. In browsers without this transition, the new page fades in or appears at once. With reduced motion on, the new page appears at once.
 
 To fade between the other pages of your site too, add `@view-transition { navigation: auto; }` to their CSS.
 

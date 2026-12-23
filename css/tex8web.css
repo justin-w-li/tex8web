@@ -1853,8 +1853,9 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 
 /* a link to another tex8web page of the site: the old page fades out
    with a short shift, to the left going forward and to the right going
-   back (direction from tex8web-head.js), and is gone before the new page
-   fades in from the other side, so that their texts never show together.
+   back (direction from tex8web-head.js), and is almost gone when the new
+   page starts to fade in from the other side, so that their texts are
+   not read over each other.
    Browsers run view transitions only between pages of one origin.
    The controls and the table of contents column are captured apart from
    the page, each control by a name of its own: a control on both pages
@@ -1867,6 +1868,7 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
    mode */
 @media (prefers-reduced-motion: no-preference) {
     @view-transition { navigation: auto; }
+    :root { --tex8web-page-fade: calc(1.5 * var(--tex8web-fade)); }
     ::view-transition { background-color: var(--tex8web-bg); }
     .tex8web-controls { view-transition-name: tex8web-controls; }
     .tex8web-controls > .tex8web-control { view-transition-class: tex8web-control; }
@@ -1883,23 +1885,23 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
        defaults (0.25 s) move the controls */
     ::view-transition-group(root), ::view-transition-group(tex8web-controls),
     ::view-transition-group(*.tex8web-control), ::view-transition-group(tex8web-toc) {
-        animation-duration: calc(1.5 * var(--tex8web-fade)); }
+        animation-duration: var(--tex8web-page-fade); }
     /* (a transition from a page without tex8web-head.js has no type: the
        page fades through in place, as the column does) */
     ::view-transition-old(root), ::view-transition-new(root),
     ::view-transition-old(tex8web-toc), ::view-transition-new(tex8web-toc) { mix-blend-mode: normal; }
     ::view-transition-old(root), ::view-transition-old(tex8web-toc) {
-        animation: calc(1.5 * var(--tex8web-fade)) both tex8web-out; }
+        animation: var(--tex8web-page-fade) both tex8web-out; }
     ::view-transition-new(root), ::view-transition-new(tex8web-toc) {
-        animation: calc(1.5 * var(--tex8web-fade)) both tex8web-in; }
+        animation: var(--tex8web-page-fade) both tex8web-in; }
     :root:active-view-transition-type(tex8web-forward)::view-transition-old(root) {
-        animation: calc(1.5 * var(--tex8web-fade)) both tex8web-out-left; }
+        animation: var(--tex8web-page-fade) both tex8web-out-left; }
     :root:active-view-transition-type(tex8web-forward)::view-transition-new(root) {
-        animation: calc(1.5 * var(--tex8web-fade)) both tex8web-in-right; }
+        animation: var(--tex8web-page-fade) both tex8web-in-right; }
     :root:active-view-transition-type(tex8web-back)::view-transition-old(root) {
-        animation: calc(1.5 * var(--tex8web-fade)) both tex8web-out-right; }
+        animation: var(--tex8web-page-fade) both tex8web-out-right; }
     :root:active-view-transition-type(tex8web-back)::view-transition-new(root) {
-        animation: calc(1.5 * var(--tex8web-fade)) both tex8web-in-left; }
+        animation: var(--tex8web-page-fade) both tex8web-in-left; }
     /* (the column's pictures drawn at their size from its top left, not
        stretched to the group as it changes size between the pages) */
     ::view-transition-old(tex8web-toc), ::view-transition-new(tex8web-toc) {
@@ -2111,7 +2113,7 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
         --tex8web-x-background: #EEEBE9; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 }
 /* the old page is gone by 45% of the transition, and the new one starts
-   at 35% */
+   at 35%, when the old one is at about a fifth of its opacity */
 @keyframes tex8web-out { 0% { opacity: 1; animation-timing-function: cubic-bezier(0.4, 0, 1, 1); }
     45%, 100% { opacity: 0; } }
 @keyframes tex8web-in { 0%, 35% { opacity: 0; animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
