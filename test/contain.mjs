@@ -93,7 +93,7 @@ async function check(name, { fails, limits = [], line, twice, kept } = cases[nam
   if (name === 'buildlink') symlinkSync(scratch, join(dir, 'build'));
   // (the paths that openout writes to, in a config outside the document)
   const cfg = join(base, `${name}.cfg`);
-  writeFileSync(cfg, `\\def\\ContainSource{${dir}}\\def\\ContainScratch{${scratch}}\n${readFileSync(join(root, 'tex8web.cfg'), 'utf8')}`);
+  writeFileSync(cfg, `\\def\\ContainSource{${dir}}\\def\\ContainScratch{${scratch}}\n`);
   const before = [listing(dir), listing(root)];
   try {
     const doc = { name, dir, tex: 'main.tex', cfg, runner: [join(root, 'test/lib/contain.mjs'), '-t', '20', ...limits] };
@@ -152,7 +152,7 @@ async function rooted() {
   process.on('exit', () => rmSync(own, { recursive: true }));
   const top = join(own, 'root'), dir = join(top, 'a/b');
   cpSync(join(root, 'test/contain/root'), top, { recursive: true });
-  const doc = { name: 'root', dir, tex: 'main.tex', cfg: join(root, 'tex8web.cfg'), runner: [join(root, 'test/lib/contain.mjs')] };
+  const doc = { name: 'root', dir, tex: 'main.tex', runner: [join(root, 'test/lib/contain.mjs')] };
   const out = join(own, 'html'), aux = join(own, 'aux');
   let result = await build(doc, out, aux);
   if (result.code === 0) return 'built without the source\'s root';

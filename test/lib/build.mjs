@@ -78,25 +78,26 @@ const fixedDate = { SOURCE_DATE_EPOCH: '946684800', FORCE_SOURCE_DATE: '1' };
 // latexmk builds first, given with -p, and the page above with -u
 const linked = { 'test-photo': { pdf: 'build/pdf/test-photo.pdf', up: '../index.html' } };
 
-// test/fixtures/*.tex, the documents the tests build, each with the
-// <name>.cfg beside it, else tex8web.cfg, and the fixed date
+// test/fixtures/*.tex, the documents the tests build, each with the fixed
+// date, and with the <name>.cfg beside it as its config (doc.cfg, given
+// with -c) if there is one
 export function documents() {
   const fixtures = join(root, 'test/fixtures');
   return readdirSync(fixtures).filter(f => f.endsWith('.tex')).sort().map(file => {
     const name = file.replace(/\.tex$/, ''), own = join(fixtures, `${name}.cfg`);
-    return { name, dir: fixtures, tex: file, cfg: existsSync(own) ? own : join(root, 'tex8web.cfg'), env: fixedDate, ...linked[name] };
+    return { name, dir: fixtures, tex: file, ...existsSync(own) && { cfg: own }, env: fixedDate, ...linked[name] };
   });
 }
 
 // examples/*/main.tex, the published examples, which npm run examples
-// builds with tex8web's config and the tex8web.cfg beside one. An example
+// builds with the tex8web.cfg beside one as its config. An example
 // keeps the real date, as it is published beside its PDF, links that PDF,
 // and links the index of the site as its up link
 export function examples() {
   const dir = join(root, 'examples');
   return readdirSync(dir).sort().filter(name => existsSync(join(dir, name, 'main.tex'))).map(name => {
     return { name: `examples/${name}`, dir: join(dir, name), tex: 'main.tex',
-      cfg: join(root, 'tex8web.cfg'), pdf: 'build/pdf/main.pdf', up: '../index.html' };
+      pdf: 'build/pdf/main.pdf', up: '../index.html' };
   });
 }
 
@@ -270,11 +271,11 @@ export function special(dir, { outputs = true } = {}) {
 }
 
 // the tex8web files a build reads
-const sources = ['bin', 'css', 'fonts', 'js', 'lua', 'tex', 'tex8web.cfg', 'tex8web.mk4', 'package.json', 'package-lock.json'];
+const sources = ['bin', 'css', 'fonts', 'js', 'lua', 'tex', 'tex8web.mk4', 'package.json', 'package-lock.json'];
 export const sourceHash = base => hashFiles(base, sources);
 // the tex8web files the LaTeX runs read, with the Lua run between them,
 // which makes the bibliography and index for LaTeX (tex8web.mk4)
-export const latexSources = ['bin', 'tex', 'tex8web.cfg', 'tex8web.mk4', 'lua/tex8web/bibliography.lua',
+export const latexSources = ['bin', 'tex', 'tex8web.mk4', 'lua/tex8web/bibliography.lua',
   'lua/tex8web/files.lua', 'lua/tex8web/index.lua'];
 export const latexSourceHash = base => hashFiles(base, latexSources);
 
@@ -302,13 +303,13 @@ function tools() {
     latex: JSON.stringify([latexSourceHash(root), ...tex]) };
 }
 
-// the files directly in the config's folder, which bin/tex8web puts on
-// TEXINPUTS so that the config can input a file beside it, when they are
-// not hashed already: those in the document's directory, or in
-// doc.sourceRoot, are hashed with the document, and those beside the
-// default tex8web.cfg are tex8web's own. Only the types a config inputs or
-// loads (configTypes), so that a synced folder's other files, which may be
-// online only, are not read, and a contained build does not see them. This
+// the files directly in the folder of the config given with -c, which
+// bin/tex8web puts on TEXINPUTS so that the config can input a file beside
+// it, when they are not hashed already: those in the document's directory,
+// or in doc.sourceRoot, are hashed with the document. Only the types a
+// config inputs or loads (configTypes), so that a synced folder's other
+// files, which may be online only, are not read, and a contained build
+// does not see them. This
 // leaves out the stamps, logs, and locks that build() writes beside its
 // output, which may be the config's folder. Without dotfiles and folders: a
 // file that the config reads from a folder in its own, as \input{sub/file}
@@ -319,16 +320,17 @@ function tools() {
 // quote, or a line break, which Docker's --mount cannot take
 const configTypes = /\.(tex|sty|cls|cfg|def|fd|clo|ldf|4ht)$/i;
 function besideConfig(doc, { mount = false } = {}) {
+  if (!doc.cfg) return [];
   const folder = dirname(resolve(doc.cfg)), above = relative(doc.sourceRoot ?? doc.dir, folder);
-  if (resolve(doc.cfg) === join(root, 'tex8web.cfg') || !/^\.\.(\/|$)/.test(above) || mount && folder === root) return [];
+  if (!/^\.\.(\/|$)/.test(above) || mount && folder === root) return [];
   const status = mount ? lstatSync : statSync;
   return readdirSync(folder).filter(name => !name.startsWith('.') && configTypes.test(name) && !(mount && /[,"\n\r]/.test(name))
     && status(join(folder, name), { throwIfNoEntry: false })?.isFile()).sort();
 }
 
 // the stamps of a build. page: the tools above, the files in the document's
-// directory, or in doc.sourceRoot if set, the config (which may be
-// elsewhere) and the files beside it, the arguments, the environment variables the build reads,
+// directory, or in doc.sourceRoot if set, the config given with -c (which
+// may be elsewhere) and the files beside it, the arguments, the environment variables the build reads,
 // and the size and time of the linked PDF, as a page built before the PDF
 // existed lacks the link, and the day, for \today, unless the date is
 // fixed. The files are hashed, so uncommitted edits and files unknown to
@@ -339,7 +341,7 @@ function stamps(doc, args, env, pdf) {
   const vars = Object.entries(all)
     .filter(([name]) => /^(TEX8WEB_(?!SLOTS|SPEECH_CACHE)|TEXINPUTS$|TEXMF|SOURCE_DATE_EPOCH$|FORCE_SOURCE_DATE$)/.test(name)).sort();
   const day = all.FORCE_SOURCE_DATE === '1' && all.SOURCE_DATE_EPOCH ? null : new Date().toDateString();
-  const files = [hashFiles(doc.sourceRoot ?? doc.dir, ['']), readFileSync(doc.cfg, 'utf8'), hashFiles(dirname(resolve(doc.cfg)), besideConfig(doc))];
+  const files = [hashFiles(doc.sourceRoot ?? doc.dir, ['']), ...doc.cfg ? [readFileSync(doc.cfg, 'utf8'), hashFiles(dirname(resolve(doc.cfg)), besideConfig(doc))] : []];
   // (a build through a runner, whose tools are the image's, is never reused
   // as a host build, nor the reverse)
   const runner = doc.runner ? [[doc.runner, ...[doc.runner[0], join(root, 'Dockerfile')].map(file => readFileSync(file, 'utf8'))]] : [];
@@ -405,19 +407,18 @@ export async function build(doc, out, aux, env = {}, from) {
 async function buildHere(doc, out, aux, env, from) {
   env = { ...doc.env, ...env };
   // the PDF the page links, which may not be built yet: passed with -p,
-  // unless the config, or the tex8web.cfg beside the document, links
-  // it with \WebPDF, so that \WebPDF stays tested. Without -p, tex8web gets
-  // --no-pdf, as a PDF is built here (latexmk below) or not at all
-  const additions = join(doc.dir, 'tex8web.cfg');
-  const own = [doc.cfg, ...existsSync(additions) ? [additions] : []].map(file => readFileSync(file, 'utf8'))
+  // unless the config given with -c, or the tex8web.cfg beside the
+  // document, links it with \WebPDF, so that \WebPDF stays tested. Without
+  // -p, tex8web gets --no-pdf, as a PDF is built here (latexmk below) or
+  // not at all
+  const beside = join(doc.dir, 'tex8web.cfg');
+  const own = [doc.cfg, beside].filter(file => file && existsSync(file)).map(file => readFileSync(file, 'utf8'))
     .join('\n').match(/^\\WebPDF\{([^}]+)\}/m)?.[1];
   const pdf = own ?? doc.pdf;
   // (-a info makes make4ht print each step. By default make4ht is silent
   // between its first and last lines, so run()'s idle limit would time the
   // whole build, and a stalled build would not show where)
-  // (tex8web's config is left to bin/tex8web, which builds with a full
-  // tex8web.cfg beside the document in its place)
-  const args = [...resolve(doc.cfg) === join(root, 'tex8web.cfg') ? [] : ['-c', relative(doc.dir, doc.cfg)], '-B', relative(doc.dir, aux), '-d', relative(doc.dir, out),
+  const args = [...doc.cfg ? ['-c', relative(doc.dir, doc.cfg)] : [], '-B', relative(doc.dir, aux), '-d', relative(doc.dir, out),
     ...!own && doc.pdf ? ['-p', join(doc.dir, doc.pdf)] : ['--no-pdf'], ...doc.up ? ['-u', doc.up] : [], ...doc.draft ? ['-m', 'draft'] : [],
     ...doc.noContents ? ['--no-contents'] : [],
     ...doc.shellEscape ? ['--shell-escape'] : [], '-a', 'info', doc.tex];
@@ -468,7 +469,7 @@ async function buildHere(doc, out, aux, env, from) {
   // outside them)
   mkdirSync(out, { recursive: true });
   const linked = pdf && join(doc.dir, pdf);
-  const result = await runOn(doc, [doc.cfg, ...besideConfig(doc, { mount: true }).map(name => join(dirname(resolve(doc.cfg)), name)), ...linked && existsSync(linked) ? [linked] : [], ...reuse ? [stage.dir] : []],
+  const result = await runOn(doc, [...doc.cfg ? [doc.cfg] : [], ...besideConfig(doc, { mount: true }).map(name => join(dirname(resolve(doc.cfg)), name)), ...linked && existsSync(linked) ? [linked] : [], ...reuse ? [stage.dir] : []],
     [out, aux, ...doc.draft || reuse ? [] : [stage.dir], join(doc.dir, 'build')], join(root, 'bin/tex8web'), args, { cwd: doc.dir, slot: true, env: { ...process.env, ...env,
     TEX8WEB_SPEECH_CACHE: speech, TEX8WEB_LATEX_REUSE: reuse ? stage.dir : undefined,
     TEX8WEB_LATEX_SAVE: doc.draft || reuse ? undefined : stage.dir } });

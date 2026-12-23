@@ -7,7 +7,8 @@
 // parallel within the build slots (test/lib/slots.mjs). Each is named by its
 // directory, so the names must differ. Exits 1 if a build or check failed,
 // 3 if a page looks different from its baseline, 2 on a usage error, else 0.
-//   -c <config>        build every document with this config
+//   -c <config>        add this config's lines to every document's config,
+//                      as bin/tex8web's -c does
 //   --out <dir>        default build/regress, holding html/<name>,
 //                      compare/<name> (differing screens), logs/, tex4ht/,
 //                      and by default accepted/<name>
@@ -114,8 +115,8 @@ const out = at(options.out ?? 'build/regress');
 const baseline = at(options.baseline ?? join(out, 'accepted'));
 const logs = join(out, 'logs');
 const shotsCache = at(options['shots-cache'] ?? join(out, 'shots-cache'));
-const cfg = at(options.c ?? join(root, 'tex8web.cfg'));
-if (!existsSync(cfg)) refuse(`no such config: ${options.c}`);
+const cfg = options.c && at(options.c);
+if (cfg && !existsSync(cfg)) refuse(`no such config: ${options.c}`);
 // (a container writes the outputs, and in the root the host would read
 // them: the stamps hash the root except its build directories, and the
 // check below walks all of it)
@@ -149,7 +150,7 @@ function document(arg) {
   if (odd) refuse(`refusing ${arg}: ${odd} is not a file or a directory that can be read`);
   // build() does not build the PDFs a config's \WebPDF links; latexmk()
   // builds them with --latexmk
-  return { name: basename(dir), dir, tex, cfg, draft: options.draft, noLatexmk: true,
+  return { name: basename(dir), dir, tex, ...cfg && { cfg }, draft: options.draft, noLatexmk: true,
     ...options.pdf && { pdf: join('build/pdf', tex.replace(/\.tex$/, '.pdf')) }, ...options.up && { up: options.up },
     ...options['no-contents'] && { noContents: true },
     ...options.contain && { runner: [join(root, 'test/lib/contain.mjs'), ...texinputs] }, ...top && { sourceRoot: top },

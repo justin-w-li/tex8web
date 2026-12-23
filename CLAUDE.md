@@ -24,7 +24,7 @@ Before a non-trivial change, read the parts that cover it: "How it works" and "F
 
 ## Stack
 
-- make4ht and tex4ht: Lua passes in `lua/` and `tex8web.mk4`, TeX configuration in `tex/` and `tex8web.cfg`
+- make4ht and tex4ht: Lua passes in `lua/` and `tex8web.mk4`, TeX configuration in `tex/`, with tex8web's config `tex/tex8web-make4ht.cfg`
 - one hand-written stylesheet, `css/tex8web.css`
 - vanilla JavaScript in `js/`, with no build step or framework
 - MathJax, pinned in `package.json` and prerendered in Node. Node is used only for prerendering and tests.

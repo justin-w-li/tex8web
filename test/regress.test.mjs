@@ -4,7 +4,7 @@
 // for the screens.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { describe, test } from 'node:test';
@@ -67,7 +67,7 @@ describe('regress.mjs', { concurrency: true }, () => {
 
       // another baseline, another output directory, whose - is a character
       // of a Lua pattern, and a config
-      copyFileSync(join(root, 'tex8web.cfg'), join(dir, 'my.cfg'));
+      writeFileSync(join(dir, 'my.cfg'), '% a config\n');
       result = await regress(dir, '--out', 'my-out', '--baseline', join(out, 'accepted'), '-c', 'my.cfg', 'one');
       assert.equal(result.status, 0, result.stderr + result.stdout);
       assert.match(result.stdout, /^one: unchanged/m);

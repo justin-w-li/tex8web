@@ -3,7 +3,7 @@
 //   node --test test/builds.test.mjs
 // make4ht and docker are stand-ins (test/lib/stubs.mjs).
 import assert from 'node:assert/strict';
-import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { mock, test } from 'node:test';
@@ -33,7 +33,7 @@ test('what a build reads, in tex8web and in the document, is in its stamp', () =
 test('what LaTeX reads of tex8web, and only that, is in the stamp of its LaTeX run', () => {
   const dir = mkdtempSync(join(tmpdir(), 'tex8weblatexstamp'));
   try {
-    const read = ['bin/tex8web', 'tex/a.tex', 'tex8web.cfg', 'tex8web.mk4', 'lua/tex8web/bibliography.lua',
+    const read = ['bin/tex8web', 'tex/a.tex', 'tex8web.mk4', 'lua/tex8web/bibliography.lua',
       'lua/tex8web/files.lua', 'lua/tex8web/index.lua'];
     const unread = ['css/tex8web.css', 'js/a.js', 'fonts/a.woff2', 'lua/tex8web/text.lua', 'package.json', 'package-lock.json'];
     for (const file of [...read, ...unread]) {
@@ -75,7 +75,7 @@ test('a build is reused only while nothing it was built from has changed', { tim
   try {
     const tex = join(dir, 'doc.tex');
     const write = body => writeFileSync(tex, `\\documentclass{article}\n\\begin{document}\n${body}\n\\end{document}\n`);
-    const doc = { name: 'reuse', dir, tex: 'doc.tex', cfg: join(root, 'tex8web.cfg') };
+    const doc = { name: 'reuse', dir, tex: 'doc.tex' };
     const make = env => build(doc, join(dir, 'build/html'), join(dir, 'build/aux'), { ...stubbed, ...env });
     const html = () => readFileSync(join(dir, 'build/html/index.html'), 'utf8');
 
@@ -96,13 +96,13 @@ test('a build is reused only while nothing it was built from has changed', { tim
     const cfgDir = realpathSync(mkdtempSync(join(tmpdir(), 'tex8webcfg')));
     try {
       doc.cfg = join(cfgDir, 'other.cfg');
-      copyFileSync(join(root, 'tex8web.cfg'), doc.cfg);
+      writeFileSync(doc.cfg, '% a config\n');
       assert.equal((await make()).reused, undefined);
       assert.equal((await make()).reused, true);
       appendFileSync(doc.cfg, '\n% changed\n');
       assert.equal((await make()).reused, undefined);
     } finally {
-      doc.cfg = join(root, 'tex8web.cfg');
+      delete doc.cfg;
       rmSync(cfgDir, { recursive: true });
     }
 
@@ -174,7 +174,7 @@ test('a build for MathJax in the browser starts from a prerendered build\'s LaTe
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tex8webfrom')));
   try {
     writeFileSync(join(dir, 'doc.tex'), '\\documentclass{article}\n\\begin{document}\nfrom\n\\end{document}\n');
-    const doc = { name: 'from', dir, tex: 'doc.tex', cfg: join(root, 'tex8web.cfg') };
+    const doc = { name: 'from', dir, tex: 'doc.tex' };
     const html = { out: join(dir, 'build/html'), aux: join(dir, 'build/aux') };
     assert.equal((await build(doc, html.out, html.aux, { ...stubbed, TEX8WEB_MATHML: '1' })).code, 0);
     const saved = readFileSync(join(dir, 'build/aux.latex.stamp'), 'utf8');
@@ -203,7 +203,7 @@ test('the files beside a config outside the document\'s directory are in the sta
     mkdirSync(join(cfgDir, 'sub'), { recursive: true });
     writeFileSync(join(dir, 'doc.tex'), '\\documentclass{article}\n\\begin{document}\nText\n\\end{document}\n');
     const cfg = join(cfgDir, 'x.cfg');
-    writeFileSync(cfg, readFileSync(join(root, 'tex8web.cfg'), 'utf8').replace('\\EndPreamble', '\\input{webmacros}\n\\EndPreamble'));
+    writeFileSync(cfg, '\\input{webmacros}\n');
     writeFileSync(join(cfgDir, 'webmacros.tex'), '% first\n');
     const doc = { name: 'beside', dir, tex: 'doc.tex', cfg };
     const make = () => build(doc, join(dir, 'build/html'), join(dir, 'build/aux'), stubbed);
@@ -250,7 +250,7 @@ test('the files beside a config outside the document\'s directory are in the sta
   }
 });
 
-test('a config in tex8web\'s folder, other than tex8web.cfg, has the files beside it in its stamp', { timeout: 30000 }, async () => {
+test('a config in tex8web\'s folder has the files beside it in its stamp', { timeout: 30000 }, async () => {
   const top = realpathSync(mkdtempSync(join(tmpdir(), 'tex8webrootcfg')));
   const name = `tex8webrootcfg${process.pid}`, cfg = join(root, `${name}.cfg`), macros = join(root, `${name}.tex`);
   const path = process.env.PATH;
@@ -258,7 +258,7 @@ test('a config in tex8web\'s folder, other than tex8web.cfg, has the files besid
     const dir = join(top, 'doc');
     mkdirSync(dir);
     writeFileSync(join(dir, 'doc.tex'), '\\documentclass{article}\n\\begin{document}\nText\n\\end{document}\n');
-    writeFileSync(cfg, readFileSync(join(root, 'tex8web.cfg'), 'utf8').replace('\\EndPreamble', `\\input{${name}}\n\\EndPreamble`));
+    writeFileSync(cfg, `\\input{${name}}\n`);
     writeFileSync(macros, '% first\n');
     const doc = { name: 'rootcfg', dir, tex: 'doc.tex', cfg };
     const make = () => build(doc, join(dir, 'build/html'), join(dir, 'build/aux'), stubbed);
@@ -296,7 +296,7 @@ test('a contained build with a source root mounts it, and refuses a link in it o
     // (another document's build directory, which another build may be writing)
     mkdirSync(join(top, 'other/build'), { recursive: true });
     symlinkSync('/dev/zero', join(top, 'other/build/zero'));
-    const doc = { name: 'rooted', dir, tex: 'doc.tex', cfg: join(root, 'tex8web.cfg'), runner: [join(root, 'test/lib/contain.mjs')], sourceRoot: top };
+    const doc = { name: 'rooted', dir, tex: 'doc.tex', runner: [join(root, 'test/lib/contain.mjs')], sourceRoot: top };
     const make = () => build(doc, join(dir, 'build/html'), join(dir, 'build/aux'), stubbed);
     writeFileSync(dockerLog, '');
     const built = await make();
@@ -323,7 +323,7 @@ test('a document with a runner builds its PDF and page through it, and is never 
   try {
     writeFileSync(join(dir, 'doc.tex'), '\\documentclass{article}\n\\begin{document}\nText\n\\end{document}\n');
     const cfg = join(elsewhere, 'other.cfg');
-    copyFileSync(join(root, 'tex8web.cfg'), cfg);
+    writeFileSync(cfg, '% a config\n');
     const pdf = join(elsewhere, 'pdf/doc.pdf');
     const doc = { name: 'runner', dir, tex: 'doc.tex', cfg, pdf: relative(dir, pdf), runner: [join(root, 'test/lib/contain.mjs')] };
     const out = join(dir, 'build/html'), aux = join(dir, 'build/aux');

@@ -1,8 +1,11 @@
 % tex8web: the tex4ht configuration for HTML that looks like the PDF, with
-% the math left as LaTeX source for MathJax. A config \input's this file
-% after \begin{document} (see tex8web.cfg). tex8web.mk4 puts tex/ on TeX's
-% search path.
+% the math left as LaTeX source for MathJax. tex8web-make4ht.cfg inputs
+% this file after \begin{document}. tex8web.mk4 puts tex/ on TeX's search
+% path.
 \makeatletter
+% (this file input again by a writer's config, as a config of tex4ht's
+% inputs it)
+\ifdefined\web@configend \web@configend \fi
 
 % babel may have made some punctuation active by now: " in German, and
 % : ; ! ? in French. The modules are read with these characters ordinary,
@@ -49,9 +52,19 @@
 % page per section. tex8web builds one page per document.
 \ExplSyntaxOn
 \msg_new:nnn { tex8web } { split }
-    { tex8web~makes~one~page~per~document;~remove~tex4ht's~split~option~(a~number~or~splitat=~in~\token_to_str:N \Preamble) }
+    { tex8web~makes~one~page~per~document;~remove~tex4ht's~split~option,~a~number~or~splitat=,~from~make4ht's~command~line~or~.make4ht }
 \clist_map_inline:nn { 1, 2, 3, 4, 5, 6, 7 }
     { \:CheckOption {#1} \if:Option \msg_fatal:nn { tex8web } { split } \fi }
+% a writer's config written as a config of tex4ht's, with a \Preamble, an
+% \EndPreamble, or an \input of this file
+\msg_new:nnn { tex8web } { preamble }
+    { a~config~for~tex8web~holds~only~lines~added~to~tex8web's~config:~remove~its~
+      \token_to_str:N \Preamble,~ \token_to_str:N \begin \c_left_brace_str document \c_right_brace_str,~
+      \token_to_str:N \input \c_left_brace_str tex8web-core.tex \c_right_brace_str,~and~ \token_to_str:N \EndPreamble }
+\cs_new_protected:cpn { web@configend } { \msg_fatal:nn { tex8web } { preamble } }
+\cs_new_protected:cpn { web@preamble } #1 { \use:c { web@configend } }
+% the copy of the config given with -c, which tex8web.mk4 names after the job
+\cs_new_protected:cpn { web@givenconfig } { \file_if_exist_input:n { \c_sys_jobname_str .tex8web.cfg } }
 \ExplSyntaxOff
 
 \input{tex8web-math.tex}
@@ -61,12 +74,10 @@
 
 \makeatletter
 \web@restorecatcodes
-% the tex8web.cfg beside the document, read at the config's \EndPreamble,
-% after the config's other lines: lines added to the config, or a full
-% config. A full config there is the config being run, or one that -c
-% replaced, so its reading stops at its \Preamble
-\def\web@readconfig{\let\web@preamble\Preamble \def\Preamble##1{\endinput}%
-    \input{./tex8web.cfg}\let\Preamble\web@preamble}
+% the writer's config, at tex8web-make4ht.cfg's \EndPreamble: the lines of
+% the config given with -c, which tex8web.mk4 copies to the build folder,
+% then those of the tex8web.cfg beside the document
 \let\web@endpreamblecfg\EndPreamble
-\def\EndPreamble{\IfFileExists{./tex8web.cfg}{\web@readconfig}{}\web@endpreamblecfg}
+\def\EndPreamble{\let\Preamble\web@preamble \let\EndPreamble\web@configend \web@givenconfig
+    \IfFileExists{./tex8web.cfg}{\input{./tex8web.cfg}}{}\web@endpreamblecfg}
 \makeatother

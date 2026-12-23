@@ -35,7 +35,7 @@ tex8web builds the PDF with latexmk in `build/pdf/`, then writes the page to `bu
 
 The options:
 
-- **`-c config`**: Build with `config`, a full config kept in another place, instead of tex8web's config. A `tex8web.cfg` of additions beside your document is still read, and a full one is not. See [Your own config](#your-own-config).
+- **`-c config`**: Read `config`, a config kept in another place, before the `tex8web.cfg` beside your document. See [Your own config](#your-own-config).
 - **`-d out`**: Write the page to `out/` instead of `build/html/document/`. The path is relative to the directory you run tex8web from.
 - **`-B aux`**: Write tex4ht's working files to `aux/` instead of `build/tex4ht/document/`. The path is relative to the directory you run tex8web from.
 - **`-p pdf`**: Link the page to `pdf`, a PDF you built, instead of building the PDF. `pdf` is copied next to the page. The path is relative to the directory you run tex8web from. With both `-p` and `\WebPDF`, the page links to the PDF given with `-p`.
@@ -88,16 +88,6 @@ tex8web typesets the math with Node. tex8web warns and builds without Node when:
 - typesetting the math with Node fails
 
 In a page built without Node, the math is typeset in the browser with MathJax from jsDelivr, so readers need a network connection to see it. The fonts are not cut down to the characters your document uses. To build without Node on purpose, set `TEX8WEB_NO_PRERENDER` to any value.
-
-### Without the wrapper
-
-To build without `bin/tex8web`, run this command in your document's directory:
-
-```sh
-make4ht -u -c path/to/tex8web/tex8web.cfg -e path/to/tex8web/tex8web.mk4 -B build/tex4ht/document -d build/html/document document.tex
-```
-
-Pass both files every time. With a full config in a `tex8web.cfg` beside your document, pass that file with `-c` in place of tex8web's. Without `-e path/to/tex8web/tex8web.mk4`, the build fails with "tex8web-core.tex not found". This command builds no PDF: build it first, for example with `latexmk -pdf -outdir=build/pdf document.tex`. To link the PDF, set `TEX8WEB_PDF` to its path, absolute or relative to your document. To link up to a page, set `TEX8WEB_UP` to its URL. To leave out the table of contents made for a document that prints none, set `TEX8WEB_NO_CONTENTS` to any value.
 
 ### Building with Docker
 
@@ -199,7 +189,7 @@ tex8web reads a document's macros, colors, theorem styles, and lists, and the se
 - float, for its `ruled` style, as used by algorithm
 - algorithm2e, for algorithms
 
-Put your additions in `tex8web.cfg` beside your document. tex8web reads this file after its own config, with no option, for each document in that folder. For worked examples, see `examples/custom/tex8web.cfg` and `examples/complex/tex8web.cfg`.
+Put your additions in `tex8web.cfg` beside your document, with no `\Preamble` or `\EndPreamble`. tex8web reads this file after its own config, with no option, for each document in that folder. For worked examples, see `examples/custom/tex8web.cfg` and `examples/complex/tex8web.cfg`.
 
 ```latex
 % a macro that tex8web cannot translate for MathJax, here one with \scalebox
@@ -218,14 +208,14 @@ Put your additions in `tex8web.cfg` beside your document. tex8web reads this fil
 \WebTerm\term
 ```
 
-A config that needs other options of tex4ht's `\Preamble` is a full config: a copy of tex8web's `tex8web.cfg` with your additions after `\input{tex8web-core.tex}`. Put it beside your document as `tex8web.cfg`, and tex8web builds with it in place of its config. Put only comments above its `\Preamble`. Pass a full config kept in another place, such as one that several documents share, with `-c`. tex8web adds the config's folder to the end of `TEXINPUTS`, so your config can input a file beside it. A file of that name beside your document or in TeX's tree is read instead. Your document's own `\input` and `\usepackage` also find a file in that folder, when neither its folder nor TeX's tree has one. With the default config, that folder is tex8web's. A file of yours found there can get tex4ht's configuration, as in [Known limitations](#known-limitations). If the path of your config, or of tex8web, has a character other than a letter, a digit, or `/ . _ + -`, tex8web builds with a copy of the config, `build/tex8web-<document>-<number>.cfg` beside your document.
+Pass a config kept in another place, such as one that documents in several folders share, with `-c`. tex8web reads it before the `tex8web.cfg` beside your document. tex8web adds the config's folder to the end of `TEXINPUTS`, so your config can input a file beside it. A file of that name beside your document or in TeX's tree is read instead. Your document's own `\input` and `\usepackage` also find a file in that folder, when neither its folder nor TeX's tree has one. A file of yours found there can get tex4ht's configuration, as in [Known limitations](#known-limitations).
 
 | Command | Use it when |
 | --- | --- |
 | `\WebMathMacros{definitions}` | tex8web warns of "macro(s) left undefined for MathJax" or "macro(s) MathJax doesn't know", or math shows in red |
 | `\WebColor{name}{light}{dark}` | you add HTML or CSS in your config with different colors in light and dark mode |
 | `\WebTerm\cs` | you mark defined terms with a one-argument command, and want readers to find them with the search field |
-| `\WebPDF{path}` | you build without the wrapper, or pass `--no-pdf`, and want a PDF button |
+| `\WebPDF{path}` | you pass `--no-pdf` and want a PDF button |
 | `\WebUp{url}` | you want an up button without passing `-u` |
 | `\WebNoContents` | your document prints no table of contents, and you want none on the page |
 | `\WebLikePDF` | you want the text set as in the PDF: its size and line spacing, indented paragraphs, and justified text |
@@ -523,7 +513,7 @@ The exit code is 0 when no page looks different, 3 when a page looks different, 
 
 The options:
 
-- **`-c config`**: Build every document with `config`.
+- **`-c config`**: Read `config` for every document, before the `tex8web.cfg` beside it.
 - **`--accept`**: Make this run's pages the baselines. Screens are not compared, so a changed page is reported as `changed`. Nothing is accepted when any document failed. `--accept` cannot be used with `--draft`.
 - **`--baseline dir`**: Compare with the pages in `dir/<name>` instead, for example the `html` directory of another tex8web checkout.
 - **`--out dir`**: Write everything to `dir`, by default `build/regress` in the directory you run the command from. `dir` contains `html/<name>` for the pages, `compare/<name>`, `logs/`, `tex4ht/`, and `accepted/<name>`.
@@ -544,8 +534,8 @@ Without `--latexmk`, no PDFs are built, and if the PDF linked with `\WebPDF` in 
 
 ### Building
 
-- **One page per document.** A document is split into several pages by a number such as `2` in the `\Preamble` options, by `splitat=`, or by `\CutAt` in a config. With any of these, tex8web stops with an error. Remove the option.
-- **A file of your own named like a tex4ht configuration file.** At `\begin{document}`, tex4ht reads `name.4ht` for each name in LaTeX's list of the files read, such as `glossary.4ht` for your `glossary.tex`. `\ProvidesFile{glossary.tex}` in one of your files adds that name to the list too. tex8web skips it for a file beside your document, or in a folder on `TEXINPUTS` outside TeX's trees and tex8web's folder, unless the file is one that packages and classes read: a `.sty`, `.cls`, `.def`, `.clo`, `.cfg`, `.ldf`, or `.fd`. A `.sty` or `.cls` beside your document is skipped too when TeX's tree has a package or class of that name and yours does not look like a copy of it, such as a `slides.sty` of your own. A copy that you edited, or an older one, such as an older `url.sty`, usually keeps the configuration. When TeX's tree has no package or class of that name, as for a journal's `aa.cls`, your file keeps the configuration. It also skips a name that a file gives in `\ProvidesFile` when a file of that name is beside your document or in such a folder, or when no file has that name. This holds whichever file reads the file that gives the name, also a package of yours in TeX's trees, such as your `TEXMFHOME`, that reads it with the primitive `\input`. A name with one of those extensions is not skipped. When TeX's tree has a file of that name that loads too, before or after yours, such as the glossaries package beside your `glossaries.tex`, tex4ht's configuration for that file is kept. It is kept too when your file can be a copy of a plain TeX macro file that tex4ht configures: when TeX's tree has a `.tex` file of that name, such as `epsf.tex`, and for `psfig`, `diagrams`, `fig4tex`, `dratex`, and `DraTex`, which documents ship beside them. tex4ht's configuration of a biblatex style or localization file (`.bbx`, `.cbx`, or `.lbx`), such as `reading.bbx`, is kept for your copy of the file too, wherever biblatex reads it from, and is skipped only when your document reads the file. These files of your own still get tex4ht's configuration, and the build can fail: a file with one of the extensions above in a folder on `TEXINPUTS`, a `.sty` or `.cls` beside your document that is taken as a copy, such as a `caption.sty` of your own, a `.def`, `.clo`, `.cfg`, `.ldf`, or `.fd` file beside your document, a file with one of those names, such as `syntax.tex`, and a file in TeX's trees, such as your `TEXMFHOME`, or in tex8web's folder. Rename the file.
+- **One page per document.** A document is split into several pages by tex4ht's option `2` or another number, by `splitat=`, or by `\CutAt` in a config. With any of these, tex8web stops with an error. Remove the option.
+- **A file of your own named like a tex4ht configuration file.** At `\begin{document}`, tex4ht reads `name.4ht` for each name in LaTeX's list of the files read, such as `glossary.4ht` for your `glossary.tex`. `\ProvidesFile{glossary.tex}` in one of your files adds that name to the list too. tex8web skips it for a file beside your document, or in a folder on `TEXINPUTS` outside TeX's trees and tex8web's `tex/` folder, unless the file is one that packages and classes read: a `.sty`, `.cls`, `.def`, `.clo`, `.cfg`, `.ldf`, or `.fd`. A `.sty` or `.cls` beside your document is skipped too when TeX's tree has a package or class of that name and yours does not look like a copy of it, such as a `slides.sty` of your own. A copy that you edited, or an older one, such as an older `url.sty`, usually keeps the configuration. When TeX's tree has no package or class of that name, as for a journal's `aa.cls`, your file keeps the configuration. It also skips a name that a file gives in `\ProvidesFile` when a file of that name is beside your document or in such a folder, or when no file has that name. This holds whichever file reads the file that gives the name, also a package of yours in TeX's trees, such as your `TEXMFHOME`, that reads it with the primitive `\input`. A name with one of those extensions is not skipped. When TeX's tree has a file of that name that loads too, before or after yours, such as the glossaries package beside your `glossaries.tex`, tex4ht's configuration for that file is kept. It is kept too when your file can be a copy of a plain TeX macro file that tex4ht configures: when TeX's tree has a `.tex` file of that name, such as `epsf.tex`, and for `psfig`, `diagrams`, `fig4tex`, `dratex`, and `DraTex`, which documents ship beside them. tex4ht's configuration of a biblatex style or localization file (`.bbx`, `.cbx`, or `.lbx`), such as `reading.bbx`, is kept for your copy of the file too, wherever biblatex reads it from, and is skipped only when your document reads the file. These files of your own still get tex4ht's configuration, and the build can fail: a file with one of the extensions above in a folder on `TEXINPUTS`, a `.sty` or `.cls` beside your document that is taken as a copy, such as a `caption.sty` of your own, a `.def`, `.clo`, `.cfg`, `.ldf`, or `.fd` file beside your document, a file with one of those names, such as `syntax.tex`, and a file in TeX's trees, such as your `TEXMFHOME`, or in tex8web's `tex/` folder. Rename the file.
 - **Other document classes** lose their layout, or do not build, when tex4ht has no configuration for them. Configure the class for tex4ht in your config. The classes that tex8web supports are listed in [Supported documents](#supported-documents).
 - **The `program` option of imakeidx** is ignored: makeindex is always run. The `splitindex` option is not supported.
 - **The `record` option of glossaries-extra.** bib2gls is not run, so the glossaries are missing. Use `\makeglossaries` or `\makenoidxglossaries`.

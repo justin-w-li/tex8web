@@ -1,7 +1,7 @@
 -- make4ht build file for tex8web: HTML that looks like the PDF, with MathJax
--- typesetting the math from its LaTeX source. Use with tex8web.cfg, or a
--- config that \inputs tex8web-core.tex:
---   make4ht -c path/to/tex8web.cfg -e path/to/tex8web.mk4 -B build/tex4ht/document -d build/html/document document.tex
+-- typesetting the math from its LaTeX source. Use with tex8web's config,
+-- tex/tex8web-make4ht.cfg, which is found by its name:
+--   make4ht -c tex8web-make4ht -e path/to/tex8web.mk4 -B build/tex4ht/document -d build/html/document document.tex
 -- Sets TeX's and Lua's search paths and the build steps, and runs the HTML
 -- passes (lua/tex8web/) and prerendering (prerender.lua). See "How it works"
 -- in CONTRIBUTING.md.
@@ -19,6 +19,30 @@ table.insert(package.searchers, 2, function(name)
   if not path then return message end
   return loadfile(path), path
 end)
+-- The config given with bin/tex8web's -c, TEX8WEB_CONFIG, is copied to
+-- <job>.tex8web.cfg in the build directory, where web2c's open_input looks
+-- first, and tex8web-core.tex reads the copy: TeX cannot input a path with
+-- a space, %, #, a brace, or a backslash. The copy is named after the job,
+-- as several documents may be built into one build directory at once. A
+-- build without the variable removes an earlier build's copy. (Before the
+-- link below, as the folder it reaches may not exist yet.)
+do
+  local dir = (settings.builddir or ""):gsub("/+$", "")
+  local config = os.getenv("TEX8WEB_CONFIG") or ""
+  if dir ~= "" then
+    local copy = dir .. "/" .. settings.input .. ".tex8web.cfg"
+    if config == "" then
+      os.remove(copy)
+    else
+      local files = require("tex8web.files")
+      local text = files.read(config) or error("tex8web: cannot read the config " .. config)
+      os.execute("mkdir -p " .. files.quote(dir))
+      local file = io.open(copy, "w") or error("tex8web: cannot write " .. copy)
+      file:write(text)
+      file:close()
+    end
+  end
+end
 -- make4ht strips the build folder from the name of each file that it puts
 -- in the output folder, as a Lua pattern (make4ht:135), and LaTeX's command
 -- line takes the folder unquoted. So a build folder whose path has a
@@ -71,8 +95,7 @@ end
 -- The folders on TEXINPUTS outside TeX's trees, as kpathsea expands them
 -- (//, $VAR, ~, and braces), hold files of the document's, as a
 -- .latexmkrc's ensure_path adds them. tex8web-hooks.sty reads them from a
--- file that the step "texinputs" below writes. tex8web's folder, which
--- bin/tex8web adds for the default config, is left out.
+-- file that the step "texinputs" below writes.
 local owndirs = {}
 do
   local here = lfs.currentdir()
@@ -83,7 +106,7 @@ do
     end
     return "/" .. table.concat(parts, "/")
   end
-  local trees, seen = {absolute(root .. "/tex")}, {[absolute(root)] = true}
+  local trees, seen = {absolute(root .. "/tex")}, {}
   for tree in kpse.expand_braces("$TEXMF"):gmatch("[^:]+") do trees[#trees + 1] = absolute((tree:gsub("^!!", ""))) end
   for dir in kpse.expand_path(os.getenv("TEXINPUTS") or ""):gmatch("[^:]+") do
     dir = absolute(dir)

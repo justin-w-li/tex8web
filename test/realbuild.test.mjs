@@ -18,7 +18,7 @@ describe('real builds', { concurrency: true }, () => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'tex8webpdf')));
     mkdirSync(join(dir, 'doc'));
     writeFileSync(join(dir, 'doc/doc.tex'), '\\documentclass{article}\n\\begin{document}\nx\n\\end{document}\n');
-    writeFileSync(join(dir, 'doc.cfg'), '\\Preamble{xhtml,mathjax}\n\\begin{document}\n\\input{tex8web-core.tex}\n\\WebPDF{build/pdf/doc.pdf}\n\\EndPreamble\n');
+    writeFileSync(join(dir, 'doc.cfg'), '\\WebPDF{build/pdf/doc.pdf}\n');
     const doc = { name: 'pdf', dir: join(dir, 'doc'), tex: 'doc.tex', cfg: join(dir, 'doc.cfg'), ...extra };
     return { dir, doc, make: env => build(doc, join(dir, 'html'), join(dir, 'aux'), env) };
   }

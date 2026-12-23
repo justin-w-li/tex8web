@@ -31,6 +31,8 @@ if (sharding !== undefined && !(shard >= 1 && shard <= shards)) {
 }
 // (all documents, also in a shard: the special builds look theirs up here)
 const docs = select(only);
+// a fixture's config, given with -c, if it has one
+const configArgs = doc => doc.cfg ? ['-c', doc.cfg] : [];
 const once = !only.length && (!shards || shard === 1);
 let failures = 0;
 
@@ -6586,7 +6588,7 @@ if (once) {
   report('the documents the tables name', stray.map(name => `no document ${name}`));
 }
 
-const refused = new Set(['test-split', 'test-cutat']);
+const refused = new Set(['test-cutat']);
 // (tex8web refuses a beamer deck, through the class or a class built on
 // it, and a document for LuaLaTeX or XeLaTeX, through fontspec,
 // unicode-math, or luacode, before it writes a page, with an error that
@@ -6801,7 +6803,7 @@ if (sortFails) jobs.push(async () => {
   const shipped = ['ind', 'gls'].map(name => readFileSync(join(source, `test-sortfail.${name}`), 'utf8'));
   const problems = [];
   for (const which of ['first', 'second']) {
-    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', sortFails.cfg, '-a', 'info', 'test-sortfail.tex'],
+    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(sortFails), '-a', 'info', 'test-sortfail.tex'],
       { cwd: dir, slot: true, env: { ...process.env, ...sortFails.env } });
     const log = result.log ?? '';
     const page = join(dir, 'build/html/test-sortfail/index.html');
@@ -6834,7 +6836,7 @@ if (shippedErr) jobs.push(async () => {
   writeFileSync(join(dir, 'build/tex4ht/test-shippederr/test-shippederr.idx'), '\\indexentry{Old entry}{1}\n');
   const problems = [];
   for (const which of ['first', 'second']) {
-    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', shippedErr.cfg, '-a', 'info', 'test-shippederr.tex'],
+    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(shippedErr), '-a', 'info', 'test-shippederr.tex'],
       { cwd: dir, slot: true, env: { ...process.env, ...shippedErr.env } });
     const page = join(dir, 'build/html/test-shippederr/index.html');
     const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
@@ -6861,7 +6863,7 @@ if (staleMtc) jobs.push(async () => {
   }
   const problems = [];
   for (const which of ['first', 'second']) {
-    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', staleMtc.cfg, '-a', 'info', 'test-staleaux-mtc.tex'],
+    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(staleMtc), '-a', 'info', 'test-staleaux-mtc.tex'],
       { cwd: dir, slot: true, env: { ...process.env, ...staleMtc.env } });
     if (result.code !== 0) problems.push(`the ${which} build exited with ${result.code}`);
     if (!/^\[STATUS\] +tex8web: minitoc's mini tables are empty: .*test-staleaux-mtc\.mlf1, .*test-staleaux-mtc\.mtc1, .*test-staleaux-mtc\.ptc1$/m.test(result.log ?? '')) {
@@ -6888,7 +6890,7 @@ if (twoDocs) jobs.push(async () => {
   const problems = [];
   let first;
   for (const name of ['paper', 'slides']) {
-    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', twoDocs.cfg, '-a', 'info', `${name}.tex`],
+    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(twoDocs), '-a', 'info', `${name}.tex`],
       { cwd: dir, slot: true, env: { ...process.env, ...twoDocs.env } });
     if (result.code !== 0) problems.push(`${name}.tex: tex8web exited with ${result.code}`);
     if (!existsSync(join(folder(name), 'index.html'))) problems.push(`no build/html/${name}/index.html`);
@@ -6943,7 +6945,7 @@ for (const { fixture, first, shipped, second, here, kept, draft, error, fatal, p
     for (const name of readdirSync(source)) writeFileSync(join(dir, name), readFileSync(join(source, name)));
     const once = (name, ...options) => {
       writeFileSync(join(dir, 'doc.tex'), readFileSync(join(source, `${name}.tex`)));
-      return run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', doc.cfg, ...(here ? ['-B', '.'] : []), ...options, '-a', 'info', 'doc.tex'], { cwd: dir, slot: true, env: { ...process.env, ...doc.env } });
+      return run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(doc), ...(here ? ['-B', '.'] : []), ...options, '-a', 'info', 'doc.tex'], { cwd: dir, slot: true, env: { ...process.env, ...doc.env } });
     };
     const problems = [];
     if (shipped) writeFileSync(join(dir, `doc.${shipped}`), readFileSync(join(source, `stale.${shipped}`)));
@@ -7030,8 +7032,7 @@ if (pdfpic) jobs.push(async () => {
   for (const dir of [top, join(testDir(pdfpic), 'test')]) rmSync(dir, { recursive: true, force: true });
   mkdirSync(top, { recursive: true });
   const picture = join(root, 'test/pdfpic-above/other/pic.png'), cfg = join(top, 'absolute.cfg');
-  writeFileSync(cfg, `\\def\\PdfpicAbsolute{${picture}}\\def\\PdfpicAbsolutePdf{${join(root, 'test/pdfpic-above/up.pdf')}}\n`
-    + readFileSync(pdfpic.cfg, 'utf8'));
+  writeFileSync(cfg, `\\def\\PdfpicAbsolute{${picture}}\\def\\PdfpicAbsolutePdf{${join(root, 'test/pdfpic-above/up.pdf')}}\n`);
   const result = await build({ ...pdfpic, cfg }, out, aux);
   const problems = [];
   if (result.code !== 0) {
@@ -7506,7 +7507,7 @@ if (hint) jobs.push(async () => {
   rmSync(top, { recursive: true, force: true });
   mkdirSync(top, { recursive: true });
   const cfg = join(top, 'missing.cfg');
-  writeFileSync(cfg, '\\def\\PdfpagesMissing{}\n' + readFileSync(hint.cfg, 'utf8'));
+  writeFileSync(cfg, '\\def\\PdfpagesMissing{}\n');
   await build({ ...hint, cfg }, out, aux);
   const problems = [];
   const page = join(out, 'index.html'), texLog = join(aux, 'test-pdfpages-hint.log');
@@ -7542,7 +7543,7 @@ if (noist) jobs.push(async () => {
   // (dated a minute back, as the earlier build wrote it)
   const minuteAgo = new Date(Date.now() - 60000);
   utimesSync(older, minuteAgo, minuteAgo);
-  const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', relative(noist.dir, noist.cfg), '-B', relative(noist.dir, aux),
+  const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(noist), '-B', relative(noist.dir, aux),
     '-d', relative(noist.dir, out), '-a', 'info', noist.tex], { cwd: noist.dir, slot: true, env: { ...process.env, ...noist.env } });
   const page = join(out, 'index.html');
   const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
@@ -7566,7 +7567,7 @@ if (oldhtf) jobs.push(async () => {
   mkdirSync(alias, { recursive: true });
   const lm = spawnSync('kpsewhich', ['-progname=tex4ht', '-format=othertext', 'lm-ec.htf'], { encoding: 'utf8' }).stdout.trim();
   writeFileSync(join(alias, 'tex8web-xcharter.htf'), readFileSync(lm, 'utf8').replace(/^lm-ec /gm, 'tex8web-xcharter '));
-  const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', relative(oldhtf.dir, oldhtf.cfg), '-B', relative(oldhtf.dir, aux),
+  const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(oldhtf), '-B', relative(oldhtf.dir, aux),
     '-d', relative(oldhtf.dir, out), '-a', 'info', oldhtf.tex], { cwd: oldhtf.dir, slot: true, env: { ...process.env, ...oldhtf.env } });
   const page = join(out, 'index.html');
   const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
@@ -7672,7 +7673,7 @@ if (staleBcf) for (const [first, second, folder = 'build/tex4ht/doc', draft] of 
   for (const name of readdirSync(source)) writeFileSync(join(dir, name), readFileSync(join(source, name)));
   const once = (name, ...options) => {
     writeFileSync(join(dir, 'doc.tex'), readFileSync(join(source, `${name}.tex`)));
-    return run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', staleBcf.cfg, '-B', folder, ...options, '-a', 'info', 'doc.tex'],
+    return run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(staleBcf), '-B', folder, ...options, '-a', 'info', 'doc.tex'],
       { cwd: dir, slot: true, env: { ...process.env, ...staleBcf.env } });
   };
   const problems = [];
@@ -7719,7 +7720,7 @@ if (staleBcf) for (const name of ['natbib-inclstyle', 'natbib-inclbib']) jobs.pu
   mkdirSync(dir, { recursive: true });
   for (const file of readdirSync(source)) writeFileSync(join(dir, file), readFileSync(join(source, file)));
   writeFileSync(join(dir, 'doc.tex'), readFileSync(join(source, `${name}.tex`)));
-  const once = () => run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', staleBcf.cfg, '-a', 'info', 'doc.tex'],
+  const once = () => run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(staleBcf), '-a', 'info', 'doc.tex'],
     { cwd: dir, slot: true, env: { ...process.env, ...staleBcf.env } });
   const problems = [];
   const before = await once();
@@ -7779,7 +7780,7 @@ for (const { doc, name } of staleDraftCases) jobs.push(async () => {
       && statSync(join(dir, f)).isFile()).sort()
       .map(f => `${f} ${statSync(join(dir, f)).ctimeMs} ${readFileSync(join(dir, f), 'utf8')}`).join('\n');
     const before = state();
-    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', join(root, 'tex8web.cfg'), '-m', 'draft', '-a', 'info', `${name}.tex`],
+    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-m', 'draft', '-a', 'info', `${name}.tex`],
       { cwd: dir, slot: true, env: { ...process.env, ...doc.env } });
     if (state() !== before) problems.push(`a file beside the document ${variant === 'beside' ? 'with its lists' : 'without its lists'} was changed or added`);
     const log = result.log ?? '';
@@ -7819,7 +7820,7 @@ if (staleTocDraft) jobs.push(async () => {
   const problems = [], pages = [];
   for (const options of [[], ['-m', 'draft']]) {
     const what = options.length ? 'draft build' : 'full build';
-    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', join(root, 'tex8web.cfg'), ...options, '-a', 'info', 'doc.tex'],
+    const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', ...options, '-a', 'info', 'doc.tex'],
       { cwd: dir, slot: true, env: { ...process.env, ...staleTocDraft.env } });
     writeFileSync(join(dir, `${options.length ? 'draft' : 'full'}.log`), result.log ?? '');
     if (result.code !== 0) problems.push(`the ${what} exited with ${result.code}`);
@@ -7838,15 +7839,34 @@ if (staleTocDraft) jobs.push(async () => {
   report(`${staleTocDraft.name} (full, then draft)`, problems);
 });
 
+// a document built by make4ht with tex8web's config and tex4ht's split
+// option on the command line, as a writer's .make4ht can also give it:
+// tex8web refuses it. (A job of test-cutat's, the other split that tex8web
+// refuses.)
+const cutat = docs.find(d => d.name === 'test-cutat');
+if (cutat) jobs.push(async () => {
+  const dir = join(testDir(cutat), 'split');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'split.tex'), '\\documentclass{article}\n\\begin{document}\n\\section{One}\nFirst.\n'
+    + '\\section{Two}\nSecond.\n\\end{document}\n');
+  const result = await run('make4ht', ['-u', '-c', 'tex8web-make4ht', '-e', join(root, 'tex8web.mk4'), '-B', 'aux', '-d', 'html', '-a', 'info', 'split.tex', '2'],
+    { cwd: dir, slot: true });
+  writeFileSync(join(dir, 'make4ht.log'), result.log ?? '');
+  report('make4ht with the split option', result.code !== 0 && /one page per document/.test(result.log ?? '') ? [] : ['the split option was not refused']);
+});
+
 // test-writer-commands built with bin/tex8web's defaults, in a copy with a
 // tex8web.cfg of additions beside it: the PDF built by latexmk in build/pdf
 // and linked, the additions read, and the PDF left out with --no-pdf and in
-// a draft build, and linked with no latexmk run with -p. A tex8web.cfg with
-// a \Preamble is built with as the config, and read once. With -c, the
-// additions are read after the config's own lines. With an error in a
-// file whose path is longer than a line of LaTeX's log, the build stops
-// with LaTeX's error and makes no page. -B is relative to the directory
-// tex8web runs from, and --shell-escape reaches latexmk.
+// a draft build, and linked with no latexmk run with -p. With -c, the
+// lines of the config given are read before those of tex8web.cfg, and
+// once when the config given is that tex8web.cfg. A tex8web.cfg with a
+// \Preamble, or with an \EndPreamble, stops the build with tex8web's
+// error. With
+// an error in a file whose path is longer than a line of LaTeX's log, the
+// build stops with LaTeX's error and makes no page. -B is relative to the
+// directory tex8web runs from, and --shell-escape reaches latexmk.
 const writerCommands = docs.find(d => d.name === 'test-writer-commands');
 if (writerCommands) jobs.push(async () => {
   const top = join(testDir(writerCommands), 'defaults');
@@ -7869,23 +7889,27 @@ if (writerCommands) jobs.push(async () => {
     const css = join(dir, 'build/html/doc/doc.css');
     return { ...result, dir, html: existsSync(page) ? readFileSync(page, 'utf8') : '', css: existsSync(css) ? readFileSync(css, 'utf8') : '' };
   };
-  const full = readFileSync(join(root, 'tex8web.cfg'), 'utf8').replace('\\EndPreamble', '\\Css{.writer-full { color: red; }}\n\\EndPreamble');
+  const full = '\\Preamble{xhtml,mathjax}\n\\begin{document}\n\\input{tex8web-core.tex}\n\\EndPreamble\n';
   mkdirSync(join(top, 'shared'), { recursive: true });
-  writeFileSync(join(top, 'shared/shared.cfg'), full.replace('writer-full', 'writer-shared'));
-  const [plain, nopdf, draft, linked, broken, aux, escape, own, shared] = await Promise.all([
+  writeFileSync(join(top, 'shared/shared.cfg'), additions.replace('writer-additions', 'writer-shared'));
+  const [plain, nopdf, draft, linked, broken, aux, escape, own, ended, shared, same] = await Promise.all([
     tex8web('plain', []), tex8web('nopdf', ['--no-pdf']), tex8web('draft', ['-m', 'draft']),
     tex8web('linked', ['-p', 'doc/given.pdf']), tex8web('broken', [], source.replace('Text of', `\\input{${long}/part}Text of`)),
     tex8web('aux', ['-B', 'aux']), tex8web('escape', ['--shell-escape']), tex8web('own', ['--no-pdf'], source, full),
-    tex8web('shared', ['--no-pdf', '-c', 'shared.cfg'])]);
+    tex8web('ended', ['--no-pdf'], source, `${additions}\\EndPreamble\n`), tex8web('shared', ['--no-pdf', '-c', 'shared.cfg']),
+    tex8web('same', ['--no-pdf', '-c', 'doc/tex8web.cfg'], source, `\\newcommand\\writersame{}\n${additions}`)]);
   for (const [what, r] of Object.entries({ plain, nopdf, draft, linked, aux, escape })) {
     if (r.code !== 0) problems.push(`the ${what} build exited with ${r.code}`);
     if (!/Text of the first section\./.test(r.html)) problems.push(`the ${what} build has no page`);
     if (!/\.writer-additions/.test(r.css)) problems.push(`the ${what} build did not read tex8web.cfg`);
   }
   if (shared.code !== 0 || !(shared.css.indexOf('.writer-shared') >= 0 && shared.css.indexOf('.writer-shared') < shared.css.indexOf('.writer-additions'))) {
-    problems.push(`the build with -c exited with ${shared.code}, or did not read the additions after the config`);
+    problems.push(`the build with -c exited with ${shared.code}, or did not read the config given before tex8web.cfg`);
   }
-  if (own.code !== 0 || (own.css.match(/\.writer-full/g) ?? []).length !== 1) problems.push(`the build with a full config in tex8web.cfg exited with ${own.code}, or did not read it once`);
+  for (const [what, r] of Object.entries({ '\\Preamble': own, '\\EndPreamble': ended })) {
+    if (r.code === 0 || !/holds only lines added to/.test(r.log ?? '')) problems.push(`the build with an ${what} in tex8web.cfg exited with ${r.code}, without tex8web's error`);
+  }
+  if (same.code !== 0 || (same.css.match(/\.writer-additions/g) ?? []).length !== 1) problems.push(`the build with -c tex8web.cfg exited with ${same.code}, or did not read it once`);
   for (const [what, r] of Object.entries({ plain, aux, escape })) {
     if (!existsSync(join(r.dir, 'build/pdf/doc.pdf'))) problems.push(`the ${what} build made no build/pdf/doc.pdf`);
     if (!existsSync(join(r.dir, 'build/html/doc/doc.pdf')) || !/href='doc\.pdf'/.test(r.html)) problems.push(`the ${what} build does not link its PDF`);
@@ -7914,7 +7938,7 @@ if (writerCommands) jobs.push(async () => {
 // semicolon, $, and a letter outside ASCII. Each build has a copy of the
 // fixture in a folder of its own, so that the file its config inputs is
 // found only beside the config.
-// Each build makes a page with the config's terms (none with tex8web.cfg),
+// Each build makes a page with the config's terms (none without -c),
 // the section and equation references, the prerendered formula with the
 // document's macro, and the fonts and scripts it loads, and writes nothing
 // beside the config. A build of the copy must use the copy's build file.
@@ -7934,7 +7958,7 @@ if (pathspace) {
   };
   const install = top => {
     const copy = join(top, 'My Drive/tex8web');
-    for (const name of ['bin', 'css', 'fonts', 'js', 'lua', 'tex', 'tex8web.cfg', 'tex8web.mk4', 'package.json', 'package-lock.json']) {
+    for (const name of ['bin', 'css', 'fonts', 'js', 'lua', 'tex', 'tex8web.mk4', 'package.json', 'package-lock.json']) {
       cpSync(join(root, name), join(copy, name), { recursive: true });
     }
     symlinkSync(join(root, 'node_modules'), join(copy, 'node_modules'));
@@ -8014,7 +8038,7 @@ if (pathspace) {
     }],
     ['guard', 'a document folder, document name, and -d folder with a space', top => {
       place(join(top, 'My Notes'), 'my notes.tex', fixture);
-      return { cwd: top, command: tex8web, args: ['-c', pathspace.cfg, '-d', 'My Out/html', 'My Notes/my notes.tex'],
+      return { cwd: top, command: tex8web, args: [...configArgs(pathspace), '-d', 'My Out/html', 'My Notes/my notes.tex'],
         page: join(top, 'My Out/html/index.html') };
     }],
     // (from here on, a character other than a space in the config's path)
@@ -8049,15 +8073,13 @@ if (pathspace) {
     ['installedcomma', 'tex8web in a folder with a comma', installedIn('My,Apps')],
     ['installedapostrophe', 'tex8web in a folder with an apostrophe and no space', installedIn("Justin's")],
     ['installedpercent', 'tex8web in a folder named 50%', installedIn('50%')],
-    ['doccomma', 'a document name with a comma, with a config that is copied', namedDocument('hw,1', 'My Drive/cfg')],
-    ['docaccent', 'a document name outside ASCII, with a config that is copied', namedDocument('Étude', 'Études')],
+    ['doccomma', 'a document name with a comma', namedDocument('hw,1', 'My Drive/cfg')],
+    ['docaccent', 'a document name outside ASCII', namedDocument('Étude', 'Études')],
     ['commaspace', 'a config folder with a comma and a space', top => absolute(top, 'My Notes, 2025')],
     ['apostrophespace', 'a config folder with an apostrophe and a space (guard)', top => absolute(top, "Justin's Drive")],
-    ['specials', 'config folders with &, _, and a $ before no variable, read from a copy (guard)', top => absolute(top, 'R&D/my_notes/a$b')],
-    ['doccommaplain', 'a document name with a comma, with a plain config (guard)', namedDocument('hw,1', 'cfg')],
-    // (the copy goes in build/ beside the document, whatever -B is, so a
-    // -B with a character outside the safe list builds as it does with a
-    // plain config)
+    ['specials', 'config folders with &, _, and a $ before no variable (guard)', top => absolute(top, 'R&D/my_notes/a$b')],
+    // (the copy of the config goes in the -B folder, which is reached
+    // through a link when its path has @)
     ['auxat', 'a config folder with @, and -B with @', top => {
       const build = absolute(top, 'notes@work');
       return { ...build, args: ['-B', 'aux@web', ...build.args], aux: join(build.cwd, 'aux@web') };
@@ -8097,25 +8119,17 @@ if (pathspace) {
       for (const src of scripts.filter(src => !existsSync(join(dirname(page), src)))) problems.push(`${src} loaded, not written`);
     }
     const after = cfgDir && readdirSync(cfgDir).sort().join(', ');
-    // (a config that is copied is read from build/ beside the document)
-    const given = /tex4ht\.sty: ([^,]*\/tex8web-[^,/]*\.cfg),/.exec(result.log)?.[1];
-    if (given && !/^build\/tex8web-[A-Za-z0-9._-]*-\d+\.cfg$/.test(given)) problems.push(`make4ht was given the copy ${given}, not one in build/`);
-    if (aux) {
-      if (!given) problems.push('make4ht was not given a copy of the config');
-      if (!existsSync(join(aux, 'test-pathspace.aux'))) problems.push(`tex4ht's files are not in ${aux}`);
+    // (tex8web's config is given by its name, and the config given with -c
+    // is read from a copy in the build folder, named after the job)
+    if (!result.log.includes('tex4ht.sty: tex8web-make4ht,')) problems.push("make4ht was not given tex8web's config by its name");
+    const given = args.indexOf('-c');
+    if (given >= 0) {
+      const job = basename(args.at(-1), '.tex').replace(/\s/g, '_');
+      const held = join(aux ?? join(cwd, dirname(args.at(-1)), 'build/tex4ht', job), `${job}.tex8web.cfg`);
+      if (!existsSync(held) || readFileSync(held, 'utf8') !== readFileSync(resolve(cwd, args[given + 1]), 'utf8')) problems.push(`${held} does not hold the config`);
     }
+    if (aux && !existsSync(join(aux, 'test-pathspace.aux'))) problems.push(`tex4ht's files are not in ${aux}`);
     if (after !== before) problems.push(`the config's folder holds ${after}, not ${before}`);
-    // (tex8web's folder, which holds the default config, is on TEXINPUTS
-    // but is not one of the document's folders)
-    if (noTerms && existsSync(join(cwd, 'build/tex4ht/test-pathspace/test-pathspace.texinputs'))) problems.push("tex8web's folder is listed as one of the document's folders");
-    // (a plain config is read where it is, and make4ht puts its path first
-    // in tex4ht's options. The path is absolute, so a checkout in a folder
-    // with a character outside bin/tex8web's safe list has it copied.)
-    if (key === 'plain') {
-      if (/[^A-Za-z0-9/._+-]/.test(cwd)) {
-        if (!/tex4ht\.sty: .*\/tex8web-test-pathspace-\d+\.cfg,/.test(result.log)) problems.push('make4ht was not given the copy of the config');
-      } else if (!result.log.includes(`tex4ht.sty: ${cwd}/../cfg/test-pathspace.cfg,`)) problems.push('make4ht was not given the config as ../cfg/test-pathspace.cfg');
-    }
     report(`${pathspace.name} (${label})`, problems);
   });
   // two documents in one folder with a space, each with a config of its
@@ -8140,46 +8154,9 @@ if (pathspace) {
     });
     report(`${pathspace.name} (two documents in a folder with a space, each with its config)`, problems);
   });
-  // two documents in one folder with a comma, named hw,1 and hw+1, which
-  // differ only in a character that the copy's name replaces, each with a
-  // config of its own there, built at once: each page has its own config's
-  // term only
-  jobs.push(async () => {
-    const top = join(testDir(pathspace), 'spacecommapair'), dir = join(top, 'Notes,2025');
-    rmSync(top, { recursive: true, force: true });
-    const pair = [['hw,1', '\\WebTerm\\keyword', 'term-config-word', 'term-sibling-word'],
-      ['hw+1', '\\WebTerm\\term', 'term-sibling-word', 'term-config-word']];
-    pair.forEach(([name, left], i) => {
-      place(dir, `web${i}.cfg`, readFileSync(pathspace.cfg, 'utf8').replace(`${left}\n`, ''));
-      place(dir, `${name}.tex`, fixture);
-    });
-    const results = await Promise.all(pair.map(([name], i) => run(tex8web, ['--no-pdf', '-c', `web${i}.cfg`, '-d', join(top, `html/${i}`), '-a', 'info', `${name}.tex`],
-      { cwd: dir, slot: true, env: { ...process.env, ...pathspace.env } })));
-    const problems = [];
-    pair.forEach(([name, , term, other], i) => {
-      writeFileSync(join(top, `${i}.log`), results[i].log);
-      if (results[i].code !== 0) problems.push(`${name}.tex: tex8web exited with ${results[i].code}`);
-      const page = join(top, `html/${i}/index.html`), html = existsSync(page) ? readFileSync(page, 'utf8') : '';
-      if (!html.includes(`id='${term}'`) || html.includes(`id='${other}'`)) problems.push(`${name}.tex's page does not have ${term} alone as a term`);
-    });
-    // (each build holds a slot, cp included, so with one slot free the
-    // second build starts after the first ends, and each page reads its
-    // own config even if both share one copy: so each log must name a
-    // copy of its own config, apart from the other's, and both copies
-    // must stay in build/)
-    const copies = results.map(({ log }) => /tex4ht\.sty: ([^,]*\/tex8web-hw_1-\d+\.cfg),/.exec(log)?.[1]);
-    pair.forEach(([name], i) => {
-      if (!copies[i]) problems.push(`make4ht was not given a copy named tex8web-hw_1-<checksum>.cfg for ${name}.tex`);
-      else if (!existsSync(join(dir, copies[i])) || readFileSync(join(dir, copies[i]), 'utf8') !== readFileSync(join(dir, `web${i}.cfg`), 'utf8')) problems.push(`${copies[i]} does not hold web${i}.cfg`);
-    });
-    if (copies[0] && copies[0] === copies[1]) problems.push(`both documents were given the copy ${copies[0]}`);
-    const build = join(dir, 'build'), held = existsSync(build) ? readdirSync(build).filter(file => /^tex8web-hw_1-\d+\.cfg$/.test(file)) : [];
-    if (held.length !== 2) problems.push(`build/ holds ${held.length} copies named tex8web-hw_1-<checksum>.cfg, not 2`);
-    report(`${pathspace.name} (two documents in a folder with a comma, named apart by a comma and a +)`, problems);
-  });
   // one document in a folder with a space, built at once with two configs
-  // there and two -B folders: each build is given a copy of its own, and
-  // each page has its own config's term only
+  // there and two -B folders: each -B folder holds a copy of its build's
+  // config, and each page has its own config's term only
   jobs.push(async () => {
     const top = join(testDir(pathspace), 'spaceauxpair'), dir = join(top, 'My Drive');
     rmSync(top, { recursive: true, force: true });
@@ -8196,12 +8173,10 @@ if (pathspace) {
       const page = join(top, `html/${name}/index.html`), html = existsSync(page) ? readFileSync(page, 'utf8') : '';
       if (!html.includes(`id='${term}'`) || html.includes(`id='${other}'`)) problems.push(`html/${name}/index.html does not have ${term} alone as a term`);
     });
-    const copies = results.map(({ log }) => /tex4ht\.sty: ([^,]*\/tex8web-doc-\d+\.cfg),/.exec(log)?.[1]);
-    pair.forEach(([name], i) => {
-      if (!copies[i]) problems.push(`make4ht was not given a copy named tex8web-doc-<checksum>.cfg with -B build/${name}`);
-      else if (!existsSync(join(dir, copies[i])) || readFileSync(join(dir, copies[i]), 'utf8') !== readFileSync(join(dir, `${name}.cfg`), 'utf8')) problems.push(`${copies[i]} does not hold ${name}.cfg`);
-    });
-    if (copies[0] && copies[0] === copies[1]) problems.push(`both builds were given the copy ${copies[0]}`);
+    for (const [name] of pair) {
+      const held = join(dir, `build/${name}/doc.tex8web.cfg`);
+      if (!existsSync(held) || readFileSync(held, 'utf8') !== readFileSync(join(dir, `${name}.cfg`), 'utf8')) problems.push(`build/${name}/doc.tex8web.cfg does not hold ${name}.cfg`);
+    }
     report(`${pathspace.name} (one document in a folder with a space, two configs and two -B folders)`, problems);
   });
 }
@@ -8212,9 +8187,8 @@ if (pathspace) {
 // - slash: build/my aux/, with a -d folder with a space
 // - parent: my build/aux, a space in the folder above
 // - root: my aux beside the document, outside build/, from a document
-//   folder with a space, with a config in a folder with a space (which
-//   tex8web copies) that inputs a file beside it, built three times into
-//   the same folder
+//   folder with a space, with a config in a folder with a space that
+//   inputs a file beside it, built three times into the same folder
 // - absolute: the build folder by an absolute path
 // - twospaces: build/my  aux, two spaces in a row
 // - paren: build/aux (1), a space and parentheses
@@ -8230,11 +8204,11 @@ if (pathspace) {
 // character of a Lua pattern, or one the shell reads, and no space)
 // Each build makes the page, with the SVG it shows. The build folder keeps
 // the document's .aux, .log, .dvi, and .bbl, and the included part's .aux
-// (each document's, for the three at once), and holds no folder of its own
-// name. No symbolic link is left in the case's folder, also after the
-// failed build. With the build folder outside build/ and a -d outside the
-// document's folder (parent, root), no build/ is left beside the document,
-// except one that holds only copies of the config.
+// (each document's, for the three at once), and the copy of the config,
+// named after the job, and holds no folder of its own name. No symbolic
+// link is left in the case's folder, also after the failed build. With the
+// build folder outside build/ and a -d outside the document's folder
+// (parent, root), no build/ is left beside the document.
 const builddirspace = docs.find(d => d.name === 'test-builddirspace');
 if (builddirspace) {
   const doc = builddirspace, name = 'test-builddirspace';
@@ -8250,15 +8224,9 @@ if (builddirspace) {
     place(dir, `${name}/part.tex`, readFileSync(join(doc.dir, name, 'part.tex')));
   };
   const links = dir => readdirSync(dir, { recursive: true }).filter(path => lstatSync(join(dir, path)).isSymbolicLink());
-  // (a config whose path has a character outside the safe list, as the
-  // checkout's has in a folder with a space, is read from a copy in build/,
-  // which stays)
-  const copied = file => /^tex8web-[A-Za-z0-9._-]*-\d+\.cfg$/.test(file);
-  // build/ beside the document, if it holds anything but config copies
-  const leftBuild = dir => {
-    const held = existsSync(join(dir, 'build')) ? readdirSync(join(dir, 'build')) : null;
-    return held && !(held.length && held.every(copied)) ? `a build/ folder is left beside the document, holding ${held.join(', ') || 'nothing'}` : null;
-  };
+  // build/ beside the document
+  const leftBuild = dir => existsSync(join(dir, 'build'))
+    ? `a build/ folder is left beside the document, holding ${readdirSync(join(dir, 'build')).join(', ') || 'nothing'}` : null;
   const nested = aux => existsSync(aux)
     ? readdirSync(aux, { recursive: true }).filter(path => basename(path) === basename(aux) && statSync(join(aux, path)).isDirectory()) : [];
   const cases = [
@@ -8411,7 +8379,7 @@ if (builddirspace) {
     }],
   ];
   // (a -c in args comes after the fixture's config, and so replaces it)
-  const run8 = (cwd, args, tex, env = {}, slot = true) => run(join(root, 'bin/tex8web'), ['--no-pdf', '-c', doc.cfg, ...args, '-a', 'info', tex],
+  const run8 = (cwd, args, tex, env = {}, slot = true) => run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(doc), ...args, '-a', 'info', tex],
     { cwd, slot, env: { ...process.env, ...doc.env, ...env } });
   // the problems of a build folder after a document's build
   const kept = (aux, tex, included = true) => [`${tex}.aux`, `${tex}.log`, `${tex}.dvi`, `${tex}.bbl`, ...included ? [`${name}/part.aux`] : []]
@@ -8463,8 +8431,7 @@ if (builddirspace) {
     for (const path of present.filter(path => !existsSync(join(aux, path)))) problems.push(`the build folder has no ${path}`);
     for (const path of links(top)) problems.push(`a link is left: ${path}`);
     if (noBuild && leftBuild(cwd)) problems.push(leftBuild(cwd));
-    const copies = existsSync(join(cwd, 'build')) ? readdirSync(join(cwd, 'build')).filter(copied) : [];
-    if (cfgDir && copies.length !== 1) problems.push(`build/ holds ${copies.length} copies of the config, not one`);
+    if (!existsSync(join(aux, `${name}.tex8web.cfg`))) problems.push(`the build folder has no copy of the config, ${name}.tex8web.cfg`);
     const after = cfgDir && readdirSync(cfgDir).sort().join(', ');
     if (after !== before) problems.push(`the config's folder holds ${after}, not ${before}`);
     report(`${doc.name} (-B ${label})`, problems);
@@ -8484,6 +8451,7 @@ if (builddirspace) {
       if (results[i].code !== 0) problems.push(`${tex}.tex: tex8web exited with ${results[i].code}`);
       problems.push(...pageProblems(join(dir, 'build/html', tex, 'index.html'), tex, false).map(p => `${tex}.tex: ${p}`),
         ...kept(aux, tex, false));
+      if (!existsSync(join(aux, `${tex}.tex8web.cfg`))) problems.push(`the build folder has no ${tex}.tex8web.cfg`);
     });
     for (const path of links(top)) problems.push(`a link is left: ${path}`);
     report(`${doc.name} (three documents built at once into build/my aux)`, problems);
@@ -8498,7 +8466,7 @@ if (builddirspace) {
     writeFileSync(join(top, 'build.log'), result.log);
     const problems = result.code !== 0 ? [`tex8web exited with ${result.code}`] : [];
     problems.push(...pageProblems(join(dir, 'build/my out', 'index.html'), name, true), ...kept(join(dir, 'build/plainaux'), name));
-    const made = readdirSync(join(dir, 'build')).filter(file => !copied(file)).sort().join(', ');
+    const made = readdirSync(join(dir, 'build')).sort().join(', ');
     if (made !== 'my out, plainaux') problems.push(`build/ holds ${made}, not my out, plainaux`);
     for (const path of links(top)) problems.push(`a link is left: ${path}`);
     report(`${doc.name} (guard: -B build/plainaux, -d build/my out)`, problems);
@@ -8647,7 +8615,7 @@ if (builddirspace) {
     rmSync(top, { recursive: true, force: true });
     copy(dir, name, fixture.replace('\\begin{document}\n', '\\begin{document}\n\\def\\x{\\x}\\x\n'));
     const problems = [];
-    const child = spawn(join(root, 'bin/tex8web'), ['--no-pdf', '-c', doc.cfg, '-B', folder, `${name}.tex`],
+    const child = spawn(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(doc), '-B', folder, `${name}.tex`],
       { cwd: dir, detached: true, stdio: 'ignore', env: { ...process.env, ...doc.env } });
     hung.add(child.pid);
     const ended = new Promise(done => child.on('exit', done));
@@ -8699,7 +8667,7 @@ if (builddirspace) {
     const inBuild = () => existsSync(join(dir, 'build')) && readdirSync(join(dir, 'build')).some(file => file.startsWith('tex8web_aux_'));
     for (let waited = 0; !inBuild() && waited < 120000; waited += 100) await pause(100);
     if (!inBuild()) problems.push("the first build's link is not in build/ after 120 s");
-    const child = spawn(join(root, 'bin/tex8web'), ['--no-pdf', '-c', doc.cfg, ...args, 'second.tex'],
+    const child = spawn(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(doc), ...args, 'second.tex'],
       { cwd: dir, detached: true, stdio: 'ignore', env: { ...process.env, ...doc.env } });
     hung.add(child.pid);
     const ended = new Promise(done => child.on('exit', done));
@@ -8732,7 +8700,8 @@ if (builddirspace) {
     const top = join(testDir(doc), `make4ht${key}`), dir = join(top, 'doc'), aux = given ?? join(dir, 'build-x');
     rmSync(top, { recursive: true, force: true });
     copy(dir);
-    const result = await run('make4ht', ['-u', '-c', doc.cfg, '-e', join(root, 'tex8web.mk4'), '-B', aux, '-d', 'out', '-a', 'info', `${name}.tex`],
+    writeFileSync(join(dir, 'tex8web.cfg'), readFileSync(doc.cfg));
+    const result = await run('make4ht', ['-u', '-c', 'tex8web-make4ht', '-e', join(root, 'tex8web.mk4'), '-B', aux, '-d', 'out', '-a', 'info', `${name}.tex`],
       { cwd: dir, slot: true, env: { ...process.env, ...doc.env } });
     writeFileSync(join(top, 'build.log'), result.log);
     const problems = result.code !== 0 ? [`make4ht exited with ${result.code}`] : [];

@@ -10,5 +10,4 @@
 !package.json
 !package-lock.json
 !tex
-!tex8web.cfg
 !tex8web.mk4

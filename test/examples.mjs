@@ -26,7 +26,7 @@ await pool(docs, workers, async doc => {
 // (the index is built apart and copied into a new build/site, as an older
 // site may hold a removed example)
 const site = join(root, 'build/site');
-const index = { name: 'examples/index', dir: join(root, 'examples'), tex: 'index.tex', cfg: join(root, 'tex8web.cfg') };
+const index = { name: 'examples/index', dir: join(root, 'examples'), tex: 'index.tex' };
 const indexOut = join(root, 'build/siteindex');
 const { code } = await build(index, indexOut, join(root, 'build/siteaux'));
 rmSync(site, { recursive: true, force: true });
