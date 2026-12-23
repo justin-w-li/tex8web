@@ -1,12 +1,14 @@
-% A control space in formulas that an \edef saved, as a package saves the
-% label of a proof's line: a formula of two letters with a space between
-% them, in the text and in a table's cell, and a formula of the space
-% alone in an \mbox, as a blank label. Each reads as in the PDF.
+% A control space and a \nobreakspace in formulas that an \edef saved, as
+% a package saves the label of a proof's line: a formula of two letters
+% with a space between them, in the text and in a table's cell, a formula
+% of the space alone in an \mbox, as a blank label, and two letters about a
+% \nobreakspace. Each is the formula MathJax sets for its source.
 \documentclass{article}
 \begin{document}
 \edef\pair{$a\ b$}
 \edef\blank{\mbox{$\ $}}
-Text: \pair.
+\edef\tie{$c\nobreakspace d$}
+Text: \pair, \tie.
 
 \begin{tabular}{ll}
 \pair & first\\
