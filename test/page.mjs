@@ -5108,6 +5108,32 @@ async function pageColoring(chrome, file, doc) {
       }
     });
   }
+  // (a theme switch to dark mode and back: on the first frame, the new
+  // page's background and text under the cover's filter, modeled as in the
+  // recolor check, show as the old ones: the background up to 0.02 in
+  // OKLab, as the filter clips a saturated page's channels, and the text
+  // up to 0.03, as the filter keeps its luma and not its hue)
+  const switches = await chrome.withPage(pathToFileURL(file).href, { before: `localStorage.removeItem('tex8web-theme')` }, page => page.evaluate(`(async () => {
+    const read = () => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.body).color];
+    const out = [];
+    for (let i = 0; i < 2; i++) {
+      const old = read();
+      document.querySelector('.tex8web-theme').click();
+      const cover = document.querySelector('.tex8web-cover');
+      out.push({ old, now: read(), filter: cover && getComputedStyle(cover).backdropFilter });
+      while (document.querySelector('.tex8web-cover')) await new Promise(requestAnimationFrame);
+    }
+    return out;
+  })()`));
+  switches.forEach(({ old, now, filter }, i) => {
+    const where = `the switch to ${['dark', 'light'][i]} mode`;
+    if (!filter || filter === 'none') return problems.push(`${where}: no filtered cover`);
+    [0.02, 0.03].forEach((limit, j) => {
+      const shown = filtered(filter, over(now[j], now[0])), was = over(old[j], old[0]);
+      const jump = oklabDistance(shown, was);
+      if (jump > limit) problems.push(`${where}: the page's ${['background', 'text'][j]} ${hex(was)} shown as ${hex(shown)} under the cover (${filter}): ${jump.toFixed(3)} in OKLab`);
+    });
+  });
   return problems;
 }
 

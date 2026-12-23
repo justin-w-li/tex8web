@@ -61,15 +61,20 @@ end
 
 local background_l = oklch(0x20, 0x1E, 0x1D)
 
--- whether the oklch color l, c, h is in sRGB (the inverse of oklch)
-local function inside(l, c, h)
-  local a, b = c * math.cos(math.rad(h)), c * math.sin(math.rad(h))
+-- the linear sRGB channels of the oklab color l, a, b, outside 0 to 1
+-- when it is not in sRGB (the inverse of M.oklab)
+function M.linear(l, a, b)
   local L = (l + 0.3963377774 * a + 0.2158037573 * b) ^ 3
   local M = (l - 0.1055613458 * a - 0.0638541728 * b) ^ 3
   local S = (l - 0.0894841775 * a - 1.2914855480 * b) ^ 3
-  for _, v in ipairs({4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S,
-      -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S,
-      -0.0041960863 * L - 0.7034186147 * M + 1.7076147010 * S}) do
+  return 4.0767416621 * L - 3.3077115913 * M + 0.2309699292 * S,
+    -1.2684380046 * L + 2.6097574011 * M - 0.3413193965 * S,
+    -0.0041960863 * L - 0.7034186147 * M + 1.7076147010 * S
+end
+
+-- whether the oklch color l, c, h is in sRGB
+local function inside(l, c, h)
+  for _, v in ipairs({M.linear(l, c * math.cos(math.rad(h)), c * math.sin(math.rad(h)))}) do
     if v < -1e-4 or v > 1 + 1e-4 then return false end
   end
   return true

@@ -2,6 +2,7 @@
 -- PDF, and tex8web.js; and the stylesheet, with css/tex8web.css, the font
 -- rules, and tex4ht's colors adjusted for dark mode. Each file is listed
 -- with tex4ht's output files, so make4ht -d copies it too.
+local darksvg = require "tex8web.darksvg"
 local dom = require "tex8web.dom"
 local files = require "tex8web.files"
 local mime = require "mime"
@@ -891,12 +892,64 @@ local function span_line_height(classes, css)
   return (":is(p, li, dd, dt, td, th, figcaption, .caption) span:is(%s):not(pre *) { line-height: 0; }\n"):format(table.concat(each, ", "))
 end
 
+-- the luma of the oklab color l, a, b: its sRGB channels, clipped, weighed
+-- as hue-rotate() keeps them (Filter Effects)
+local function luma(l, a, b)
+  local sum, weights = 0, {0.213, 0.715, 0.072}
+  for i, v in ipairs({darksvg.linear(l, a, b)}) do
+    v = math.min(1, math.max(0, v))
+    sum = sum + weights[i] * (v <= 0.0031308 and 12.92 * v or 1.055 * v ^ (1 / 2.4) - 0.055)
+  end
+  return sum
+end
+
+-- the filters of a theme switch's cover on a page with a page color
+-- (css/tex8web.css, .tex8web-cover), from light mode and from dark mode,
+-- and their inverses for the pictures under it. invert(1) and
+-- hue-rotate(180deg) turn a color's luma over and keep it, and contrast()
+-- and brightness() then take the new mode's background and text to the
+-- old mode's, as css/tex8web.css's rules give them for each mode. Each
+-- step clips the channels to 0 to 1, so the one that shrinks them comes
+-- first
+local function cover_filters(context)
+  local page = context.page
+  local pl, pa, pb = darksvg.oklab(darksvg.rgb(page.color))
+  local tl, ta, tb = darksvg.oklab(darksvg.rgb(page.text))
+  local light, dark
+  if page.dark then
+    dark = {luma(pl, pa, pb), luma(tl, ta, tb)}
+    light = {luma(page.other, pa, pb), luma(math.min(tl, 1 - tl), ta, tb)}
+  else
+    light = {luma(pl, pa, pb), luma(tl, ta, tb)}
+    local k = math.min(1, 0.14 / math.max(math.sqrt(ta * ta + tb * tb), 1e-9))
+    dark = {luma(page.other, pa, pb), context.text_color and luma(math.max(tl, 1 - tl, 0.75), ta * k, tb * k)
+      or luma(darksvg.oklab(0xE3, 0xE3, 0xE3))}
+  end
+  local properties = {}
+  for _, switch in ipairs({{"light", dark, light}, {"dark", light, dark}}) do
+    local from, new, old = switch[1], switch[2], switch[3]
+    -- (the luma u turned over goes to slope * u + offset)
+    local slope = (old[1] - old[2]) / (new[2] - new[1])
+    local offset = old[1] - slope * (1 - new[1])
+    local steps = {("contrast(%.3f)"):format(slope / (2 * offset + slope)), ("brightness(%.3f)"):format(2 * offset + slope)}
+    local inverse = {("contrast(%.3f)"):format((2 * offset + slope) / slope), ("brightness(%.3f)"):format(1 / (2 * offset + slope))}
+    if slope / (2 * offset + slope) > 1 then
+      steps = {("brightness(%.3f)"):format(slope / (1 - 2 * offset)), ("contrast(%.3f)"):format(1 - 2 * offset)}
+      inverse = {("brightness(%.3f)"):format((1 - 2 * offset) / slope), ("contrast(%.3f)"):format(1 / (1 - 2 * offset))}
+    end
+    properties[#properties + 1] = ("--tex8web-cover-from-%s: %s %s;"):format(from, steps[1], steps[2])
+    properties[#properties + 1] = ("--tex8web-uncover-from-%s: %s %s;"):format(from, inverse[2], inverse[1])
+  end
+  return table.concat(properties, " ")
+end
+
 -- the document's page and text colors (page.build_data), which
 -- css/tex8web.css's rules for them read
 local function document_colors(context)
   local properties = {}
   if context.page then
     properties[#properties + 1] = ("--tex8web-page-color: %s; --tex8web-page-l: %.4f;"):format(context.page.color, context.page.l)
+    properties[#properties + 1] = cover_filters(context)
   end
   if context.text_color then properties[#properties + 1] = ("--tex8web-text-color: %s;"):format(context.text_color) end
   return #properties > 0 and (":root { %s }\n"):format(table.concat(properties, " ")) or ""
