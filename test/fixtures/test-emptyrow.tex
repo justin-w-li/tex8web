@@ -2,14 +2,16 @@
 % PDF: at the start of a table, between two \hline's or \cline's, between
 % rows with no rule, before the end, ended by \\[len], \tabularnewline,
 % or \\*, as a row of empty cells or an empty \multicolumn, and in
-% tabular*, \small text, a longtable, and math. The LaTeX kernel's
-% tabular, without the array package; test-emptyrow-array has it. The
+% tabular*, \small text, a longtable, math, p columns, booktabs, and a
+% tabular in a cell, and two empty rows in a row. A double \hline keeps
+% no row between its rules. The LaTeX kernel's tabular, without the
+% array package; test-emptyrow-array has it. The
 % row that array starts after the last \\ before an \hline or the end
 % still goes (the first table), and the title's \author keeps its lines.
 % Each table has rows with no empty row between them, which the checks
 % compare with (test/visual.mjs, emptyRows).
 \documentclass{article}
-\usepackage{longtable}
+\usepackage{longtable,booktabs}
 \title{Empty rows}
 \author{A. Writer \\[0.5em]
     \begin{tabular}{c}Department of Rows\\A University\end{tabular}}
@@ -213,4 +215,54 @@ In math: $\begin{array}{|c|}
     r \\
     \hline
 \end{array}$.
+
+\noindent A double rule:
+\begin{tabular}{|l|}
+    \hline
+    x1 \\
+    \hline\hline
+    x2 \\
+    \hline
+\end{tabular}
+Two empty rows:
+\begin{tabular}{l}
+    v1 \\
+    \\
+    \\
+    v2 \\
+    v3 \\
+\end{tabular}
+
+\noindent Paragraph cells:
+\begin{tabular}{|p{2cm}|}
+    \hline
+    p1 \\
+    \hline
+    p2 \\
+    \hline
+    \\
+    \hline
+    p3 \\
+    \hline
+\end{tabular}
+
+\noindent Booktabs:
+\begin{tabular}{ll}
+    \toprule
+    k1 & x \\
+    \midrule
+    k2 & x \\
+    \midrule
+    \\
+    k3 & x \\
+    k4 & x \\
+    \bottomrule
+\end{tabular}
+
+\noindent In a cell:
+\begin{tabular}{|l|}
+    \hline
+    \begin{tabular}{l} w1 \\ \\ w2 \\ w3 \end{tabular} \\
+    \hline
+\end{tabular}
 \end{document}

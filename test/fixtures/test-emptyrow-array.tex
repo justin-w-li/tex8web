@@ -2,7 +2,7 @@
 % test-emptyrow, with the array package, whose \\ is its own: in l, p,
 % and m columns, tabularx's X and tabulary's L, an empty \multicolumn, a
 % row of empty cells, under booktabs' rules, in tabular*, a longtable,
-% and math. test-emptyrow-color has colortbl's \rowcolor. Each table has
+% and math, and two empty rows in a row. test-emptyrow-color has colortbl's \rowcolor. Each table has
 % rows with no empty row between them, which the checks compare with
 % (test/visual.mjs, emptyRows).
 \documentclass{article}
@@ -238,4 +238,13 @@ In math: $\begin{array}{|c|}
     r \\
     \hline
 \end{array}$.
+
+\noindent Two empty rows:
+\begin{tabular}{l}
+    v1 \\
+    \\
+    \\
+    v2 \\
+    v3 \\
+\end{tabular}
 \end{document}

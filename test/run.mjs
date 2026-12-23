@@ -4877,6 +4877,11 @@ const tblrCases = (v2021) => [
 // \centering, flush right by flushright, a longtable by \LTleft and
 // \LTright, and tabularx centered, whatever the tables in its cells.
 const placed = (cls, text) => new RegExp(`<table class='${cls}' id='[^']+'[^>]*>(?:(?!<table)[^])*${text}`);
+// a table of one column whose rows are, in order, rules ('hline'), empty
+// rows (''), and rows of one word
+const emptyRows = rows => new RegExp("<table[^>]*>(?:<colgroup[^>]*>(?:<col[^>]*>)*</colgroup>)*" + rows.map(row =>
+  row === 'hline' ? "<tr class='hline'[^>]*><td></td></tr>" : row === '' ? '<tr[^>]*><td[^>]*>[^<\\w]*</td>\\s*</tr>'
+    : `<tr[^>]*><td[^>]*>(?:(?!</td>)[^])*\\b${row}\\b(?:(?!</td>)[^])*</td>\\s*</tr>`).join('') + '</table>');
 const tables = {
   'test-tabular': [
     placed('tabular tex8web-indent', 'A table that starts a paragraph'),
@@ -4913,16 +4918,31 @@ const tables = {
     /^(?![^]*font-size:\d)/,
   ],
   // the title's \author lines, a tabular that writes no <table>, with no
-  // space added, and a table with no empty row, whose rows are only its
-  // three rows of text and three rules: the rows that array starts
-  // before an \hline and the end still go (test/visual.mjs, emptyRows,
-  // for the empty rows)
+  // space added, and the tables' rows, in order (emptyRows below): a
+  // table with no empty row has only its rows of text and its rules, as
+  // the rows that array starts before an \hline and the end still go;
+  // an empty row is in its place; and a double \hline has no row
+  // between its rules (test/visual.mjs, emptyRows, for the heights)
   'test-emptyrow': [
-    /A\. Writer<\/span>\s*<br \/>/,
-    /Department of Rows\s*<\/span><\/td><\/tr>/,
-    new RegExp("<table[^>]*>(?:<colgroup[^>]*>(?:<col[^>]*>)*</colgroup>)*<tr class='hline'><td></td></tr>" +
-      ['h1', 'hline', 'h2', 'h3', 'hline'].map(row => row === 'hline' ? "<tr class='hline'><td></td></tr>"
-        : `<tr[^>]*><td[^>]*>(?:(?!</td>)[^])*${row}(?:(?!</td>)[^])*</td>\\s*</tr>`).join('') + '</table>'),
+    /A\. Writer<\/span>\s*<br \/><span class='tex8web-rowskip' style='--tex8web-rowskip: 0\.5875em'><\/span>\s*<div class='tabular'>/,
+    /Department of Rows\s*<\/span><\/td><\/tr><tr[^>]*><td[^>]*>\s*<span class='cmr-12'>A University<\/span><\/td><\/tr><\/table>/,
+    emptyRows(['hline', 'h1', 'hline', 'h2', 'h3', 'hline']),
+    emptyRows(['', 'hline', 'a1', 'hline', '', 'hline', 'a2', 'hline']),
+    emptyRows(['', 'd1']),
+    emptyRows(['d2']),
+    emptyRows(['d3', '']),
+    emptyRows(['hline', 'd4', '']),
+    emptyRows(['hline', 'x1', 'hline', 'hline', 'x2', 'hline']),
+  ],
+  'test-emptyrow-array': [
+    emptyRows(['hline', 'h1', 'hline', 'h2', 'h3', 'hline']),
+    emptyRows(['', 'hline', 'a1', 'hline', '', 'hline', 'a2', 'hline']),
+    emptyRows(['d2']),
+    emptyRows(['d3', '']),
+  ],
+  'test-emptyrow-color': [
+    emptyRows(['hline', 'h1', 'hline', 'h2', 'h3', 'hline']),
+    emptyRows(['hline', 't1', 'hline', 't2', 'hline', '', 'hline', 't3', 'hline']),
   ],
   // dcolumn's D columns: a row's label, then each cell's text as in the
   // PDF, with a math minus. In a pattern, '-' is that minus, '*' the dot

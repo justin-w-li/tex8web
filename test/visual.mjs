@@ -1865,7 +1865,9 @@ const arrayRules = {
 // the sums use the page's own rows: in the PDF, measured with pdftotext
 // -bbox, each holds to 0.0002em. \\[-0.5ex] after an empty row takes
 // 0.215em off in the PDF, which tex4ht leaves out (test-rowskip), so
-// that one is checked within 0.25em.
+// that one is checked within 0.25em. An entry [what, 'color', word,
+// color] says that the row after the one that holds the word, and
+// before the next rule, has the background color.
 // Failures: [what, got, want]
 const emptyRow = want => `(() => {
   const wrong = [], tops = new Map(), cells = new Map();
@@ -1896,6 +1898,12 @@ const emptyRow = want => `(() => {
     return tops.has(a) && tops.has(b) ? tops.get(b) - tops.get(a) : NaN;
   };
   for (const [what, distance, sum, tolerance = 0.1] of ${JSON.stringify(want)}) {
+    if (distance === 'color') {
+      const row = cells.get(sum)?.closest('tr')?.nextElementSibling;
+      const got = row && !row.matches('.hline') ? getComputedStyle(row.cells[0]).backgroundColor : 'no row';
+      if (got !== tolerance) wrong.push([what, got, tolerance]);
+      continue;
+    }
     const got = measure(distance) / size, wanted = sum.reduce((s, term) => s + measure(term), 0) / size;
     if (!(Math.abs(got - wanted) <= tolerance)) wrong.push([\`\${what} (\${distance})\`, got.toFixed(4) + 'em', wanted.toFixed(4) + 'em']);
   }
@@ -1925,16 +1933,23 @@ const emptyRows = {
   'test-emptyrow': [...emptyRowCommon,
     ['an empty row at the start, with no rule', '#d1', ['#d2', ...rowStep]],
     ['an empty row at the end, after an \\hline', '#d4', ['#d5', ...rowStep]],
-    ['an empty row in \\small', 's2>s3', ['s1>s2', 's1>s2']]],
+    ['an empty row in \\small', 's2>s3', ['s1>s2', 's1>s2']],
+    ['a double \\hline', 'x1>x2', ['h1>h2'], 0.25],
+    ['two empty rows', 'v1>v2', ['v2>v3', 'v2>v3', 'v2>v3']],
+    ['an empty row in a p column', 'p2>p3', ['p1>p2', 'p1>p2']],
+    ['an empty row after booktabs\' \\midrule', 'k2>k3', ['k1>k2', 'k3>k4']],
+    ['an empty row in a tabular in a cell', 'w1>w2', ['w2>w3', 'w2>w3']]],
   'test-emptyrow-array': [...emptyRowCommon,
     ['an empty row in p columns', 'p2>p3', ['p1>p2', 'p1>p2']],
     ['a row of empty p cells', 'p3>p4', ['p1>p2', 'p1>p2']],
     ['an empty row in an m column', 'm2>m3', ['m1>m2', 'm1>m2']],
     ['an empty row in tabularx\'s X column', 'j2>j3', ['j1>j2', 'j1>j2']],
     ['an empty row in tabulary\'s L column', 'q2>q3', ['q1>q2', 'q1>q2']],
-    ['an empty row after booktabs\' \\midrule', 'k2>k3', ['k1>k2', 'k3>k4']]],
+    ['an empty row after booktabs\' \\midrule', 'k2>k3', ['k1>k2', 'k3>k4']],
+    ['two empty rows', 'v1>v2', ['v2>v3', 'v2>v3', 'v2>v3']]],
   'test-emptyrow-color': [['a rule between rows', 'h1>h2', rowStep, 0.25],
-    ['an empty row colored by \\rowcolor', 't2>t3', ['t1>t2', 't1>t2']]],
+    ['an empty row colored by \\rowcolor', 't2>t3', ['t1>t2', 't1>t2']],
+    ['the color of an empty row', 'color', 't2', 'rgb(128, 128, 128)']],
 };
 // Math too wide for a phone's column, which scrolls (tex8web.css),
 // with an array whose rules are at its edges: each rule is drawn whole,
