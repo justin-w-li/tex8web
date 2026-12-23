@@ -188,7 +188,8 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
         --tex8web-light-picture: normal; --tex8web-text-scheme: light; } }
 /* (the document's colors also in the table of contents' copied headings
    and in search results, which keep their styles) */
-.tex8web-dark-page :is(main, .tex8web-preview, .tex8web-toc .tableofcontents, .tex8web-toc-results) {
+.tex8web-dark-page main, .tex8web-dark-page .tex8web-preview,
+.tex8web-dark-page .tex8web-toc .tableofcontents, .tex8web-dark-page .tex8web-toc-results {
     color-scheme: var(--tex8web-text-scheme); }
 
 /* --- fonts ------------------------------------------------------------- */
