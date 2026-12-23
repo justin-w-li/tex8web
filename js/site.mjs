@@ -35,7 +35,8 @@ if (!existsSync(input) || !statSync(input).isDirectory()) fail(`no folder ${inpu
 if (existsSync(join(input, 'tex8web-shared'))) fail(`${input} holds tex8web-shared/: it is a site, and not a folder of pages`);
 if (inside(site, input) || inside(input, site)) fail(`the site ${site} and the folder ${input} must not hold each other`);
 // (a site is emptied, so a folder that is not one is kept)
-if (existsSync(site) && readdirSync(site).length && (!existsSync(shared) || existsSync(join(site, '.git')))) {
+if (existsSync(join(site, '.git'))) fail(`${site} holds .git/, which tex8web --site would delete: name another folder with -d`);
+if (existsSync(site) && readdirSync(site).length && !existsSync(shared)) {
   fail(`${site} is not a site written by tex8web --site: remove it, or name another folder with -d`);
 }
 
@@ -59,7 +60,8 @@ if (!pageFolders(input).length) fail(`no page built by tex8web in ${input}`);
 if (existsSync(site)) for (const name of readdirSync(site)) rmSync(join(site, name), { recursive: true, force: true });
 // (tex8web-shared/ first marks the folder as a site, also for a run that fails)
 mkdirSync(shared, { recursive: true });
-cpSync(input, site, { recursive: true });
+// (without .git/, which would stop the next run)
+cpSync(input, site, { recursive: true, filter: path => basename(path) !== '.git' });
 // (a page's path in the folder given, for messages)
 const given = path => join(input, relative(site, path));
 
@@ -85,7 +87,7 @@ if (!existsSync(join(site, 'index.html'))) {
   // tex4ht's \Link, which expands them. Both are read with #, %, &, and _
   // as other characters, and keep only characters that TeX does not
   // change.)
-  const html = text => text.replace(/\s+/g, ' ').replace(/[^\w ,.:;!?'()*+=/-]|_/gu, c => `&#x${c.codePointAt(0).toString(16).toUpperCase()};`);
+  const html = text => text.replace(/[ \t\r\n]+/g, ' ').replace(/[^\w ,.:;!?'()*+=/-]/gu, c => `&#x${c.codePointAt(0).toString(16).toUpperCase()};`);
   const address = path => [...Buffer.from(path)].map(byte => /[\w/.-]/.test(String.fromCharCode(byte)) && byte < 128
     ? String.fromCharCode(byte) : `%${byte.toString(16).toUpperCase().padStart(2, '0')}`).join('');
   const items = listed.map(folder => {

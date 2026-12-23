@@ -81,7 +81,7 @@ To publish several documents together, with a root page that links to each:
 
 3. Publish `build/site/`.
 
-`tex8web --site` copies each page folder of `build/html/` into `build/site/`, and lists the folders it copied. To leave out the page of a document you deleted or renamed, delete its folder from `build/html/`. To make a site of the pages in another directory, laid out as your site is, name that directory after `--site`, and give the output directory with `-d`. The output directory is emptied first, so it must be a site that `tex8web --site` wrote, or a new or empty directory.
+`tex8web --site` copies each page folder of `build/html/` into `build/site/`, and lists the folders it copied. To leave out the page of a document you deleted or renamed, delete its folder from `build/html/`. To make a site of the pages in another directory, laid out as your site is, name that directory after `--site`, and give the output directory with `-d`. The output directory is emptied first, so it must be a site that `tex8web --site` wrote, or a new or empty directory, and must not hold `.git`.
 
 The root page is built from a LaTeX file, so it looks like your pages. It has a heading with the name of the directory you run the command in, and the list of your documents, each title a link to its page. When all your documents are in one font, the root page is in that font too. To change the root page, copy [`tex/tex8web-index.tex`](tex/tex8web-index.tex) to `index.tex` in that directory, and edit it. `\WebSiteName` prints the name, and `\WebDocumentList` prints the list, so keep `\WebDocumentList` to see a new document without editing `index.tex`. A folder of pages with an `index.html` at its top keeps that file as its root page.
 

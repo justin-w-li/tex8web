@@ -6684,8 +6684,8 @@ const jobs = largestFirst(docs).map(doc => async () => {
 // for these pages of several fonts, and in TeX Gyre Pagella for
 // test-pagella's two pages alone. A title with characters special to TeX,
 // HTML, or the root page's fonts is listed as it is. A run that fails
-// leaves a site that a later run may write, and a folder with .git is not
-// written. test/page.mjs compares the pages' screens.
+// leaves a site that a later run may write, a folder with .git is not
+// written, and a .git of the folder of pages is not copied. test/page.mjs compares the pages' screens.
 const siteNames = ['test-sans', 'test-pagella', 'test-photo', 'test-complex', 'test-lawreview'];
 const siteDocs = docs.filter(doc => siteNames.includes(doc.name));
 if (siteDocs.length === siteNames.length) jobs.push(async () => {
@@ -6717,6 +6717,7 @@ if (siteDocs.length === siteNames.length) jobs.push(async () => {
   const byPath = list => [...list].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   const pagellaFolders = byPath(builds.filter(([doc]) => doc === pagella).map(([, , , , folder]) => folder));
   for (const folder of pagellaFolders) cpSync(join(pages, folder), join(pagellaOnly, folder), { recursive: true });
+  mkdirSync(join(pagellaOnly, '.git'));
   writeFileSync(join(pages, 'index.html'), '<!DOCTYPE html>\n');
   cpSync(pages, changed, { recursive: true });
   writeFileSync(join(pages, folders[0], 'fonts', '.DS_Store'), '');
@@ -6781,7 +6782,7 @@ if (siteDocs.length === siteNames.length) jobs.push(async () => {
   const repository = join(top, 'repository');
   mkdirSync(join(repository, '.git'), { recursive: true });
   const git = await run(tex8web, ['--site', '-d', repository, pagellaOnly], { slot: true });
-  if (git.code === 0 || !existsSync(join(repository, '.git'))) problems.push(`tex8web --site wrote a site in a folder with .git: ${git.log.trim()}`);
+  if (git.code === 0 || !git.log.includes('holds .git/') || !existsSync(join(repository, '.git'))) problems.push(`tex8web --site wrote a site in a folder with .git: ${git.log.trim()}`);
   const decode = text => text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (all, name) => name[0] === '#'
     ? String.fromCodePoint(Number(name.replace(/^#x/i, '0x').replace(/^#/, ''))) : { amp: '&', lt: '<', gt: '>', quot: '"' }[name] ?? all);
   // the root pages: the links, and the font
@@ -6789,6 +6790,7 @@ if (siteDocs.length === siteNames.length) jobs.push(async () => {
     const out = `${dir}site`;
     const result = await run(tex8web, ['--site', dir, '-d', out], { slot: true });
     if (result.code !== 0) { problems.push(`tex8web --site on ${basename(dir)} exited with ${result.code}: ${result.log.trim()}`); continue; }
+    if (existsSync(join(out, '.git'))) problems.push(`${basename(dir)}'s .git was copied into the site`);
     const html = readFileSync(join(out, 'index.html'), 'utf8');
     const hrefs = [...html.matchAll(/<a href='([^']+)'>([^<]+)<\/a>/g)];
     // (a page without a title is listed by its folder's path)
