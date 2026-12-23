@@ -810,8 +810,10 @@ const speech = {
     /aria-label='CH sub 3 (?:CH sub 2 ){6}OH \uE429 with heat below and H of sub 2 SO sub 4 above CH sub 3 (?:CH sub 2 ){5}CH equals CH sub 2'/,
   ],
   'test-speech': [/aria-label='a divides b'/, /aria-label='3 divides 12'/,
-    /aria-label='the set of all x such that x is greater than 0'/, /aria-label='the absolute value of x'/,
-    ...['P of open paren A given B close paren', 'P of open paren A given B comma C close paren',
+    /aria-label='the set of all x such that x is greater than 0'/, /aria-label='the absolute value of x'/],
+  // (the conditionals in each form, then the bars that are none)
+  'test-speech-given': [
+    ...['P of open paren A given B comma C close paren',
       'E of open bracket X given Y close bracket', 'p of open paren x given theta close paren',
       'Var of open paren X given Y close paren', 'Cov of open paren X comma Y given Z close paren',
       'the probability of open paren A given B close paren',
@@ -820,14 +822,17 @@ const speech = {
       'P of open paren the absolute value of X is greater than 1 given Y close paren',
       'P of open paren X is a member of the set of all y such that y is greater than 0 given Z close paren',
       'double struck E times open bracket X given Y close bracket squared', 'p hat of open paren x given y close paren',
-      'double struck P of open paren A given B close paren',
-      'Corr of open paren X comma Y given Z close paren',
-      'P of open paren the absolute value of X minus Y is greater than 1 close paren',
+      'double struck P of open paren A given B close paren', 'Corr of open paren X comma Y given Z close paren',
+      'Y sub j given theta tilde N of open paren theta comma 1 close paren',
+      'X given open paren X plus Y close paren tilde Bin of open paren n comma p close paren', 'theta given y',
+      '2 lines Line 1: Y sub j given theta tilde N of open paren theta comma 1 close paren comma Line 2: theta given mu tilde N of open paren mu comma 1 close paren period',
+      'P of open paren the absolute value of X minus Y is greater than 1 close paren', '3 divides 12',
+      'the absolute value of x is less than or equal to 1', 'the set of all x such that x is greater than 0',
+      'the absolute value of X tilde Exp of 1',
     ].map(label => new RegExp(`aria-label='${label}'`)),
     // (E[X | Y] and E\bigl[X \bigm| Y\bigr], P(A | B) and P\Big(A \Big| B\Big))
     /(?:aria-label='E of open bracket X given Y close bracket'[^]*){2}/,
-    /(?:aria-label='P of open paren A given B close paren'[^]*){2}/,
-    /^(?![^]*divides (?:[A-Z]|theta|s|y))/],
+    /(?:aria-label='P of open paren A given B close paren'[^]*){2}/],
   // (amsmath's \iint and co., built of single ∫ signs on the page, spoken
   // as one integral, also with \limits)
   'test-math-multi-int': [/aria-label='the double integral of x'/, /aria-label='triple integral from V to a'/,

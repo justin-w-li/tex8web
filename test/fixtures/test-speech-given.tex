@@ -1,0 +1,24 @@
+% A vertical bar spoken as "given" in a conditional: inside the
+% parentheses or brackets after a letter or a name, before a ~, and, as
+% this page has conditionals, alone between two terms. Other bars keep
+% ClearSpeak's words.
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\DeclareMathOperator{\Var}{Var}
+\begin{document}
+Conditionals: $P(A | B)$, $P(A \mid B, C)$, $E[X | Y]$, $p(x \mid \theta)$,
+$\Var(X \mid Y)$, $\operatorname{Cov}(X, Y \mid Z)$, $\Pr(A \mid B)$,
+$\mathbb{P}_\theta(A \vert B)$, $\mathbb{E}\left[X \middle| Y\right]$,
+$\pi_\theta(a | s)$, $E\bigl[X \bigm| Y\bigr]$, $P(|X| > 1 \mid Y)$,
+$P(X \in \{y \mid y > 0\} \mid Z)$, $\mathbb{E}[X \mid Y]^2$,
+$\hat p(x \mid y)$, $P\Big(A \Big| B\Big)$, $\mathbb{P}\!\left(A \mid B\right)$,
+$\operatorname{Corr}(X, Y \mid Z)$, $Y_j \mid \theta \sim N(\theta, 1)$,
+$X \mid (X + Y) \sim \mathrm{Bin}(n, p)$, and $\theta \mid y$.
+\begin{align*}
+  Y_j \mid \theta &\sim N(\theta, 1), \\
+  \theta \mid \mu &\sim N(\mu, 1).
+\end{align*}
+
+No conditional: $P(\lvert X - Y\rvert > 1)$, $3 | 12$, $|x| \le 1$,
+$\{x \mid x > 0\}$, and $|X| \sim \mathrm{Exp}(1)$.
+\end{document}

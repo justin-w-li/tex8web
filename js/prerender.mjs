@@ -254,63 +254,113 @@ MathJax.texReset();
 // except on an operator, as in \int^\top. ^\circ on a number or on nothing,
 // a degree sign (siunitx's is {}^\circ), spoken as "composed with", becomes
 // °, spoken as "degrees". On a letter, as in A^\circ, it may be an interior.
-// The bar of a conditional becomes the word "given": the one bar at the top
-// level of the parentheses or brackets after a letter or a name, scripted,
-// accented, or not, as in P(A | B), \hat p_θ(x | y), E[X | Y]^2, and
-// Var(X | Y), or of several bars there the one \mid, as in
-// P(|X| > 1 \mid Y). ClearSpeak's VerticalLine_Given would read every bar
-// of the page as "given", and without it a bar is "divides", or a fence
-// when another bar pairs with it.
+// The bar of a conditional becomes the word "given" (conditionalBars).
+// ClearSpeak's VerticalLine_Given would read every bar of the page as
+// "given", and without it a bar is "divides", or a fence when another bar
+// pairs with it.
 const tex = MathJax.startup.document.inputJax.find(jax => jax.name === 'TeX');
 const { OP, OPEN, CLOSE, REL } = MathJax._.core.MmlTree.MmlNode.TEXCLASS;
 const tokenText = node => node.isToken ? node.getText() : node.childNodes.length === 1 ? tokenText(node.childNodes[0]) : '';
 const empty = node => node.isToken ? !node.getText() : node.childNodes.every(empty);
-const based = node => ['msub', 'msup', 'msubsup', 'munder', 'mover', 'munderover'].some(kind => node.isKind(kind));
-const base = node => based(node) ? base(node.childNodes[node.base]) : node;
-const core = node => node.isToken ? node : based(node) ? core(base(node))
+const hasNucleus = node => ['msub', 'msup', 'msubsup', 'munder', 'mover', 'munderover'].some(kind => node.isKind(kind));
+const nucleus = node => hasNucleus(node) ? nucleus(node.childNodes[node.base]) : node;
+const core = node => node.isToken ? node : hasNucleus(node) ? core(nucleus(node))
   : node.childNodes.length === 1 ? core(node.childNodes[0]) : null;
 // (\big( and \Big( are ORD atoms, so a delimiter is also known by its text)
-const opens = node => base(node).texClass === OPEN || ['(', '[', '{'].includes(tokenText(base(node)));
-const closes = node => base(node).texClass === CLOSE || [')', ']', '}'].includes(tokenText(base(node)));
-// the conditional bar of the group that nodes[open] opens, or null
-const givenBar = (nodes, open) => {
-  if (!['(', '['].includes(tokenText(nodes[open]))) return null;
-  const bars = [];
+const opens = node => nucleus(node).texClass === OPEN || ['(', '[', '{'].includes(tokenText(nucleus(node)));
+const closes = node => nucleus(node).texClass === CLOSE || [')', ']', '}'].includes(tokenText(nucleus(node)));
+const isBar = node => ['|', '∣'].includes(tokenText(node));
+// of the bars at one level, the one bar, or of several the one \mid, as in
+// P(|X| > 1 \mid Y)
+const pick = bars => {
+  const rel = bars.filter(bar => bar.texClass === REL);
+  return bars.length === 1 ? bars[0] : rel.length === 1 ? rel[0] : null;
+};
+// the nodes of nodes that are not inside a delimiter, without \middle's
+// empty atoms; from nodes[open] to its closing delimiter when open is given
+const level = (nodes, open) => {
+  const top = [];
   let depth = 0;
-  for (const node of nodes.slice(open + 1)) {
-    if (!tokenText(base(node))) continue; // (\middle's empty atoms)
-    if (opens(node)) {
+  for (const node of nodes.slice(open === undefined ? 0 : open + 1)) {
+    if (!tokenText(nucleus(node))) {
+      if (!depth && !empty(node)) top.push(node);
+    } else if (opens(node)) {
       depth++;
     } else if (closes(node)) {
-      if (depth--) continue;
-      const rel = bars.filter(bar => bar.texClass === REL);
-      return bars.length === 1 ? bars[0] : rel.length === 1 ? rel[0] : null;
-    } else if (!depth && ['|', '∣'].includes(tokenText(node))) {
-      bars.push(node);
+      if (depth) depth--;
+      else if (open !== undefined) return top;
+    } else if (!depth) {
+      top.push(node);
     }
   }
-  return null;
+  return open === undefined ? top : [];
 };
+// The bars of a conditional, found at a node of the math:
+// - in a row, the bar inside the parentheses or brackets after a letter or
+//   a name, scripted, accented, or not, as in P(A | B), \hat p_θ(x | y),
+//   E[X | Y]^2, and Var(X | Y). \left and \right, and physics' \Pr, group
+//   the parentheses in an mrow. An operator name is followed by an
+//   invisible function application, and \, or \! by an mspace.
+// - in a line (the formula, or a row of an alignment), the bar before a ~,
+//   as in Y | θ ~ N(θ, 1). With lone set, also the line's one bar between
+//   two terms, not both numbers, as in θ | y, for a page that writes a
+//   conditional in one of the other two ways.
+const conditionalBars = (node, lone) => {
+  if (node.isToken) return [];
+  const found = node.childNodes.map((group, i, nodes) => {
+    let j = i - 1;
+    while (j >= 0 && (empty(nodes[j]) || tokenText(nodes[j]) === '\u2061')) j--;
+    if (j < 0 || !/^\p{L}+$/u.test(core(nodes[j])?.getText() ?? '')) return null;
+    const [inner, open] = nucleus(group).isKind('mrow') ? [nucleus(group).childNodes, 0] : [nodes, i];
+    return ['(', '['].includes(tokenText(inner[open])) ? pick(level(inner, open).filter(isBar)) : null;
+  });
+  const line = node.isKind('math') ? node.childNodes[0].childNodes
+    : node.isKind('mtr') || node.isKind('mlabeledtr')
+      ? node.childNodes.slice(node.isKind('mlabeledtr') ? 1 : 0).flatMap(cell => cell.childNodes[0].childNodes)
+      : null;
+  if (line) {
+    const top = level(line);
+    let bars = [];
+    for (const item of top) {
+      if (isBar(item)) {
+        bars.push(item);
+      } else if (tokenText(nucleus(item)) === '∼') {
+        found.push(pick(bars));
+        bars = [];
+      }
+    }
+    const bar = pick(top.filter(isBar));
+    const i = top.indexOf(bar);
+    if (lone && bar && !top.some(item => tokenText(nucleus(item)) === '∼') && i > 0 && i < top.length - 1
+        && !(top[i - 1].isKind('mn') && top[i + 1].isKind('mn'))) found.push(bar);
+  }
+  return found.filter(Boolean);
+};
+// whether the page writes a conditional with parentheses or a ~, read from
+// the first typesetting
+const lone = [...MathJax.startup.document.math].some(({ root }) => {
+  let any = false;
+  root.walkTree(node => { any ||= conditionalBars(node, false).length > 0; });
+  return any;
+});
 const forSpeech = ({ data }) => data.root.walkTree(node => {
   const factory = data.nodeFactory;
-  if (!node.isToken) {
-    // (\left and \right, and physics' \Pr, group the parentheses in an
-    // mrow. An operator name is followed by an invisible function
-    // application, and \, or \! by an mspace)
-    node.childNodes.forEach((group, i, nodes) => {
-      let j = i - 1;
-      while (j >= 0 && (empty(nodes[j]) || tokenText(nodes[j]) === '\u2061')) j--;
-      if (j < 0 || !/^\p{L}+$/u.test(core(nodes[j])?.getText() ?? '')) return;
-      const bar = base(group).isKind('mrow') ? givenBar(base(group).childNodes, 0) : givenBar(nodes, i);
-      bar?.parent.replaceChild(factory.create('token', 'mtext', {}, 'given'), bar);
-    });
+  // (with a space after the word, else the word before a parenthesis is
+  // read as a function's name: "X the given of open paren". An mo or an
+  // mspace is made as a node, not as a token, whose creator in
+  // boldsymbol.js reads the parser's stack, which some formulas no longer
+  // have here: their speech was empty)
+  for (const bar of conditionalBars(node, lone)) {
+    bar.parent.replaceChild(factory.create('node', 'mrow', [
+      factory.create('node', 'mtext', [], {}, factory.create('text', 'given')),
+      factory.create('node', 'mspace', [], { width: '0.2em' })]), bar);
   }
   if (node.isKind('mi') && node.attributes.getExplicit('mathvariant') === 'normal') {
     node.attributes.unset('mathvariant');
   } else if (node.isKind('msup') && tokenText(node.childNodes[node.sup]) === '∘'
       && (empty(node.childNodes[node.base]) || node.childNodes[node.base].isKind('mn'))) {
     const base = node.childNodes[node.base];
-    const degree = factory.create('token', 'mo', {}, '°');
+    const degree = factory.create('node', 'mo', [], {}, factory.create('text', '°'));
     node.parent.replaceChild(empty(base) ? degree : factory.create('node', 'mrow', [base, degree]), node);
   } else if (node.isKind('msup') || node.isKind('msubsup')) {
     const [base, sub, sup] = [node.base, node.sub, node.sup].map(i => node.childNodes[i]);
