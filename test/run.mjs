@@ -834,9 +834,12 @@ const speech = {
       'double struck E the absolute value of X squared is less than infinity',
       'U of open paren vertical bar psi right angle bracket close paren', 'H divides 0 right angle bracket', 'x',
     ].map(label => new RegExp(`aria-label='${label}'`)),
-    // (E[X | Y] and E\bigl[X \bigm| Y\bigr], P(A | B) and P\Big(A \Big| B\Big))
+    // (E[X | Y] and E\bigl[X \bigm| Y\bigr], P(A | B) and P\Big(A \Big| B\Big),
+    // P(\cdot | s, a) and P({\cdot} | s, a))
     /(?:aria-label='E of open bracket X given Y close bracket'[^]*){2}/,
-    /(?:aria-label='P of open paren A given B close paren'[^]*){2}/],
+    /(?:aria-label='P of open paren A given B close paren'[^]*){2}/,
+    /(?:aria-label='P of open paren times given s comma a close paren'[^]*){2}/],
+  'test-speech-align': [/aria-label='2 lines Line 1: Y sub j given theta tilde N of open paren theta comma 1 close paren comma Line 2: theta given mu tilde N of open paren mu comma 1 close paren period'/],
   // (amsmath's \iint and co., built of single ∫ signs on the page, spoken
   // as one integral, also with \limits)
   'test-math-multi-int': [/aria-label='the double integral of x'/, /aria-label='triple integral from V to a'/,

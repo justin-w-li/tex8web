@@ -309,6 +309,10 @@ const level = (nodes, open) => {
 //   as in Y | θ ~ N(θ, 1). With lone set, also the line's one bar between
 //   two terms, not both numbers, as in θ | y, for a page that writes a
 //   conditional in one of the other two ways.
+// the nodes of a row, also inside the mstyle around each cell of an
+// alignment's column (its indentshift, in tex.js)
+const rowNodes = row => row.childNodes.length === 1 && row.childNodes[0].isKind('mstyle')
+  ? rowNodes(row.childNodes[0].childNodes[0]) : row.childNodes;
 const conditionalBars = (node, lone) => {
   if (node.isToken) return [];
   const found = node.childNodes.map((group, i, nodes) => {
@@ -320,7 +324,7 @@ const conditionalBars = (node, lone) => {
   });
   const line = node.isKind('math') ? node.childNodes[0].childNodes
     : node.isKind('mtr') || node.isKind('mlabeledtr')
-      ? node.childNodes.slice(node.isKind('mlabeledtr') ? 1 : 0).flatMap(cell => cell.childNodes[0].childNodes)
+      ? node.childNodes.slice(node.isKind('mlabeledtr') ? 1 : 0).flatMap(cell => rowNodes(cell.childNodes[0]))
       : null;
   if (line) {
     const top = level(line);
@@ -360,7 +364,7 @@ const forSpeech = ({ data }) => data.root.walkTree(node => {
   for (const bar of conditionalBars(node, lone)) {
     const prev = bar.parent.childNodes[bar.parent.childNodes.indexOf(bar) - 1];
     const word = text => factory.create('node', text, [], {}, factory.create('text', 'given'));
-    bar.parent.replaceChild(prev?.isKind('mo') && !closes(prev) ? word('mo')
+    bar.parent.replaceChild(prev && core(prev)?.isKind('mo') && !closes(prev) ? word('mo')
       : factory.create('node', 'mrow', [word('mtext'), factory.create('node', 'mspace', [], { width: '0.2em' })]), bar);
   }
   if (node.isKind('mi') && node.attributes.getExplicit('mathvariant') === 'normal') {
