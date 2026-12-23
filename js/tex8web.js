@@ -1542,6 +1542,14 @@ function tex8web(config, tex, sizes) {
   // TeX's text fonts set them, with \textendash and \textemdash.
   // textmacros makes curly quotes of `` and '' but keeps the hyphens
   // (TextMacrosMethods' OpenQuote and CloseQuote).
+  //
+  // \ensuremath in text: its argument as math, as $ sets it
+  // (TextMacrosMethods' Math), where textmacros has no \ensuremath.
+  //
+  // \raisebox{<len>}[<h>][<d>]{<text>}, in math (tex8web-raisebox) and in
+  // text: the text, as \mbox sets it, moved up by the length as \raise
+  // moves math (BaseMethods' RaiseLower). The optional arguments give the
+  // height and depth of the result.
   const texOptions = config.tex = config.tex || {};
   const textmacros = texOptions.textmacros = texOptions.textmacros || {};
   textmacros.packages = {'[+]': ['tex8web-text']};
@@ -1549,22 +1557,54 @@ function tex8web(config, tex, sizes) {
     const {Configuration} = MathJax._.input.tex.Configuration;
     const {CommandMap, CharacterMap} = MathJax._.input.tex.TokenMap;
     const {TextMacrosMethods} = MathJax._.input.tex.textmacros.TextMacrosMethods;
+    const {ParseUtil} = MathJax._.input.tex.ParseUtil;
+    const TexParser = MathJax._.input.tex.TexParser.default;
+    const {UnitUtil} = MathJax._.input.tex.UnitUtil;
     const group = [TextMacrosMethods.Macro, '{#1}', 1];
+    const raisebox = (parser, name, text) => {
+      const raise = parser.GetDimen(name), up = raise.charAt(0) !== '-';
+      const length = up ? raise : raise.slice(1);
+      const [raised, lowered] = up ? ['+' + length, '-' + length] : ['-' + length, '+' + length];
+      const attributes = {height: raised, depth: lowered, voffset: raised};
+      for (const side of ['height', 'depth']) {
+        const [value, unit] = UnitUtil.matchDimen(parser.GetBrackets(name, ''));
+        if (value) attributes[side] = value + unit;
+      }
+      parser.Push(parser.create('node', 'mpadded', text(), attributes));
+    };
     new CommandMap('tex8web-text', {
       text: group, mbox: group, hbox: group,
       textendash: [TextMacrosMethods.Insert, '–'], textemdash: [TextMacrosMethods.Insert, '—'],
+      ensuremath(parser, name) {
+        parser.saveText();
+        const math = parser.GetArgument(name);
+        parser.PushMath(new TexParser(math, parser.stack.env, parser.texParser.configuration).mml());
+      },
+      raisebox(parser, name) { raisebox(parser, name, () => [parser.ParseTextArg(name, {})]); },
     });
     new CharacterMap('tex8web-text-dash', parser => { parser.text += dashes(parser); }, {'-': '-'});
     Configuration.create('tex8web-text', {
       parser: 'text', handler: {macro: ['tex8web-text'], character: ['tex8web-text-dash']},
     });
+    new CommandMap('tex8web-raisebox', {
+      raisebox(parser, name) {
+        raisebox(parser, name, () => ParseUtil.internalMath(parser, parser.GetArgument(name), 0));
+      },
+    });
+    Configuration.create('tex8web-raisebox', {handler: {macro: ['tex8web-raisebox']}});
     // (math in \text is marked tex8web-text-math, as amstext sets it in
     // text style at the size of the text around it, so that a script
-    // level counts from there: tex8web-dots. Internal: textmacros'
-    // PushMath, which adds the math as a TeXAtom)
+    // level counts from there: tex8web-dots. In a display or a display's
+    // alignment, where the math would be in display style, it is set in
+    // text style. Internal: textmacros' PushMath, which adds the math as a
+    // TeXAtom, and the items of the formula's parser, with its display or
+    // an alignment's displaystyle)
     const {TextParser} = MathJax._.input.tex.textmacros.TextParser;
     const pushMath = TextParser.prototype.PushMath;
     TextParser.prototype.PushMath = function (mml) {
+      if (this.texParser.stack.stack.some(item => item.env?.display || item.arraydef?.displaystyle)) {
+        mml = this.create('node', 'mstyle', [mml], {displaystyle: false});
+      }
       pushMath.call(this, mml);
       this.nodes[this.nodes.length - 1].setProperty('tex8web-text-math', true);
     };
@@ -1591,7 +1631,7 @@ function tex8web(config, tex, sizes) {
   // MathJax's \hfill is an error, an empty mspace marked with the glue's
   // order (1 for fil), for placeFills.
   const packages = texOptions.packages = texOptions.packages || {};
-  (packages['[+]'] = packages['[+]'] || []).push('tex8web-hidewidth', 'tex8web-amsopn', 'tex8web-bm');
+  (packages['[+]'] = packages['[+]'] || []).push('tex8web-hidewidth', 'tex8web-amsopn', 'tex8web-bm', 'tex8web-raisebox');
   function addHidewidth() {
     const {Configuration} = MathJax._.input.tex.Configuration;
     const {CommandMap} = MathJax._.input.tex.TokenMap;
