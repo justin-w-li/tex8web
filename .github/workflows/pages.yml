@@ -1,8 +1,9 @@
 # The workflow that a writer's repository calls to publish its LaTeX
 # document on GitHub Pages (DOCUMENTATION.md, "Publishing on GitHub
 # Pages"). It builds the PDF and the page in tex8web's image of the commit
-# it is called at, and deploys them from the default branch. The build
-# step is .github/pages/build.sh, tested by test/pages.mjs.
+# it is called at, and deploys them from the default branch. A run that
+# does not publish offers the page as a download instead. The build step is
+# .github/pages/build.sh, tested by test/pages.mjs.
 name: Pages
 
 on:
@@ -38,11 +39,16 @@ jobs:
     env:
       PUBLISH: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
     outputs:
-      publish: ${{ env.PUBLISH }}
+      publish: ${{ steps.pages.outputs.publish }}
     steps:
       # (first, so that a new repository's first run fails in seconds with
-      # the setting to change)
+      # the setting to change. Its output publish is false when Pages is off
+      # in a private repository, whose run offers the page as a download.
+      # The API answers 404 for Pages off, the one code its docs list besides
+      # 200, so also on GitHub's free plan, where Pages needs a public
+      # repository)
       - name: Check that Pages publishes from GitHub Actions
+        id: pages
         if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,12 +56,11 @@ jobs:
         run: |
           settings=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/pages
           code=$(curl -s -o "$RUNNER_TEMP/pages.json" -w '%{http_code}' -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/pages")
-          if [ "$code" = 404 ]; then
-            message="GitHub Pages is off for this repository. Open $settings, set Source to GitHub Actions, then select Re-run all jobs on this page."
-            if [ "$PRIVATE" = true ]; then
-              message="$message On GitHub's free plan, Pages needs a public repository: in Settings, General, select Change visibility at the bottom of the page. This makes your files and their history public."
-            fi
-            echo "::error::$message"
+          if [ "$code" = 404 ] && [ "$PRIVATE" = true ]; then
+            echo publish=false >> "$GITHUB_OUTPUT"
+            exit 0
+          elif [ "$code" = 404 ]; then
+            echo "::error::GitHub Pages is off for this repository. Open $settings, set Source to GitHub Actions, then select Re-run all jobs on this page."
             exit 1
           elif [ "$code" = 200 ] && [ "$(jq -r .build_type "$RUNNER_TEMP/pages.json")" != workflow ]; then
             echo "::error::GitHub Pages is set to publish from a branch, and not from GitHub Actions. Open $settings, set Source to GitHub Actions, then select Re-run all jobs on this page."
@@ -63,6 +68,7 @@ jobs:
           elif [ "$code" != 200 ]; then
             echo "::warning::The setting of GitHub Pages could not be read (HTTP $code), so the build goes on without checking it."
           fi
+          echo publish=true >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # (no token in .git/config, where a document built with shell
@@ -107,12 +113,34 @@ jobs:
         run: |
           mkdir "$SITE"
           bash "$RUNNER_TEMP/tex8web/.github/pages/build.sh"
+      # (a pull request's run, which a writer may add, offers no download: the
+      # page of a pull request from a fork can hold its author's script, and
+      # a download is opened from disk. The download of a run with Pages off
+      # is the writer's only copy of the page, so it is kept longer)
+      - name: Offer the page as a download
+        id: download
+        if: steps.pages.outputs.publish != 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: page
+          path: ${{ runner.temp }}/site
+          retention-days: ${{ steps.pages.outputs.publish == 'false' && 30 || 7 }}
+          if-no-files-found: error
       - name: Note that this run is not published
-        if: env.PUBLISH != 'true'
+        if: steps.pages.outputs.publish != 'true'
         env:
+          OFF: ${{ steps.pages.outputs.publish == 'false' }}
           DEFAULT: ${{ github.event.repository.default_branch }}
-        run: echo "::notice::Built and not published. Only a push to the branch $DEFAULT, or a run started by hand on it, is published. To publish the changes of another branch, merge it into $DEFAULT."
-      - if: env.PUBLISH == 'true'
+          DOWNLOAD: ${{ steps.download.outputs.artifact-url }}
+        run: |
+          if [ "$OFF" = true ]; then
+            message="GitHub Pages is off for this repository, so the page is built as a download and is not published. To publish it, open $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/pages, set Source to GitHub Actions, then select Re-run all jobs on this page."
+          else
+            message="Built and not published. Only a push to the branch $DEFAULT, or a run started by hand on it, is published. To publish the changes of another branch, merge it into $DEFAULT."
+          fi
+          [ -z "$DOWNLOAD" ] || message="$message Download the page folder: $DOWNLOAD"
+          echo "::notice::$message"
+      - if: steps.pages.outputs.publish == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/site
