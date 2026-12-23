@@ -4880,7 +4880,8 @@ const placed = (cls, text) => new RegExp(`<table class='${cls}' id='[^']+'[^>]*>
 // a table of one column whose rows are, in order, rules ('hline'), empty
 // rows (''), and rows of one word
 const emptyRows = rows => new RegExp("<table[^>]*>(?:<colgroup[^>]*>(?:<col[^>]*>)*</colgroup>)*" + rows.map(row =>
-  row === 'hline' ? "<tr class='hline'[^>]*><td></td></tr>" : row === '' ? '<tr[^>]*><td[^>]*>[^<\\w]*</td>\\s*</tr>'
+  row === 'hline' ? "<tr class='hline'[^>]*><td></td></tr>" : row === ''
+    ? "<tr[^>]*><td[^>]*>[^<\\w]*(?:<span class='tex8web-nbsp'>[^<\\w]*</span>[^<\\w]*)?</td>\\s*</tr>"
     : `<tr[^>]*><td[^>]*>(?:(?!</td>)[^])*\\b${row}\\b(?:(?!</td>)[^])*</td>\\s*</tr>`).join('') + '</table>');
 const tables = {
   'test-tabular': [

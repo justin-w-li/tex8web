@@ -1680,6 +1680,41 @@ function M.fill_first(document)
   end
 end
 
+-- an empty table row (\web@rowend, tex8web-text.tex): the mark that a \\
+-- leaves in its row becomes a no-break space where the row holds no other
+-- text or element, so that the row is a line high, as its strut is in
+-- the PDF, and goes from every other row. A \multicolumn's text is in a
+-- div (\HColAlign, html4.4ht).
+local function blank(el)
+  for _, node in ipairs(el:get_children()) do
+    if node:is_element() then
+      local name = node:get_element_name()
+      local holder = name == "td" or name == "p" or dom.has_class(node, "multicolumn")
+      if not (dom.has_class(node, "tex8web-row") or holder and blank(node)) then return false end
+    elseif node:is_text() and node:get_text():find("%S") then
+      return false
+    end
+  end
+  return true
+end
+
+function M.empty_rows(document)
+  for _, mark in ipairs(document:query_selector("span.tex8web-row")) do
+    local parent = mark:get_parent()
+    local row = assert(dom.closest(parent, function(el) return el:get_element_name() == "tr" end),
+      "tex8web: a row's mark outside its row")
+    local children = {}
+    for _, node in ipairs(parent:get_children()) do
+      if node ~= mark then
+        children[#children + 1] = node
+      elseif blank(row) then
+        children[#children + 1] = parent:create_text_node("\u{A0}")
+      end
+    end
+    dom.set_children(parent, children)
+  end
+end
+
 -- a paragraph cell's alignment and share of the text width
 -- (tex8web-text.tex), moved from the marks at the cell's end onto its
 -- <td>, the alignment in place of tex4ht's text-align:left. A

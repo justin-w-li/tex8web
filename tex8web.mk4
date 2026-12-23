@@ -885,6 +885,7 @@ local passes = {
   text.trailing_hspaces,
   text.abstract_titles,
   text.fill_first,
+  text.empty_rows,
   text.cell_align,
   text.tabulary,
   text.scroll_tables,

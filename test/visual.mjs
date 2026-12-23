@@ -1866,8 +1866,8 @@ const arrayRules = {
 // -bbox, each holds to 0.0002em. \\[-0.5ex] after an empty row takes
 // 0.215em off in the PDF, which tex4ht leaves out (test-rowskip), so
 // that one is checked within 0.25em. An entry [what, 'color', word,
-// color] says that the row after the one that holds the word, and
-// before the next rule, has the background color.
+// color] says that the first row after the one that holds the word,
+// past the rules between them, has the background color.
 // Failures: [what, got, want]
 const emptyRow = want => `(() => {
   const wrong = [], tops = new Map(), cells = new Map();
@@ -1899,8 +1899,9 @@ const emptyRow = want => `(() => {
   };
   for (const [what, distance, sum, tolerance = 0.1] of ${JSON.stringify(want)}) {
     if (distance === 'color') {
-      const row = cells.get(sum)?.closest('tr')?.nextElementSibling;
-      const got = row && !row.matches('.hline') ? getComputedStyle(row.cells[0]).backgroundColor : 'no row';
+      let row = cells.get(sum)?.closest('tr')?.nextElementSibling;
+      while (row?.matches('.hline')) row = row.nextElementSibling;
+      const got = row ? getComputedStyle(row.cells[0]).backgroundColor : 'no row';
       if (got !== tolerance) wrong.push([what, got, tolerance]);
       continue;
     }

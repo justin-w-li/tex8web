@@ -1986,6 +1986,26 @@
     \expandafter\def\csname j:HBorder\endcsname{\web@iftable\web@rowskip@end{</span>}}%
     \web@putHBorder}
 
+% an empty row (\\ with no cells), which keeps a row's height in the PDF.
+% html4.4ht's tables write an empty row after each \\ and around each
+% rule (\Configure{noalign}), and make4ht's tablerows removes every row
+% of one empty cell. So each \\ of a table leaves an element in its cell,
+% which keeps the row from tablerows, and text.empty_rows makes it the
+% row's text if the row has no other. The \\ of the kernel's tabular and
+% array, of array.sty, and of longtable. A tabular that writes no rules
+% (an empty \a:HBorder) writes no rows either, as article.4ht's \maketitle
+% sets the author's, which restores \a:tabular inside each cell.
+\def\web@rowend{\expandafter\ifx\csname a:HBorder\endcsname\empty\else
+    \special{t4ht=<span class="tex8web-row"></span>}\fi}
+\web@needs{a:HBorder}
+\def\web@rowend@patch#1{\web@needs{#1}%
+    \expandafter\let\csname web@#1\expandafter\endcsname\csname #1\endcsname
+    \expandafter\protected\expandafter\edef\csname #1\endcsname{\noexpand\web@rowend
+        \expandafter\noexpand\csname web@#1\endcsname}}
+\web@rowend@patch{@tabularcr}
+\web@rowend@patch{@arraycr}
+\@ifpackageloaded{longtable}{\web@rowend@patch{LT@tabularcr}}{}
+
 % dcolumn: a D cell's math opens in \DC@centre or \DC@right and closes in
 % \DC@endcentre or \DC@endright, so the mathjax option cannot read it ahead
 % to a $ (\AltMathOne). TeX sets that math here, as under mathml.4ht. The
