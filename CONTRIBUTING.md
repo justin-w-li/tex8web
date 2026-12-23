@@ -257,6 +257,10 @@ Each character is clipped to its box by MathJax. In Safari, each clipped charact
 
 An unknown macro is drawn by MathJax as its name, in red. During prerendering, these macros are listed in a warning that starts with `tex8web:`.
 
+#### Tab icon
+
+The icon given with `--icon` or `\WebIcon` is copied next to the page as `favicon.svg`, `favicon.png`, or `favicon.ico` by `page.icon`, and linked in the head. A page without one gets `favicon.svg`, drawn by `prerender.mjs`: the first letter or digit of the `<title>`, upper-cased, as a path from the regular face of the body's font, read with HarfBuzz (`outline` in `js/subset.mjs`). So the icon loads no font, and a page built without Node has no icon. A title without a letter or digit, or whose first one the font has no glyph for, gets no icon. The path is filled with the light and dark values of `--tex8web-text`, under `prefers-color-scheme`. The checks are on `test-icon.tex`, `test-icon-letter.tex`, and `test-writer-commands.tex` in `test/run.mjs`, and in `test/unit/prerender.test.mjs`.
+
 ### Building without the wrapper
 
 To build a page with make4ht alone, run this command in the document's directory:
@@ -265,7 +269,7 @@ To build a page with make4ht alone, run this command in the document's directory
 make4ht -u -c tex8web-make4ht -e path/to/tex8web/tex8web.mk4 -B build/tex4ht/document -d build/html/document document.tex
 ```
 
-tex4ht finds `tex8web-make4ht.cfg` by its name, on the search path that `tex8web.mk4` sets, so the build fails without `-e`. The `tex8web.cfg` beside the document is read. This command builds no PDF. To link a PDF, set `TEX8WEB_PDF` to its path, absolute or relative to the document. To link up to a page, set `TEX8WEB_UP` to its URL. To leave out the table of contents made for a document that prints none, set `TEX8WEB_NO_CONTENTS` to any value.
+tex4ht finds `tex8web-make4ht.cfg` by its name, on the search path that `tex8web.mk4` sets, so the build fails without `-e`. The `tex8web.cfg` beside the document is read. This command builds no PDF. To link a PDF, set `TEX8WEB_PDF` to its path, absolute or relative to the document. To link up to a page, set `TEX8WEB_UP` to its URL. To set the tab icon, set `TEX8WEB_ICON` to its path, absolute or relative to the document. To leave out the table of contents made for a document that prints none, set `TEX8WEB_NO_CONTENTS` to any value.
 
 ### Sites
 
@@ -485,14 +489,14 @@ Open an issue with the bug report template in [`.github/ISSUE_TEMPLATE`](.github
 | `tex/tex8web-core.tex` | the entry point, with the four modules below. It reads the writer's config at tex8web's `\EndPreamble`, and stops a writer's config that has a `\Preamble` |
 | `tex/tex8web-math.tex` | the MathJax configuration, `\WebMathMacros`, the escaping of formula source, siunitx, equation numbers, `\intertext`, TikZ in display math, and the space around display math |
 | `tex/tex8web-text.tex` | links, cross-references, theorems, `\hfill` and line breaks, `\rule` in text, the space in table cells, the line breaks and widths of table cells, of tabulary's cells, and of a `\parbox` or a varwidth box in a cell, the alignment of paragraph cells, dcolumn's D cells, array's `\endtabular` in LaTeX pictures, the table of contents, lists, `\fbox` and `\colorbox`, bibliographies, boxes of framed and mdframed, algorithms (the ruled style of float, algorithmicx, algorithm2e), figures, the pages of pdfpages, `\WebTerm`, and TS1 symbols |
-| `tex/tex8web-page.tex` | `<head>`, `\WebPDF`, `\WebUp`, `\WebNoContents`, `\WebColor`, `\color` as a declaration, colortbl's cell and row colors and `\rowcolors`, also in LaTeX pictures, and the measurements and heading fonts of the document |
+| `tex/tex8web-page.tex` | `<head>`, `\WebPDF`, `\WebUp`, `\WebIcon`, `\WebNoContents`, `\WebColor`, `\color` as a declaration, colortbl's cell and row colors and `\rowcolors`, also in LaTeX pictures, and the measurements and heading fonts of the document |
 | `tex/tex8web-boxes.tex` | tcolorbox boxes |
 | `tex/revtex4.4ht` | the class revtex4: tex4ht's `revtex4.4ht`, read by its folder's name, with the sections after `\appendix*` |
 | `tex/revtex4-2.4ht`, `revtex4-1.4ht` | the classes revtex4-2 and revtex4-1, for which tex4ht has no `.4ht` file: tex8web's `revtex4.4ht`, with the changes these classes need |
 | `tex/tex8web-hooks.sty` | loaded before the preamble: the refusal of beamer decks, settings lost under tex4ht, dcolumn's old names for `dcolumn.4ht`, `!` made ordinary while tex4ht reads its `.4ht` files, and `\web@needs` |
 | `css/tex8web.css` | the page styles |
 | `lua/tex8web/macros.lua`, `preamble.lua` | macros in math, and their colors |
-| `lua/tex8web/source.lua`, `text.lua`, `page.lua` | HTML passes: formula source, colors, spacing, theorems in boxes, footnotes, links, page controls, the table of contents, meta tags, and scripts |
+| `lua/tex8web/source.lua`, `text.lua`, `page.lua` | HTML passes: formula source, colors, spacing, theorems in boxes, footnotes, links, page controls, the table of contents, meta tags, scripts, and the tab icon of `--icon` or `\WebIcon` |
 | `lua/tex8web/assets.lua`, `bibliography.lua`, `index.lua`, `prerender.lua` | the files next to the page and font rules, bibtex and biber, makeindex and makeglossaries, and prerendering |
 | `lua/tex8web/htf.lua` | tex4ht's font files for fonts whose f-ligatures are in other slots than their encoding's |
 | `lua/tex8web/dvi.lua` | the DVI file changed before tex4ht reads it: a picture inside another picture made part of it |
@@ -504,7 +508,7 @@ Open an issue with the bug report template in [`.github/ISSUE_TEMPLATE`](.github
 | `js/tex8web-page.js` | the page controls (the up button is a step back in history), footnotes, table of contents, [search field](DOCUMENTATION.md#search-field), [preview cards](DOCUMENTATION.md#preview-cards), the copy of a [heading's link](DOCUMENTATION.md#links-to-headings), the [scroll to a link's target](DOCUMENTATION.md#following-a-link), and [opened pictures](DOCUMENTATION.md#opening-a-picture) |
 | `js/labels.json` | the text of the page's controls and messages, read by `page.lua` and written into `tex8web-page.js` by `assets.add_script`. Its strings hold no backslashes. |
 | `js/prerender.mjs`, `prerender-rules.mjs` | MathJax in Node, and the MathJax CSS rules that the removal of elements depends on |
-| `js/subset.mjs` | the cut of a font down to some characters, and the characters a font has |
+| `js/subset.mjs` | the cut of a font down to some characters, the characters a font has, and the outline of a glyph |
 | `js/site.mjs` | the files that the pages of a site have in common, shared by `tex8web --site` |
 | `fonts/` | Latin Modern as WOFF2, the math glyphs of lmsy10, lmbsy10, and lmex10, and of lmmi, lmr, and lmsy at 5 to 8pt, with `make-math-fonts.py`, which makes them, `make-thin-spaces.py`, which writes the fonts of thin spaces into `assets.lua`, and `LICENSE.txt`, which is copied with every page |
 | `examples/` | the examples, and `index.tex`, the index of the published site. They are not test documents: `npm run examples` builds and checks them |

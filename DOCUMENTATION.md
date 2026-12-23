@@ -41,6 +41,7 @@ The options:
 - **`-p pdf`**: Link the page to `pdf`, a PDF you built, instead of building the PDF. `pdf` is copied next to the page. The path is relative to the directory you run tex8web from. With both `-p` and `\WebPDF`, the page links to the PDF given with `-p`.
 - **`--no-pdf`**: Build no PDF. The page has no PDF button, unless your config adds one with `\WebPDF`.
 - **`-u url`**: Add an up button that links to the page above this one on your site, such as a list of your documents. The URL is relative to the page, for example `../index.html`. With both `-u` and `\WebUp`, the up button links to the URL given with `-u`.
+- **`--icon file`**: Use `file`, an SVG, PNG, or ICO file, as the page's tab icon. `file` is copied next to the page. The path is relative to the directory you run tex8web from. With both `--icon` and `\WebIcon`, the page uses the file given with `--icon`.
 - **`-m draft`**: Run LaTeX once, and skip the PDF, the bibliography, the index, and the glossaries. Draft builds are quicker, but references and citations can show as ??. The first draft build has no title, so the browser tab, the link preview, and the link to the top of the table of contents are empty until a later build. Its table of contents and its lists, such as the list of figures or one from KOMA-Script's `\DeclareNewTOC` or thmtools' `\listoftheorems`, are empty until a later build too.
 - **`--version`**: Print the tex8web version, and in a git clone the commit, for example `tex8web 0.1.0 (a1b2c3d)`. With uncommitted changes, `-dirty` follows the commit.
 - **`-h`, `--help`**: Print the options, one line each.
@@ -53,6 +54,7 @@ The output directory contains:
 
 - `index.html`, the page, and its stylesheets
 - the pictures, as PNG files for PDF and EPS pictures, and the PDF
+- the tab icon, as `favicon.svg`, or the icon you set, as `favicon.png` or `favicon.ico`
 - `tex8web-pictures/`, with a copy of each picture from outside the document's directory, such as one named with `../` or an absolute path
 - `fonts/`, with Latin Modern, TeX Gyre or XCharter, the MathJax fonts, and `LICENSE.txt` with their licenses
 - `tex8web-head.js` and `tex8web-page.js`, for the controls
@@ -87,7 +89,7 @@ tex8web typesets the math with Node. tex8web warns and builds without Node when:
 - `node_modules` has a different MathJax version from the one in `package.json`
 - typesetting the math with Node fails
 
-In a page built without Node, the math is typeset in the browser with MathJax from jsDelivr, so readers need a network connection to see it. The fonts are not cut down to the characters your document uses. To build without Node on purpose, set `TEX8WEB_NO_PRERENDER` to any value.
+In a page built without Node, the math is typeset in the browser with MathJax from jsDelivr, so readers need a network connection to see it. The fonts are not cut down to the characters your document uses. The tab has no icon, unless you set one with `--icon` or `\WebIcon`. To build without Node on purpose, set `TEX8WEB_NO_PRERENDER` to any value.
 
 ### Building with Docker
 
@@ -217,6 +219,7 @@ Pass a config kept in another place, such as one that documents in several folde
 | `\WebTerm\cs` | you mark defined terms with a one-argument command, and want readers to find them with the search field |
 | `\WebPDF{path}` | you pass `--no-pdf` and want a PDF button |
 | `\WebUp{url}` | you want an up button without passing `-u` |
+| `\WebIcon{file}` | you want a tab icon of your own without passing `--icon` |
 | `\WebNoContents` | your document prints no table of contents, and you want none on the page |
 | `\WebLikePDF` | you want the text set as in the PDF: its size and line spacing, indented paragraphs, and justified text |
 | `\WebSpeechGiven` | your document uses `\|` for "given", as in `P(A \| B)`, and you want screen readers to say "given" |
@@ -234,6 +237,7 @@ The commands:
 - **`\WebSpeechGiven`**: Speak `|` and `\mid` as "given" in the [speech for screen readers](#screen-readers), as in `P(A | B)`. Without this command, they are spoken as "divides", as in `a | b`.
 - **`\WebPDF{path}`**: Add a PDF button, as with [`-p`](#building-a-page). The path is relative to your document. The PDF that tex8web builds, or the one given with `-p`, is linked instead.
 - **`\WebUp{url}`**: Add an up button, as with [`-u`](#building-a-page).
+- **`\WebIcon{file}`**: Use `file`, an SVG, PNG, or ICO file, as the page's tab icon, as with [`--icon`](#building-a-page). The path is relative to your document.
 - **`\WebNoContents`**: Leave out the table of contents that tex8web makes for a document that prints none, as with [`--no-contents`](#building-a-page).
 - **`\Css{...}`**: Add a CSS style after the tex8web styles in `css/tex8web.css`. Inside `\Css`, write `#` as `\#` and `%` as `\%`.
 
@@ -273,6 +277,8 @@ Inside `\Css`, use `@media (--tex8web-wide)` for a wide screen, and `@media not 
 ## On the page
 
 A screen is wide when the text column fits on it with a side column and its gaps on each side, and narrow otherwise. To change the widths, set `--tex8web-textwidth`, `--tex8web-margin`, `--tex8web-gap`, and `--tex8web-margin-edge` with [`\Css`](#your-own-config).
+
+The tab icon is the first letter or digit of the title, in the text's font, unless you set an icon with [`--icon`](#building-a-page) or [`\WebIcon`](#your-own-config). A page whose title has no letter or digit, such as a page without a title, has no tab icon.
 
 ### Controls
 
