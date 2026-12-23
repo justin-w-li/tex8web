@@ -7,9 +7,11 @@
 % which name the heading; a theorem's name; a description's term; a
 % caption with no label; a short title; math; and a run-in heading.
 % Then the \hfill's other forms, \hspace{\fill}, \hspace*{\fill}, and
-% \hspace{\stretch{1}}, and an \hfill in a \parbox in \underline, which
-% stretches across the \parbox. Each heading holds its underline as in
-% the PDF, and \ref, \nameref, and the contents read as in the PDF.
+% \hspace{\stretch{1}}; an \hspace of natural width and infinite
+% stretch, which keeps its natural width; and an \hfill in a \parbox in
+% \underline, which the page sets as outside \underline, at the end of
+% the paragraph's line. Each heading holds its underline as in the PDF,
+% and \ref, \nameref, and the contents read as in the PDF.
 \documentclass{article}
 \usepackage{hyperref}
 \pagestyle{headings}
@@ -58,4 +60,6 @@ Text \underline{left\hspace*{\fill}right} and
 \underline{left\hspace{\stretch{1}}right} eleven: \nameref{glue}.
 
 \underline{\parbox{6cm}{Name\hfill Date}}
+
+\underline{a\hspace{1em plus 1fill}b}
 \end{document}

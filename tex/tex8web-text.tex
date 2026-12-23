@@ -1747,9 +1747,10 @@
 % The span holds an empty span: make4ht's joincharacters filter moves the
 % space after an empty span into it, where the space would be lost.
 % A rule with no width or height, such as a strut, is left to tex4ht, which
-% writes nothing for it, except in \underline's argument, where a rule
-% with width and no height is a blank, an \hspace* of its width. \HCode writes nothing in a picture or in the
-% page's <title>. dvisvgm ignores the specials and draws a picture's rule.
+% writes nothing for it, except in \underline's argument, where a rule with
+% width and no height is a blank, an \hspace* of its width. \HCode writes
+% nothing in a picture or in the page's <title>. dvisvgm ignores the
+% specials and draws a picture's rule.
 \web@needs{@rule}
 \let\web@rule\@rule
 \def\@rule[#1]#2#3{\leavevmode

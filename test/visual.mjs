@@ -1435,26 +1435,28 @@ const hspaceNegative = `(() => {
     .map(span => span.parentElement.previousSibling?.textContent.slice(-20) ?? '');
 })()`;
 // The width of each \underline in the text whose argument is a blank (an
-// \hspace or a \rule) or the words left and right about an \hfill, in
-// ems of its font, in the order of the page. LaTeX's \underline sets its
-// argument in a box, where the \hfill has no width. In cmbx12, the
-// headings' font, an em is 1.125 of the font's size (tftopl), so 2em and
-// 3em are 2.25 and 3.375; in cmr10, the text's, 1. "leftright" is
+// \hspace or a \rule), the words left and right about an \hfill, or the
+// letters a and b about an \hspace{1em plus 1fill}, in ems of its font,
+// in the order of the page. LaTeX's \underline sets its argument in a
+// box, where the \hfill has no width. In cmbx12, the headings' font, an
+// em is 1.125 of the font's size (tftopl), so 2em and 3em are 2.25 and
+// 3.375; in cmr10, the text's, 1. "leftright" is
 // 34.896pt wide in the text at 10pt, in the fixtures' PDFs by pdflatex,
 // measured with pdftotext -bbox. In a heading it is 4.067em: the page
 // draws every bold size in the 10pt design (fonts/), whose widths and
 // kern, in cmbx10's TFM read with tftopl, sum to 4.067343; cmbx12's,
-// the PDF's, to 3.973.
+// the PDF's, to 3.973. "ab" about the \hspace is 20.556pt there, its
+// natural 1em and the letters.
 const underlineWidths = {
-  'test-underline-label': [3.375, 4.067, 2.25, 3, 3.49, 2, 4.067, 3.49, 3.49, 3.49],
+  'test-underline-label': [3.375, 4.067, 2.25, 3, 3.49, 2, 4.067, 3.49, 3.49, 3.49, 2.056],
   'test-underline-label-nameref': [3.375, 2.25, 4.067, 3, 2, 3.49],
   'test-underline-label-report': [2.25, 3.375, 2, 3],
   'test-underline-label-caption': [3],
 };
 const underlineBlanks = `[...document.querySelectorAll('main .underline')]
-  .filter(at => /^(?:|leftright)$/.test(at.textContent.replace(/\\s|\\u2060/g, '')))
+  .filter(at => /^(?:|leftright|ab)$/.test(at.textContent.replace(/\\s|\\u2060/g, '')))
   .map(at => [at.closest('p, h1, h2, h3, h4, h5, h6, figcaption').textContent.replace(/\\s+/g, ' ').trim().slice(0, 24),
-    at.getBoundingClientRect().width / parseFloat(getComputedStyle(at).fontSize)])`;
+    at.getBoundingClientRect().width / parseFloat(getComputedStyle(at).fontSize), at.textContent.trim()])`;
 // The lines of \underline and ulem's commands around nothing but an
 // \hspace: each span's box on the page, and the body's background. The
 // span is as wide as the \hspace, and the line, which html4.4ht draws as a
@@ -6225,6 +6227,21 @@ async function compare(chrome, doc, ok) {
           got.forEach(([text, width], i) => {
             if (Math.abs(width - want[i]) > 0.02) problems.push(`${name}: the underline in "${text}": ${width.toFixed(3)}em, not ${want[i]}`);
           });
+          // (each blank's line has ink in every column, as the check of
+          // hspaceWidths' lines below: the blank's hidden text gives its
+          // width with no line drawn)
+          const lines = await page.evaluate(decoratedSpaces), blanks = got.filter(([, , text]) => !text).length;
+          if (lines.length !== blanks) problems.push(`${name}: ${lines.length} lines over blanks, not ${blanks}`);
+          for (const at of lines) {
+            const { width, channels, rows } = decode(Buffer.from(await page.screenshot(at.top, at.height), 'base64'));
+            let bare = 0;
+            for (let x = at.left; x < at.right; x++) {
+              let ink = false;
+              for (let y = 0; y < at.height && !ink; y++) ink = Math.abs(rows[(y * width + x) * channels] - at.bg) > 40;
+              if (!ink) bare++;
+            }
+            if (at.right - at.left < 20 || bare > 1) problems.push(`${name}: the line of ${at.name} over a blank: ${bare} of ${at.right - at.left}px without ink`);
+          }
         }
         if (doc.name in hspaceWidths) {
           const want = hspaceWidths[doc.name], gaps = await page.evaluate(bracketGaps);
