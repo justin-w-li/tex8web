@@ -773,6 +773,45 @@ const typeset = {
     /<math xmlns='[^']*'>(?:<mstyle[^>]*>)?<mtext>V<\/mtext>(?:<\/mstyle>)?<\/math>/,
     /<math xmlns='[^']*'>(?:<mrow>)?<mtext>min s\.t\. <\/mtext><mtext>x<\/mtext>(?:<\/mrow>)?<\/math>/,
   ],
+  // \ensuremath in \text, the text-font commands, \mbox, and \hbox in math
+  // as math after the text, in a heading, a footnote, a theorem, and in
+  // \textit; a macro written with \ensuremath; \ensuremath in math as
+  // before. \raisebox in math and in text in math moved by its length, its
+  // text as text, with [h][d] read, \llap and \rlap, the font of \textbf
+  // and \textit kept, and in alignedat around \llap and cases.
+  'test-textensure': [
+    /<mtext[^>]*>s[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>h<\/mi><mn>2<\/mn><\/msup>/,
+    /<mtext[^>]*>word[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>x<\/mi><mn>2<\/mn><\/msup>(?:<\/?mrow[^>]*>)*<mtext[^>]*>[  ]end<\/mtext>/,
+    /<mtext[^>]*>see[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mi>z<\/mi>/,
+    /<mtext[^>]*>r[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msubsup><mi>y<\/mi><mn>1<\/mn><mn>2<\/mn><\/msubsup>/,
+    /<mtext[^>]*>h[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mi>α<\/mi>/,
+    /<mtext mathvariant='bold'>𝐛[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mi>x<\/mi>/,
+    /<mtext mathvariant='italic'>𝑖[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mi>w<\/mi>/,
+    /<mtext mathvariant='monospace'>𝚝[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mi>v<\/mi>/,
+    /<mtext mathvariant='sans-serif'>𝖿[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mi>u<\/mi>/,
+    /<mtext[^>]*>with[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mi mathvariant='bold'>𝐦<\/mi>/,
+    /<math xmlns='[^']*'><mrow[^>]*><mi mathvariant='bold'>𝐧<\/mi><\/mrow><\/math>/,
+    /<math xmlns='[^']*'><mrow[^>]*><mi mathvariant='bold'>𝐩<\/mi><\/mrow><\/math>/,
+    /<mtext[^>]*>c[  ]<\/mtext>(?:(?!<\/math>)[^])*<mtable/,
+    /<math xmlns='[^']*'><msup><mi>q<\/mi><mn>3<\/mn><\/msup><\/math>/,
+    /<mtext[^>]*>e[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>y<\/mi><mn>2<\/mn><\/msup>/,
+    /<mtext[^>]*>n[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>k<\/mi><mn>2<\/mn><\/msup>/,
+    /<mtext[^>]*>thm[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msub><mi>β<\/mi><mi>j<\/mi><\/msub>/,
+    /<mtext[^>]*>o[  ]<\/mtext>(?:<\/?m(?:row|style)[^>]*>)*<mi>g<\/mi>/,
+    /<mpadded[^>]*voffset='\+1ex'[^>]*>(?:<\/?m(?:row|text|style)[^>]*>)*<mi>x<\/mi>(?:(?!<\/math>)[^])*<mo[^>]*>\+<\/mo><mi>c<\/mi>/,
+    /<mpadded[^>]*voffset='-0?\.5ex'[^>]*>(?:<\/?m(?:row|text|style)[^>]*>)*<mi>y<\/mi>(?:(?!<\/math>)[^])*<mo[^>]*>\+<\/mo><mi>d<\/mi>/,
+    /<mpadded[^>]*voffset='\+0?\.3em'[^>]*>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]*>g<\/mtext>(?:(?!<\/math>)[^])*<mo[^>]*>\+<\/mo><mi>e<\/mi>/,
+    /<mpadded[^>]*voffset='\+2pt'[^>]*>(?:<\/?m(?:row|text|style)[^>]*>)*<mpadded[^>]*width='0'[^>]*>(?:(?!<\/mpadded>)[^])*∗(?:(?!<\/math>)[^])*<mi>x<\/mi>/,
+    /<mpadded[^>]*voffset='\+1ex'[^>]*>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]*>a[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mi>α<\/mi>(?:<\/?mrow[^>]*>)*<mtext[^>]*>[  ]b<\/mtext>/,
+    /<mtext[^>]*>t[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mpadded[^>]*voffset='\+2pt'[^>]*>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]*>u<\/mtext>/,
+    /<mpadded[^>]*voffset='\+1ex'[^>]*>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]*>q<\/mtext>/,
+    /<mpadded[^>]*voffset='-1em'[^>]*>(?:<\/?m(?:row|text|style)[^>]*>)*<msup><mi>x<\/mi><mn>2<\/mn><\/msup>/,
+    /<mpadded[^>]*voffset='\+1ex'[^>]*>(?:<\/?m(?:row|text|style)[^>]*>)*<mpadded lspace='-1width' width='0'>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]*>L<\/mtext>(?:(?!<\/math>)[^])*<mtext[^>]*>R<\/mtext>/,
+    /<mpadded[^>]*voffset='\+1ex'[^>]*>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]* mathvariant='bold'>(?:𝐛𝐛|bb)<\/mtext>/,
+    /<mpadded[^>]*voffset='-1pt'[^>]*>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]* mathvariant='italic'>(?:𝑖𝑖|ii)<\/mtext>/,
+    /data-tex8web-env='alignedat'(?:(?!<\/math>)[^])*<mpadded[^>]*voffset='\+1ex'[^>]*>(?:<\/?m(?:row|text|style)[^>]*>)*<mpadded[^>]*lspace='-1width'[^>]*>(?:(?!<\/math>)[^])*<mtable/,
+    /^(?![^]*<merror)/,
+  ],
   // -- and --- in text in math as an en dash and an em dash, as in the
   // PDF: in \text in a subscript, \mbox, \textrm, \operatorname (also
   // after a space in the name), and \DeclareMathOperator, and \textendash

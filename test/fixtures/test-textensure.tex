@@ -1,0 +1,50 @@
+% \ensuremath inside \text, the text-font commands, \mbox, and \hbox in
+% math, which the PDF sets as math: a superscript, a subscript, a Greek
+% letter, a letter in math italic, and a cases environment; a macro written
+% with \ensuremath, in \text in math, in text, and in math; \ensuremath in
+% math left as is, also around \text with \ensuremath in it; in a footnote,
+% a theorem, a heading, and in math inside \textit. \raisebox in math and in
+% \text, \mbox, and the text-font commands in math, which the PDF raises or
+% lowers by its first argument in ex, em, or pt, with optional height and
+% depth, with math, \ensuremath, \llap, and \rlap in its text, and inside
+% alignedat; in \textbf and \textit the raised text keeps the font.
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\newcommand{\vect}[1]{\ensuremath{\mathbf{#1}}}
+\begin{document}
+\section{Head $\text{s \ensuremath{h^2}}$}
+Repro $a + \text{word \ensuremath{x^2} end}$ and $\mbox{see \ensuremath{z}}$.
+
+Fonts $\textrm{r \ensuremath{y_1^2}}$, $\hbox{h \ensuremath{\alpha}}$,
+$\textbf{b \ensuremath{x}}$, $\textit{i \ensuremath{w}}$,
+$\texttt{t \ensuremath{v}}$, and $\textsf{f \ensuremath{u}}$.
+
+Macro $\text{with \vect{m}}$, in text \vect{n}, and in math $\vect{p}$.
+
+Cases $\text{c \ensuremath{\begin{cases} 1 & x > 0 \\ 0 & x \le 0 \end{cases}}}$.
+
+In math $\ensuremath{q^3}$ and $\ensuremath{\text{e \ensuremath{y^2}}}$.
+
+Note.\footnote{A note, $\text{n \ensuremath{k^2}}$.}
+\begin{theorem}
+In a theorem, $\text{thm \ensuremath{\beta_j}}$.
+\end{theorem}
+Italic \textit{around $\mbox{o \ensuremath{g}}$ here}.
+
+Raised $\raisebox{1ex}{$x$} + c$, $\raisebox{-0.5ex}[0pt][0pt]{\ensuremath{y}} + d$,
+$\raisebox{0.3em}[1ex]{g} + e$, $\raisebox{2pt}{\rlap{$\ast$}}x$,
+and $\raisebox{1ex}{a \ensuremath{\alpha} b}$.
+
+In text $\text{t \raisebox{2pt}{u}}$, $\mbox{\raisebox{1ex}[2pt]{q}}$,
+$\text{\raisebox{-1em}{$x^2$}}$, and $\text{\raisebox{1ex}{\llap{L}}R}$.
+
+Fonts $\textbf{\raisebox{1ex}{bb}}$ and $\textit{\raisebox{-1pt}{ii}}$.
+
+\begin{equation*}
+\begin{alignedat}{2}
+f(x) &= \raisebox{1ex}{\llap{\ensuremath{\begin{cases} 1 & x > 0 \\ 0 & x \le 0 \end{cases}}}} &\quad& x \in \mathbb{R}
+\end{alignedat}
+\end{equation*}
+\end{document}
