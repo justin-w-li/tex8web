@@ -296,7 +296,7 @@ On a narrow screen, the controls are in a bar across the top, with the name of t
 
 With the up button, readers who came from the page above return to their place on it.
 
-Between tex8web pages on the same origin (the same scheme, host, and port), the old page moves a little left and fades out as the new page fades in. The pages move right when readers go up or back. In browsers without this transition, the new page fades in or appears at once. With reduced motion on, the new page appears at once.
+Between tex8web pages on the same origin (the same scheme, host, and port), the old page moves a little left as it fades out, and then the new page fades in from the right. The pages move right when readers go up or back. The controls do not fade with the page. A control on both pages stays still or moves to its place on the new page, and a control on one page only fades in or out where it is. The table of contents fades without moving. In dark mode, the background stays dark throughout. In browsers without this transition, the new page fades in or appears at once. With reduced motion on, the new page appears at once.
 
 To fade between the other pages of your site too, add `@view-transition { navigation: auto; }` to their CSS.
 
@@ -615,7 +615,7 @@ Without `--latexmk`, no PDFs are built, and if the PDF linked with `\WebPDF` in 
 - **The drawer, with JavaScript off.** On a narrow screen, the table of contents stays open after readers follow one of its entries. Readers close it with Escape or the table of contents button. A tap beside it also closes it, and follows a link under the tap.
 - **Long footnotes, with JavaScript off.** On a wide screen, after long footnotes, the labels of a description list can be below their text. So can the text after an `\hfill` and a proof's QED box.
 - **A page opened from disk, or read with JavaScript off.** Fonts are not preloaded. On a phone, the layout of a long page can take a moment longer to settle.
-- **Safari after a swipe back.** After a swipe back to a page in Safari, the pages no longer slide when the reader returns to that page from history with the up or back button. The reader still returns to the same place.
+- **Safari after a swipe back.** After a swipe back to a page in Safari, the pages no longer move when the reader returns to that page from history with the up or back button. The reader still returns to the same place.
 
 ### Small differences
 
