@@ -7,6 +7,7 @@
 // into fonts/mathjax/, next to the page. The paths of the files written are
 // printed, for prerender.lua to add to the output. MathJax's, Latin
 // Modern, and TeX Live's fonts are cut down to the document's characters.
+// A page without a tab icon gets favicon.svg, the title's first letter.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, renameSync, rmSync } from 'node:fs';
@@ -15,7 +16,7 @@ import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInThisContext } from 'node:vm';
 import { readRules, tokens, wrappers } from './prerender-rules.mjs';
-import { cut } from './subset.mjs';
+import { cut, outline } from './subset.mjs';
 
 const require = createRequire(import.meta.url);
 const file = process.argv[2];
@@ -27,9 +28,8 @@ runInThisContext(readFileSync(new URL('tex8web.js', import.meta.url), 'utf8'));
 // inline math (tex8web.js, room). A page without its stylesheet, built by
 // an older tex8web or copied alone, gets tex8web.css's defaults.
 const pageCss = file.replace(/\.html$/, '.css');
-const sizes = Object.fromEntries(existsSync(pageCss)
-  ? [...readFileSync(pageCss, 'utf8').matchAll(/--tex8web-([a-z-]+)-size:\s*([^;}]+)/g)].map(([, name, value]) => [name, value])
-  : []);
+const styles = existsSync(pageCss) ? readFileSync(pageCss, 'utf8') : '';
+const sizes = Object.fromEntries([...styles.matchAll(/--tex8web-([a-z-]+)-size:\s*([^;}]+)/g)].map(([, name, value]) => [name, value]));
 const config = globalThis.tex8web(data.mathjax, data.tex, sizes);
 // all math at once (no ui/lazy) and no menu, which needs a browser. No
 // assistive MathML unless TEX8WEB_MATHML is set, as in the tests, which
@@ -367,31 +367,9 @@ if (preloaded.length) {
   adaptor.setAttribute(headScript, 'data-fonts', [...(listed ? [listed] : []), ...preloaded].join(' '));
 }
 
-// data-latex holds each node's source, for MathJax's menu
-const page = adaptor.doctype(document) + '\n' + adaptor.outerHTML(root)
-  .replace(/ data-latex(-item)?="[^"]*"/g, '');
-// the fonts, each cut down to the characters in the page and its styles
-// (subset.mjs): a third as much to fetch. Also the characters a browser may
-// draw itself: a hyphen where it breaks a word, the ellipsis of the bar's entry
-// (text-overflow), the capitals of small caps (Latin Modern has none of its
-// own), and accents composed or not. And Latin-1, for what a reader types
-// into the search field. Done before the page is written, so a failure here
-// leaves the page as it was, for MathJax in the browser (prerender.lua).
 const dir = dirname(file);
 const read = pattern => readdirSync(dir).filter(name => pattern.test(name))
   .map(name => readFileSync(join(dir, name), 'utf8')).join('');
-// the character of an entity or a CSS escape
-const character = (hex, base = 16) => {
-  const code = parseInt(hex, base);
-  return code <= 0x10ffff ? String.fromCodePoint(code) : '';
-};
-let text = '\u2010\u2026';
-for (let code = 0x20; code <= 0xff; code++) text += String.fromCharCode(code);
-text += page.replace(/&#x([\da-f]+);/gi, (_, hex) => character(hex))
-  .replace(/&#(\d+);/g, (_, n) => character(n, 10));
-text += read(/\.css$/).replace(/\\([\da-f]{1,6}) ?/gi, (_, hex) => character(hex));
-text += text.toUpperCase() + text.toLowerCase();
-text += text.normalize('NFC') + text.normalize('NFD');
 // the Latin Modern fonts that assets.lua copied
 const latinModern = new URL('../fonts/', import.meta.url);
 for (const name of readdirSync(latinModern).filter(name => name.endsWith('.woff2'))) {
@@ -409,8 +387,72 @@ for (const name of new Set([...read(/\.css$/).matchAll(opentype)].map(match => m
     files.push(path);
   }
 }
+
+// the character of an entity or a CSS escape
+const character = (hex, base = 16) => {
+  const code = parseInt(hex, base);
+  return code <= 0x10ffff ? String.fromCodePoint(code) : '';
+};
+
+// The tab icon, for a page without one of the writer's (page.lua): the
+// first letter or digit of the title, upper-cased, as a path from the
+// regular face of the body's font, so the icon loads no font. A capital is
+// 24 of 32 units tall, with its top at 4 and its baseline at 28: whole
+// pixels at 16 and 32 px. A glyph wider or taller than 30 units is made 30
+// wide or tall. Each glyph is centered horizontally on its ink. A glyph
+// that would reach above 1 or below 31, as an accented capital or a Q
+// does, is centered vertically on its ink too. Its fill is the text's
+// color, --tex8web-text, in light and dark mode.
+// The title's text keeps its entities in MathJax's lite parser. Those that
+// tex4ht names (&amp;, &lt;, &gt;) are no letters.
+const head = adaptor.head(document);
+const title = adaptor.textContent(adaptor.tags(head, 'title')[0]).replace(/&#x([\da-f]+);/gi, (_, hex) => character(hex))
+  .replace(/&#(\d+);/g, (_, n) => character(n, 10)).replace(/&\w+;/g, '');
+const letter = title.match(/[\p{L}\p{N}]/u)?.[0].toUpperCase();
+// (the body's font and face as assets.lua and css/tex8web.css write them)
+const body = [...styles.matchAll(/html body \{ font-family: var\(--tex8web-(\w+)\); \}/g)].at(-1)?.[1];
+const family = body && [...styles.matchAll(new RegExp(`--tex8web-${body}: "([^"]+)"`, 'g'))].at(-1)?.[1];
+const face = family && styles.match(new RegExp(`@font-face \\{ font-family: "${family}";\\s*src: url\\("(fonts/[\\w-]+\\.woff2)"`))?.[1];
+const bodyFont = face && fonts.find(([, path]) => path === join(dir, face))?.[0];
+const glyph = letter && bodyFont && !adaptor.tags(head, 'link').some(link => adaptor.getAttribute(link, 'rel') === 'icon')
+  && await outline(readFileSync(bodyFont), letter);
+let icon;
+if (glyph) {
+  const [, light, dark] = [...styles.matchAll(/--tex8web-text: light-dark\((#\w+), (#\w+)\)/g)].at(-1);
+  const { path, ink, cap } = glyph;
+  // (HarfBuzz's ink box: yBearing is its top, and height is negative)
+  const k = Math.min(24 / cap, 30 / ink.width, 30 / -ink.height);
+  const x = 16 - (ink.xBearing + ink.width / 2) * k;
+  let y = 16 + cap * k / 2;
+  if (y - ink.yBearing * k < 1 || y - (ink.yBearing + ink.height) * k > 31) y = 16 + (ink.yBearing + ink.height / 2) * k;
+  const round = n => +n.toFixed(2);
+  const d = path.replace(/(-?[\d.]+),(-?[\d.]+)/g, (_, px, py) => `${round(x + px * k)},${round(y - py * k)}`);
+  icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'
+    + `<style>path{fill:${light}}@media (prefers-color-scheme:dark){path{fill:${dark}}}</style><path d="${d}"/></svg>\n`;
+  files.push(join(dir, 'favicon.svg'));
+  adaptor.append(head, adaptor.node('link', { rel: 'icon', href: 'favicon.svg', type: 'image/svg+xml' }));
+}
+
+// data-latex holds each node's source, for MathJax's menu
+const page = adaptor.doctype(document) + '\n' + adaptor.outerHTML(root)
+  .replace(/ data-latex(-item)?="[^"]*"/g, '');
+// the fonts, each cut down to the characters in the page and its styles
+// (subset.mjs): a third as much to fetch. Also the characters a browser may
+// draw itself: a hyphen where it breaks a word, the ellipsis of the bar's entry
+// (text-overflow), the capitals of small caps (Latin Modern has none of its
+// own), and accents composed or not. And Latin-1, for what a reader types
+// into the search field. Done before the page is written, so a failure here
+// leaves the page as it was, for MathJax in the browser (prerender.lua).
+let text = '\u2010\u2026';
+for (let code = 0x20; code <= 0xff; code++) text += String.fromCharCode(code);
+text += page.replace(/&#x([\da-f]+);/gi, (_, hex) => character(hex))
+  .replace(/&#(\d+);/g, (_, n) => character(n, 10));
+text += read(/\.css$/).replace(/\\([\da-f]{1,6}) ?/gi, (_, hex) => character(hex));
+text += text.toUpperCase() + text.toLowerCase();
+text += text.normalize('NFC') + text.normalize('NFD');
 const chars = [...new Set(text)].join('');
 await Promise.all(fonts.map(async ([source, path]) => writeFileSync(path, await cut(readFileSync(source), chars))));
+if (icon) writeFileSync(join(dir, 'favicon.svg'), icon);
 writeFileSync(file, page);
 const errors = (page.match(/<mjx-merror/g) || []).length;
 if (errors) console.error(`${errors} formula(s) with MathJax errors`);

@@ -54,7 +54,7 @@ function M.run(context, filename)
   local node = io.popen("node " .. files.quote(context.root .. "/js/prerender.mjs") .. " "
     .. files.quote(filename))
   -- (prerender.mjs prints the files it made: MathJax's styles and fonts,
-  -- and the TeX Live fonts, TeX Gyre and XCharter)
+  -- the TeX Live fonts, TeX Gyre and XCharter, and the tab icon)
   local made = {}
   for path in node:lines() do made[#made + 1] = path end
   if not node:close() then

@@ -1,10 +1,10 @@
 // Unit tests for js/prerender-rules.mjs and prerender.mjs, run by npm test:
 // node --test test/unit/prerender.test.mjs
 // The rules prerender.mjs reads from MathJax's CSS, the problems it reports
-// when MathJax changes one, and its speech cache.
+// when MathJax changes one, its speech cache, and the tab icon it draws.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -108,6 +108,52 @@ test('the speech kept from a build gives the same page, and only what changed is
     assert.notDeepEqual(speech(cold).at(-1), fresh.at(-1));
     // (the cache holds only the formulas of this build)
     assert.deepEqual(keys('speech.json'), keys('fresh.json'));
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+});
+
+// the tab icon of a page in Latin Modern Roman with tex8web.css's rules:
+// the title's first letter or digit, upper-cased, also after an entity,
+// and none for a title whose first letter the font has no glyph for, as a
+// title in Chinese
+test('the tab icon is the title\'s first letter, upper-cased, and none without its glyph', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tex8webicon'));
+  const icon = title => {
+    rmSync(join(dir, 'favicon.svg'), { force: true });
+    mkdirSync(join(dir, 'fonts'), { recursive: true });
+    copyFileSync(new URL('../../fonts/lmroman10-regular.woff2', import.meta.url), join(dir, 'fonts/lmroman10-regular.woff2'));
+    writeFileSync(join(dir, 'page.css'), readFileSync(new URL('../../css/tex8web.css', import.meta.url)));
+    writeFileSync(join(dir, 'page.html'), page('<p>Text.</p>').replace('<title>speech</title>', `<title>${title}</title>`));
+    const env = { ...process.env, TEX8WEB_SPEECH_CACHE: join(dir, 'speech.json') };
+    const result = spawnSync(process.execPath, [new URL('../../js/prerender.mjs', import.meta.url).pathname, join(dir, 'page.html')], { env, encoding: 'utf8', timeout: 60000 });
+    assert.equal(result.status, 0, result.stderr);
+    const linked = readFileSync(join(dir, 'page.html'), 'utf8').includes('<link rel="icon" href="favicon.svg" type="image/svg+xml">');
+    const svg = existsSync(join(dir, 'favicon.svg')) ? readFileSync(join(dir, 'favicon.svg'), 'utf8') : null;
+    assert.equal(linked, svg !== null, title);
+    return svg;
+  };
+  // (the lowest and highest x and y of the path's points)
+  const bounds = svg => {
+    const points = [...svg.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].map(([, x, y]) => [+x, +y]);
+    return [0, 1].map(i => [Math.min(...points.map(p => p[i])), Math.max(...points.map(p => p[i]))]);
+  };
+  try {
+    // (Ü and Q, which reach above and below a capital, inside the icon)
+    const capital = icon('Ü');
+    for (const svg of [capital, icon('Q')]) {
+      const [[left, right], [top, bottom]] = bounds(svg);
+      assert.ok(left >= 0 && right <= 32 && top >= 0 && bottom <= 32, `${left} ${right} ${top} ${bottom}`);
+    }
+    assert.equal(icon('&amp; “&#xFC;ber” notes'), capital);
+    assert.equal(icon('北京'), null);
+    // (W, wider than 30 units at a capital's size: 30 wide and centered.
+    // Its top, at the cap height of 683 font units, is as far above the
+    // middle as its baseline is below: half the cap height at the scale
+    // that makes W's 991 units 30)
+    const [[left, right], [top]] = bounds(icon('W'));
+    assert.ok(Math.abs(left - 1) < 0.02 && Math.abs(right - 31) < 0.02, `W from x ${left} to ${right}`);
+    assert.ok(Math.abs(top - (16 - 683 * 30 / 991 / 2)) < 0.02, `W's top at y ${top}`);
   } finally {
     rmSync(dir, { recursive: true });
   }

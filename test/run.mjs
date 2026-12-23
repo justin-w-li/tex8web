@@ -5995,6 +5995,15 @@ function check(doc, result, out, aux) {
     && existsSync(join(out, 'favicon.svg')) && readFileSync(join(out, 'favicon.svg'), 'utf8') === readFileSync(join(doc.dir, 'test-icon.svg'), 'utf8'))) {
     problems.push("no link to \\WebIcon's SVG, copied beside the page");
   }
+  // (the tab icon drawn for a page without one: Latin Modern Roman's Z, the
+  // first letter of the title, a capital 24 of 32 units tall, from 4 to 28)
+  if (doc.name === 'test-icon-letter') {
+    const icon = existsSync(join(out, 'favicon.svg')) ? readFileSync(join(out, 'favicon.svg'), 'utf8') : '';
+    if (!html.includes("<link href='favicon.svg' rel='icon' type='image/svg+xml' />")) problems.push('no link to the tab icon');
+    if (!icon.includes('<path d="M24.86,18.62L23.98,18.62C23.7,23.5 23.03,26.81 16.53,26.81L10.76,26.81L24.4,5.23C24.64,4.84 24.64,4.81 24.64,4.56C24.64,4 24.43,4 23.73,4L7.99,4L7.6,11.91L8.48,11.91C8.73,7.94 9.78,5.09 15.54,5.09L21.06,5.09L7.39,26.7C7.14,27.09 7.14,27.12 7.14,27.4C7.14,28 7.32,28 8.06,28L24.26,28L24.86,18.62Z"/>')) {
+      problems.push(`the tab icon is not the title's Z: ${icon.slice(0, 200)}`);
+    }
+  }
   // (each caption with its skips: text.block_spacing puts them from the
   // mark of \@makecaption, which a caption's own macros might skip)
   for (const file of existsSync(out) ? readdirSync(out).filter(f => f.endsWith('.html')) : []) {
