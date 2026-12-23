@@ -1994,9 +1994,11 @@
 % row's text if the row has no other. The \\ of the kernel's tabular and
 % array, of array.sty, and of longtable. A tabular that writes no rules
 % (an empty \a:HBorder) writes no rows either, as article.4ht's \maketitle
-% sets the author's, which restores \a:tabular inside each cell.
+% sets the author's, which restores \a:tabular inside each cell. The
+% space before the \\ is removed first, as \insert@column removes it at
+% the cell's end (latex.ltx), which the mark would stop.
 \def\web@rowend{\expandafter\ifx\csname a:HBorder\endcsname\empty\else
-    \special{t4ht=<span class="tex8web-row"></span>}\fi}
+    \ifhmode\unskip\fi \special{t4ht=<span class="tex8web-row"></span>}\fi}
 \web@needs{a:HBorder}
 \def\web@rowend@patch#1{\web@needs{#1}%
     \expandafter\let\csname web@#1\expandafter\endcsname\csname #1\endcsname
