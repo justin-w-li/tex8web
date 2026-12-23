@@ -10,7 +10,8 @@
 % alignedat; in \textbf and \textit the raised text keeps the font.
 % \ensuremath in \text at the top of a display, in align, and in a
 % script, in \fbox,
-% and with an unbraced argument; \raisebox in \mathrel and with \tiny.
+% and with an unbraced argument; \raisebox in \mathrel and with \tiny; a
+% \qedsymbol written with \ensuremath, after \qedhere in a display.
 \documentclass{article}
 \usepackage{amsmath,amsthm}
 \usepackage{hyperref}
@@ -60,4 +61,8 @@ in a script $\sum_{\text{all \ensuremath{i^2}}} a_i$, in a box
 $\fbox{f \ensuremath{x^2}}$, unbraced $\text{with \ep}$, a relation
 $a \mathrel{\raisebox{-0.5ex}{$\sim$}} b$, and a size
 $a\raisebox{0.5ex}{\tiny$\bullet$}b$.
+\renewcommand{\qedsymbol}{\ensuremath{\diamond}}
+\begin{proof}
+A display ends the proof \[ r = s. \qedhere \]
+\end{proof}
 \end{document}

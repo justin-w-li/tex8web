@@ -782,7 +782,7 @@ const typeset = {
   // and cases. \ensuremath in \text in a display and in align in text
   // style, with the limits at the side, in a script, in \fbox, and with
   // an unbraced argument; \raisebox in \mathrel with a relation's spaces,
-  // and with \tiny.
+  // and with \tiny; a \qedsymbol written with \ensuremath in a display.
   'test-textensure': [
     /<mtext[^>]*>s[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>h<\/mi><mn>2<\/mn><\/msup>/,
     /<mtext[^>]*>word[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>x<\/mi><mn>2<\/mn><\/msup>(?:<\/?mrow[^>]*>)*<mtext[^>]*>[  ]end<\/mtext>/,
@@ -824,6 +824,7 @@ const typeset = {
     /<mtext[^>]*>with[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mi>ϵ<\/mi>/,
     /aria-label='a tilde b'[^>]*>(?:(?!<\/mjx-container>)[^])*<mjx-mpadded space='4'>(?:(?!<\/mjx-container>)[^])*<mjx-break size='4'>/,
     /<mi>a<\/mi><mpadded[^>]*voffset='\+0?\.5ex'[^>]*>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]* mathsize='0\.6'[^>]*>∙<\/mtext>/,
+    /<mlabeledtr><mtd>(?:<\/?mrow[^>]*>)*<mtext[^>]*>⋄<\/mtext>/,
     /^(?![^]*<merror)/,
   ],
   // -- and --- in text in math as an en dash and an em dash, as in the
