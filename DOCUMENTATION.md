@@ -114,9 +114,9 @@ tex8web runs Node, bibtex, makeindex, and makeglossaries through a POSIX shell, 
 
 ## Publishing on GitHub Pages
 
-A workflow of tex8web, a set of steps that GitHub runs for you, builds your document's PDF and page each time you push, and publishes them with GitHub Pages at `https://<user>.github.io/<repository>/`. You need a GitHub account, and no install.
+A workflow of tex8web, a set of steps that GitHub runs for you, builds your document's PDF and page each time you push. Each run offers the page's folder as a zip on its page in the **Actions** tab. When GitHub Pages is on, the run also publishes the page at `https://<user>.github.io/<repository>/`. You need a GitHub account, and no install.
 
-The published page and PDF are public. On GitHub's free plan, Pages publishes only from a public repository, so your source files and their history are public too. A private repository with Pages off builds the page without publishing it, and the run's page in the **Actions** tab links the page's folder as a zip, kept for 30 days. Unzip it, then open `index.html`, or put the folder on another host.
+The published page and PDF are public. On GitHub's free plan, Pages publishes only from a public repository, so your source files and their history are public too. To keep them private, make the repository private and leave Pages off: each run then builds the page without publishing it, and keeps its zip for 30 days, against seven days otherwise. Unzip it, then open `index.html`, or put the folder on another host.
 
 ### Setting up
 
@@ -124,7 +124,7 @@ The published page and PDF are public. On GitHub's free plan, Pages publishes on
    - To start a new document, open [the template](https://github.com/justin-w-li/tex8web-template), select **Use this template**, then **Create a new repository**.
    - For a project on Overleaf with GitHub sync, open the project, select **Integrations** in the left sidebar, then **GitHub**, and create a repository. Overleaf asks you to link your GitHub account the first time.
    - Or use a repository you already have.
-2. In the repository on GitHub, open the **Settings** tab, then **Pages** in the left sidebar. Under **Build and deployment**, set **Source** to **GitHub Actions**. If the repository already published a site with Pages, your document's page replaces it.
+2. In the repository on GitHub, open the **Settings** tab, then **Pages** in the left sidebar. Under **Build and deployment**, set **Source** to **GitHub Actions**. If the repository already published a site with Pages, your document's page replaces it. Skip this step to get the page as a zip only.
 3. Add the workflow file, unless the repository came from the template. On [the setup page](https://justin-w-li.github.io/tex8web/publish.html), enter the repository's address and follow its link, which opens the file on GitHub ready to commit. Or commit this file as `.github/workflows/publish.yml` yourself:
 
    ```yaml
@@ -141,7 +141,7 @@ The published page and PDF are public. On GitHub's free plan, Pages publishes on
 
 If your main file is not `main.tex`, or the one `.tex` file at the top of the repository, set `document` ([The settings](#the-settings)).
 
-The commit starts the first build. Follow it in the repository's **Actions** tab. A build takes a few minutes, and the published address is shown on the run's page. After that, each push to the default branch publishes the document again. From Overleaf, a push is **Integrations**, **GitHub**, then **Push Overleaf changes to GitHub**. If you added the file on GitHub, get it before your next push: on Overleaf, select **Pull GitHub changes into Overleaf** in the same place, and in a clone, run `git pull`.
+The commit starts the first build. Follow it in the repository's **Actions** tab. A build takes a few minutes, and the run's page shows the published address and the link to the zip. After that, each push to the default branch publishes the document again. From Overleaf, a push is **Integrations**, **GitHub**, then **Push Overleaf changes to GitHub**. If you added the file on GitHub, get it before your next push: on Overleaf, select **Pull GitHub changes into Overleaf** in the same place, and in a clone, run `git pull`.
 
 On Overleaf's free plan, which has no GitHub sync, make the repository from the template and turn on Pages as above. To publish, open **File**, then **Download**, and select **Download as source (.zip)** in your project. In the repository on GitHub, select **Add file**, then **Upload files**, drop the zip there as it is, and select **Commit changes**. The zip is unpacked by the workflow. GitHub takes files of up to 25 MB this way. A zip of a project folder on your computer works the same way.
 
@@ -173,7 +173,7 @@ When this gives no document, or several, the build stops and lists them. Set `do
 
 A failed build publishes nothing, and the site keeps the last page. The run's page in the **Actions** tab shows the reason, such as LaTeX's error with its file and line, a setting of GitHub Pages to change, or a document for XeLaTeX or LuaLaTeX ([Supported documents](#supported-documents)). The log of the step **Build the PDF and the page** holds the whole output.
 
-A push to a branch other than the default branch builds the page and publishes nothing. Overleaf pushes to such a branch when its changes conflict with GitHub's. The run's page links the page's folder as a zip, kept for seven days. Merge that branch into the default branch to publish it.
+A push to a branch other than the default branch builds the page and publishes nothing. Overleaf pushes to such a branch when its changes conflict with GitHub's. Its run offers the zip as usual. Merge that branch into the default branch to publish it.
 
 ### Updating tex8web
 
