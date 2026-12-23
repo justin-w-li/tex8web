@@ -822,6 +822,7 @@ const speech = {
       'double struck E times open bracket X given Y close bracket squared', 'p hat of open paren x given y close paren',
       'double struck P of open paren A given B close paren',
       'Corr of open paren X comma Y given Z close paren',
+      'P of open paren the absolute value of X minus Y is greater than 1 close paren',
     ].map(label => new RegExp(`aria-label='${label}'`)),
     // (E[X | Y] and E\bigl[X \bigm| Y\bigr], P(A | B) and P\Big(A \Big| B\Big))
     /(?:aria-label='E of open bracket X given Y close bracket'[^]*){2}/,

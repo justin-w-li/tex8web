@@ -279,11 +279,15 @@ const givenBar = (nodes, open) => {
   let depth = 0;
   for (const node of nodes.slice(open + 1)) {
     if (!tokenText(base(node))) continue; // (\middle's empty atoms)
-    if (opens(node)) depth++;
-    else if (closes(node) && !depth--) {
+    if (opens(node)) {
+      depth++;
+    } else if (closes(node)) {
+      if (depth--) continue;
       const rel = bars.filter(bar => bar.texClass === REL);
       return bars.length === 1 ? bars[0] : rel.length === 1 ? rel[0] : null;
-    } else if (!depth && ['|', '∣'].includes(tokenText(node))) bars.push(node);
+    } else if (!depth && ['|', '∣'].includes(tokenText(node))) {
+      bars.push(node);
+    }
   }
   return null;
 };
