@@ -1405,6 +1405,12 @@ const citations = {
     ['citation_author', 'Ann One'], ['citation_author', 'Bo Two'], ['citation_publication_date', '2024/03']],
   'test-citation-koma': [['author', 'Ann One, Bo Two'], ['citation_title', 'Groups and Rings'],
     ['citation_author', 'Ann One'], ['citation_author', 'Bo Two'], ['citation_publication_date', '2024/03/03']],
+  'test-citation-memoir': [['author', 'Ann One, Bo Two, Cy Three'], ['citation_title', 'Groups and Rings'],
+    ['citation_author', 'Ann One'], ['citation_author', 'Bo Two'], ['citation_author', 'Cy Three'],
+    ['citation_publication_date', '2024']],
+  // (revtex's title ends in two slashes, in og:title too)
+  'test-citation-revtex': [['author', 'Ann One, Bo Two'], ['citation_title', 'Groups and Rings//'],
+    ['citation_author', 'Ann One'], ['citation_author', 'Bo Two'], ['citation_publication_date', '2024/03/03']],
   'test-citation-book': [['author', 'Paul Erdős'], ['citation_title', 'Groups and Rings'],
     ['citation_author', 'Paul Erdős'], ['citation_publication_date', '2000/01/01']],
 };
@@ -6037,6 +6043,8 @@ function check(doc, result, out, aux) {
   if (citations[doc.name]) {
     const tags = [...html.matchAll(/<meta content='([^']*)' name='(author|citation_\w+)' \/>/g)].map(([, content, name]) => [name, content]);
     if (JSON.stringify(tags) !== JSON.stringify(citations[doc.name])) problems.push(`citation tags ${JSON.stringify(tags)}`);
+    // (the marks that separate the authors leave the title block as it was)
+    if (/<span class='author'>\s*<\/span>/.test(html)) problems.push('an empty author in the title block');
   }
   if (doc.up && !html.includes(`class='tex8web-control tex8web-up' href='${doc.up}'`)) problems.push('no link up to the index');
   // (test-icon.cfg's \WebIcon: the SVG beside the document, copied and

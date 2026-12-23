@@ -604,21 +604,27 @@
 
 % The authors, for page.lua's citation tags. tex4ht separates the authors
 % in the title block with <br class="and"> in the standard classes and
-% memoir, but KOMA-Script's \and and the \And of conference styles close the
-% tabular and open another, which writes a plain line break, as \\ does. So
-% \@author starts with \web@andwrap, which makes \and, \AND, and \And write
-% a mark first. The definitions are global, as each tabular cell is a group,
-% and made in \@author, as KOMA-Script defines \and inside \maketitle
-% (scrartcl.cls). The AMS classes print \authors in capitals, so their names
-% are typeset again, each in a <script> of type text/x-tex8web-author.
+% memoir, but KOMA-Script's \and, memoir's \andnext, and the \And of
+% conference styles write a plain line break, as \\ does. So \@author starts
+% with \web@andwrap, which makes \and, \AND, \And, and \andnext write a mark
+% first. The definitions are global, as each tabular cell is a group, and
+% made in \@author, as KOMA-Script defines \and inside \maketitle
+% (scrartcl.cls). revtex writes an element for each author, and compares
+% \@author with an empty list (revtex4-2.cls), so its \@author is left as
+% it is. The AMS classes print \authors in capitals, so their names are
+% typeset again, each in a <script> of type text/x-tex8web-author.
 \def\web@andmark{\HCode{<span class="tex8web-and"></span>}}
-\protected\def\web@andwrap{\@for\web@a:=and,AND,And\do{\ifcsname\web@a\endcsname
-    \expandafter\ifx\csname\web@a\expandafter\endcsname\csname web@wrapped@\web@a\endcsname\else
-        \global\expandafter\let\csname web@\web@a\expandafter\endcsname\csname\web@a\endcsname
-        \expandafter\xdef\csname\web@a\endcsname{\noexpand\web@andmark
-            \expandafter\noexpand\csname web@\web@a\endcsname}%
-        \global\expandafter\let\csname web@wrapped@\web@a\expandafter\endcsname\csname\web@a\endcsname
-    \fi\fi}}
+\def\web@ands{and,AND,And,andnext}
+\protected\def\web@andwrap{\@for\web@a:=\web@ands\do{\ifcsname\web@a\endcsname
+    \ifcsname web@wrapped@\web@a\endcsname
+        \expandafter\ifx\csname\web@a\expandafter\endcsname\csname web@wrapped@\web@a\endcsname
+        \else\web@andwrapone\fi
+    \else\web@andwrapone\fi\fi}}
+\def\web@andwrapone{%
+    \global\expandafter\let\csname web@\web@a\expandafter\endcsname\csname\web@a\endcsname
+    \expandafter\xdef\csname\web@a\endcsname{\noexpand\web@andmark
+        \expandafter\noexpand\csname web@\web@a\endcsname}%
+    \global\expandafter\let\csname web@wrapped@\web@a\expandafter\endcsname\csname\web@a\endcsname}
 \ifdefined\maketitle
     \AddToHook{cmd/maketitle/before}{%
         \ifdefined\author@andify
@@ -626,25 +632,26 @@
                 \def\and{\HCode{</script><script type="text/x-tex8web-author">}}%
                 \HCode{<script type="text/x-tex8web-author">}\authors\HCode{</script>}%
             \EndNoFonts}\fi
-        \else
-            \@for\web@a:=and,AND,And\do{%
-                \global\expandafter\let\csname web@before@\web@a\expandafter\endcsname\csname\web@a\endcsname
-                \global\expandafter\let\csname web@wrapped@\web@a\endcsname\@undefined}%
+        \else\ifdefined\@author@finish\else
+            \@for\web@a:=\web@ands\do{%
+                \global\expandafter\let\csname web@wrapped@\web@a\endcsname\@undefined
+                \ifcsname\web@a\endcsname
+                    \global\expandafter\let\csname web@before@\web@a\expandafter\endcsname\csname\web@a\endcsname
+                \fi}%
             \global\let\web@author\@author
             \edef\@author{\noexpand\web@andwrap\unexpanded\expandafter{\@author}}%
-        \fi}
-    % (and \@author as it was, as hyperref's pdfusetitle may read it at the
-    % first shipout)
+        \fi\fi}
+    % (and \@author as it was, for a class that typesets it again after
+    % \maketitle, as in a running head)
     \AddToHook{cmd/maketitle/after}{%
-        \ifdefined\author@andify\else
-            \@for\web@a:=and,AND,And\do{%
+        \ifdefined\author@andify\else\ifdefined\@author@finish\else
+            \@for\web@a:=\web@ands\do{\ifcsname web@wrapped@\web@a\endcsname
                 \expandafter\ifx\csname\web@a\expandafter\endcsname\csname web@wrapped@\web@a\endcsname
                     \global\expandafter\let\csname\web@a\expandafter\endcsname\csname web@before@\web@a\endcsname
-                \fi}%
+                \fi\fi}%
             \ifx\@author\@empty\else\global\let\@author\web@author\fi
-        \fi}
+        \fi\fi}
 \fi
-
 
 % --- the first page's footer ------------------------------------------------
 

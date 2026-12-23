@@ -46,7 +46,7 @@ local function unmarked_text(node)
   end
   local parts = {}
   for _, child in ipairs(node:get_children()) do parts[#parts + 1] = unmarked_text(child) end
-  return table.concat(parts, node:get_element_name() == "td" and " " or "")
+  return table.concat(parts, node:get_element_name() == "tr" and ";" or "")
 end
 
 local suffixes = {["Jr."] = true, Jr = true, ["Sr."] = true, Sr = true, II = true, III = true, IV = true}

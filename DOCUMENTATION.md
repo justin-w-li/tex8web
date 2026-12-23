@@ -492,7 +492,7 @@ A link to the page shared in a chat app or on a social site has a preview with t
 
 ### Citation managers
 
-The title, authors, date, and PDF are written in the page's head as Google Scholar's citation tags. A page saved to Zotero or another reference manager is saved with them. The authors are the names in `\author`, separated by `\and`, commas, semicolons, or "and", without `\thanks`, footnotes, marks, and the lines after `\\`, such as an affiliation or an email address. The names are read in the standard classes, KOMA-Script, memoir, revtex, and the AMS classes, and with authblk. If you set hyperref's `pdfauthor`, its names are used instead. Set `pdfauthor` when the names in the head are wrong. The date is the date that `\maketitle` prints, when it is in English or in numbers, such as March 3, 2024, or 2024-03-03. A date such as "Fall 2025" is left out. The PDF is the one given with `-p` or `\WebPDF`.
+The title, authors, date, and PDF are written in the page's head as Google Scholar's citation tags. A page saved to Zotero or another reference manager is saved with them. The authors are the names in `\author`, separated by `\and`, commas, semicolons, or "and", without `\thanks`, footnotes, marks, and the lines after `\\`, such as an affiliation or an email address. The names are read in the standard classes, KOMA-Script, memoir, revtex, and the AMS classes, and with authblk. If you set hyperref's `pdfauthor`, its names are used instead. Set `pdfauthor` when the names in the head are wrong. The date is the date that `\maketitle` prints, when it is in English or in numbers, such as March 3, 2024, or 2024-03-03. A date such as "Fall 2025" is left out. The PDF is the one given with `--pdf` or `\WebPDF`.
 
 ## Differences from the PDF
 

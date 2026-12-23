@@ -522,17 +522,19 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     equal(#d:query_selector("script"), 0)
     -- (the title block's authors: separated by <br class="and"> or by
     -- tex8web-text.tex's mark, each without the lines after a <br>, its
-    -- marks, and the rows of a table after the first; a suffix kept with
+    -- marks, and the rows of a table after the first, whose cells are
+    -- names; a suffix kept with
     -- its name; a name given twice taken once)
     local t = dom.parse([[<html><head><title>T</title><script type="text/x-tex8web-build" data-pdf=""></script>]]
       .. [[<script type="text/x-tex8web-contents">Contents</script><script type="text/x-tex8web-colors"></script></head><body>]]
       .. [[<div class="maketitle"><div class="author"><span>Ann One</span><a href="#tk-1"><span class="thank-mark">*</span></a>]]
       .. [[<span class="tex8web-and"></span><br /> <span>Bo Two, Jr.</span><br /><span>Some University</span>]]
-      .. [[<br class="and" /><div class="tabular"><table><tr><td>Cy Three</td></tr><tr><td>Univ</td></tr></table></div>]]
+      .. [[<br class="and" /><div class="tabular"><table><tr><td>Cy Three</td><td>Dee Four</td></tr><tr><td>Univ</td><td>Univ</td></tr></table></div>]]
       .. [[<br class="and" /><span>Ann One</span></div></div></body></html>]])
     local titled = {}
     page.build_data(t, titled)
-    equal(titled.authors, {"Ann One", "Bo Two, Jr.", "Cy Three"})
+    equal(titled.authors, {"Ann One", "Bo Two, Jr.", "Cy Three", "Dee Four"})
+    equal(#t:query_selector(".tex8web-and"), 0)
     -- (pdfauthor's names, over the title block's, split at semicolons only
     -- when it has one)
     local p = dom.parse([[<html><head><title>T</title><script type="text/x-tex8web-build" data-pdf=""></script>]]
@@ -542,7 +544,6 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     local given = {}
     page.build_data(p, given)
     equal(given.authors, {"One, Ann", "Two, Bo", "Three, Cy"})
-    equal(#t:query_selector(".tex8web-and"), 0)
     local e = parse("", [[<script type="text/x-tex8web-build" data-pdf=""></script>]]
       .. [[<script type="text/x-tex8web-contents">Contents</script>]]
       .. [[<script type="text/x-tex8web-colors"></script>]])
