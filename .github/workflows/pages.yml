@@ -1,8 +1,8 @@
 # The workflow that a writer's repository calls to publish its LaTeX
-# document on GitHub Pages (DOCUMENTATION.md, "Publishing on GitHub
-# Pages"). It builds the PDF and the page in tex8web's image of the commit
-# it is called at, offers the page's folder as a download, and deploys it
-# from the default branch when Pages is on. The build step is
+# document on GitHub Pages (DOCUMENTATION.md, "Publishing"). It builds
+# the PDF and the page in tex8web's image of the commit it is called at,
+# offers the page's folder as a download, and deploys it from the default
+# branch when Pages is on. The build step is
 # .github/pages/build.sh, tested by test/pages.mjs.
 name: Pages
 

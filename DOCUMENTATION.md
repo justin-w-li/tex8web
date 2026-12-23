@@ -4,7 +4,7 @@ To change tex8web, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 1. [Supported documents](#supported-documents)
 2. [Building a page](#building-a-page)
-3. [Publishing on GitHub Pages](#publishing-on-github-pages)
+3. [Publishing](#publishing)
 4. [Your own config](#your-own-config)
 5. [On the page](#on-the-page)
 6. [Differences from the PDF](#differences-from-the-pdf)
@@ -125,53 +125,79 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/doc" tex8web tex8web document.t
 
 tex8web runs Node, bibtex, makeindex, and makeglossaries through a POSIX shell, so it works on macOS and Linux, not Windows. On Windows, make4ht with `tex8web.mk4` stops with an error.
 
-## Publishing on GitHub Pages
+## Publishing
 
-A workflow of tex8web, a set of steps that GitHub runs for you, builds your document's PDF and page each time you push. Each run offers the page's folder as a zip on its page in the **Actions** tab. When GitHub Pages is on, the run also publishes the page at `https://<user>.github.io/<repository>/`. You need a GitHub account, and no install.
+A workflow of tex8web, a set of steps that GitHub runs for you, builds your document's PDF and page each time you put new files in its GitHub repository. You need a GitHub account, and no install.
 
-The published page and PDF are public. On GitHub's free plan, Pages publishes only from a public repository, so your source files and their history are public too. To keep them private, make the repository private and leave Pages off: each run then builds the page without publishing it, and keeps its zip for 30 days, against seven days otherwise. Unzip it, then open `index.html`, or put the folder on another host.
+The published page and PDF are public. On GitHub's free plan, Pages publishes only from a public repository, so your source files and their history are public too. Each run also offers the page's folder as a zip on its page in the **Actions** tab. With Pages off, a run publishes nothing, so a private repository keeps your source private and still gives you the page ([Keeping the source private](#keeping-the-source-private)).
 
 ### Setting up
 
 1. Make the repository:
-   - To start a new document, open [the template](https://github.com/justin-w-li/tex8web-template), select **Use this template**, then **Create a new repository**.
-   - For a project on Overleaf with GitHub sync, open the project, select **Integrations** in the left sidebar, then **GitHub**, and create a repository. Overleaf asks you to link your GitHub account the first time.
-   - Or use a repository you already have.
-2. In the repository on GitHub, open the **Settings** tab, then **Pages** in the left sidebar. Under **Build and deployment**, set **Source** to **GitHub Actions**. If the repository already published a site with Pages, your document's page replaces it. Skip this step to get the page as a zip only.
-3. Add the workflow file, unless the repository came from the template. On [the setup page](https://justin-w-li.github.io/tex8web/publish.html), enter the repository's address and follow its link, which opens the file on GitHub ready to commit. Or commit this file as `.github/workflows/publish.yml` yourself:
+   - For a new document, a folder on your computer, or a project on Overleaf's free plan, open [the template](https://github.com/justin-w-li/tex8web-template), select **Use this template**, then **Create a new repository**. The repository holds the workflow file and a sample document.
+   - For a project on Overleaf with GitHub sync, open the project, select **Integrations** in the left sidebar, then **GitHub**, and create a repository. Overleaf asks you to link your GitHub account the first time. Then add the workflow file, as for a repository you have.
+   - For a repository you have, add the workflow file. On [the setup page](https://justin-w-li.github.io/tex8web/publish.html), enter the repository's address and follow its link, which opens the file on GitHub ready to commit. Or commit this file as `.github/workflows/publish.yml` yourself:
 
-   ```yaml
-   name: Publish
-   on: [push, workflow_dispatch]
-   permissions:
-     contents: read
-     pages: write
-     id-token: write
-   jobs:
-     publish:
-       uses: justin-w-li/tex8web/.github/workflows/pages.yml@v0.1.0
-   ```
+     ```yaml
+     name: Publish
+     on: [push, workflow_dispatch]
+     permissions:
+       contents: read
+       pages: write
+       id-token: write
+     jobs:
+       publish:
+         uses: justin-w-li/tex8web/.github/workflows/pages.yml@v0.1.0
+     ```
 
-If your main file is not `main.tex`, or the one `.tex` file at the top of the repository, set `document` ([The settings](#the-settings)).
+2. Turn on Pages. In the repository on GitHub, open the **Settings** tab, then **Pages** in the left sidebar. Under **Build and deployment**, set **Source** to **GitHub Actions**. If the repository already published a site with Pages, your document's page replaces it. Skip this step to get the page as a zip only.
+3. Put your files in. Each time you do, the document is built and published again:
+   - From Overleaf with GitHub sync, select **Integrations**, **GitHub**, then **Push Overleaf changes to GitHub**. If you added the workflow file on GitHub, first select **Pull GitHub changes into Overleaf** in the same place.
+   - From Overleaf's free plan, or a folder on your computer, upload a zip. On Overleaf, open **File**, then **Download**, and select **Download as source (.zip)**. On a Mac, Control-click the folder in the Finder and select **Compress**. On Windows, right-click the folder and select **Send to**, then **Compressed (zipped) folder**. In the repository on GitHub, select **Add file**, then **Upload files**, drop the zip there as it is, and select **Commit changes**. Read [Uploading a zip](#uploading-a-zip) before the first upload.
+   - With git or GitHub Desktop, clone the repository, put your files in its folder, then commit and push. In a repository made from the template, delete the sample's `main.tex` and `references.bib`, or replace them with your files of the same names. Otherwise the sample is published.
 
-The commit starts the first build. Follow it in the repository's **Actions** tab. A build takes a few minutes, and the run's page shows the published address and the link to the zip. After that, each push to the default branch publishes the document again. From Overleaf, a push is **Integrations**, **GitHub**, then **Push Overleaf changes to GitHub**. If you added the file on GitHub, get it before your next push: on Overleaf, select **Pull GitHub changes into Overleaf** in the same place, and in a clone, run `git pull`.
+If your main file is not `main.tex`, or the one `.tex` file at the top of the repository or the zip, set `document` ([The settings](#the-settings)).
 
-On Overleaf's free plan, which has no GitHub sync, make the repository from the template and turn on Pages as above. To publish, open **File**, then **Download**, and select **Download as source (.zip)** in your project. In the repository on GitHub, select **Add file**, then **Upload files**, drop the zip there as it is, and select **Commit changes**. The zip is unpacked by the workflow. GitHub takes files of up to 25 MB this way. A zip of a project folder on your computer works the same way.
+Each commit to the default branch starts a run, which you can follow in the repository's **Actions** tab. A run takes a few minutes. Its page shows the published address, `https://<user>.github.io/<repository>/`, and the link to the zip. The run of a repository made from the template starts before Pages is on, so it publishes nothing and offers the sample's page as a zip.
 
-### The settings
+### Uploading a zip
 
-Settings go under `with:` in the workflow file, below `uses:`:
+Before you make the zip, leave out the files the build does not need: `build/`, `.git`, the PDF, LaTeX's working files such as `.aux`, `.log`, and `.synctex.gz`, and pictures your document does not use. GitHub takes an upload of up to 25 MB. Name your files without accented letters, as a file named in the Finder on a Mac with one is not found by the build.
 
-```yaml
-    with:
-      document: paper/article.tex
-      pdf: false
-      options: --no-contents
+The zip is public in a public repository, and stays in the repository's history. Each upload adds its size to that history. To publish changes, upload a new zip of the same name, which replaces the old one.
+
+A `.tex` file at the top of the repository that you change on GitHub after an upload is newer than the zip, so that file is published, and not the zip ([Which document is published](#which-document-is-published)). Delete the `.tex` files at the top of the repository to publish the zip again.
+
+### Pushing from your computer
+
+In a clone of a repository that has no workflow file, add the file with the setup page's link, which commits it on GitHub, then run `git pull`. A push of the file from your computer is refused when git signs in to GitHub with the token of GitHub's command-line tool, `gh`, as that token lacks the `workflow` scope. `gh auth refresh -s workflow` adds the scope.
+
+With `gh`, you can also turn on Pages without the settings page:
+
+```sh
+gh api -X POST repos/<user>/<repository>/pages -f build_type=workflow
 ```
 
-- **`document`**: your main `.tex` file, relative to the top folder of the repository, or of the zip for a project uploaded as a zip. Without it, the document is found as described below. To publish several documents of the repository, see [Several documents](#several-documents).
-- **`pdf`**: `false` to publish the page without the PDF. By default the PDF is built with latexmk, published beside the page, and linked from it.
-- **`options`**: more options for tex8web, separated by spaces, from [Building a page](#building-a-page). A path is relative to your document's folder, inside the zip for a project uploaded as a zip. A `tex8web.cfg` beside your document is read without an option. Leave out `-d`, which the workflow sets.
+When the repository already publishes from a branch, use `-X PUT` in place of `-X POST`. Both need admin rights on the repository.
+
+### Keeping the source private
+
+Make the repository private, and leave Pages off. Each run then builds the page without publishing it. The summary on the run's page, in the **Actions** tab, links to the zip of the page's folder, which is kept 30 days. Unzip it, then open `index.html`, or put the folder on [another host](#publishing-on-another-host).
+
+### A document in a larger repository
+
+Set `document` to the document's path, such as `thesis/main.tex`. Each push to the repository then builds the document, also a push that changes only other files. To build it only when its files change, replace the `on:` line of the workflow file with a filter:
+
+```yaml
+on:
+  push:
+    paths:
+      - thesis/**
+      - .github/workflows/publish.yml
+  workflow_dispatch:
+```
+
+List the document's folder, the workflow file, and every other file the document reads, such as a `.bib` file above its folder. A push that changes only a file outside the list publishes nothing, and no message says so. A run that you start with **Run workflow** in the **Actions** tab is not filtered.
 
 ### Several documents
 
@@ -192,6 +218,56 @@ Each page is published in a folder that follows the path of its file: `lectures/
 - A top folder named `fonts` or starting with `tex8web-` holds tex8web's files on the site, so a document may not be published there.
 - The build stops when two pages would be published in one folder, or one inside the other, as `notes.tex` and `notes/homework.tex` would. Rename or move one of the files.
 - When one document fails, nothing is published, and the site keeps the last version of every page.
+
+### Publishing on another host
+
+The page's folder works as it is at any address ([Building a page](#building-a-page)). The folder is `build/html/<document>/` after a build on your computer, `build/site/` for [several documents](#several-documents-on-one-site), or the unzipped zip of a run. Copy the folder to the host:
+
+- **University web space**: copy the folder into `public_html` in your home directory, with an SFTP app such as Cyberduck, FileZilla, or WinSCP, or with `scp` or `rsync`. On the server, run `chmod -R a+rX ~/public_html` and `chmod a+x ~` so that the files can be read. The page is then at `https://<host>/~<user>/<folder>/` at most universities, where `<host>` is the server's name.
+- **Netlify Drop**: sign in to Netlify, open [Netlify Drop](https://app.netlify.com/drop), and drag the folder onto it. A folder dropped without signing in is behind a password until you claim it by signing in. If the new project is private, select **Make public**.
+- **A server with Apache or nginx**: copy the folder into a folder that the server publishes. Their default settings serve every file of the page.
+
+### Previewing before publishing
+
+- Build the page on your computer ([Building a page](#building-a-page)), and open `build/html/<document>/index.html`.
+- In VS Code with LaTeX Workshop, build the page and the PDF each time you save, with this recipe in your `settings.json`. `tex8web` must be on your `PATH`:
+
+  ```json
+  "latex-workshop.latex.tools": [
+    { "name": "tex8web", "command": "tex8web", "args": ["%DOC_EXT%"] }
+  ],
+  "latex-workshop.latex.recipes": [
+    { "name": "tex8web", "tools": ["tex8web"] }
+  ],
+  "latex-workshop.latex.outDir": "%DIR%/build/pdf"
+  ```
+
+  To build with [Docker](#building-with-docker) instead, use this tool:
+
+  ```json
+  { "name": "tex8web", "command": "sh", "args": ["-c", "docker run --rm -u \"$(id -u):$(id -g)\" -v \"$PWD:/doc\" tex8web tex8web \"$1\"", "sh", "%DOCFILE_EXT%"] }
+  ```
+
+- Push to a branch other than the default branch. Its run builds the page and offers the zip, and publishes nothing.
+
+### Windows
+
+tex8web does not run on Windows ([Platform](#platform)), and the Docker commands of this documentation are for macOS and Linux. On Windows, publish with the workflow, which builds on GitHub. To see a change before you publish it, push it to another branch and open the zip of its run.
+
+### The settings
+
+Settings go under `with:` in the workflow file, below `uses:`:
+
+```yaml
+    with:
+      document: paper/article.tex
+      pdf: false
+      options: --no-contents
+```
+
+- **`document`**: your main `.tex` file, relative to the top folder of the repository, or of the zip for a project uploaded as a zip. Without it, the document is found as described below. To publish several documents of the repository, see [Several documents](#several-documents).
+- **`pdf`**: `false` to publish the page without the PDF. By default the PDF is built with latexmk, published beside the page, and linked from it.
+- **`options`**: more options for tex8web, separated by spaces, from [Building a page](#building-a-page). A path is relative to your document's folder, inside the zip for a project uploaded as a zip. A `tex8web.cfg` beside your document is read without an option. Leave out `-d`, which the workflow sets.
 
 ### Which document is published
 
@@ -499,7 +575,7 @@ Among several bars in these places, a `\mid` is spoken as "given", as in `P(|X| 
 
 ### Shared links
 
-A link to the page shared in a chat app or on a social site has a preview with the document title, and the abstract if there is one. When the page's address is given with [`--page-url`](#building-a-page) or [`\WebPageURL`](#your-own-config), the preview also shows a picture of the top of your PDF's first page. The [workflow](#publishing-on-github-pages) gives the address of the page it publishes.
+A link to the page shared in a chat app or on a social site has a preview with the document title, and the abstract if there is one. When the page's address is given with [`--page-url`](#building-a-page) or [`\WebPageURL`](#your-own-config), the preview also shows a picture of the top of your PDF's first page. The [workflow](#publishing) gives the address of the page it publishes.
 
 The picture is made with `pdftoppm`, from Poppler, which tex8web's image has. Without `pdftoppm` or a PDF, the preview has no picture. Apps keep a preview for some time, so to see a new one, share the address with a query string added, such as `?2`.
 
