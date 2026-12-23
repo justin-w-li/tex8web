@@ -5,7 +5,10 @@
 % hyperref, its \url is beside the footnote and inside it: the fixture
 % defines \capfooturl for that case (tex4ht's build has
 % \@ifpackageloaded{hyperref} true without it), and \capfootstar as * for
-% the starred floats.
+% the starred floats. A caption above its table has a \label and two
+% footnotes. With hyperref, a footnote holds \href and \cite. With the
+% caption package, a caption of two lines and a \captionof outside a
+% float have a footnote.
 \providecommand\capfootstar{}
 \makeatletter
 \def\addcontentsline#1#2#3{}
@@ -42,5 +45,33 @@ Text before the floats.
 \caption{Data from \url{https://example.com/data}.\footnote{Code at \url{https://example.com/code}.}}
 \end{table\capfootstar}
 \fi
+\begin{table\capfootstar}
+\caption{Above. A.\footnote{First of two.} B.\footnote{Second of two.}}\label{tab:above}
+\centering
+\begin{tabular}{cc}\capfootrule m & n\\\hline\end{tabular}
+\end{table\capfootstar}
+See Table~\ref{tab:above}\ifdefined\capfooturl{} and \autoref{tab:above}\fi.
+\ifdefined\capfooturl
+\begin{figure\capfootstar}
+\centering
+\fbox{Third figure}
+\caption{Site.\footnote{See \href{https://example.com/a\#b}{the site} and \cite{capfoot}.}}
+\end{figure\capfootstar}
+\fi
+\ifdefined\captionof
+\begin{figure\capfootstar}
+\centering
+\fbox{Long figure}
+\caption{A caption long enough to need a second line of text on the page and in the PDF, with a footnote at its end.\footnote{Note of the long caption.}}
+\end{figure\capfootstar}
+\begin{center}
+\captionof{table}{Free.\footnote{Note of the free caption.}}
+\end{center}
+\fi
 Text after the floats.
+\ifdefined\capfooturl
+\begin{thebibliography}{1}
+\bibitem{capfoot} A. Writer. A title. 2026.
+\end{thebibliography}
+\fi
 \end{document}

@@ -5553,39 +5553,63 @@ function hypcapProblems(html, { captions, texts = [], refs }) {
 
 // A \footnote or \footnotemark in a float's caption (the test-capfoot
 // fixtures): each caption's text with its footnote mark, and each entry of
-// the lists of tables (lot) and figures (lof) with its number, as in the
-// fixture's PDF from pdflatex, read with pdftotext; each footnote's mark
-// and text, in order; each mark in a caption a link to its footnote, whose
-// back link returns to the mark; and hyperref's \url as a link in a
-// caption and in its footnote. The PDF drops the text of a \footnote
+// the lists of tables (lot) and figures (lof) with its number and a link
+// to a float, as in the fixture's PDF from pdflatex, read with pdftotext;
+// each footnote's mark and text; each mark in a caption a link
+// to its footnote, whose back link returns to the mark; hyperref's \url
+// and \href as links in a caption and in its footnote; and the text of a
+// \ref to the float. The PDF drops the text of a \footnote
 // inside a float. The page keeps it, as it does on a plain article.
-const capfootNoOp = url => ({
-  captions: ['Table 1: Results.1', 'Figure 1: Plot.2', 'Table 2: Counts.3', 'Figure 2: Curve.4',
-    ...url ? ['Table 3: Data from https://example.com/data.5'] : []],
-  notes: ['1 See the note of the results.', '2 See the note of the plot.', '3 Text of the counts.', '4 Text of the curve.',
-    ...url ? ['5 Code at https://example.com/code.'] : []],
-  urls: url ? [['Table 3', 'https://example.com/data'], ['5', 'https://example.com/code']] : [],
-});
-const capfootLists = {
-  lot: ['1 Protected table.1', '2 Short table', '3 Marked table'],
-  lof: ['1 Short figure', '2 Protected figure.2'],
-  captions: ['Table 1: Protected table.3', 'Figure 1: Long figure.4', 'Table 2: Long table.5', 'Figure 2: Protected figure.6',
-    'Table 3: Marked table.7'],
-  notes: ['1 Note of the protected table.', '2 Note of the protected figure.', '3 Note of the protected table.',
-    '4 Note of the long figure.', '5 Note of the long table.', '6 Note of the protected figure.', '7 Text of the marked table.'],
+const capfootNoOp = (url, cap = false) => {
+  const above = url ? 6 : 5, long = above + (url ? 3 : 2);
+  return {
+    captions: ['Table 1: Results.1', 'Figure 1: Plot.2', 'Table 2: Counts.3', 'Figure 2: Curve.4',
+      ...url ? ['Table 3: Data from https://example.com/data.5'] : [],
+      `Table ${url ? 4 : 3}: Above. A.${above} B.${above + 1}`, ...url ? [`Figure 3: Site.${above + 2}`] : [],
+      ...cap ? [`Figure ${url ? 4 : 3}: A caption long enough to need a second line of text on the page and in the PDF, with a footnote at its end.${long}`,
+        `Table ${url ? 5 : 4}: Free.${long + 1}`] : []],
+    notes: ['1 See the note of the results.', '2 See the note of the plot.', '3 Text of the counts.', '4 Text of the curve.',
+      ...url ? ['5 Code at https://example.com/code.'] : [], `${above} First of two.`, `${above + 1} Second of two.`,
+      ...url ? [`${above + 2} See the site and [1].`] : [],
+      ...cap ? [`${long} Note of the long caption.`, `${long + 1} Note of the free caption.`] : []],
+    urls: url ? [['Table 3', 'https://example.com/data'], ['5', 'https://example.com/code'], [`${above + 2}`, 'https://example.com/a#b']] : [],
+    text: url ? 'See Table 4 and Table 4.' : 'See Table 3.',
+  };
+};
+// The lists of the report fixture come before the first
+// chapter, which sets the footnote counter back to zero.
+const capfootLists = (chapter = '') => {
+  const first = chapter ? 1 : 3;
+  return {
+    lot: [`${chapter}1 Protected table.1`, `${chapter}2 Short table`, `${chapter}3 Marked table`],
+    lof: [`${chapter}1 Short figure`, `${chapter}2 Protected figure.2`],
+    captions: [`Table ${chapter}1: Protected table.${first}`, `Figure ${chapter}1: Long figure.${first + 1}`,
+      `Table ${chapter}2: Long table.${first + 2}`, `Figure ${chapter}2: Protected figure.${first + 3}`,
+      `Table ${chapter}3: Marked table.${first + 4}`],
+    notes: ['1 Note of the protected table.', '2 Note of the protected figure.', `${first} Note of the protected table.`,
+      `${first + 1} Note of the long figure.`, `${first + 2} Note of the long table.`, `${first + 3} Note of the protected figure.`,
+      `${first + 4} Text of the marked table.`],
+  };
 };
 const capfoot = {
-  'test-capfoot': capfootNoOp(false), 'test-capfoot-caption': capfootNoOp(false), 'test-capfoot-twocolumn-plain': capfootNoOp(false),
-  'test-capfoot-hyperref': capfootNoOp(true), 'test-capfoot-both': capfootNoOp(true), 'test-capfoot-twocolumn': capfootNoOp(true),
-  'test-capfoot-lists': capfootLists, 'test-capfoot-lists-hyperref': capfootLists, 'test-capfoot-lists-caption': capfootLists,
-  'test-capfoot-lists-both': capfootLists, 'test-capfoot-lists-twocolumn': capfootLists,
+  'test-capfoot': capfootNoOp(false), 'test-capfoot-caption': capfootNoOp(false, true), 'test-capfoot-twocolumn-plain': capfootNoOp(false),
+  'test-capfoot-noslc': capfootNoOp(false, true), 'test-capfoot-hyperref': capfootNoOp(true), 'test-capfoot-both': capfootNoOp(true, true),
+  'test-capfoot-twocolumn': capfootNoOp(true, true), 'test-capfoot-lists': capfootLists(), 'test-capfoot-lists-hyperref': capfootLists(),
+  'test-capfoot-lists-caption': capfootLists(), 'test-capfoot-lists-both': capfootLists(), 'test-capfoot-lists-twocolumn': capfootLists(),
+  'test-capfoot-koma': capfootLists(), 'test-capfoot-report': capfootLists('1.'),
 };
-function capfootProblems(html, { lot = [], lof = [], captions, notes, urls = [] }) {
+function capfootProblems(html, { lot = [], lof = [], captions, notes, urls = [], text }) {
   const problems = [];
   for (const [list, wanted] of [['lot', lot], ['lof', lof]]) {
-    const found = [...html.matchAll(new RegExp(`<span class='${list}Toc'>([^]*?)</a></span>`, 'g'))].map(([, entry]) => plain(entry));
+    const entries = [...html.matchAll(new RegExp(`<span class='${list}Toc'>([^]*?)</a></span>`, 'g'))].map(([, entry]) => entry);
+    const found = entries.map(plain);
     if (found.join('|') !== wanted.join('|')) problems.push(`the ${list} entries read '${found.join('|')}'`);
+    for (const entry of entries) {
+      const [, to] = entry.match(/<a href='#([^']+)'/) ?? [];
+      if (!to || !html.includes(` id='${to}'`)) problems.push(`the ${list} entry '${plain(entry)}' links to no float`);
+    }
   }
+  if (text && !plain(html).includes(text)) problems.push(`the page has no text '${text}'`);
   const caps = [...html.matchAll(/<(figcaption|div class='caption')[^>]*>([^]*?)<\/(?:figcaption|div)>/g)].map(([, , inner]) => inner);
   if (caps.map(plain).join('|') !== captions.join('|')) problems.push(`the captions read '${caps.map(plain).join('|')}'`);
   const asides = [...html.matchAll(/<aside class='footnotetext[^']*'[^>]*>([^]*?)<\/aside>/g)].map(([, inner]) => inner);
@@ -5593,7 +5617,10 @@ function capfootProblems(html, { lot = [], lof = [], captions, notes, urls = [] 
     const [, mark = '', text = inner] = inner.match(/<span class='footnote-mark'>((?:(?!<\/span>)[^])*)<\/span>([^]*)$/) ?? [];
     return `${plain(mark)} ${plain(text)}`;
   };
-  if (asides.map(read).join('|') !== notes.join('|')) problems.push(`the footnotes read '${asides.map(read).join('|')}'`);
+  // A footnote outside a float is a side note beside its paragraph, before
+  // the notes of the floats at the end of the page: compared by number.
+  const byNumber = list => [...list].sort((a, b) => parseInt(a) - parseInt(b) || 0).join('|');
+  if (byNumber(asides.map(read)) !== byNumber(notes)) problems.push(`the footnotes read '${asides.map(read).join('|')}'`);
   for (const inner of caps) {
     for (const [, mark] of inner.matchAll(/<span class='footnote-mark'>((?:(?!<\/span>)[^])*)<\/span>/g)) {
       const name = `the mark ${plain(mark)} of '${plain(inner)}'`;
