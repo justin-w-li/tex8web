@@ -8,8 +8,10 @@
 % in a theorem, and in tabularx, tabular*, and longtable, with hyperref;
 % then with dvips names of the named model, an RGB color, a longtable with
 % head rows, a \columncolor under the rows' colors, and plain \hline rules
-% between the rows; then rows after a \showrowcolors. The build gives no
-% warning that tex4ht's \rowcolors code has gone.
+% between the rows; then rows after a \showrowcolors; then a \shortstack
+% in a cell and one in the text before a table, whose \ialign counts no
+% rows, as in the PDF. The build gives no warning that tex4ht's \rowcolors code
+% has gone.
 \documentclass{article}
 \usepackage[usenames,dvipsnames]{color}
 \usepackage{colortbl}
@@ -135,5 +137,16 @@ c & d \\
 {\rowcolors{1}{rose}{sky}
 \begin{tabular}{l}
 a \\ \showrowcolors b \\ c \\
+\end{tabular}}
+
+{\rowcolors{1}{rose}{sky}
+\begin{tabular}{l}
+\shortstack{a\\b} \\ c \\ d \\
+\end{tabular}}
+
+{\rowcolors{1}{rose}{sky}
+x \shortstack{x\\y}
+\begin{tabular}{l}
+f \\ g \\
 \end{tabular}}
 \end{document}

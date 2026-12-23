@@ -3188,6 +3188,15 @@ const colors = {
       .map(([selector, hex]) =>
         new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
     /id='TBL-21-3-'/, /^(?![^]*id='TBL-0+21-)/,
+    // (a \shortstack in a cell and one in the text, whose \ialign counts no
+    // rows in the PDF: tex4ht makes each a picture, so no row of its own is
+    // counted, and the rows after it keep the PDF's colors. The row that
+    // holds the \shortstack is not checked: the page drops that row, also
+    // without any color.)
+    ...[['22-2-', 'E5E5FF'], ['22-3-', 'FFE5E5'], ['23-1-', 'FFE5E5'], ['23-2-', 'E5E5FF']]
+      .map(([selector, hex]) =>
+        new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
+    /<img alt='xy' class='pic-halign'/,
   ],
   // (a \rowcolors in the preamble, with commands for each row, as in the
   // PDF: the three rows' colors, and no rule, as the commands are dropped)
