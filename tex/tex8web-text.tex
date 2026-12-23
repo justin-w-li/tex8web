@@ -1273,9 +1273,14 @@
 % No mark is left before \nolinebreak or a \linebreak[n] with n below 4,
 % which remove the \hfill (\@no@lnbk, latex.ltx), or in the leaders of
 % \dotfill and \hrulefill, which tex4ht draws as dots or drops. \HCode
-% writes nothing in a picture.
+% writes nothing in a picture. In \underline's argument, a box in the PDF
+% (\ifweb@hspace@inbox below), an \hfill outside any inner box has no
+% width, and leaves no glue.
 \let\web@hfill\hfill
-\protected\def\hfill{\ifweb@fill \ifdim\lastkern=-7sp \web@hfill\web@fill@leaddone
+\protected\def\hfill{\ifweb@hspace@inbox\ifhmode\ifinner\else
+        \expandafter\expandafter\expandafter\expandafter\expandafter\expandafter\expandafter\@gobble
+    \fi\fi\fi\web@hfill@main}
+\def\web@hfill@main{\ifweb@fill \ifdim\lastkern=-7sp \web@hfill\web@fill@leaddone
         \else \web@hfill\web@fill@hfill \fi \else \web@hfill \fi
     \ifhmode\ifinner\else\expandafter\expandafter\expandafter\web@hfill@peek\fi\fi}
 \def\web@hfill@peek{\futurelet\web@next\web@hfill@mark}
@@ -1628,12 +1633,24 @@
 % (an \hspace in \underline's argument is in an \hbox in the PDF, where
 % no line breaks, but tex4ht's \underline sets the argument in a group in
 % the paragraph, after html4.4ht's \a:underline gobbles \o:underline:. It
-% is set in a group that marks its \hspace as in a box)
+% is set in a group that marks its \hspace as in a box. An \hfill there
+% has no width, as in the PDF's box, and a \rule of no height is a blank
+% of its width, as an \hspace; tex4ht would write a gap of spaces for each)
+% (the kernel's \underline is robust, and latex.4ht's is not: nameref's
+% title, which nameref.4ht reads in an \edef as \label runs, a caption's,
+% and an entry of the contents would hold its expansion, which stops the
+% build in a title or writes LaTeX's math underline. \protected keeps it
+% whole, as \footnote above. The switch is protected too, for a caller
+% that expands tex4ht's inner \@@underline, where a \newif switch would
+% leave an unbalanced \iffalse)
 \newif\ifweb@hspace@inbox
+\protected\def\web@hspace@inboxtrue{\let\ifweb@hspace@inbox\iftrue}
 \catcode58 11
 \def\web@underline@arg#1#2{{\web@hspace@inboxtrue #2}}
 \Configure{underline}{\HCode{<span class="underline">}\web@underline@arg}{\HCode{</span>}}
 \catcode58 12
+\let\web@underline\underline
+\protected\def\underline{\web@underline}
 % (an empty group after the font, as in \web@headsize, tex8web-page.tex)
 \catcode58 11
 \def\web@hspace@box#1#2#3{\ifx\EndPicture\:UnDef \leavevmode
@@ -1724,9 +1741,11 @@
     \begingroup
     \setlength\@tempdima{#1}\setlength\@tempdimb{#2}\setlength\@tempdimc{#3}%
     \let\web@rule@do\web@rule
-    \ifdim\@tempdimb>\z@ \ifdim\@tempdimc>\z@ \let\web@rule@do\web@rule@span \fi\fi
+    \ifdim\@tempdimb>\z@ \ifdim\@tempdimc>\z@ \let\web@rule@do\web@rule@span
+        \else\ifweb@hspace@inbox \let\web@rule@do\web@rule@blank \fi\fi\fi
     \web@rule@do[#1]{#2}{#3}%
     \endgroup}
+\def\web@rule@blank[#1]#2#3{\hspace*{#2}}
 \def\web@rule@span[#1]#2#3{%
     \HCode{<span class="tex8web-rule" style="--tex8web-rule-width: \web@over\@tempdimb\web@textwidth;
         --tex8web-rule-height: \web@bodyem\@tempdimc; --tex8web-rule-raise: \web@bodyem\@tempdima"><span></span></span>}%
