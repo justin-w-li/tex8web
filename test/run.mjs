@@ -4796,6 +4796,56 @@ const cellText = text => text === null ? '(?:(?!</td>)[^])*'
   : cellGap + [...text].map(c => ({ ' ': '\\s+', '_': '(?:\u202f|&#x202F;)', '-': '\u2212', '*': '[\u22c5\u00b7]', '.': '\\.', '(': '\\(', ')': '\\)' })[c] || c).join(cellTag) + cellGap;
 const dcolumn = (...cells) => new RegExp(cells.map(text => `<td[^>]*>${cellText(text)}</td>`).join('\\s*'));
 
+// tabularray's tables, as tabularray.4ht writes them, with the 2021
+// release that a source may ship beside the document (loaded here with
+// [=v2021]) and with the current one: a table of its kind (tblr, talltblr,
+// or longtblr) holding the parts given, in order, each a pattern; a cell
+// by its text, with the attributes and style it must have; a caption by
+// its text, with tex4ht's anchors and the space after "Table" between.
+const tblrIn = (kind, ...parts) => new RegExp(`<table class='tabularray ${kind}'[^>]*>(?:(?!</table>)[^])*` + parts.join('(?:(?!</table>)[^])*'));
+const tblrCell = (text, attrs = '', tag = 'td') => `<${tag} (?=[^>]*${attrs})[^>]*>\\s*(?:<[^>]*>\\s*)*${text}\\s*(?:<[^>]*>\\s*)*</${tag}>`;
+const tblrCaption = (number, text) => `<caption[^>]*>(?:<a id='[^']*'></a>\\s*)*Table(?:\\s|<[^>]*>)*${number}${text}</caption>`;
+const solid = width => `border-top:${width}px solid currentColor;`;
+// (the PDF's: tabularray's numbers, the user's caption-sep, and the
+// LaTeX caption's of the float; no <p> or other text among a longtblr's
+// rows, and every table of the document set as a table)
+const tblrCases = (multicolumn) => [
+  tblrIn('talltblr', tblrCaption(1, ' – Tall caption'), tblrCell('Tall one', solid('0\\.797')), tblrCell('Tall two')),
+  // (entry=none: the caption stays)
+  tblrIn('talltblr', tblrCaption(2, ' – Hidden entry'), tblrCell('Noentry one'), tblrCell('Noentry two')),
+  tblrIn('longtblr', tblrCaption(3, ' – Long caption'), tblrCell('Long head one', solid('0\\.797'), 'th'), tblrCell('Long head two', '', 'th'),
+    tblrCell('Long body one'), tblrCell('Long body two'), tblrCell('Long body three'), tblrCell('Long body four')),
+  tblrIn('longtblr', tblrCaption(4, ' – '), tblrCell('Bare long one'), tblrCell('Bare long two')),
+  /^(?![^]*<table class='tabularray longtblr'(?:(?!<\/table>)[^])*(?:<p[\s>]|Continued))/,
+  tblrIn('tblr', tblrCell('Plain one', solid('0\\.797')), tblrCell('Plain two'), tblrCell('Plain three'), tblrCell('Plain four', 'border-bottom:0\\.797px solid')),
+  // (\SetCell's spans, the cells under them left out, and the | rules)
+  tblrIn('tblr', tblrCell('Wide span', "colspan='2'[^>]*border-left:0\\.797px solid"), '<!--', tblrCell('Span right', 'border-right:0\\.797px solid'),
+    tblrCell('Tall span', "rowspan='2'"), tblrCell('Span mid'), tblrCell('Span end'), '<tr', '<!--', tblrCell('Span low'), tblrCell('Span last')),
+  { source: "seven cells in the table of \\SetCell's spans", test: html => (html.match(/<table class='tabularray tblr'[^>]*>(?:(?!<\/table>)[^])*Wide span(?:(?!<\/table>)[^])*<\/table>/)?.[0].match(/<td /g) ?? []).length === 7 },
+  ...multicolumn ? [tblrIn('tblr', tblrCell('Multi span', "colspan='2'"), tblrCell('Multi right'), '<tr', tblrCell('Multi a'), tblrCell('Multi b'), tblrCell('Multi c'))] : [],
+  tblrIn('tblr', tblrCell('Dashed bg', "border-top:0\\.797px dashed currentColor;background-color:light-dark\\(#FFFF00"), tblrCell('Dashed two', 'border-top:0\\.797px dashed'),
+    tblrCell('Dashed three', solid('0\\.797')), tblrCell('Dashed four', solid('0\\.797'))),
+  // (the [t] and [b] baselines, in a paragraph)
+  /Top text\s*(?:<\/p>\s*)?<table class='tabularray tblr'[^>]*>(?:(?!<\/table>)[^])*Top first(?:(?!<\/table>)[^])*Top second\s*<\/td>(?:(?!<\/table>)[^])*<\/table>\s*(?:<p>\s*)?after top/,
+  /bottom text\s*(?:<\/p>\s*)?<table class='tabularray tblr'[^>]*>(?:(?!<\/table>)[^])*Bottom first(?:(?!<\/table>)[^])*Bottom second\s*<\/td>(?:(?!<\/table>)[^])*<\/table>\s*(?:<p>\s*)?after\s+bottom\./,
+  tblrIn('tblr', tblrCell("<span class='cmti-10'>Italic cell</span>")),
+  // (a table float's LaTeX caption, booktabs' rules, a row's font and
+  // background, and math in a cell)
+  new RegExp("<figcaption class='caption'[^>]*><span class='id'>Table<span class='tex8web-nbsp'> </span>5: </span><span class='content'>Float caption</span></figcaption>\\s*" +
+    tblrIn('tblr', tblrCell("<span class='cmbx-10'>Float\\s+head</span>", solid('1\\.59406')), tblrCell("<span class='cmbx-10'>Float math</span>"),
+      tblrCell('Float\\s+row', `${solid('0\\.99632')}border-bottom:1\\.59406px solid currentColor;background-color:light-dark\\(#BFBFBF`),
+      "<td [^>]*background-color:light-dark\\(#BFBFBF[^>]*>\\s*<mjx-container").source),
+  /<div class='newtheorem'[^>]*>(?:(?!<\/div>)[^])*<table class='tabularray tblr'[^>]*>(?:(?!<\/table>)[^])*Theorem cell/,
+  /<aside class='footnotetext[^>]*>(?:(?!<\/aside>)[^])*<table class='tabularray tblr'[^>]*>(?:(?!<\/table>)[^])*<span class='cmr-8'>Foot cell<\/span>/,
+  // (each \ref links to its table's caption, the float's to its anchor
+  // before the float)
+  new RegExp("^(?=[^]*References: <a href='#([^']+)'>1</a>, <a href='#([^']+)'>3</a>, <a href='#([^']+)'>5</a>\\.)" +
+    "(?=[^]*<caption[^>]*>(?:(?!</caption>)[^])*id='\\1'(?:(?!</caption>)[^])*Tall caption)" +
+    "(?=[^]*<caption[^>]*>(?:(?!</caption>)[^])*id='\\2'(?:(?!</caption>)[^])*Long caption)" +
+    "(?=[^]*<div class='table'>(?:(?!</div>)[^])*id='\\3'(?:(?!</div>)[^])*Float caption)"),
+  { source: `${multicolumn ? 14 : 13} tabularray tables`, test: html => (html.match(/<table class='tabularray /g) ?? []).length === (multicolumn ? 14 : 13) },
+];
+
 // Where each table sits, from its class: at the indent of a paragraph it
 // starts, at the left after text, a \noindent, or a heading, in a cell's
 // line (a makecell's too), centered by center, \centering, and a float's
@@ -4874,6 +4924,16 @@ const tables = {
     /Linked medium(?:(?!<\/tr>)[^])*>1(?:<[^>]*>)*(?: |<span[^>]*class=.tmspace.><\/span>)(?:<[^>]*>)*234/,
     /See table<span class='tex8web-nbsp'> <\/span><a href='#([^']+)'>1<\/a>[^]*?<div class='table'>\s*<p[^>]*\bid='\1'/,
     /Math after the table: (?:<[^>]*>)*<mjx-container/,
+  ],
+  'test-tabularray-2021': tblrCases(true),
+  'test-tabularray-current': tblrCases(false),
+  // (without hyperref: LaTeX's caption-sep, and \ref as text)
+  'test-tabularray-2021-plain': [
+    tblrIn('talltblr', tblrCaption(1, ': Plain tall'), tblrCell('Plain tall one', solid('0\\.797')), tblrCell('Plain tall two')),
+    tblrIn('longtblr', tblrCaption(2, ': Plain long'), tblrCell('Plain head one', '', 'th'), tblrCell('Plain head two', '', 'th'),
+      tblrCell('Plain body one'), tblrCell('Plain body two')),
+    /^(?![^]*<table class='tabularray longtblr'(?:(?!<\/table>)[^])*(?:<p[\s>]|Continued))/,
+    /References: 1, 2\./,
   ],
 };
 
