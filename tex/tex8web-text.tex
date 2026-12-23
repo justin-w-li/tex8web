@@ -2202,9 +2202,10 @@
     % loaded here would renumber the fonts of the page's pictures. The page
     % number is 1, not empty, because its font hook may take an argument
     % (memoir's \cftchapterpagefont as \textrm). The weight is the one at
-    % the entry's text, when the entry has one, as a \bfseries after the
-    % text sets the page number. titletoc typesets the text twice, the
-    % second time after its format (\ttl@tocentry, titletoc.sty).
+    % the entry's text, when the entry has one, because a \bfseries after
+    % the text is the page number's font. titletoc typesets the text
+    % twice, the second time after its format (\ttl@tocentry,
+    % titletoc.sty).
     \def\web@tocmeasure#1#2#3#4#5{%
         \web@tocset{#1}{indent}{\the\dimexpr#2}\web@tocset{#1}{number}{\the\dimexpr#3}%
         \web@tocset{#1}{skip}{\the\dimexpr#4}\web@tocset{#1}{weight}{#5}%

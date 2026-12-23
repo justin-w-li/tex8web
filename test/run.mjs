@@ -323,17 +323,8 @@ const measured = {
   'test-tocpart': { '--tex8web-toc-part-skip': '2.25em' },
   'test-tocpart-report': { '--tex8web-toc-part-skip': '2.25em' },
   'test-tocpart-tocloft': { '--tex8web-toc-part-skip': '1.5em' },
-  // (contents whose page numbers a command with one argument sets, from
-  // memoir's or tocloft's hooks: each level measured as with the default
-  // hooks. In test-tocpagefont-memoir, memoir's lengths from the fixture:
-  // the chapter 2em below the entry before, sections indented 2em with
-  // numbers 3em wide, subsections indented 5em with numbers 4em wide;
-  // memoir's own for the levels below, the subparagraph at 12em with
-  // numbers 6em wide. A section whose page number \textbf sets keeps the
-  // normal weight. In test-tocpagefont-generated, memoir's lengths from the
-  // fixture: the chapter 1.5em below the entry before, sections indented
-  // 2.5em with numbers 3.5em wide. tocloft's lengths from the guards'
-  // fixtures)
+  // (one-argument page-number hooks: each level measured as with the default
+  // hooks, and a section whose page number \textbf sets stays normal)
   'test-tocpagefont-memoir': { '--tex8web-toc-chapter-skip': '2em', '--tex8web-toc-chapter-weight': 'bold',
     '--tex8web-toc-section-indent': '2em', '--tex8web-toc-section-number': '3em',
     '--tex8web-toc-section-weight': 'normal', '--tex8web-toc-subsection-indent': '5.00002em',
