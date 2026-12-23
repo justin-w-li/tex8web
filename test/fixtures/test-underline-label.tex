@@ -5,8 +5,11 @@
 % and in a caption, with \pagestyle{headings}, whose \markright
 % reads the title too. Then labels after a heading's first, on items,
 % which name the heading; a theorem's name; a description's term; a
-% caption with no label; a short title; math; and a run-in heading. Each heading holds its underline as in the PDF, and
-% \ref, \nameref, and the contents read as in the PDF.
+% caption with no label; a short title; math; and a run-in heading.
+% Then the \hfill's other forms, \hspace{\fill}, \hspace*{\fill}, and
+% \hspace{\stretch{1}}, and an \hfill in a \parbox in \underline, which
+% stretches across the \parbox. Each heading holds its underline as in
+% the PDF, and \ref, \nameref, and the contents read as in the PDF.
 \documentclass{article}
 \usepackage{hyperref}
 \pagestyle{headings}
@@ -50,4 +53,9 @@ Text ten.
 More names: \nameref{first}; \nameref{second}; \nameref{thm};
 \nameref{term}; \nameref{short}; \nameref{math};
 \nameref{para}.
+\section{Glue \underline{left\hspace{\fill}right} eleven}\label{glue}
+Text \underline{left\hspace*{\fill}right} and
+\underline{left\hspace{\stretch{1}}right} eleven: \nameref{glue}.
+
+\underline{\parbox{6cm}{Name\hfill Date}}
 \end{document}

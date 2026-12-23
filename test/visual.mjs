@@ -1446,7 +1446,7 @@ const hspaceNegative = `(() => {
 // kern, in cmbx10's TFM read with tftopl, sum to 4.067343; cmbx12's,
 // the PDF's, to 3.973.
 const underlineWidths = {
-  'test-underline-label': [3.375, 4.067, 2.25, 3, 3.49, 2],
+  'test-underline-label': [3.375, 4.067, 2.25, 3, 3.49, 2, 4.067, 3.49, 3.49, 3.49],
   'test-underline-label-nameref': [3.375, 2.25, 4.067, 3, 2, 3.49],
   'test-underline-label-report': [2.25, 3.375, 2, 3],
   'test-underline-label-caption': [3],

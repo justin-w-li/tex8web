@@ -3048,6 +3048,13 @@ const contents = {
     new RegExp(`<span class='sectionToc'><span class='tocnumber'>6<\\/span><a [^>]*>Solve ${ulMath} ten<\\/a><\\/span>`),
     new RegExp(`More names: (?:<a [^>]*>(?:(?!<\\/a>)[^])*<\\/a>;\\s+){2}<a [^>]*>${ulTitle([{ u: 'Name' }])}<\\/a>;`),
     new RegExp(`;\\s+<a [^>]*>Solve ${ulMath} ten<\\/a>;\\s+<a [^>]*>${ulTitle(['Run ', { u: 'word' }])}<\\/a>\\.`),
+    // (\hspace{\fill}, \hspace*{\fill}, and \hspace{\stretch{1}} have no
+    // width in the underline's box, as \hfill; an \hfill in a \parbox in
+    // \underline stretches across the \parbox, and leaves its mark)
+    ulHead('h3', 'sectionHead', 'Glue ', { u: 'leftright' }, ' eleven'),
+    ulToc('sectionToc', '7', 'Glue ', { u: 'leftright' }, ' eleven'),
+    new RegExp(`Text ${ulTitle([{ u: 'leftright' }, ' and ', { u: 'leftright' }])} eleven: <a [^>]*>${ulTitle(['Glue ', { u: 'leftright' }, ' eleven'])}<\\/a>\\.`),
+    /<span class='underline'>Name<span class='tex8web-hfill-gap'> <\/span><span class='tex8web-hfill'>Date<\/span><\/span>/,
   ],
   // (\underline in captions under the caption package, which reads a
   // caption's title as it begins)
