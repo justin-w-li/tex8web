@@ -6077,10 +6077,11 @@ function check(doc, result, out, aux) {
   // (a link's preview card, with \WebPageURL's address as the page's
   // folder, ending in /, also when given without the /, with a query and a
   // #, or with index.html:
-  // og:url, and the picture of the PDF's first page beside the page, 1200 ×
-  // 630 px and under WhatsApp's 600 KB. Its bottom rows fade to the page's
-  // color, white or \pagecolor's, with a softened line in the fade, and a
-  // page with a shading over it keeps the line cut at the last row.
+  // og:url, a full address in citation_pdf_url, and the picture of the
+  // PDF's first page beside the page, 1200 × 630 px and under WhatsApp's
+  // 600 KB. Its bottom rows fade to the page's color, white or \pagecolor's,
+  // with a softened line in the fade, and a page with a shading over it
+  // keeps the line cut at the last row.
   // test-photo, with a PDF and no address, has neither tag nor picture)
   const previews = { 'test-preview': ['https://example.org/notes/', [255, 255, 255]],
     'test-preview-color': ['https://example.org/notes/color/', [255, 242, 204]], 'test-preview-shade': ['https://example.org/notes/shade/'] };
@@ -6091,6 +6092,8 @@ function check(doc, result, out, aux) {
       "<meta content='1200' property='og:image:width' />", "<meta content='630' property='og:image:height' />",
       `<meta content='${title}' property='og:image:alt' />`, "<meta content='summary_large_image' name='twitter:card' />"];
     if (!html.includes(tags.join(''))) problems.push(`not the tags of a link's preview card: ${tags.join(' ')}`);
+    const pdf = `<meta content='${url}${doc.name}.pdf' name='citation_pdf_url' />`;
+    if (!html.includes(pdf)) problems.push(`not ${pdf}, the PDF's full address`);
     const file = join(out, 'tex8web-preview.png');
     const png = existsSync(file) ? readFileSync(file) : Buffer.alloc(0);
     const { width, height, channels, rows } = png.length ? decode(png) : {};
