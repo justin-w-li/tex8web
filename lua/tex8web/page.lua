@@ -34,6 +34,7 @@ end
 -- moves tex8web-page.tex's build elements into context, for the later
 -- passes: the PDF (context.pdf: TEX8WEB_PDF, set by -p, or else \WebPDF's),
 -- the page above (context.up: TEX8WEB_UP, from -u, or else \WebUp's), the
+-- tab icon (context.icon: TEX8WEB_ICON, from --icon, or else \WebIcon's), the
 -- font families (context.families), the \WebMathMacros definitions
 -- (context.macros), the colors for math (context.colors), and \contentsname
 -- as tex4ht writes it (context.contents). Also gives <html> its classes, as
@@ -53,6 +54,9 @@ function M.build_data(document, context)
   local up = os.getenv("TEX8WEB_UP") or ""
   if up == "" then up = element:get_attribute("data-up") end
   context.up = up ~= "" and up or nil
+  local icon = os.getenv("TEX8WEB_ICON") or ""
+  if icon == "" then icon = element:get_attribute("data-icon") end
+  context.icon = icon ~= "" and icon or nil
   local body, roman, sans, mono = (element:get_attribute("data-fonts") or ""):match("(%S+) (%S+) (%S+) (%S+)")
   context.families = {body = body, roman = roman, sans = sans, mono = mono}
   context.textwidth = tonumber(element:get_attribute("data-textwidth"))
@@ -254,6 +258,16 @@ local function contents(document, body, title)
   return nav, title
 end
 
+-- copies source next to the page as name, and adds it to the output. It is
+-- written here, as mkutils' copy keeps the source's name.
+local function copy(context, source, name)
+  local path = context.dir .. "/" .. name
+  local f = assert(io.open(path, "wb"))
+  f:write(assert(files.read(source)))
+  f:close()
+  Make:add_file(path)
+end
+
 -- the controls at the top left: the page above (-u, \WebUp), the table of
 -- contents (a drawer on a narrow screen; hidden or shown on a wide one),
 -- the PDF (-p, \WebPDF, copied next to the page), the theme, tex8web's
@@ -280,13 +294,7 @@ function M.controls(document, context)
     if lfs.attributes(context.pdf) == nil then
       log:warning("no PDF at " .. context.pdf .. "; build it first")
     else
-      -- (written here, as mkutils' copy keeps the source's name, and the
-      -- PDF is linked under the document's)
-      local path = context.dir .. "/" .. context.input .. ".pdf"
-      local f = assert(io.open(path, "wb"))
-      f:write(assert(files.read(context.pdf)))
-      f:close()
-      Make:add_file(path)
+      copy(context, context.pdf, context.input .. ".pdf")
       control(controls, "pdf", {class = "tex8web-control", href = context.input .. ".pdf",
         target = "_blank", title = label(context, "viewAsPdf"), ["aria-label"] = label(context, "viewAsPdf")})
     end
@@ -308,6 +316,26 @@ function M.controls(document, context)
   local main = body:create_element("main")
   dom.set_children(main, body:get_children())
   dom.set_children(body, toc and {controls, toc, main} or {controls, main})
+end
+
+local icon_types = {svg = "image/svg+xml", png = "image/png", ico = "image/x-icon"}
+
+-- the tab icon (--icon, \WebIcon), copied next to the page as favicon.svg,
+-- .png, or .ico. Without one, prerender.mjs draws the title's first letter.
+function M.icon(document, context)
+  if not context.icon then return end
+  local extension = (context.icon:match("%.(%w+)$") or ""):lower()
+  local type = icon_types[extension]
+  if not type then
+    error("the tab icon " .. context.icon .. " is not an SVG, PNG, or ICO file")
+  end
+  if lfs.attributes(context.icon) == nil then
+    log:warning("no icon at " .. context.icon)
+    return
+  end
+  copy(context, context.icon, "favicon." .. extension)
+  local head = document:query_selector("head")[1]
+  head:add_child_node(head:create_element("link", {rel = "icon", href = "favicon." .. extension, type = type}))
 end
 
 -- tex4ht's \addcontentsline puts the entry's anchor where it is called

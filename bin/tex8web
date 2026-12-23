@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds a LaTeX document's web page:
-#   tex8web [-c config] [-d out] [-B aux] [-p pdf | --no-pdf] [-u url] [--no-contents] [make4ht options] document.tex
+#   tex8web [-c config] [-d out] [-B aux] [-p pdf | --no-pdf] [-u url] [--icon file] [--no-contents] [make4ht options] document.tex
 #   tex8web --version
 #   tex8web --site folder
 #   tex8web --help
@@ -8,21 +8,22 @@
 # names a PDF, --no-pdf leaves it out, or the build is a draft. The page
 # goes to out/index.html (default: build/html/<document> beside the
 # document), and tex4ht's files to aux (default: build/tex4ht/<document>
-# beside the document). -d, -B, -p, and -c are relative to the directory
-# tex8web runs from. The lines of the config given with -c, then those of
-# a tex8web.cfg beside the document, are added to tex8web's config,
-# tex/tex8web-make4ht.cfg.
+# beside the document). -d, -B, -p, --icon, and -c are relative to the
+# directory tex8web runs from. The lines of the config given with -c, then
+# those of a tex8web.cfg beside the document, are added to tex8web's
+# config, tex/tex8web-make4ht.cfg.
 # The page links to the PDF, as \WebPDF does, and -u to the page above,
-# as \WebUp does, through TEX8WEB_PDF and TEX8WEB_UP. --no-contents leaves
+# as \WebUp does, through TEX8WEB_PDF and TEX8WEB_UP, and --icon gives its
+# tab icon, as \WebIcon does, through TEX8WEB_ICON. --no-contents leaves
 # out the table of contents made for a document that prints none, as
 # \WebNoContents does, through TEX8WEB_NO_CONTENTS. make4ht runs in the
 # document's directory, where pictures, \WebPDF, and the bibliography are
 # found. --site shares the files that the pages under folder have in common
 # (js/site.mjs).
 set -e
-# (only -p, -u, and --no-contents set these, so that a value left in the
-# shell does not change the page)
-unset CDPATH TEX8WEB_PDF TEX8WEB_UP TEX8WEB_NO_CONTENTS
+# (only -p, -u, --icon, and --no-contents set these, so that a value left
+# in the shell does not change the page)
+unset CDPATH TEX8WEB_PDF TEX8WEB_UP TEX8WEB_ICON TEX8WEB_NO_CONTENTS
 
 self=$0
 while [ -L "$self" ]; do
@@ -32,7 +33,7 @@ done
 root=$(cd "$(dirname "$self")/.." && pwd -P)
 
 absolute() { case $1 in /*) printf '%s\n' "$1" ;; *) printf '%s\n' "$PWD/$1" ;; esac; }
-usage="usage: tex8web [-c config] [-d out] [-B aux] [-u url] [-p pdf | --no-pdf] [--no-contents] [make4ht options] document.tex
+usage="usage: tex8web [-c config] [-d out] [-B aux] [-u url] [-p pdf | --no-pdf] [--icon file] [--no-contents] [make4ht options] document.tex
        tex8web --site folder
        tex8web --version"
 help="$usage
@@ -46,6 +47,7 @@ in build/html/document/, both beside document.tex.
   -u url          add an up button that links to url
   -p pdf          link the page to pdf instead of building the PDF
   --no-pdf        build no PDF
+  --icon file     use file (SVG, PNG, or ICO) as the page's tab icon
   --no-contents   leave out the table of contents made by tex8web
   -m draft        run LaTeX once, without bibliography, index, glossaries, or PDF
   --shell-escape  run LaTeX with full shell escape (only for trusted documents)
@@ -83,7 +85,7 @@ count=$#
 while [ "$count" -gt 0 ]; do
   arg=$1; shift; count=$((count - 1))
   case $arg in
-    -c|-d|-B|-p|-u)
+    -c|-d|-B|-p|-u|--icon)
       [ "$count" -gt 0 ] || { echo "$usage" >&2; exit 2; }
       value=$1; shift; count=$((count - 1))
       case $arg in
@@ -92,6 +94,7 @@ while [ "$count" -gt 0 ]; do
         -B) aux=$(absolute "$value") ;;
         -p) TEX8WEB_PDF=$(absolute "$value"); export TEX8WEB_PDF; pdf= ;;
         -u) TEX8WEB_UP=$value; export TEX8WEB_UP ;;
+        --icon) TEX8WEB_ICON=$(absolute "$value"); export TEX8WEB_ICON ;;
       esac ;;
     --no-contents) TEX8WEB_NO_CONTENTS=1; export TEX8WEB_NO_CONTENTS ;;
     --no-pdf) pdf= nopdf=1 ;;

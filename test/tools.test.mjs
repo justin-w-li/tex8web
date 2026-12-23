@@ -23,7 +23,7 @@ test('tex8web --help and -h print each option and exit 0', () => {
     const result = spawnSync(join(here, '../bin/tex8web'), [flag], { encoding: 'utf8', timeout: deadline });
     assert.equal(result.status, 0);
     assert.match(result.stdout, /^usage: tex8web /);
-    for (const option of ['-c config', '-d out', '-B aux', '-p pdf', '-u url', '--no-contents', '-m draft', '--shell-escape', '--version', '--site folder', '-h, --help']) {
+    for (const option of ['-c config', '-d out', '-B aux', '-p pdf', '-u url', '--icon file', '--no-contents', '-m draft', '--shell-escape', '--version', '--site folder', '-h, --help']) {
       assert.match(result.stdout, new RegExp(`^  ${option} `, 'm'), option);
     }
   }

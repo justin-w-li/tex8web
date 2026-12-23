@@ -906,6 +906,7 @@ local passes = {
   page.terms,
   page.meta_tags,
   page.scripts,
+  page.icon,
   text.line_comments,
   assets.inline_colors,
   assets.copy,
