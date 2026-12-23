@@ -3664,8 +3664,11 @@ const abstractIndents = {
   'test-abswidth-geometry': { count: 1, 1400: '2.5em', 390: 0.053220, '740 print': 0.053220 },
   'test-revhead': { count: 1, bare: 1, 1400: '1em', 390: '1em', '740 print': '1em' },
   // (a config's div.abstract margin of 1em on the left, and its abstract
-  // margins: 2em on each side, and shares of 0 and 0.05)
-  'test-abswidth-config': { count: 1, 1400: ['3em', '2em'], 390: ['1em', 0.05], '740 print': ['1em', 0.05] },
+  // margins: 2em on each side, and shares of 0 and 0.05 in a column
+  // narrower than the text. At 1000px, in the narrow layout, and in print
+  // at 740px, the column is as wide as the text)
+  'test-abswidth-config': { count: 1, 1400: ['3em', '2em'], 1000: ['3em', '2em'], 390: ['1em', 0.05],
+    '740 print': ['3em', '2em'] },
 };
 // subfig's subfloats, each found by its picture's alt text or by a word
 // of its content, with its caption's text (null for none: then no text
