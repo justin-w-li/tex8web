@@ -4807,7 +4807,7 @@ const tblrCell = (text, attrs = '', tag = 'td') => `<${tag} (?=[^>]*${attrs})[^>
 const tblrCaption = (number, text) => `<caption[^>]*>(?:<a id='[^']*'></a>\\s*)*Table(?:\\s|<[^>]*>)*${number}${text}</caption>`;
 const solid = width => `border-top:${width}px solid currentColor;`;
 // (the PDF's: tabularray's numbers, the user's caption-sep, and the
-// LaTeX caption's of the float; no <p> or other text among a longtblr's
+// float's LaTeX caption; no <p> or other text among a longtblr's
 // rows, and every table of the document set as a table)
 const tblrCases = (v2021) => [
   tblrIn('talltblr', tblrCaption(1, ' – Tall caption'), tblrCell('Tall one', solid('0\\.797')), tblrCell('Tall two')),
