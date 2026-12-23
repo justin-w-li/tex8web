@@ -112,6 +112,10 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
   // ways, in Chrome 157)
   const proc = spawn(binary, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--num-raster-threads=1',
     '--disable-partial-raster',
+    // (no audio output: a test Chrome can open the speaker, and while 55
+    // were open on a Mac, coreaudiod used two cores, in Chrome 159.
+    // --mute-audio still opens it)
+    '--disable-audio-output',
     // (a mouse, as on macOS: headless Chrome on Linux has no pointer, so
     // hover: none and pointer: none match there, and
     // Emulation.setEmulatedMedia ignores hover and pointer. On Linux, in
