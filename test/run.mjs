@@ -829,6 +829,9 @@ const speech = {
       'P of open paren the absolute value of X minus Y is greater than 1 close paren', '3 divides 12',
       'the absolute value of x is less than or equal to 1', 'the set of all x such that x is greater than 0',
       'the absolute value of X tilde Exp of 1',
+      'E of open bracket the absolute value of X to the p-th power close bracket',
+      'double struck E the absolute value of X squared is less than infinity',
+      'U of open paren vertical bar psi right angle bracket close paren', 'H divides 0 right angle bracket', 'x',
     ].map(label => new RegExp(`aria-label='${label}'`)),
     // (E[X | Y] and E\bigl[X \bigm| Y\bigr], P(A | B) and P\Big(A \Big| B\Big))
     /(?:aria-label='E of open bracket X given Y close bracket'[^]*){2}/,

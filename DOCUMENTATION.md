@@ -491,7 +491,7 @@ A vertical bar (`|`, `\mid`, or `\vert`) is spoken as "given" where it is the ba
 
 - the one bar inside the parentheses or brackets after a letter or a name, as in `P(A | B)`, `p_\theta(x | y)`, `E[X | Y]`, and `\operatorname{Var}(X | Y)`
 - the one bar before a `\sim`, as in `Y | \theta \sim N(\theta, 1)`
-- on a page with a conditional of these two kinds, the one bar of a formula, between two terms that are not both numbers, as in `\theta | y`
+- on a page with a conditional of these two kinds, the one bar of a formula or of a row of an alignment, cases, or matrix, between two terms that are not both numbers, as in `\theta | y`
 
 Among several bars in these places, a `\mid` is spoken as "given", as in `P(|X| > 1 \mid Y)`. Other bars are spoken as "divides", as in `a | b`, as an absolute value, as in `|x|`, or as "such that" in a set, as in `\{x \mid x > 0\}`.
 

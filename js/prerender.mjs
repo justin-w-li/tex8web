@@ -269,15 +269,18 @@ const core = node => node.isToken ? node : hasNucleus(node) ? core(nucleus(node)
 // (\big( and \Big( are ORD atoms, so a delimiter is also known by its text)
 const opens = node => nucleus(node).texClass === OPEN || ['(', '[', '{'].includes(tokenText(nucleus(node)));
 const closes = node => nucleus(node).texClass === CLOSE || [')', ']', '}'].includes(tokenText(nucleus(node)));
-const isBar = node => ['|', '∣'].includes(tokenText(node));
+const isBar = node => ['|', '∣'].includes(tokenText(nucleus(node)));
 // of the bars at one level, the one bar, or of several the one \mid, as in
-// P(|X| > 1 \mid Y)
+// P(|X| > 1 \mid Y). A scripted bar closes an absolute value, as in |X|^2.
 const pick = bars => {
   const rel = bars.filter(bar => bar.texClass === REL);
-  return bars.length === 1 ? bars[0] : rel.length === 1 ? rel[0] : null;
+  const bar = bars.length === 1 ? bars[0] : rel.length === 1 ? rel[0] : null;
+  return bar && !hasNucleus(bar) ? bar : null;
 };
 // the nodes of nodes that are not inside a delimiter, without \middle's
-// empty atoms; from nodes[open] to its closing delimiter when open is given
+// empty atoms; from nodes[open] to its closing parenthesis or bracket when
+// open is given. None when a delimiter closes one opened before, as the ⟩
+// of the ket |ψ⟩, or of a line that continues an earlier one.
 const level = (nodes, open) => {
   const top = [];
   let depth = 0;
@@ -288,7 +291,7 @@ const level = (nodes, open) => {
       depth++;
     } else if (closes(node)) {
       if (depth) depth--;
-      else if (open !== undefined) return top;
+      else return open !== undefined && [')', ']'].includes(tokenText(nucleus(node))) ? top : [];
     } else if (!depth) {
       top.push(node);
     }
@@ -312,7 +315,7 @@ const conditionalBars = (node, lone) => {
     while (j >= 0 && (empty(nodes[j]) || tokenText(nodes[j]) === '\u2061')) j--;
     if (j < 0 || !/^\p{L}+$/u.test(core(nodes[j])?.getText() ?? '')) return null;
     const [inner, open] = nucleus(group).isKind('mrow') ? [nucleus(group).childNodes, 0] : [nodes, i];
-    return ['(', '['].includes(tokenText(inner[open])) ? pick(level(inner, open).filter(isBar)) : null;
+    return inner[open] && ['(', '['].includes(tokenText(inner[open])) ? pick(level(inner, open).filter(isBar)) : null;
   });
   const line = node.isKind('math') ? node.childNodes[0].childNodes
     : node.isKind('mtr') || node.isKind('mlabeledtr')
@@ -321,17 +324,19 @@ const conditionalBars = (node, lone) => {
   if (line) {
     const top = level(line);
     let bars = [];
+    let tilde = false;
     for (const item of top) {
       if (isBar(item)) {
         bars.push(item);
       } else if (tokenText(nucleus(item)) === '∼') {
         found.push(pick(bars));
         bars = [];
+        tilde = true;
       }
     }
     const bar = pick(top.filter(isBar));
     const i = top.indexOf(bar);
-    if (lone && bar && !top.some(item => tokenText(nucleus(item)) === '∼') && i > 0 && i < top.length - 1
+    if (lone && bar && !tilde && i > 0 && i < top.length - 1
         && !(top[i - 1].isKind('mn') && top[i + 1].isKind('mn'))) found.push(bar);
   }
   return found.filter(Boolean);
