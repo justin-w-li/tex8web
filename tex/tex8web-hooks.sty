@@ -188,6 +188,113 @@
     \fi
 }
 
+% tabularray.4ht and html4.4ht's tabularray configuration follow the
+% current tabularray. A source may ship the 2021 release beside the
+% document, and \usepackage{tabularray}[=v2021] or [=v2024] loads an older
+% release from the tree. Each name the configuration needs that the
+% loaded release lacks is given here, before tabularray.4ht, as the older
+% release keeps the same value:
+% - \q__tblr_dash, the mark before a rule's dash style, is \@tblr@dash;
+% - \lTblrCellColSpanInt and \lTblrCellRowSpanInt, a cell's spans, are set
+%   from the cell's data before tabularray.4ht reads them;
+% - \lTblrRowHeadInt is html4.4ht's count of head rows;
+% - \DeclareTblrTemplate is \DefTblrTemplate;
+% - the 2021 release puts a middle-aligned table in $\vcenter{...}$, which
+%   tex4ht writes as math. Later releases call \__tblr_get_vcenter_box:N,
+%   which tabularray.4ht drops, and then use the table's box as it is;
+% - the 2021 release reads the label and entry keys in
+%   \__tblr_build_table_label_entry:, which tabularray.4ht replaces with
+%   the current code. The names that code reads are set from the keys
+%   after tabularray.4ht, and label=none empties the caption's tag and
+%   separator, as in the 2021 code. tabularray.4ht opens the <caption>
+%   only for a numbered table, and closes it after any caption's text, so
+%   label=none opens it here.
+% The 2021 release also starts paragraphs among a longtblr's rows, which
+% tex4ht writes as <p> inside the <table>, so tex4ht's paragraphs are off
+% while the 2021 release builds a longtblr. Where the longtblr breaks
+% across pages, the caption and the "Continued" text that the 2021
+% release repeats at each break are left out: the page holds it as one
+% table.
+\ExplSyntaxOn
+\bool_new:N \l__web_tblr_label_bool
+\AddToHook { file/tabularray.4ht/before }
+  {
+    \cs_if_exist:NF \q__tblr_dash
+      {
+        \web@needs { @tblr@dash }
+        \cs_set_eq:NN \q__tblr_dash \@tblr@dash
+      }
+    \cs_if_exist:NF \lTblrCellColSpanInt
+      {
+        \web@needs { __tblr_build_cell:NN }
+        \int_new:N \lTblrCellColSpanInt
+        \int_new:N \lTblrCellRowSpanInt
+        \cs_set_eq:NN \__web_tblr_build_cell:NN \__tblr_build_cell:NN
+        \cs_set_eq:NN \__tblr_build_cell:NN \__web_tblr_spans:NN
+      }
+    \cs_if_exist:NF \lTblrRowHeadInt { \int_new:N \lTblrRowHeadInt }
+    \cs_if_exist:NF \DeclareTblrTemplate
+      {
+        \web@needs { DefTblrTemplate }
+        \cs_set_eq:NN \DeclareTblrTemplate \DefTblrTemplate
+      }
+    \cs_if_exist:NF \__tblr_get_vcenter_box:N
+      {
+        \web@needs { __tblr_valign_whole_middle:N }
+        \HLet \__tblr_valign_whole_middle:N \box_use_drop:N
+      }
+    \cs_if_exist:NF \l__tblr_table_no_label_bool
+      {
+        \bool_set_true:N \l__web_tblr_label_bool
+        \bool_new:N \l__tblr_table_no_label_bool
+        \bool_new:N \l__tblr_table_no_entry_bool
+        \tl_new:N \lTblrLabelTl
+        \clist_new:N \lTblrRefMoreClist
+      }
+  }
+\AddToHook { file/tabularray.4ht/after }
+  {
+    \bool_if:NT \l__web_tblr_label_bool
+      {
+        \cs_set_eq:NN \__web_tblr_label_entry: \__tblr_build_table_label_entry:
+        \cs_set_eq:NN \__tblr_build_table_label_entry: \__web_tblr_keys:
+        \cs_set_eq:NN \__web_tblr_build_long:n \__tblr_build_long_table:n
+        \cs_set_eq:NN \__tblr_build_long_table:n \__web_tblr_long:n
+      }
+  }
+\cs_new_protected:Npn \__web_tblr_spans:NN #1 #2
+  {
+    \int_set:Nn \lTblrCellColSpanInt
+      { \__tblr_data_item:neen { cell } {#1} {#2} { colspan } }
+    \int_set:Nn \lTblrCellRowSpanInt
+      { \__tblr_data_item:neen { cell } {#1} {#2} { rowspan } }
+    \__web_tblr_build_cell:NN #1 #2
+  }
+\cs_new_protected:Npn \__web_tblr_long:n #1
+  {
+    \SetTblrTemplate { capcont } { empty }
+    \SetTblrTemplate { contfoot } { empty }
+    \HtmlParOff \__web_tblr_build_long:n {#1} \HtmlParOn
+  }
+\cs_new_protected:Npn \__web_tblr_keys:
+  {
+    \tl_set:Ne \lTblrLabelTl { \InsertTblrText { label } }
+    \tl_if_eq:NnTF \lTblrLabelTl { none }
+      {
+        \bool_set_true:N \l__tblr_table_no_label_bool
+        \a:tabularraycaption
+        \SetTblrTemplate { caption-tag } { empty }
+        \SetTblrTemplate { caption-sep } { empty }
+      }
+      { \bool_set_false:N \l__tblr_table_no_label_bool }
+    \tl_set:Ne \l_tmpa_tl { \InsertTblrText { entry } }
+    \tl_if_eq:NnTF \l_tmpa_tl { none }
+      { \bool_set_true:N \l__tblr_table_no_entry_bool }
+      { \bool_set_false:N \l__tblr_table_no_entry_bool }
+    \__web_tblr_label_entry:
+  }
+\ExplSyntaxOff
+
 % An active !, as babel's \useshorthands{!} or shortvrb's \MakeShortVerb{\!}
 % make it in the preamble. tex4ht reads its .4ht files in \Preamble, which
 % the config runs at \begin{document}. tex4ht first resets the catcodes of a
