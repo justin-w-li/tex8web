@@ -2,10 +2,14 @@
 % tocloft in article: the page numbers of sections, subsections,
 % subsubsections, figures, and tables set by commands that take one argument
 % (\textrm, \textbf, \textit), with hyperref. The page builds, with the
-% entries as tocloft's default hooks give them.
+% entries as tocloft's default hooks give them, and tocloft's lengths:
+% section numbers 2em wide, subsections indented 2em with numbers 3em wide.
 \documentclass{article}
 \usepackage{tocloft}
 \usepackage{hyperref}
+\setlength{\cftsecnumwidth}{2em}
+\setlength{\cftsubsecindent}{2em}
+\setlength{\cftsubsecnumwidth}{3em}
 \renewcommand{\cftsecpagefont}{\textrm}
 \renewcommand{\cftsubsecpagefont}{\textbf}
 \renewcommand{\cftsubsubsecpagefont}{\textit}

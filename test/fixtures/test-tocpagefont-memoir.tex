@@ -5,11 +5,11 @@
 % chapter 2em below the entry before, sections indented 2em with numbers
 % 3em wide, and subsections indented 5em with numbers 4em wide. Chapters
 % are bold, and sections in the normal weight, whatever font sets their
-% page numbers.
+% page numbers. The subparagraph is at memoir's 12em, with numbers 6em wide.
 \documentclass{memoir}
 \usepackage{hyperref}
-\setcounter{tocdepth}{4}
-\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{5}
+\setcounter{secnumdepth}{5}
 \setlength{\cftbeforechapterskip}{2em}
 \setlength{\cftsectionindent}{2em}
 \setlength{\cftsectionnumwidth}{3em}
@@ -21,6 +21,7 @@
 \renewcommand{\cftsubsectionpagefont}{\textit}
 \renewcommand{\cftsubsubsectionpagefont}{\textsf}
 \renewcommand{\cftparagraphpagefont}{\textrm}
+\renewcommand{\cftsubparagraphpagefont}{\textrm}
 \begin{document}
 \tableofcontents
 \part{Beginnings}
@@ -34,6 +35,8 @@ Text of gamma.
 Text of delta.
 \paragraph{Epsilon}
 Text of epsilon.
+\subparagraph{Eta}
+Text of eta.
 \chapter{Zeta}
 Text of zeta.
 \end{document}

@@ -1,10 +1,17 @@
 % memoir without hyperref and without \tableofcontents: the contents that
-% tex8web adds for the drawer, with the chapter's and the section's page
-% numbers set by \textrm and \textit from memoir's hooks. The page builds,
-% with the entries as memoir's default hooks give them.
+% tex8web adds for the drawer, with the chapter's page number set by a
+% macro of the document's that takes one argument, and the section's by
+% xcolor's \textcolor with its color given. The page builds, with the
+% entries as memoir's default hooks give them, sections indented 2.5em
+% with numbers 3.5em wide, and chapters 1.5em below the entry before.
 \documentclass{memoir}
-\renewcommand{\cftchapterpagefont}{\textrm}
-\renewcommand{\cftsectionpagefont}{\textit}
+\usepackage{xcolor}
+\newcommand{\pnum}[1]{(#1)}
+\setlength{\cftbeforechapterskip}{1.5em}
+\setlength{\cftsectionindent}{2.5em}
+\setlength{\cftsectionnumwidth}{3.5em}
+\renewcommand{\cftchapterpagefont}{\pnum}
+\renewcommand{\cftsectionpagefont}{\textcolor{gray}}
 \begin{document}
 \chapter{Alpha}
 Text of alpha.

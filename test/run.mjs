@@ -328,21 +328,26 @@ const measured = {
   // hooks. In test-tocpagefont-memoir, memoir's lengths from the fixture:
   // the chapter 2em below the entry before, sections indented 2em with
   // numbers 3em wide, subsections indented 5em with numbers 4em wide;
-  // memoir's own for the levels below. A section whose page number
-  // \textbf sets keeps the normal weight)
+  // memoir's own for the levels below, the subparagraph at 12em with
+  // numbers 6em wide. A section whose page number \textbf sets keeps the
+  // normal weight. In test-tocpagefont-generated, memoir's lengths from the
+  // fixture: the chapter 1.5em below the entry before, sections indented
+  // 2.5em with numbers 3.5em wide. tocloft's lengths from the guards'
+  // fixtures)
   'test-tocpagefont-memoir': { '--tex8web-toc-chapter-skip': '2em', '--tex8web-toc-chapter-weight': 'bold',
     '--tex8web-toc-section-indent': '2em', '--tex8web-toc-section-number': '3em',
     '--tex8web-toc-section-weight': 'normal', '--tex8web-toc-subsection-indent': '5.00002em',
     '--tex8web-toc-subsection-number': '4em', '--tex8web-toc-subsubsection-indent': '7.00002em',
-    '--tex8web-toc-subsubsection-number': '4.1em', '--tex8web-toc-paragraph-number': '5.00002em' },
-  'test-tocpagefont-generated': { '--tex8web-toc-chapter-skip': '1em', '--tex8web-toc-chapter-weight': 'bold',
-    '--tex8web-toc-section-indent': '1.5em', '--tex8web-toc-section-number': '2.3em',
+    '--tex8web-toc-subsubsection-number': '4.1em', '--tex8web-toc-paragraph-number': '5.00002em',
+    '--tex8web-toc-subparagraph-indent': '12.00002em', '--tex8web-toc-subparagraph-number': '6.00002em' },
+  'test-tocpagefont-generated': { '--tex8web-toc-chapter-skip': '1.5em', '--tex8web-toc-chapter-weight': 'bold',
+    '--tex8web-toc-section-indent': '2.5em', '--tex8web-toc-section-number': '3.5em',
     '--tex8web-toc-section-weight': 'normal' },
-  'test-tocpagefont-tocloft': { '--tex8web-toc-section-number': '1.5em', '--tex8web-toc-section-weight': 'bold',
-    '--tex8web-toc-subsection-indent': '1.5em', '--tex8web-toc-subsection-number': '2.3em',
+  'test-tocpagefont-tocloft': { '--tex8web-toc-section-number': '2em', '--tex8web-toc-section-weight': 'bold',
+    '--tex8web-toc-subsection-indent': '2em', '--tex8web-toc-subsection-number': '3em',
     '--tex8web-toc-subsection-weight': 'normal' },
-  'test-tocpagefont-report': { '--tex8web-toc-chapter-number': '1.5em', '--tex8web-toc-chapter-weight': 'bold',
-    '--tex8web-toc-section-indent': '1.5em', '--tex8web-toc-section-number': '2.3em',
+  'test-tocpagefont-report': { '--tex8web-toc-chapter-number': '2em', '--tex8web-toc-chapter-weight': 'bold',
+    '--tex8web-toc-section-indent': '2.5em', '--tex8web-toc-section-number': '3em',
     '--tex8web-toc-section-weight': 'normal' },
 };
 
@@ -2282,7 +2287,7 @@ const contents = {
   // page number)
   'test-tocpagefont-memoir': columnToc(['part', 'I', 'beginnings', 'Beginnings'], ['chapter', '1', 'alpha', 'Alpha'],
     ['section', '1.1', 'beta', 'Beta'], ['subsection', '1.1.1', 'gamma', 'Gamma'], ['subsubsection', '1.1.1.1', 'delta', 'Delta'],
-    ['paragraph', '1.1.1.1.1', 'epsilon', 'Epsilon'], ['chapter', '2', 'zeta', 'Zeta']),
+    ['paragraph', '1.1.1.1.1', 'epsilon', 'Epsilon'], ['subparagraph', '1.1.1.1.1.1', 'eta', 'Eta'], ['chapter', '2', 'zeta', 'Zeta']),
   'test-tocpagefont-generated': generatedToc(['chapter', '1', 'alpha', 'Alpha'], ['section', '1.1', 'beta', 'Beta'],
     ['chapter', '2', 'gamma', 'Gamma'], ['section', '2.1', 'delta', 'Delta']),
   'test-tocpagefont-tocloft': [...columnToc(['section', '1', 'alpha', 'Alpha'], ['subsection', '1.1', 'beta', 'Beta'],

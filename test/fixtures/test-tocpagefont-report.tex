@@ -1,9 +1,14 @@
 % A guard: cases the fix for one-argument page-number hooks must not break.
 % tocloft in report: the page numbers of parts, chapters, and sections set by
 % commands that take one argument (\textbf, \textrm, \textit). The page
-% builds, with the entries as tocloft's default hooks give them.
+% builds, with the entries as tocloft's default hooks give them, and tocloft's
+% lengths: chapter numbers 2em wide, sections indented 2.5em with numbers
+% 3em wide.
 \documentclass{report}
 \usepackage{tocloft}
+\setlength{\cftchapnumwidth}{2em}
+\setlength{\cftsecindent}{2.5em}
+\setlength{\cftsecnumwidth}{3em}
 \renewcommand{\cftpartpagefont}{\textbf}
 \renewcommand{\cftchappagefont}{\textrm}
 \renewcommand{\cftsecpagefont}{\textit}
