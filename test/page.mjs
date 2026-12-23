@@ -2325,7 +2325,31 @@ async function fading(chrome, file) {
 // The theme button shown before tex8web-page.js runs, with the other
 // controls: a long page is drawn well before its deferred scripts run. With
 // JavaScript off, the button is hidden (checked by visual.mjs on every page).
+// The color-scheme meta tag, for a page drawn before its stylesheet
+// applies, comes before the stylesheet, and holds the reader's saved theme
+// (tex8web-head.js), or both schemes with none saved. Over HTTP, so that
+// the saved theme is the test server's alone.
 async function themed(chrome, file) {
+  const problems = await earlyTheme(chrome, file);
+  const server = await serve(dirname(file));
+  try {
+    const url = `http://127.0.0.1:${server.address().port}/${basename(file)}`;
+    const scheme = `[document.querySelector('meta[name="color-scheme"]')?.content,
+      !!document.querySelector('meta[name="color-scheme"] ~ link[rel="stylesheet"]')]`;
+    const [none, first] = await chrome.withPage(url, {}, page => page.evaluate(scheme));
+    if (!first) problems.push('no color-scheme meta tag before the stylesheet');
+    if (none !== 'light dark') problems.push(`with no theme saved, the color-scheme meta tag ${none}, not light dark`);
+    for (const theme of ['dark', 'light']) {
+      const [saved] = await chrome.withPage(url, { before: `localStorage.setItem('tex8web-theme', '${theme}')` },
+        page => page.evaluate(scheme));
+      if (saved !== theme) problems.push(`with ${theme} saved, the color-scheme meta tag ${saved}`);
+    }
+  } finally {
+    server.close();
+  }
+  return problems;
+}
+async function earlyTheme(chrome, file) {
   const early = file.replace(/\.html$/, '.early.html');
   const html = readFileSync(file, 'utf8');
   const without = html.replace(/<script [^>]*src='tex8web-page\.js'[^>]*><\/script>/, '');
@@ -2367,7 +2391,7 @@ const switching = reduced => `(async () => {
     // (the cover's fade of 0.2 s starts two frames after the click)
     for (let n = 0; n < 60 && document.querySelector('.tex8web-cover'); n++) await new Promise(requestAnimationFrame);
     const theme = document.documentElement.dataset.theme;
-    ends.push({ theme, morphed, between, covered, left: document.querySelectorAll('.tex8web-cover, .tex8web-from-light, .tex8web-from-dark').length,
+    ends.push({ theme, scheme: document.querySelector('meta[name="color-scheme"]').content, morphed, between, covered, left: document.querySelectorAll('.tex8web-cover, .tex8web-from-light, .tex8web-from-dark').length,
       at: JSON.stringify(shown()) === JSON.stringify(want[theme]) });
   }
   return ends;
@@ -2378,9 +2402,10 @@ async function reshaping(chrome, file) {
     const ends = await chrome.withPage(pathToFileURL(file).href, { reducedMotion: reduced },
       page => page.evaluate(switching(reduced)));
     const how = reduced ? 'with reduced motion' : 'with motion';
-    ends.forEach(({ theme, morphed, between, covered, left, at }, i) => {
+    ends.forEach(({ theme, scheme, morphed, between, covered, left, at }, i) => {
       const where = `${how}, switch ${i + 1} to ${theme} mode`;
       if (theme !== ['dark', 'light'][i]) problems.push(`${where}: not ${['dark', 'light'][i]} mode`);
+      if (scheme !== theme) problems.push(`${where}: the color-scheme meta tag ${scheme}`);
       if (!at) problems.push(`${where}: the icon not at the ${theme === 'dark' ? 'moon' : 'sun'}`);
       if (reduced && morphed) problems.push(`${where}: the icon reshaped`);
       if (!reduced && !(morphed && between)) problems.push(`${where}: the icon not reshaped through the shapes between`);
@@ -4462,6 +4487,48 @@ async function serve(site) {
   return server;
 }
 
+// The view transition's names of the controls, the bar, and the table of
+// contents (css/tex8web.css), in the wide and the narrow layout, with
+// JavaScript off, before tex8web-page.js runs, and after: every drawn
+// control has a name, from the stylesheet, as the new page's first frame
+// is captured before tex8web-page.js runs. A name on two drawn elements
+// would cancel the transition.
+const drawnNames = `(() => {
+  const named = [...document.querySelectorAll('*')].filter(el => el.checkVisibility())
+    .map(el => [el, getComputedStyle(el).viewTransitionName]).filter(([, name]) => name !== 'none');
+  const unnamed = [...document.querySelectorAll('.tex8web-controls, .tex8web-control, #tex8web-toc')]
+    .filter(el => el.checkVisibility() && getComputedStyle(el).viewTransitionName === 'none')
+    .map(el => el.className || el.id);
+  const counts = Object.groupBy(named, ([, name]) => name);
+  return { drawn: named.length, unnamed, twice: Object.keys(counts).filter(name => counts[name].length > 1) };
+})()`;
+async function transitionNames(chrome, file) {
+  const early = file.replace(/\.html$/, '.early.html');
+  const html = readFileSync(file, 'utf8');
+  const without = html.replace(/<script [^>]*src='tex8web-page\.js'[^>]*><\/script>/, '');
+  if (without === html) return ['no script for tex8web-page.js to leave out'];
+  writeFileSync(early, without);
+  const problems = [];
+  try {
+    for (const [width, height] of [[1400, 900], [390, 844]]) {
+      for (const [when, url, javascript] of [['with JavaScript off', file, false],
+        ['before tex8web-page.js', early, true], ['after tex8web-page.js', file, true]]) {
+        const { drawn, unnamed, twice } = await chrome.withPage(pathToFileURL(url).href, { width, height, javascript },
+          page => page.evaluate(drawnNames));
+        const where = `at ${width}px ${when}`;
+        // (the bar, the theme's switch or button, and the link to
+        // tex8web's repository, at least)
+        if (drawn < 3) problems.push(`${where}: ${drawn} named elements drawn`);
+        if (unnamed.length) problems.push(`${where}: no view transition name on ${unnamed.join(', ')}`);
+        if (twice.length) problems.push(`${where}: names on two drawn elements: ${twice.join(', ')}`);
+      }
+    }
+  } finally {
+    rmSync(early);
+  }
+  return problems;
+}
+
 // Moving between pages of a site, served over HTTP, as pages opened from
 // files share no origin: from another page, as the site's index at /, to a
 // page in a folder (which links up to ../index.html, the same page), then
@@ -4472,8 +4539,12 @@ async function serve(site) {
 // is forward, and back is back, whichever page it leads to.
 // seenTypes records each page's transition types after a timeout, once
 // tex8web-head.js, whose listener is added later, has set them, and the
-// durations of the transition's animations once they start: the
-// transition lasts as long as the longest.
+// keyframes and durations of the transition's animations once they start:
+// the transition lasts as long as the longest. The old page fades out to
+// the left going forward and to the right going back, and the new page
+// fades in from the other side. Each control and the bar have a group of
+// their own, so that they stay still, also those on one page alone: the
+// page below has a PDF link and an up link, and the page above neither.
 const seenTypes = `addEventListener('pagereveal', event => setTimeout(() => {
   const types = event.viewTransition ? [...event.viewTransition.types].join() || 'untyped' : 'none';
   const seen = JSON.parse(sessionStorage.getItem('seen') ?? '[]');
@@ -4482,11 +4553,16 @@ const seenTypes = `addEventListener('pagereveal', event => setTimeout(() => {
 addEventListener('pagereveal', event => event.viewTransition?.ready.then(() => {
   const durations = document.documentElement.getAnimations({ subtree: true })
     .filter(animation => animation.effect.pseudoElement?.startsWith('::view-transition'))
-    .map(animation => animation.effect.pseudoElement + ' ' + animation.effect.getComputedTiming().duration);
+    .map(animation => [animation.effect.pseudoElement, animation.animationName, animation.effect.getComputedTiming().duration]);
   const all = JSON.parse(sessionStorage.getItem('durations') ?? '[]');
   sessionStorage.setItem('durations', JSON.stringify([...all, durations]));
 }));`;
 async function navigating(chrome, [below, index]) {
+  const named = [];
+  for (const doc of [below, index]) named.push(...(await transitionNames(chrome, pageFile(doc))).map(p => `${doc.name}: ${p}`));
+  return [...named, ...await moving(chrome, [below, index])];
+}
+async function moving(chrome, [below, index]) {
   const site = join(testDir(below, 'page'), 'site'), address = `/below/${basename(pageFile(below))}`;
   rmSync(site, { recursive: true, force: true });
   cpSync(join(testDir(index, 'page'), 'html'), site, { recursive: true });
@@ -4524,14 +4600,28 @@ async function navigating(chrome, [below, index]) {
         problems.push(`view transitions ${seen.join(', ')}`);
       }
       if (entry !== 0) problems.push(`the up link went to history's entry ${entry}, not back to 0`);
-      // the group's animation as long as the fades, so the transition
+      // every group's animation as long as the fades, so the transition
       // ends with them
-      const fade = 1000 * parseFloat(await page.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--tex8web-fade')`));
+      const fade = 1500 * parseFloat(await page.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--tex8web-fade')`));
       const durations = await page.evaluate(`JSON.parse(sessionStorage.getItem('durations'))`);
       if (durations.length !== 5) problems.push(`${durations.length} view transitions timed, not 5`);
-      for (const animation of durations.flat()) {
-        if (!animation.endsWith(` ${fade}`)) problems.push(`view transition animation ${animation} ms, not ${fade}`);
-      }
+      const keyframes = { 'tex8web-forward': ['tex8web-out-left', 'tex8web-in-right'], 'tex8web-back': ['tex8web-out-right', 'tex8web-in-left'] };
+      durations.forEach((animations, i) => {
+        const type = seen[i + 1], [out, into] = keyframes[type] ?? [];
+        const of = pseudo => animations.filter(([name]) => name === pseudo).map(([, keys]) => keys).join();
+        if (of('::view-transition-old(root)') !== out || of('::view-transition-new(root)') !== into) {
+          problems.push(`view transition ${i + 1} (${type}): the page out by ${of('::view-transition-old(root)')} and in by ${of('::view-transition-new(root)')}, not ${out} and ${into}`);
+        }
+        // (a control on one page alone has no group animation, only its
+        // picture's fade)
+        const groups = [...new Set(animations.map(([name]) => /^::view-transition-\w+\((.*)\)$/.exec(name)[1]))];
+        for (const group of ['tex8web-controls', 'tex8web-theme', 'tex8web-repository', 'tex8web-pdf', 'tex8web-up']) {
+          if (!groups.includes(group)) problems.push(`view transition ${i + 1} (${type}): no group ${group}, in ${groups.join(', ')}`);
+        }
+        for (const [name, , duration] of animations) {
+          if (Math.abs(duration - fade) > 0.5) problems.push(`view transition ${i + 1} (${type}): ${name} ${duration} ms, not ${fade}`);
+        }
+      });
       return problems;
     });
   } finally {

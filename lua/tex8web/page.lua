@@ -298,14 +298,14 @@ function M.controls(document, context)
       log:warning("no PDF at " .. context.pdf .. "; build it first")
     else
       copy(context, context.pdf, context.input .. ".pdf")
-      control(controls, "pdf", {class = "tex8web-control", href = context.input .. ".pdf",
+      control(controls, "pdf", {class = "tex8web-control tex8web-pdf", href = context.input .. ".pdf",
         target = "_blank", title = label(context, "viewAsPdf"), ["aria-label"] = label(context, "viewAsPdf")})
     end
   end
   control(controls, "theme", {class = "tex8web-control tex8web-theme", type = "button",
     title = label(context, "theme"), ["aria-label"] = label(context, "theme")})
   switch(controls, "theme", "tex8web-theme-switch", label(context, "switchTheme"), label(context, "switchTheme"))
-  control(controls, "github", {class = "tex8web-control", href = "https://github.com/justin-w-li/tex8web",
+  control(controls, "github", {class = "tex8web-control tex8web-repository", href = "https://github.com/justin-w-li/tex8web",
     target = "_blank", title = label(context, "madeWith"), ["aria-label"] = label(context, "madeWith")})
   if toc then
     local where = controls:create_element("button", {class = "tex8web-control tex8web-where",
@@ -543,7 +543,13 @@ function M.scripts(document, context)
   inline:add_child_node(inline:create_text_node("/*"))
   inline:add_child_node(code)
   inline:add_child_node(inline:create_text_node("*/"))
-  head:add_child_node(inline, head:query_selector("link[rel='stylesheet']")[1]:find_element_pos())
+  local link = head:query_selector("link[rel='stylesheet']")[1]
+  head:add_child_node(inline, link:find_element_pos())
+  -- the color scheme before the stylesheet applies, for a page drawn
+  -- before it, such as the next page of a view transition: the reader's
+  -- theme, which tex8web-head.js and tex8web-page.js write here
+  head:add_child_node(head:create_element("meta", {name = "color-scheme", content = "light dark"}),
+    link:find_element_pos())
   script({src = "tex8web-head.js"})
   script({src = "data:text/javascript,", defer = "defer"})
   script({src = "tex8web-page.js", defer = "defer"})
