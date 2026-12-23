@@ -218,12 +218,12 @@ return {
     near(lab(darksvg.color(0, 0, 0x66, true, navy)), fill, "blue!40!black as a small fill")
     near(lab(darksvg.color(255, 255, 255, true, navy)), 1, "white")
     near(lab(darksvg.color(0xE6, 0xE6, 0xFF, "large", navy)), 0.9325, "blue!10")
-    -- (other colors as dark as they were light, and at most 0.45, with
-    -- chroma at most 0.14: blue, L 0.4520, and yellow, L 0.9680)
+    -- (other colors at most 0.45, with chroma at most 0.14: blue, L
+    -- 0.4520, and yellow, L 0.9680)
     local l, a, b = lab(darksvg.color(0, 0, 255, false, navy))
     near(l, 0.45, "blue's lightness")
     near(math.sqrt(a * a + b * b), 0.14, "blue's chroma")
-    near(lab(darksvg.color(255, 255, 0, false, navy)), 1 - 0.9680, "yellow")
+    near(lab(darksvg.color(255, 255, 0, false, navy)), 0.45, "yellow")
     equal(darksvg.color(0, 0, 0, false, navy), "oklab(0.0000 0.0000 0.0000)")
   end,
 }

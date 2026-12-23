@@ -139,8 +139,10 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
     --tex8web-dark-background: min(l, min(var(--tex8web-page-l), 1.24 - var(--tex8web-page-l), 0.3)
         + max(var(--tex8web-page-l) - l, l - var(--tex8web-page-l))); }
 /* A page darker than its text: dark mode shows the PDF's colors, and
-   light mode each rule above in reverse, with the page at least 0.9. The page's colors are set for
-   each mode, not with light-dark(), and the document is drawn in the
+   light mode each rule above in reverse, with the page at least 0.9.
+   Colored text is at most 0.45, and not as dark as it was light, which
+   would turn yellow black. The page's colors are set for each mode, not
+   with light-dark(), and the document is drawn in the
    other color scheme (--tex8web-text-scheme), so that the light-dark()
    of its colors gives the PDF's color in dark mode and the rule of
    --tex8web-dark-* in light mode. The controls and the table of contents
@@ -157,7 +159,7 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
     --tex8web-hover: color-mix(in oklab, var(--tex8web-text) 5%, var(--tex8web-bg));
     --tex8web-highlight: color-mix(in srgb, #4B58BC 15%, var(--tex8web-bg));
     --tex8web-mark: color-mix(in srgb, #EFC115 50%, var(--tex8web-bg));
-    --tex8web-dark-color: min(l, 1 - l, 0.45);
+    --tex8web-dark-color: min(l, 0.45);
     --tex8web-dark-background: max(l, max(var(--tex8web-page-l), 1.24 - var(--tex8web-page-l), 0.9)
         - max(var(--tex8web-page-l) - l, l - var(--tex8web-page-l)));
     --tex8web-dark-border: min(l, 0.38);

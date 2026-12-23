@@ -108,7 +108,7 @@ local function on_page(r, g, b, fill, page)
   if page.dark then
     if hex == page.text then return oklab(math.min(l, 1 - l), A, B) end
     if fill == "large" or fill and l >= 0.62 then return oklab(math.max(l, page.other - math.abs(page.l - l)), A, B) end
-    return oklab(math.min(l, 1 - l, 0.45), A * k, B * k)
+    return oklab(math.min(l, 0.45), A * k, B * k)
   end
   -- (with a text color, black is a color like the others, as in the CSS's
   -- --tex8web-black)
