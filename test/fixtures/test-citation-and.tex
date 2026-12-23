@@ -1,0 +1,17 @@
+% The authors for citation managers when \author is written for the
+% tabular that \maketitle sets it in: an \And that closes the tabular and
+% opens another, as conference styles define it; an author set in a
+% tabular of its own; footnote marks with an optional argument; and a
+% suffix after a comma, kept with its name.
+\documentclass{article}
+\makeatletter
+\def\And{\end{tabular}\hfil\linebreak[0]\hfil\begin{tabular}[t]{c}\ignorespaces}
+\makeatother
+\title{Groups and Rings}
+\author{\begin{tabular}{c}Ann One\footnotemark[1]\\ Univ A\end{tabular}
+  \And Bo Two\footnote{Same lab.}\\ Univ B \And Cy Three, Jr.}
+\date{3 March 2024}
+\begin{document}
+\maketitle
+Some text.
+\end{document}

@@ -915,7 +915,8 @@ local passes = {
 
 -- what the passes know about the page: tex8web's directory (root), the
 -- page's directory (dir), the document's name (input) and file (tex_file),
--- the MathJax version, and what page.build_data and assets.copy add
+-- the MathJax version, and what page.build_data, page.controls, and
+-- assets.copy add
 local context
 local fix_html = domfilter({function(document)
   for _, pass in ipairs(passes) do pass(document, context) end

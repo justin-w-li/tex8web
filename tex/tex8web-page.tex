@@ -138,9 +138,10 @@
 }
 % hyperref's pdfauthor as the writer gave it, typeset for page.lua's
 % author tags. hyperref stores the key's value as a document property
-% (hyperref.sty), and pdfusetitle, which copies \author, does not.
+% (hyperref.sty), and pdfusetitle, which copies \author, does not. Older
+% kernels have no \GetDocumentProperty.
 \cs_new_protected:Npn \__web_pdfauthor: {
-    \tl_set:Ne \l_tmpa_tl {\GetDocumentProperty{hyperref/pdfauthor}}
+    \tl_set:Ne \l_tmpa_tl {\cs_if_exist_use:N \GetDocumentProperty {hyperref/pdfauthor}}
     \tl_if_blank:VF \l_tmpa_tl {
         \HCode{<script~type="text/x-tex8web-pdfauthor">}
         \group_begin: \l_tmpa_tl \group_end:

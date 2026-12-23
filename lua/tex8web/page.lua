@@ -32,31 +32,46 @@ local function text_of(element)
 end
 
 -- an element's text without its marks: superscripts, the marks of
--- \thanks and footnotes in a title block, and inline math
+-- \thanks and footnotes in a title block, and inline math. Of a table,
+-- such as an author set in a tabular, only the first row.
 local function unmarked_text(node)
   if node:is_text() then return node:get_text() end
   if not node:is_element() or node:get_element_name() == "sup" or dom.has_class(node, "thank-mark")
     or dom.has_class(node, "mathjax-inline") then
     return ""
   end
+  if node:get_element_name() == "table" then
+    local row = node:query_selector("tr")[1]
+    return row and unmarked_text(row) or ""
+  end
   local parts = {}
   for _, child in ipairs(node:get_children()) do parts[#parts + 1] = unmarked_text(child) end
-  return table.concat(parts)
+  return table.concat(parts, node:get_element_name() == "td" and " " or "")
 end
 
+local suffixes = {["Jr."] = true, Jr = true, ["Sr."] = true, Sr = true, II = true, III = true, IV = true}
+
 -- the authors for the citation tags: the names in hyperref's pdfauthor, if
--- the writer set it, or else in the scripts that tex8web-text.tex writes
--- from \author. Each may hold several names, split at commas, semicolons,
--- and "and". Marks typed as text, such as *, and email addresses are left
--- out.
+-- the writer set it, or else those of the title block. Each text may hold
+-- several names, split at semicolons if it has any, or else at commas and
+-- "and". Marks typed as text, such as *, footnote marks such as [1], and
+-- email addresses are left out.
 local function authors(document)
-  local names = {}
+  local names, seen = {}, {}
   local function add(text)
-    text = text:gsub("\u{a0}", " "):gsub("%S*@%S*", "")
+    text = text:gsub("\u{a0}", " "):gsub("%S*@%S*", ""):gsub("%[%w*%]", "")
     for _, mark in ipairs({"%*", "†", "‡", "§", "¶"}) do text = text:gsub(mark, "") end
-    for name in (text:gsub("%s+", " "):gsub(",? and ", ";"):gsub(",", ";") .. ";"):gmatch("([^;]*);") do
+    text = text:gsub("%s+", " ")
+    if not text:find(";") then text = text:gsub(",", ";") end
+    text = text:gsub(";? and ", ";")
+    for name in (text .. ";"):gmatch("([^;]*);") do
       name = trim(name)
-      if name ~= "" then names[#names + 1] = name end
+      if suffixes[name] and #names > 0 then
+        names[#names] = names[#names] .. ", " .. name
+      elseif name ~= "" and not seen[name] then
+        seen[name] = true
+        names[#names + 1] = name
+      end
     end
   end
   local pdfauthor = document:query_selector("script[type='text/x-tex8web-pdfauthor']")[1]
@@ -68,9 +83,26 @@ local function authors(document)
     if not pdfauthor then add(unmarked_text(script)) end
     script:remove_node()
   end
-  for _, script in ipairs(document:query_selector("script[type='text/x-tex8web-author-more']")) do
-    script:remove_node()
+  -- (tex4ht separates the authors with <br class="and">, or
+  -- tex8web-text.tex's mark before each \and; a <br> ends an author's
+  -- line, and what follows it, such as an affiliation or an email
+  -- address, is left out. revtex writes one element for each author, and
+  -- scrreprt's title page and \maketitle the same names twice.)
+  for _, author in ipairs(pdfauthor and {} or document:query_selector(".maketitle div.author")) do
+    local text, rest = "", false
+    for _, node in ipairs(author:get_children()) do
+      if dom.has_class(node, "and") or dom.has_class(node, "tex8web-and") then
+        add(text)
+        text, rest = "", false
+      elseif node:is_element() and node:get_element_name() == "br" then
+        rest = rest or text:find("%S") ~= nil
+      elseif not rest then
+        text = text .. unmarked_text(node)
+      end
+    end
+    add(text)
   end
+  for _, mark in ipairs(document:query_selector("span.tex8web-and")) do mark:remove_node() end
   return names
 end
 

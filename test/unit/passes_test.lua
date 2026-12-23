@@ -512,7 +512,6 @@ return {
 Table des
 matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.39216;</script></head><body>]]
       .. [[<script type="text/x-tex8web-author">A.&#160;One<sup>1</sup> <span class="mathjax-inline">\(^2\)</span></script>]]
-      .. [[<script type="text/x-tex8web-author-more">Some University</script>]]
       .. [[<script type="text/x-tex8web-author">B. Two (b@two.org)</script>]]
       .. [[<script type="text/x-tex8web-author">C. Three*, D. Four, and E. Five</script></body></html>]])
     local context = {}
@@ -521,6 +520,29 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
       colors = "ink 0.78432,0,0.39216;", families = {body = "phv", roman = "ptm", sans = "phv", mono = "pcr"},
       authors = {"A. One", "B. Two", "C. Three", "D. Four", "E. Five"}})
     equal(#d:query_selector("script"), 0)
+    -- (the title block's authors: separated by <br class="and"> or by
+    -- tex8web-text.tex's mark, each without the lines after a <br>, its
+    -- marks, and the rows of a table after the first; a suffix kept with
+    -- its name; a name given twice taken once)
+    local t = dom.parse([[<html><head><title>T</title><script type="text/x-tex8web-build" data-pdf=""></script>]]
+      .. [[<script type="text/x-tex8web-contents">Contents</script><script type="text/x-tex8web-colors"></script></head><body>]]
+      .. [[<div class="maketitle"><div class="author"><span>Ann One</span><a href="#tk-1"><span class="thank-mark">*</span></a>]]
+      .. [[<span class="tex8web-and"></span><br /> <span>Bo Two, Jr.</span><br /><span>Some University</span>]]
+      .. [[<br class="and" /><div class="tabular"><table><tr><td>Cy Three</td></tr><tr><td>Univ</td></tr></table></div>]]
+      .. [[<br class="and" /><span>Ann One</span></div></div></body></html>]])
+    local titled = {}
+    page.build_data(t, titled)
+    equal(titled.authors, {"Ann One", "Bo Two, Jr.", "Cy Three"})
+    -- (pdfauthor's names, over the title block's, split at semicolons only
+    -- when it has one)
+    local p = dom.parse([[<html><head><title>T</title><script type="text/x-tex8web-build" data-pdf=""></script>]]
+      .. [[<script type="text/x-tex8web-contents">Contents</script><script type="text/x-tex8web-colors"></script>]]
+      .. [[<script type="text/x-tex8web-pdfauthor">One, Ann; Two, Bo and Three, Cy</script></head><body>]]
+      .. [[<div class="maketitle"><div class="author">Someone</div></div></body></html>]])
+    local given = {}
+    page.build_data(p, given)
+    equal(given.authors, {"One, Ann", "Two, Bo", "Three, Cy"})
+    equal(#t:query_selector(".tex8web-and"), 0)
     local e = parse("", [[<script type="text/x-tex8web-build" data-pdf=""></script>]]
       .. [[<script type="text/x-tex8web-contents">Contents</script>]]
       .. [[<script type="text/x-tex8web-colors"></script>]])
