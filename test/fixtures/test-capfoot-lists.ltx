@@ -1,0 +1,39 @@
+% The body of the test-capfoot-lists fixtures: the forms of a footnote in
+% a caption that LaTeX allows with a list of tables and of figures:
+% \protect\footnote, which the lists show too, a short caption, and
+% \footnotemark with \footnotetext after the float. The fixture defines
+% \capfootstar as * for the starred floats.
+\providecommand\capfootstar{}
+\begin{document}
+\listoftables
+\listoffigures
+\section{Captions in the lists}
+Text before the floats.
+\begin{table\capfootstar}
+\centering
+\begin{tabular}{cc}\hline a & b\\\hline\end{tabular}
+\caption{Protected table.\protect\footnote{Note of the protected table.}}
+\end{table\capfootstar}
+\begin{figure\capfootstar}
+\centering
+\fbox{First figure}
+\caption[Short figure]{Long figure.\footnote{Note of the long figure.}}
+\end{figure\capfootstar}
+\begin{table\capfootstar}
+\centering
+\begin{tabular}{cc}\hline c & d\\\hline\end{tabular}
+\caption[Short table]{Long table.\footnote{Note of the long table.}}
+\end{table\capfootstar}
+\begin{figure\capfootstar}
+\centering
+\fbox{Second figure}
+\caption{Protected figure.\protect\footnote{Note of the protected figure.}}
+\end{figure\capfootstar}
+\begin{table\capfootstar}
+\centering
+\begin{tabular}{cc}\hline e & f\\\hline\end{tabular}
+\caption[Marked table]{Marked table.\footnotemark}
+\end{table\capfootstar}
+\footnotetext{Text of the marked table.}
+Text after the floats.
+\end{document}

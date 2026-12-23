@@ -5551,6 +5551,67 @@ function hypcapProblems(html, { captions, texts = [], refs }) {
   return problems;
 }
 
+// A \footnote or \footnotemark in a float's caption (the test-capfoot
+// fixtures): each caption's text with its footnote mark, and each entry of
+// the lists of tables (lot) and figures (lof) with its number, as in the
+// fixture's PDF from pdflatex, read with pdftotext; each footnote's mark
+// and text, in order; each mark in a caption a link to its footnote, whose
+// back link returns to the mark; and hyperref's \url as a link in a
+// caption and in its footnote. The PDF drops the text of a \footnote
+// inside a float. The page keeps it, as it does on a plain article.
+const capfootNoOp = url => ({
+  captions: ['Table 1: Results.1', 'Figure 1: Plot.2', 'Table 2: Counts.3', 'Figure 2: Curve.4',
+    ...url ? ['Table 3: Data from https://example.com/data.5'] : []],
+  notes: ['1 See the note of the results.', '2 See the note of the plot.', '3 Text of the counts.', '4 Text of the curve.',
+    ...url ? ['5 Code at https://example.com/code.'] : []],
+  urls: url ? [['Table 3', 'https://example.com/data'], ['5', 'https://example.com/code']] : [],
+});
+const capfootLists = {
+  lot: ['1 Protected table.1', '2 Short table', '3 Marked table'],
+  lof: ['1 Short figure', '2 Protected figure.2'],
+  captions: ['Table 1: Protected table.3', 'Figure 1: Long figure.4', 'Table 2: Long table.5', 'Figure 2: Protected figure.6',
+    'Table 3: Marked table.7'],
+  notes: ['1 Note of the protected table.', '2 Note of the protected figure.', '3 Note of the protected table.',
+    '4 Note of the long figure.', '5 Note of the long table.', '6 Note of the protected figure.', '7 Text of the marked table.'],
+};
+const capfoot = {
+  'test-capfoot': capfootNoOp(false), 'test-capfoot-caption': capfootNoOp(false), 'test-capfoot-twocolumn-plain': capfootNoOp(false),
+  'test-capfoot-hyperref': capfootNoOp(true), 'test-capfoot-both': capfootNoOp(true), 'test-capfoot-twocolumn': capfootNoOp(true),
+  'test-capfoot-lists': capfootLists, 'test-capfoot-lists-hyperref': capfootLists, 'test-capfoot-lists-caption': capfootLists,
+  'test-capfoot-lists-both': capfootLists, 'test-capfoot-lists-twocolumn': capfootLists,
+};
+function capfootProblems(html, { lot = [], lof = [], captions, notes, urls = [] }) {
+  const problems = [];
+  for (const [list, wanted] of [['lot', lot], ['lof', lof]]) {
+    const found = [...html.matchAll(new RegExp(`<span class='${list}Toc'>([^]*?)</a></span>`, 'g'))].map(([, entry]) => plain(entry));
+    if (found.join('|') !== wanted.join('|')) problems.push(`the ${list} entries read '${found.join('|')}'`);
+  }
+  const caps = [...html.matchAll(/<(figcaption|div class='caption')[^>]*>([^]*?)<\/(?:figcaption|div)>/g)].map(([, , inner]) => inner);
+  if (caps.map(plain).join('|') !== captions.join('|')) problems.push(`the captions read '${caps.map(plain).join('|')}'`);
+  const asides = [...html.matchAll(/<aside class='footnotetext[^']*'[^>]*>([^]*?)<\/aside>/g)].map(([, inner]) => inner);
+  const read = inner => {
+    const [, mark = '', text = inner] = inner.match(/<span class='footnote-mark'>((?:(?!<\/span>)[^])*)<\/span>([^]*)$/) ?? [];
+    return `${plain(mark)} ${plain(text)}`;
+  };
+  if (asides.map(read).join('|') !== notes.join('|')) problems.push(`the footnotes read '${asides.map(read).join('|')}'`);
+  for (const inner of caps) {
+    for (const [, mark] of inner.matchAll(/<span class='footnote-mark'>((?:(?!<\/span>)[^])*)<\/span>/g)) {
+      const name = `the mark ${plain(mark)} of '${plain(inner)}'`;
+      const [, to, id] = mark.match(/<a href='#([^']+)' id='([^']+)'>/) ?? [];
+      if (!to) { problems.push(`${name} is not a link with an id`); continue; }
+      if (html.split(` id='${id}'`).length !== 2) problems.push(`${name} has an id that is not unique`);
+      const note = asides.find(aside => aside.includes(` id='${to}'`));
+      if (!note) problems.push(`${name} links to no footnote`);
+      else if (!note.includes(`<a href='#${id}' id='${to}'>`)) problems.push(`the footnote of ${name} has no back link to it`);
+    }
+  }
+  for (const [start, url] of urls) {
+    const where = start.includes(' ') ? caps.find(inner => plain(inner).startsWith(start)) : asides.find(inner => read(inner).startsWith(`${start} `));
+    if (!where?.includes(`href='${url}'`)) problems.push(`no link to ${url} in '${start}'`);
+  }
+  return problems;
+}
+
 // References to appendix chapters, and to sections and equations in them:
 // a paragraph's text as in the PDF, with the id of the heading that each
 // of its links goes to (null for a link not checked). A pattern is matched
@@ -5788,6 +5849,7 @@ function check(doc, result, out, aux) {
   const page = join(out, 'index.html');
   const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
   if (hypcap[doc.name]) problems.push(...hypcapProblems(html, hypcap[doc.name]));
+  if (capfoot[doc.name]) problems.push(...capfootProblems(html, capfoot[doc.name]));
   if (appendixRefs[doc.name]) problems.push(...appendixRefProblems(html, appendixRefs[doc.name]));
   if (thechapter[doc.name]) problems.push(...appendixRefProblems(html, thechapter[doc.name]));
   // memoir emulates moreverb without its tex4ht configuration hooks.

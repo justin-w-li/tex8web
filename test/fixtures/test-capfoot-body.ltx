@@ -1,0 +1,46 @@
+% The body of the test-capfoot fixtures: an unprotected \footnote, and a
+% \footnotemark with \footnotetext after the float, in the caption of a
+% table and of a figure. LaTeX allows them only when \addcontentsline is
+% a no-op, as in styles that keep no lists of tables and figures. With
+% hyperref, its \url is beside the footnote and inside it: the fixture
+% defines \capfooturl for that case (tex4ht's build has
+% \@ifpackageloaded{hyperref} true without it), and \capfootstar as * for
+% the starred floats.
+\providecommand\capfootstar{}
+\makeatletter
+\def\addcontentsline#1#2#3{}
+\makeatother
+\newcommand\capfootrule{\ifdefined\toprule\toprule\else\hline\fi}
+\begin{document}
+Text before the floats.
+\begin{table\capfootstar}
+\centering
+\begin{tabular}{cc}\capfootrule g & h\\\hline\end{tabular}
+\caption{Results.\footnote{See the note of the results.}}
+\end{table\capfootstar}
+\begin{figure\capfootstar}
+\centering
+\fbox{First figure}
+\caption{Plot.\footnote{See the note of the plot.}}
+\end{figure\capfootstar}
+\begin{table\capfootstar}
+\centering
+\begin{tabular}{cc}\capfootrule i & j\\\hline\end{tabular}
+\caption{Counts.\footnotemark}
+\end{table\capfootstar}
+\footnotetext{Text of the counts.}
+\begin{figure\capfootstar}
+\centering
+\fbox{Second figure}
+\caption{Curve.\footnotemark}
+\end{figure\capfootstar}
+\footnotetext{Text of the curve.}
+\ifdefined\capfooturl
+\begin{table\capfootstar}
+\centering
+\begin{tabular}{cc}\capfootrule k & l\\\hline\end{tabular}
+\caption{Data from \url{https://example.com/data}.\footnote{Code at \url{https://example.com/code}.}}
+\end{table\capfootstar}
+\fi
+Text after the floats.
+\end{document}
