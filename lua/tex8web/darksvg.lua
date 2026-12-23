@@ -1,7 +1,7 @@
 -- darksvg.lua: the dark copy of a picture that dvisvgm wrote, which dark
 -- mode shows in place of the picture (text.pictures, css/tex8web.css).
 -- Each color is changed in oklch, with its chroma and hue kept, as the
--- page's colors are in css/tex8web.css. Black becomes the text's color, and
+-- document's colors are in css/tex8web.css in oklab. Black becomes the text's color, and
 -- white the page's background, as white fills and strokes hide what is
 -- behind them (tikz-cd's double lines and crossings). A fill or a shading's
 -- stop mixed with 40% white or more, whose smallest channel is 40% of 255

@@ -368,10 +368,11 @@
         ~data-text="\l__web_text_hex_tl">\l__web_colors_tl</script>}
 }
 % #2: the hex code of the color in the driver's form in #1, with a #, or
-% empty if there is none or it is #3
+% empty if there is none, it is #3, or its model is not one that
+% \__web_hex_driver:N reads, as a named color of the color package
 \cs_new_protected:Npn \__web_document_color:NNn #1#2#3 {
     \tl_clear:N #2
-    \tl_if_empty:NF #1 {
+    \regex_match:nVT { \A \s* (rgb|gray|cmyk) \s } #1 {
         \__web_hex_driver:N #1
         \str_if_eq:VnF \l__web_hex_tl {#3} { \tl_set:Ne #2 { \c_hash_str \l__web_hex_tl } }
     }
@@ -489,10 +490,10 @@
 % links: hyperref's colors with colorlinks. Otherwise the PDF has boxes,
 % and the links keep the text color, underlined (css/tex8web.css). In dark
 % mode, link colors get the lightness and chroma of colored text. A link
-% in color . keeps the color around it, as in the PDF. Colored links and hidelinks get
-% no underline. tex4ht turns colorlinks on itself, so colorlinks counts as
-% the document's only when the hyperref options name it or the link colors
-% are not hyperref's defaults
+% in color . keeps the color around it, as in the PDF. Colored links and
+% hidelinks get no underline. tex4ht turns colorlinks on itself, so
+% colorlinks counts as the document's only when the hyperref options name
+% it or the link colors are not hyperref's defaults
 \ExplSyntaxOn
 \bool_new:N \l__web_colorlinks_bool
 \cs_new_protected:Npn \web@linkcolors {

@@ -2,7 +2,8 @@
 % near-white text. The page has colored text, a pale blue and a dark box,
 % colored links, and a TikZ picture with a dark fill, a light line, and a
 % white node with black text, which the page shows as in the PDF in dark
-% mode and made light in light mode.
+% mode and made light in light mode. A colored heading is copied into the
+% table of contents, which the page makes for three headings.
 \documentclass{article}
 \usepackage{xcolor}
 \usepackage{tikz}
@@ -24,4 +25,7 @@ Light text, \textcolor{yellow}{yellow words}, \colorbox{paleblue}{\color{black}a
 \draw[thick, yellow] (3.2, 0.75) -- (4.5, 0.75);
 \end{tikzpicture}
 \end{center}
+
+\section{A \textcolor{yellow}{yellow} heading}
+More text.
 \end{document}

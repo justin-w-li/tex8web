@@ -127,8 +127,10 @@ const measured = {
   'test-pagecolor': { '--tex8web-page-color': '#F6EFDE', '--tex8web-page-l': '0.9530', '--tex8web-text-color': '#281E14' },
   'test-pagecolor-dark': { '--tex8web-page-color': '#1C2738', '--tex8web-page-l': '0.2708', '--tex8web-text-color': '#ECECEC' },
   'test-pagecolor-body': { '--tex8web-page-color': '#142814', '--tex8web-text-color': null },
-  // (a white page color is none)
+  // (a white page color is none, and so is a named color in the driver's
+  // form)
   'test-pagecolor-white': { '--tex8web-page-color': null, '--tex8web-text-color': null },
+  'test-pagecolor-named': { '--tex8web-page-color': null },
   'test-photo': { '--tex8web-url': 'light-dark(#0000FF, oklab(from #0000FF var(--tex8web-dark-color) var(--tex8web-dark-color-a) var(--tex8web-dark-color-b)))' },
   // (linkcolor=.: no property, so a link is in the color of the text around it)
   'test-complex': { '--tex8web-link': null },

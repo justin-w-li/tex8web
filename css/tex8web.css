@@ -121,8 +121,10 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
    was light, as white becomes #201E1D, and at most 0.3, so that a gray
    page keeps the contrast of its text. A background is as far from
    the page as it is in light mode, or darker. The grays and tints are
-   mixed from the background and the text of each mode, in the shares
-   that give the colors above on white and on #201E1D */
+   mixed from the background of each mode. The hover tint and the
+   highlights take the shares that give the colors above on white and
+   on #201E1D. The muted and faint grays take more of the text than
+   those colors have, so that they keep their contrast on a tinted page */
 :root:where(.tex8web-page-color) {
     --tex8web-page-dark: oklab(from var(--tex8web-page-color) min(l, 1.24 - l, 0.3) a b);
     --tex8web-bg: light-dark(var(--tex8web-page-color), var(--tex8web-page-dark));
@@ -184,7 +186,10 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
         --tex8web-highlight: color-mix(in srgb, #E3C3D1 20%, var(--tex8web-bg));
         --tex8web-mark: color-mix(in srgb, #B49627 50%, var(--tex8web-bg));
         --tex8web-light-picture: normal; --tex8web-text-scheme: light; } }
-.tex8web-dark-page main, .tex8web-dark-page .tex8web-preview { color-scheme: var(--tex8web-text-scheme); }
+/* (the document's colors also in the table of contents' copied headings
+   and in search results, which keep their styles) */
+.tex8web-dark-page :is(main, .tex8web-preview, .tex8web-toc .tableofcontents, .tex8web-toc-results) {
+    color-scheme: var(--tex8web-text-scheme); }
 
 /* --- fonts ------------------------------------------------------------- */
 

@@ -5072,10 +5072,12 @@ async function darkViewing(chrome, file, doc) {
 // draws in the page color behind a picture, seen at a place in the
 // picture with nothing drawn (x and y as parts of its width and height),
 // the same as the page beside the picture in the mode of the dark copy;
-// and on the dark page, black text in a pale box, black in both modes
+// and on the dark page, black text in a pale box, black in both modes,
+// and a colored heading's copy in the table of contents in the color of
+// the heading
 const pageColored = {
   'test-pagecolor': { light: '#F6EFDE', dark: 1.24 - 0.9530, copy: 'dark', blank: [0.725, 0.15] },
-  'test-pagecolor-dark': { light: 1.24 - 0.2708, dark: '#1C2738', copy: 'light', blank: [0.85, 0.15], black: true },
+  'test-pagecolor-dark': { light: 1.24 - 0.2708, dark: '#1C2738', copy: 'light', blank: [0.85, 0.15], black: true, toc: true },
 };
 async function pageColoring(chrome, file, doc) {
   const problems = [], want = pageColored[doc.name];
@@ -5088,6 +5090,11 @@ async function pageColoring(chrome, file, doc) {
         if (!black.length || black.some(color => hex(rgba(color).slice(0, 3)) !== '#000000')) {
           problems.push(`${colorScheme} mode: black text in ${black.join(', ') || 'no element'}`);
         }
+      }
+      if (want.toc) {
+        const [heading, copy] = await page.evaluate(`['main h3', '.tex8web-toc .tableofcontents']
+          .map(where => (e => e && getComputedStyle(e).color)(document.querySelector(where + ' [style*="color"]')))`);
+        if (!copy || copy !== heading) problems.push(`${colorScheme} mode: the colored heading's copy in the table of contents in ${copy}, not ${heading}`);
       }
       if (typeof want[colorScheme] === 'string' ? hex(shown) !== want[colorScheme] : Math.abs(lightness - want[colorScheme]) > 0.01) {
         problems.push(`${colorScheme} mode: the page is ${hex(shown)}, of lightness ${lightness.toFixed(3)} (not ${typeof want[colorScheme] === 'string' ? want[colorScheme] : want[colorScheme].toFixed(3)})`);

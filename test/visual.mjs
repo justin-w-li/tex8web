@@ -2690,7 +2690,7 @@ const filledLine = text => `(() => {
   node.after(probe);
   const baseline = probe.getBoundingClientRect().bottom + scrollY;
   probe.remove();
-  // (a color as rgb, through a canvas, as a color in dark mode is oklch)
+  // (a color as rgb, through a canvas, as a color in dark mode is oklab)
   const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   const rgb = color => { context.fillStyle = color; context.fillRect(0, 0, 1, 1); return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)]; };
   const r = line.getBoundingClientRect(), fg = rgb(getComputedStyle(node.parentElement).color), bg = rgb(getComputedStyle(document.body).backgroundColor);
