@@ -1,0 +1,29 @@
+% An empty table row (\\ with no cells) colored by colortbl's \rowcolor
+% keeps a row's height, as in the PDF (test-emptyrow), in a table of its
+% own, as tabulary fails to build beside xcolor's table option.
+\documentclass{article}
+\usepackage[table]{xcolor}
+\begin{document}
+\noindent Rows with no empty row:
+\begin{tabular}{|l|}
+    \hline
+    h1 \\
+    \hline
+    h2 \\
+    h3 \\
+    \hline
+\end{tabular}
+
+\noindent A row color:
+\begin{tabular}{|l|}
+    \hline
+    t1 \\
+    \hline
+    t2 \\
+    \hline
+    \rowcolor{gray}\\
+    \hline
+    t3 \\
+    \hline
+\end{tabular}
+\end{document}

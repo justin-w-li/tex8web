@@ -1855,6 +1855,87 @@ const arrayRules = {
   // package and a 1pt \arrayrulewidth)
   'test-array-rule-nullwide': [[0, 0, [[0.913, 'middle']]], [1, 0, [0.913, [0.914, 'middle']]], [2, 0, [0.913]]],
 };
+// An empty table row (\\ with no cells) as tall as a row of text, as in
+// the PDF, where both are a strut: each [what, distance, sum, tolerance]
+// says that a distance across an empty row is the sum of distances
+// across rows with none, in the same table or one beside it, within the
+// tolerance (0.1em if none). A distance 'a1>a2' runs from the top of the
+// word a1, or of a math letter, to the top of a2; '#a1' is the height of
+// the table that holds a1. A page's row is taller than the PDF's, so
+// the sums use the page's own rows: in the PDF, measured with pdftotext
+// -bbox, each holds to 0.0002em. \\[-0.5ex] after an empty row takes
+// 0.215em off in the PDF, which tex4ht leaves out (test-rowskip), so
+// that one is checked within 0.25em.
+// Failures: [what, got, want]
+const emptyRow = want => `(() => {
+  const wrong = [], tops = new Map(), cells = new Map();
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walker.nextNode());) {
+    if (n.parentElement.closest('mjx-assistive-mml, script, style')) continue;
+    for (const m of n.data.matchAll(/\\b[a-z]\\d\\b/g)) {
+      if (tops.has(m[0])) continue;
+      const r = document.createRange();
+      r.setStart(n, m.index);
+      r.setEnd(n, m.index + m[0].length);
+      tops.set(m[0], r.getBoundingClientRect().top);
+      cells.set(m[0], n.parentElement);
+    }
+  }
+  for (const c of document.querySelectorAll('mjx-c')) {
+    if (c.closest('mjx-assistive-mml') || tops.has(c.textContent)) continue;
+    tops.set(c.textContent, c.getBoundingClientRect().top);
+    cells.set(c.textContent, c);
+  }
+  const size = parseFloat(getComputedStyle(document.body).fontSize);
+  const measure = term => {
+    if (term.startsWith('#')) {
+      const table = cells.get(term.slice(1))?.closest('table');
+      return table ? table.getBoundingClientRect().height : NaN;
+    }
+    const [a, b] = term.split('>');
+    return tops.has(a) && tops.has(b) ? tops.get(b) - tops.get(a) : NaN;
+  };
+  for (const [what, distance, sum, tolerance = 0.1] of ${JSON.stringify(want)}) {
+    const got = measure(distance) / size, wanted = sum.reduce((s, term) => s + measure(term), 0) / size;
+    if (!(Math.abs(got - wanted) <= tolerance)) wrong.push([\`\${what} (\${distance})\`, got.toFixed(4) + 'em', wanted.toFixed(4) + 'em']);
+  }
+  return wrong;
+})()`;
+const rowStep = ['h2>h3'];
+const emptyRowCommon = [
+  // rows with no empty row: a rule adds a pixel at most
+  ['a rule between rows', 'h1>h2', rowStep, 0.25],
+  ['an empty row between two \\hline', 'a1>a2', ['a3>a4', 'a3>a4']],
+  ['an empty row at the start, before an \\hline', '#a1', ['#a3', ...rowStep]],
+  ['an empty row between two \\cline', 'b2>b3', ['b1>b2', 'b1>b2']],
+  ['an empty row between rows with no rule', 'c2>c3', ['c1>c2', 'c1>c2']],
+  ['an empty row at the end', '#d3', ['#d2', ...rowStep]],
+  ['a row of empty cells', 'e2>e3', ['e1>e2', 'e1>e2']],
+  ['an empty row ended by \\\\[6pt]', 'f2>f3', ['f1>f2', 'f3>f4']],
+  ['an empty \\multicolumn', 'i2>i3', ['i1>i2', 'i1>i2']],
+  ['an empty row ended by \\tabularnewline', 'l2>l3', ['l1>l2', 'l1>l2']],
+  ['an empty row ended by \\\\*', 'l3>l4', ['l1>l2', 'l1>l2']],
+  ['an empty row ended by \\\\[-0.5ex]', 'u2>u3', ['u1>u2', ...rowStep], 0.25],
+  ['an empty row in tabular*', 'g2>g3', ['g1>g2', 'g1>g2']],
+  ['an empty row between two \\hline in a longtable', 'n2>n3', ['n1>n2', 'n1>n2']],
+  ['an empty row between rows with no rule in a longtable', 'n4>n5', ['n3>n4', 'n3>n4']],
+  ['an empty row in an array in math', '𝑞>𝑟', ['𝑝>𝑞', '𝑝>𝑞']],
+];
+const emptyRows = {
+  'test-emptyrow': [...emptyRowCommon,
+    ['an empty row at the start, with no rule', '#d1', ['#d2', ...rowStep]],
+    ['an empty row at the end, after an \\hline', '#d4', ['#d5', ...rowStep]],
+    ['an empty row in \\small', 's2>s3', ['s1>s2', 's1>s2']]],
+  'test-emptyrow-array': [...emptyRowCommon,
+    ['an empty row in p columns', 'p2>p3', ['p1>p2', 'p1>p2']],
+    ['a row of empty p cells', 'p3>p4', ['p1>p2', 'p1>p2']],
+    ['an empty row in an m column', 'm2>m3', ['m1>m2', 'm1>m2']],
+    ['an empty row in tabularx\'s X column', 'j2>j3', ['j1>j2', 'j1>j2']],
+    ['an empty row in tabulary\'s L column', 'q2>q3', ['q1>q2', 'q1>q2']],
+    ['an empty row after booktabs\' \\midrule', 'k2>k3', ['k1>k2', 'k3>k4']]],
+  'test-emptyrow-color': [['a rule between rows', 'h1>h2', rowStep, 0.25],
+    ['an empty row colored by \\rowcolor', 't2>t3', ['t1>t2', 't1>t2']]],
+};
 // Math too wide for a phone's column, which scrolls (tex8web.css),
 // with an array whose rules are at its edges: each rule is drawn whole,
 // the left ones at the scroll position 0 and the right ones at the end,
@@ -6152,6 +6233,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in emptyRows) {
+          for (const [what, got, want] of await page.evaluate(emptyRow(emptyRows[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (doc.name in mathScripts) {
           for (const [what, got, want] of await page.evaluate(mathScript(mathScripts[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -6886,6 +6972,7 @@ stray.push(...strayKeys(thinSpaceWidths).map(name => `no document ${name} for it
 stray.push(...strayKeys(hspaceWidths).map(name => `no document ${name} for its spaces between brackets`));
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(arrayRules).map(name => `no document ${name} for its rules in arrays`));
+stray.push(...strayKeys(emptyRows).map(name => `no document ${name} for its empty table rows`));
 stray.push(...strayKeys(ruleScrolls).map(name => `no document ${name} for its rules in boxes that scroll`));
 stray.push(...strayKeys(mathSizes).map(name => `no document ${name} for its sizes in math`));
 stray.push(...strayKeys(mathEnds).map(name => `no document ${name} for its ends of formulas`));

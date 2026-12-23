@@ -1,0 +1,216 @@
+% An empty table row (\\ with no cells) keeps a row's height, as in the
+% PDF: at the start of a table, between two \hline's or \cline's, between
+% rows with no rule, before the end, ended by \\[len], \tabularnewline,
+% or \\*, as a row of empty cells or an empty \multicolumn, and in
+% tabular*, \small text, a longtable, and math. The LaTeX kernel's
+% tabular, without the array package; test-emptyrow-array has it. The
+% row that array starts after the last \\ before an \hline or the end
+% still goes (the first table), and the title's \author keeps its lines.
+% Each table has rows with no empty row between them, which the checks
+% compare with (test/visual.mjs, emptyRows).
+\documentclass{article}
+\usepackage{longtable}
+\title{Empty rows}
+\author{A. Writer \\[0.5em]
+    \begin{tabular}{c}Department of Rows\\A University\end{tabular}}
+\date{}
+\begin{document}
+\maketitle
+
+\noindent Rows with no empty row:
+\begin{tabular}{|l|}
+    \hline
+    h1 \\
+    \hline
+    h2 \\
+    h3 \\
+    \hline
+\end{tabular}
+
+\noindent At the start and between rules:
+\begin{tabular}{|l|}
+    \\
+    \hline
+    a1 \\
+    \hline
+    \\
+    \hline
+    a2 \\
+    \hline
+\end{tabular}
+and with none:
+\begin{tabular}{|l|}
+    \hline
+    a3 \\
+    \hline
+    a4 \\
+    \hline
+    a5 \\
+    \hline
+\end{tabular}
+
+\noindent Between clines:
+\begin{tabular}{|l|l|}
+    \cline{1-2}
+    b1 & x \\
+    \cline{1-2}
+    b2 & x \\
+    \cline{1-2}
+    \\
+    \cline{1-2}
+    b3 & x \\
+    \cline{1-2}
+\end{tabular}
+
+\noindent No rules:
+\begin{tabular}{ll}
+    c1 & x \\
+    c2 & y \\
+    \\
+    c3 & z \\
+\end{tabular}
+
+\noindent At the start:
+\begin{tabular}{l}
+    \\
+    d1 \\
+\end{tabular}
+and with none:
+\begin{tabular}{l}
+    d2 \\
+\end{tabular}
+At the end:
+\begin{tabular}{l}
+    d3 \\
+    \\
+\end{tabular}
+and after a rule:
+\begin{tabular}{|l|}
+    \hline
+    d4 \\
+    \\
+\end{tabular}
+and with none:
+\begin{tabular}{|l|}
+    \hline
+    d5 \\
+\end{tabular}
+
+\noindent Empty cells:
+\begin{tabular}{|l|l|l|}
+    \hline
+    e1 & x & y \\
+    \hline
+    e2 & x & y \\
+    \hline
+    & & \\
+    \hline
+    e3 & x & y \\
+    \hline
+\end{tabular}
+
+\noindent A skip after:
+\begin{tabular}{|l|}
+    \hline
+    f1 \\[6pt]
+    \hline
+    f2 \\
+    \hline
+    \\[6pt]
+    \hline
+    f3 \\
+    \hline
+    f4 \\
+    \hline
+\end{tabular}
+
+\noindent A multicolumn:
+\begin{tabular}{|l|l|}
+    \hline
+    i1 & x \\
+    \hline
+    i2 & x \\
+    \hline
+    \multicolumn{2}{|c|}{} \\
+    \hline
+    i3 & x \\
+    \hline
+\end{tabular}
+
+\noindent Other ends:
+\begin{tabular}{|l|}
+    \hline
+    l1 \\
+    l2 \tabularnewline
+    \tabularnewline
+    l3 \\*
+    \\*
+    l4 \\
+    \hline
+\end{tabular}
+
+\noindent A negative skip:
+\begin{tabular}{|l|}
+    \hline
+    u1 \\
+    \hline
+    u2 \\
+    \\[-0.5ex]
+    \hline
+    u3 \\
+    \hline
+\end{tabular}
+
+\noindent Starred:
+\begin{tabular*}{5cm}{@{\extracolsep{\fill}}|l|l|}
+    \hline
+    g1 & x \\
+    \hline
+    g2 & x \\
+    \hline
+    \\
+    \hline
+    g3 & x \\
+    \hline
+\end{tabular*}
+
+{\small\noindent Small:
+\begin{tabular}{|l|}
+    \hline
+    s1 \\
+    \hline
+    s2 \\
+    \hline
+    \\
+    \hline
+    s3 \\
+    \hline
+\end{tabular}\par}
+
+\begin{longtable}{|l|}
+    \hline
+    n1 \\
+    \hline
+    n2 \\
+    \hline
+    \\
+    \hline
+    n3 \\
+    n4 \\
+    \\
+    n5 \\
+    \hline
+\end{longtable}
+
+In math: $\begin{array}{|c|}
+    \hline
+    p \\
+    \hline
+    q \\
+    \hline
+    \\
+    \hline
+    r \\
+    \hline
+\end{array}$.
+\end{document}

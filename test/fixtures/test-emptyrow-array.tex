@@ -1,0 +1,241 @@
+% An empty table row (\\ with no cells) keeps a row's height, as in
+% test-emptyrow, with the array package, whose \\ is its own: in l, p,
+% and m columns, tabularx's X and tabulary's L, an empty \multicolumn, a
+% row of empty cells, under booktabs' rules, in tabular*, a longtable,
+% and math. test-emptyrow-color has colortbl's \rowcolor. Each table has
+% rows with no empty row between them, which the checks compare with
+% (test/visual.mjs, emptyRows).
+\documentclass{article}
+\usepackage{array,tabularx,tabulary,booktabs,longtable}
+\begin{document}
+\noindent Rows with no empty row:
+\begin{tabular}{|l|}
+    \hline
+    h1 \\
+    \hline
+    h2 \\
+    h3 \\
+    \hline
+\end{tabular}
+
+\noindent At the start and between rules:
+\begin{tabular}{|l|}
+    \\
+    \hline
+    a1 \\
+    \hline
+    \\
+    \hline
+    a2 \\
+    \hline
+\end{tabular}
+and with none:
+\begin{tabular}{|l|}
+    \hline
+    a3 \\
+    \hline
+    a4 \\
+    \hline
+    a5 \\
+    \hline
+\end{tabular}
+
+\noindent Between clines:
+\begin{tabular}{|l|l|}
+    \cline{1-2}
+    b1 & x \\
+    \cline{1-2}
+    b2 & x \\
+    \cline{1-2}
+    \\
+    \cline{1-2}
+    b3 & x \\
+    \cline{1-2}
+\end{tabular}
+
+\noindent No rules:
+\begin{tabular}{ll}
+    c1 & x \\
+    c2 & y \\
+    \\
+    c3 & z \\
+\end{tabular}
+At the end:
+\begin{tabular}{l}
+    d3 \\
+    \\
+\end{tabular}
+and with none:
+\begin{tabular}{l}
+    d2 \\
+\end{tabular}
+
+\noindent Empty cells:
+\begin{tabular}{|l|l|l|}
+    \hline
+    e1 & x & y \\
+    \hline
+    e2 & x & y \\
+    \hline
+    & & \\
+    \hline
+    e3 & x & y \\
+    \hline
+\end{tabular}
+
+\noindent A skip after:
+\begin{tabular}{|l|}
+    \hline
+    f1 \\[6pt]
+    \hline
+    f2 \\
+    \hline
+    \\[6pt]
+    \hline
+    f3 \\
+    \hline
+    f4 \\
+    \hline
+\end{tabular}
+
+\noindent Paragraph cells:
+\begin{tabular}{|p{2cm}|p{2cm}|}
+    \hline
+    p1 & x \\
+    \hline
+    p2 & x \\
+    \hline
+    \\
+    \hline
+    p3 & x \\
+    \hline
+    & \\
+    \hline
+    p4 & x \\
+    \hline
+\end{tabular}
+\begin{tabular}{|m{2cm}|}
+    \hline
+    m1 \\
+    \hline
+    m2 \\
+    \hline
+    \\
+    \hline
+    m3 \\
+    \hline
+\end{tabular}
+
+\noindent\begin{tabularx}{6cm}{|X|}
+    \hline
+    j1 \\
+    \hline
+    j2 \\
+    \hline
+    \\
+    \hline
+    j3 \\
+    \hline
+\end{tabularx}
+\begin{tabulary}{6cm}{|L|}
+    \hline
+    q1 \\
+    \hline
+    q2 \\
+    \hline
+    \\
+    \hline
+    q3 \\
+    \hline
+\end{tabulary}
+
+\noindent A multicolumn:
+\begin{tabular}{|l|l|}
+    \hline
+    i1 & x \\
+    \hline
+    i2 & x \\
+    \hline
+    \multicolumn{2}{|c|}{} \\
+    \hline
+    i3 & x \\
+    \hline
+\end{tabular}
+
+\noindent Booktabs:
+\begin{tabular}{ll}
+    \toprule
+    k1 & x \\
+    \midrule
+    k2 & x \\
+    \midrule
+    \\
+    k3 & x \\
+    k4 & x \\
+    \bottomrule
+\end{tabular}
+
+\noindent Other ends:
+\begin{tabular}{|l|}
+    \hline
+    l1 \\
+    l2 \tabularnewline
+    \tabularnewline
+    l3 \\*
+    \\*
+    l4 \\
+    \hline
+\end{tabular}
+
+\noindent A negative skip:
+\begin{tabular}{|l|}
+    \hline
+    u1 \\
+    \hline
+    u2 \\
+    \\[-0.5ex]
+    \hline
+    u3 \\
+    \hline
+\end{tabular}
+
+\noindent Starred:
+\begin{tabular*}{5cm}{@{\extracolsep{\fill}}|l|l|}
+    \hline
+    g1 & x \\
+    \hline
+    g2 & x \\
+    \hline
+    \\
+    \hline
+    g3 & x \\
+    \hline
+\end{tabular*}
+
+\begin{longtable}{|l|}
+    \hline
+    n1 \\
+    \hline
+    n2 \\
+    \hline
+    \\
+    \hline
+    n3 \\
+    n4 \\
+    \\
+    n5 \\
+    \hline
+\end{longtable}
+
+In math: $\begin{array}{|c|}
+    \hline
+    p \\
+    \hline
+    q \\
+    \hline
+    \\
+    \hline
+    r \\
+    \hline
+\end{array}$.
+\end{document}

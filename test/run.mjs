@@ -4912,6 +4912,18 @@ const tables = {
     /6pt below, then a rule\s*<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.6em'>(?:(?!<\/tr>)[^])*<\/tr><tr class='hline'>/,
     /^(?![^]*font-size:\d)/,
   ],
+  // the title's \author lines, a tabular that writes no <table>, with no
+  // space added, and a table with no empty row, whose rows are only its
+  // three rows of text and three rules: the rows that array starts
+  // before an \hline and the end still go (test/visual.mjs, emptyRows,
+  // for the empty rows)
+  'test-emptyrow': [
+    /A\. Writer<\/span>\s*<br \/>/,
+    /Department of Rows\s*<\/span><\/td><\/tr>/,
+    new RegExp("<table[^>]*>(?:<colgroup[^>]*>(?:<col[^>]*>)*</colgroup>)*<tr class='hline'><td></td></tr>" +
+      ['h1', 'hline', 'h2', 'h3', 'hline'].map(row => row === 'hline' ? "<tr class='hline'><td></td></tr>"
+        : `<tr[^>]*><td[^>]*>(?:(?!</td>)[^])*${row}(?:(?!</td>)[^])*</td>\\s*</tr>`).join('') + '</table>'),
+  ],
   // dcolumn's D columns: a row's label, then each cell's text as in the
   // PDF, with a math minus. In a pattern, '-' is that minus, '*' the dot
   // of \cdot, '_' a narrow no-break space (a thin space in TeX), and ' '
