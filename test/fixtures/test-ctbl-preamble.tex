@@ -1,0 +1,13 @@
+% colortbl's own \rowcolors given in the preamble, with colortbl loaded
+% without xcolor, and with commands for each row: the rows get their
+% colors, and the commands are dropped, as for a \rowcolors in the text.
+\documentclass{article}
+\usepackage{colortbl}
+\definecolor{rose}{rgb}{1,.9,.9}
+\definecolor{sky}{rgb}{.9,.9,1}
+\rowcolors[\hline\noalign{\smallskip}]{1}{rose}{sky}
+\begin{document}
+\begin{tabular}{l}
+a \\ b \\ c \\
+\end{tabular}
+\end{document}

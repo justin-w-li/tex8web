@@ -3183,16 +3183,34 @@ const colors = {
       ['18-1-', 'FFE5E5'], ['18-7-', 'FFE5E5'], ['18-8-', 'E5E5FF'], ['19-1-', 'FFE5E5'], ['19-2-', 'E5E5FF']]
       .map(([selector, hex]) =>
         new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
+    // (the rows after a \showrowcolors, three of them, as in the PDF)
+    ...[['21-1-', 'FFE5E5'], ['21-2-', 'E5E5FF'], ['21-3-', 'FFE5E5']]
+      .map(([selector, hex]) =>
+        new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
+    /id='TBL-21-3-'/, /^(?![^]*id='TBL-0+21-)/,
   ],
-  // (guards, as in the PDF: colortbl's \rowcolors after xcolor without its
-  // table option, under a \cellcolor; xcolor's table option as a class
-  // option, from row 2)
+  // (a \rowcolors in the preamble, with commands for each row, as in the
+  // PDF: the three rows' colors, and no rule, as the commands are dropped)
+  'test-ctbl-preamble': [...[['1-1-', 'FFE5E5'], ['1-2-', 'E5E5FF'], ['1-3-', 'FFE5E5']]
+    .map(([selector, hex]) => new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
+  /id='TBL-1-3-'/, /^(?![^]*class='hline')/],
+  // (an array older than 2026/02/24, as in the PDF: rows from the first
+  // row, from row 2, and after a \showrowcolors, each table with its three
+  // rows and no others)
+  'test-ctbl-oldarray': [...[['1-1-', 'FFE5E5'], ['1-2-', 'E5E5FF'], ['1-3-', 'FFE5E5'], ['2-2-', 'E5E5FF'],
+    ['2-3-', 'FFE5E5'], ['3-1-', 'FFE5E5'], ['3-2-', 'E5E5FF'], ['3-3-', 'FFE5E5']]
+    .map(([selector, hex]) => new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
+  /^(?![^]*#TBL-2-1-\{)/, /id='TBL-1-3-'/, /id='TBL-3-3-'/, /^(?![^]*id='TBL-0)/, /^(?![^]*id='TBL-\d+-4-')/],
+  // (guard, as in the PDF: colortbl's \rowcolors after xcolor without its
+  // table option, under a \cellcolor)
   'test-ctbl-xcolor': [['1-1-', 'FFE5E5'], ['1-2-', 'E5E5FF'], ['1-3-', 'FFE5E5'], ['1-2-2', 'BFFFBF']]
     .map(([selector, hex]) => new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
   // (guard, as in the PDF: xcolor without its table option after colortbl,
   // whose 4ht file replaces colortbl's \rowcolors)
   'test-ctbl-xcolorafter': [['1-1-', 'FFE5E5'], ['1-2-', 'E5E5FF'], ['1-3-', 'FFE5E5']]
     .map(([selector, hex]) => new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
+  // (guard, as in the PDF: xcolor's table option as a class option, from
+  // row 2)
   'test-ctbl-classopt': [...[['1-2-', 'E5E5FF'], ['1-3-', 'FFE5E5'], ['1-4-', 'E5E5FF']]
     .map(([selector, hex]) => new RegExp(`#TBL-${selector}\\{ background-color:${lightDark(`#${hex}`, 'background')}\\}`)),
   /^(?![^]*#TBL-1-1-\{)/],

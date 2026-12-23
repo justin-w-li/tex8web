@@ -714,6 +714,24 @@
 \bool_new:N \g__web_late_xcolor_bool
 \AddToHook { env/document/before }
     { \@ifpackageloaded { xcolor } { } { \bool_gset_true:N \g__web_late_xcolor_bool } }
+% \__web_wrap_rowcolors:: \rowcolors' commands for each row, such as
+% [\hline], run only in a picture. tex8web-page.tex sets each row's color
+% as tex4ht starts the row, where the commands cannot run.
+% colortbl's \rowcolors is wrapped as colortbl loads, so that a \rowcolors
+% in the preamble is wrapped too. tex8web-page.tex wraps xcolor.4ht's,
+% which comes later. A \rowc@l@rs already wrapped is left as it is.
+\cs_new:Npn \__web_rowcolors_cmds:w [ #1 ]
+    { \__web_rowcolors:w [ \if_meaning:w \EndPicture \:UnDef \else: #1 \fi: ] }
+\cs_new_protected:Npn \__web_wrap_rowcolors:
+    {
+        \cs_if_eq:NNF \rowc@l@rs \__web_rowcolors_cmds:w
+            {
+                \cs_gset_eq:NN \__web_rowcolors:w \rowc@l@rs
+                \cs_gset_eq:NN \rowc@l@rs \__web_rowcolors_cmds:w
+            }
+    }
+\AddToHook { package/colortbl/after }
+    { \cs_if_exist:NT \rowc@l@rs { \__web_wrap_rowcolors: } }
 % The color package's dvips driver keeps no value for a color of the named
 % model, such as dvipsnames' Apricot: dvips reads the values from its own
 % file. \define@color@named gets the value in a driver's form, and it is

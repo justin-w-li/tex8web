@@ -1,0 +1,25 @@
+% colortbl's own \rowcolors, with colortbl loaded without xcolor, and the
+% release of array that \usepackage{array}[=v2.6] loads, older than
+% 2026/02/24, where colortbl runs \@rowc@lors after each \cr: rows from
+% the first row, from row 2, and after a \showrowcolors, as in the PDF.
+\documentclass{article}
+\usepackage{array}[=v2.6]
+\usepackage{colortbl}
+\definecolor{rose}{rgb}{1,.9,.9}
+\definecolor{sky}{rgb}{.9,.9,1}
+\begin{document}
+{\rowcolors{1}{rose}{sky}
+\begin{tabular}{l}
+a \\ b \\ c \\
+\end{tabular}}
+
+{\rowcolors{2}{rose}{sky}
+\begin{tabular}{l}
+a \\ b \\ c \\
+\end{tabular}}
+
+{\rowcolors{1}{rose}{sky}
+\begin{tabular}{l}
+a \\ \showrowcolors b \\ c \\
+\end{tabular}}
+\end{document}
