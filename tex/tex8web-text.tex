@@ -460,7 +460,7 @@
     {\ifweb@intitle\ifweb@titlelinks\else\web@optmarktrue\fi
      \else\web@optmarkfalse\fi
      \ifweb@optmark\HCode{<span class="footnote-mark tex8web-plain-mark">}%
-     \else\HCode{<span class="footnote-mark">}\fi
+     \else\HCode{<span class="footnote-mark"\web@fnmarkid>}\fi
      \global\web@optmarkfalse}
     {\HCode{</span>}}
 % tex4ht's \footnote is not robust (latex.4ht makes \footnotemark and
@@ -498,6 +498,40 @@
 \long\def\@mpfootnotetext#1{\let\web@anclbl\anc:lbl \let\anc:lbl\web@fnanclbl
     \let\web@curlbl\:@currentlabel \let\:@currentlabel\:UnDef
     \web@mpfootnotetext{#1}\let\anc:lbl\web@anclbl \let\:@currentlabel\web@curlbl}
+% An entry of a list of figures or tables (\toclot and \toclof in the
+% .4ct file, \:doTocEntry, tex4ht.sty) is a link, in which html4.4ht's
+% \Configure{TocLink} turns links off (\:::HRefTag, \EndLink, \ref, and
+% \cite). A \protect\footnote in a caption sets its mark there and its
+% text, which the PDF has at the foot of the list's page. The
+% mark keeps no link, as HTML has no link in a link, and its span takes
+% the id of the mark's link (fn<n>x<m>-bk, html4.4ht). The text has its
+% links again from \a:footnotetext on, after the anchor latex.4ht sets
+% before it (\anc:lbl), which would be a link in the entry's link. Its
+% mark links back to the mark, so the text is a side note beside the
+% list (sidenotes, lua/tex8web/text.lua).
+\let\web@lnk@tag\:::HRefTag \let\web@lnk@end\EndLink \let\web@lnk@attr\H:Tag:attr
+\let\web@lnk@href\:::HRef \let\web@lnk@hrefo\::hRef \let\web@lnk@tago\::hRefTag
+\let\web@lnk@ra\a:ref \let\web@lnk@rb\b:ref \let\web@lnk@rc\c:ref
+\let\web@lnk@ca\a:cite \let\web@lnk@cb\b:cite \let\web@lnk@cc\c:cite \let\web@lnk@cd\d:cite
+\def\web@links{\let\:::HRefTag\web@lnk@tag \let\EndLink\web@lnk@end \let\H:Tag:attr\web@lnk@attr
+    \let\:::HRef\web@lnk@href \let\::hRef\web@lnk@hrefo \let\::hRefTag\web@lnk@tago
+    \let\a:ref\web@lnk@ra \let\b:ref\web@lnk@rb \let\c:ref\web@lnk@rc
+    \let\a:cite\web@lnk@ca \let\b:cite\web@lnk@cb \let\c:cite\web@lnk@cc \let\d:cite\web@lnk@cd}
+\newif\ifweb@inlist
+\let\web@doTocEntry\:doTocEntry
+\def\web@toclot{\toclot}\def\web@toclof{\toclof}
+\def\:doTocEntry#1{\def\web@tocentry{#1}\web@inlistfalse
+    \ifx\web@tocentry\web@toclot\web@inlisttrue\fi \ifx\web@tocentry\web@toclof\web@inlisttrue\fi
+    \web@doTocEntry#1}
+\def\web@ifnolinks{\ifnum\ifweb@inlist\ifx\:::HRefTag\web@lnk@tag 0\else 1\fi\else 0\fi=1
+    \expandafter\@firstoftwo\else \expandafter\@secondoftwo\fi}
+\def\web@fnmarkid{\web@ifnolinks{\expandafter\ifx\csname (fn\FNnum x\minipageNum-bk)\endcsname\def\else
+    \space id="fn\FNnum x\minipageNum-bk"\fi}{}}
+\let\web@fnanclbl@text\@footnotetext
+\long\def\@footnotetext#1{\web@ifnolinks
+    {\begingroup \let\web@a@fntext\a:footnotetext \def\a:footnotetext{\web@links\web@a@fntext}%
+        \web@fnanclbl@text{#1}\endgroup}%
+    {\web@fnanclbl@text{#1}}}
 \catcode58 12
 % The caption package sets a caption once in a box it throws away, to
 % test whether it fits on one line (\caption@slc, caption3.sty). A

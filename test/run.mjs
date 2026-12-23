@@ -5655,6 +5655,24 @@ function capfootProblems(html, { lot = [], lof = [], captions, notes, urls = [],
       else if (!note.includes(`<a href='#${id}' id='${to}'>`)) problems.push(`the footnote of ${name} has no back link to it`);
     }
   }
+  // A mark in a list's entry, inside the entry's link, is no link: it has
+  // the id its footnote links back to, and the footnote follows the list,
+  // before the next heading, as in the PDF it is at the foot of the list's
+  // page.
+  for (const list of ['lot', 'lof']) {
+    for (const [entry] of html.matchAll(new RegExp(`<span class='${list}Toc'>[^]*?</a></span>`, 'g'))) {
+      for (const [, attrs] of entry.matchAll(/<span class='footnote-mark'([^>]*)>/g)) {
+        const name = `the mark of the ${list} entry '${plain(entry)}'`;
+        const [, id] = attrs.match(/ id='([^']+)'/) ?? [];
+        if (!id) { problems.push(`${name} has no id`); continue; }
+        if (html.split(` id='${id}'`).length !== 2) problems.push(`${name} has an id that is not unique`);
+        const at = html.indexOf(` id='${id}'`), back = html.indexOf(`<a href='#${id}' `);
+        const heading = html.slice(at).search(/<h\d/);
+        if (!asides.some(aside => aside.includes(`<a href='#${id}' `))) problems.push(`the footnote of ${name} has no back link to it`);
+        else if (back < at || heading >= 0 && back > at + heading) problems.push(`the footnote of ${name} is not after the list`);
+      }
+    }
+  }
   for (const [start, url] of urls) {
     const where = start.includes(' ') ? caps.find(inner => plain(inner).startsWith(start)) : asides.find(inner => read(inner).startsWith(`${start} `));
     if (!where?.includes(`href='${url}'`)) problems.push(`no link to ${url} in '${start}'`);
