@@ -5558,22 +5558,32 @@ function hypcapProblems(html, { captions, texts = [], refs }) {
 // each footnote's mark and text; each mark in a caption a link
 // to its footnote, whose back link returns to the mark; hyperref's \url
 // and \href as links in a caption and in its footnote; and the text of a
-// \ref to the float. The PDF drops the text of a \footnote
-// inside a float. The page keeps it, as it does on a plain article.
+// \ref to the float. Each link of a \ref after the floats goes to an id
+// on the page, before the caption or heading it names: the float above
+// whose caption has a \label, the float whose caption is in a minipage,
+// and the section whose text after a float has the \label. The PDF drops
+// the text of a \footnote inside a float. main already keeps the text of
+// a \footnote in a float's body, and the page keeps this one too.
 const capfootNoOp = (url, cap = false) => {
-  const above = url ? 6 : 5, long = above + (url ? 3 : 2);
+  const above = url ? 6 : 5, long = above + (url ? 3 : 2), next = cap ? long + 2 : long;
+  const aboveTable = url ? 4 : 3, insideTable = aboveTable + (cap ? 2 : 1);
   return {
     captions: ['Table 1: Results.1', 'Figure 1: Plot.2', 'Table 2: Counts.3', 'Figure 2: Curve.4',
       ...url ? ['Table 3: Data from https://example.com/data.5'] : [],
-      `Table ${url ? 4 : 3}: Above. A.${above} B.${above + 1}`, ...url ? [`Figure 3: Site.${above + 2}`] : [],
+      `Table ${aboveTable}: Above. A.${above} B.${above + 1}`, ...url ? [`Figure 3: Site.${above + 2}`] : [],
       ...cap ? [`Figure ${url ? 4 : 3}: A caption long enough to need a second line of text on the page and in the PDF, with a footnote at its end.${long}`,
-        `Table ${url ? 5 : 4}: Free.${long + 1}`] : []],
+        `Table ${url ? 5 : 4}: Free.${long + 1}`] : [],
+      `Table ${insideTable}: Inside.a`, `Table ${insideTable + 1}: Late.${next}`],
     notes: ['1 See the note of the results.', '2 See the note of the plot.', '3 Text of the counts.', '4 Text of the curve.',
       ...url ? ['5 Code at https://example.com/code.'] : [], `${above} First of two.`, `${above + 1} Second of two.`,
       ...url ? [`${above + 2} See the site and [1].`] : [],
-      ...cap ? [`${long} Note of the long caption.`, `${long + 1} Note of the free caption.`] : []],
+      ...cap ? [`${long} Note of the long caption.`, `${long + 1} Note of the free caption.`] : [],
+      'a Note inside the minipage.', `${next} Note of the late table.`],
     urls: url ? [['Table 3', 'https://example.com/data'], ['5', 'https://example.com/code'], [`${above + 2}`, 'https://example.com/a#b']] : [],
     text: url ? 'See Table 4 and Table 4.' : 'See Table 3.',
+    // With the caption package, the fixture has no \label in the section:
+    // one after any float names the float's anchor.
+    refs: [...Array(url ? 2 : 1).fill(`Table ${aboveTable}: Above.`), `Table ${insideTable}: Inside.`, ...cap ? [] : ['Results']],
   };
 };
 // The lists of the report fixture come before the first
@@ -5598,7 +5608,7 @@ const capfoot = {
   'test-capfoot-lists-caption': capfootLists(), 'test-capfoot-lists-both': capfootLists(), 'test-capfoot-lists-twocolumn': capfootLists(),
   'test-capfoot-koma': capfootLists(), 'test-capfoot-report': capfootLists('1.'),
 };
-function capfootProblems(html, { lot = [], lof = [], captions, notes, urls = [], text }) {
+function capfootProblems(html, { lot = [], lof = [], captions, notes, urls = [], text, refs }) {
   const problems = [];
   for (const [list, wanted] of [['lot', lot], ['lof', lof]]) {
     const entries = [...html.matchAll(new RegExp(`<span class='${list}Toc'>([^]*?)</a></span>`, 'g'))].map(([, entry]) => entry);
@@ -5610,6 +5620,18 @@ function capfootProblems(html, { lot = [], lof = [], captions, notes, urls = [],
     }
   }
   if (text && !plain(html).includes(text)) problems.push(`the page has no text '${text}'`);
+  if (refs) {
+    const targets = [...html.matchAll(/<p [^>]*>([^]*?)<\/p>/g)].filter(([, inner]) => /^\s*(See|Text of the results)/.test(plain(inner)))
+      .flatMap(([, inner]) => [...inner.matchAll(/<a href='#([^']+)'>/g)].map(([, to]) => to));
+    const found = targets.map(to => {
+      const at = html.search(new RegExp(` id='${to}'`));
+      if (at < 0) return `#${to}, not on the page`;
+      const [after] = html.slice(html.lastIndexOf('<', at)).match(/<(figcaption|div class='caption'|h\d)[^]*?<\/(figcaption|div|h\d)>/) ?? [''];
+      return plain(after).replace(/^#/, '');
+    });
+    if (found.length !== refs.length || refs.some((start, i) => !found[i].includes(start)))
+      problems.push(`the links of the references go to '${found.join('|')}'`);
+  }
   const caps = [...html.matchAll(/<(figcaption|div class='caption')[^>]*>([^]*?)<\/(?:figcaption|div)>/g)].map(([, , inner]) => inner);
   if (caps.map(plain).join('|') !== captions.join('|')) problems.push(`the captions read '${caps.map(plain).join('|')}'`);
   const asides = [...html.matchAll(/<aside class='footnotetext[^']*'[^>]*>([^]*?)<\/aside>/g)].map(([, inner]) => inner);
@@ -5618,8 +5640,9 @@ function capfootProblems(html, { lot = [], lof = [], captions, notes, urls = [],
     return `${plain(mark)} ${plain(text)}`;
   };
   // A footnote outside a float is a side note beside its paragraph, before
-  // the notes of the floats at the end of the page: compared by number.
-  const byNumber = list => [...list].sort((a, b) => parseInt(a) - parseInt(b) || 0).join('|');
+  // the notes of the floats at the end of the page: compared by number, and
+  // a minipage's note by its letter after them.
+  const byNumber = list => [...list].sort((a, b) => parseInt(a) - parseInt(b) || a.localeCompare(b)).join('|');
   if (byNumber(asides.map(read)) !== byNumber(notes)) problems.push(`the footnotes read '${asides.map(read).join('|')}'`);
   for (const inner of caps) {
     for (const [, mark] of inner.matchAll(/<span class='footnote-mark'>((?:(?!<\/span>)[^])*)<\/span>/g)) {

@@ -463,31 +463,54 @@
      \else\HCode{<span class="footnote-mark">}\fi
      \global\web@optmarkfalse}
     {\HCode{</span>}}
-% tex4ht's \footnote is not robust (latex.4ht makes only \footnotemark
-% robust), so a \footnote in a caption breaks where hyperref writes the
-% caption's title, or the caption package reads it again ("Argument of
-% \:Advance has an extra }").
-\MakeRobust\footnote
+% tex4ht's \footnote is not robust (latex.4ht makes \footnotemark and
+% \footnotetext robust), so a \footnote in a caption breaks where
+% hyperref writes the caption's title, or the caption package reads it
+% again ("Argument of \:Advance has an extra }"). \protected keeps it
+% whole also where \MakeRobust would do nothing: latex-lab's \footnote,
+% under \DocumentMetadata, leaves a robust inner command that latex.4ht's
+% \footnote does not replace.
+\let\web@footnote\footnote
+\protected\def\footnote{\web@footnote}
+% html4.4ht's footnote text makes an anchor for a \label in the text
+% (\AnchorLabel), and latex.4ht sets that anchor's name globally
+% (\cur:th in \anc:lbl). A \label after the footnote, as after a caption
+% that holds one, would name an anchor that is not on the page. LaTeX
+% keeps a footnote's label in a group, so the footnote's text sets the
+% name in its box only, as \SkipRefstepAnchor does with \edef. A footnote
+% in a minipage has its own text (\@mpfootnotetext). After a
+% \refstepcounter in the minipage, as of its caption, the name of the
+% anchor for a \label in that text would end with the footnote's mark,
+% \thempfootnote, whose font command breaks tex4ht's cross references
+% (\:@currentlabel and \cur:lbl, latex.4ht); it ends with the footnote's
+% number, as in a minipage with no such counter.
+\catcode58 11
+\def\web@fnanclbl#1#2{\html:addr\edef\cur:th{x\last:haddr #1}%
+    \ifx\EndPicture\:UnDef
+        {\let\leavevmode\empty\cur:lbl{#2}\Make:Label{\cur:th\:currentlabel}{}}%
+    \else\ifx\label\@gobble\else\cur:lbl{#2}%
+        \edef\:temp{\noexpand\AfterPicture{\noexpand\Make:Label{\cur:th\:currentlabel}{}}}\:temp
+    \fi\fi}
+\let\web@footnotetext\@footnotetext
+\long\def\@footnotetext#1{\let\web@anclbl\anc:lbl \let\anc:lbl\web@fnanclbl
+    \web@footnotetext{#1}\let\anc:lbl\web@anclbl}
+\let\web@mpfootnotetext\@mpfootnotetext
+\long\def\@mpfootnotetext#1{\let\web@anclbl\anc:lbl \let\anc:lbl\web@fnanclbl
+    \let\web@curlbl\:@currentlabel \let\:@currentlabel\:UnDef
+    \web@mpfootnotetext{#1}\let\anc:lbl\web@anclbl \let\:@currentlabel\web@curlbl}
+\catcode58 12
 % The caption package sets a caption once in a box it throws away, to
 % test whether it fits on one line (\caption@slc, caption3.sty). A
 % footnote's mark there would take the id of the mark's link, which
-% html4.4ht writes once (\a:footnotemark), so the mark on the page had
-% none.
-% html4.4ht's footnote text makes an anchor for a \label in the text
-% (\AnchorLabel), and latex.4ht keeps that anchor's name global
-% (\cur:th). A \label after the footnote, as after a caption that holds
-% one, then named an anchor that is not on the page. LaTeX keeps a
-% footnote's label in a group, so the name is set back after the text.
-\let\web@footnotetext\@footnotetext
-\long\def\@footnotetext#1{%
-    \expandafter\let\expandafter\web@curth\csname cur:th\endcsname
-    \web@footnotetext{#1}%
-    \expandafter\global\expandafter\let\csname cur:th\endcsname\web@curth}
-\ifdefined\AtCaptionSingleLineCheck
-    \AtCaptionSingleLineCheck{%
-        \expandafter\let\csname a:footnotemark\endcsname\empty
-        \expandafter\let\csname b:footnotemark\endcsname\empty}
-\fi
+% html4.4ht writes once (\a:footnotemark), so the mark on the page would
+% have none.
+\@ifpackageloaded{caption}{%
+    \web@needs{AtCaptionSingleLineCheck}%
+    \ifdefined\AtCaptionSingleLineCheck
+        \AtCaptionSingleLineCheck{%
+            \expandafter\let\csname a:footnotemark\endcsname\empty
+            \expandafter\let\csname b:footnotemark\endcsname\empty}%
+    \fi}{}
 \Configure{thank}
     {\ifweb@titlelinks\Link[ class="tex8web-linked-mark"]{tk-\the\c@footnote}{kt-\the\c@footnote}%
      \else\Link{tk-\the\c@footnote}{kt-\the\c@footnote}\fi\web@thankmark}

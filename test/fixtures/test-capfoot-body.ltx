@@ -8,9 +8,14 @@
 % the starred floats. A caption above its table has a \label and two
 % footnotes. With hyperref, a footnote holds \href and \cite. With the
 % caption package, a caption of two lines and a \captionof outside a
-% float have a footnote.
+% float have a footnote. A caption in a minipage in a float, as for notes
+% under a table, has a footnote and a \label. A \label in a section's
+% text after a float whose caption has a footnote names the section,
+% except with the caption package, where a \label after any float names
+% the float's anchor, a fault of its own.
 \providecommand\capfootstar{}
 \makeatletter
+\@ifpackageloaded{caption}{}{\def\capfootsec{}}
 \def\addcontentsline#1#2#3{}
 \makeatother
 \newcommand\capfootrule{\ifdefined\toprule\toprule\else\hline\fi}
@@ -68,6 +73,21 @@ See Table~\ref{tab:above}\ifdefined\capfooturl{} and \autoref{tab:above}\fi.
 \captionof{table}{Free.\footnote{Note of the free caption.}}
 \end{center}
 \fi
+\begin{table\capfootstar}
+\begin{minipage}{\linewidth}
+\centering
+\begin{tabular}{c}\capfootrule o\\\hline\end{tabular}
+\caption{Inside.\footnote{Note inside the minipage.}}\label{tab:inside}
+\end{minipage}
+\end{table\capfootstar}
+See Table~\ref{tab:inside}.
+\section{Results}
+\begin{table\capfootstar}
+\centering
+\begin{tabular}{cc}\capfootrule p & q\\\hline\end{tabular}
+\caption{Late.\footnote{Note of the late table.}}
+\end{table\capfootstar}
+Text of the results.\ifdefined\capfootsec\label{sec:res} See Section~\ref{sec:res}.\fi
 Text after the floats.
 \ifdefined\capfooturl
 \begin{thebibliography}{1}
