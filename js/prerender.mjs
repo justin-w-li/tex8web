@@ -396,13 +396,12 @@ const character = (hex, base = 16) => {
 
 // The tab icon, for a page without one of the writer's (page.lua): the
 // first letter or digit of the title, upper-cased, as a path from the
-// regular face of the body's font, so the icon loads no font. A capital is
-// 24 of 32 units tall, with its top at 4 and its baseline at 28: whole
-// pixels at 16 and 32 px. A glyph wider or taller than 30 units is made 30
-// wide or tall. Each glyph is centered horizontally on its ink. A glyph
-// that would reach above 1 or below 31, as an accented capital or a Q
-// does, is centered vertically on its ink too. Its fill is the text's
-// color, --tex8web-text, in light and dark mode.
+// regular face of the body's font, so the icon loads no font. The font is
+// scaled so a capital is 22 of 32 units tall, and each glyph is centered on
+// its ink at (16, 15): a capital then runs from 4 to 26, whole pixels at 16
+// and 32 px, a little above the middle, where a letter looks centered. A
+// glyph wider or taller than 30 units is made 30 wide or tall. Its fill is
+// the text's color, --tex8web-text, in light and dark mode.
 // A link of the config's, such as rel="shortcut icon", is kept alone.
 // The title's text keeps its entities in MathJax's lite parser. Those that
 // tex4ht names (&amp;, &lt;, &gt;) are no letters.
@@ -422,10 +421,9 @@ if (glyph) {
   const [, light, dark] = [...styles.matchAll(/--tex8web-text: light-dark\((#\w+), (#\w+)\)/g)].at(-1);
   const { path, ink, cap } = glyph;
   // (HarfBuzz's ink box: yBearing is its top, and height is negative)
-  const k = Math.min(24 / cap, 30 / ink.width, 30 / -ink.height);
+  const k = Math.min(22 / cap, 30 / ink.width, 30 / -ink.height);
   const x = 16 - (ink.xBearing + ink.width / 2) * k;
-  let y = 16 + cap * k / 2;
-  if (y - ink.yBearing * k < 1 || y - (ink.yBearing + ink.height) * k > 31) y = 16 + (ink.yBearing + ink.height / 2) * k;
+  const y = 15 + (ink.yBearing + ink.height / 2) * k;
   const round = n => +n.toFixed(2);
   const d = path.replace(/(-?[\d.]+),(-?[\d.]+)/g, (_, px, py) => `${round(x + px * k)},${round(y - py * k)}`);
   icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">'

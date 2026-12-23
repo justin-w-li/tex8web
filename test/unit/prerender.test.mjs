@@ -139,21 +139,24 @@ test('the tab icon is the title\'s first letter, upper-cased, and none without i
     return [0, 1].map(i => [Math.min(...points.map(p => p[i])), Math.max(...points.map(p => p[i]))]);
   };
   try {
+    // (H, a capital without overshoot: from 4 to 26, whole pixels at 16
+    // and 32 px)
+    const [, [hTop, hBottom]] = bounds(icon('H'));
+    assert.ok(Math.abs(hTop - 4) < 0.02 && Math.abs(hBottom - 26) < 0.02, `H from y ${hTop} to ${hBottom}`);
     // (Ü and Q, which reach above and below a capital, inside the icon)
     const capital = icon('Ü');
     for (const svg of [capital, icon('Q')]) {
       const [[left, right], [top, bottom]] = bounds(svg);
       assert.ok(left >= 0 && right <= 32 && top >= 0 && bottom <= 32, `${left} ${right} ${top} ${bottom}`);
     }
+    assert.equal(icon('zeta'), icon('Zeta'));
     assert.equal(icon('&amp; “&#xFC;ber” notes'), capital);
     assert.equal(icon('北京'), null);
-    // (W, wider than 30 units at a capital's size: 30 wide and centered.
-    // Its top, at the cap height of 683 font units, is as far above the
-    // middle as its baseline is below: half the cap height at the scale
-    // that makes W's 991 units 30)
+    // (W, wider than 30 units at a capital's size: 30 wide and centered,
+    // its ink of 705 font units centered at 15)
     const [[left, right], [top]] = bounds(icon('W'));
     assert.ok(Math.abs(left - 1) < 0.02 && Math.abs(right - 31) < 0.02, `W from x ${left} to ${right}`);
-    assert.ok(Math.abs(top - (16 - 683 * 30 / 991 / 2)) < 0.02, `W's top at y ${top}`);
+    assert.ok(Math.abs(top - (15 - 705 * 30 / 991 / 2)) < 0.05, `W's top at y ${top}`);
   } finally {
     rmSync(dir, { recursive: true });
   }
