@@ -1,0 +1,18 @@
+% \underline in captions under the caption package, with hyperref, whose
+% nameref reads the caption's title as it begins: a table's caption with
+% no label, and a figure's with a label and a \ref to it. Each caption
+% holds its underline as in the PDF.
+\documentclass{article}
+\usepackage{caption}
+\usepackage{hyperref}
+\begin{document}
+\begin{table}[h]
+\centering A table.
+\caption{Unlabeled \underline{word} one}
+\end{table}
+\begin{figure}[h]
+\centering A figure.
+\caption{Labeled \underline{\hspace{3em}} two}\label{fig}
+\end{figure}
+Refs: \ref{fig}.
+\end{document}

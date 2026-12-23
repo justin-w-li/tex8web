@@ -1440,12 +1440,16 @@ const hspaceNegative = `(() => {
 // argument in a box, where the \hfill has no width. In cmbx12, the
 // headings' font, an em is 1.125 of the font's size (tftopl), so 2em and
 // 3em are 2.25 and 3.375; in cmr10, the text's, 1. "leftright" is
-// 56.997pt wide in a heading at 14.4pt and 34.896pt in the text at 10pt,
-// in the fixtures' PDFs by pdflatex, measured with pdftotext -bbox.
+// 34.896pt wide in the text at 10pt, in the fixtures' PDFs by pdflatex,
+// measured with pdftotext -bbox. In a heading it is 4.067em: the page
+// draws every bold size in the 10pt design (fonts/), whose widths and
+// kern, in cmbx10's TFM read with tftopl, sum to 4.067343; cmbx12's,
+// the PDF's, to 3.973.
 const underlineWidths = {
-  'test-underline-label': [3.375, 3.958, 2.25, 3, 3.49, 2],
-  'test-underline-label-nameref': [3.375, 2.25, 3.958, 3, 2, 3.49],
+  'test-underline-label': [3.375, 4.067, 2.25, 3, 3.49, 2],
+  'test-underline-label-nameref': [3.375, 2.25, 4.067, 3, 2, 3.49],
   'test-underline-label-report': [2.25, 3.375, 2, 3],
+  'test-underline-label-caption': [3],
 };
 const underlineBlanks = `[...document.querySelectorAll('main .underline')]
   .filter(at => /^(?:|leftright)$/.test(at.textContent.replace(/\\s|\\u2060/g, '')))

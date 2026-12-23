@@ -3,11 +3,14 @@
 % \hspace, an \hfill, and a \rule (a fill-in blank) as the underline's
 % argument, in numbered and starred sections and subsections, in italic,
 % and in a caption, with \pagestyle{headings}, whose \markright
-% reads the title too. Each heading holds its underline as in the PDF, and
+% reads the title too. Then labels after a heading's first, on items,
+% which name the heading; a theorem's name; a description's term; a
+% caption with no label; a short title; math; and a run-in heading. Each heading holds its underline as in the PDF, and
 % \ref, \nameref, and the contents read as in the PDF.
 \documentclass{article}
 \usepackage{hyperref}
 \pagestyle{headings}
+\newtheorem{theorem}{Theorem}
 \begin{document}
 \tableofcontents
 \section{Plain \underline{word} one}\label{plain}
@@ -30,4 +33,21 @@ Refs: \ref{plain}, \ref{fill}, \ref{rule}, \ref{italic}, \ref{caption}.
 
 Names: \nameref{plain}; \nameref{starred}; \nameref{space};
 \nameref{fill}; \nameref{rule}; \nameref{italic}.
+\section{Items \underline{word} eight}\label{items}
+\begin{enumerate}\item First.\label{first}\item Second.\label{second}\end{enumerate}
+\begin{theorem}[\underline{Name}]\label{thm} Text.\end{theorem}
+\begin{description}\item[\underline{Term}]\label{term} Text.\end{description}
+\begin{table}[h]
+\centering A table.
+\caption{Unlabeled \underline{word}}
+\end{table}
+\section[Short \underline{word}]{Long title nine}\label{short}
+Text nine.
+\section{Solve $\underline{x}$ ten}\label{math}
+Text ten.
+\paragraph{Run \underline{word}} Text.\label{para}
+
+More names: \nameref{first}; \nameref{second}; \nameref{thm};
+\nameref{term}; \nameref{short}; \nameref{math};
+\nameref{para}.
 \end{document}

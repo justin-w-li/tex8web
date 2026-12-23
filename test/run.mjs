@@ -1870,9 +1870,12 @@ const pageFoot = parts => ({
 // An \underline in a heading's title, in the heading, an entry of the
 // table of contents, and a \nameref: the title's text, where each of
 // `parts` is text or a { u } for the underline's argument as a pattern,
-// or a { u: null } for an argument of no text (a blank), with any markup.
+// or a { u: null } for an argument of no text (a blank): one \hspace's
+// span, marked as in a box.
+const ulBlank = "(?:\\s|\u2060)*<span class='tex8web-hspace [^']*tex8web-hspace-box'[^>]*> <span><\\/span><\\/span>(?:\\s|\u2060)*";
 const ulTitle = parts => parts.map(part => typeof part === 'string' ? part.replace(/ /g, '\\s+')
-  : `<span class='underline'>${part.u ?? '(?:<[^>]*>|\\s|\u2060)*'}<\\/span>`).join('');
+  : `<span class='underline'>${part.u ?? ulBlank}<\\/span>`).join('');
+const ulMath = "<mjx-container[^>]*>(?:(?!<\\/mjx-container>)[^])*<mjx-munder>(?:(?!<\\/mjx-container>)[^])*<\\/mjx-container>";
 const ulHead = (h, cls, ...parts) =>
   new RegExp(`<${h} class='${cls}'[^>]*>(?:(?!<\\/${h}>)[^])*${ulTitle(parts)}<\\/${h}>`);
 const ulToc = (cls, number, ...parts) =>
@@ -3018,16 +3021,40 @@ const contents = {
     ulHead('h4', 'likesubsectionHead', 'Space ', { u: null }, ' three'),
     ulHead('h3', 'sectionHead', 'Fill ', { u: 'left(?:<[^>]*>)*right(?:<\\/span>)*' }, ' four'),
     ulHead('h3', 'sectionHead', 'Rule ', { u: null }, ' five'),
-    ulHead('h4', 'subsectionHead', 'Italic ', { u: "<span class='[a-z]+-\\d+'>word<\\/span>" }, ' six'),
+    ulHead('h4', 'subsectionHead', 'Italic ', { u: "<span class='[^']*'>word<\\/span>" }, ' six'),
     /<span class='content'>Caption <span class='underline'>word<\/span> seven<\/span>/,
     ulToc('sectionToc', '1', 'Plain ', { u: 'word' }, ' one'),
     ulToc('sectionToc', '2', 'Fill ', { u: 'left(?:<[^>]*>)*right(?:<\\/span>)*' }, ' four'),
     ulToc('sectionToc', '3', 'Rule ', { u: null }, ' five'),
-    ulToc('subsectionToc', '3.1', 'Italic ', { u: "<span class='[a-z]+-\\d+'>word<\\/span>" }, ' six'),
+    ulToc('subsectionToc', '3.1', 'Italic ', { u: "<span class='[^']*'>word<\\/span>" }, ' six'),
     ulRefs('1', '2', '3', '3.1', '1'),
     ulNames(['Plain ', { u: 'word' }, ' one'], ['Starred ', { u: 'blank' }, ' two'], ['Space ', { u: null }, ' three'],
       ['Fill ', { u: 'left(?:<[^>]*>)*right(?:<\\/span>)*' }, ' four'], ['Rule ', { u: null }, ' five'],
-      ['Italic ', { u: "<span class='[a-z]+-\\d+'>word<\\/span>" }, ' six']),
+      ['Italic ', { u: "<span class='[^']*'>word<\\/span>" }, ' six']),
+    // (labels after a heading's first, on items; a theorem's name and a
+    // description's term, in bold; a caption with no label; a short
+    // title, in the contents only; math, which MathJax underlines; and a
+    // run-in heading. \nameref names the theorem, the math heading, and
+    // the run-in heading as the PDF does)
+    ulHead('h3', 'sectionHead', 'Items ', { u: 'word' }, ' eight'),
+    /\(<\/span><span class='underline'><span class='cmbx-10'>Name<\/span><\/span><span class='cmbx-10'>\)<\/span>/,
+    /<dt[^>]*>(?:(?!<\/dt>)[^])*<span class='underline'><span class='cmbx-10'>Term<\/span><\/span>\s*<\/dt>/,
+    /<span class='content'>Unlabeled <span class='underline'>word<\/span><\/span>/,
+    /<h3 class='sectionHead'[^>]*>(?:(?!<\/h3>)[^])*Long title nine<\/h3>/,
+    new RegExp(`<h3 class='sectionHead'[^>]*>(?:(?!<\\/h3>)[^])*Solve ${ulMath} ten<\\/h3>`),
+    /<span class='paragraphHead'[^>]*>(?:<a [^>]*><\/a>)?Run <span class='underline'>word<\/span><\/span>/,
+    ulToc('sectionToc', '4', 'Items ', { u: 'word' }, ' eight'),
+    ulToc('sectionToc', '5', 'Short ', { u: 'word' }),
+    new RegExp(`<span class='sectionToc'><span class='tocnumber'>6<\\/span><a [^>]*>Solve ${ulMath} ten<\\/a><\\/span>`),
+    new RegExp(`More names: (?:<a [^>]*>(?:(?!<\\/a>)[^])*<\\/a>;\\s+){2}<a [^>]*>${ulTitle([{ u: 'Name' }])}<\\/a>;`),
+    new RegExp(`;\\s+<a [^>]*>Solve ${ulMath} ten<\\/a>;\\s+<a [^>]*>${ulTitle(['Run ', { u: 'word' }])}<\\/a>\\.`),
+  ],
+  // (\underline in captions under the caption package, which reads a
+  // caption's title as it begins)
+  'test-underline-label-caption': [
+    /<span class='content'>Unlabeled <span class='underline'>word<\/span> one\s*<\/span>/,
+    new RegExp(`<span class='content'>Labeled ${ulTitle([{ u: null }])} two\\s*<\\/span>`),
+    ulRefs('1'),
   ],
   // (the same with nameref alone, in a book's chapter and sections)
   'test-underline-label-nameref': [
