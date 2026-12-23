@@ -126,7 +126,7 @@ tex8web runs Node, bibtex, makeindex, and makeglossaries through a POSIX shell, 
 
 A workflow of tex8web, a set of steps that GitHub runs for you, builds your document's PDF and page each time you push, and publishes them with GitHub Pages at `https://<user>.github.io/<repository>/`. You need a GitHub account, and no install.
 
-The published page and PDF are public. On GitHub's free plan, Pages publishes only from a public repository, so your source files and their history are public too.
+The published page and PDF are public. On GitHub's free plan, Pages publishes only from a public repository, so your source files and their history are public too. A private repository with Pages off builds the page without publishing it, and the run's page in the **Actions** tab links the page's folder as a zip, kept for 30 days. Unzip it, then open `index.html`, or put the folder on another host.
 
 ### Setting up
 
@@ -183,7 +183,7 @@ When this gives no document, or several, the build stops and lists them. Set `do
 
 A failed build publishes nothing, and the site keeps the last page. The run's page in the **Actions** tab shows the reason, such as LaTeX's error with its file and line, a setting of GitHub Pages to change, or a document for XeLaTeX or LuaLaTeX ([Supported documents](#supported-documents)). The log of the step **Build the PDF and the page** holds the whole output.
 
-A push to a branch other than the default branch builds the page and publishes nothing. Overleaf pushes to such a branch when its changes conflict with GitHub's. Merge that branch into the default branch to publish it.
+A push to a branch other than the default branch builds the page and publishes nothing. Overleaf pushes to such a branch when its changes conflict with GitHub's. The run's page links the page's folder as a zip, kept for seven days. Merge that branch into the default branch to publish it.
 
 ### Updating tex8web
 
