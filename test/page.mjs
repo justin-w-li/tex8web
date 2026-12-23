@@ -2349,21 +2349,22 @@ async function themed(chrome, file) {
   }
   return problems;
 }
-// the page at file without tex8web-page.js, in a copy beside it, given to
-// check as its file URL
-async function withoutPageScript(file, check) {
-  const early = file.replace(/\.html$/, '.early.html');
+// the page at file without the scripts that scripts matches, in a copy
+// beside it, given to check as its file URL
+const pageScript = /<script [^>]*src='tex8web-page\.js'[^>]*><\/script>/;
+async function without(file, scripts, check) {
+  const copy = file.replace(/\.html$/, '.without.html');
   const html = readFileSync(file, 'utf8');
-  const without = html.replace(/<script [^>]*src='tex8web-page\.js'[^>]*><\/script>/, '');
-  if (without === html) return ['no script for tex8web-page.js to leave out'];
-  writeFileSync(early, without);
+  const left = html.replace(scripts, '');
+  if (left === html) return [`no script ${scripts} to leave out`];
+  writeFileSync(copy, left);
   try {
-    return await check(pathToFileURL(early).href);
+    return await check(pathToFileURL(copy).href);
   } finally {
-    rmSync(early);
+    rmSync(copy);
   }
 }
-const earlyTheme = (chrome, file) => withoutPageScript(file, async url => {
+const earlyTheme = (chrome, file) => without(file, pageScript, async url => {
   const shown = await chrome.withPage(url, {},
     page => page.evaluate(`document.querySelector('.tex8web-theme').checkVisibility()`));
   return shown ? [] : ['the theme button hidden with JavaScript on, before tex8web-page.js runs'];
@@ -4492,27 +4493,31 @@ async function serve(site) {
 }
 
 // The view transition's names of the controls, the bar, and the table of
-// contents (css/tex8web.css), in the wide and the narrow layout, with
-// JavaScript off, before tex8web-page.js runs, and after: every drawn
-// control has a name, from the stylesheet, as the new page's first frame
-// is captured before tex8web-page.js runs. A name on two drawn elements
-// would cancel the transition.
-const drawnNames = `(() => {
-  const named = [...document.querySelectorAll('*')].filter(el => el.checkVisibility())
-    .map(el => [el, getComputedStyle(el).viewTransitionName]).filter(([, name]) => name !== 'none');
-  const unnamed = [...document.querySelectorAll('.tex8web-controls, .tex8web-control, #tex8web-toc')]
-    .filter(el => el.checkVisibility() && getComputedStyle(el).viewTransitionName === 'none')
-    .map(el => el.className || el.id);
-  const counts = Object.groupBy(named, ([, name]) => name);
-  return { drawn: named.length, unnamed, twice: Object.keys(counts).filter(name => counts[name].length > 1) };
-})()`;
-const transitionNames = (chrome, file) => withoutPageScript(file, async early => {
+// contents (css/tex8web.css), during a transition, in the wide and the
+// narrow layout, without scripts, before tex8web-page.js runs, and
+// after: every drawn control has a name, from the stylesheet, as the new
+// page's first frame is captured before tex8web-page.js runs. A name on
+// two drawn elements would cancel the transition. The names are read in
+// a transition within the page, which sets the same state of the root.
+const drawnNames = `new Promise(done => {
+  const transition = document.startViewTransition(() => {
+    const named = [...document.querySelectorAll('*')].filter(el => el.checkVisibility())
+      .map(el => [el, getComputedStyle(el).viewTransitionName]).filter(([, name]) => name !== 'none');
+    const unnamed = [...document.querySelectorAll('.tex8web-controls, .tex8web-control, #tex8web-toc')]
+      .filter(el => el.checkVisibility() && getComputedStyle(el).viewTransitionName === 'none')
+      .map(el => el.className || el.id);
+    const counts = Object.groupBy(named, ([, name]) => name);
+    done({ drawn: named.length, unnamed, twice: Object.keys(counts).filter(name => counts[name].length > 1) });
+  });
+  transition.ready.then(() => transition.skipTransition(), () => {});
+})`;
+const transitionNames = async (chrome, file) => {
   const problems = [];
-  for (const [width, height] of [[1400, 900], [390, 844]]) {
-    for (const [when, url, javascript] of [['with JavaScript off', pathToFileURL(file).href, false],
-      ['before tex8web-page.js', early, true], ['after tex8web-page.js', pathToFileURL(file).href, true]]) {
-      const { drawn, unnamed, twice } = await chrome.withPage(url, { width, height, javascript },
-        page => page.evaluate(drawnNames));
+  // (with JavaScript off, the update of a transition within the page is
+  // not run, so the page is read without its scripts)
+  const read = (when, scripts) => async url => {
+    for (const [width, height] of [[1400, 900], [390, 844]]) {
+      const { drawn, unnamed, twice } = await chrome.withPage(url, { width, height }, page => page.evaluate(drawnNames));
       const where = `at ${width}px ${when}`;
       // (the bar, the theme's switch or button, and the link to
       // tex8web's repository, at least)
@@ -4520,9 +4525,13 @@ const transitionNames = (chrome, file) => withoutPageScript(file, async early =>
       if (unnamed.length) problems.push(`${where}: no view transition name on ${unnamed.join(', ')}`);
       if (twice.length) problems.push(`${where}: names on two drawn elements: ${twice.join(', ')}`);
     }
-  }
+    return [];
+  };
+  problems.push(...await without(file, /<script\b[^>]*>[\s\S]*?<\/script>/g, read('without scripts')));
+  problems.push(...await without(file, pageScript, read('before tex8web-page.js')));
+  await read('after tex8web-page.js')(pathToFileURL(file).href);
   return problems;
-});
+};
 
 // Moving between pages of a site, served over HTTP, as pages opened from
 // files share no origin: from another page, as the site's index at /, to a

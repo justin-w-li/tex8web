@@ -1862,25 +1862,27 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
    stays still or slides to its new place, and one on a single page fades
    where it is. The names are set here, not by a script, as the new
    page's first frame, which is captured, comes before tex8web-page.js
-   runs. A name on two drawn elements cancels the transition, so each
-   class here is on one control of the page. The background behind the
+   runs, and only during a transition, as a named control is drawn
+   with other antialiasing in Chrome. A name on two drawn elements
+   cancels the transition, so each class here is on one control of the
+   page. The background behind the
    pictures is the page's, so that no white shows through them in dark
    mode */
 @media (prefers-reduced-motion: no-preference) {
     @view-transition { navigation: auto; }
     :root { --tex8web-page-fade: calc(1.5 * var(--tex8web-fade)); }
     ::view-transition { background-color: var(--tex8web-bg); }
-    .tex8web-controls { view-transition-name: tex8web-controls; }
-    .tex8web-controls > .tex8web-control { view-transition-class: tex8web-control; }
-    .tex8web-up { view-transition-name: tex8web-up; }
-    .tex8web-contents { view-transition-name: tex8web-contents; }
-    .tex8web-toc-switch { view-transition-name: tex8web-toc-switch; }
-    .tex8web-pdf { view-transition-name: tex8web-pdf; }
-    .tex8web-theme { view-transition-name: tex8web-theme; }
-    .tex8web-theme-switch { view-transition-name: tex8web-theme-switch; }
-    .tex8web-repository { view-transition-name: tex8web-repository; }
-    .tex8web-where { view-transition-name: tex8web-where; }
-    .tex8web-toc { view-transition-name: tex8web-toc; }
+    :root:active-view-transition .tex8web-controls { view-transition-name: tex8web-controls; }
+    :root:active-view-transition .tex8web-controls > .tex8web-control { view-transition-class: tex8web-control; }
+    :root:active-view-transition .tex8web-up { view-transition-name: tex8web-up; }
+    :root:active-view-transition .tex8web-contents { view-transition-name: tex8web-contents; }
+    :root:active-view-transition .tex8web-toc-switch { view-transition-name: tex8web-toc-switch; }
+    :root:active-view-transition .tex8web-pdf { view-transition-name: tex8web-pdf; }
+    :root:active-view-transition .tex8web-theme { view-transition-name: tex8web-theme; }
+    :root:active-view-transition .tex8web-theme-switch { view-transition-name: tex8web-theme-switch; }
+    :root:active-view-transition .tex8web-repository { view-transition-name: tex8web-repository; }
+    :root:active-view-transition .tex8web-where { view-transition-name: tex8web-where; }
+    :root:active-view-transition .tex8web-toc { view-transition-name: tex8web-toc; }
     /* the transition ends with its longest animation. The groups'
        defaults (0.25 s) move the controls */
     ::view-transition-group(root), ::view-transition-group(tex8web-controls),
