@@ -1141,13 +1141,14 @@ const mathRaise = want => `(() => {
 })()`;
 const mathRaises = {
   // \raisebox in a script by 1ex, in a second script by 1em, and in \text
-  // after \tiny by 1ex: the PDF raises the box by the length in the text
-  // font at the size of the box's text, 1ex of cmr10 (0.4306 of its size),
-  // 1em of cmr10 (1), and 1ex of cmr5 (0.4306, tftopl); pdftotext -bbox of
-  // the fixture's PDF gives 4.29pt and 9.96pt for the text at 10pt, and
-  // 2.145pt for the text at 5pt (0.429). (After \tiny, 1em is cmr5's quad,
-  // 1.361 of its size, where the page's font has 1: not checked.) A
-  // length written +1ex, as 1ex.
+  // after \tiny by 1ex. The PDF raises each box by the length in the text
+  // font at the size of the box's text, read with tftopl: 1ex of cmr10 is
+  // 0.4306 of its size, 1em of cmr10 is 1, and 1ex of cmr5 is 0.4306.
+  // pdftotext -bbox of the fixture's PDF gives raises of 4.29pt and 9.96pt
+  // for the text at 10pt, and 2.145pt, 0.429 of the size, for the text at
+  // 5pt. After \tiny, 1em is cmr5's quad, 1.361 of its size, where the
+  // page's font has 1, so that case is not checked. A length written +1ex
+  // is read as 1ex.
   'test-textensure': [[35, 'a', 0.431], [36, 'a', 1], [38, 'b', 0.431], [40, 'a', 0.431]],
 };
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
