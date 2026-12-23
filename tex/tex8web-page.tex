@@ -483,10 +483,11 @@
                         % (\HLet\noalign\:tempc, tex4ht.sty). So outside a
                         % picture \@rowc@lors runs only here, with \noalign
                         % as \use:n, and not from an old array's \everycr,
-                        % after each \cr. \showrowcolors there only shows the
-                        % colors again, from the next row on. A row's color
-                        % is read from \CT@row@color, which is left as it
-                        % was when \rowcolors gives the row no color.
+                        % after each \cr. In HTML, \showrowcolors only shows
+                        % the colors again, from the next row on. A row's
+                        % color is read from \CT@row@color, which is cleared
+                        % here first, so that a row that \rowcolors gives no
+                        % color does not take an earlier row's color.
                         \cs_new_protected:Npn \__web_ctbl_row_colors:
                             {
                                 \group_begin:

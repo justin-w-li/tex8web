@@ -719,16 +719,13 @@
 % as tex4ht starts the row, where the commands cannot run.
 % colortbl's \rowcolors is wrapped as colortbl loads, so that a \rowcolors
 % in the preamble is wrapped too. tex8web-page.tex wraps xcolor.4ht's,
-% which comes later. A \rowc@l@rs already wrapped is left as it is.
+% which comes later.
 \cs_new:Npn \__web_rowcolors_cmds:w [ #1 ]
     { \__web_rowcolors:w [ \if_meaning:w \EndPicture \:UnDef \else: #1 \fi: ] }
 \cs_new_protected:Npn \__web_wrap_rowcolors:
     {
-        \cs_if_eq:NNF \rowc@l@rs \__web_rowcolors_cmds:w
-            {
-                \cs_gset_eq:NN \__web_rowcolors:w \rowc@l@rs
-                \cs_gset_eq:NN \rowc@l@rs \__web_rowcolors_cmds:w
-            }
+        \cs_gset_eq:NN \__web_rowcolors:w \rowc@l@rs
+        \cs_gset_eq:NN \rowc@l@rs \__web_rowcolors_cmds:w
     }
 \AddToHook { package/colortbl/after }
     { \cs_if_exist:NT \rowc@l@rs { \__web_wrap_rowcolors: } }
