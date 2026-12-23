@@ -1549,7 +1549,13 @@ function tex8web(config, tex, sizes) {
   // \raisebox{<len>}[<h>][<d>]{<text>}, in math (tex8web-raisebox) and in
   // text: the text, as \mbox sets it, moved up by the length as \raise
   // moves math (BaseMethods' RaiseLower). The optional arguments give the
-  // height and depth of the result.
+  // height and depth of the result. TeX measures the length in the text
+  // font, at the size of the text the box holds (latex.ltx's \@irsbox): in
+  // math, the mpadded goes inside the mstyle of script level 0 that sets
+  // the text at the normal size, also in a script; in text, inside an
+  // mstyle with the size of a size command before it, such as \tiny,
+  // which textmacros gives only to token nodes (TextParser's
+  // addAttributes).
   const texOptions = config.tex = config.tex || {};
   const textmacros = texOptions.textmacros = texOptions.textmacros || {};
   textmacros.packages = {'[+]': ['tex8web-text']};
@@ -1561,7 +1567,7 @@ function tex8web(config, tex, sizes) {
     const TexParser = MathJax._.input.tex.TexParser.default;
     const {UnitUtil} = MathJax._.input.tex.UnitUtil;
     const group = [TextMacrosMethods.Macro, '{#1}', 1];
-    const raisebox = (parser, name, text) => {
+    const raisebox = (parser, name, box) => {
       const raise = parser.GetDimen(name), up = raise.charAt(0) !== '-';
       const length = up ? raise : raise.slice(1);
       const [raised, lowered] = up ? ['+' + length, '-' + length] : ['-' + length, '+' + length];
@@ -1570,7 +1576,7 @@ function tex8web(config, tex, sizes) {
         const [value, unit] = UnitUtil.matchDimen(parser.GetBrackets(name, ''));
         if (value) attributes[side] = value + unit;
       }
-      parser.Push(parser.create('node', 'mpadded', text(), attributes));
+      parser.Push(box(nodes => parser.create('node', 'mpadded', nodes, attributes)));
     };
     new CommandMap('tex8web-text', {
       text: group, mbox: group, hbox: group,
@@ -1580,7 +1586,12 @@ function tex8web(config, tex, sizes) {
         const math = parser.GetArgument(name);
         parser.PushMath(new TexParser(math, parser.stack.env, parser.texParser.configuration).mml());
       },
-      raisebox(parser, name) { raisebox(parser, name, () => [parser.ParseTextArg(name, {})]); },
+      raisebox(parser, name) {
+        raisebox(parser, name, pad => {
+          const padded = pad([parser.ParseTextArg(name, {})]), size = parser.stack.env.mathsize;
+          return size ? parser.create('node', 'mstyle', [padded], {mathsize: size}) : padded;
+        });
+      },
     });
     new CharacterMap('tex8web-text-dash', parser => { parser.text += dashes(parser); }, {'-': '-'});
     Configuration.create('tex8web-text', {
@@ -1588,7 +1599,14 @@ function tex8web(config, tex, sizes) {
     });
     new CommandMap('tex8web-raisebox', {
       raisebox(parser, name) {
-        raisebox(parser, name, () => ParseUtil.internalMath(parser, parser.GetArgument(name), 0));
+        raisebox(parser, name, pad => {
+          // (internalMath gives one mstyle, whose children are in an
+          // inferred mrow)
+          const [style] = ParseUtil.internalMath(parser, parser.GetArgument(name), 0);
+          const row = style.childNodes[0];
+          row.setChildren([pad([...row.childNodes])]);
+          return style;
+        });
       },
     });
     Configuration.create('tex8web-raisebox', {handler: {macro: ['tex8web-raisebox']}});

@@ -11,7 +11,9 @@
 % \ensuremath and $...$ in \text at the top of a display, in align, and in
 % aligned, all in display style as in the PDF; \ensuremath in \text in a
 % script, in \fbox, and with an unbraced argument; \raisebox in \mathrel
-% and with \tiny; a \qedsymbol written with \ensuremath, after \qedhere
+% and with \tiny; \raisebox in a script and in a second script, and
+% after \tiny in \text, raised by its length at the size the PDF
+% measures it in; a \qedsymbol written with \ensuremath, after \qedhere
 % in a display.
 \documentclass{article}
 \usepackage{amsmath,amssymb,amsthm}
@@ -64,6 +66,9 @@ in a script $\sum_{\text{all \ensuremath{i^2}}} a_i$, in a box
 $\fbox{f \ensuremath{x^2}}$, unbraced $\text{with \ep}$, a relation
 $a \mathrel{\raisebox{-0.5ex}{$\sim$}} b$, and a size
 $a\raisebox{0.5ex}{\tiny$\bullet$}b$.
+Raised in a script $x_{\raisebox{1ex}{a}\mbox{a}}$, in a second script
+$x_{y_{\raisebox{1em}{a}\mbox{a}}}$, and after a size
+$\text{\tiny\raisebox{1em}{b}b}$ and $\text{\tiny\raisebox{1ex}{b}b}$.
 \renewcommand{\qedsymbol}{\ensuremath{\diamond}}
 \begin{proof}
 A display ends the proof \[ r = s. \qedhere \]

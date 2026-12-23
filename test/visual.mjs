@@ -1122,6 +1122,33 @@ const mathGap = want => `(() => {
   }
   return wrong;
 })()`;
+// A raised box in a formula: each [formula, character, raise], for the
+// formula's first two such characters, the first raised and the second not,
+// at one size and with no depth: how far the first is above the second, in
+// the font size of the raised character. Failures: [what, got, want]
+const mathRaise = want => `(() => {
+  const wrong = [], formulas = [...document.querySelectorAll('mjx-container:not([display])')];
+  for (const [i, char, raise] of ${JSON.stringify(want)}) {
+    const math = formulas[i];
+    const found = math ? [...math.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-assistive-mml')
+      && String.fromCodePoint(parseInt([...c.classList].find(n => /^mjx-c[0-9A-F]+$/.test(n)).slice(5), 16)) === char) : [];
+    if (found.length < 2) { wrong.push([\`formula \${i + 1}\`, \`\${found.length} \${char}\`, 2]); continue; }
+    const [up, at] = found.map(c => c.getBoundingClientRect().bottom);
+    const got = (at - up) / parseFloat(getComputedStyle(found[0]).fontSize);
+    if (Math.abs(got - raise) > 0.02) wrong.push([\`formula \${i + 1}: the raise of \${char}\`, got.toFixed(3), raise]);
+  }
+  return wrong;
+})()`;
+const mathRaises = {
+  // \raisebox in a script by 1ex, in a second script by 1em, and in \text
+  // after \tiny by 1ex: the PDF raises the box by the length in the text
+  // font at the size of the box's text, 1ex of cmr10 (0.4306 of its size),
+  // 1em of cmr10 (1), and 1ex of cmr5 (0.4306, tftopl); pdftotext -bbox of
+  // the fixture's PDF gives 4.29pt and 9.96pt for the text at 10pt, and
+  // 2.145pt for the text at 5pt (0.429). (After \tiny, 1em is cmr5's quad,
+  // 1.361 of its size, where the page's font has 1: not checked.)
+  'test-textensure': [[35, 'a', 0.431], [36, 'a', 1], [38, 'b', 0.431]],
+};
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
 const mathGaps = {
   // (amsmath's thin space after the dots, and after it TeX's space between
@@ -5966,6 +5993,11 @@ async function compare(chrome, doc, ok) {
         }
         if (doc.name in mathGaps) {
           for (const [what, got, want] of await page.evaluate(mathGap(mathGaps[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
+        if (doc.name in mathRaises) {
+          for (const [what, got, want] of await page.evaluate(mathRaise(mathRaises[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
