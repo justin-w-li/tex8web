@@ -1,0 +1,11 @@
+% Line breaks in \title, after a negative \vspace: <title> and og:title
+% have a space for each \\ and \newline.
+\documentclass{article}
+\title{\vspace{-0.7in}\Large {\bf A Manual} \\
+  \large {\bf Volume I} \\[1ex]
+  Version 2\newline Draft
+  \vspace{-0.1in}}
+\begin{document}
+\maketitle
+Text.
+\end{document}

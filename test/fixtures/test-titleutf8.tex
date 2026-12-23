@@ -1,0 +1,11 @@
+% Letters with accents in \title, in the default font encoding (OT1):
+% <title> and og:title read them as the heading does, both a UTF-8 letter
+% and one made with an accent command. \H, an accent command that the
+% document defines for its math, is left as the document defines it.
+\documentclass{article}
+\renewcommand\H{\mathcal{H}}
+\title{Über Gruppen nach Poincar\'e auf $\H$}
+\begin{document}
+\maketitle
+Text.
+\end{document}

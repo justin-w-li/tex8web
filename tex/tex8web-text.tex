@@ -534,6 +534,47 @@
     \ifx\web@tagname\web@titletag\web@testtitle\else\web@untitledfalse\fi
     \ifweb@untitled\else\web@Tag{#1}{#2}\fi\endgroup}
 
+% The <title>'s text. tex4ht reads the .xref with the bytes 128 to 255
+% as characters of catcode 12 (\load:ref, tex4ht.sty), and the <title>
+% typesets them in the font's encoding: the UTF-8 bytes of Ü as Ã and Ĳ
+% in T1, and as nothing in OT1. So the title is read again, with
+% \load:ref's catcodes of @ and :, and without the characters that babel
+% makes active at \begin{document}, as a shorthand in a \title of the
+% preamble prints as it is. A UTF-8 letter is then written as its bytes,
+% and an accent command as the letter it makes (\text_purify:n, expl3),
+% as html4.4ht's <title> drops accents (\let\"=\:same) and its \HCode
+% writes nothing there (\PictureOff). Only the accent commands that are
+% still LaTeX's are taken, as a document may define \H or \v for its
+% math. A \\ is a space, as it is a line break in the heading. Both runs
+% of LaTeX write the same title: the first one reads the title too, as
+% html4.4ht's \ifTag defines it as \relax.
+\def\web@titletext#1{\csname ht:special\endcsname{t4ht=#1}}
+\def\web@titleaccent#1#2{\web@titletext{\csname text_purify:n\endcsname{#1#2}}}
+\protected\def\web@titlecr{\@ifstar\web@titlecr@\web@titlecr@}
+\newcommand\web@titlecr@[1][]{\unskip\space\ignorespaces}
+\let\web@titleaccents\@empty
+\@tfor\web@a:=\`\'\^\~\=\u\.\"\r\H\v\d\c\k\b\t\do{%
+    \edef\web@b{\noexpand\in@{\detokenize{-cmd}}{\expandafter\meaning\web@a}}\web@b
+    \ifin@\edef\web@titleaccents{\unexpanded\expandafter{\web@titleaccents}%
+        \expandafter\noexpand\web@a}\fi}
+\Configure{@TITLE}{%
+    \begingroup
+        \count@33
+        \loop
+            \ifnum\catcode\count@=13 \ifnum\count@=`\~ \else\catcode\count@12 \fi\fi
+        \ifnum\count@<126 \advance\count@1 \repeat
+        \catcode`\@11 \catcode`\:12 \endlinechar-1
+        \edef\web@a{\noexpand\expandafter\gdef\noexpand\csname cw:TITLE+\endcsname{%
+            \detokenize\expandafter\expandafter\expandafter{\csname cw:TITLE+\endcsname}}}%
+        \expandafter\scantokens\expandafter{\web@a}%
+    \endgroup
+    \long\def\UTFviii@two@octets##1##2{\web@titletext{\detokenize{##1##2}}}%
+    \long\def\UTFviii@three@octets##1##2##3{\web@titletext{\detokenize{##1##2##3}}}%
+    \long\def\UTFviii@four@octets##1##2##3##4{\web@titletext{\detokenize{##1##2##3##4}}}%
+    \expandafter\@tfor\expandafter\web@a\expandafter:\expandafter=\web@titleaccents\do{%
+        \expandafter\edef\web@a{\noexpand\web@titleaccent\expandafter\noexpand\web@a}}%
+    \let\\\web@titlecr \let\newline\web@titlecr}
+
 % without \maketitle, the page's <title> is the \title's text, written as
 % \maketitle would write it: the first argument of html4.4ht's
 % \Configure{maketitle} (\a:mktl) runs without its markup. A

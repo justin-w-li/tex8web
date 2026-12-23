@@ -1,0 +1,12 @@
+% UTF-8 letters in \title under T1, with inputenc loaded: <title> and
+% og:title read them as the heading does. A babel shorthand in a \title of
+% the preamble prints as it is, as in the PDF.
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[ngerman]{babel}
+\title{Über Gruppen nach Erdős, "`zitiert"'}
+\begin{document}
+\maketitle
+Text.
+\end{document}

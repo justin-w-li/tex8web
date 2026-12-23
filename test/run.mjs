@@ -1362,6 +1362,17 @@ const titles = {
   // \maketitle, so only the start is checked)
   'test-titlepar-scrreprt': [/<title>Main\s+Title\s+Robust[,<]/, /<meta content='Main\s+Title\s+Robust[,']/,
     titleHead('Main', 'Title', 'Robust')],
+  // (letters with accents, as UTF-8 or accent commands, in any font
+  // encoding; an accent command that the document defines for math, and a
+  // babel shorthand in the preamble, as in the PDF)
+  'test-titleutf8': [/<title>Über Gruppen nach Poincaré auf ℋ<\/title>/,
+    /<meta content='Über Gruppen nach Poincaré auf ℋ' property='og:title' \/>/],
+  'test-titleutf8-t1': [/<title>Über Gruppen nach Erdős, "‘zitiert"’<\/title>/,
+    /<meta content='Über Gruppen nach Erdős, &quot;‘zitiert&quot;’' property='og:title' \/>/],
+  'test-titleutf8-cyr': [/<title>Теория групп<\/title>/, /<meta content='Теория групп' property='og:title' \/>/],
+  // (a space for each line break)
+  'test-titlebreak': [/<title>A Manual Volume I Version 2 Draft\s*<\/title>/,
+    /<meta content='A Manual Volume I Version 2 Draft' property='og:title' \/>/],
 };
 
 // \today, at the fixed date set in lib/build.mjs
@@ -6007,6 +6018,13 @@ function check(doc, result, out, aux) {
     const icon = existsSync(join(out, 'favicon.svg')) ? readFileSync(join(out, 'favicon.svg'), 'utf8') : '';
     if (!icon.includes('<path d="M24.12,17.4L23.31,17.4C23.05,21.88 22.44,24.9 16.48,24.9L11.2,24.9L23.7,5.13C23.92,4.77 23.92,4.74 23.92,4.52C23.92,4 23.73,4 23.09,4L8.66,4L8.3,11.25L9.11,11.25C9.33,7.61 10.3,5 15.58,5L20.64,5L8.11,24.81C7.88,25.16 7.88,25.19 7.88,25.45C7.88,26 8.04,26 8.72,26L23.57,26L24.12,17.4Z"/>')) {
       problems.push(`the tab icon is not the title's Z: ${icon.slice(0, 200)}`);
+    }
+  }
+  // (test-titleutf8's icon: Latin Modern Roman's Ü, a U and two dots)
+  if (doc.name === 'test-titleutf8') {
+    const icon = existsSync(join(out, 'favicon.svg')) ? readFileSync(join(out, 'favicon.svg'), 'utf8') : '';
+    if (!icon.includes('<path d="M27,7.03L27,6.03L23.2,6.13') || icon.split('Z').length !== 4) {
+      problems.push(`the tab icon is not the title's Ü: ${icon.slice(0, 200)}`);
     }
   }
   // (each caption with its skips: text.block_spacing puts them from the
