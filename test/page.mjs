@@ -5066,16 +5066,16 @@ async function darkViewing(chrome, file, doc) {
   });
 }
 
-// The pages copied into a site, each in a folder, and shared with
+// The pages copied into a folder, each in a folder, and made a site by
 // tex8web --site (js/site.mjs), then compared with the pages before, screen
 // by screen, opened from disk, by shots.mjs, whose Chrome holds a build
 // slot like a build
 async function siting(chrome, docs) {
-  const top = join(testDir(docs[0], 'page'), 'site'), site = join(top, 'site');
+  const top = join(testDir(docs[0], 'page'), 'site'), pages = join(top, 'pages'), site = join(top, 'site');
   const folder = doc => join(site, basename(testDir(doc)));
   rmSync(top, { recursive: true, force: true });
-  for (const doc of docs) cpSync(dirname(pageFile(doc)), folder(doc), { recursive: true });
-  const shared = await run(join(root, 'bin/tex8web'), ['--site', site], { slot: true });
+  for (const doc of docs) cpSync(dirname(pageFile(doc)), join(pages, basename(testDir(doc))), { recursive: true });
+  const shared = await run(join(root, 'bin/tex8web'), ['--site', '-d', site, pages], { slot: true });
   if (shared.code !== 0) return [`tex8web --site exited with ${shared.code}: ${shared.log.trim()}`];
   const problems = [];
   await pool(docs, workers, async doc => {

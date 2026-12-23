@@ -1,0 +1,12 @@
+% The root page of a site of several documents, which tex8web --site builds
+% when you have no index.tex of your own. To change the page, copy this
+% file to index.tex, in the directory that you run tex8web --site from,
+% and edit it. \WebSiteName is the name of your repository or folder, and
+% \WebDocumentList is the list of your documents, each title a link to its
+% page.
+\documentclass{article}
+\title{\WebSiteName}
+\begin{document}
+\section*{\WebSiteName}
+\WebDocumentList
+\end{document}

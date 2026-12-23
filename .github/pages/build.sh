@@ -5,8 +5,13 @@
 #
 # Env: IMAGE (tex8web's image), SITE (an empty folder for the page),
 # DOCUMENT, PDF, and OPTIONS (the workflow's inputs), CALLER_WORKFLOW (the
-# caller's github.workflow_ref, for the messages), and RUNNER_TEMP. The
-# checkout needs its history, without file contents, for the zip rule.
+# caller's github.workflow_ref, for the messages), GITHUB_REPOSITORY, and
+# RUNNER_TEMP. The checkout needs its history, without file contents, for
+# the zip rule.
+#
+# DOCUMENT may name several documents, one per line. Their pages then go
+# in folders that follow the repository's layout, and tex8web --site
+# makes the site, with a root page that links to each.
 #
 # The source is the repository, or a zip at its top (below). Errors are
 # printed as GitHub annotations, which the run's summary page shows.
@@ -34,7 +39,10 @@ quiet() {
 workflow=${CALLER_WORKFLOW:-owner/repository/.github/workflows/publish.yml@}
 workflow=${workflow#*/*/}
 workflow=${workflow%%@*}
-DOCUMENT=${DOCUMENT#./}
+# (the paths in document, a line each, without spaces around them or ./)
+mapfile -t paths < <(printf '%s\n' "${DOCUMENT:-}" | tr -d '\r' |
+  sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; s|^\./||' | grep -v '^$' || true)
+DOCUMENT=${paths[0]:-}
 
 # the class of a .tex file's first uncommented \documentclass, "?" when the
 # class is on a later line, and nothing for a file with no \documentclass
@@ -84,7 +92,7 @@ project() {
 }
 
 zip=
-if [ -z "${DOCUMENT:-}" ] || [ ! -f "$DOCUMENT" ]; then
+if [ ${#paths[@]} -le 1 ] && { [ -z "$DOCUMENT" ] || [ ! -f "$DOCUMENT" ]; }; then
   last=-1
   tied=()
   for z in *.[zZ][iI][pP]; do
@@ -129,75 +137,138 @@ fi
 # --- the document ---
 
 source=${zip:-the repository}
-if [ -n "${DOCUMENT:-}" ]; then
-  [ -f "$src/$DOCUMENT" ] || fail "$DOCUMENT not found in $source: set document in $workflow to your main .tex file."
-  document=$DOCUMENT
-elif [ -f "$src/main.tex" ]; then
-  document=main.tex
+if [ ${#paths[@]} -gt 1 ]; then
+  # (each page in a folder that follows the repository's layout:
+  # path/name.tex in path/name/, and path/main.tex in path/. Names are
+  # compared without case, which macOS and Windows ignore, and a folder
+  # inside another would hold that page's files)
+  folders=()
+  for document in "${paths[@]}"; do
+    [ -f "$document" ] || fail "$document not found in the repository: set document in $workflow to your main .tex files, one per line."
+    [[ $document == *.tex ]] || fail "$document is not a .tex file: set document in $workflow to your main .tex files, one per line."
+    [[ $document =~ ^[A-Za-z0-9._/-]+$ ]] || fail "The path $document has a character other than a letter, a digit, -, _, ., or /, which the address of its page cannot hold. Rename the file or its folder."
+    [[ $document != /* && /$document/ != *//* && /$document/ != */./* && /$document/ != */../* ]] || fail "The path $document has an empty folder name, ., or .., which the address of its page cannot hold. Write it from the top of the repository, as folder/name.tex."
+    [ "$document" != index.tex ] || fail "index.tex at the top of the repository is the root page of the site, and not one of its documents: remove it from document in $workflow."
+    folder=${document%.tex}
+    [[ $folder != */main ]] || folder=${folder%/main}
+    top=${folder%%/*}
+    [[ ${top,,} != fonts && ${top,,} != tex8web-* ]] || fail "The pages of $document would be published in $folder/, and the site's top folder $top/ is for tex8web's files. Rename or move $document."
+    for i in "${!folders[@]}"; do
+      a=${folder,,} b=${folders[$i],,}
+      if [ "$a" = "$b" ]; then
+        fail "The pages of ${paths[$i]} and $document would both be published in $folder/. Rename or move one of them."
+      elif [[ $a == "$b"/* || $b == "$a"/* ]]; then
+        fail "The pages of ${paths[$i]} and $document would be published in ${folders[$i]}/ and $folder/, one inside the other. Rename or move one of them."
+      fi
+    done
+    folders+=("$folder")
+  done
 else
-  mapfile -t found < <(documents "$src")
-  if [ ${#found[@]} -eq 1 ]; then
-    document=${found[0]}
+  if [ -n "${DOCUMENT:-}" ]; then
+    [ -f "$src/$DOCUMENT" ] || fail "$DOCUMENT not found in $source: set document in $workflow to your main .tex file."
+    document=$DOCUMENT
+  elif [ -f "$src/main.tex" ]; then
+    document=main.tex
   else
-    listed=$(cd "$src" && find . -maxdepth 3 -name '*.tex' -type f | sed 's|^\./||' | sort | while read -r f; do
-      c=$(class "./$f"); [ -n "$c" ] && echo "$f"; done | paste -sd ' ' - || true)
-    if [ ${#found[@]} -eq 0 ]; then
-      fail "No main .tex file found at the top of $source.${listed:+ Files with \\documentclass: $listed.} Set document in $workflow to your main .tex file."
+    mapfile -t found < <(documents "$src")
+    if [ ${#found[@]} -eq 1 ]; then
+      document=${found[0]}
+    else
+      listed=$(cd "$src" && find . -maxdepth 3 -name '*.tex' -type f | sed 's|^\./||' | sort | while read -r f; do
+        c=$(class "./$f"); [ -n "$c" ] && echo "$f"; done | paste -sd ' ' - || true)
+      if [ ${#found[@]} -eq 0 ]; then
+        fail "No main .tex file found at the top of $source.${listed:+ Files with \\documentclass: $listed.} Set document in $workflow to your main .tex file."
+      fi
+      fail "Several main .tex files at the top of $source: ${found[*]}. Set document in $workflow to the one to publish, or to several, one per line."
     fi
-    fail "Several main .tex files at the top of $source: ${found[*]}. Set document in $workflow to the one to publish."
   fi
 fi
-echo "Building $document${zip:+ from $zip}"
 
 # --- the PDF and the page ---
 
-dir=$(dirname "$document")
-file=$(basename "$document")
-name=${file%.tex}
 read -ra options <<< "${OPTIONS:-}"
-container=(--rm --init --network none --cap-drop ALL --security-opt no-new-privileges --pids-limit 512
-  -u "$(id -u):$(id -g)" -v "$src:/doc" -v "$SITE:/site" -w "/doc/$dir")
-
 nopdf=()
 [ "${PDF:-true}" = true ] || nopdf=(--no-pdf)
 out=$RUNNER_TEMP/tex8web.out
-page() { docker run "${container[@]}" "$IMAGE" tex8web "${nopdf[@]}" "${options[@]}" -d /site "$file" 2>&1 | tee "$out"; }
-if ! quiet page; then
-  if grep -q '^tex8web: the PDF of ' "$out"; then
-    log=$src/$dir/build/pdf/$name.log
-    # (a link in the repository could point the log at the runner's files)
-    case $(realpath "$log" 2>/dev/null) in "$(realpath "$src")"/*) ;; *) log= ;; esac
-    [ -f "$log" ] || fail "The PDF build of $document failed before LaTeX ran: see the log of this step."
-    if grep -q 'fontspec package requires either XeTeX' "$log"; then
-      fail "$document loads fontspec, which needs XeLaTeX or LuaLaTeX, and tex8web builds with pdfLaTeX only. Supported documents, in tex8web's documentation, says how a document can build with both: https://github.com/justin-w-li/tex8web/blob/main/DOCUMENTATION.md#supported-documents"
+sandbox=(--rm --init --network none --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 -u "$(id -u):$(id -g)")
+
+# builds the PDF and the page of the document $1 into the folder $2, with
+# the up link $3 when given
+publish() {
+  local document=$1 target=$2 dir file name up=()
+  dir=$(dirname "$document")
+  file=$(basename "$document")
+  name=${file%.tex}
+  [ -z "${3:-}" ] || up=(-u "$3")
+  # (a config given with -c is read from the document's folder)
+  for i in "${!options[@]}"; do
+    if [ "${options[$i]}" = -c ] && [[ ${options[$i + 1]:-} != /* ]] && [ ! -f "$src/$dir/${options[$i + 1]:-}" ]; then
+      fail "The config ${options[$i + 1]:-} given with -c in options is not in $dir/, the folder of $document, where it is read from."
     fi
-    # (LaTeX's errors, with their file and line. A file of a zip, or of
-    # TeX Live, which LaTeX names by its absolute path, is not in the
-    # repository, so its place goes in the message)
-    at=${dir#.}
-    command=::error::
-    [ -z "$zip" ] || command="::error title=$(property "$zip")::"
-    n=0
-    while IFS= read -r line; do
-      [[ $line =~ ^([^:]+):([0-9]+):\ (.*)$ ]] || continue
-      where=${BASH_REMATCH[1]}
-      if [[ $where == ./* ]]; then
-        where=${at:+$at/}${where#./}
-      else
-        where=${where##*/}
+  done
+  page() { docker run "${sandbox[@]}" -v "$src:/doc" -v "$target:/site" -w "/doc/$dir" "$IMAGE" tex8web "${nopdf[@]}" "${options[@]}" "${up[@]}" -d /site "$file" 2>&1 | tee "$out"; }
+  if ! quiet page; then
+    if grep -q '^tex8web: the PDF of ' "$out"; then
+      log=$src/$dir/build/pdf/$name.log
+      # (a link in the repository could point the log at the runner's files)
+      case $(realpath "$log" 2>/dev/null) in "$(realpath "$src")"/*) ;; *) log= ;; esac
+      [ -f "$log" ] || fail "The PDF build of $document failed before LaTeX ran: see the log of this step."
+      if grep -q 'fontspec package requires either XeTeX' "$log"; then
+        fail "$document loads fontspec, which needs XeLaTeX or LuaLaTeX, and tex8web builds with pdfLaTeX only. Supported documents, in tex8web's documentation, says how a document can build with both: https://github.com/justin-w-li/tex8web/blob/main/DOCUMENTATION.md#supported-documents"
       fi
-      if [ -z "$zip" ] && [[ ${BASH_REMATCH[1]} == ./* ]]; then
-        echo "::error file=$(property "$where"),line=${BASH_REMATCH[2]}::$(encode "${BASH_REMATCH[3]}")"
-      else
-        echo "$command$(encode "$where:${BASH_REMATCH[2]}: ${BASH_REMATCH[3]}")"
-      fi
-      n=$((n + 1))
-    done < <(grep -E '^\.?/[^:]+:[0-9]+: ' "$log" | grep -v '==> Fatal error' | awk '!seen[$0]++' | head -10)
-    [ $n -gt 0 ] || fail "The PDF build of $document failed: see LaTeX's output in the log of this step."
-    exit 1
+      # (LaTeX's errors, with their file and line. A file of a zip, or of
+      # TeX Live, which LaTeX names by its absolute path, is not in the
+      # repository, so its place goes in the message)
+      at=${dir#.}
+      command=::error::
+      [ -z "$zip" ] || command="::error title=$(property "$zip")::"
+      n=0
+      while IFS= read -r line; do
+        [[ $line =~ ^([^:]+):([0-9]+):\ (.*)$ ]] || continue
+        where=${BASH_REMATCH[1]}
+        if [[ $where == ./* ]]; then
+          where=${at:+$at/}${where#./}
+        else
+          where=${where##*/}
+        fi
+        if [ -z "$zip" ] && [[ ${BASH_REMATCH[1]} == ./* ]]; then
+          echo "::error file=$(property "$where"),line=${BASH_REMATCH[2]}::$(encode "${BASH_REMATCH[3]}")"
+        else
+          echo "$command$(encode "$where:${BASH_REMATCH[2]}: ${BASH_REMATCH[3]}")"
+        fi
+        n=$((n + 1))
+      done < <(grep -E '^\.?/[^:]+:[0-9]+: ' "$log" | grep -v '==> Fatal error' | awk '!seen[$0]++' | head -10)
+      [ $n -gt 0 ] || fail "The PDF build of $document failed: see LaTeX's output in the log of this step."
+      exit 1
+    fi
+    reason=$(grep -m1 -oE 'Package tex8web Error: .*|^tex8web: .*' "$out" || true)
+    fail "tex8web could not build the page of $document${reason:+: ${reason#Package tex8web Error: }}. See the log of this step. If your document builds as a PDF, report the problem at https://github.com/justin-w-li/tex8web/issues with this log."
   fi
-  reason=$(grep -m1 -oE 'Package tex8web Error: .*|^tex8web: .*' "$out" || true)
-  fail "tex8web could not build the page of $document${reason:+: ${reason#Package tex8web Error: }}. See the log of this step. If your document builds as a PDF, report the problem at https://github.com/justin-w-li/tex8web/issues with this log."
+}
+
+if [ ${#paths[@]} -gt 1 ]; then
+  html=$RUNNER_TEMP/html
+  rm -rf "$html"
+  for i in "${!paths[@]}"; do
+    echo "Building ${paths[$i]}"
+    mkdir -p "$html/${folders[$i]}"
+    up=index.html
+    for _ in $(seq "$(tr -cd / <<< "${folders[$i]}/" | wc -c)"); do up=../$up; done
+    publish "${paths[$i]}" "$html/${folders[$i]}" "$up"
+  done
+  echo "Building the site and its root page"
+  site() {
+    docker run "${sandbox[@]}" -v "$src:/doc" -v "$html:/html" -v "$SITE:/site" -w /doc \
+      -e TEX8WEB_SITE_NAME="${GITHUB_REPOSITORY##*/}" -e TEX8WEB_SITE_PAGES="$(printf '%s\n' "${folders[@]}")" \
+      "$IMAGE" tex8web --site -d /site /html
+  }
+  if ! quiet site; then
+    [ ! -f "$src/index.tex" ] || fail "tex8web could not build the site's root page from index.tex, or make the site. See the log of this step."
+    fail "tex8web could not make the site. See the log of this step, and report the problem at https://github.com/justin-w-li/tex8web/issues with this log."
+  fi
+else
+  echo "Building $document${zip:+ from $zip}"
+  publish "$document" "$SITE"
 fi
 # (the upload follows links, which would publish the runner's files)
 [ -z "$(find "$SITE" ! -type f ! -type d -print -quit)" ] || fail "The page's folder holds a link or a special file, which is not published."

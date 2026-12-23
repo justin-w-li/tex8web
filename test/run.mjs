@@ -6669,20 +6669,27 @@ const jobs = largestFirst(docs).map(doc => async () => {
 });
 
 // Pages of several text widths, test-sans in sans serif, and test-pagella
-// in TeX Gyre Pagella, as wide as test-sans, copied into a site, each in a
-// folder, with an index.html for test-photo's up link. test-pagella built with
-// prerendering failing, with whole fonts, goes two folders down, and a
-// .DS_Store into a fonts/. The site is shared with tex8web --site
-// (js/site.mjs): no page folder keeps fonts/ or tex8web's scripts, every
+// in TeX Gyre Pagella, as wide as test-sans, copied into a folder, each in
+// a folder, with an index.html for test-photo's up link. test-pagella built
+// with prerendering failing, with whole fonts, goes two folders down, and
+// a .DS_Store into a fonts/. tex8web --site (js/site.mjs) writes the site
+// of the folder: no page folder keeps fonts/ or tex8web's scripts, every
 // relative src, href, data-fonts entry, and url() of the pages and the
 // stylesheets names a file, one shared tex8web.css is made for each text
 // width, and each shared file but the fonts' license has a hash of its
-// content in its name. A second run, and a run on a copy of the site with
-// one font changed, are refused. test/page.mjs compares the pages' screens.
+// content in its name. The folder is left as it was, and a second run
+// writes the same site. A run on a copy with one font changed is refused.
+// Without the index.html, the root page is built at the site's top, with
+// a link to each page in the order of the folders' paths, in Latin Modern
+// for these pages of several fonts, and in TeX Gyre Pagella for
+// test-pagella's two pages alone. A title with characters special to TeX,
+// HTML, or the root page's fonts is listed as it is. A run that fails
+// leaves a site that a later run may write, and a folder with .git is not
+// written. test/page.mjs compares the pages' screens.
 const siteNames = ['test-sans', 'test-pagella', 'test-photo', 'test-complex', 'test-lawreview'];
 const siteDocs = docs.filter(doc => siteNames.includes(doc.name));
 if (siteDocs.length === siteNames.length) jobs.push(async () => {
-  const top = join(testDir(siteDocs[0]), 'site'), site = join(top, 'site'), changed = join(top, 'changed');
+  const top = join(testDir(siteDocs[0]), 'site'), pages = join(top, 'pages'), site = join(top, 'site'), changed = join(top, 'changed');
   const pagella = siteDocs.find(doc => doc.name === 'test-pagella');
   // (test-pagella with prerendering failing, in folders of its own: on
   // Linux, builds take no lock (test/lib/slots.mjs), and the job with
@@ -6696,15 +6703,23 @@ if (siteDocs.length === siteNames.length) jobs.push(async () => {
     const out = join(testDir(doc), html);
     const result = await build(doc, out, join(testDir(doc), aux), env);
     if (result.code !== 0) return report('site (tex8web --site)', [`${doc.name}: make4ht exited with ${result.code}`]);
-    cpSync(out, join(site, folder), { recursive: true });
+    cpSync(out, join(pages, folder), { recursive: true });
     // (the text's width, in the media queries of wide screens and phones:
     // assets.lua, wide_screens)
     const css = readdirSync(out).filter(name => name.endsWith('.css')).map(name => readFileSync(join(out, name), 'utf8')).join('');
     widths.add([...new Set(css.match(/\((?:min-width: |width < )[\d.]+em\)/g))].sort().join(' '));
   }
-  writeFileSync(join(site, 'index.html'), '<!DOCTYPE html>\n');
-  cpSync(site, changed, { recursive: true });
-  writeFileSync(join(site, folders[0], 'fonts', '.DS_Store'), '');
+  const rootless = join(top, 'rootless'), pagellaOnly = join(top, 'pagella');
+  cpSync(pages, rootless, { recursive: true });
+  const special = 'A &lt;b&gt; &amp; &quot;c&quot; \u2014 \u0416 \u211d_x \\ {}%#~^ $';
+  const firstPage = join(rootless, folders[0], 'index.html');
+  writeFileSync(firstPage, readFileSync(firstPage, 'utf8').replace(/<title>[^<]*<\/title>/, `<title>${special}</title>`));
+  const byPath = list => [...list].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  const pagellaFolders = byPath(builds.filter(([doc]) => doc === pagella).map(([, , , , folder]) => folder));
+  for (const folder of pagellaFolders) cpSync(join(pages, folder), join(pagellaOnly, folder), { recursive: true });
+  writeFileSync(join(pages, 'index.html'), '<!DOCTYPE html>\n');
+  cpSync(pages, changed, { recursive: true });
+  writeFileSync(join(pages, folders[0], 'fonts', '.DS_Store'), '');
   // the files that the pages, or their stylesheets (kind css), link to by
   // a relative address
   const urls = css => [...css.matchAll(/url\((["']?)([^"')]+)\1\)/g)].map(match => match[2]);
@@ -6715,15 +6730,19 @@ if (siteDocs.length === siteNames.length) jobs.push(async () => {
       .filter(link => !/^(#|\/|[a-z][a-z\d+.-]*:)/i.test(link))
       .map(link => join(dirname(file), decodeURIComponent(link.replace(/[?#].*/, ''))));
   };
-  const links = (folder, kind) => readdirSync(join(site, folder)).filter(name => name.endsWith(`.${kind}`))
-    .flatMap(name => linked(join(site, folder, name)));
+  const links = (folder, kind, dir = site) => readdirSync(join(dir, folder)).filter(name => name.endsWith(`.${kind}`))
+    .flatMap(name => linked(join(dir, folder, name)));
   // (a page's stylesheet names every face of css/tex8web.css, and only the
   // fonts the page uses are copied beside it)
-  const dangling = new Set(folders.flatMap(folder => [...links(folder, 'html'), ...links(folder, 'css')])
-    .filter(link => !existsSync(link)).map(link => relative(site, link)));
+  const dangling = new Set(folders.flatMap(folder => [...links(folder, 'html', pages), ...links(folder, 'css', pages)])
+    .filter(link => !existsSync(link)).map(link => relative(pages, link)));
+  // (the files of a folder, with their content)
+  const contents = dir => readdirSync(dir, { recursive: true }).sort().filter(path => statSync(join(dir, path)).isFile())
+    .map(path => `${path}\n${createHash('sha256').update(readFileSync(join(dir, path))).digest('hex')}`).join('\n');
+  const before = contents(pages);
   const tex8web = join(root, 'bin/tex8web');
   const problems = [];
-  const first = await run(tex8web, ['--site', site], { slot: true });
+  const first = await run(tex8web, ['--site', '-d', site, pages], { slot: true });
   if (first.code !== 0) problems.push(`tex8web --site exited with ${first.code}: ${first.log.trim()}`);
   const kept = [], unlinked = [], missing = [];
   for (const folder of folders) {
@@ -6747,14 +6766,39 @@ if (siteDocs.length === siteNames.length) jobs.push(async () => {
   if (!hashed.length) problems.push('no shared file');
   if (!hashed.some(path => /^fonts\/texgyrepagella-regular\.\w+\.otf$/.test(path))) problems.push('no whole TeX Gyre Pagella shared');
   if (unhashed.length) problems.push(`${unhashed.length} shared file(s) without the hash of their content in their name, as ${unhashed[0]}`);
-  const second = await run(tex8web, ['--site', site], { slot: true });
-  if (second.code === 0 || !second.log.includes('already shared')) problems.push(`a second run exited with ${second.code}: ${second.log.trim()}`);
+  if (contents(pages) !== before) problems.push('tex8web --site changed the folder of pages');
+  const written = contents(site);
+  const second = await run(tex8web, ['--site', '-d', site, pages], { slot: true });
+  if (second.code !== 0 || contents(site) !== written) problems.push(`a second run exited with ${second.code}, ${contents(site) === written ? 'and' : 'with another site:'} ${second.log.trim()}`);
   const fonts = join(changed, folders[0], 'fonts'), font = readdirSync(fonts).find(name => name.endsWith('.woff2'));
   if (!font) problems.push(`no font in ${folders[0]}`);
   else {
     appendFileSync(join(fonts, font), '\0');
-    const refused = await run(tex8web, ['--site', changed], { slot: true });
-    if (refused.code === 0 || !refused.log.includes(join(fonts, font))) problems.push(`with ${font} changed, tex8web --site exited with ${refused.code}: ${refused.log.trim()}`);
+    const refused = await run(tex8web, ['--site', '-d', join(top, 'changedsite'), changed], { slot: true });
+    if (refused.code === 0 || !refused.log.includes(join(changed, folders[0], 'fonts', font))) problems.push(`with ${font} changed, tex8web --site exited with ${refused.code}: ${refused.log.trim()}`);
+    if (!existsSync(join(top, 'changedsite', 'tex8web-shared'))) problems.push('the run with a font changed left a site without tex8web-shared/, which later runs refuse');
+  }
+  const repository = join(top, 'repository');
+  mkdirSync(join(repository, '.git'), { recursive: true });
+  const git = await run(tex8web, ['--site', '-d', repository, pagellaOnly], { slot: true });
+  if (git.code === 0 || !existsSync(join(repository, '.git'))) problems.push(`tex8web --site wrote a site in a folder with .git: ${git.log.trim()}`);
+  const decode = text => text.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (all, name) => name[0] === '#'
+    ? String.fromCodePoint(Number(name.replace(/^#x/i, '0x').replace(/^#/, ''))) : { amp: '&', lt: '<', gt: '>', quot: '"' }[name] ?? all);
+  // the root pages: the links, and the font
+  for (const [dir, roman, listed] of [[rootless, 'Latin Modern Roman', byPath(folders)], [pagellaOnly, 'TeX Gyre Pagella', pagellaFolders]]) {
+    const out = `${dir}site`;
+    const result = await run(tex8web, ['--site', dir, '-d', out], { slot: true });
+    if (result.code !== 0) { problems.push(`tex8web --site on ${basename(dir)} exited with ${result.code}: ${result.log.trim()}`); continue; }
+    const html = readFileSync(join(out, 'index.html'), 'utf8');
+    const hrefs = [...html.matchAll(/<a href='([^']+)'>([^<]+)<\/a>/g)];
+    // (a page without a title is listed by its folder's path)
+    const titles = listed.map(folder => decode(readFileSync(join(dir, folder, 'index.html'), 'utf8').match(/<title>([^<]*)<\/title>/)[1].trim() || folder));
+    if (JSON.stringify(hrefs.map(m => [m[1], decode(m[2].trim())])) !== JSON.stringify(listed.map((folder, i) => [`${folder}/index.html`, titles[i]]))) {
+      problems.push(`${basename(dir)}'s root page links to ${hrefs.map(m => `${m[1]} (${m[2].trim()})`).join(', ')}`);
+    }
+    const css = readdirSync(out).filter(name => name.endsWith('.css')).map(name => readFileSync(join(out, name), 'utf8')).join('');
+    const font = [...css.matchAll(/--tex8web-roman: "([^"]+)"/g)].pop()?.[1] ?? 'Latin Modern Roman';
+    if (font !== roman) problems.push(`${basename(dir)}'s root page is in ${font}, not ${roman}`);
   }
   report('site (tex8web --site)', problems);
 });

@@ -10,7 +10,7 @@ on:
   workflow_call:
     inputs:
       document:
-        description: The main .tex file, relative to the top folder of the repository or of the zip; found when empty
+        description: The main .tex file, relative to the top folder of the repository or of the zip, or several, one per line, for a site with a root page; found when empty
         type: string
         default: ''
       pdf:

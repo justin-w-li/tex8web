@@ -22,19 +22,26 @@ const failures = [];
 let count = 0;
 
 // (the stand-in docker: run [options] image command args, with /doc and
-// /site mounted and the working directory under /doc)
+// /site mounted and the working directory under /doc. tex8web --site
+// copies /html to /site, with an index.html that lists the pages)
 const stub = `#!/usr/bin/env node
 const fs = require('fs'), path = require('path');
 const args = process.argv.slice(2);
 fs.appendFileSync(process.env.STUB_LOG, JSON.stringify(args) + '\\n');
-const mounts = {}; let cwd = '/doc', i = 1;
+const mounts = {}, env = {}; let cwd = '/doc', i = 1;
 for (; args[i].startsWith('-'); i++) {
   if (args[i] === '-v') { const [host, inside] = args[++i].split(':'); mounts[inside] = host; }
+  else if (args[i] === '-e') { const [name, ...value] = args[++i].split('='); env[name] = value.join('='); }
   else if (args[i] === '-w') cwd = args[++i];
   else if (!['--rm', '--init'].includes(args[i])) i++;
 }
 const host = (p) => mounts['/doc'] + p.slice(4);
 const [command, ...rest] = args.slice(i + 1);
+if (rest[0] === '--site') {
+  fs.cpSync(mounts['/html'], mounts['/site'], { recursive: true });
+  fs.writeFileSync(path.join(mounts['/site'], 'index.html'), 'site ' + env.TEX8WEB_SITE_NAME + ': ' + env.TEX8WEB_SITE_PAGES.trim().split('\\n').join(' '));
+  process.exit(0);
+}
 const file = rest[rest.length - 1], dir = host(cwd), name = file.replace(/\\.tex$/, '');
 const tex = fs.readFileSync(path.join(dir, file), 'utf8');
 console.log(tex.split('\\n')[0]);
@@ -434,6 +441,68 @@ test('document missing', { files: { 'main.tex': article() }, env: { DOCUMENT: 'p
   check(r.status === 1 && /^::error::paper\.tex not found in the repository: set document/.test(errors(r)[0] ?? ''), `exit ${r.status}, annotation ${errors(r)[0]}`);
 });
 
+// several documents, a line each: their pages in folders that follow the
+// repository's layout, each with an up link to the root page, and then
+// the site, in the order of the lines
+const course = {
+  'lectures/lecture1.tex': article('% lecture 1'), 'lectures/lecture2.tex': article('% lecture 2'),
+  'week1/main.tex': article('% week 1'),
+};
+test('several documents', {
+  files: course,
+  zips: { 'old.zip': { files: { 'main.tex': article('% from the zip') } } },
+  env: { DOCUMENT: 'lectures/lecture2.tex\r\n  ./lectures/lecture1.tex \n\nweek1/main.tex\n', GITHUB_REPOSITORY: 'writer/course' },
+}, (r, check) => {
+  check(r.status === 0, `exit ${r.status}`);
+  const pages = r.calls.filter((call) => !call.includes('--site'));
+  const called = pages.map((call) => call.slice(call.indexOf('tex8web') + 1).join(' '));
+  check(JSON.stringify(called) === JSON.stringify(['-u ../../index.html -d /site lecture2.tex', '-u ../../index.html -d /site lecture1.tex',
+    '-u ../index.html -d /site main.tex']), `tex8web called as ${called.join(' | ')}`);
+  const read = (file) => (existsSync(join(r.site, file)) ? readFileSync(join(r.site, file), 'utf8') : '');
+  check(read('lectures/lecture1/index.html') === 'page of lecture1.tex: % lecture 1', 'no page of lecture 1 in lectures/lecture1/');
+  check(read('week1/index.html') === 'page of main.tex: % week 1', 'no page of week1/main.tex in week1/');
+  check(read('week1/main.pdf') === '%PDF', 'no PDF of week 1');
+  check(page(r) === 'site course: lectures/lecture2 lectures/lecture1 week1', `the root page is "${page(r)}"`);
+  const site = command(r, '--site')?.join(' ') ?? '';
+  check(site.includes(' -w /doc ') && site.endsWith(' stub tex8web --site -d /site /html'), `tex8web --site called as ${site}`);
+});
+
+for (const [title, files, lines, message] of [
+  ['two documents in one folder', { 'Week1.tex': article(), 'week1/main.tex': article() }, 'Week1.tex\nweek1/main.tex',
+    /The pages of Week1\.tex and week1\/main\.tex would both be published in week1\/\. Rename/],
+  ['a document in the folder of another', { 'notes.tex': article(), 'notes/hw.tex': article() }, 'notes.tex\nnotes/hw.tex',
+    /The pages of notes\.tex and notes\/hw\.tex would be published in notes\/ and notes\/hw\/, one inside the other/],
+  ['index.tex among several documents', { 'index.tex': article(), 'a.tex': article() }, 'a.tex\nindex.tex',
+    /index\.tex at the top of the repository is the root page of the site/],
+  ['a document missing among several', { 'a.tex': article() }, 'a.tex\nb.tex', /^::error::b\.tex not found in the repository/],
+  ['a space in the path of one of several documents', { 'a.tex': article(), 'my notes.tex': article() }, 'a.tex\nmy notes.tex',
+    /The path my notes\.tex has a character other than a letter/],
+  ['a .. in the path of one of several documents', { 'a.tex': article(), 'b/c.tex': article() }, 'a.tex\nb/../b/c.tex',
+    /The path b\/\.\.\/b\/c\.tex has an empty folder name, \., or \.\./],
+  ['one of several documents in a folder for tex8web\'s files', { 'a.tex': article(), 'fonts/b.tex': article() }, 'a.tex\nfonts/b.tex',
+    /the site's top folder fonts\/ is for tex8web's files/],
+]) {
+  test(title, { files, env: { DOCUMENT: lines } }, (r, check) => {
+    check(r.status === 1 && message.test(errors(r)[0] ?? ''), `exit ${r.status}, annotation ${errors(r)[0]}`);
+    check(!r.calls.length, `docker ran ${r.calls.length} times`);
+  });
+}
+
+test('one of several documents fails', {
+  files: { 'a.tex': article(), 'b.tex': article('% stub: tex8web fails'), 'c.tex': article() }, env: { DOCUMENT: 'a.tex\nb.tex\nc.tex', PDF: 'false' },
+}, (r, check) => {
+  check(r.status === 1 && /could not build the page of b\.tex/.test(errors(r)[0] ?? ''), `exit ${r.status}, annotation ${errors(r)[0]}`);
+  check(r.calls.length === 2 && !command(r, '--site'), `docker ran ${r.calls.length} times`);
+  check(!sitefiles(r).length, 'the site is not empty');
+});
+
+test('a config given with -c missing beside one of several documents', {
+  files: { 'a/x.tex': article(), 'a/web.cfg': '', 'b/y.tex': article() }, env: { DOCUMENT: 'a/x.tex\nb/y.tex', OPTIONS: '-c web.cfg' },
+}, (r, check) => {
+  check(r.status === 1 && /The config web\.cfg given with -c in options is not in b\/, the folder of b\/y\.tex/.test(errors(r)[0] ?? ''),
+    `exit ${r.status}, annotation ${errors(r)[0]}`);
+});
+
 if (image) {
   const photo = (name) => readFileSync(join(root, 'test/fixtures', name));
   const sample = { 'main.tex': photo('test-photo.tex'), 'test-photo.jpg': photo('test-photo.jpg'), 'test-photo.bib': photo('test-photo.bib') };
@@ -446,6 +515,16 @@ if (image) {
     check(r.status === 1, `exit ${r.status}`);
     check(errors(r)[0] === '::error file=main.tex,line=4::Undefined control sequence.', `annotation is ${errors(r)[0]}`);
     check(!sitefiles(r).length, 'the site is not empty');
+  });
+  test('several documents in the image', {
+    files: { 'a.tex': article().replace('\\begin', '\\title{First \\& one}\n\\begin'), 'b/main.tex': article().replace('\\begin', '\\title{Second}\n\\begin') },
+    env: { DOCUMENT: 'a.tex\nb/main.tex', PDF: 'false', GITHUB_REPOSITORY: 'writer/my_course' }, real: image,
+  }, (r, check) => {
+    check(r.status === 0, `exit ${r.status}`);
+    check(/<title>my_course<\/title>/.test(page(r)), 'the root page is not titled my_course');
+    check(/<a href='a\/index\.html'>First &amp; one<\/a>[^]*<a href='b\/index\.html'>Second<\/a>/.test(page(r)), 'the root page does not link to the pages in order');
+    check(existsSync(join(r.site, 'tex8web-shared')) && !existsSync(join(r.site, 'b/fonts')), 'the pages share no files');
+    check(readFileSync(join(r.site, 'b/index.html'), 'utf8').includes("tex8web-up' href='../index.html'"), 'no up link to the root page');
   });
   test('a XeLaTeX document in the image', { files: { 'main.tex': article().replace('\\begin{document}', '\\usepackage{fontspec}\n\\begin{document}') }, real: image }, (r, check) => {
     check(r.status === 1, `exit ${r.status}`);

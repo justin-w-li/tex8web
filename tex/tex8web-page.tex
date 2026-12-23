@@ -165,6 +165,18 @@
 \Configure{@HEAD}{\__web_build_element:}
 \ExplSyntaxOff
 
+% \WebSiteName and \WebDocumentList: the site's name, and a list of the
+% pages of its documents, each title a link to its page, for the root page
+% that tex8web --site builds. js/site.mjs defines them in tex8web-site.tex,
+% in a folder it adds to TEXINPUTS. In another document they stop the
+% build.
+\IfFileExists{tex8web-site.tex}{\input{tex8web-site.tex}}{%
+    \def\WebSiteName{\web@siteonly\WebSiteName}%
+    \def\WebDocumentList{\web@siteonly\WebDocumentList}%
+}
+\def\web@siteonly#1{\PackageError{tex8web}{\string#1\space is only for the
+    root page that tex8web --site builds}{}}
+
 % --- colors -----------------------------------------------------------------
 
 % \WebColor{name}{light color}{dark color}: the CSS variable --name

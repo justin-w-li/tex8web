@@ -2,7 +2,7 @@
 # Builds a LaTeX document's web page:
 #   tex8web [-c config] [-d out] [-B aux] [-p pdf | --no-pdf] [-u url] [--icon file] [--no-contents] [make4ht options] document.tex
 #   tex8web --version
-#   tex8web --site folder
+#   tex8web --site [-d site] [folder]
 #   tex8web --help
 # latexmk builds the PDF first, in build/pdf beside the document, unless -p
 # names a PDF, --no-pdf leaves it out, or the build is a draft. The page
@@ -18,8 +18,9 @@
 # out the table of contents made for a document that prints none, as
 # \WebNoContents does, through TEX8WEB_NO_CONTENTS. make4ht runs in the
 # document's directory, where pictures, \WebPDF, and the bibliography are
-# found. --site shares the files that the pages under folder have in common
-# (js/site.mjs).
+# found. --site writes a site of the pages in folder (default: build/html)
+# to site (default: build/site), with a root page, and shares the files
+# that the pages have in common (js/site.mjs).
 set -e
 # (only -p, -u, --icon, and --no-contents set these, so that a value left
 # in the shell does not change the page)
@@ -34,7 +35,7 @@ root=$(cd "$(dirname "$self")/.." && pwd -P)
 
 absolute() { case $1 in /*) printf '%s\n' "$1" ;; *) printf '%s\n' "$PWD/$1" ;; esac; }
 usage="usage: tex8web [-c config] [-d out] [-B aux] [-u url] [-p pdf | --no-pdf] [--icon file] [--no-contents] [make4ht options] document.tex
-       tex8web --site folder
+       tex8web --site [-d site] [folder]
        tex8web --version"
 help="$usage
 
@@ -51,7 +52,7 @@ in build/html/document/, both beside document.tex.
   --no-contents   leave out the table of contents made by tex8web
   -m draft        run LaTeX once, without bibliography, index, glossaries, or PDF
   --shell-escape  run LaTeX with full shell escape (only for trusted documents)
-  --site folder   share common files for built pages in folder/
+  --site [folder] write a site of the pages in folder/ (build/html/) in build/site/
   --version       print tex8web version
   -h, --help      print this help
 
@@ -76,8 +77,15 @@ if [ "$1" = --version ]; then
 fi
 
 if [ "$1" = --site ]; then
-  [ $# = 2 ] || { echo "$usage" >&2; exit 2; }
-  exec node "$root/js/site.mjs" "$2"
+  shift
+  out=build/site folder=
+  while [ $# -gt 0 ]; do
+    case $1 in
+      -d) [ $# -ge 2 ] || { echo "$usage" >&2; exit 2; }; out=$2; shift 2 ;;
+      *) [ -z "$folder" ] || { echo "$usage" >&2; exit 2; }; folder=$1; shift ;;
+    esac
+  done
+  exec node "$root/js/site.mjs" "${folder:-build/html}" "$out"
 fi
 
 config= out= aux= document= pdf=1 nopdf= escape= previous=

@@ -47,7 +47,7 @@ The options:
 - **`-h`, `--help`**: Print the options, one line each.
 - **`--shell-escape`**: Run LaTeX with full shell escape, for a document that runs commands TeX Live does not allow by default, as pythontex and the svg package do. The document can then run any command as you, with access to your files, so use this option only on a document you trust. The PDF is built with full shell escape too. The commands that TeX Live allows, such as minted's `latexminted` and `extractbb`, run without this option.
 - **`--no-contents`**: Leave out the table of contents that tex8web makes for a document that prints none. See [Table of contents](#table-of-contents).
-- **`--site folder`**: Build no page, and share the files of the pages in `folder` instead. See [Several documents on one site](#several-documents-on-one-site).
+- **`--site [folder]`**: Build no page, and write a site of the pages in `folder`, by default `build/html`, to `build/site/`, or to the directory given with `-d`. See [Several documents on one site](#several-documents-on-one-site).
 - Any other option is passed to make4ht. Put your document last.
 
 The output directory contains:
@@ -64,18 +64,28 @@ All paths in the page are relative, so you can publish the output directory as i
 
 ### Several documents on one site
 
-Each page has its own fonts, scripts, and stylesheet, so readers fetch them again for each document they open. When you publish several documents together, put a copy of each output directory into one folder, laid out as your site is. For the documents of one directory, a copy of their `build/html/` is such a folder. Then run:
+To publish several documents together, with a root page that links to each:
 
-```sh
-tex8web --site folder
-```
+1. Build each document, with an up button to the root page:
 
-tex8web moves the files that the pages have in common into `folder/tex8web-shared/`, and links each page to them. The fonts there contain the characters of every page that uses them. The name of each shared file but the fonts' license holds a hash of its content. Readers then fetch these files once for the whole site, and never use an old shared file from their cache beside a newer page.
+   ```sh
+   tex8web -u ../index.html lecture1.tex
+   tex8web -u ../index.html lecture2.tex
+   ```
 
-- Publish `tex8web-shared/` with the pages, and keep it in the same place relative to them. A page folder copied out of the site alone loses its fonts, scripts, and part of its stylesheet.
-- Build every page with the same tex8web, and run `--site` on fresh copies of the output directories. A page built by another tex8web stops the command with a message that names it.
-- After you rebuild a document, run `--site` again on new copies of all the pages: a new character in one document changes the fonts of the others.
-- Files left from an earlier run on your site do no harm, as no page links to them. Delete them when no published page names them.
+2. In the same directory, run:
+
+   ```sh
+   tex8web --site
+   ```
+
+3. Publish `build/site/`.
+
+`tex8web --site` copies each page folder of `build/html/` into `build/site/`, and lists the folders it copied. To leave out the page of a document you deleted or renamed, delete its folder from `build/html/`. To make a site of the pages in another directory, laid out as your site is, name that directory after `--site`, and give the output directory with `-d`. The output directory is emptied first, so it must be a site that `tex8web --site` wrote, or a new or empty directory.
+
+The root page is built from a LaTeX file, so it looks like your pages. It has a heading with the name of the directory you run the command in, and the list of your documents, each title a link to its page. When all your documents are in one font, the root page is in that font too. To change the root page, copy [`tex/tex8web-index.tex`](tex/tex8web-index.tex) to `index.tex` in that directory, and edit it. `\WebSiteName` prints the name, and `\WebDocumentList` prints the list, so keep `\WebDocumentList` to see a new document without editing `index.tex`. A folder of pages with an `index.html` at its top keeps that file as its root page.
+
+The fonts, scripts, and stylesheets that the pages have in common are put once in `tex8web-shared/`, so readers fetch them once for the whole site. Build every page with the same tex8web: a page built by another tex8web stops the command with a message that names it. After you rebuild a document, run `tex8web --site` again.
 
 ### Bibliographies, indexes, and glossaries
 
@@ -158,9 +168,29 @@ Settings go under `with:` in the workflow file, below `uses:`:
       options: --no-contents
 ```
 
-- **`document`**: your main `.tex` file, relative to the top folder of the repository, or of the zip for a project uploaded as a zip. Without it, the document is found as described below.
+- **`document`**: your main `.tex` file, relative to the top folder of the repository, or of the zip for a project uploaded as a zip. Without it, the document is found as described below. To publish several documents of the repository, see [Several documents](#several-documents).
 - **`pdf`**: `false` to publish the page without the PDF. By default the PDF is built with latexmk, published beside the page, and linked from it.
 - **`options`**: more options for tex8web, separated by spaces, from [Building a page](#building-a-page). A path is relative to your document's folder, inside the zip for a project uploaded as a zip. A `tex8web.cfg` beside your document is read without an option. Leave out `-d`, which the workflow sets.
+
+### Several documents
+
+To publish several documents from one repository, give `document` one path per line:
+
+```yaml
+    with:
+      document: |
+        lectures/lecture1.tex
+        lectures/lecture2.tex
+        problems/main.tex
+```
+
+Each page is published in a folder that follows the path of its file: `lectures/lecture1.tex` at `https://<user>.github.io/<repository>/lectures/lecture1/`, and `problems/main.tex` at `https://<user>.github.io/<repository>/problems/`. The address of the repository shows a root page, titled with the repository's name, which links to each document in the order of the lines. Each page has an up button to it. To change the root page, add an `index.tex` at the top of the repository, as in [Several documents on one site](#several-documents-on-one-site).
+
+- `pdf` and `options` apply to every document. A path in `options` is relative to each document's folder, so a config given with `-c` must be in each folder.
+- Paths may hold letters, digits, `-`, `_`, `.`, and `/`, and are written from the top of the repository, without `.` or `..` folders.
+- A top folder named `fonts` or starting with `tex8web-` holds tex8web's files on the site, so a document may not be published there.
+- The build stops when two pages would be published in one folder, or one inside the other, as `notes.tex` and `notes/homework.tex` would. Rename or move one of the files.
+- When one document fails, nothing is published, and the site keeps the last version of every page.
 
 ### Which document is published
 
