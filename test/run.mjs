@@ -777,8 +777,12 @@ const typeset = {
   // as math after the text, in a heading, a footnote, a theorem, and in
   // \textit; a macro written with \ensuremath; \ensuremath in math as
   // before. \raisebox in math and in text in math moved by its length, its
-  // text as text, with [h][d] read, \llap and \rlap, the font of \textbf
-  // and \textit kept, and in alignedat around \llap and cases.
+  // text as text, with [h][d] as its height and depth, \llap and \rlap,
+  // the font of \textbf and \textit kept, and in alignedat around \llap
+  // and cases. \ensuremath in \text in a display and in align in text
+  // style, with the limits at the side, in a script, in \fbox, and with
+  // an unbraced argument; \raisebox in \mathrel with a relation's spaces,
+  // and with \tiny.
   'test-textensure': [
     /<mtext[^>]*>s[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>h<\/mi><mn>2<\/mn><\/msup>/,
     /<mtext[^>]*>word[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>x<\/mi><mn>2<\/mn><\/msup>(?:<\/?mrow[^>]*>)*<mtext[^>]*>[  ]end<\/mtext>/,
@@ -792,11 +796,11 @@ const typeset = {
     /<mtext[^>]*>with[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mi mathvariant='bold'>𝐦<\/mi>/,
     /<math xmlns='[^']*'><mrow[^>]*><mi mathvariant='bold'>𝐧<\/mi><\/mrow><\/math>/,
     /<math xmlns='[^']*'><mrow[^>]*><mi mathvariant='bold'>𝐩<\/mi><\/mrow><\/math>/,
-    /<mtext[^>]*>c[  ]<\/mtext>(?:(?!<\/math>)[^])*<mtable/,
+    /<mtext[^>]*>c[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mrow data-mjx-texclass='INNER'><mo[^>]*>\{<\/mo><mtable[^>]* data-tex8web-env='cases'/,
     /<math xmlns='[^']*'><msup><mi>q<\/mi><mn>3<\/mn><\/msup><\/math>/,
     /<mtext[^>]*>e[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>y<\/mi><mn>2<\/mn><\/msup>/,
     /<mtext[^>]*>n[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>k<\/mi><mn>2<\/mn><\/msup>/,
-    /<mtext[^>]*>thm[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msub><mi>β<\/mi><mi>j<\/mi><\/msub>/,
+    /<mtext[^>]*>thm[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msub>(?:<mi>β<\/mi><mi>j<\/mi>|<mi mathvariant='italic'>𝛽𝑗<\/mi>)<\/msub>/,
     /<mtext[^>]*>o[  ]<\/mtext>(?:<\/?m(?:row|style)[^>]*>)*<mi>g<\/mi>/,
     /<mpadded[^>]*voffset='\+1ex'[^>]*>(?:<\/?m(?:row|text|style)[^>]*>)*<mi>x<\/mi>(?:(?!<\/math>)[^])*<mo[^>]*>\+<\/mo><mi>c<\/mi>/,
     /<mpadded[^>]*voffset='-0?\.5ex'[^>]*>(?:<\/?m(?:row|text|style)[^>]*>)*<mi>y<\/mi>(?:(?!<\/math>)[^])*<mo[^>]*>\+<\/mo><mi>d<\/mi>/,
@@ -810,6 +814,16 @@ const typeset = {
     /<mpadded[^>]*voffset='\+1ex'[^>]*>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]* mathvariant='bold'>(?:𝐛𝐛|bb)<\/mtext>/,
     /<mpadded[^>]*voffset='-1pt'[^>]*>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]* mathvariant='italic'>(?:𝑖𝑖|ii)<\/mtext>/,
     /data-tex8web-env='alignedat'(?:(?!<\/math>)[^])*<mpadded[^>]*voffset='\+1ex'[^>]*>(?:<\/?m(?:row|text|style)[^>]*>)*<mpadded[^>]*lspace='-1width'[^>]*>(?:(?!<\/math>)[^])*<mtable/,
+    /<mpadded depth='0pt' height='0pt' voffset='-0?\.5ex'>/,
+    /<mpadded depth='-0?\.3em' height='1ex' voffset='\+0?\.3em'>/,
+    /<mpadded depth='-1ex' height='2pt' voffset='\+1ex'>/,
+    /aria-label='if the sum[^']*'(?:(?!<\/mjx-container>)[^])*<mjx-munderover limits='false'>/,
+    /aria-label='y equals so the sum[^']*'(?:(?!<\/mjx-container>)[^])*<mjx-munderover limits='false'>/,
+    /<munder><mo>∑<\/mo>(?:<\/?mrow[^>]*>)*<mtext[^>]*>all[  ]<\/mtext>(?:<\/?m(?:row|style)[^>]*>)*<msup><mi>i<\/mi><mn>2<\/mn><\/msup>/,
+    /<menclose notation='box'>(?:<\/?mrow[^>]*>)*<mtext[^>]*>f[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>x<\/mi><mn>2<\/mn><\/msup>/,
+    /<mtext[^>]*>with[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<mi>ϵ<\/mi>/,
+    /aria-label='a tilde b'[^>]*>(?:(?!<\/mjx-container>)[^])*<mjx-mpadded space='4'>(?:(?!<\/mjx-container>)[^])*<mjx-break size='4'>/,
+    /<mi>a<\/mi><mpadded[^>]*voffset='\+0?\.5ex'[^>]*>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]* mathsize='0\.6'[^>]*>∙<\/mtext>/,
     /^(?![^]*<merror)/,
   ],
   // -- and --- in text in math as an en dash and an em dash, as in the

@@ -8,11 +8,15 @@
 % lowers by its first argument in ex, em, or pt, with optional height and
 % depth, with math, \ensuremath, \llap, and \rlap in its text, and inside
 % alignedat; in \textbf and \textit the raised text keeps the font.
+% \ensuremath in \text at the top of a display, in align, and in a
+% script, in \fbox,
+% and with an unbraced argument; \raisebox in \mathrel and with \tiny.
 \documentclass{article}
 \usepackage{amsmath,amsthm}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
 \newcommand{\vect}[1]{\ensuremath{\mathbf{#1}}}
+\newcommand{\ep}{\ensuremath\epsilon}
 \begin{document}
 \section{Head $\text{s \ensuremath{h^2}}$}
 Repro $a + \text{word \ensuremath{x^2} end}$ and $\mbox{see \ensuremath{z}}$.
@@ -47,4 +51,13 @@ Fonts $\textbf{\raisebox{1ex}{bb}}$ and $\textit{\raisebox{-1pt}{ii}}$.
 f(x) &= \raisebox{1ex}{\llap{\ensuremath{\begin{cases} 1 & x > 0 \\ 0 & x \le 0 \end{cases}}}} &\quad& x \in \mathbb{R}
 \end{alignedat}
 \end{equation*}
+
+Display
+\[ \text{if \ensuremath{\sum_{i=1}^{n} x_i} holds} \]
+and in align
+\begin{align*} y &= \text{so \ensuremath{\sum_{j=1}^{m} y_j}} \end{align*}
+in a script $\sum_{\text{all \ensuremath{i^2}}} a_i$, in a box
+$\fbox{f \ensuremath{x^2}}$, unbraced $\text{with \ep}$, a relation
+$a \mathrel{\raisebox{-0.5ex}{$\sim$}} b$, and a size
+$a\raisebox{0.5ex}{\tiny$\bullet$}b$.
 \end{document}
