@@ -1,0 +1,7 @@
+% (run.mjs puts the tree's 2021 tabularray beside the document, as
+% tabularray.sty)
+\documentclass{article}
+\usepackage{tabularray}
+\def\ownpkgbody{\begin{talltblr}[caption={Own}]{hline{1}={dashed}}
+    Own one & Own two \\
+\end{talltblr}}

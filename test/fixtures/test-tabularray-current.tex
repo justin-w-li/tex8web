@@ -93,4 +93,25 @@ In a theorem \begin{tblr}{|c|}\hline Theorem cell \\ \hline\end{tblr} after.
 References: \ref{tab:tall}, \ref{tab:long}, \ref{tab:float}.
 
 A footnote with a table.\footnote{Note \begin{tblr}{|c|}\hline Foot cell \\ \hline\end{tblr} end.}
+
+\begin{tblr}{colspec={cc}, vline{2}={dashed}}
+    Vdash one & Vdash two \\
+\end{tblr}
+
+\begin{tblr}{|c|c|c|}
+    \hline
+    \SetCell[r=2,c=2]{c} Block span & & Block right \\
+    & & Block low \\
+    \hline
+\end{tblr}
+
+\begin{tblr}{ccc}
+    \hline
+    Cline a & Cline b & Cline c \\
+    \cline{2-3}
+    Cline d & Cline e & Cline f \\
+\end{tblr}
+
+
+\listoftables
 \end{document}

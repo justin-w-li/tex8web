@@ -4809,7 +4809,7 @@ const solid = width => `border-top:${width}px solid currentColor;`;
 // (the PDF's: tabularray's numbers, the user's caption-sep, and the
 // LaTeX caption's of the float; no <p> or other text among a longtblr's
 // rows, and every table of the document set as a table)
-const tblrCases = (multicolumn) => [
+const tblrCases = (v2021) => [
   tblrIn('talltblr', tblrCaption(1, ' – Tall caption'), tblrCell('Tall one', solid('0\\.797')), tblrCell('Tall two')),
   // (entry=none: the caption stays)
   tblrIn('talltblr', tblrCaption(2, ' – Hidden entry'), tblrCell('Noentry one'), tblrCell('Noentry two')),
@@ -4822,7 +4822,7 @@ const tblrCases = (multicolumn) => [
   tblrIn('tblr', tblrCell('Wide span', "colspan='2'[^>]*border-left:0\\.797px solid"), '<!--', tblrCell('Span right', 'border-right:0\\.797px solid'),
     tblrCell('Tall span', "rowspan='2'"), tblrCell('Span mid'), tblrCell('Span end'), '<tr', '<!--', tblrCell('Span low'), tblrCell('Span last')),
   { source: "seven cells in the table of \\SetCell's spans", test: html => (html.match(/<table class='tabularray tblr'[^>]*>(?:(?!<\/table>)[^])*Wide span(?:(?!<\/table>)[^])*<\/table>/)?.[0].match(/<td /g) ?? []).length === 7 },
-  ...multicolumn ? [tblrIn('tblr', tblrCell('Multi span', "colspan='2'"), tblrCell('Multi right'), '<tr', tblrCell('Multi a'), tblrCell('Multi b'), tblrCell('Multi c'))] : [],
+  ...v2021 ? [tblrIn('tblr', tblrCell('Multi span', "colspan='2'"), tblrCell('Multi right'), '<tr', tblrCell('Multi a'), tblrCell('Multi b'), tblrCell('Multi c'))] : [],
   tblrIn('tblr', tblrCell('Dashed bg', "border-top:0\\.797px dashed currentColor;background-color:light-dark\\(#FFFF00"), tblrCell('Dashed two', 'border-top:0\\.797px dashed'),
     tblrCell('Dashed three', solid('0\\.797')), tblrCell('Dashed four', solid('0\\.797'))),
   // (the [t] and [b] baselines, in a paragraph)
@@ -4843,7 +4843,28 @@ const tblrCases = (multicolumn) => [
     "(?=[^]*<caption[^>]*>(?:(?!</caption>)[^])*id='\\1'(?:(?!</caption>)[^])*Tall caption)" +
     "(?=[^]*<caption[^>]*>(?:(?!</caption>)[^])*id='\\2'(?:(?!</caption>)[^])*Long caption)" +
     "(?=[^]*<div class='table'>(?:(?!</div>)[^])*id='\\3'(?:(?!</div>)[^])*Float caption)"),
-  { source: `${multicolumn ? 14 : 13} tabularray tables`, test: html => (html.match(/<table class='tabularray /g) ?? []).length === (multicolumn ? 14 : 13) },
+  // (a dashed vline, a span over two rows and two columns, and a partial
+  // rule)
+  tblrIn('tblr', tblrCell('Vdash two', 'border-left:0\\.797px dashed')),
+  /<table class='tabularray tblr'[^>]*>\s*<tr[^>]*><td (?=[^>]*rowspan='2')(?=[^>]*colspan='2')[^>]*>\s*Block span/,
+  { source: 'three cells in the table of the two-way span', test: html => (html.match(/<table class='tabularray tblr'[^>]*>(?:(?!<\/table>)[^])*Block span(?:(?!<\/table>)[^])*<\/table>/)?.[0].match(/<td /g) ?? []).length === 3 },
+  tblrIn('tblr', '<td (?![^>]*border-top)[^>]*>\\s*Cline d', tblrCell('Cline e', solid('0\\.797'))),
+  // (2021 only, as the current release writes <p> where a longtblr
+  // breaks across pages: a longtblr longer than the page, whose head row
+  // is written once, with no "Continued")
+  ...v2021 ? [{ source: 'one longtblr with its 60 rows and its head row once', test: html => {
+    const table = html.match(/<table class='tabularray longtblr'[^>]*>(?:(?!<\/table>)[^])*<\/table>/g)?.find(t => t.includes('Many head')) ?? '';
+    return /Many row 1\s/.test(table) && /Many row 60\s/.test(table) && (table.match(/<th /g) ?? []).length === 2 && (html.match(/Many head/g) ?? []).length === 1;
+  } }] : [],
+  // (\listoftables: entry=none leaves its table out)
+  { source: 'Tall caption, and not Hidden entry, in the list of tables', test: html => {
+    const lot = html.match(/<div class='tableofcontents'>(?:(?!<\/div>)[^])*<\/div>/)?.[0] ?? '';
+    return lot.includes('Tall caption') && !lot.includes('Hidden entry');
+  } },
+  // (2021's label=none: no number and no caption-sep, and the next
+  // table takes the next number)
+  ...v2021 ? [/<caption[^>]*>(?:<a id='[^']*'><\/a>\s*)*\s*Unnumbered<\/caption>/, /^(?![^]*Table(?:\s|<[^>]*>)*\d[^<]*Unnumbered)/, tblrIn('talltblr', tblrCaption(7, ' – After none'), tblrCell('After one'))] : [],
+  { source: `${v2021 ? 20 : 16} tabularray tables`, test: html => (html.match(/<table class='tabularray /g) ?? []).length === (v2021 ? 20 : 16) },
 ];
 
 // Where each table sits, from its class: at the indent of a paragraph it
@@ -4926,6 +4947,7 @@ const tables = {
     /Math after the table: (?:<[^>]*>)*<mjx-container/,
   ],
   'test-tabularray-2021': tblrCases(true),
+  'test-tabularray-2024': tblrCases(false),
   'test-tabularray-current': tblrCases(false),
   // (without hyperref: LaTeX's caption-sep, and \ref as text)
   'test-tabularray-2021-plain': [
@@ -4933,7 +4955,7 @@ const tables = {
     tblrIn('longtblr', tblrCaption(2, ': Plain long'), tblrCell('Plain head one', '', 'th'), tblrCell('Plain head two', '', 'th'),
       tblrCell('Plain body one'), tblrCell('Plain body two')),
     /^(?![^]*<table class='tabularray longtblr'(?:(?!<\/table>)[^])*(?:<p[\s>]|Continued))/,
-    /References: 1, 2\./,
+    /References: <a href='#[^']+'>1<\/a>, <a href='#[^']+'>2<\/a>\./,
   ],
 };
 
@@ -7972,6 +7994,8 @@ if (ownpkg) {
       [/<span class='cmbx-10'>Question 1\.<\/span>(?:<span class='tex8web-nbsp'> <\/span>|\s)*Text of the first question\./], ['exam.4ht'], []],
     ['tikzcd', 'a guard: an edited copy of the tree\'s tikz-cd.sty, which loads a library and defines no macro', 'tikzcd', [], [], ['tikz-cd.4ht']],
     ['aa', 'a guard: a publisher\'s class that TeX\'s tree lacks and tex4ht configures', 'aa', [/Text of the paper\./], [], ['aa.4ht']],
+    ['tblr2021', 'the tree\'s 2021 tabularray as tabularray.sty', 'tblr2021',
+      [/<table class='tabularray talltblr'[^>]*><caption[^>]*>(?:<a id='[^']*'><\/a>\s*)*Table(?:\s|<[^>]*>)*1: Own<\/caption>(?:(?!<\/table>)[^])*<td [^>]*border-top:0\.797px dashed[^>]*>\s*Own\s+one/], [], ['tabularray.4ht']],
   ];
   for (const [key, label, folder, shows, unread, read] of cases) ownpkgBuilds.push({
     key, label, shows, unread, read,
@@ -7994,6 +8018,7 @@ if (ownpkg) {
         if (old === cls) throw new Error('no \\ProvidesClass line with a date and version in the tree\'s IEEEtran.cls');
         writeFileSync(join(dir, 'IEEEtran.cls'), old, 'latin1');
       }
+      if (key === 'tblr2021') cpSync(spawnSync('kpsewhich', ['tabularray-2021.sty'], { encoding: 'utf8' }).stdout.trim(), join(dir, 'tabularray.sty'));
       if (key === 'tikzcd') {
         const sty = readFileSync(spawnSync('kpsewhich', ['tikz-cd.sty'], { encoding: 'utf8' }).stdout.trim(), 'latin1');
         const edited = sty.replace(/^\\endinput\s*$/m, '');

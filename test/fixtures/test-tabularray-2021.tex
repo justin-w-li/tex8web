@@ -99,4 +99,97 @@ In a theorem \begin{tblr}{|c|}\hline Theorem cell \\ \hline\end{tblr} after.
 References: \ref{tab:tall}, \ref{tab:long}, \ref{tab:float}.
 
 A footnote with a table.\footnote{Note \begin{tblr}{|c|}\hline Foot cell \\ \hline\end{tblr} end.}
+
+\begin{tblr}{colspec={cc}, vline{2}={dashed}}
+    Vdash one & Vdash two \\
+\end{tblr}
+
+\begin{tblr}{|c|c|c|}
+    \hline
+    \SetCell[r=2,c=2]{c} Block span & & Block right \\
+    & & Block low \\
+    \hline
+\end{tblr}
+
+\begin{tblr}{ccc}
+    \hline
+    Cline a & Cline b & Cline c \\
+    \cline{2-3}
+    Cline d & Cline e & Cline f \\
+\end{tblr}
+
+\vspace*{0.8\textheight}
+\begin{longtblr}[caption={Many rows}]{colspec={ll}, rowhead=1, hlines}
+    Many head & Many second \\
+    Many row 1 & Many cell 1 \\
+    Many row 2 & Many cell 2 \\
+    Many row 3 & Many cell 3 \\
+    Many row 4 & Many cell 4 \\
+    Many row 5 & Many cell 5 \\
+    Many row 6 & Many cell 6 \\
+    Many row 7 & Many cell 7 \\
+    Many row 8 & Many cell 8 \\
+    Many row 9 & Many cell 9 \\
+    Many row 10 & Many cell 10 \\
+    Many row 11 & Many cell 11 \\
+    Many row 12 & Many cell 12 \\
+    Many row 13 & Many cell 13 \\
+    Many row 14 & Many cell 14 \\
+    Many row 15 & Many cell 15 \\
+    Many row 16 & Many cell 16 \\
+    Many row 17 & Many cell 17 \\
+    Many row 18 & Many cell 18 \\
+    Many row 19 & Many cell 19 \\
+    Many row 20 & Many cell 20 \\
+    Many row 21 & Many cell 21 \\
+    Many row 22 & Many cell 22 \\
+    Many row 23 & Many cell 23 \\
+    Many row 24 & Many cell 24 \\
+    Many row 25 & Many cell 25 \\
+    Many row 26 & Many cell 26 \\
+    Many row 27 & Many cell 27 \\
+    Many row 28 & Many cell 28 \\
+    Many row 29 & Many cell 29 \\
+    Many row 30 & Many cell 30 \\
+    Many row 31 & Many cell 31 \\
+    Many row 32 & Many cell 32 \\
+    Many row 33 & Many cell 33 \\
+    Many row 34 & Many cell 34 \\
+    Many row 35 & Many cell 35 \\
+    Many row 36 & Many cell 36 \\
+    Many row 37 & Many cell 37 \\
+    Many row 38 & Many cell 38 \\
+    Many row 39 & Many cell 39 \\
+    Many row 40 & Many cell 40 \\
+    Many row 41 & Many cell 41 \\
+    Many row 42 & Many cell 42 \\
+    Many row 43 & Many cell 43 \\
+    Many row 44 & Many cell 44 \\
+    Many row 45 & Many cell 45 \\
+    Many row 46 & Many cell 46 \\
+    Many row 47 & Many cell 47 \\
+    Many row 48 & Many cell 48 \\
+    Many row 49 & Many cell 49 \\
+    Many row 50 & Many cell 50 \\
+    Many row 51 & Many cell 51 \\
+    Many row 52 & Many cell 52 \\
+    Many row 53 & Many cell 53 \\
+    Many row 54 & Many cell 54 \\
+    Many row 55 & Many cell 55 \\
+    Many row 56 & Many cell 56 \\
+    Many row 57 & Many cell 57 \\
+    Many row 58 & Many cell 58 \\
+    Many row 59 & Many cell 59 \\
+    Many row 60 & Many cell 60 \\
+\end{longtblr}
+
+\begin{talltblr}[caption={Unnumbered}, label=none]{hlines}
+    None one & None two \\
+\end{talltblr}
+
+\begin{talltblr}[caption={After none}]{hlines}
+    After one & After two \\
+\end{talltblr}
+
+\listoftables
 \end{document}
