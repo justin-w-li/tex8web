@@ -175,6 +175,10 @@ return {
     check(darksvg.page("#1C2738").dark, "a navy page without a text color is light")
     check(not darksvg.page("#F6EFDE").dark, "a cream page without a text color is dark")
     check(not darksvg.page("#1C2738", "#000000").dark, "a navy page with black text is dark")
+    -- (a gray page is at most 0.3 in dark mode, and a dark gray one at
+    -- least 0.9 in light mode, so that its text keeps its contrast)
+    near(darksvg.page("#999999").other, 0.3, "a gray page in dark mode")
+    near(darksvg.page("#555555", "#FFFFFF").other, 0.9, "a dark gray page in light mode")
   end,
 
   ["darksvg.color: on a light page, the page's color is the page's dark color, and white and tints are anchored to the page"] = function()

@@ -91,7 +91,7 @@ function M.page(color, textcolor)
   textcolor = (textcolor or l < 0.5 and "#FFFFFF" or "#000000"):upper()
   local dark = l < M.oklab(M.rgb(textcolor))
   return {color = color:upper(), text = textcolor, l = l, dark = dark,
-    other = dark and math.max(l, 1.24 - l) or math.min(l, 1.24 - l)}
+    other = dark and math.max(l, 1.24 - l, 0.9) or math.min(l, 1.24 - l, 0.3)}
 end
 
 -- the color of r, g, b on page, a page with a page color, in the other mode

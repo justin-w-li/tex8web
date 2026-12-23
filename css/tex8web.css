@@ -118,12 +118,13 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
     --tex8web-black: light-dark(#000000, oklab(from #000000 var(--tex8web-dark-color)
         var(--tex8web-dark-color-a) var(--tex8web-dark-color-b))); }
 /* A page lighter than its text: in dark mode, the page is as dark as it
-   was light, as white becomes #201E1D, and a background is as far from
+   was light, as white becomes #201E1D, and at most 0.3, so that a gray
+   page keeps the contrast of its text. A background is as far from
    the page as it is in light mode, or darker. The grays and tints are
    mixed from the background and the text of each mode, in the shares
    that give the colors above on white and on #201E1D */
 :root:where(.tex8web-page-color) {
-    --tex8web-page-dark: oklab(from var(--tex8web-page-color) min(l, 1.24 - l) a b);
+    --tex8web-page-dark: oklab(from var(--tex8web-page-color) min(l, 1.24 - l, 0.3) a b);
     --tex8web-bg: light-dark(var(--tex8web-page-color), var(--tex8web-page-dark));
     --tex8web-muted: light-dark(color-mix(in oklab, var(--tex8web-text-color, #000000) 48%, var(--tex8web-page-color)),
         color-mix(in oklab, var(--tex8web-text-dark, #E3E3E3) 62%, var(--tex8web-page-dark)));
@@ -135,10 +136,10 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
         color-mix(in srgb, #E3C3D1 20%, var(--tex8web-page-dark)));
     --tex8web-mark: light-dark(color-mix(in srgb, #EFC115 50%, var(--tex8web-page-color)),
         color-mix(in srgb, #B49627 50%, var(--tex8web-page-dark)));
-    --tex8web-dark-background: min(l, min(var(--tex8web-page-l), 1.24 - var(--tex8web-page-l))
+    --tex8web-dark-background: min(l, min(var(--tex8web-page-l), 1.24 - var(--tex8web-page-l), 0.3)
         + max(var(--tex8web-page-l) - l, l - var(--tex8web-page-l))); }
 /* A page darker than its text: dark mode shows the PDF's colors, and
-   light mode each rule above in reverse. The page's colors are set for
+   light mode each rule above in reverse, with the page at least 0.9. The page's colors are set for
    each mode, not with light-dark(), and the document is drawn in the
    other color scheme (--tex8web-text-scheme), so that the light-dark()
    of its colors gives the PDF's color in dark mode and the rule of
@@ -149,7 +150,7 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
    has white text, as its text color was set where tex8web does not
    read it */
 :root:where(.tex8web-dark-page) {
-    --tex8web-bg: oklab(from var(--tex8web-page-color) max(l, 1.24 - l) a b);
+    --tex8web-bg: oklab(from var(--tex8web-page-color) max(l, 1.24 - l, 0.9) a b);
     --tex8web-text: oklab(from var(--tex8web-text-color, #FFFFFF) min(l, 1 - l) a b);
     --tex8web-muted: color-mix(in oklab, var(--tex8web-text) 48%, var(--tex8web-bg));
     --tex8web-faint: color-mix(in oklab, var(--tex8web-text) 36%, var(--tex8web-bg));
@@ -157,7 +158,7 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
     --tex8web-highlight: color-mix(in srgb, #4B58BC 15%, var(--tex8web-bg));
     --tex8web-mark: color-mix(in srgb, #EFC115 50%, var(--tex8web-bg));
     --tex8web-dark-color: min(l, 1 - l, 0.45);
-    --tex8web-dark-background: max(l, max(var(--tex8web-page-l), 1.24 - var(--tex8web-page-l))
+    --tex8web-dark-background: max(l, max(var(--tex8web-page-l), 1.24 - var(--tex8web-page-l), 0.9)
         - max(var(--tex8web-page-l) - l, l - var(--tex8web-page-l)));
     --tex8web-dark-border: min(l, 0.38);
     --tex8web-light-picture: initial; --tex8web-text-scheme: dark; }
