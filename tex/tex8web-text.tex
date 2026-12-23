@@ -1992,19 +1992,33 @@
 % one empty cell. So each \\ of a table leaves an element in its cell,
 % which keeps the row from tablerows. text.empty_rows makes the element
 % the row's text if the row has no other. The patch covers the \\ of the
-% kernel's tabular and array, of array.sty, and of longtable. Longtable's
-% own \\ (\LT@tabularcr) calls the patched \@tabularcr or \@arraycr, so
-% its rows have two marks, which text.empty_rows takes as one. The patch
-% of \LT@tabularcr also covers the \\ that ends a chunk (\LT@xtabularcr).
-% A table whose rows start with nothing (an empty \@array:c, latex.4ht)
-% writes no rows. Two such tables are the \author lines of article.4ht's
-% \maketitle, which restores \c:tabular inside each cell, and the letter
-% class's \opening (html4.4ht). The space before the \\ is removed first,
-% as the cell's end removes it: \textonly@unskip in array.sty's
-% \insert@column, and the \unskip in the kernel's \@tabclassz
-% (latex.ltx). The mark would keep that space.
+% kernel's tabular and array, of array.sty, and of longtable, whose own
+% \\ (\LT@tabularcr) calls the patched \@tabularcr or \@arraycr; the
+% patch of \LT@tabularcr also covers the \\ that ends a chunk
+% (\LT@xtabularcr). The \\ only notes its table (\TableNo), and the end
+% of its cell writes the mark before the </td> (\d:HA, which the cell
+% ends of tabular, array, longtable, and tabulary call in html4.4ht). So
+% the mark comes after the glue of the cell's end, where tex4ht closes
+% the cell's font span in any case, and a row with text is written as
+% without it. The note is global, as a local one is gone by the cell's
+% end in a row that starts with \\, and the table's number keeps a cell
+% end that writes no \d:HA (the europecv class) from leaving the mark to
+% another table. A table whose rows start with nothing (an empty
+% \@array:c, latex.4ht) writes no rows. Two such tables are the \author
+% lines of article.4ht's \maketitle, which restores \c:tabular inside
+% each cell, and the letter class's \opening (html4.4ht).
+\let\web@rowtable\relax
 \def\web@rowend{\expandafter\ifx\csname @array:c\endcsname\empty\else
-    \ifhmode\unskip\fi \special{t4ht=<span class="tex8web-row"></span>}\fi}
+    \xdef\web@rowtable{\TableNo}\fi}
+\def\web@rowmark{\edef\web@table{\TableNo}%
+    \ifx\web@table\web@rowtable
+        \special{t4ht=<span class="tex8web-row"></span>}%
+        \global\let\web@rowtable\relax
+    \fi}
+\web@needs{TableNo}
+\web@needs{d:HA}
+\expandafter\let\expandafter\web@dHA\csname d:HA\endcsname
+\expandafter\def\csname d:HA\endcsname{\web@rowmark\web@dHA}
 \web@needs{c:tabular}
 \def\web@rowend@patch#1{\web@needs{#1}%
     \expandafter\let\csname web@#1\expandafter\endcsname\csname #1\endcsname
