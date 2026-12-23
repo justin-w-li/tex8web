@@ -784,7 +784,9 @@ const typeset = {
   // the sum (pdftotext -bbox of the fixture's PDF), and a display fraction;
   // \ensuremath in \text in a script, in \fbox, and with an unbraced
   // argument; \raisebox in \mathrel with a relation's spaces, and with
-  // \tiny; a \qedsymbol written with \ensuremath in a display.
+  // \tiny; a \qedsymbol written with \ensuremath in a display. A
+  // negative height given as 0, and a plus sign before a length or an
+  // optional value read as no sign.
   'test-textensure': [
     /<mtext[^>]*>s[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>h<\/mi><mn>2<\/mn><\/msup>/,
     /<mtext[^>]*>word[  ]<\/mtext>(?:<\/?mrow[^>]*>)*<msup><mi>x<\/mi><mn>2<\/mn><\/msup>(?:<\/?mrow[^>]*>)*<mtext[^>]*>[  ]end<\/mtext>/,
@@ -829,6 +831,9 @@ const typeset = {
     /aria-label='a tilde b'[^>]*>(?:(?!<\/mjx-container>)[^])*<mjx-(?:mpadded|mstyle) space='4'>(?:(?!<\/mjx-container>)[^])*<mjx-break size='4'>/,
     /<mi>a<\/mi>(?:<mstyle[^>]*>)?<mpadded[^>]*voffset='\+0?\.5ex'[^>]*>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]* mathsize='0\.6'[^>]*>∙<\/mtext>/,
     /<mlabeledtr><mtd>(?:<\/?mrow[^>]*>)*<mtext[^>]*>⋄<\/mtext>/,
+    /<mpadded depth='-0pt' height='0' voffset='\+0pt'>/,
+    /<math xmlns='[^']*'>(?:<\/?m(?:row|style)[^>]*>)*<mpadded depth='-1ex' height='\+1ex' voffset='\+1ex'>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]*>a<\/mtext>/,
+    /<mpadded depth='0' height='2pt' voffset='\+1ex'>(?:<\/?m(?:row|style)[^>]*>)*<mtext[^>]*>p<\/mtext>/,
     /^(?![^]*<merror)/,
   ],
   // -- and --- in text in math as an en dash and an em dash, as in the

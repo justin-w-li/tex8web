@@ -1550,12 +1550,12 @@ function tex8web(config, tex, sizes) {
   // text: the text, as \mbox sets it, moved up by the length as \raise
   // moves math (BaseMethods' RaiseLower). The optional arguments give the
   // height and depth of the result. TeX measures the length in the text
-  // font, at the size of the text the box holds (latex.ltx's \@irsbox): in
-  // math, the mpadded goes inside the mstyle of script level 0 that sets
-  // the text at the normal size, also in a script; in text, inside an
-  // mstyle with the size of a size command before it, such as \tiny,
-  // which textmacros gives only to token nodes (TextParser's
-  // addAttributes).
+  // font, at the size in force before the box (latex.ltx's \@irsbox reads
+  // it after the box has closed). In math, the mpadded goes inside the
+  // mstyle of script level 0 that sets the text at the normal size, also
+  // in a script. In text, it goes inside an mstyle with the size of a size
+  // command before the \raisebox, such as \tiny, which textmacros gives
+  // only to token nodes (TextParser's addAttributes).
   const texOptions = config.tex = config.tex || {};
   const textmacros = texOptions.textmacros = texOptions.textmacros || {};
   textmacros.packages = {'[+]': ['tex8web-text']};
@@ -1567,14 +1567,17 @@ function tex8web(config, tex, sizes) {
     const TexParser = MathJax._.input.tex.TexParser.default;
     const {UnitUtil} = MathJax._.input.tex.UnitUtil;
     const group = [TextMacrosMethods.Macro, '{#1}', 1];
+    // (an mpadded reads a value with a sign as a change to its child's
+    // height or depth: MathJax's CommonMpadded dimen. A negative height or
+    // depth given is 0, where mpadded stops in any case)
     const raisebox = (parser, name, box) => {
       const raise = parser.GetDimen(name), up = raise.charAt(0) !== '-';
-      const length = up ? raise : raise.slice(1);
+      const length = raise.replace(/^[-+]/, '');
       const [raised, lowered] = up ? ['+' + length, '-' + length] : ['-' + length, '+' + length];
       const attributes = {height: raised, depth: lowered, voffset: raised};
       for (const side of ['height', 'depth']) {
         const [value, unit] = UnitUtil.matchDimen(parser.GetBrackets(name, ''));
-        if (value) attributes[side] = value + unit;
+        if (value) attributes[side] = value.charAt(0) === '-' ? '0' : value.replace(/^\+/, '') + unit;
       }
       parser.Push(box(nodes => parser.create('node', 'mpadded', nodes, attributes)));
     };
@@ -1597,6 +1600,7 @@ function tex8web(config, tex, sizes) {
     Configuration.create('tex8web-text', {
       parser: 'text', handler: {macro: ['tex8web-text'], character: ['tex8web-text-dash']},
     });
+    // \raisebox in math, beside the one in text, as both share raisebox
     new CommandMap('tex8web-raisebox', {
       raisebox(parser, name) {
         raisebox(parser, name, pad => {

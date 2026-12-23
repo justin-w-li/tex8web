@@ -1146,8 +1146,9 @@ const mathRaises = {
   // 1em of cmr10 (1), and 1ex of cmr5 (0.4306, tftopl); pdftotext -bbox of
   // the fixture's PDF gives 4.29pt and 9.96pt for the text at 10pt, and
   // 2.145pt for the text at 5pt (0.429). (After \tiny, 1em is cmr5's quad,
-  // 1.361 of its size, where the page's font has 1: not checked.)
-  'test-textensure': [[35, 'a', 0.431], [36, 'a', 1], [38, 'b', 0.431]],
+  // 1.361 of its size, where the page's font has 1: not checked.) A
+  // length written +1ex, as 1ex.
+  'test-textensure': [[35, 'a', 0.431], [36, 'a', 1], [38, 'b', 0.431], [40, 'a', 0.431]],
 };
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
 const mathGaps = {

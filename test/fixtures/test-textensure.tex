@@ -14,7 +14,8 @@
 % and with \tiny; \raisebox in a script and in a second script, and
 % after \tiny in \text, raised by its length at the size the PDF
 % measures it in; a \qedsymbol written with \ensuremath, after \qedhere
-% in a display.
+% in a display. \raisebox with a negative height and with a length and
+% optional values written with a plus sign, in math and in \text.
 \documentclass{article}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{hyperref}
@@ -73,4 +74,6 @@ $\text{\tiny\raisebox{1em}{b}b}$ and $\text{\tiny\raisebox{1ex}{b}b}$.
 \begin{proof}
 A display ends the proof \[ r = s. \qedhere \]
 \end{proof}
+Signs $\raisebox{0pt}[-2pt]{x}$, $\raisebox{+1ex}{a}\mbox{a}$, and
+$\text{\raisebox{+1ex}[+2pt][-1pt]{p}}$.
 \end{document}
