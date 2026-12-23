@@ -7883,7 +7883,8 @@ if (cutat) jobs.push(async () => {
 // build stops with LaTeX's error and makes no page. -B is relative to the
 // directory tex8web runs from, and --shell-escape reaches latexmk. --icon
 // is relative to it too, and is linked in place of \WebIcon's icon. An
-// icon that is not an SVG, PNG, or ICO file stops the build.
+// icon that is not an SVG, PNG, or ICO file, or is missing, stops the
+// build before LaTeX runs.
 const writerCommands = docs.find(d => d.name === 'test-writer-commands');
 if (writerCommands) jobs.push(async () => {
   const top = join(testDir(writerCommands), 'defaults');
@@ -7912,14 +7913,14 @@ if (writerCommands) jobs.push(async () => {
   mkdirSync(join(top, 'shared'), { recursive: true });
   writeFileSync(join(top, 'shared/shared.cfg'), additions.replace('writer-additions', 'writer-shared'));
   const iconConfig = `${additions}\\WebIcon{beside.svg}\n`;
-  const [plain, nopdf, draft, linked, broken, aux, escape, own, ended, shared, same, icon, badIcon] = await Promise.all([
+  const [plain, nopdf, draft, linked, broken, aux, escape, own, ended, shared, same, icon, badIcon, noIcon] = await Promise.all([
     tex8web('plain', []), tex8web('nopdf', ['--no-pdf']), tex8web('draft', ['-m', 'draft']),
     tex8web('linked', ['-p', 'doc/given.pdf']), tex8web('broken', [], source.replace('Text of', `\\input{${long}/part}Text of`)),
     tex8web('aux', ['-B', 'aux']), tex8web('escape', ['--shell-escape']), tex8web('own', ['--no-pdf'], source, full),
     tex8web('ended', ['--no-pdf'], source, `${additions}\\EndPreamble\n`), tex8web('shared', ['--no-pdf', '-c', 'shared.cfg']),
     tex8web('same', ['--no-pdf', '-c', 'doc/tex8web.cfg'], source, `\\newcommand\\writersame{}\n${additions}`),
     tex8web('icon', ['--no-pdf', '--icon', 'doc/given.png'], source, iconConfig),
-    tex8web('badicon', ['--no-pdf', '--icon', 'doc/given.pdf'])]);
+    tex8web('badicon', ['--no-pdf', '--icon', 'doc/given.pdf']), tex8web('noicon', ['--no-pdf', '--icon', 'doc/missing.svg'])]);
   for (const [what, r] of Object.entries({ plain, nopdf, draft, linked, aux, escape, icon })) {
     if (r.code !== 0) problems.push(`the ${what} build exited with ${r.code}`);
     if (!/Text of the first section\./.test(r.html)) problems.push(`the ${what} build has no page`);
@@ -7950,7 +7951,8 @@ if (writerCommands) jobs.push(async () => {
   const givenIcon = join(icon.dir, 'build/html/doc/favicon.png');
   if (!icon.html.includes("<link href='favicon.png' rel='icon' type='image/png' />") || /favicon\.svg/.test(icon.html)
     || !existsSync(givenIcon) || readFileSync(givenIcon, 'utf8') !== 'given png\n') problems.push('the build with --icon does not link the icon given in place of \\WebIcon\'s');
-  if (badIcon.code === 0 || !badIcon.log.includes('is not an SVG, PNG, or ICO file')) problems.push(`the build with --icon given a PDF exited with ${badIcon.code}, without its error`);
+  if (badIcon.code !== 2 || !badIcon.log.includes('is not an SVG, PNG, or ICO file')) problems.push(`the build with --icon given a PDF exited with ${badIcon.code}, without its error`);
+  if (noIcon.code !== 2 || !noIcon.log.includes('no icon at')) problems.push(`the build with --icon given a missing file exited with ${noIcon.code}, without its error`);
   if (!existsSync(join(top, 'aux/aux/doc.4ct')) || existsSync(join(aux.dir, 'aux'))) problems.push('-B aux was not read from the directory tex8web runs from');
   const log = name => existsSync(join(name.dir, 'build/pdf/doc.log')) ? readFileSync(join(name.dir, 'build/pdf/doc.log'), 'utf8') : '';
   if (!/^ \\write18 enabled\./m.test(log(escape)) || !/restricted \\write18 enabled\./.test(log(plain))) problems.push('--shell-escape did not reach latexmk');
