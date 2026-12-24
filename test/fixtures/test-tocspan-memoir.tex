@@ -1,0 +1,35 @@
+% Table of contents entries that \addcontentsline adds beside unnumbered
+% headings in a memoir book whose text has a color: before \chapter*
+% right after the table of contents, after \chapter*, after \section*,
+% after a \section* in a local color group, and after \part*. Each entry
+% links its heading, as it does without the color.
+\documentclass{memoir}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\begin{document}
+\color{black}
+\tableofcontents*
+\addcontentsline{toc}{chapter}{Foreword}
+\chapter*{Foreword}
+Text of the foreword.
+
+\chapter*{Preface}
+\addcontentsline{toc}{chapter}{Preface}
+Text of the preface.
+
+\chapter{One}
+Text of the first chapter.
+
+\section*{Notes}
+\addcontentsline{toc}{section}{Notes}
+Text right after the notes.
+
+{\color{blue}\section*{Blue}\addcontentsline{toc}{section}{Blue}}
+Text after the blue heading.
+
+\part*{Appendices}
+\addcontentsline{toc}{part}{Appendices}
+\appendix
+\chapter{Extra}
+Text of the appendix.
+\end{document}

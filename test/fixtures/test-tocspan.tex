@@ -1,0 +1,55 @@
+% Table of contents entries that \addcontentsline adds beside unnumbered
+% headings in a book whose text has a color: after \chapter*, \section*
+% with text or a blank line after it, \subsection*, a \section* in a local
+% color group, a \section* with a list after it, and \part*; and before
+% \chapter* right after the table of contents and before \section* right
+% after a numbered chapter. Each entry links its heading, as it does
+% without the color.
+\documentclass{book}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\begin{document}
+\color{black}
+\tableofcontents
+\addcontentsline{toc}{chapter}{Foreword}
+\chapter*{Foreword}
+Text of the foreword.
+
+\chapter*{Preface}
+\addcontentsline{toc}{chapter}{Preface}
+Text of the preface.
+
+\chapter{One}
+\addcontentsline{toc}{section}{Overview}
+\section*{Overview}
+Text of the overview.
+
+\section*{Notes}
+\addcontentsline{toc}{section}{Notes}
+Text right after the notes.
+
+\section*{Blank}
+\addcontentsline{toc}{section}{Blank}
+
+Text after a blank line.
+
+\subsection*{Sub}
+\addcontentsline{toc}{subsection}{Sub}
+Text of the subsection.
+
+{\color{blue}\section*{Blue}\addcontentsline{toc}{section}{Blue}}
+Text after the blue heading.
+
+\section*{Listed}
+\addcontentsline{toc}{section}{Listed}
+\begin{enumerate}
+\item First item.
+\item Second item.
+\end{enumerate}
+
+\part*{Appendices}
+\addcontentsline{toc}{part}{Appendices}
+\appendix
+\chapter{Extra}
+Text of the appendix.
+\end{document}

@@ -1,0 +1,28 @@
+% Table of contents entries beside unnumbered headings in a KOMA-Script
+% book whose text has a color: \addpart, \addchap, and \addsec, which add
+% their own entries, and \section* with \addcontentsline after it. Each
+% entry links its heading, as it does without the color.
+\documentclass{scrbook}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\begin{document}
+\color{black}
+\tableofcontents
+\addchap{Preface}
+Text of the preface.
+
+\chapter{One}
+Text of the first chapter.
+
+\addsec{Remarks}
+Text of the remarks.
+
+\section*{Starred}
+\addcontentsline{toc}{section}{Starred}
+Text of the starred section.
+
+\addpart{Appendices}
+\appendix
+\chapter{Extra}
+Text of the appendix.
+\end{document}

@@ -102,6 +102,7 @@ const switched = {
   'test-pagecolor': 'tex8web-plain-links tex8web-text-color tex8web-page-color',
   'test-pagecolor-dark': 'tex8web-plain-links tex8web-text-color tex8web-dark-page',
   'test-pagecolor-body': 'tex8web-dark-page', 'test-preview-color': 'tex8web-page-color',
+  'test-tocspan-plain': 'tex8web-page-color',
 };
 const sectpartSizes = { '--tex8web-part-size': '2.488em', '--tex8web-part-label-size': '0.8336em', '--tex8web-part-label-after': '0.96432em' };
 const measured = {
@@ -1662,6 +1663,24 @@ const generatedToc = (...entries) => [...titled('Contents'),
 // The table of contents in the column, under \contentsname: each [level,
 // number, id, title] in order, with nothing after its title
 const columnToc = (...entries) => generatedToc(...entries).slice(0, 3);
+// Each title's entry in the table of contents links its heading: the id
+// it links is on an unnumbered or numbered heading, or on an element inside
+// one, never on a span or paragraph beside it
+const tocLinksHeading = (...titles) => titles.map(title => ({
+  source: `the contents entry ${title} links its heading`,
+  test: html => {
+    const id = html.match(new RegExp(`<a href='#([^']+)'[^>]*>${title}</a>`))?.[1];
+    const body = html.slice(html.indexOf('<main'));
+    const at = id ? body.search(new RegExp(`<[a-z0-9]+ [^>]*id='${id}'`)) : -1;
+    if (at < 0) return false;
+    const opened = [...body.slice(0, at + 4).matchAll(/<(\/?)h[1-6][ >]/g)].pop();
+    return opened?.[1] === '' && /^<h[1-6] class='\w*Head/.test(body.slice(opened.index));
+  } }));
+// No paragraph of blank color spans and anchors is left right before the
+// heading with this title, after its entry's anchor has moved into it
+const noBlankBefore = (...titles) => titles.map(title => ({
+  source: `no blank paragraph before the heading ${title}`,
+  test: html => !new RegExp(`<p[^>]*>(?:\\s|<span [^>]*>|</span>|<a id='[^']*'></a>)*</p>\\s*<h[1-6] class='\\w*Head'[^>]*>(?:(?!</h)[^])*${title}</h`).test(html) }));
 const noToc = { source: 'no table of contents', test: html => !/id='tex8web-toc'|tex8web-contents|tex8web-generated/.test(html) };
 // The table of contents beside the text: the entries that before matches,
 // then titletoc's run-in entries in order, each with its number and a link
@@ -2401,6 +2420,16 @@ const contents = {
   // to that heading, under the id named from its title)
   'test-tocstar': ['Before', 'After', 'Blank', 'Overview'].map(title =>
     new RegExp(`<a href='#${title.toLowerCase()}'>${title}</a>[^]*<h[34] class='like\\w*Head' id='${title.toLowerCase()}'>`)),
+  // (in a document whose text has a color, an entry that \addcontentsline
+  // adds beside an unnumbered heading links that heading, as it does
+  // without the color; an entry before its heading leaves no blank
+  // paragraph of color spans in front of the heading)
+  'test-tocspan': [...tocLinksHeading('Foreword', 'Preface', 'Overview', 'Notes', 'Blank', 'Sub', 'Blue', 'Listed', 'Appendices'),
+    ...noBlankBefore('Foreword', 'Overview'), /First item\.[^]*Second item\./, /Text of the appendix\./],
+  'test-tocspan-memoir': [...tocLinksHeading('Foreword', 'Preface', 'Notes', 'Blue', 'Appendices'),
+    ...noBlankBefore('Foreword'), /Text of the appendix\./],
+  'test-tocspan-plain': [...tocLinksHeading('Preface', 'Notes', 'Sub', 'Bibliography'), /A\. Author/],
+  'test-tocspan-koma': [...tocLinksHeading('Preface', 'Remarks', 'Starred', 'Appendices'), /Text of the appendix\./],
   // (\par in the text of \addtocontents, for each list: the entries of
   // the PDF, in its order. The added text is left out, as it is without
   // \par.)

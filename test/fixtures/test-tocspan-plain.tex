@@ -1,0 +1,31 @@
+% Table of contents entries that \addcontentsline adds beside unnumbered
+% headings in a book without hyperref, with a page color and a text
+% color: after \chapter*, \section*, and \subsection*, and tocbibind's
+% entry for the bibliography. Each entry links its heading, as it does
+% without the colors.
+\documentclass{book}
+\usepackage{xcolor}
+\usepackage[nottoc]{tocbibind}
+\begin{document}
+\pagecolor{yellow!10}
+\color{red!50!black}
+\tableofcontents
+\chapter*{Preface}
+\addcontentsline{toc}{chapter}{Preface}
+Text of the preface.
+
+\chapter{One}
+Text of the first chapter.
+
+\section*{Notes}
+\addcontentsline{toc}{section}{Notes}
+Text right after the notes.
+
+\subsection*{Sub}
+\addcontentsline{toc}{subsection}{Sub}
+Text of the subsection.
+
+\begin{thebibliography}{9}
+\bibitem{one} A. Author, \emph{A Book}, 2000.
+\end{thebibliography}
+\end{document}
