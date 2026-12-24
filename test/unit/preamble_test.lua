@@ -203,7 +203,8 @@ return {
     for _, body in ipairs({
       "\\rotatebox[origin=c]{90}{$x$}", "\\rotatebox{45}{$x$}", "\\rotatebox[origin=c]{#1}{$\\iota$}",
       "\\resizebox{1em}{!}{$x$}", "\\mathrel{\\mathpalette\\reflect\\in}",
-      "\\scalebox{#1}{$x$}", "\\scalebox{0}{$x$}", "\\rotatebox[x=1pt,y=1pt]{180}{$x$}",
+      "\\scalebox{#1}{$x$}", "\\scalebox{0}{$x$}", "\\scalebox{1}[\\factor]{$|$}", "\\scalebox{2}[#1]{$x$}",
+      "\\scalebox{2}[0]{$x$}", "\\rotatebox[x=1pt,y=1pt]{180}{$x$}",
       "\\raisebox{\\depth}{\\rotatebox{180}{$\\iota$}}",
     }) do
       equal({body, preamble.problem(body) ~= nil}, {body, true})

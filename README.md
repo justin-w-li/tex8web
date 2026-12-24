@@ -40,7 +40,7 @@ The classes and engines that tex8web supports are listed in [Supported documents
 Some differences from the PDF found in the tested documents:
 
 - A document split into several pages is refused: tex8web makes one page per document.
-- Text in `\scalebox`, `\resizebox`, or `\reflectbox` is shown at its natural size.
+- Text in `\scalebox`, `\resizebox`, or `\reflectbox` outside math is shown at its natural size.
 - The parts of a tcolorbox or mdframed box drawn with TikZ are shown as a plain frame.
 - Macros that MathJax cannot read are shown in red until you define them with `\WebMathMacros`.
 

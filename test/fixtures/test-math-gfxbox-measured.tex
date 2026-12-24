@@ -5,7 +5,9 @@
 % turn about origin t raises it above its top; a negative vertical factor
 % hangs it below the baseline, mirrored or not; unequal factors widen the
 % box by the horizontal factor. About origin b, a glyph with a depth turns
-% about its bottom, so its top lands that depth below the baseline.
+% about its bottom, so its top lands that depth below the baseline. With
+% keys but no origin, even empty ones, graphicx turns about the box's
+% center, and the box stays in place.
 \documentclass{article}
 \usepackage{graphicx}
 \newcommand{\hang}{\rotatebox{180}{$\iota$}}
@@ -18,6 +20,8 @@
 \newcommand{\hangyB}{\rotatebox[origin=B]{180}{$y$}}
 \newcommand{\hangy}{\rotatebox[origin=b]{180}{$y$}}
 \newcommand{\flipy}{\scalebox{1}[-1]{$y$}}
+\newcommand{\keysturn}{\rotatebox[units=-360]{180}{$\iota$}}
+\newcommand{\emptykeys}{\rotatebox[]{180}{$\iota$}}
 \begin{document}
 Default origin: $\iota \hang$.
 
@@ -38,4 +42,6 @@ With a depth, origin B: $y \hangyB$.
 With a depth, origin b: $y \hangy$.
 
 With a depth, flipped: $y \flipy$.
+
+Keys without an origin: $\iota \keysturn \iota \emptykeys$.
 \end{document}

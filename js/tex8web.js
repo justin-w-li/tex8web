@@ -483,7 +483,6 @@ function tex8web(config, tex, sizes) {
   }
   function addColorModels() {
     const {ColorModel} = MathJax._.input.tex.color.ColorUtil;
-    const TexError = MathJax._.input.tex.TexError.default;
     const normalizeColor = ColorModel.prototype.normalizeColor;
     ColorModel.prototype.normalizeColor = function (model, value) {
       const spec = colorModels[model];
@@ -1566,29 +1565,41 @@ function tex8web(config, tex, sizes) {
     const {ParseUtil} = MathJax._.input.tex.ParseUtil;
     const TexParser = MathJax._.input.tex.TexParser.default;
     const {UnitUtil} = MathJax._.input.tex.UnitUtil;
-    const TexError = MathJax._.input.tex.TexError.default;
     const group = [TextMacrosMethods.Macro, '{#1}', 1];
-    // graphicx's \reflectbox, \scalebox{h}[v], and \rotatebox by 180
-    // degrees with the keys origin and units (preamble.lua passes only
-    // these): the factors and the origin's vertical place, B for the
-    // baseline, t, b, or c, as graphicx reads the keys
+    // graphicx's \reflectbox, \scalebox{h}[v] with numbers other than 0,
+    // and \rotatebox by 180 degrees with the keys origin and units, which
+    // preamble.lua passes in macros: the factors and the origin's vertical
+    // place, B for the baseline, t, b, or c, as graphicx reads the keys.
+    // For another use, null, with the parser back after the name
     const graphicxArgs = (parser, name) => {
       if (name === '\\reflectbox') return {x: -1, y: 1, origin: 'B'};
+      const start = parser.i;
+      const other = () => { parser.i = start; return null; };
       if (name === '\\scalebox') {
-        const x = parseFloat(parser.GetArgument(name));
-        return {x, y: parseFloat(parser.GetBrackets(name, '') || x), origin: 'B'};
+        const x = Number(parser.GetArgument(name).trim()), v = parser.GetBrackets(name, null);
+        const y = v === null ? x : Number(v.trim());
+        return x && y ? {x, y, origin: 'B'} : other();
       }
-      let origin = 'B', units = 360;
-      for (const key of parser.GetBrackets(name, '').split(',')) {
+      // (with keys, graphicx turns about the box's center, unless a key
+      // origin says otherwise: \Grot@box@kv in graphicx.sty. Without
+      // them, it turns about the left end of the baseline)
+      const keys = parser.GetBrackets(name, null);
+      let origin = keys === null ? 'B' : 'c', units = 360;
+      for (const key of (keys || '').split(',')) {
         const [k, v = ''] = key.split('=').map(part => part.trim());
         if (k === 'origin') origin = v.replace(/[^tbB]/g, '').slice(-1) || 'c';
-        if (k === 'units') units = parseFloat(v);
+        if (k === 'units') units = Number(v);
       }
-      const angle = parseFloat(parser.GetArgument(name)) * 360 / units;
-      if (((angle % 360) + 360) % 360 !== 180) {
-        throw new TexError('tex8web', 'tex8web turns a box by 180 degrees only');
-      }
-      return {x: -1, y: -1, origin};
+      const angle = Number(parser.GetArgument(name).trim()) * 360 / units;
+      return ((angle % 360) + 360) % 360 === 180 ? {x: -1, y: -1, origin} : other();
+    };
+    // (another use shows the command's name in red, as MathJax's
+    // noundefined extension shows a command MathJax does not have, which
+    // prerender.mjs names in its warning)
+    const undefinedName = (parser, name) => {
+      const options = parser.options.noundefined || {}, def = {};
+      for (const id of ['color', 'background', 'size']) if (options[id]) def[`math${id}`] = options[id];
+      parser.Push(parser.create('node', 'mtext', [], def, parser.create('text', name)));
     };
     // the box of the content, as graphicx makes it: scaled by |y| with
     // mathsize, then stretched by |x/y|, mirrored, or turned over with a
@@ -1605,7 +1616,15 @@ function tex8web(config, tex, sizes) {
         : parser.create('node', 'mstyle', nodes, {mathsize: `${scale * 100}%`});
       if (x < 0 || y < 0 || stretch !== 1) {
         const transform = `translateX(${(stretch - 1) * 50}%) scale(${Math.sign(x) * stretch}, ${Math.sign(y)})`;
-        box = parser.create('node', 'mrow', [box], {style: `display: inline-block; transform: ${transform}`});
+        // (in SVG output, a reader's choice in MathJax's menu, the style is
+        // on a <g>, whose transform box is its ink with fill-box. The
+        // transparent background adds a <rect> of the TeX box, so the
+        // transform turns about that box's center. The outer mrow takes
+        // the place MathJax gives the box, as a CSS transform replaces a
+        // <g>'s transform attribute)
+        const style = 'display: inline-block; transform-box: fill-box; transform-origin: center; '
+          + `background-color: transparent; transform: ${transform}`;
+        box = parser.create('node', 'mrow', [parser.create('node', 'mrow', [box], {style})]);
       }
       if (stretch !== 1) box = pad(box, {width: `${stretch}width`});
       const moves = y > 0 ? null : {
@@ -1618,6 +1637,7 @@ function tex8web(config, tex, sizes) {
     // (in math, an Ord, set as tex8web-raisebox sets its text)
     const graphicxMath = (parser, name) => {
       const args = graphicxArgs(parser, name);
+      if (!args) return undefinedName(parser, name);
       const [style] = ParseUtil.internalMath(parser, parser.GetArgument(name), 0);
       const row = style.childNodes[0];
       row.setChildren([graphicxBox(parser, args, [...row.childNodes])]);
@@ -1625,6 +1645,7 @@ function tex8web(config, tex, sizes) {
     };
     const graphicxText = (parser, name) => {
       const args = graphicxArgs(parser, name);
+      if (!args) return undefinedName(parser, name);
       const box = graphicxBox(parser, args, [parser.ParseTextArg(name, {})]), size = parser.stack.env.mathsize;
       parser.Push(size ? parser.create('node', 'mstyle', [box], {mathsize: size}) : box);
     };

@@ -1152,7 +1152,7 @@ const mathRaises = {
   'test-textensure': [[35, 'a', 0.431], [36, 'a', 1], [38, 'b', 0.431], [40, 'a', 0.431]],
   // (\raisebox{1pt} of a mirrored element sign, before an upright one:
   // 1pt at 10pt)
-  'test-math-gfxbox': [[23, '∈', -0.1]],
+  'test-math-gfxbox': [[23, '∈', 0.1]],
 };
 // A box turned, mirrored, or scaled by graphicx in a formula (\rotatebox,
 // \reflectbox, \scalebox): each [formula, character, nth, ref, want], for
@@ -1311,6 +1311,8 @@ const mathBoxes = {
     [7, '𝑦', 1, [7, '𝑦', 0], {turn: 'round', box: 'below'}],
     [8, '𝑦', 1, [8, '𝑦', 0], {turn: 'round', box: 'bottom'}],
     [9, '𝑦', 1, [9, '𝑦', 0], {turn: 'flip', box: 'below'}],
+    [10, '𝜄', 1, [10, '𝜄', 0], {turn: 'round', box: 'keep'}],
+    [10, '𝜄', 3, [10, '𝜄', 2], {turn: 'round', box: 'keep'}],
   ],
 };
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)

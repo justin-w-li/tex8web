@@ -283,7 +283,8 @@ local function graphicx_problem(body)
       local h, v
       h, i = argument(body, i)
       v, i = optional(body, i)
-      h, v = number(h), v and number(v) or number(h)
+      h = number(h)
+      if v then v = number(v) else v = h end
       if not h or h == 0 or not v or v == 0 then return "\\scalebox" end
     elseif name == "rotatebox" then
       local keys, angle, units
