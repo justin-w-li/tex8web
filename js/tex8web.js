@@ -954,6 +954,7 @@ function tex8web(config, tex, sizes) {
   // (--tex8web-math-size)
   function mathScale(math, adaptor) {
     let scale = 1, contents = false;
+    if (!math?.start?.node || adaptor.kind(math.start.node) === 'body') return scale;
     for (let up = adaptor.parent(math.start.node); up && adaptor.kind(up) !== 'body'; up = adaptor.parent(up)) {
       const style = adaptor.getAttribute(up, 'style') || '';
       const size = style.match(/--tex8web-math-size:\s*([\d.]+)/);
@@ -971,12 +972,14 @@ function tex8web(config, tex, sizes) {
     }
     return scale;
   }
-  // (less is room in body ems that the line keeps for an \hspace after
-  // the math, spaced below)
-  function room(math, adaptor, less = 0) {
+  // the place of a formula: indent, the indent of its lists and quotes in
+  // body ems; and width, the width of a margin note or the table of
+  // contents it is in, less the indents inside it, or Infinity
+  function placeOf(math, adaptor) {
     // (the indents are taken from the room of each box they are in: a
     // margin note's or the table of contents' only those inside it)
     let indent = 0, width = Infinity;
+    if (!math?.start?.node || adaptor.kind(math.start.node) === 'body') return {indent, width};
     for (let up = adaptor.parent(math.start.node); up && adaptor.kind(up) !== 'body'; up = adaptor.parent(up)) {
       const style = adaptor.getAttribute(up, 'style') || '';
       const list = style.match(/--tex8web-list-indent:\s*([\d.]+)em/);
@@ -986,6 +989,12 @@ function tex8web(config, tex, sizes) {
       if (hasClass(adaptor, up, 'tex8web-sidenote')) width = Math.min(width, wideMarginal - indent);
       if (hasClass(adaptor, up, 'tex8web-toc')) width = Math.min(width, wideToc - indent);
     }
+    return {indent, width};
+  }
+  // (less is room in body ems that the line keeps for an \hspace after
+  // the math, spaced below)
+  function room(math, adaptor, less = 0) {
+    const {indent, width} = placeOf(math, adaptor);
     return (Math.min(width, wideMath - indent) - less) / mathScale(math, adaptor);
   }
   // the width of each box of tex8web-sized, in ems of its script level's
@@ -1783,20 +1792,26 @@ function tex8web(config, tex, sizes) {
       const color = parser.stack.env.mathcolor;
       return parser.create('node', 'menclose', [node], color ? {notation: 'box', mathcolor: color} : {notation: 'box'});
     };
-    // (a width of a share of the line, as .5\linewidth, in ems of the
-    // page's text width, the line of the page. A width of a share of the
+    // (a width of a share of the line, as .5\linewidth, is marked
+    // tex8web-line with the share, for the mpadded's wrapper below, and
+    // written in the MathML as that share of the page's text width in body
+    // ems. A width of a share of the
     // text's own box, as 1.5\width, stays as written: the mpadded reads a
     // value that names width, height, or depth as that share of its child's
     // dimension (MathJax's CommonMpadded dimen). With any other register,
     // as \parindent or \totalheight, which the mpadded would read as its
     // child's width, the text keeps its own width)
     const share = '\\s*(\\d+\\.?\\d*|\\.\\d+)?\\s*\\\\';
-    const lineShare = new RegExp(`^${share}(?:linewidth|textwidth|columnwidth|hsize)\\s*$`);
+    const lineShare = new RegExp(`^${share}(linewidth|textwidth|columnwidth|hsize)\\s*$`);
     const boxShare = new RegExp(`^${share}(?:width|height|depth)\\s*$`);
     const boxWidth = width => {
       const line = width.match(lineShare);
-      if (line) return tex.textwidth ? +((line[1] ?? 1) * tex.textwidth).toFixed(3) + 'em' : '';
-      return boxShare.test(width) || !width.includes('\\') ? width : '';
+      if (line) {
+        if (!tex.textwidth) return {width: ''};
+        const part = +(line[1] ?? 1);
+        return {width: +(part * tex.textwidth).toFixed(3) + 'em', line: {share: part, indented: line[2] === 'linewidth'}};
+      }
+      return {width: boxShare.test(width) || !width.includes('\\') ? width : ''};
     };
     // (\framebox[<w>] puts the frame's padding inside <w>, as latex.ltx's
     // \@iframebox puts \fboxsep inside it, so that the frame is <w> wide
@@ -1805,11 +1820,12 @@ function tex8web(config, tex, sizes) {
     // moved left by that much for centered text and twice that at the right)
     const framePadding = 0.2;
     const sized = (parser, name, padding = 0) => {
-      const width = boxWidth(parser.GetBrackets(name, ''));
+      const {width, line} = boxWidth(parser.GetBrackets(name, ''));
       const align = {l: 'left', s: 'left', r: 'right'}[parser.GetBrackets(name, 'c')] ?? 'center';
       const text = parser.ParseTextArg(name, {});
       if (!width) return text;
       const box = parser.create('node', 'mpadded', [text], {width, 'data-align': align});
+      if (line) box.setProperty('tex8web-line', line);
       if (!padding) return box;
       const lspace = {left: 0, center: -padding, right: -2 * padding}[align];
       return parser.create('node', 'mpadded', [box], {width: -2 * padding + 'em', lspace: lspace + 'em'});
@@ -1835,6 +1851,22 @@ function tex8web(config, tex, sizes) {
       },
       reflectbox: graphicxText, scalebox: graphicxText, rotatebox: graphicxText,
     });
+    // (a box of a share of the line is that share of the page's text
+    // width wherever it is: its width in body ems is divided by the size of
+    // the mpadded, the scale of its script level and of the formula's text,
+    // as in a footnote or a heading. A share of \linewidth leaves out the
+    // indent of the lists and quotes around the formula, as LaTeX's
+    // \linewidth leaves out \leftmargin. Internal: the mpadded wrapper's
+    // dimen, which getDimens calls for its width)
+    const {ChtmlMpadded} = MathJax._.output.chtml.Wrappers.mpadded;
+    const dimen = ChtmlMpadded.prototype.dimen;
+    ChtmlMpadded.prototype.dimen = function (length, bbox, d = '', m = null) {
+      const line = d === 'w' && this.node.getProperty('tex8web-line');
+      if (!line) return dimen.call(this, length, bbox, d, m);
+      const {indent} = placeOf(this.jax.math, this.jax.adaptor), scale = mathScale(this.jax.math, this.jax.adaptor);
+      const width = line.share * (tex.textwidth - (line.indented ? indent : 0)) / (scale * this.bbox.scale);
+      return m === null ? width : Math.max(m, width);
+    };
     new CharacterMap('tex8web-text-dash', parser => { parser.text += dashes(parser); }, {'-': '-'});
     Configuration.create('tex8web-text', {
       parser: 'text', handler: {macro: ['tex8web-text'], character: ['tex8web-text-dash']},

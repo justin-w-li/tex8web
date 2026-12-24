@@ -1386,13 +1386,15 @@ const svgBoxes = {
 // size, and the rule of the frame of \fbox in math, the first frame whose
 // text is the given one. Failures: [what, got, want]
 const boxPlace = ([want, frame]) => `(() => {
-  const wrong = [], chars = [...document.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-assistive-mml'));
+  // (the page's math outside the table of contents, which has a copy of a
+  // heading's)
+  const wrong = [], chars = [...document.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-assistive-mml, .tex8web-toc'));
   const char = c => String.fromCodePoint(parseInt([...c.classList].find(n => /^mjx-c[0-9A-F]+$/.test(n)).slice(5), 16));
   const probe = document.body.appendChild(document.createElement('div'));
   probe.style.width = 'var(--tex8web-textwidth)';
   const line = probe.getBoundingClientRect().width;
   probe.remove();
-  for (const [want, side, share, framebox] of ${JSON.stringify(want)}) {
+  for (const [want, side, share, framebox, within] of ${JSON.stringify(want)}) {
     const c = chars.find(c => char(c) === want), box = c?.closest('mjx-mpadded');
     if (!box) { wrong.push([want, 'no box', side]); continue; }
     const at = c.getBoundingClientRect(), em = parseFloat(getComputedStyle(c).fontSize);
@@ -1407,8 +1409,13 @@ const boxPlace = ([want, frame]) => `(() => {
       }
       of = {left: rect.left + rule + padding, right: rect.right - rule - padding, width: inside - 2 * padding};
     }
-    if (share && Math.abs(box.getBoundingClientRect().width - share * line) / em > 0.05) {
-      wrong.push([\`the box of \${want}\`, (box.getBoundingClientRect().width / em).toFixed(3) + 'em wide', (share * line / em).toFixed(3) + 'em']);
+    // (within: the element whose content box is the line, as an item for
+    // \\linewidth in a list)
+    const inner = within && c.closest(within), inside = inner && getComputedStyle(inner);
+    const full = inner ? inner.getBoundingClientRect().width - parseFloat(inside.paddingLeft) - parseFloat(inside.paddingRight)
+      - parseFloat(inside.borderLeftWidth) - parseFloat(inside.borderRightWidth) : line;
+    if (share && Math.abs(box.getBoundingClientRect().width - share * full) / em > 0.05) {
+      wrong.push([\`the box of \${want}\`, (box.getBoundingClientRect().width / em).toFixed(3) + 'em wide', (share * full / em).toFixed(3) + 'em']);
     }
     if (of.width - at.width < em) { wrong.push([\`the box of \${want}\`, (of.width / em).toFixed(3) + 'em wide', 'wider']); continue; }
     const gap = { left: at.left - of.left, right: of.right - at.right, center: (at.left + at.right - of.left - of.right) / 2 }[side];
@@ -1429,7 +1436,10 @@ const boxPlaces = {
   // (\framebox and \makebox with a width in \text, \mbox, and math
   // \fbox, those of a share of the line, and the frame of $\fbox{op}$)
   'test-textfbox': [[['T', 'left', 0, true], ['U', 'center', 0, true], ['V', 'right', 0, true], ['W', 'center'],
-    ['Y', 'left'], ['Z', 'right'], ['4', 'left', 0.5], ['5', 'right', 0.25], ['6', 'left', 0.3, true]], 'op'],
+    ['Y', 'left'], ['Z', 'right'], ['4', 'left', 0.5], ['5', 'right', 0.25], ['6', 'left', 0.3, true],
+    // (shares of the line in a subscript, a footnote, a list, whose
+    // \linewidth is the width of its item's text, and a heading)
+    ['8', 'left', 0.25], ['7', 'left', 0.5], ['3', 'right', 0.5, false, '.tex8web-list > * > :last-child'], ['9', 'left', 0.3]], 'op'],
 };
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
 const mathGaps = {
