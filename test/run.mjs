@@ -3367,10 +3367,11 @@ const contents = {
   // to the label's anchor, in plain text, italic, sans-serif, typewriter, a
   // theorem, a footnote, and a heading and its table of contents entry,
   // also for a target counter with its own \theH<counter>, a float, and the
-  // link's own target; a \pageref* or \nameref* inside reads as before. A
-  // \ref* outside \hyperref is no link, as in the PDF, also in a
-  // \hyperlink, and a \ref, \autoref, or \url after a \hyperref in the
-  // same paragraph links to its own target. No link is inside another.)
+  // link's own target, and an enumitem item's number that holds a \ref; a
+  // \pageref* or \nameref* inside reads as in the PDF. A \ref* outside
+  // \hyperref is no link, as in the PDF, also in a \hyperlink, and a \ref,
+  // \autoref, or \url after a \hyperref in the same paragraph links to its
+  // own target. No link is inside another.)
   'test-hyperref-reftext': [
     noNestedLink,
     refLink('Same target: ', 'Section~1', '#one'),
@@ -3394,6 +3395,7 @@ const contents = {
       refLink('Float: ', 'Figure~1', `#${html.match(/<figure class='figure'[^>]*><span id='([^']+)'>/)?.[1]}`).test(html) },
     refLink('Note: (?:<\\/?span[^>]*>|\\s)*1(?:<\\/?span[^>]*>|\\s)*and ', 'ex~1A', 'Part text\\.', 'cmr-8'),
     refLink('In a theorem: ', 'exercise~1A', 'Part text\\.', 'cmti-10'),
+    refLink('Item: ', 'item~1\\.1', '#one'), refLink(`Item: <a [^>]*>item${linkNbsp}1\\.1<\\/a> and `, 'item~1\\.1', '#one'),
     new RegExp(`Head <a href='#[^']+'>ex${linkNbsp}1A<\\/a><\\/h3>`),
     new RegExp(`<a href='#head-[^']+' id='[^']+'>Head ex${linkNbsp}1A<\\/a>`),
   ],

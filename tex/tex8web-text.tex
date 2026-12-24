@@ -865,20 +865,29 @@
 % the anchor to \a:rEfLiNK as an argument. Under \hyperref's
 % \Configure{ref}{}{}{}, which empties \a:rEfLiNK, the anchor id is then
 % printed before the number. This \T:ref calls the \rEfLiNK in force, with
-% the number rescanned as before, which prints the number alone.
+% the number rescanned, as latex.4ht does, which prints what
+% \Configure{ref} asks for: inside \hyperref's text, the number alone. A
+% \T:ref inside a number that \web@refwrap prints (an enumitem item whose
+% ref holds a \ref) keeps the \rEfLiNK saved by the outer one.
 \ExplSyntaxOn
-\cs_if_exist:cT { T:ref }
+\@ifpackageloaded { nameref }
   {
+    \web@needs { T:ref }
+    \cs_new:Npn \web@refwrap #1#2 { \web@rEfLiNK {#1} { \tl_rescan:nn { } {#2} } }
     \cs_set:cpn { T:ref } #1
       {
         {
           \:SUBOff \:SUPOff \xdef \RefArg {#1} \SUBOn \SUPOn
-          \cs_set_eq:NN \web@rEfLiNK \rEfLiNK
-          \cs_set:Npn \rEfLiNK ##1##2 { \web@rEfLiNK {##1} { \tl_rescan:nn { } {##2} } }
+          \cs_if_eq:NNF \rEfLiNK \web@refwrap
+            {
+              \cs_set_eq:NN \web@rEfLiNK \rEfLiNK
+              \cs_set_eq:NN \rEfLiNK \web@refwrap
+            }
           \exp_args:No \o:ref { \RefArg }
         }
       }
   }
+  { }
 \ExplSyntaxOff
 % latex.4ht's \ref reads its star but links \ref* as \ref. A \ref* is no
 % link in the PDF, so its \rEfLiNK prints the number alone.

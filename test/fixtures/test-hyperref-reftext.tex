@@ -1,13 +1,15 @@
 % A \ref, \ref*, \eqref, \autoref, \pageref*, or \nameref* inside the text
 % of \hyperref[label]{...} reads as in the PDF, inside the one link, in
 % plain text, italic, a theorem, sans-serif and typewriter text, a
-% footnote, and a heading. A \ref* outside \hyperref is no link, as in the
-% PDF. An \autoref or a \ref after a \hyperref in the same paragraph links
-% to its own target. A \hyperlink with a \ref* in its text, and a \url
-% after a \hyperref, read as before.
+% footnote, and a heading, also a reference whose number holds a \ref of
+% its own (an enumitem label's ref key). A \ref* outside \hyperref is no
+% link, as in the PDF. An \autoref or a \ref after a \hyperref in the
+% same paragraph links to its own target. A \hyperlink with a \ref* in
+% its text, and a \url after a \hyperref, read as in the PDF.
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{hyperref}
+\usepackage{enumitem}
 \newtheorem{theorem}{Theorem}
 \newcounter{Part}
 \renewcommand{\thePart}{\Alph{Part}}
@@ -70,6 +72,9 @@ Note here.\footnote{Note: \ref*{s1} and \hyperref[p1]{ex~\ref*{s1}A}.}
 \begin{theorem}
   In a theorem: \hyperref[p1]{exercise~\ref*{s1}A}.
 \end{theorem}
+
+Nested: \begin{enumerate}[ref=\ref{s1}.\arabic*]\item\label{i1} An item.\end{enumerate}
+Item: \hyperref[s1]{item~\ref{i1}} and \hyperref[s1]{item~\ref*{i1}}.
 
 \section{Head \hyperref[p1]{ex~\ref*{s1}A}}
 Text of the second section.
