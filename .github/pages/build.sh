@@ -127,6 +127,19 @@ if [ -n "$zip" ]; then
   # the runner's files)
   find "$src" -type l -delete
   rm -rf "$src/__MACOSX"
+  # (the Finder names a file with an accented letter decomposed, as a
+  # letter and a combining accent, and the zip keeps that name. A .tex file
+  # typed in an editor names it composed, which macOS's file system treats
+  # as the same name and Linux's does not)
+  python3 -I -c '
+import os, sys, unicodedata
+for top, folders, files in os.walk(sys.argv[1], topdown=False):
+    names = folders + files
+    for name in names:
+        new = unicodedata.normalize("NFC", name)
+        if new != name and new not in names:
+            os.rename(os.path.join(top, name), os.path.join(top, new))
+' "$src"
   # (a zip of a folder, as the Finder and Overleaf make it, holds that
   # folder alone)
   entries=("$src"/* "$src"/.[!.]*)

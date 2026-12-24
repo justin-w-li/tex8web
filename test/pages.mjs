@@ -9,7 +9,7 @@
 // sample's PDF, page, and picture for link previews, a LaTeX error, and
 // a XeLaTeX document. CI runs both on x86_64, after
 // test/image.mjs (.github/workflows/image.yml). Needs bash 4, git, zip,
-// and unzip.
+// unzip, and python3, on Linux: macOS's unzip garbles accented names.
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -334,6 +334,19 @@ test('a zip of a folder, with __MACOSX', {
 }, (r, check) => {
   check(r.status === 0, `exit ${r.status}`);
   check(page(r) === 'page of thesis.tex: % wrapped', `page is "${page(r)}"`);
+});
+
+// (é as the Finder writes it, e and a combining accent, and composed)
+test('a zip from the Finder, with an accented name', {
+  zips: { 'Thèse.zip': { files: { 'Th\u0065\u0300se/main.tex': article('% accented'), 'Th\u0065\u0300se/figures/\u0065\u0301t\u0065\u0301.png': 'x' } } },
+}, (r, check) => {
+  check(r.status === 0, `exit ${r.status}`);
+  check(page(r) === 'page of main.tex: % accented', `page is "${page(r)}"`);
+  const source = join(r.site, '../source');
+  const folder = readdirSync(source);
+  check(folder.length === 1 && folder[0] === 'Th\u00e8se', `the source holds ${JSON.stringify(folder)}`);
+  const pictures = existsSync(join(source, 'Th\u00e8se/figures')) ? readdirSync(join(source, 'Th\u00e8se/figures')) : [];
+  check(pictures.length === 1 && pictures[0] === '\u00e9t\u00e9.png', `the picture is named ${JSON.stringify(pictures)}`);
 });
 
 test('two zips, the one committed last', {

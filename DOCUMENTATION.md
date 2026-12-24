@@ -162,7 +162,7 @@ Each commit to the default branch starts a run, which you can follow in the repo
 
 ### Uploading a zip
 
-Before you make the zip, leave out the files the build does not need: `build/`, `.git`, the PDF, LaTeX's working files such as `.aux`, `.log`, and `.synctex.gz`, and pictures your document does not use. GitHub takes an upload of up to 25 MB. Name your files without accented letters, as a file named in the Finder on a Mac with one is not found by the build.
+Before you make the zip, leave out the files the build does not need: `build/`, `.git`, the PDF, LaTeX's working files such as `.aux`, `.log`, and `.synctex.gz`, and pictures your document does not use. GitHub takes an upload of up to 25 MB.
 
 The zip is public in a public repository, and stays in the repository's history. Each upload adds its size to that history. To publish changes, upload a new zip of the same name, which replaces the old one.
 
