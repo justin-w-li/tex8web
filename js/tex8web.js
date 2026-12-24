@@ -1642,6 +1642,13 @@ function tex8web(config, tex, sizes) {
   // \ensuremath in text: its argument as math, as $ sets it
   // (TextMacrosMethods' Math), where textmacros has no \ensuremath.
   //
+  // \fbox, \framebox[<w>][<pos>], and \makebox[<w>][<pos>] in text, as in
+  // \text{a \fbox{b}} or \fbox{a \fbox{b}}: the text in the font around
+  // it, in the box that MathJax's FBox, FrameBox, and MakeBox give in math
+  // (BaseMethods), where textmacros has none of them. A width written with
+  // \width or \height, as 1.5\width, is the mpadded pseudo-unit, and [s]
+  // sets the text flush left, as an underfull box does.
+  //
   // \raisebox{<len>}[<h>][<d>]{<text>}, in math (tex8web-raisebox) and in
   // text: the text, as \mbox sets it, moved up by the length as \raise
   // moves math (BaseMethods' RaiseLower). The optional arguments give the
@@ -1769,8 +1776,18 @@ function tex8web(config, tex, sizes) {
       }
       parser.Push(box(nodes => parser.create('node', 'mpadded', nodes, attributes)));
     };
+    const frame = (parser, node) => parser.create('node', 'menclose', [node], {notation: 'box'});
+    const sized = (parser, name) => {
+      const width = parser.GetBrackets(name)?.replace(/\\(width|height)$/, '$1');
+      const align = {l: 'left', s: 'left', r: 'right'}[parser.GetBrackets(name, 'c')] ?? 'center';
+      const text = parser.ParseTextArg(name, {});
+      return width ? parser.create('node', 'mpadded', [text], {width, 'data-align': align}) : text;
+    };
     new CommandMap('tex8web-text', {
       text: group, mbox: group, hbox: group,
+      fbox: (parser, name) => parser.Push(frame(parser, parser.ParseTextArg(name, {}))),
+      framebox: (parser, name) => parser.Push(frame(parser, sized(parser, name))),
+      makebox: (parser, name) => parser.Push(sized(parser, name)),
       textendash: [TextMacrosMethods.Insert, '–'], textemdash: [TextMacrosMethods.Insert, '—'],
       ensuremath(parser, name) {
         parser.saveText();
