@@ -393,11 +393,14 @@ const kernSpace = "<mjx-mspace style='(?:margin-right|width): [^']*'><\\/mjx-msp
 // (for test-textfbox: the tags of rows and styles between two parts of a
 // formula, the start of a framed box, a text node, a box of a width and
 // an alignment, a space in text, and a \neg, as an mi or an mo)
-const between = '(?:<\\/?m(?:row|style)[^>]*>)*', framed = `<menclose notation='box'>${between}`;
-const textNode = (text, attributes = '[^>]*') => `<mtext${attributes}>${text}<\\/mtext>${between}`;
-const widthBox = (width, align) => `<mpadded(?=[^>]* width='${width}')(?=[^>]* data-align='${align}')[^>]*>${between}`;
-const sp = '[  ]';
-const neg = '<m[io][^>]*>¬<\\/m[io]>';
+const fboxGap = '(?:<\\/?m(?:row|style)[^>]*>)*', fboxFrame = `<menclose notation='box'>${fboxGap}`;
+const fboxText = (text, attributes = '[^>]*') => `<mtext${attributes}>${text}<\\/mtext>${fboxGap}`;
+const fboxBox = (width, align) => `<mpadded(?=[^>]* width='${width}')(?=[^>]* data-align='${align}')[^>]*>${fboxGap}`;
+// (the box inside a \framebox of a width, narrower by the frame's padding
+// and moved left for its position)
+const fboxPad = lspace => `<mpadded(?=[^>]* width='-0\\.4em')(?=[^>]* lspace='${lspace}em')[^>]*>${fboxGap}`;
+const fboxSpace = '[  ]';
+const fboxNeg = '<m[io][^>]*>¬<\\/m[io]>';
 const typeset = {
   // (in align*, each right-hand column after a macro pair's matrix starts
   // with {}, and none is put in a matrix's cells; a \label on a row with
@@ -910,54 +913,59 @@ const typeset = {
   // and in an equation; in \intertext as before. No formula an error, and
   // no command left in red as unknown.
   'test-textfbox': [
-    new RegExp(`<h3[^>]*>(?:(?!<\\/h3>)[^])*${textNode(`in${sp}`)}${framed}${textNode('Hd')}<\\/menclose>`),
-    new RegExp(`${framed}${textNode(`a${sp}`)}${framed}<mi>b<\\/mi>${between}<\\/menclose>`),
-    new RegExp(`${textNode(`c${sp}`)}${framed}${textNode('d')}<\\/menclose>`),
-    new RegExp(`${textNode(`e${sp}`)}${framed}${textNode('f')}<\\/menclose>`),
-    new RegExp(`${textNode(`g${sp}`)}${framed}${textNode('h')}<\\/menclose>`),
-    new RegExp(`${framed}${textNode(`i${sp}`)}${framed}${textNode(`j${sp}`)}${framed}<msup><mi>k<\\/mi><mn>2<\\/mn><\\/msup>`),
-    new RegExp(`${textNode(`𝐥${sp}`, " mathvariant='bold'")}${framed}${textNode('𝐦', " mathvariant='bold'")}<\\/menclose>`),
-    new RegExp(`<msub><mi>x<\\/mi>${between}${textNode(`n${sp}`)}${framed}${textNode('o')}<\\/menclose>`),
-    new RegExp(`${textNode(`p${sp}`)}${framed}${textNode('q', "[^>]* mathsize='0\\.9'[^>]*")}<\\/menclose>`),
-    new RegExp(`${textNode(`r${sp}`)}${framed}${textNode(`s${sp}`)}${framed}${textNode('t')}<\\/menclose>`),
-    new RegExp(`${textNode(`𝑢${sp}`, " mathvariant='italic'")}${framed}${textNode('𝑣', " mathvariant='italic'")}<\\/menclose>`),
-    new RegExp(`${textNode(`𝚠${sp}`, " mathvariant='monospace'")}${framed}${textNode('𝚢', " mathvariant='monospace'")}<\\/menclose>`),
-    new RegExp(`${textNode(`𝗓${sp}`, " mathvariant='sans-serif'")}${framed}${textNode('𝖠', " mathvariant='sans-serif'")}<\\/menclose>`),
-    new RegExp(`${textNode(`B${sp}`)}${framed}${textNode('C')}<\\/menclose>`),
+    new RegExp(`<h3[^>]*>(?:(?!<\\/h3>)[^])*${fboxText(`in${fboxSpace}`)}${fboxFrame}${fboxText('Hd')}<\\/menclose>`),
+    new RegExp(`${fboxFrame}${fboxText(`a${fboxSpace}`)}${fboxFrame}<mi>b<\\/mi>${fboxGap}<\\/menclose>`),
+    new RegExp(`${fboxText(`c${fboxSpace}`)}${fboxFrame}${fboxText('d')}<\\/menclose>`),
+    new RegExp(`${fboxText(`e${fboxSpace}`)}${fboxFrame}${fboxText('f')}<\\/menclose>`),
+    new RegExp(`${fboxText(`g${fboxSpace}`)}${fboxFrame}${fboxText('h')}<\\/menclose>`),
+    new RegExp(`${fboxFrame}${fboxText(`i${fboxSpace}`)}${fboxFrame}${fboxText(`j${fboxSpace}`)}${fboxFrame}<msup><mi>k<\\/mi><mn>2<\\/mn><\\/msup>`),
+    new RegExp(`${fboxText(`𝐥${fboxSpace}`, " mathvariant='bold'")}${fboxFrame}${fboxText('𝐦', " mathvariant='bold'")}<\\/menclose>`),
+    new RegExp(`<msub><mi>x<\\/mi>${fboxGap}${fboxText(`n${fboxSpace}`)}${fboxFrame}${fboxText('o')}<\\/menclose>`),
+    new RegExp(`${fboxText(`p${fboxSpace}`)}${fboxFrame}${fboxText('q', "[^>]* mathsize='0\\.9'[^>]*")}<\\/menclose>`),
+    new RegExp(`${fboxText(`r${fboxSpace}`)}${fboxFrame}${fboxText(`s${fboxSpace}`)}${fboxFrame}${fboxText('t')}<\\/menclose>`),
+    new RegExp(`${fboxText(`𝑢${fboxSpace}`, " mathvariant='italic'")}${fboxFrame}${fboxText('𝑣', " mathvariant='italic'")}<\\/menclose>`),
+    new RegExp(`${fboxText(`𝚠${fboxSpace}`, " mathvariant='monospace'")}${fboxFrame}${fboxText('𝚢', " mathvariant='monospace'")}<\\/menclose>`),
+    new RegExp(`${fboxText(`𝗓${fboxSpace}`, " mathvariant='sans-serif'")}${fboxFrame}${fboxText('𝖠', " mathvariant='sans-serif'")}<\\/menclose>`),
+    new RegExp(`${fboxText(`B${fboxSpace}`)}${fboxFrame}${fboxText('C')}<\\/menclose>`),
     /<mi mathvariant='normal'>D<\/mi><menclose notation='box'><mtext>E<\/mtext><\/menclose>/,
-    new RegExp(`${textNode(`F${sp}`)}<mpadded[^>]* voffset='\\+1ex'[^>]*>${between}${framed}${textNode('G')}<\\/menclose>`),
-    new RegExp(`${textNode(`H${sp}?`)}${framed}<\\/menclose>`),
-    new RegExp(`${framed}${textNode(`I${sp}`)}${textNode(`J${sp}`)}${framed}${textNode('K')}<\\/menclose>`),
-    new RegExp(`<mi>α<\\/mi><mo[^>]*>\\+<\\/mo>${between}${textNode(`L${sp}`)}${framed}<mi>β<\\/mi>${between}<\\/menclose>${between}${textNode(`${sp}M`)}<mo[^>]*>=<\\/mo><mi>γ<\\/mi>`),
-    new RegExp(`${framed}${textNode(`N${sp}`)}${framed}${textNode('O')}<\\/menclose>`),
-    new RegExp(`${textNode(`P${sp}`)}${framed}(?:(?!<\\/menclose>)[^])*<mi>Q<\\/mi>`),
-    new RegExp(`${textNode(`R${sp}`)}${framed}${textNode('S')}<\\/menclose>`),
-    new RegExp(`${framed}${widthBox('2cm', 'left')}${textNode('T')}<\\/mpadded>`),
-    new RegExp(`${framed}${widthBox('3cm', 'center')}${textNode('U')}<\\/mpadded>`),
-    new RegExp(`${framed}${framed}${widthBox('1in', 'right')}${textNode('V')}<\\/mpadded>`),
-    new RegExp(`${widthBox('1cm', 'center')}${textNode('W')}<\\/mpadded>`),
-    new RegExp(`${textNode(`X${sp}`)}${widthBox('2cm', 'left')}${textNode('Y')}<\\/mpadded>`),
-    new RegExp(`${framed}${widthBox('2cm', 'right')}${textNode('Z')}<\\/mpadded>`),
-    new RegExp(`<math display='block'[^>]*>${between}${textNode(`Display${sp}`)}${framed}${textNode('ab')}<\\/menclose>${between}${textNode(`${sp}and${sp}`)}${framed}(?:<mi>c<\\/mi><mi>d<\\/mi>|<mi mathvariant='italic'>𝑐𝑑<\\/mi>)`),
-    new RegExp(`${framed}${neg}(?:(?!<\\/mtd>)[^])*?${framed}<mi>R<\\/mi>${between}<\\/menclose>(?:(?!<\\/mtd>)[^])*?<m(?:o|text)[^>]*>∨<\\/m(?:o|text)>(?:(?!<\\/mtd>)[^])*?${framed}(?:(?!<\\/menclose>)[^])*<mi>S<\\/mi>(?:(?!<\\/menclose>)[^])*<mo[^>]*>∧<\\/mo>(?:(?!<\\/menclose>)[^])*<mi>T<\\/mi>`),
-    new RegExp(`<mo[^>]*>≡<\\/mo>(?:(?!<\\/mtd>)[^])*?${framed}${neg}${between}<mi>R<\\/mi>${between}<\\/menclose>${between}${textNode(`${sp}and${sp}`)}${framed}${neg}(?:(?!<\\/mtr>)[^])*<\\/mtr><mtr>(?:(?!<\\/mtr>)[^])*${framed}${textNode('ef')}<\\/menclose>`),
-    new RegExp(`${textNode(`gh${sp}`)}${framed}${textNode('ij')}<\\/menclose>`),
-    new RegExp(`${textNode(`kl${sp}`)}${framed}${textNode('mn')}<\\/menclose>`),
+    new RegExp(`${fboxText(`F${fboxSpace}`)}<mpadded[^>]* voffset='\\+1ex'[^>]*>${fboxGap}${fboxFrame}${fboxText('G')}<\\/menclose>`),
+    new RegExp(`${fboxText(`H${fboxSpace}?`)}${fboxFrame}<\\/menclose>`),
+    new RegExp(`${fboxFrame}${fboxText(`I${fboxSpace}`)}${fboxText(`J${fboxSpace}`)}${fboxFrame}${fboxText('K')}<\\/menclose>`),
+    new RegExp(`<mi>α<\\/mi><mo[^>]*>\\+<\\/mo>${fboxGap}${fboxText(`L${fboxSpace}`)}${fboxFrame}<mi>β<\\/mi>${fboxGap}<\\/menclose>${fboxGap}${fboxText(`${fboxSpace}M`)}<mo[^>]*>=<\\/mo><mi>γ<\\/mi>`),
+    new RegExp(`${fboxFrame}${fboxText(`N${fboxSpace}`)}${fboxFrame}${fboxText('O')}<\\/menclose>`),
+    new RegExp(`${fboxText(`P${fboxSpace}`)}${fboxFrame}(?:(?!<\\/menclose>)[^])*<mi>Q<\\/mi>`),
+    new RegExp(`${fboxText(`R${fboxSpace}`)}${fboxFrame}${fboxText('S')}<\\/menclose>`),
+    new RegExp(`${fboxFrame}${fboxPad('0')}${fboxBox('2cm', 'left')}${fboxText('T')}<\\/mpadded>`),
+    new RegExp(`${fboxFrame}${fboxPad('-0\\.2')}${fboxBox('3cm', 'center')}${fboxText('U')}<\\/mpadded>`),
+    new RegExp(`${fboxFrame}${fboxFrame}${fboxPad('-0\\.4')}${fboxBox('1in', 'right')}${fboxText('V')}<\\/mpadded>`),
+    new RegExp(`${fboxBox('1cm', 'center')}${fboxText('W')}<\\/mpadded>`),
+    new RegExp(`${fboxText(`X${fboxSpace}`)}${fboxBox('2cm', 'left')}${fboxText('Y')}<\\/mpadded>`),
+    new RegExp(`${fboxFrame}${fboxBox('2cm', 'right')}${fboxText('Z')}<\\/mpadded>`),
+    new RegExp(`<math display='block'[^>]*>${fboxGap}${fboxText(`Display${fboxSpace}`)}${fboxFrame}${fboxText('ab')}<\\/menclose>${fboxGap}${fboxText(`${fboxSpace}and${fboxSpace}`)}${fboxFrame}(?:<mi>c<\\/mi><mi>d<\\/mi>|<mi mathvariant='italic'>𝑐𝑑<\\/mi>)`),
+    new RegExp(`${fboxFrame}${fboxNeg}(?:(?!<\\/mtd>)[^])*?${fboxFrame}<mi>R<\\/mi>${fboxGap}<\\/menclose>(?:(?!<\\/mtd>)[^])*?<m(?:o|text)[^>]*>∨<\\/m(?:o|text)>(?:(?!<\\/mtd>)[^])*?${fboxFrame}(?:(?!<\\/menclose>)[^])*<mi>S<\\/mi>(?:(?!<\\/menclose>)[^])*<mo[^>]*>∧<\\/mo>(?:(?!<\\/menclose>)[^])*<mi>T<\\/mi>`),
+    new RegExp(`<mo[^>]*>≡<\\/mo>(?:(?!<\\/mtd>)[^])*?${fboxFrame}${fboxNeg}${fboxGap}<mi>R<\\/mi>${fboxGap}<\\/menclose>${fboxGap}${fboxText(`${fboxSpace}and${fboxSpace}`)}${fboxFrame}${fboxNeg}(?:(?!<\\/mtr>)[^])*<\\/mtr><mtr>(?:(?!<\\/mtr>)[^])*${fboxFrame}${fboxText('ef')}<\\/menclose>`),
+    new RegExp(`${fboxText(`gh${fboxSpace}`)}${fboxFrame}${fboxText('ij')}<\\/menclose>`),
+    new RegExp(`${fboxText(`kl${fboxSpace}`)}${fboxFrame}${fboxText('mn')}<\\/menclose>`),
     /<math xmlns='[^']*'><menclose notation='box'><mtext>op<\/mtext><\/menclose><\/math>/,
     /mathbackground='light-dark\(yellow[^']*'[^>]*><mtext>qr<\/mtext>/,
     /style='border: 2px solid light-dark\(red[^']*'[^>]*><mtext>st<\/mtext>/,
     /<menclose notation='box'><mrow data-mjx-texclass='ORD'><mstyle displaystyle='true'>(?:<\/?mrow[^>]*>)*<mi mathvariant='italic'>𝑢𝑣<\/mi>/,
-    new RegExp(`${widthBox('0pt', 'left')}${textNode('ov')}<\\/mpadded>${between}${textNode('lp')}`),
+    new RegExp(`${fboxBox('0pt', 'left')}${fboxText('ov')}<\\/mpadded>${fboxGap}${fboxText('lp')}`),
     /<math xmlns='[^']*'><mtext>nw<\/mtext><\/math>/,
-    new RegExp(`${framed}${widthBox('1\\.5width', 'center')}${textNode('rel')}<\\/mpadded>`),
-    new RegExp(`<mpadded[^>]* width='3cm'[^>]*>${between}${textNode(`sp${sp}rd`)}<\\/mpadded>`),
-    new RegExp(`${textNode(`sep${sp}`)}${framed}${textNode('zero')}<\\/menclose>`),
-    new RegExp(`${textNode(`mac${sp}`)}${framed}${textNode('ro')}<\\/menclose>`),
-    new RegExp(`${textNode(`${sp}co${sp}`, " mathcolor='light-dark\\(magenta[^']*'")}<menclose mathcolor='light-dark\\(magenta[^']*' notation='box'>${between}${textNode('lor', " mathcolor='light-dark\\(magenta[^']*'")}<\\/menclose>`),
-    new RegExp(`<mstyle mathcolor='light-dark\\(blue[^']*'>${between}${textNode(`bl${sp}`)}${framed}${textNode('ue')}<\\/menclose>`),
-    new RegExp(`${textNode(`𝑒𝑚${sp}`, "[^>]* mathvariant='italic'")}${framed}${textNode('𝑝[hℎ]', "[^>]* mathvariant='italic'")}<\\/menclose>`),
-    new RegExp(`<mo>⏟<\\/mo><\\/munder>${between}${textNode(`ub${sp}`)}${framed}${textNode('br')}<\\/menclose>`),
-    new RegExp(`<mlabeledtr>(?:(?!<\\/mlabeledtr>)[^])*${textNode(`eq${sp}`)}${framed}${textNode('nu')}<\\/menclose>`),
+    new RegExp(`${fboxFrame}${fboxPad('-0\\.2')}${fboxBox('1\\.5\\\\width', 'center')}${fboxText('rel')}<\\/mpadded>`),
+    new RegExp(`<mpadded[^>]* width='3cm'[^>]*>${fboxGap}${fboxText(`sp${fboxSpace}rd`)}<\\/mpadded>`),
+    new RegExp(`${fboxText(`sep${fboxSpace}`)}${fboxFrame}${fboxText('zero')}<\\/menclose>`),
+    new RegExp(`${fboxText(`mac${fboxSpace}`)}${fboxFrame}${fboxText('ro')}<\\/menclose>`),
+    new RegExp(`${fboxText(`${fboxSpace}co${fboxSpace}`, " mathcolor='light-dark\\(magenta[^']*'")}<menclose mathcolor='light-dark\\(magenta[^']*' notation='box'>${fboxGap}${fboxText('lor', " mathcolor='light-dark\\(magenta[^']*'")}<\\/menclose>`),
+    new RegExp(`<mstyle mathcolor='light-dark\\(blue[^']*'>${fboxGap}${fboxText(`bl${fboxSpace}`)}${fboxFrame}${fboxText('ue')}<\\/menclose>`),
+    new RegExp(`${fboxText(`𝑒𝑚${fboxSpace}`, "[^>]* mathvariant='italic'")}${fboxFrame}${fboxText('𝑝[hℎ]', "[^>]* mathvariant='italic'")}<\\/menclose>`),
+    new RegExp(`<mo>⏟<\\/mo><\\/munder>${fboxGap}${fboxText(`ub${fboxSpace}`)}${fboxFrame}${fboxText('br')}<\\/menclose>`),
+    new RegExp(`<mlabeledtr>(?:(?!<\\/mlabeledtr>)[^])*${fboxText(`eq${fboxSpace}`)}${fboxFrame}${fboxText('nu')}<\\/menclose>`),
+    new RegExp(`${fboxBox('17\\.25em', 'left')}${fboxText('4')}<\\/mpadded>`),
+    new RegExp(`${fboxBox('8\\.625em', 'right')}${fboxText('5')}<\\/mpadded>`),
+    new RegExp(`${fboxFrame}${fboxPad('0')}${fboxBox('10\\.35em', 'left')}${fboxText('6')}<\\/mpadded>`),
+    /<math xmlns='[^']*'><mtext>pi<\/mtext><\/math>/,
+    /<math xmlns='[^']*'><mtext>th<\/mtext><\/math>/,
     /class='tex8web-intertext'>it <span class='fbox'[^>]*><mjx-container aria-label='q'/,
     /^(?![^]*<merror)/,
     /^(?![^]*mathcolor='light-dark\(red)/,

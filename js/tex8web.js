@@ -41,6 +41,8 @@
 //   amscases: false when the cases environment is not amsmath's
 //   scriptquad: the quad of the symbol font of scripts, \fontdimen6
 //     of \scriptfont2, which sets TeX's mu in script style
+//   textwidth: the text width, the line of the page, for a \makebox or
+//     \framebox in text in math whose width is a share of the line
 // In a page, this file configures MathJax from the page's tex8web-config
 // (at the end); prerender.mjs calls tex8web() itself, with sizes: the
 // page's --tex8web-<name>-size values by name, which a page reads from its
@@ -1645,9 +1647,8 @@ function tex8web(config, tex, sizes) {
   // \fbox, \framebox[<w>][<pos>], and \makebox[<w>][<pos>] in text, as in
   // \text{a \fbox{b}} or \fbox{a \fbox{b}}: the text in the font around
   // it, in the box that MathJax's FBox, FrameBox, and MakeBox give in math
-  // (BaseMethods), where textmacros has none of them. A width written with
-  // \width or \height, as 1.5\width, is the mpadded pseudo-unit, and [s]
-  // sets the text flush left, as an underfull box does.
+  // (BaseMethods), where textmacros has none of them. [s] sets the text
+  // flush left, as an underfull box does.
   //
   // \raisebox{<len>}[<h>][<d>]{<text>}, in math (tex8web-raisebox) and in
   // text: the text, as \mbox sets it, moved up by the length as \raise
@@ -1782,16 +1783,41 @@ function tex8web(config, tex, sizes) {
       const color = parser.stack.env.mathcolor;
       return parser.create('node', 'menclose', [node], color ? {notation: 'box', mathcolor: color} : {notation: 'box'});
     };
-    const sized = (parser, name) => {
-      const width = parser.GetBrackets(name)?.replace(/\\(width|height)$/, '$1');
+    // (a width of a share of the line, as .5\linewidth, in ems of the
+    // page's text width, the line of the page. A width of a share of the
+    // text's own box, as 1.5\width, stays as written: the mpadded reads a
+    // value that names width, height, or depth as that share of its child's
+    // dimension (MathJax's CommonMpadded dimen). With any other register,
+    // as \parindent or \totalheight, which the mpadded would read as its
+    // child's width, the text keeps its own width)
+    const share = '\\s*(\\d+\\.?\\d*|\\.\\d+)?\\s*\\\\';
+    const lineShare = new RegExp(`^${share}(?:linewidth|textwidth|columnwidth|hsize)\\s*$`);
+    const boxShare = new RegExp(`^${share}(?:width|height|depth)\\s*$`);
+    const boxWidth = width => {
+      const line = width.match(lineShare);
+      if (line) return tex.textwidth ? +((line[1] ?? 1) * tex.textwidth).toFixed(3) + 'em' : '';
+      return boxShare.test(width) || !width.includes('\\') ? width : '';
+    };
+    // (\framebox[<w>] puts the frame's padding inside <w>, as latex.ltx's
+    // \@iframebox puts \fboxsep inside it, so that the frame is <w> wide
+    // plus its rules: the mpadded of width <w> goes in one narrower by the
+    // padding of MathJax's frame (CommonMenclose's PADDING) on both sides,
+    // moved left by that much for centered text and twice that at the right)
+    const framePadding = 0.2;
+    const sized = (parser, name, padding = 0) => {
+      const width = boxWidth(parser.GetBrackets(name, ''));
       const align = {l: 'left', s: 'left', r: 'right'}[parser.GetBrackets(name, 'c')] ?? 'center';
       const text = parser.ParseTextArg(name, {});
-      return width ? parser.create('node', 'mpadded', [text], {width, 'data-align': align}) : text;
+      if (!width) return text;
+      const box = parser.create('node', 'mpadded', [text], {width, 'data-align': align});
+      if (!padding) return box;
+      const lspace = {left: 0, center: -padding, right: -2 * padding}[align];
+      return parser.create('node', 'mpadded', [box], {width: -2 * padding + 'em', lspace: lspace + 'em'});
     };
     new CommandMap('tex8web-text', {
       text: group, mbox: group, hbox: group,
       fbox: (parser, name) => parser.Push(frame(parser, parser.ParseTextArg(name, {}))),
-      framebox: (parser, name) => parser.Push(frame(parser, sized(parser, name))),
+      framebox: (parser, name) => parser.Push(frame(parser, sized(parser, name, framePadding))),
       makebox: (parser, name) => parser.Push(sized(parser, name)),
       textendash: [TextMacrosMethods.Insert, '–'], textemdash: [TextMacrosMethods.Insert, '—'],
       ensuremath(parser, name) {

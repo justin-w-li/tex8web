@@ -7,7 +7,8 @@
 % macros written with \ensuremath, in a heading, a footnote, and a
 % theorem; \framebox and \makebox with a width and a position. \fbox in
 % math, \colorbox and \fcolorbox in \text, and \boxed stay as they are.
-% Also \makebox of no width and of width 0pt, a width in \width, the
+% Also \makebox of no width and of width 0pt, a width in \width, a
+% share of the line, a width in another length, the
 % [s] position, other \fboxsep and \fboxrule, \fbox through a macro,
 % in color, in \emph, under a brace, in an equation, and in \intertext.
 \documentclass{article}
@@ -50,5 +51,6 @@ Emphasis, $\text{\emph{em \fbox{ph}}}$. Brace, $\underbrace{x}_{\text{ub \fbox{b
 \begin{align*}
 a &= b \intertext{it \fbox{$q$}} c &= d
 \end{align*}
+Line shares, $\text{\makebox[.5\linewidth][l]{4}}$, $\mbox{\makebox[0.25\textwidth][r]{5}}$, and $\text{\framebox[.3\columnwidth][l]{6}}$; other lengths, $\text{\makebox[2\parindent]{pi}}$ and $\text{\makebox[\totalheight]{th}}$.
 Unchanged, $\fbox{op}$, $\text{\colorbox{yellow}{qr}}$, $\text{\fcolorbox{red}{white}{st}}$, and $\boxed{uv}$.
 \end{document}

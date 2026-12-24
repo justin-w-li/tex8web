@@ -1376,18 +1376,40 @@ const svgBoxes = {
     [29, 0, -1, 1], [29, 1, -1, -1], [29, 2, 2, 2], [29, 3, -1, 1], [29, 4, -1, 1]],
 };
 // A box of a width given in a formula, as \makebox[2cm][l]{T}: each
-// [character, side], the first character in the page's math, set at the
-// side of its box that the position gives, as LaTeX's \hss sets it, in a
-// box at least 1em wider than the character. Then each frame drawn with
-// the padding, in its font size, and the rule of the frame of \fbox in
-// math, the first frame whose text is the given one. Failures: [what, got, want]
+// [character, side, share, framed], the first character in the page's
+// math, set at the side of its box that the position gives, as LaTeX's
+// \hss sets it, in a box at least 1em wider than the character, and as wide
+// as the share of the page's text width when one is given. In a \framebox
+// (framed true), the frame's inside is as wide as the width given, and
+// the frame's padding is between the character at a side and the frame,
+// as LaTeX puts \fboxsep inside the width. Then each frame drawn with the padding, in its font
+// size, and the rule of the frame of \fbox in math, the first frame whose
+// text is the given one. Failures: [what, got, want]
 const boxPlace = ([want, frame]) => `(() => {
   const wrong = [], chars = [...document.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-assistive-mml'));
   const char = c => String.fromCodePoint(parseInt([...c.classList].find(n => /^mjx-c[0-9A-F]+$/.test(n)).slice(5), 16));
-  for (const [want, side] of ${JSON.stringify(want)}) {
+  const probe = document.body.appendChild(document.createElement('div'));
+  probe.style.width = 'var(--tex8web-textwidth)';
+  const line = probe.getBoundingClientRect().width;
+  probe.remove();
+  for (const [want, side, share, framebox] of ${JSON.stringify(want)}) {
     const c = chars.find(c => char(c) === want), box = c?.closest('mjx-mpadded');
     if (!box) { wrong.push([want, 'no box', side]); continue; }
-    const at = c.getBoundingClientRect(), of = box.getBoundingClientRect(), em = parseFloat(getComputedStyle(c).fontSize);
+    const at = c.getBoundingClientRect(), em = parseFloat(getComputedStyle(c).fontSize);
+    const framed = framebox && box.closest('mjx-menclose')?.querySelector(':scope > mjx-box');
+    let of = box.getBoundingClientRect();
+    if (framed) {
+      const style = getComputedStyle(framed), rect = framed.getBoundingClientRect();
+      const rule = parseFloat(style.borderLeftWidth), padding = parseFloat(style.paddingLeft);
+      const inside = rect.width - 2 * rule;
+      if (Math.abs(inside - of.width) / em > 0.02) {
+        wrong.push([\`the inside of the frame of \${want}\`, (inside / em).toFixed(3) + 'em wide', (of.width / em).toFixed(3) + 'em']);
+      }
+      of = {left: rect.left + rule + padding, right: rect.right - rule - padding, width: inside - 2 * padding};
+    }
+    if (share && Math.abs(box.getBoundingClientRect().width - share * line) / em > 0.05) {
+      wrong.push([\`the box of \${want}\`, (box.getBoundingClientRect().width / em).toFixed(3) + 'em wide', (share * line / em).toFixed(3) + 'em']);
+    }
     if (of.width - at.width < em) { wrong.push([\`the box of \${want}\`, (of.width / em).toFixed(3) + 'em wide', 'wider']); continue; }
     const gap = { left: at.left - of.left, right: of.right - at.right, center: (at.left + at.right - of.left - of.right) / 2 }[side];
     if (Math.abs(gap / em) > 0.02) wrong.push([\`\${want} at the \${side} of its box\`, (gap / em).toFixed(3) + 'em off', 0]);
@@ -1405,8 +1427,9 @@ const boxPlace = ([want, frame]) => `(() => {
 })()`;
 const boxPlaces = {
   // (\framebox and \makebox with a width in \text, \mbox, and math
-  // \fbox, and the frame of $\fbox{op}$)
-  'test-textfbox': [[['T', 'left'], ['U', 'center'], ['V', 'right'], ['W', 'center'], ['Y', 'left'], ['Z', 'right']], 'op'],
+  // \fbox, those of a share of the line, and the frame of $\fbox{op}$)
+  'test-textfbox': [[['T', 'left', 0, true], ['U', 'center', 0, true], ['V', 'right', 0, true], ['W', 'center'],
+    ['Y', 'left'], ['Z', 'right'], ['4', 'left', 0.5], ['5', 'right', 0.25], ['6', 'left', 0.3, true]], 'op'],
 };
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
 const mathGaps = {
