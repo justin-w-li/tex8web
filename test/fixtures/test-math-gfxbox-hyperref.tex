@@ -1,0 +1,12 @@
+% \reflectbox and \rotatebox of graphicx in math with hyperref, as the
+% PDF sets them: a turned iota and a mirrored element sign through macros,
+% in text and in a heading.
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\newcommand{\turned}{\rotatebox[origin=c]{180}{$\iota$}}
+\newcommand{\backin}{\reflectbox{$\in$}}
+\begin{document}
+\section{Heading \texorpdfstring{$\turned x$}{the x}}
+Repro: $\turned x\, F(x)$ and $a \backin B$.
+\end{document}

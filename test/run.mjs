@@ -4087,6 +4087,10 @@ const logs = {
   // reads in place of the \@input line that names it: bibtex runs
   // without an error)
   'test-bibinclude-report': [/^(?![^]*the bibliography failed)/],
+  // (graphicx's \reflectbox, \rotatebox, and \scalebox in a macro used in
+  // math: MathJax reads the macro, so tex8web leaves none undefined)
+  ...Object.fromEntries(['test-math-gfxbox', 'test-math-gfxbox-hyperref', 'test-math-gfxbox-measured'].map(name =>
+    [name, [/^(?![^]*left undefined for MathJax)/]])),
   // (a current .bbl beside the document is read by the first LaTeX run,
   // which writes its \bibcite lines, so the second run changes no .aux)
   'test-staleaux-bbl-current': [/LaTeX call/, /^(?![^]*LaTeX call[^]*LaTeX call[^]*LaTeX call)/, /^(?![^]*runs again without)/],

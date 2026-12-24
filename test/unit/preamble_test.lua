@@ -181,4 +181,27 @@ return {
     equal(preamble.problem("\\x@helper{x}"), "uses an internal (@) macro")
     equal(preamble.problem("\\frac{1}{2}"), nil)
   end,
+
+  -- (graphicx's turns by 180 degrees about an origin at the box's
+  -- vertical center, mirrors, and scales by a positive factor, which
+  -- tex8web.js defines for MathJax; a turn by another angle, or by an
+  -- angle given as an argument, \resizebox, and \mathpalette are not)
+  ["graphicx boxes MathJax can read, and those it can't"] = function()
+    for _, body in ipairs({
+      "\\rotatebox[origin=c]{180}{$\\iota$}", "\\reflectbox{$\\in$}", "\\reflectbox{$#1$}",
+      "\\rotatebox[origin=l]{180}{$\\iota$}", "\\rotatebox[origin=r]{180}{$\\iota$}",
+      "\\rotatebox[origin=lc]{180}{$\\iota$}", "\\rotatebox[origin=rc]{180}{$\\iota$}",
+      "\\rotatebox[origin=c]{-180}{$\\iota$}", "\\rotatebox[origin=c]{540}{$\\iota$}",
+      "\\rotatebox[origin=c,units=-360]{180}{$\\iota$}", "\\rotatebox[origin=c]{180}{\\ensuremath{\\iota}}",
+      "\\scalebox{-1}[1]{$\\in$}", "\\scalebox{2}{$x$}", "\\scalebox{0.5}{$x$}",
+    }) do
+      equal({body, preamble.problem(body)}, {body})
+    end
+    for _, body in ipairs({
+      "\\rotatebox[origin=c]{90}{$x$}", "\\rotatebox{45}{$x$}", "\\rotatebox[origin=c]{#1}{$\\iota$}",
+      "\\resizebox{1em}{!}{$x$}", "\\mathrel{\\mathpalette\\reflect\\in}",
+    }) do
+      equal({body, preamble.problem(body) ~= nil}, {body, true})
+    end
+  end,
 }

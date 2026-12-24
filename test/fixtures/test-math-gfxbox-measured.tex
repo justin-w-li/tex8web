@@ -1,0 +1,31 @@
+% \rotatebox and \scalebox of graphicx in math where graphicx changes the
+% box, as the PDF sets them: a turn by 180 degrees about the default
+% origin (the left end of the baseline), and about origins B and b, hangs
+% the box below the baseline, as graphicx swaps its height and depth; a
+% turn about origin t raises it above its top; a negative vertical factor
+% hangs it below the baseline, mirrored or not; unequal factors widen the
+% box by the horizontal factor.
+\documentclass{article}
+\usepackage{graphicx}
+\newcommand{\hang}{\rotatebox{180}{$\iota$}}
+\newcommand{\hangB}{\rotatebox[origin=B]{180}{$\iota$}}
+\newcommand{\hangb}{\rotatebox[origin=b]{180}{$\iota$}}
+\newcommand{\hangt}{\rotatebox[origin=t]{180}{$\iota$}}
+\newcommand{\flip}{\scalebox{1}[-1]{$A$}}
+\newcommand{\round}{\scalebox{-1}{$A$}}
+\newcommand{\wide}{\scalebox{2}[1]{$x$}}
+\begin{document}
+Default origin: $\iota \hang$.
+
+Origin B: $\iota \hangB$.
+
+Origin b: $\iota \hangb$.
+
+Origin t: $\iota \hangt$.
+
+Flipped: $A \flip$.
+
+Turned round: $A \round$.
+
+Wide: $x \wide x$.
+\end{document}

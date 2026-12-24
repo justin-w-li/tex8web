@@ -1151,6 +1151,140 @@ const mathRaises = {
   // is read as 1ex.
   'test-textensure': [[35, 'a', 0.431], [36, 'a', 1], [38, 'b', 0.431], [40, 'a', 0.431]],
 };
+// A box turned, mirrored, or scaled by graphicx in a formula (\rotatebox,
+// \reflectbox, \scalebox): each [formula, character, nth, ref, want], for
+// the formula's nth such character (from 0, counted over every formula,
+// inline or displayed, and leaving out the red name of an unknown macro),
+// against ref, [formula, character, nth], the same character upright. want
+// has turn, how the glyph is drawn: up, mirror (left for right), flip (top
+// for bottom), or round (both), read from where the glyph box's top left
+// corner lands; width and height, the glyph box's size over ref's; box,
+// where the glyph box sits against the baseline, with ref in the same
+// formula: keep (as ref), scale (ref's height and depth times width),
+// below (ref's height as its depth and its depth as its height, as
+// graphicx swaps them), or above (turned about ref's top); and after, the
+// space from the glyph box to the next glyph's box, or to the formula's
+// right edge, in ems of the formula. Failures: [what, got, want]
+const mathBox = want => `(() => {
+  const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
+  const glyphs = i => (formulas[i] ? [...formulas[i].querySelectorAll('mjx-c')] : [])
+    .filter(c => !c.closest('mjx-assistive-mml') && !c.parentElement.closest('mjx-c'))
+    .filter(c => !/color: (?:red|light-dark\\(red)/.test(c.closest('mjx-mtext')?.getAttribute('style') || ''))
+    .map(c => [String.fromCodePoint(parseInt([...c.classList].find(n => /^mjx-c[0-9A-F]+$/.test(n)).slice(5), 16)), c]);
+  const find = ([i, char, nth]) => glyphs(i).filter(([c]) => c === char)[nth]?.[1];
+  // (a box of no height at the baseline, and a box of no size at the
+  // glyph box's top left corner before any transform)
+  const baseline = math => {
+    const probe = document.createElement('span');
+    probe.style.cssText = 'display: inline-block; width: 0; height: 0';
+    math.prepend(probe);
+    const y = probe.getBoundingClientRect().top;
+    probe.remove();
+    return y;
+  };
+  const turnOf = c => {
+    const probe = document.createElement('span'), position = c.style.position;
+    probe.style.cssText = 'position: absolute; left: 0; top: 0; width: 0; height: 0';
+    c.style.position = 'relative';
+    c.append(probe);
+    const p = probe.getBoundingClientRect(), r = c.getBoundingClientRect();
+    probe.remove();
+    c.style.position = position;
+    const right = Math.abs(p.left - r.right) < Math.abs(p.left - r.left);
+    const bottom = Math.abs(p.top - r.bottom) < Math.abs(p.top - r.top);
+    return right ? (bottom ? 'round' : 'mirror') : (bottom ? 'flip' : 'up');
+  };
+  for (const [i, char, nth, ref, w] of ${JSON.stringify(want)}) {
+    const what = \`formula \${i + 1}: \${char} \${nth + 1}\`;
+    const c = find([i, char, nth]), up = find(ref);
+    if (!c || !up) { wrong.push([what, c ? 'no upright ' + ref[1] : 'no ' + char, char]); continue; }
+    const em = parseFloat(getComputedStyle(formulas[i]).fontSize);
+    const r = c.getBoundingClientRect(), u = up.getBoundingClientRect();
+    const turn = turnOf(c);
+    if (w.turn && turn !== w.turn) wrong.push([what + ': drawn', turn, w.turn]);
+    if (w.width !== undefined && Math.abs(r.width / u.width - w.width) > 0.03) {
+      wrong.push([what + ': width over the upright one', (r.width / u.width).toFixed(3), w.width]);
+    }
+    if (w.height !== undefined && Math.abs(r.height / u.height - w.height) > 0.03) {
+      wrong.push([what + ': height over the upright one', (r.height / u.height).toFixed(3), w.height]);
+    }
+    if (w.box) {
+      const y = baseline(formulas[i]), h = (y - u.top) / em, d = (u.bottom - y) / em;
+      const f = w.box === 'scale' ? w.width : 1;
+      const [top, bottom] = {keep: [h, d], scale: [f * h, f * d], below: [d, h], above: [2 * h + d, -h]}[w.box];
+      const got = [(y - r.top) / em, (r.bottom - y) / em];
+      if (Math.abs(got[0] - top) > 0.02 || Math.abs(got[1] - bottom) > 0.02) {
+        wrong.push([what + ': height and depth', got.map(v => v.toFixed(3)).join(' '), [top, bottom].map(v => v.toFixed(3)).join(' ')]);
+      }
+    }
+    if (w.after !== undefined) {
+      const all = glyphs(i), k = all.findIndex(([, g]) => g === c);
+      const next = all[k + 1] ? all[k + 1][1].getBoundingClientRect().left : formulas[i].getBoundingClientRect().right;
+      const got = (next - r.right) / em;
+      if (Math.abs(got - w.after) > 0.01) wrong.push([what + ': the space after it', got.toFixed(3), w.after]);
+    }
+  }
+  return wrong;
+})()`;
+// (the boxes as pdflatex sets them, measured with \ht, \dp, and \wd of
+// each in an \hbox: the iota, height 4.31pt and depth 0pt (cmmi10, as
+// tftopl gives it), keeps its box when turned by 180 degrees about origin
+// c, l, or rc, by -180 units of 360, and by 540 degrees; turned about the
+// default origin, B, or b it has height 0pt and depth 4.31pt; turned about
+// t, height 8.61pt and depth 0pt, its glyph between 4.31pt and 8.61pt. The
+// A, height 6.83pt and depth 0pt, has height 0pt and depth 6.83pt in
+// \scalebox{1}[-1] and \scalebox{-1}. The x, 5.72pt wide, is 11.43pt
+// wide in \scalebox{2}[1] and \scalebox{2}, which also doubles its height.
+// \scalebox{-1}[1] keeps the box of the element sign. The checks measure
+// against the page's upright glyph in the same formula, whose font has its
+// own heights. TeX puts no space between ordinary atoms, a medium space,
+// 0.222em, before and after a binary +, and none at a formula's end)
+const mathBoxes = {
+  'test-math-gfxbox': [
+    [0, '𝜄', 0, [4, '𝜄', 0], {turn: 'round', height: 1}],
+    [1, '∈', 0, [5, '∈', 0], {turn: 'mirror', height: 1}],
+    [2, '∈', 0, [5, '∈', 0], {turn: 'mirror', height: 1}],
+    [3, '𝜄', 1, [3, '𝜄', 0], {turn: 'round', box: 'keep'}],
+    ...[1, 2, 3, 4, 5, 6, 7].map(nth => [4, '𝜄', nth, [4, '𝜄', 0], {turn: 'round', box: 'keep'}]),
+    [5, '∈', 1, [5, '∈', 0], {turn: 'mirror', box: 'keep'}],
+    [6, '𝑥', 0, [6, '𝑥', 0], {after: 0.222}],
+    [6, '𝑥', 1, [6, '𝑥', 0], {turn: 'up', width: 2, height: 2, box: 'scale', after: 0.222}],
+    [6, '𝑥', 2, [6, '𝑥', 0], {turn: 'up', width: 0.5, height: 0.5, box: 'scale', after: 0}],
+    [7, '∈', 0, [5, '∈', 0], {turn: 'mirror', height: 1}],
+    [7, '𝜄', 0, [4, '𝜄', 0], {turn: 'round', height: 1}],
+    [8, '∈', 0, [5, '∈', 0], {turn: 'mirror', height: 1}],
+    [9, '∈', 0, [5, '∈', 0], {turn: 'mirror', height: 1}],
+    [10, 'R', 1, [10, 'R', 0], {turn: 'mirror', box: 'keep'}],
+    [10, 'e', 1, [10, 'e', 0], {turn: 'round', box: 'keep'}],
+    [11, 'T', 1, [11, 'T', 0], {turn: 'up', width: 2, height: 2, box: 'scale'}],
+    [12, '∈', 1, [12, '∈', 0], {turn: 'mirror', box: 'keep'}],
+    [12, '𝜄', 1, [12, '𝜄', 0], {turn: 'round', box: 'keep'}],
+    [13, '𝜄', 1, [13, '𝜄', 0], {turn: 'round', box: 'keep'}],
+    [14, '𝜄', 0, [4, '𝜄', 0], {turn: 'round', height: 1}],
+    [14, '∈', 0, [5, '∈', 0], {turn: 'mirror', height: 1}],
+    [15, '𝜄', 0, [4, '𝜄', 0], {turn: 'round', height: 1}],
+    [16, '∈', 0, [5, '∈', 0], {turn: 'mirror', height: 1}],
+    [17, '𝜄', 0, [4, '𝜄', 0], {turn: 'round'}],
+    [17, '∈', 0, [5, '∈', 0], {turn: 'mirror'}],
+    [18, '𝜄', 0, [4, '𝜄', 0], {turn: 'round', height: 1}],
+    [19, '𝜄', 0, [4, '𝜄', 0], {turn: 'round'}],
+  ],
+  'test-math-gfxbox-hyperref': [
+    [0, '𝜄', 0, [1, '𝜄', 0], {turn: 'round'}],
+    [1, '𝜄', 0, [1, '𝜄', 0], {turn: 'round'}],
+    [2, '∈', 0, [2, '∈', 0], {turn: 'mirror'}],
+  ],
+  'test-math-gfxbox-measured': [
+    [0, '𝜄', 1, [0, '𝜄', 0], {turn: 'round', box: 'below'}],
+    [1, '𝜄', 1, [1, '𝜄', 0], {turn: 'round', box: 'below'}],
+    [2, '𝜄', 1, [2, '𝜄', 0], {turn: 'round', box: 'below'}],
+    [3, '𝜄', 1, [3, '𝜄', 0], {turn: 'round', box: 'above'}],
+    [4, '𝐴', 1, [4, '𝐴', 0], {turn: 'flip', box: 'below'}],
+    [5, '𝐴', 1, [5, '𝐴', 0], {turn: 'round', box: 'below'}],
+    [6, '𝑥', 0, [6, '𝑥', 0], {after: 0}],
+    [6, '𝑥', 1, [6, '𝑥', 0], {turn: 'up', width: 2, height: 1, box: 'keep', after: 0}],
+  ],
+};
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
 const mathGaps = {
   // (amsmath's thin space after the dots, and after it TeX's space between
@@ -1166,6 +1300,9 @@ const mathGaps = {
   'test-math-bm-kerns': [[35, '𝑽', -0.149], [36, '𝒅', -0.149], [37, '𝑵', -0.075], [38, '𝑽', -0.123],
     [39, '𝒅', -0.123], [40, '𝑽', 0], [41, '𝒅', 0], [42, '𝑽', 0]],
   'test-amsdots-plain': [[0, '⋯', 0], [1, '…', 0], [2, '⋯', 0.167], [3, '⋯', 1]],
+  // (a box that graphicx mirrors is an ordinary atom, with no space beside
+  // it, and a relation in \mathrel, with TeX's thick space on each side)
+  'test-math-gfxbox': [[1, '𝑎', 0], [1, '∈', 0], [2, '𝑎', 0], [2, '∈', 0], [8, '𝑎', 0.278], [8, '∈', 0.278]],
   'test-opname-punct': [[0, '.', 0.167], [1, '.', 0.167], [2, 'a', 0], [2, ':', 0.167], [3, '.', 0], [4, '.', 0],
     [5, ':', 0.278]],
   // (after the g of \log, TeX's italic correction of cmr10's g: \showbox gives
@@ -6129,6 +6266,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in mathBoxes) {
+          for (const [what, got, want] of await page.evaluate(mathBox(mathBoxes[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (doc.name in fracGaps) {
           for (const [what, got, want] of await page.evaluate(fracGap(fracGaps[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -7033,6 +7175,7 @@ const stray = strayKeys(tocFonts).map(name => `no document ${name} for its conte
 stray.push(...strayKeys(laps).map(name => `no document ${name} for its \\lefteqn boxes`));
 stray.push(...strayKeys(modernFonts).map(name => `no document ${name} for its math font`));
 stray.push(...strayKeys(mathGaps).map(name => `no document ${name} for its spaces in math`));
+stray.push(...strayKeys(mathBoxes).map(name => `no document ${name} for its turned and scaled boxes in math`));
 stray.push(...strayKeys(fracGaps).map(name => `no document ${name} for its spaces after fractions`));
 stray.push(...strayKeys(everyFormulaGaps).map(name => `no document ${name} for its spaces in every formula`));
 stray.push(...strayKeys(thinSpaceWidths).map(name => `no document ${name} for its thin spaces`));

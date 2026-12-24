@@ -1,0 +1,65 @@
+% \reflectbox, \rotatebox, and \scalebox of graphicx in math, as the PDF
+% sets them, through a macro and written directly: a turn by 180 degrees
+% about an origin at the box's vertical center (c, l, r, lc, rc, an angle
+% of -180 or 540, and the units key), which keeps the box; a mirror, also
+% written as \scalebox{-1}[1]; a scale by a positive factor; in a
+% subscript, where the box keeps its text at full size; in \mathrel with a
+% relation's spaces and bare with none; in \raisebox; in \text and \mbox
+% (text mode); a macro with an argument; \ensuremath for the argument; in
+% a display, in italic text, a footnote, a theorem, and a heading.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{graphicx}
+\newtheorem{theorem}{Theorem}
+\newcommand{\turned}{\rotatebox[origin=c]{180}{$\iota$}}
+\newcommand{\backin}{\reflectbox{$\in$}}
+\newcommand{\turnl}{\rotatebox[origin=l]{180}{$\iota$}}
+\newcommand{\turnr}{\rotatebox[origin=r]{180}{$\iota$}}
+\newcommand{\turnlc}{\rotatebox[origin=lc]{180}{$\iota$}}
+\newcommand{\turnrc}{\rotatebox[origin=rc]{180}{$\iota$}}
+\newcommand{\turnneg}{\rotatebox[origin=c]{-180}{$\iota$}}
+\newcommand{\turnwide}{\rotatebox[origin=c]{540}{$\iota$}}
+\newcommand{\turnunits}{\rotatebox[origin=c,units=-360]{180}{$\iota$}}
+\newcommand{\mirror}{\scalebox{-1}[1]{$\in$}}
+\newcommand{\dbl}{\scalebox{2}{$x$}}
+\newcommand{\half}{\scalebox{0.5}{$x$}}
+\newcommand{\rev}[1]{\reflectbox{$#1$}}
+\newcommand{\upside}[1]{\rotatebox[origin=c]{180}{$#1$}}
+\newcommand{\ensureturn}{\rotatebox[origin=c]{180}{\ensuremath{\iota}}}
+\begin{document}
+Repro: $\turned x\, F(x)$ and $a \backin B$.
+
+Direct: $a \reflectbox{$\in$} B$ and $\iota \rotatebox[origin=c]{180}{$\iota$} q$.
+
+Origins: $\iota\, \turnl\, \turnr\, \turnlc\, \turnrc\, \turnneg\, \turnwide\, \turnunits$.
+
+Mirror as a scale: $\in \mirror$.
+
+Scaled: $x + \dbl + \half$.
+
+Subscripts: $x_{\backin} y_{\turned}$.
+
+Relation: $a \mathrel{\backin} B$.
+
+Raised: $c \raisebox{1pt}{\reflectbox{$\in$}} d$.
+
+Text: $\text{R \reflectbox{R} and e \rotatebox[origin=c]{180}{e}}$.
+
+Box: $\mbox{T \scalebox{2}{T}}$.
+
+Arguments: $\in \rev{\in}\, \iota \upside{\iota}$.
+
+Ensured: $\iota \ensureturn$.
+
+Display:
+\[\turned x\, F(x) \backin B\]
+
+\textit{Italic: $\turned x$ and $a \backin B$.}\footnote{Footnote: $\turned x \backin B$.}
+
+\begin{theorem}
+Theorem: $\turned x\, F(x)$.
+\end{theorem}
+
+\section{Heading $\turned x$}
+\end{document}
