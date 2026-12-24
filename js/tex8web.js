@@ -1776,7 +1776,12 @@ function tex8web(config, tex, sizes) {
       }
       parser.Push(box(nodes => parser.create('node', 'mpadded', nodes, attributes)));
     };
-    const frame = (parser, node) => parser.create('node', 'menclose', [node], {notation: 'box'});
+    // (the frame in the color of a \color before it, as LaTeX draws it,
+    // which textmacros gives only to token nodes)
+    const frame = (parser, node) => {
+      const color = parser.stack.env.mathcolor;
+      return parser.create('node', 'menclose', [node], color ? {notation: 'box', mathcolor: color} : {notation: 'box'});
+    };
     const sized = (parser, name) => {
       const width = parser.GetBrackets(name)?.replace(/\\(width|height)$/, '$1');
       const align = {l: 'left', s: 'left', r: 'right'}[parser.GetBrackets(name, 'c')] ?? 'center';

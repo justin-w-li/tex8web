@@ -953,7 +953,7 @@ const typeset = {
     new RegExp(`<mpadded[^>]* width='3cm'[^>]*>${between}${textNode(`sp${sp}rd`)}<\\/mpadded>`),
     new RegExp(`${textNode(`sep${sp}`)}${framed}${textNode('zero')}<\\/menclose>`),
     new RegExp(`${textNode(`mac${sp}`)}${framed}${textNode('ro')}<\\/menclose>`),
-    new RegExp(`${textNode(`${sp}co${sp}`, " mathcolor='light-dark\\(magenta[^']*'")}${framed}${textNode('lor', " mathcolor='light-dark\\(magenta[^']*'")}<\\/menclose>`),
+    new RegExp(`${textNode(`${sp}co${sp}`, " mathcolor='light-dark\\(magenta[^']*'")}<menclose mathcolor='light-dark\\(magenta[^']*' notation='box'>${between}${textNode('lor', " mathcolor='light-dark\\(magenta[^']*'")}<\\/menclose>`),
     new RegExp(`<mstyle mathcolor='light-dark\\(blue[^']*'>${between}${textNode(`bl${sp}`)}${framed}${textNode('ue')}<\\/menclose>`),
     new RegExp(`${textNode(`𝑒𝑚${sp}`, "[^>]* mathvariant='italic'")}${framed}${textNode('𝑝[hℎ]', "[^>]* mathvariant='italic'")}<\\/menclose>`),
     new RegExp(`<mo>⏟<\\/mo><\\/munder>${between}${textNode(`ub${sp}`)}${framed}${textNode('br')}<\\/menclose>`),
