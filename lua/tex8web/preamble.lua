@@ -8,12 +8,13 @@ local log = logging and logging.new("tex8web")
 local M = {}
 
 -- commands MathJax does not have; a definition that uses one cannot be
--- given to MathJax as it is (it needs a \WebMathMacros version)
+-- given to MathJax as it is (it needs a \WebMathMacros version). \width,
+-- \height, \depth, and \totalheight are the box's size in the length of
+-- \raisebox or \makebox
 local unsupported = {}
 for _, name in ipairs({
-  "mathpalette", "makebox", "reflectbox", "scalebox", "resizebox", "rotatebox",
-  "scalerel", "settowidth", "widthof", "TextOrMath", "ifmmode", "ifx",
-  "expandafter", "csname",
+  "mathpalette", "makebox", "resizebox", "scalerel", "settowidth", "widthof", "TextOrMath", "ifmmode",
+  "ifx", "expandafter", "csname", "width", "height", "depth", "totalheight",
 }) do unsupported["\\" .. name] = true end
 
 local function strip_comments(s)
@@ -264,9 +265,50 @@ function M.uses(text)
   return names
 end
 
+-- a number as TeX reads a factor or an angle: -1, .5, +180
+local function number(s)
+  return trim(s):match("^[-+]?%d*%.?%d*$") and tonumber(trim(s))
+end
+
+-- graphicx's \reflectbox, \scalebox{h}[v] with numbers h and v other than 0,
+-- and \rotatebox by 180 degrees with no keys but origin and units, which
+-- tex8web.js defines for MathJax; the first other use, or nil
+local function graphicx_problem(body)
+  local i = 1
+  while true do
+    local start, stop, name = body:find("\\(%a+)", i)
+    if not start then return end
+    i = stop + 1
+    if name == "scalebox" then
+      local h, v
+      h, i = argument(body, i)
+      v, i = optional(body, i)
+      h, v = number(h), v and number(v) or number(h)
+      if not h or h == 0 or not v or v == 0 then return "\\scalebox" end
+    elseif name == "rotatebox" then
+      local keys, angle, units
+      keys, i = optional(body, i)
+      angle, i = argument(body, i)
+      units = 360
+      for key, value in (keys or ""):gmatch("([^,=]+)=?([^,]*)") do
+        key, value = trim(key), trim(value)
+        if key == "units" and number(value) and number(value) ~= 0 then
+          units = number(value)
+        elseif key ~= "origin" or not value:match("^[lrctbB]*$") then
+          return "\\rotatebox"
+        end
+      end
+      angle = number(angle)
+      if not angle or (angle * 360 / units) % 360 ~= 180 then return "\\rotatebox" end
+    end
+  end
+end
+
 -- why MathJax cannot use a definition, or nil
 function M.problem(body)
   if body:find("\\[%a]*@") then return "uses an internal (@) macro" end
+  local graphicx = graphicx_problem(body)
+  if graphicx then return "uses " .. graphicx end
   for _, name in ipairs(M.uses(body)) do
     if unsupported[name] then return "uses " .. name end
   end

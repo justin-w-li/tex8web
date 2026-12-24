@@ -301,7 +301,7 @@ tex8web reads a document's macros, colors, theorem styles, and lists, and the se
 Put your additions in `tex8web.cfg` beside your document, with no `\Preamble` or `\EndPreamble`. tex8web reads this file after its own config, with no option, for each document in that folder. For worked examples, see `examples/custom/tex8web.cfg` and `examples/complex/tex8web.cfg`.
 
 ```latex
-% a macro that tex8web cannot translate for MathJax, here one with \scalebox
+% a macro that tex8web cannot translate for MathJax, here one with \mathpalette
 \WebMathMacros{
     \newcommand{\bigtimes}{\mathop{\Large\times}}
 }
@@ -335,7 +335,7 @@ Pass a config kept in another place, such as one that documents in several folde
 The commands:
 
 - **`\WebMathMacros{definitions}`**: Define macros for MathJax, in MathJax's TeX, in place of your document's definitions of the same macros. Use it for:
-  - the macros named in the warning, such as macros built with `\mathpalette`, `\scalebox`, or internal `@` macros
+  - the macros named in the warning, such as macros built with `\mathpalette` or `\resizebox`, or internal `@` macros
   - xparse commands with argument types other than `m` and a leading `O{}`
   - macros that tex8web does not find. tex8web collects definitions from your document, the local packages it loads, and the files these `\input` or `\include` by a path relative to your document's directory. Macros defined in loops or by other macros are not found.
 - **`\WebColor{name}{light}{dark}`**: Define the CSS variable `--name` as `light` in light mode and `dark` in dark mode.

@@ -1566,7 +1566,68 @@ function tex8web(config, tex, sizes) {
     const {ParseUtil} = MathJax._.input.tex.ParseUtil;
     const TexParser = MathJax._.input.tex.TexParser.default;
     const {UnitUtil} = MathJax._.input.tex.UnitUtil;
+    const TexError = MathJax._.input.tex.TexError.default;
     const group = [TextMacrosMethods.Macro, '{#1}', 1];
+    // graphicx's \reflectbox, \scalebox{h}[v], and \rotatebox by 180
+    // degrees with the keys origin and units (preamble.lua passes only
+    // these): the factors and the origin's vertical place, B for the
+    // baseline, t, b, or c, as graphicx reads the keys
+    const graphicxArgs = (parser, name) => {
+      if (name === '\\reflectbox') return {x: -1, y: 1, origin: 'B'};
+      if (name === '\\scalebox') {
+        const x = parseFloat(parser.GetArgument(name));
+        return {x, y: parseFloat(parser.GetBrackets(name, '') || x), origin: 'B'};
+      }
+      let origin = 'B', units = 360;
+      for (const key of parser.GetBrackets(name, '').split(',')) {
+        const [k, v = ''] = key.split('=').map(part => part.trim());
+        if (k === 'origin') origin = v.replace(/[^tbB]/g, '').slice(-1) || 'c';
+        if (k === 'units') units = parseFloat(v);
+      }
+      const angle = parseFloat(parser.GetArgument(name)) * 360 / units;
+      if (((angle % 360) + 360) % 360 !== 180) {
+        throw new TexError('tex8web', 'tex8web turns a box by 180 degrees only');
+      }
+      return {x: -1, y: -1, origin};
+    };
+    // the box of the content, as graphicx makes it: scaled by |y| with
+    // mathsize, then stretched by |x/y|, mirrored, or turned over with a
+    // CSS transform about the center of its box. A transform leaves the
+    // box as it was, so an mpadded gives a stretched box its width. Turned
+    // over about the baseline, the top, or the bottom, the content moves
+    // and its height and depth change, by two nested mpadded, as each
+    // reads one of the content's height and depth (CommonMpadded's dimen).
+    // A negative height or depth is 0
+    const graphicxBox = (parser, {x, y, origin}, nodes) => {
+      const scale = Math.abs(y), stretch = Math.abs(x) / scale;
+      const pad = (node, attributes) => parser.create('node', 'mpadded', [node], attributes);
+      let box = scale === 1 ? parser.create('node', 'mrow', nodes)
+        : parser.create('node', 'mstyle', nodes, {mathsize: `${scale * 100}%`});
+      if (x < 0 || y < 0 || stretch !== 1) {
+        const transform = `translateX(${(stretch - 1) * 50}%) scale(${Math.sign(x) * stretch}, ${Math.sign(y)})`;
+        box = parser.create('node', 'mrow', [box], {style: `display: inline-block; transform: ${transform}`});
+      }
+      if (stretch !== 1) box = pad(box, {width: `${stretch}width`});
+      const moves = y > 0 ? null : {
+        B: [{voffset: '-1height'}, {voffset: '1depth', height: '1depth', depth: '1height'}],
+        b: [{voffset: '-1depth', depth: '+1depth'}, {voffset: '-1height', height: '0', depth: '+1height'}],
+        t: [{voffset: '1height', height: '+1height'}, {voffset: '1depth', height: '+1depth', depth: '0'}],
+      }[origin];
+      return moves ? pad(pad(box, moves[0]), moves[1]) : box;
+    };
+    // (in math, an Ord, set as tex8web-raisebox sets its text)
+    const graphicxMath = (parser, name) => {
+      const args = graphicxArgs(parser, name);
+      const [style] = ParseUtil.internalMath(parser, parser.GetArgument(name), 0);
+      const row = style.childNodes[0];
+      row.setChildren([graphicxBox(parser, args, [...row.childNodes])]);
+      parser.Push(parser.create('node', 'TeXAtom', [style], {texClass: TEXCLASS.ORD}));
+    };
+    const graphicxText = (parser, name) => {
+      const args = graphicxArgs(parser, name);
+      const box = graphicxBox(parser, args, [parser.ParseTextArg(name, {})]), size = parser.stack.env.mathsize;
+      parser.Push(size ? parser.create('node', 'mstyle', [box], {mathsize: size}) : box);
+    };
     // (an mpadded reads a value with a sign as a change to its child's
     // height or depth: MathJax's CommonMpadded dimen. A negative height or
     // depth given is 0, where mpadded stops in any case)
@@ -1595,6 +1656,7 @@ function tex8web(config, tex, sizes) {
           return size ? parser.create('node', 'mstyle', [padded], {mathsize: size}) : padded;
         });
       },
+      reflectbox: graphicxText, scalebox: graphicxText, rotatebox: graphicxText,
     });
     new CharacterMap('tex8web-text-dash', parser => { parser.text += dashes(parser); }, {'-': '-'});
     Configuration.create('tex8web-text', {
@@ -1602,6 +1664,7 @@ function tex8web(config, tex, sizes) {
     });
     // \raisebox in math, beside the one in text, as both share raisebox
     new CommandMap('tex8web-raisebox', {
+      reflectbox: graphicxMath, scalebox: graphicxMath, rotatebox: graphicxMath,
       raisebox(parser, name) {
         raisebox(parser, name, pad => {
           // (internalMath gives one mstyle, whose children are in an
