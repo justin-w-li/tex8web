@@ -1,0 +1,25 @@
+% cleveref's ranges without hyperref in book, with the capitalise and
+% noabbrev options: each end links to its target, as a single \cref does
+% on the page.
+\documentclass{book}
+\usepackage[capitalise,noabbrev]{cleveref}
+\begin{document}
+\tableofcontents
+\chapter{Alpha}\label{c1}
+Range: \crefrange{c2}{c3}; \labelcref{s1,s2,s3}.
+
+List: \cref{c1,c2,c3}.
+
+Pages: \Cpagerefrange{c2}{c3}.
+
+Single: \cref{c2}.
+
+In a footnote.\footnote{Noted: \crefrange{c2}{c3}.}
+
+\section{About \crefrange{s1}{s3}}
+\chapter{Beta}\label{c2}
+\section{First}\label{s1}
+\section{Second}\label{s2}
+\section{Third}\label{s3}
+\chapter{Gamma}\label{c3}
+\end{document}

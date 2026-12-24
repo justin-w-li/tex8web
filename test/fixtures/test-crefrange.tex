@@ -1,0 +1,43 @@
+% cleveref's ranges with hyperref and nameinlink in memoir: \crefrange,
+% \Crefrange, \cpagerefrange, \Cpagerefrange, and \cref and \labelcref
+% lists that cleveref compresses into a range, to parts, chapters, and
+% sections, and a single \cpageref, in plain text, italic, a theorem, and
+% a heading.
+% In the PDF the name and number of each end are one link to its target,
+% and a starred range has no link. (A footnote is in test-crefrange-book:
+% memoir's footnotes with hyperref have a fault of their own.)
+\documentclass[openany,oneside]{memoir}
+\usepackage{hyperref}
+\usepackage[nameinlink]{cleveref}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\tableofcontents*
+\part{Opening}\label{p1}
+\chapter{Alpha}\label{c1}
+Range: \crefrange{p2}{p3} and \crefrange{c2}{c3}.
+
+Capital range: \Crefrange{s1}{s3}.
+
+List: \cref{c1,c2,c3}; \Cref{s1,s2,s3}; \labelcref{c1,c2,c3}.
+
+Starred: \crefrange*{c2}{c3}.
+
+Pages: \cpagerefrange{c2}{c3}; \Cpagerefrange{p2}{p3}.
+
+Page: \cpageref{c2}.
+
+Pair: \cref{c2,c3}; single: \cref{c2}.
+
+In italics, \emph{\crefrange{c2}{c3}}.
+
+\begin{theorem}In a theorem, \crefrange{s1}{s3}.\end{theorem}
+
+\section{About \crefrange{c2}{c3}}
+\part{Middle}\label{p2}
+\chapter{Beta}\label{c2}
+\section{First}\label{s1}
+\section{Second}\label{s2}
+\section{Third}\label{s3}
+\part{Closing}\label{p3}
+\chapter{Gamma}\label{c3}
+\end{document}

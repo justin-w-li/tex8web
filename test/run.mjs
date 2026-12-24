@@ -1882,7 +1882,64 @@ const ulToc = (cls, number, ...parts) =>
   new RegExp(`<span class='${cls}'><span class='tocnumber'>${number}<\\/span><a [^>]*>${ulTitle(parts)}<\\/a><\\/span>`);
 const ulNames = (...titles) => new RegExp(`Names: ${titles.map(parts => `<a [^>]*>${ulTitle(parts)}<\\/a>`).join(';\\s+')}\\.`);
 const ulRefs = (...numbers) => new RegExp(`Refs: ${numbers.map(n => `<a href='#[^']+'>${n.replace('.', '\\.')}<\\/a>`).join(', ')}\\.`);
+// cleveref's ranges (test-crefrange*): crefLink is a link to the heading
+// with the id, whose text is the pattern text, and crefNb a ~'s space.
+// Each end of a range is such a link, as in the PDF, whose link
+// annotations (pdflatex, read with pdftotext -bbox) cover the name and
+// number of the first end with nameinlink and the number alone without
+// it, and the number of the second end.
+const crefNb = "<span class='tex8web-nbsp'> </span>";
+const crefLink = (id, text) => `<a href='#${id}'[^>]*>${text}<\\/a>`;
+const crefRange = (before, [idA, textA], [idB, textB], after = '\\.') =>
+  new RegExp(`${before}${crefLink(idA, textA)} to${crefNb}${crefLink(idB, textB)}${after}`);
+// (in italic or a footnote's font, each end's text keeps the font's span,
+// inside or around its link, and the text between keeps the font)
+const crefFontLink = (font, id, text) =>
+  `(?:<span class='${font}'>${crefLink(id, text)}<\\/span>|<a href='#${id}'[^>]*><span class='${font}'>${text}<\\/span><\\/a>)`;
+const crefFontRange = (before, font, [idA, textA], [idB, textB], after) => {
+  const between = `(?:<span class='${font}'>|<\\/span>)*`;
+  return new RegExp(`${before}${between}${crefFontLink(font, idA, textA)}${between} ${between}to${crefNb}${between}`
+    + `${crefFontLink(font, idB, textB)}${between}${after}`);
+};
 const contents = {
+  // (memoir, hyperref, and nameinlink: the name and number of the first
+  // end are its link. A starred range has no link, as in the PDF. A page
+  // reference links to the label's heading, as the PDF links to its
+  // anchor. A range in a heading's entry in the table of contents is plain
+  // text, so that no link is in the entry's link.)
+  'test-crefrange': [
+    new RegExp(`Range: ${crefLink('middle', `parts${crefNb}II`)} to${crefNb}${crefLink('closing', 'III')} and ${crefLink('beta', `chapters${crefNb}2`)} to${crefNb}${crefLink('gamma', '3')}\\.`),
+    crefRange('Capital range: ', ['first', `Sections${crefNb}2\\.1`], ['third', '2\\.3']),
+    new RegExp(`List: ${crefLink('alpha', `chapters${crefNb}1`)} to${crefNb}${crefLink('gamma', '3')}; ${crefLink('first', `Sections${crefNb}2\\.1`)} to${crefNb}${crefLink('third', '2\\.3')}; ${crefLink('alpha', '1')} to${crefNb}${crefLink('gamma', '3')}\\.`),
+    new RegExp(`Starred: chapters${crefNb}2 to${crefNb}3\\.`),
+    new RegExp(`Pages: ${crefLink('beta', `pages${crefNb}\\d+`)} to${crefNb}${crefLink('gamma', '\\d+')}; ${crefLink('middle', `Pages${crefNb}\\d+`)} to${crefNb}${crefLink('closing', '\\d+')}\\.`),
+    new RegExp(`Page: ${crefLink('beta', `page${crefNb}\\d+`)}\\.`),
+    new RegExp(`Pair: ${crefLink('beta', `chapters${crefNb}2`)} and${crefNb}${crefLink('gamma', '3')}; single: ${crefLink('beta', `chapter${crefNb}2`)}\\.`),
+    crefFontRange('In italics, ', 'cmti-10', ['beta', `chapters${crefNb}2`], ['gamma', '3'], '\\.'),
+    crefFontRange('In a theorem, ', 'cmti-10', ['first', `sections${crefNb}2\\.1`], ['third', '2\\.3'], '\\.'),
+    crefRange("<h3 class='sectionHead' id='about-c2c3'>(?:(?!</h3>)[^])*About ", ['beta', `chapters${crefNb}2`], ['gamma', '3'], '</h3>'),
+    new RegExp(`<span class='sectionToc'><span class='tocnumber'>1\\.1</span><a href='#about-c2c3'[^>]*>About chapters${crefNb}2 to${crefNb}3</a></span>`),
+  ],
+  // (book, hyperref, no nameinlink: the number of each end is its link)
+  'test-crefrange-book': [
+    new RegExp(`Range: parts${crefNb}${crefLink('middle', 'II')} to${crefNb}${crefLink('closing', 'III')} and chapters${crefNb}${crefLink('beta', '2')} to${crefNb}${crefLink('gamma', '3')}\\.`),
+    crefRange(`Capital range: Sections${crefNb}`, ['first', '2\\.1'], ['third', '2\\.3']),
+    new RegExp(`List: sections${crefNb}${crefLink('first', '2\\.1')} to${crefNb}${crefLink('third', '2\\.3')}; Chapters${crefNb}${crefLink('alpha', '1')} to${crefNb}${crefLink('gamma', '3')}\\.`),
+    crefRange(`Pages: pages${crefNb}`, ['beta', '\\d+'], ['gamma', '\\d+']),
+    new RegExp(`Pair: chapters${crefNb}${crefLink('beta', '2')} and${crefNb}${crefLink('gamma', '3')}\\.`),
+    crefFontRange(`Noted: chapters${crefNb}`, 'cmr-8', ['beta', '2'], ['gamma', '3'], '\\.'),
+  ],
+  // (book, no hyperref, capitalise and noabbrev: the PDF has no links, and
+  // each end links to its target, as a single \cref does on the page)
+  'test-crefrange-plain': [
+    new RegExp(`Range: Chapters${crefNb}${crefLink('beta', '2')} to${crefNb}${crefLink('gamma', '3')}; ${crefLink('first', '2\\.1')} to${crefNb}${crefLink('third', '2\\.3')}\\.`),
+    crefRange(`List: Chapters${crefNb}`, ['alpha', '1'], ['gamma', '3']),
+    crefRange(`Pages: Pages${crefNb}`, ['beta', '\\d+'], ['gamma', '\\d+']),
+    new RegExp(`Single: Chapter${crefNb}${crefLink('beta', '2')}\\.`),
+    crefFontRange(`Noted: Chapters${crefNb}`, 'cmr-8', ['beta', '2'], ['gamma', '3'], '\\.'),
+    crefRange("<h3 class='sectionHead' id='about-s1s3'>(?:(?!</h3>)[^])*About Sections" + crefNb, ['first', '2\\.1'], ['third', '2\\.3'], '</h3>'),
+    new RegExp(`<span class='sectionToc'><span class='tocnumber'>1\\.1</span><a href='#about-s1s3'[^>]*>About Sections${crefNb}2\\.1 to${crefNb}2\\.3</a></span>`),
+  ],
   // (subfig: the references read as in the PDF. A subtable's reads 1a
   // in the PDF, where the table's \caption first sets subfig's position,
   // which tex4ht's \caption does not.)

@@ -1,0 +1,28 @@
+% cleveref's ranges with hyperref and without nameinlink in book, also in a
+% footnote: in the PDF only the number of each end is a link, to its
+% target.
+\documentclass{book}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\begin{document}
+\part{Opening}\label{p1}
+\chapter{Alpha}\label{c1}
+Range: \crefrange{p2}{p3} and \crefrange{c2}{c3}.
+
+Capital range: \Crefrange{s1}{s3}.
+
+List: \cref{s1,s2,s3}; \Cref{c1,c2,c3}.
+
+Pages: \cpagerefrange{c2}{c3}.
+
+Pair: \cref{c2,c3}.
+
+In a footnote.\footnote{Noted: \crefrange{c2}{c3}.}
+\part{Middle}\label{p2}
+\chapter{Beta}\label{c2}
+\section{First}\label{s1}
+\section{Second}\label{s2}
+\section{Third}\label{s3}
+\part{Closing}\label{p3}
+\chapter{Gamma}\label{c3}
+\end{document}
