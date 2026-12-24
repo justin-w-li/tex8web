@@ -300,6 +300,105 @@ local function strip(text, prims)
   return table.concat(out)
 end
 
+-- TeX's units in pt
+local units = {pt = 1, pc = 12, ["in"] = 72.27, bp = 72.27 / 72, cm = 72.27 / 2.54, mm = 72.27 / 25.4,
+  dd = 1238 / 1157, cc = 12 * 1238 / 1157, sp = 1 / 65536}
+
+-- the width of the dimen at i, as the ems of the formula's font and the
+-- ems of the body that tex8web.js adds (\webhbox), and its end; nil when
+-- it is not a literal or a factor of a register that tex8web-page.tex
+-- wrote. TeX's em and ex are the text font's quad and x-height, which
+-- tex8web-page.tex gives at the body's size in ems of that size.
+-- register: whether a register is required.
+local function dimen(text, i, lengths, register)
+  local _, e, sign, factor = text:find("^%s*([-+]?)%s*(%d*[.,]?%d*)%s*", i)
+  local n = factor == "" and 1 or tonumber((factor:gsub(",", ".")))
+  if not n then return end
+  if sign == "-" then n = -n end
+  local _, f, name = text:find("^\\([%a@]+)%s*", e + 1)
+  if name then
+    if lengths[name] then return 0, n * lengths[name], f + 1 end
+    return
+  end
+  local _, u, unit = text:find("^(%a%a)%f[^%a]%s*", e + 1)
+  if register or factor == "" or not unit then return end
+  if unit == "em" or unit == "ex" then return n * lengths[unit], 0, u + 1 end
+  if units[unit] then return 0, n * units[unit] * lengths.pt, u + 1 end
+end
+
+-- the glue at the start (or the end) of a box's text: its order (1 for
+-- \hfil and \hss, 2 for \hfill, 3 for \hfilll) and the text without it
+local function fill(text, at_end)
+  local patterns = at_end and {"\\hfil(l*)%s*$", "\\hss%s*$"} or {"^%s*\\hfil(l*)%f[^%a@]%s*", "^%s*\\hss%f[^%a@]%s*"}
+  for _, pattern in ipairs(patterns) do
+    local s, e, ls = text:find(pattern)
+    if s then return ls and #ls + 1 or 1, text:sub(1, s - 1) .. text:sub(e + 1) end
+  end
+  return 0, text
+end
+
+-- Boxes of a set width, which MathJax lacks or sets at the size of its
+-- script and with its own em, as \webhbox and \webmbox (tex8web.js):
+-- \hbox to <dimen>{<text>}, \makebox[<length>][<pos>]{<text>},
+-- mathtools' \mathmakebox with a length, and \hspace, \hskip, and \kern
+-- of a length. A box's text goes to the side of its stronger glue, and to
+-- the left with none, as in TeX. A box with glue inside its text is left
+-- as it is.
+local commands = {hbox = true, makebox = true, mathmakebox = true, hspace = true, hskip = true, kern = true}
+local sized
+local function box(text, i, name, lengths)
+  local width = function(l, b) return string.format("{%.4f %.4f}", l, b) end
+  if name == "hbox" then
+    local _, e = text:find("^%s*to", i)
+    if not e then return end
+    local l, b, f = dimen(text, e + 1, lengths)
+    if not f then return end
+    local _, g, content = text:find("^%s*(%b{})", f)
+    if not content then return end
+    content = content:sub(2, -2)
+    local left, right
+    left, content = fill(content)
+    right, content = fill(content, true)
+    if content:find("\\hfil") or content:find("\\hss%f[^%a@]") then return end
+    local align = left > right and "r" or left == right and left > 0 and "c" or "l"
+    return "\\webhbox" .. width(l, b) .. "{" .. align .. "}{" .. sized(content, lengths) .. "}", g + 1
+  elseif name == "makebox" or name == "mathmakebox" then
+    local _, e, size = text:find("^%s*%[([^%]]*)%]", i)
+    if not size then return end
+    local l, b, f = dimen(size, 1, lengths, true)
+    if not f or size:find("%S", f) then return end
+    local _, p, pos = text:find("^%s*%[%s*(%a?)%s*%]", e + 1)
+    local _, g, content = text:find("^%s*(%b{})", (p or e) + 1)
+    if not content then return end
+    local align = (pos == "l" or pos == "r") and pos or "c"
+    return "\\" .. (name == "makebox" and "webhbox" or "webmbox") .. width(l, b) .. "{" .. align .. "}{"
+      .. sized(content:sub(2, -2), lengths) .. "}", g + 1
+  elseif name == "hspace" then
+    local _, e, size = text:find("^%s*{([^{}]*)}", i)
+    if not size then return end
+    local l, b, f = dimen(size, 1, lengths, true)
+    if not f or size:find("%S", f) then return end
+    return "\\webhbox" .. width(l, b) .. "{l}{}", e + 1
+  else
+    local l, b, f = dimen(text, i, lengths, true)
+    if not f or text:find("^[pPmM][lLiI][uUnN][sSuU]", f) then return end
+    return "\\webhbox" .. width(l, b) .. "{l}{}", f
+  end
+end
+function sized(text, lengths)
+  local out, i = {}, 1
+  while true do
+    local s, e, name = text:find("\\([%a@]+)", i)
+    if not s then break end
+    local replacement, after
+    if commands[name] then replacement, after = box(text, e + 1, name, lengths) end
+    out[#out + 1] = text:sub(i, s - 1) .. (replacement or text:sub(s, e))
+    i = after or e + 1
+  end
+  out[#out + 1] = text:sub(i)
+  return table.concat(out)
+end
+
 -- \hspace* is \hspace, as the page has no line breaks to keep it at, and
 -- MathJax's \hspace reads the * as its dimension. \thanks writes its text
 -- with \protected@xdef, so a robust command in its math comes with
@@ -310,9 +409,10 @@ end
 -- \mathsurround\z@, which \m@th expands to in the table of contents.
 -- Each is dropped. After a control word it becomes a space, which ends
 -- the word: in the text of \text or \hbox, any other space would show.
-local function rewrite(text, prims)
+local function rewrite(text, prims, lengths)
   text = strip(text, prims):gsub("\\hspace%s*%*", "\\hspace"):gsub("\\protect%f[^%a@]%s*", "")
     :gsub("\\(math%l%l)@@%f[^%a@]", "\\%1")
+  text = sized(text, lengths)
   for _, pattern in ipairs({"\\m@th%f[^%a@]%s*", "\\mathsurround%s*\\z@%f[^%a@]%s*"}) do
     text = text:gsub("(\\[%a@]+)" .. pattern, "%1 "):gsub(pattern, "")
   end
@@ -345,10 +445,11 @@ function M.define(document, context)
     end
   until not found
 
+  local lengths = context.lengths or {em = 1, ex = 0.430555, pt = 0.1}
   -- the macros the math uses, and those they use in turn
   local used, queue, texts = {}, {}, {}
   for _, el in ipairs(document:query_selector(".mathjax-inline, .mathjax-block, .mathjax-env")) do
-    source.each_text(el, function(node) dom.set_node_text(node, rewrite(node:get_text(), prims)) end)
+    source.each_text(el, function(node) dom.set_node_text(node, rewrite(node:get_text(), prims, lengths)) end)
     texts[#texts + 1] = el:get_text()
     -- (an empty inline formula, such as hologo's $\m@th$ between B and IB,
     -- sets nothing in the PDF, and is removed. Between two spaces, as in
@@ -380,8 +481,8 @@ function M.define(document, context)
       end
       -- (a definition with a problem, such as xparse's with an `o`
       -- argument, may have no def)
-      definition.def = definition.def and rewrite(definition.def, prims)
-      definition.body = rewrite(definition.body, prims)
+      definition.def = definition.def and rewrite(definition.def, prims, lengths)
+      definition.body = rewrite(definition.body, prims, lengths)
       used[name] = definition
       texts[#texts + 1] = definition.body
       for _, inner in ipairs(preamble.uses(definition.body)) do queue[#queue + 1] = inner end

@@ -114,7 +114,8 @@ end
 -- address of the page's folder, ending in / (context.base_url:
 -- TEX8WEB_PAGE_URL, from --page-url, or else \WebPageURL's), the font
 -- families (context.families), the \WebMathMacros definitions
--- (context.macros), the colors for math (context.colors), \contentsname as
+-- (context.macros), the colors for math (context.colors), the lengths for
+-- math (context.lengths: macros.lua), \contentsname as
 -- tex4ht writes it (context.contents), and the document's text color
 -- (context.text_color) and page color (context.page: darksvg.page). Also
 -- gives <html> its classes, as html5.4ht's tag has no hook for them, with
@@ -160,6 +161,12 @@ function M.build_data(document, context)
   context.contents = text_of(name)
   name:remove_node()
   context.colors = colors:get_text()
+  -- (the math's lengths: tex8web-page.tex writes them with the colors)
+  local lengths = document:query_selector("script[type='text/x-tex8web-lengths']")[1]
+  context.lengths = {em = tonumber(lengths:get_attribute("data-em")),
+    ex = tonumber(lengths:get_attribute("data-ex")), pt = tonumber(lengths:get_attribute("data-pt"))}
+  for name, value in lengths:get_text():gmatch("\\(%S+)%s+([-%d.]+);") do context.lengths[name] = tonumber(value) end
+  lengths:remove_node()
   local page, text = colors:get_attribute("data-page") or "", colors:get_attribute("data-text") or ""
   colors:remove_node()
   if text ~= "" then

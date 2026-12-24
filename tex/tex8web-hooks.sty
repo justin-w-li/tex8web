@@ -749,6 +749,38 @@
 % cells. colortbl does not load xcolor, but colortbl.4ht does, after the
 % color package has made the document's colors, which xcolor then cannot
 % read.
+% The dimen and skip registers made after this package, as \newlength
+% makes them, with their values as the text starts, for the lengths of
+% the math (tex8web-page.tex writes them). A register that a length
+% command sets in the text is marked, as each formula may then see
+% another value.
+\ExplSyntaxOn
+\seq_new:N \g__web_lengths_seq
+\prop_new:N \g__web_lengths_prop
+\dim_new:N \g__web_ex_dim
+\dim_new:N \g__web_em_dim
+\cs_new_eq:NN \__web_newdimen:N \newdimen
+\cs_new_eq:NN \__web_newskip:N \newskip
+\cs_gset_protected:Npn \newdimen #1 { \seq_gput_right:Nn \g__web_lengths_seq {#1} \__web_newdimen:N #1 }
+\cs_gset_protected:Npn \newskip #1 { \seq_gput_right:Nn \g__web_lengths_seq {#1} \__web_newskip:N #1 }
+\cs_new_protected:Npn \__web_length_set:n #1
+    { \cs_gset_eq:cN { __web_length_set_ \token_to_str:N #1 : } \prg_do_nothing: }
+\cs_new_protected:Npn \__web_length_wrap:N #1 {
+    \exp_args:Nc \NewCommandCopy { __web_ \cs_to_str:N #1 : } #1
+    \cs_gset_protected:Npe #1 ##1
+        { \__web_length_set:n {##1} \exp_not:c { __web_ \cs_to_str:N #1 : } {##1} }
+}
+\AddToHook { begindocument/end } {
+    \dim_gset:Nn \g__web_ex_dim { \fontdimen5 \font }
+    \dim_gset:Nn \g__web_em_dim { \fontdimen6 \font }
+    \seq_map_inline:Nn \g__web_lengths_seq {
+        \bool_lazy_or:nnT { \token_if_dim_register_p:N #1 } { \token_if_skip_register_p:N #1 }
+            { \prop_gput:Nee \g__web_lengths_prop { \token_to_str:N #1 } { \the \dimexpr #1 \relax } }
+    }
+    \clist_map_inline:nn { \setlength, \addtolength, \settowidth, \settoheight, \settodepth }
+        { \__web_length_wrap:N #1 }
+}
+\ExplSyntaxOff
 \ExplSyntaxOn
 \clist_new:N \g__web_colors_clist
 \bool_new:N \g__web_xcolor_bool

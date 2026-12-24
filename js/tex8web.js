@@ -947,19 +947,13 @@ function tex8web(config, tex, sizes) {
       : getComputedStyle(document.documentElement).getPropertyValue(`--tex8web-${name}-size`));
     return Number.isNaN(value) ? fallback : value;
   }
-  // (less is room in body ems that the line keeps for an \hspace after
-  // the math, spaced below)
-  function room(math, adaptor, less = 0) {
-    // (the indents are taken from the room of each box they are in: a
-    // margin note's or the table of contents' only those inside it)
-    let indent = 0, width = Infinity, scale = 1, contents = false;
+  // the size of a formula's font in body ems: a heading's, a level of the
+  // table of contents', and that of the text around it
+  // (--tex8web-math-size)
+  function mathScale(math, adaptor) {
+    let scale = 1, contents = false;
     for (let up = adaptor.parent(math.start.node); up && adaptor.kind(up) !== 'body'; up = adaptor.parent(up)) {
       const style = adaptor.getAttribute(up, 'style') || '';
-      const list = style.match(/--tex8web-list-indent:\s*([\d.]+)em/);
-      if (list) indent += parseFloat(list[1]);
-      else if (hasClass(adaptor, up, 'description') || hasClass(adaptor, up, 'quote')
-        || hasClass(adaptor, up, 'quotation') || hasClass(adaptor, up, 'verse')) indent += 2.5;
-      if (hasClass(adaptor, up, 'tex8web-sidenote')) width = Math.min(width, wideMarginal - indent);
       const size = style.match(/--tex8web-math-size:\s*([\d.]+)/);
       if (size) scale *= parseFloat(size[1]);
       const level = adaptor.kind(up) === '#text' ? null : (adaptor.getAttribute(up, 'class') || '')
@@ -971,12 +965,40 @@ function tex8web(config, tex, sizes) {
       }
       if (hasClass(adaptor, up, 'tableofcontents')) contents = true;
       if (hasClass(adaptor, up, 'tex8web-toc-doctitle')) scale *= 1.25;
-      if (hasClass(adaptor, up, 'tex8web-toc')) {
-        width = Math.min(width, wideToc - indent);
-        if (contents) scale *= 0.875;
-      }
+      if (hasClass(adaptor, up, 'tex8web-toc') && contents) scale *= 0.875;
     }
-    return (Math.min(width, wideMath - indent) - less) / scale;
+    return scale;
+  }
+  // (less is room in body ems that the line keeps for an \hspace after
+  // the math, spaced below)
+  function room(math, adaptor, less = 0) {
+    // (the indents are taken from the room of each box they are in: a
+    // margin note's or the table of contents' only those inside it)
+    let indent = 0, width = Infinity;
+    for (let up = adaptor.parent(math.start.node); up && adaptor.kind(up) !== 'body'; up = adaptor.parent(up)) {
+      const style = adaptor.getAttribute(up, 'style') || '';
+      const list = style.match(/--tex8web-list-indent:\s*([\d.]+)em/);
+      if (list) indent += parseFloat(list[1]);
+      else if (hasClass(adaptor, up, 'description') || hasClass(adaptor, up, 'quote')
+        || hasClass(adaptor, up, 'quotation') || hasClass(adaptor, up, 'verse')) indent += 2.5;
+      if (hasClass(adaptor, up, 'tex8web-sidenote')) width = Math.min(width, wideMarginal - indent);
+      if (hasClass(adaptor, up, 'tex8web-toc')) width = Math.min(width, wideToc - indent);
+    }
+    return (Math.min(width, wideMath - indent) - less) / mathScale(math, adaptor);
+  }
+  // the width of each box of tex8web-sized, in ems of its script level's
+  // size (made after the script levels are inherited)
+  function setWidths(math, root) {
+    const adaptor = MathJax.startup.adaptor;
+    const body = !math?.start?.node || adaptor.kind(math.start.node) === 'body';
+    let scale;
+    root.walkTree(node => {
+      const width = node.getProperty('tex8web-width');
+      if (!width) return;
+      scale ??= body ? 1 : mathScale(math, adaptor);
+      const size = parsedSizes.levels[Math.min(node.attributes.get('scriptlevel'), 2)];
+      node.attributes.set('width', ((width[0] + width[1] / scale) / size).toFixed(4) + 'em');
+    });
   }
   // the tex8web-nowrap span of text.no_break_spaces around the math, or null
   function nowrapOf(math, adaptor) {
@@ -1207,6 +1229,7 @@ function tex8web(config, tex, sizes) {
 
   function adjust({math, data}) {
     parsedSizes = mathSizes(math);
+    setWidths(math, data.root);
     placeFills(data.root);
     if (math.display) unclap(data.root);
     const factory = data.nodeFactory;
@@ -1727,7 +1750,28 @@ function tex8web(config, tex, sizes) {
         });
       },
     });
-    Configuration.create('tex8web-raisebox', {handler: {macro: ['tex8web-raisebox']}});
+    // \webhbox{<width>}{<l, c, or r>}{<text>} and \webmbox, the same with
+    // math: macros.lua's box of a set width, for \hbox to, \makebox, and
+    // \mathmakebox, and an empty one for \hspace, \hskip, and \kern of a
+    // length. The width is in ems of the formula's font and in ems of the
+    // body, which adjust adds as TeX does: at the text's size, also in a
+    // script. The text is set at the text's size, as \mbox sets it.
+    const sized = (parser, name, math) => {
+      const [local, body] = parser.GetArgument(name).trim().split(/\s+/).map(Number);
+      const align = {c: 'center', r: 'right'}[parser.GetArgument(name).trim()];
+      const content = parser.GetArgument(name);
+      const nodes = !content.trim() ? []
+        : math ? [new TexParser(content, parser.stack.env, parser.configuration).mml()]
+        : ParseUtil.internalMath(parser, content, 0);
+      const pad = parser.create('node', 'mpadded', nodes, align ? {'data-align': align} : {});
+      pad.setProperty('tex8web-width', [local, body]);
+      parser.Push(pad);
+    };
+    new CommandMap('tex8web-sized', {
+      webhbox: (parser, name) => sized(parser, name, false),
+      webmbox: (parser, name) => sized(parser, name, true),
+    });
+    Configuration.create('tex8web-raisebox', {handler: {macro: ['tex8web-raisebox', 'tex8web-sized']}});
     // (math in \text is marked tex8web-text-math, as amstext sets it in
     // text style at the size of the text around it, so that a script
     // level counts from there: tex8web-dots. Internal: textmacros'
