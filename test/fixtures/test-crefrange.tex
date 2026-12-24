@@ -30,6 +30,14 @@ Pair: \cref{c2,c3}; single: \cref{c2}.
 
 In italics, \emph{\crefrange{c2}{c3}}.
 
+Mixed: \cref{c1,c2,c3,c5}; \cref{s1,s2,s3,c3}.
+
+Missing: \crefrange{nolabel}{c3}; \cref{nolabel,c2,c3}.
+
+Same page: \cpagerefrange{s1}{s2}.
+
+Starred single: \cref*{c2}.
+
 \begin{theorem}In a theorem, \crefrange{s1}{s3}.\end{theorem}
 
 \section{About \crefrange{c2}{c3}}
@@ -40,4 +48,6 @@ In italics, \emph{\crefrange{c2}{c3}}.
 \section{Third}\label{s3}
 \part{Closing}\label{p3}
 \chapter{Gamma}\label{c3}
+\chapter{Delta}\label{c4}
+\chapter{Epsilon}\label{c5}
 \end{document}

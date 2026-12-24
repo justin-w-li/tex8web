@@ -4,6 +4,7 @@
 \documentclass{book}
 \usepackage{hyperref}
 \usepackage{cleveref}
+\newtheorem{theorem}{Theorem}
 \begin{document}
 \part{Opening}\label{p1}
 \chapter{Alpha}\label{c1}
@@ -17,12 +18,22 @@ Pages: \cpagerefrange{c2}{c3}.
 
 Pair: \cref{c2,c3}.
 
+Equations: \crefrange{e1}{e3}; \cref{e1,e2,e3}.
+
+Theorems: \crefrange{t1}{t3}.
+
 In a footnote.\footnote{Noted: \crefrange{c2}{c3}.}
 \part{Middle}\label{p2}
 \chapter{Beta}\label{c2}
 \section{First}\label{s1}
 \section{Second}\label{s2}
 \section{Third}\label{s3}
+\begin{equation}a\label{e1}\end{equation}
+\begin{equation}b\label{e2}\end{equation}
+\begin{equation}c\label{e3}\end{equation}
+\begin{theorem}One.\label{t1}\end{theorem}
+\begin{theorem}Two.\label{t2}\end{theorem}
+\begin{theorem}Three.\label{t3}\end{theorem}
 \part{Closing}\label{p3}
 \chapter{Gamma}\label{c3}
 \end{document}

@@ -1901,6 +1901,11 @@ const crefFontRange = (before, font, [idA, textA], [idB, textB], after) => {
   return new RegExp(`${before}${between}${crefFontLink(font, idA, textA)}${between} ${between}to${crefNb}${between}`
     + `${crefFontLink(font, idB, textB)}${between}${after}`);
 };
+// (every link to this page goes to an id the page has: tex4ht writes the
+// same hyperref anchor name, part.1 or chapter.1, for every label of a
+// kind, and the page has no such id)
+const crefTargets = { source: 'every link to this page has its target', test: html =>
+  [...html.matchAll(/href='#([^']+)'/g)].every(([, id]) => html.includes(`id='${id}'`)) };
 const contents = {
   // (memoir, hyperref, and nameinlink: the name and number of the first
   // end are its link. A starred range has no link, as in the PDF. A page
@@ -1918,7 +1923,17 @@ const contents = {
     crefFontRange('In italics, ', 'cmti-10', ['beta', `chapters${crefNb}2`], ['gamma', '3'], '\\.'),
     crefFontRange('In a theorem, ', 'cmti-10', ['first', `sections${crefNb}2\\.1`], ['third', '2\\.3'], '\\.'),
     crefRange("<h3 class='sectionHead' id='about-c2c3'>(?:(?!</h3>)[^])*About ", ['beta', `chapters${crefNb}2`], ['gamma', '3'], '</h3>'),
-    new RegExp(`<span class='sectionToc'><span class='tocnumber'>1\\.1</span><a href='#about-c2c3'[^>]*>About chapters${crefNb}2 to${crefNb}3</a></span>`),
+    new RegExp(`<span class='sectionToc'><span class='tocnumber'>1\\.1</span><a href='#about-c2c3'[^>]*>About\\s+chapters${crefNb}2\\s+to${crefNb}3</a></span>`),
+    // (a range in a longer list, whose ends are the first and middle items;
+    // a range with a missing end, unlinked as in the PDF; a page range
+    // with both ends on one page, which reads "pages 5 to 5" in the PDF;
+    // a starred \cref, unlinked as in the PDF)
+    new RegExp(`Mixed: ${crefLink('alpha', `chapters${crefNb}1`)} to${crefNb}${crefLink('gamma', '3')} and${crefNb}${crefLink('epsilon', '5')}; `
+      + `${crefLink('first', `sections${crefNb}2\\.1`)} to${crefNb}${crefLink('third', '2\\.3')} and${crefNb}${crefLink('gamma', `chapter${crefNb}3`)}\\.`),
+    new RegExp(`Missing: <span class='cmbx-10'>\\?\\?</span>–3; <span class='cmbx-10'>\\?\\?</span> and${crefNb}${crefLink('beta', `chapters${crefNb}2`)} and${crefNb}${crefLink('gamma', '3')}\\.`),
+    new RegExp(`Same page: ${crefLink('first', `pages${crefNb}\\d+`)} to${crefNb}${crefLink('second', '\\d+')}\\.`),
+    new RegExp(`Starred single: chapter${crefNb}2\\.`),
+    crefTargets,
   ],
   // (book, hyperref, no nameinlink: the number of each end is its link)
   'test-crefrange-book': [
@@ -1928,6 +1943,11 @@ const contents = {
     crefRange(`Pages: pages${crefNb}`, ['beta', '\\d+'], ['gamma', '\\d+']),
     new RegExp(`Pair: chapters${crefNb}${crefLink('beta', '2')} and${crefNb}${crefLink('gamma', '3')}\\.`),
     crefFontRange(`Noted: chapters${crefNb}`, 'cmr-8', ['beta', '2'], ['gamma', '3'], '\\.'),
+    // (equations and theorems, whose anchors are not headings': the number
+    // in the parentheses is the link, as in the PDF)
+    new RegExp(`Equations: ${[1, 2].map(() => `eqs\\.${crefNb}\\(<a href='#[^']+'>2\\.1</a>\\) to${crefNb}\\(<a href='#[^']+'>2\\.3</a>\\)`).join('; ')}\\.`),
+    new RegExp(`Theorems: theorems${crefNb}<a href='#[^']+'>1</a> to${crefNb}<a href='#[^']+'>3</a>\\.`),
+    crefTargets,
   ],
   // (book, no hyperref, capitalise and noabbrev: the PDF has no links, and
   // each end links to its target, as a single \cref does on the page)
@@ -1939,6 +1959,9 @@ const contents = {
     crefFontRange(`Noted: Chapters${crefNb}`, 'cmr-8', ['beta', '2'], ['gamma', '3'], '\\.'),
     crefRange("<h3 class='sectionHead' id='about-s1s3'>(?:(?!</h3>)[^])*About Sections" + crefNb, ['first', '2\\.1'], ['third', '2\\.3'], '</h3>'),
     new RegExp(`<span class='sectionToc'><span class='tocnumber'>1\\.1</span><a href='#about-s1s3'[^>]*>About Sections${crefNb}2\\.1 to${crefNb}2\\.3</a></span>`),
+    // (appendices, whose type is the counter's, as in the PDF)
+    new RegExp(`Appendices: Chapters${crefNb}${crefLink('extra', 'A')} to${crefNb}${crefLink('last', 'C')}\\.`),
+    crefTargets,
   ],
   // (subfig: the references read as in the PDF. A subtable's reads 1a
   // in the PDF, where the table's \caption first sets subfig's position,
