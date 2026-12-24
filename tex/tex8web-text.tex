@@ -533,6 +533,31 @@
         \web@fnanclbl@text{#1}\endgroup}%
     {\web@fnanclbl@text{#1}}}
 \catcode58 12
+% memoir's \verbfootnote, whose text may hold \verb, so memoir reads it
+% in place, not as an argument. Its mark is memoir's \@footnotemark,
+% for which latex.4ht sets no number (\FNnum, set in its \footnote), so
+% the mark would link to the note before it. Its text goes into the
+% page's footnotes (\insert\footins), which the page puts as plain text
+% at the end of the page, with no anchor for the mark. The number is
+% set as in latex.4ht's \footnote, and the text is set in place in a box
+% that \@footnotetext then holds, a footnote as any other. In a
+% minipage, \verbfootnote fails in the PDF too.
+\@ifclassloaded{memoir}{%
+    \newbox\web@verbfnbox
+    \let\web@verbfootnote\verbfootnote
+    \def\verbfootnote{\HAssign\FNnum=\csname c@\@mpfn\endcsname
+        \HAdvance\FNnum by 1 \web@verbfootnote}%
+    \let\web@xverbfootnote\@xverbfootnote
+    \def\@xverbfootnote[#1]{\HAssign\FNnum=#1\relax\web@xverbfootnote[#1]}%
+    \def\@verbfootnotetext{\setbox\web@verbfnbox\hbox\bgroup
+        \reset@font\footnotesize \futurelet\next\web@verbfn@t}%
+    \def\web@verbfn@t{\ifcat\bgroup\noexpand\next \let\next\web@verbfn@group
+        \else \let\next\web@verbfn@token\fi \next}%
+    \def\web@verbfn@group{\bgroup\aftergroup\web@verbfn@end
+        \afterassignment\ignorespaces\let\next}%
+    \def\web@verbfn@token#1{#1\web@verbfn@end}%
+    \def\web@verbfn@end{\unskip\egroup\@footnotetext{\unhbox\web@verbfnbox}}%
+}{}
 % The caption package sets a caption once in a box it throws away, to
 % test whether it fits on one line (\caption@slc, caption3.sty). A
 % footnote's mark there would take the id of the mark's link, which
