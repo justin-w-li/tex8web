@@ -1,11 +1,21 @@
 % Checks cases the fix must not break: a box of a length that the text
 % sets again, also in a group, is left as it is in each formula, and
-% never takes a value the length does not have there.
+% never takes a value the length does not have there. Also a length set
+% in the text and set back to its first value, one assigned in a group,
+% and \setlength of a box's width.
 \documentclass{article}
 \newlength{\rb}
 \setlength{\rb}{1.5em}
 \newcommand{\rgap}{\hbox to\rb{}}
+\newlength{\rc}
+\setlength{\rc}{1.5em}
+\newdimen\rd
+\rd=12pt
+\newsavebox\rbox
 \begin{document}
 First, $[\rgap]$. \setlength{\rb}{3em}Then $[\rgap]$, in a group
 {\setlength{\rb}{1em}$[\rgap]$}, and after it $[\rgap]$.
+\setlength{\rc}{3em}Set back after, $[\hbox to\rc{}]$.\setlength{\rc}{1.5em}
+Assigned in a group, {\rd=20pt $[\hbox to\rd{}]$}.
+\sbox\rbox{x}\setlength{\wd\rbox}{0pt}\setlength{ \rc}{1.5em}
 \end{document}

@@ -737,23 +737,13 @@
     }
 \ExplSyntaxOff
 
-% xcolor: the names of the colors the document defines, once each, for
-% tex8web-page.tex to give MathJax their values. \definecolor, \colorlet,
-% \providecolor, and the color sets all log the name, expanded, with
-% \XC@logdef. The options dvipsnames, svgnames, and x11names define their
-% colors while xcolor loads, before its after hook, so the wrapper is also
-% installed as their files are read. The test for \XC@logdef is for the
-% color package's dvips driver, which reads dvipsnam.def before xcolor
-% defines \XC@logdef.
-% \g__web_xcolor_bool: whether xcolor came before colortbl, for colortbl's
-% cells. colortbl does not load xcolor, but colortbl.4ht does, after the
-% color package has made the document's colors, which xcolor then cannot
-% read.
 % The dimen and skip registers made after this package, as \newlength
 % makes them, with their values as the text starts, for the lengths of
-% the math (tex8web-page.tex writes them). A register that a length
-% command sets in the text is marked, as each formula may then see
-% another value.
+% the math (tex8web-page.tex writes them). A register is marked when a
+% length command sets it in the text, or when a formula starts with
+% another value in it (\web@lengthscheck, in tex8web-math.tex's math
+% hooks), as each formula may then see another value. A length command
+% marks only a register given as one token.
 \ExplSyntaxOn
 \seq_new:N \g__web_lengths_seq
 \prop_new:N \g__web_lengths_prop
@@ -764,11 +754,22 @@
 \cs_gset_protected:Npn \newdimen #1 { \seq_gput_right:Nn \g__web_lengths_seq {#1} \__web_newdimen:N #1 }
 \cs_gset_protected:Npn \newskip #1 { \seq_gput_right:Nn \g__web_lengths_seq {#1} \__web_newskip:N #1 }
 \cs_new_protected:Npn \__web_length_set:n #1
-    { \cs_gset_eq:cN { __web_length_set_ \token_to_str:N #1 : } \prg_do_nothing: }
+    { \tl_trim_spaces_apply:nN {#1} \__web_length_mark:n }
+\cs_new_protected:Npn \__web_length_mark:n #1
+    { \tl_if_single_token:nT {#1} { \cs_gset_eq:cN { __web_length_set_ \token_to_str:N #1 : } \prg_do_nothing: } }
 \cs_new_protected:Npn \__web_length_wrap:N #1 {
     \exp_args:Nc \NewCommandCopy { __web_ \cs_to_str:N #1 : } #1
     \cs_gset_protected:Npe #1 ##1
         { \__web_length_set:n {##1} \exp_not:c { __web_ \cs_to_str:N #1 : } {##1} }
+}
+% (#1 the register, #2 its name as a string, #3 its value at the start)
+\cs_new_protected:Npn \__web_length_check:Nnn #1#2#3
+    { \dim_compare:nNnF { #1 } = { #3 } { \cs_gset_eq:cN { __web_length_set_ #2 : } \prg_do_nothing: } }
+\cs_new_protected:Npn \web@lengthscheck {
+    \prop_map_inline:Nn \g__web_lengths_prop {
+        \cs_if_exist:cF { __web_length_set_ ##1 : }
+            { \exp_args:Nc \__web_length_check:Nnn { \use_none:n ##1 } {##1} {##2} }
+    }
 }
 \AddToHook { begindocument/end } {
     \dim_gset:Nn \g__web_ex_dim { \fontdimen5 \font }
@@ -781,6 +782,19 @@
         { \__web_length_wrap:N #1 }
 }
 \ExplSyntaxOff
+
+% xcolor: the names of the colors the document defines, once each, for
+% tex8web-page.tex to give MathJax their values. \definecolor, \colorlet,
+% \providecolor, and the color sets all log the name, expanded, with
+% \XC@logdef. The options dvipsnames, svgnames, and x11names define their
+% colors while xcolor loads, before its after hook, so the wrapper is also
+% installed as their files are read. The test for \XC@logdef is for the
+% color package's dvips driver, which reads dvipsnam.def before xcolor
+% defines \XC@logdef.
+% \g__web_xcolor_bool: whether xcolor came before colortbl, for colortbl's
+% cells. colortbl does not load xcolor, but colortbl.4ht does, after the
+% color package has made the document's colors, which xcolor then cannot
+% read.
 \ExplSyntaxOn
 \clist_new:N \g__web_colors_clist
 \bool_new:N \g__web_xcolor_bool

@@ -163,10 +163,14 @@ function M.build_data(document, context)
   context.colors = colors:get_text()
   -- (the math's lengths: tex8web-page.tex writes them with the colors)
   local lengths = document:query_selector("script[type='text/x-tex8web-lengths']")[1]
-  context.lengths = {em = tonumber(lengths:get_attribute("data-em")),
-    ex = tonumber(lengths:get_attribute("data-ex")), pt = tonumber(lengths:get_attribute("data-pt"))}
-  for name, value in lengths:get_text():gmatch("\\(%S+)%s+([-%d.]+);") do context.lengths[name] = tonumber(value) end
-  lengths:remove_node()
+  if lengths then
+    context.lengths = {registers = {}, units = {em = tonumber(lengths:get_attribute("data-em")),
+      ex = tonumber(lengths:get_attribute("data-ex")), pt = tonumber(lengths:get_attribute("data-pt"))}}
+    for name, value in lengths:get_text():gmatch("\\(%S+)%s+([-%d.]+);") do
+      context.lengths.registers[name] = tonumber(value)
+    end
+    lengths:remove_node()
+  end
   local page, text = colors:get_attribute("data-page") or "", colors:get_attribute("data-text") or ""
   colors:remove_node()
   if text ~= "" then

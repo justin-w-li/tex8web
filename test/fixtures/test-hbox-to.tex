@@ -9,7 +9,9 @@
 % sans-serif text, in a footnote, and in a heading, where the blank keeps
 % the width it has in the PDF. Then the box in a script, where it keeps
 % its width, boxes narrower than their text, the text font's ex, and
-% \makebox's text at either side.
+% \makebox's text at either side. Then a negative space, boxes and
+% spaces in the text of \text and of a box, and the em of bold and italic
+% text, also in a formula's \textbf.
 \documentclass{article}
 \usepackage{amsmath,mathtools}
 \usepackage{hyperref}
@@ -54,4 +56,10 @@ and \verb|\rlap|, $[\hbox to0pt{\hss$x$}]$ and $a\hbox to 0pt{$=$\hss}/b$,
 and overfull, $[\hbox to 1pt{$xyz$}]$. The text font's ex,
 $[\hbox to 1ex{}]$. A box's text at either side,
 $[\makebox[\mwidth][l]{$x$}]$ and $[\makebox[\mwidth][r]{$x$}]$.
+
+A negative space, $[\kern-\mwidth x]$. Boxes in text, $[\text{\hbox to\lb{}}]$,
+$[\hbox to 3em{\kern\mwidth x}]$, and $[\makebox[\lb][l]{\hspace{\mwidth}x}]$.
+The em of a bold font, \textbf{$[\hbox to 1em{}]$}, and of an italic one,
+\emph{$[\hbox to 1em{}]$}, and in \verb|\textbf| in math,
+$[\textbf{$\hbox to 1em{}$}]$ and $[\textbf{\hbox to 1em{}}]$.
 \end{document}

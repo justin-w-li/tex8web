@@ -304,11 +304,12 @@ end
 local units = {pt = 1, pc = 12, ["in"] = 72.27, bp = 72.27 / 72, cm = 72.27 / 2.54, mm = 72.27 / 25.4,
   dd = 1238 / 1157, cc = 12 * 1238 / 1157, sp = 1 / 65536}
 
--- the width of the dimen at i, as the ems of the formula's font and the
--- ems of the body that tex8web.js adds (\webhbox), and its end; nil when
--- it is not a literal or a factor of a register that tex8web-page.tex
--- wrote. TeX's em and ex are the text font's quad and x-height, which
--- tex8web-page.tex gives at the body's size in ems of that size.
+-- the width of the dimen at i, as ems and exes of the formula's text
+-- font and ems of the body, which tex8web.js adds (\webhbox), and its
+-- end; nil when it is not a literal or a factor of a register that
+-- tex8web-page.tex wrote. TeX's em and ex are the text font's quad and
+-- x-height: lengths.units gives the body font's, in ems of its size, and
+-- tex8web.js scales them to the formula's text font.
 -- register: whether a register is required.
 local function dimen(text, i, lengths, register)
   local _, e, sign, factor = text:find("^%s*([-+]?)%s*(%d*[.,]?%d*)%s*", i)
@@ -317,13 +318,14 @@ local function dimen(text, i, lengths, register)
   if sign == "-" then n = -n end
   local _, f, name = text:find("^\\([%a@]+)%s*", e + 1)
   if name then
-    if lengths[name] then return 0, n * lengths[name], f + 1 end
+    if lengths.registers[name] then return 0, 0, n * lengths.registers[name], f + 1 end
     return
   end
   local _, u, unit = text:find("^(%a%a)%f[^%a]%s*", e + 1)
   if register or factor == "" or not unit then return end
-  if unit == "em" or unit == "ex" then return n * lengths[unit], 0, u + 1 end
-  if units[unit] then return 0, n * units[unit] * lengths.pt, u + 1 end
+  if unit == "em" then return n * lengths.units.em, 0, 0, u + 1 end
+  if unit == "ex" then return 0, n * lengths.units.ex, 0, u + 1 end
+  if units[unit] then return 0, 0, n * units[unit] * lengths.units.pt, u + 1 end
 end
 
 -- the glue at the start (or the end) of a box's text: its order (1 for
@@ -347,11 +349,11 @@ end
 local commands = {hbox = true, makebox = true, mathmakebox = true, hspace = true, hskip = true, kern = true}
 local sized
 local function box(text, i, name, lengths)
-  local width = function(l, b) return string.format("{%.4f %.4f}", l, b) end
+  local width = function(m, x, b) return string.format("{%.4f %.4f %.4f}", m, x, b) end
   if name == "hbox" then
     local _, e = text:find("^%s*to", i)
     if not e then return end
-    local l, b, f = dimen(text, e + 1, lengths)
+    local m, x, b, f = dimen(text, e + 1, lengths)
     if not f then return end
     local _, g, content = text:find("^%s*(%b{})", f)
     if not content then return end
@@ -361,28 +363,28 @@ local function box(text, i, name, lengths)
     right, content = fill(content, true)
     if content:find("\\hfil") or content:find("\\hss%f[^%a@]") then return end
     local align = left > right and "r" or left == right and left > 0 and "c" or "l"
-    return "\\webhbox" .. width(l, b) .. "{" .. align .. "}{" .. sized(content, lengths) .. "}", g + 1
+    return "\\webhbox" .. width(m, x, b) .. "{" .. align .. "}{" .. sized(content, lengths) .. "}", g + 1
   elseif name == "makebox" or name == "mathmakebox" then
     local _, e, size = text:find("^%s*%[([^%]]*)%]", i)
     if not size then return end
-    local l, b, f = dimen(size, 1, lengths, true)
+    local m, x, b, f = dimen(size, 1, lengths, true)
     if not f or size:find("%S", f) then return end
     local _, p, pos = text:find("^%s*%[%s*(%a?)%s*%]", e + 1)
     local _, g, content = text:find("^%s*(%b{})", (p or e) + 1)
     if not content then return end
     local align = (pos == "l" or pos == "r") and pos or "c"
-    return "\\" .. (name == "makebox" and "webhbox" or "webmbox") .. width(l, b) .. "{" .. align .. "}{"
+    return "\\" .. (name == "makebox" and "webhbox" or "webmbox") .. width(m, x, b) .. "{" .. align .. "}{"
       .. sized(content:sub(2, -2), lengths) .. "}", g + 1
   elseif name == "hspace" then
     local _, e, size = text:find("^%s*{([^{}]*)}", i)
     if not size then return end
-    local l, b, f = dimen(size, 1, lengths, true)
+    local m, x, b, f = dimen(size, 1, lengths, true)
     if not f or size:find("%S", f) then return end
-    return "\\webhbox" .. width(l, b) .. "{l}{}", e + 1
+    return "\\webhbox" .. width(m, x, b) .. "{l}{}", e + 1
   else
-    local l, b, f = dimen(text, i, lengths, true)
+    local m, x, b, f = dimen(text, i, lengths, true)
     if not f or text:find("^[pPmM][lLiI][uUnN][sSuU]", f) then return end
-    return "\\webhbox" .. width(l, b) .. "{l}{}", f
+    return "\\webhbox" .. width(m, x, b) .. "{l}{}", f
   end
 end
 function sized(text, lengths)
@@ -445,7 +447,7 @@ function M.define(document, context)
     end
   until not found
 
-  local lengths = context.lengths or {em = 1, ex = 0.430555, pt = 0.1}
+  local lengths = context.lengths or {units = {em = 1, ex = 0.430555, pt = 0.1}, registers = {}}
   -- the macros the math uses, and those they use in turn
   local used, queue, texts = {}, {}, {}
   for _, el in ipairs(document:query_selector(".mathjax-inline, .mathjax-block, .mathjax-env")) do
