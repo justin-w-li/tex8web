@@ -113,6 +113,42 @@ test('the speech kept from a build gives the same page, and only what changed is
   }
 });
 
+// a page of the given body, with its formulas set by prerender.mjs
+const typeset = body => {
+  const dir = mkdtempSync(join(tmpdir(), 'tex8webmath'));
+  try {
+    const file = join(dir, 'page.html');
+    writeFileSync(file, page(body));
+    const env = { ...process.env, TEX8WEB_SPEECH_CACHE: join(dir, 'speech.json') };
+    const result = spawnSync(process.execPath, [new URL('../../js/prerender.mjs', import.meta.url).pathname, file], { env, encoding: 'utf8', timeout: 60000 });
+    assert.equal(result.status, 0, result.stderr);
+    return [...readFileSync(file, 'utf8').matchAll(/<mjx-container [^]*?<\/mjx-container>/g)].map(([math]) => math);
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
+};
+
+// graphicx's \rotatebox and \scalebox in math, which tex8web.js draws
+// only in the forms that preamble.lua passes in a macro: a turn with a key
+// other than origin and units, with an origin of other letters, by 90
+// degrees, and a scale by 0 show the command's name in red, as MathJax
+// shows a command it does not have. A turn by 180 degrees about the
+// center is drawn
+test('a graphicx box in a form tex8web does not draw shows its name in red', () => {
+  const red = typeset(String.raw`<p>\(a \rotatebox[y=0pt]{180}{x} b\) \(a \rotatebox[origin=c,x=1pt]{180}{x}\)
+    \(\rotatebox[origin=cz]{180}{x}\) \(\rotatebox{90}{x}\) \(\scalebox{0}{x}\) \(\rotatebox[origin=c]{180}{x}\)</p>`)
+    .map(math => /<mjx-mtext style=['"]color: (?:red|light-dark\(red,)/.test(math));
+  assert.deepEqual(red, [true, true, true, true, true, false]);
+});
+
+// a color value that the Gray or cmyk model of tex8web.js does not take
+// gives MathJax's error with the model's name
+test('a bad value of a color model is a TeX error', () => {
+  const errors = typeset(String.raw`<p>\(\color[Gray]{16} x\) \(\color[cmyk]{0,0,0} x\)</p>`)
+    .map(math => math.match(/data-mjx-error="([^"]*)"/)?.[1]);
+  assert.deepEqual(errors, ['Invalid color values for the Gray model', 'Invalid color values for the cmyk model']);
+});
+
 // the tab icon of a page in Latin Modern Roman with tex8web.css's rules:
 // the title's first letter or digit, upper-cased, also after an entity,
 // and none for a title whose first letter the font has no glyph for, as a

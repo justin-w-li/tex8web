@@ -10,7 +10,8 @@
 % glyphs of a mirrored box in reverse order; \mathrm and \mathbf around
 % a box, which keeps its own font; a factor written .5, \( \) in the box,
 % \def, and \mathrel in a definition; a scaled \sum, an ordinary atom in
-% text style with its scripts beside it.
+% text style with its scripts beside it; a scale in a scale, a scale after
+% \small, and a scale by 0.3.
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{amsthm}
@@ -80,4 +81,10 @@ Other ways: $\scalebox{.5}{$x$}\, \reflectbox{\(\in\)}\, \defback\, \relback$.
 Raised before an upright one: $\raisebox{1pt}{\reflectbox{$\in$}} \in$.
 
 A scaled operator: \[\bigsum_{i=1}^n a_i\]
+
+Nested: $x \scalebox{2}{\scalebox{2}{$x$}}$.
+
+After a size command: $\text{\small T \scalebox{2}{T}}$.
+
+Small: $x \scalebox{0.3}{$x$}$.
 \end{document}

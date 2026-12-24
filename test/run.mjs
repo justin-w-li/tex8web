@@ -455,6 +455,9 @@ const typeset = {
   'test-math-multi-int-redef': [/<munderover><mo[^>]*>∫<\/mo><mn>0<\/mn><mn>1<\/mn><\/munderover>/,
     /<msub><mo[^>]*>∫<\/mo><mi[^>]*>D<\/mi><\/msub>/,
     /<munder><mrow(?: [^>]*)?>(?:(?!<\/munder>)[^])*<mo[^>]*>∫<\/mo>(?:(?!<\/munder>)[^])*<mo[^>]*>∫<\/mo>(?:(?!<\/munder>)[^])*<mi[^>]*>E<\/mi><\/munder>/],
+  // (a turned iota and a mirrored element sign are read as written, as the
+  // PDF's text has ι and ∈ for them)
+  'test-math-gfxbox': [/aria-label='iota x F of x'/, /aria-label='a is a member of B'/],
   'test-mhchem': [/<\/a>The <mjx-container/, /forms acid: <span class='tex8web-nowrap'><mjx-container/],
   // (an inline \ce that holds a + sign, an arrow, or a dot at its top
   // level marked breakable, as MathJax breaks only such a formula, and a

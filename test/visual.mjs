@@ -1158,18 +1158,22 @@ const mathRaises = {
 // \reflectbox, \scalebox): each [formula, character, nth, ref, want], for
 // the formula's nth such character (from 0, counted over every formula,
 // inline or displayed, and leaving out the red name of an unknown macro),
-// against ref, [formula, character, nth], the same character upright. want
-// has turn, how the glyph is drawn: up, mirror (left for right), flip (top
-// for bottom), or round (both), read from where the glyph box's top left
-// corner lands; width and height, the glyph box's size over ref's; box,
-// where the glyph box sits against the baseline, with ref in the same
-// formula: keep (as ref), scale (ref's height and depth times width),
-// below (ref's height as its depth and its depth as its height, as
-// graphicx swaps them), or above (turned about ref's top); and after, the
-// space from the glyph box to the next glyph's box, or to the formula's
-// right edge, in ems of the formula; bottom (turned about ref's bottom:
-// its top ref's depth below the baseline) is a box too; rightOf,
-// [formula, character, nth], a glyph the glyph box must start right of.
+// against ref, [formula, character, nth], the same character upright. The
+// keys of want:
+// - turn: how the glyph is drawn, read from where the glyph box's top
+//   left corner lands. It is up, mirror (left for right), flip (top for
+//   bottom), or round (both).
+// - width and height: the glyph box's size over ref's.
+// - box: where the glyph box sits against the baseline, with ref in the
+//   same formula. keep is as ref. scale is ref's height and depth times
+//   width. below has ref's height as its depth and its depth as its
+//   height, as graphicx swaps them. above is turned about ref's top.
+//   bottom is turned about ref's bottom, with its top ref's depth below
+//   the baseline.
+// - after: the space from the glyph box to the next glyph's box, or to
+//   the formula's right edge, in ems of the formula.
+// - rightOf: [formula, character, nth], a glyph the glyph box must start
+//   right of.
 // Failures: [what, got, want]
 const mathBox = want => `(() => {
   const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
@@ -1291,6 +1295,12 @@ const mathBoxes = {
     [24, '∈', 0, [24, '∈', 1], {turn: 'mirror', height: 1}],
     [25, '𝑖', 0, [25, '𝑖', 0], {rightOf: [25, '∑', 0]}],
     [25, '𝑛', 0, [25, '𝑛', 0], {rightOf: [25, '∑', 0]}],
+    // (a scale in a scale multiplies the factors, a scale after \small
+    // scales the small text, and a scale by 0.3 is 0.3 times as large, also
+    // in Safari, which sets text no smaller than 9px)
+    [26, '𝑥', 1, [26, '𝑥', 0], {turn: 'up', width: 4, height: 4, box: 'scale'}],
+    [27, 'T', 1, [27, 'T', 0], {turn: 'up', width: 2, height: 2, box: 'scale'}],
+    [28, '𝑥', 1, [28, '𝑥', 0], {turn: 'up', width: 0.3, height: 0.3, box: 'scale'}],
   ],
   'test-math-gfxbox-hyperref': [
     [0, '𝜄', 1, [0, '𝜄', 0], {turn: 'round', box: 'keep'}],

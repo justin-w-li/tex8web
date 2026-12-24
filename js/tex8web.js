@@ -483,6 +483,7 @@ function tex8web(config, tex, sizes) {
   }
   function addColorModels() {
     const {ColorModel} = MathJax._.input.tex.color.ColorUtil;
+    const TexError = MathJax._.input.tex.TexError.default;
     const normalizeColor = ColorModel.prototype.normalizeColor;
     ColorModel.prototype.normalizeColor = function (model, value) {
       const spec = colorModels[model];
@@ -1587,8 +1588,11 @@ function tex8web(config, tex, sizes) {
       let origin = keys === null ? 'B' : 'c', units = 360;
       for (const key of (keys || '').split(',')) {
         const [k, v = ''] = key.split('=').map(part => part.trim());
-        if (k === 'origin') origin = v.replace(/[^tbB]/g, '').slice(-1) || 'c';
-        if (k === 'units') units = Number(v);
+        if (k === 'origin') {
+          if (!/^[lrctbB]*$/.test(v)) return other();
+          origin = v.replace(/[^tbB]/g, '').slice(-1) || 'c';
+        } else if (k === 'units') units = Number(v);
+        else if (k) return other();
       }
       const angle = Number(parser.GetArgument(name).trim()) * 360 / units;
       return ((angle % 360) + 360) % 360 === 180 ? {x: -1, y: -1, origin} : other();
@@ -1601,38 +1605,40 @@ function tex8web(config, tex, sizes) {
       for (const id of ['color', 'background', 'size']) if (options[id]) def[`math${id}`] = options[id];
       parser.Push(parser.create('node', 'mtext', [], def, parser.create('text', name)));
     };
-    // the box of the content, as graphicx makes it: scaled by |y| with
-    // mathsize, then stretched by |x/y|, mirrored, or turned over with a
-    // CSS transform about the center of its box. A transform leaves the
-    // box as it was, so an mpadded gives a stretched box its width. Turned
-    // over about the baseline, the top, or the bottom, the content moves
-    // and its height and depth change, by two nested mpadded, as each
-    // reads one of the content's height and depth (CommonMpadded's dimen).
-    // A negative height or depth is 0
+    // the box of the content, as graphicx makes it. A CSS transform about
+    // the center of the content's box scales it by the factors, which also
+    // mirror it or turn it over, and moves it left to the box's start. A
+    // transform leaves the box as it was, and multiplies with the
+    // transforms and font sizes around it. Two nested mpadded then move
+    // the content up or down, and give the box its width, height, and
+    // depth, as each reads one of the content's height and depth
+    // (CommonMpadded's dimen). A negative height or depth is 0
     const graphicxBox = (parser, {x, y, origin}, nodes) => {
-      const scale = Math.abs(y), stretch = Math.abs(x) / scale;
+      const ax = Math.abs(x), ay = Math.abs(y), n = v => +v.toFixed(6);
       const pad = (node, attributes) => parser.create('node', 'mpadded', [node], attributes);
-      let box = scale === 1 ? parser.create('node', 'mrow', nodes)
-        : parser.create('node', 'mstyle', nodes, {mathsize: `${scale * 100}%`});
-      if (x < 0 || y < 0 || stretch !== 1) {
-        const transform = `translateX(${(stretch - 1) * 50}%) scale(${Math.sign(x) * stretch}, ${Math.sign(y)})`;
-        // (in SVG output, a reader's choice in MathJax's menu, the style is
-        // on a <g>, whose transform box is its ink with fill-box. The
-        // transparent background adds a <rect> of the TeX box, so the
-        // transform turns about that box's center. The outer mrow takes
-        // the place MathJax gives the box, as a CSS transform replaces a
-        // <g>'s transform attribute)
-        const style = 'display: inline-block; transform-box: fill-box; transform-origin: center; '
-          + `background-color: transparent; transform: ${transform}`;
-        box = parser.create('node', 'mrow', [parser.create('node', 'mrow', [box], {style})]);
-      }
-      if (stretch !== 1) box = pad(box, {width: `${stretch}width`});
-      const moves = y > 0 ? null : {
-        B: [{voffset: '-1height'}, {voffset: '1depth', height: '1depth', depth: '1height'}],
+      let box = parser.create('node', 'mrow', nodes);
+      if (x === 1 && y === 1) return box;
+      // (in SVG output, a reader's choice in MathJax's menu, the style is
+      // on a <g>, whose transform box is its ink with fill-box. The
+      // transparent background adds a <rect> of the TeX box, so the
+      // transform is about that box's center. The outer mrow takes the
+      // place MathJax gives the box, as a CSS transform replaces a <g>'s
+      // transform attribute)
+      const style = 'display: inline-block; transform-box: fill-box; transform-origin: center; '
+        + `background-color: transparent; transform: translateX(${n((ax - 1) * 50)}%) scale(${x}, ${y})`;
+      box = parser.create('node', 'mrow', [parser.create('node', 'mrow', [box], {style})]);
+      // (about the baseline, the content's center at (h - d) / 2 moves to
+      // y (h - d) / 2, by k h - k d; turned about the center, it stays)
+      const k = n(y > 0 ? (ay - 1) / 2 : -(1 + ay) / 2), width = ax === 1 ? {} : {width: `${ax}width`};
+      const moves = {
+        B: [k ? {voffset: `${k}height`} : null, {...(k ? {voffset: `${-k}depth`} : {}), ...width,
+          ...(y > 0 ? ay === 1 ? {} : {height: `${ay}height`, depth: `${ay}depth`}
+            : {height: `${ay}depth`, depth: `${ay}height`})}],
         b: [{voffset: '-1depth', depth: '+1depth'}, {voffset: '-1height', height: '0', depth: '+1height'}],
         t: [{voffset: '1height', height: '+1height'}, {voffset: '1depth', height: '+1depth', depth: '0'}],
-      }[origin];
-      return moves ? pad(pad(box, moves[0]), moves[1]) : box;
+      }[origin] || [null, width];
+      if (moves[0]) box = pad(box, moves[0]);
+      return Object.keys(moves[1]).length ? pad(box, moves[1]) : box;
     };
     // (in math, an Ord, set as tex8web-raisebox sets its text)
     const graphicxMath = (parser, name) => {
