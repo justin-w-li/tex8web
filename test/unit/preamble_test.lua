@@ -182,10 +182,10 @@ return {
     equal(preamble.problem("\\frac{1}{2}"), nil)
   end,
 
-  -- (graphicx's turns by 180 degrees about an origin at the box's
-  -- vertical center, mirrors, and scales by a positive factor, which
-  -- tex8web.js defines for MathJax; a turn by another angle, or by an
-  -- angle given as an argument, \resizebox, and \mathpalette are not)
+  -- (graphicx's turns by 180 degrees about any origin, mirrors, and
+  -- scales by any factor but 0, which tex8web.js defines for MathJax; a
+  -- turn by another angle, an angle or factor given as an argument, the
+  -- keys x and y, \resizebox, \mathpalette, and \raisebox{\depth} are not)
   ["graphicx boxes MathJax can read, and those it can't"] = function()
     for _, body in ipairs({
       "\\rotatebox[origin=c]{180}{$\\iota$}", "\\reflectbox{$\\in$}", "\\reflectbox{$#1$}",
@@ -193,13 +193,18 @@ return {
       "\\rotatebox[origin=lc]{180}{$\\iota$}", "\\rotatebox[origin=rc]{180}{$\\iota$}",
       "\\rotatebox[origin=c]{-180}{$\\iota$}", "\\rotatebox[origin=c]{540}{$\\iota$}",
       "\\rotatebox[origin=c,units=-360]{180}{$\\iota$}", "\\rotatebox[origin=c]{180}{\\ensuremath{\\iota}}",
-      "\\scalebox{-1}[1]{$\\in$}", "\\scalebox{2}{$x$}", "\\scalebox{0.5}{$x$}",
+      "\\scalebox{-1}[1]{$\\in$}", "\\scalebox{2}{$x$}", "\\scalebox{0.5}{$x$}", "\\scalebox{.5}{$x$}",
+      "\\rotatebox{180}{$\\iota$}", "\\rotatebox[origin=B]{180}{$y$}", "\\rotatebox[origin=b]{180}{$y$}",
+      "\\rotatebox[origin=t]{180}{$\\iota$}", "\\scalebox{1}[-1]{$A$}", "\\scalebox{-1}{$A$}",
+      "\\scalebox{2}[1]{$x$}", "\\reflectbox{\\(\\in\\)}", "\\mathrel{\\reflectbox{$\\in$}}", "\\reflectbox{#1}",
     }) do
       equal({body, preamble.problem(body)}, {body})
     end
     for _, body in ipairs({
       "\\rotatebox[origin=c]{90}{$x$}", "\\rotatebox{45}{$x$}", "\\rotatebox[origin=c]{#1}{$\\iota$}",
       "\\resizebox{1em}{!}{$x$}", "\\mathrel{\\mathpalette\\reflect\\in}",
+      "\\scalebox{#1}{$x$}", "\\scalebox{0}{$x$}", "\\rotatebox[x=1pt,y=1pt]{180}{$x$}",
+      "\\raisebox{\\depth}{\\rotatebox{180}{$\\iota$}}",
     }) do
       equal({body, preamble.problem(body) ~= nil}, {body, true})
     end

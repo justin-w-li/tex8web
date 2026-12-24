@@ -4,7 +4,8 @@
 % the box below the baseline, as graphicx swaps its height and depth; a
 % turn about origin t raises it above its top; a negative vertical factor
 % hangs it below the baseline, mirrored or not; unequal factors widen the
-% box by the horizontal factor.
+% box by the horizontal factor. About origin b, a glyph with a depth turns
+% about its bottom, so its top lands that depth below the baseline.
 \documentclass{article}
 \usepackage{graphicx}
 \newcommand{\hang}{\rotatebox{180}{$\iota$}}
@@ -14,6 +15,9 @@
 \newcommand{\flip}{\scalebox{1}[-1]{$A$}}
 \newcommand{\round}{\scalebox{-1}{$A$}}
 \newcommand{\wide}{\scalebox{2}[1]{$x$}}
+\newcommand{\hangyB}{\rotatebox[origin=B]{180}{$y$}}
+\newcommand{\hangy}{\rotatebox[origin=b]{180}{$y$}}
+\newcommand{\flipy}{\scalebox{1}[-1]{$y$}}
 \begin{document}
 Default origin: $\iota \hang$.
 
@@ -28,4 +32,10 @@ Flipped: $A \flip$.
 Turned round: $A \round$.
 
 Wide: $x \wide x$.
+
+With a depth, origin B: $y \hangyB$.
+
+With a depth, origin b: $y \hangy$.
+
+With a depth, flipped: $y \flipy$.
 \end{document}

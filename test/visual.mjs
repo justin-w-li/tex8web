@@ -1150,6 +1150,9 @@ const mathRaises = {
   // page's font has 1, so that case is not checked. A length written +1ex
   // is read as 1ex.
   'test-textensure': [[35, 'a', 0.431], [36, 'a', 1], [38, 'b', 0.431], [40, 'a', 0.431]],
+  // (\raisebox{1pt} of a mirrored element sign, before an upright one:
+  // 1pt at 10pt)
+  'test-math-gfxbox': [[23, '∈', -0.1]],
 };
 // A box turned, mirrored, or scaled by graphicx in a formula (\rotatebox,
 // \reflectbox, \scalebox): each [formula, character, nth, ref, want], for
@@ -1164,7 +1167,10 @@ const mathRaises = {
 // below (ref's height as its depth and its depth as its height, as
 // graphicx swaps them), or above (turned about ref's top); and after, the
 // space from the glyph box to the next glyph's box, or to the formula's
-// right edge, in ems of the formula. Failures: [what, got, want]
+// right edge, in ems of the formula; bottom (turned about ref's bottom:
+// its top ref's depth below the baseline) is a box too; rightOf,
+// [formula, character, nth], a glyph the glyph box must start right of.
+// Failures: [what, got, want]
 const mathBox = want => `(() => {
   const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
   const glyphs = i => (formulas[i] ? [...formulas[i].querySelectorAll('mjx-c')] : [])
@@ -1211,11 +1217,16 @@ const mathBox = want => `(() => {
     if (w.box) {
       const y = baseline(formulas[i]), h = (y - u.top) / em, d = (u.bottom - y) / em;
       const f = w.box === 'scale' ? w.width : 1;
-      const [top, bottom] = {keep: [h, d], scale: [f * h, f * d], below: [d, h], above: [2 * h + d, -h]}[w.box];
+      const [top, bottom] = {keep: [h, d], scale: [f * h, f * d], below: [d, h], above: [2 * h + d, -h],
+        bottom: [-d, h + 2 * d]}[w.box];
       const got = [(y - r.top) / em, (r.bottom - y) / em];
       if (Math.abs(got[0] - top) > 0.02 || Math.abs(got[1] - bottom) > 0.02) {
         wrong.push([what + ': height and depth', got.map(v => v.toFixed(3)).join(' '), [top, bottom].map(v => v.toFixed(3)).join(' ')]);
       }
+    }
+    if (w.rightOf) {
+      const o = find(w.rightOf), right = o && o.getBoundingClientRect().right;
+      if (!o || r.left < right - 0.01 * em) wrong.push([what + ': left of ' + w.rightOf[1], o ? ((r.left - right) / em).toFixed(3) : 'none', 0]);
     }
     if (w.after !== undefined) {
       const all = glyphs(i), k = all.findIndex(([, g]) => g === c);
@@ -1255,7 +1266,9 @@ const mathBoxes = {
     [8, '∈', 0, [5, '∈', 0], {turn: 'mirror', height: 1}],
     [9, '∈', 0, [5, '∈', 0], {turn: 'mirror', height: 1}],
     [10, 'R', 1, [10, 'R', 0], {turn: 'mirror', box: 'keep'}],
-    [10, 'e', 1, [10, 'e', 0], {turn: 'round', box: 'keep'}],
+    // (an upright glyph in a string of text has the string's height, so
+    // formula 21 measures a turned e beside an e alone)
+    [10, 'e', 1, [10, 'e', 0], {turn: 'round'}],
     [11, 'T', 1, [11, 'T', 0], {turn: 'up', width: 2, height: 2, box: 'scale'}],
     [12, '∈', 1, [12, '∈', 0], {turn: 'mirror', box: 'keep'}],
     [12, '𝜄', 1, [12, '𝜄', 0], {turn: 'round', box: 'keep'}],
@@ -1264,25 +1277,40 @@ const mathBoxes = {
     [14, '∈', 0, [5, '∈', 0], {turn: 'mirror', height: 1}],
     [15, '𝜄', 0, [4, '𝜄', 0], {turn: 'round', height: 1}],
     [16, '∈', 0, [5, '∈', 0], {turn: 'mirror', height: 1}],
-    [17, '𝜄', 0, [4, '𝜄', 0], {turn: 'round'}],
+    [17, '𝜄', 1, [17, '𝜄', 0], {turn: 'round', box: 'keep'}],
     [17, '∈', 0, [5, '∈', 0], {turn: 'mirror'}],
     [18, '𝜄', 0, [4, '𝜄', 0], {turn: 'round', height: 1}],
-    [19, '𝜄', 0, [4, '𝜄', 0], {turn: 'round'}],
+    [19, '𝜄', 1, [19, '𝜄', 0], {turn: 'round', box: 'keep'}],
+    [20, 'e', 1, [20, 'e', 0], {turn: 'round', box: 'keep'}],
+    [21, '𝑏', 0, [21, '𝑏', 0], {turn: 'mirror'}],
+    [21, '𝑎', 0, [21, '𝑎', 0], {turn: 'mirror', rightOf: [21, '𝑏', 0]}],
+    [22, '𝜄', 0, [4, '𝜄', 0], {turn: 'round', height: 1}],
+    [22, '∈', 0, [5, '∈', 0], {turn: 'mirror', height: 1}],
+    [23, '𝑥', 0, [6, '𝑥', 0], {turn: 'up', height: 0.5}],
+    ...[0, 1, 2].map(nth => [23, '∈', nth, [5, '∈', 0], {turn: 'mirror', height: 1}]),
+    [24, '∈', 0, [24, '∈', 1], {turn: 'mirror', height: 1}],
+    [25, '𝑖', 0, [25, '𝑖', 0], {rightOf: [25, '∑', 0]}],
+    [25, '𝑛', 0, [25, '𝑛', 0], {rightOf: [25, '∑', 0]}],
   ],
   'test-math-gfxbox-hyperref': [
-    [0, '𝜄', 0, [1, '𝜄', 0], {turn: 'round'}],
-    [1, '𝜄', 0, [1, '𝜄', 0], {turn: 'round'}],
-    [2, '∈', 0, [2, '∈', 0], {turn: 'mirror'}],
+    [0, '𝜄', 1, [0, '𝜄', 0], {turn: 'round', box: 'keep'}],
+    [1, '𝜄', 0, [3, '𝜄', 0], {turn: 'round', height: 1}],
+    [3, '𝜄', 1, [3, '𝜄', 0], {turn: 'round', box: 'keep'}],
+    [2, '∈', 0, [4, '∈', 0], {turn: 'mirror', height: 1}],
+    [4, '∈', 1, [4, '∈', 0], {turn: 'mirror', box: 'keep'}],
   ],
   'test-math-gfxbox-measured': [
     [0, '𝜄', 1, [0, '𝜄', 0], {turn: 'round', box: 'below'}],
     [1, '𝜄', 1, [1, '𝜄', 0], {turn: 'round', box: 'below'}],
-    [2, '𝜄', 1, [2, '𝜄', 0], {turn: 'round', box: 'below'}],
+    [2, '𝜄', 1, [2, '𝜄', 0], {turn: 'round', box: 'bottom'}],
     [3, '𝜄', 1, [3, '𝜄', 0], {turn: 'round', box: 'above'}],
     [4, '𝐴', 1, [4, '𝐴', 0], {turn: 'flip', box: 'below'}],
     [5, '𝐴', 1, [5, '𝐴', 0], {turn: 'round', box: 'below'}],
     [6, '𝑥', 0, [6, '𝑥', 0], {after: 0}],
     [6, '𝑥', 1, [6, '𝑥', 0], {turn: 'up', width: 2, height: 1, box: 'keep', after: 0}],
+    [7, '𝑦', 1, [7, '𝑦', 0], {turn: 'round', box: 'below'}],
+    [8, '𝑦', 1, [8, '𝑦', 0], {turn: 'round', box: 'bottom'}],
+    [9, '𝑦', 1, [9, '𝑦', 0], {turn: 'flip', box: 'below'}],
   ],
 };
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)

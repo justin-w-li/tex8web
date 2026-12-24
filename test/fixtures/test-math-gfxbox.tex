@@ -6,7 +6,11 @@
 % subscript, where the box keeps its text at full size; in \mathrel with a
 % relation's spaces and bare with none; in \raisebox; in \text and \mbox
 % (text mode); a macro with an argument; \ensuremath for the argument; in
-% a display, in italic text, a footnote, a theorem, and a heading.
+% a display, in italic text, a footnote, a theorem, and a heading; the
+% glyphs of a mirrored box in reverse order; \mathrm and \mathbf around
+% a box, which keeps its own font; a factor written .5, \( \) in the box,
+% \def, and \mathrel in a definition; a scaled \sum, an ordinary atom in
+% text style with its scripts beside it.
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{amsthm}
@@ -27,6 +31,9 @@
 \newcommand{\rev}[1]{\reflectbox{$#1$}}
 \newcommand{\upside}[1]{\rotatebox[origin=c]{180}{$#1$}}
 \newcommand{\ensureturn}{\rotatebox[origin=c]{180}{\ensuremath{\iota}}}
+\def\defback{\reflectbox{$\in$}}
+\newcommand{\relback}{\mathrel{\reflectbox{$\in$}}}
+\newcommand{\bigsum}{\scalebox{1.5}{$\sum$}}
 \begin{document}
 Repro: $\turned x\, F(x)$ and $a \backin B$.
 
@@ -55,11 +62,22 @@ Ensured: $\iota \ensureturn$.
 Display:
 \[\turned x\, F(x) \backin B\]
 
-\textit{Italic: $\turned x$ and $a \backin B$.}\footnote{Footnote: $\turned x \backin B$.}
+\textit{Italic: $\turned x$ and $a \backin B$.}\footnote{Footnote: $\iota \turned x \backin B$.}
 
 \begin{theorem}
 Theorem: $\turned x\, F(x)$.
 \end{theorem}
 
-\section{Heading $\turned x$}
+\section{Heading $\iota \turned x$}
+Text alone: $\text{e \rotatebox[origin=c]{180}{e}}$.
+
+Reversed order: $\reflectbox{$ab$}$.
+
+Font switches: $\mathrm{\rotatebox[origin=c]{180}{$\iota$}}\, \mathbf{\backin}$.
+
+Other ways: $\scalebox{.5}{$x$}\, \reflectbox{\(\in\)}\, \defback\, \relback$.
+
+Raised before an upright one: $\raisebox{1pt}{\reflectbox{$\in$}} \in$.
+
+A scaled operator: \[\bigsum_{i=1}^n a_i\]
 \end{document}
