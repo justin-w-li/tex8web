@@ -357,6 +357,15 @@ const measured = {
 // a letter with a number as its subscript
 const spaced = (before, width, after) => new RegExp(`${before}<mspace (?:linebreak='nobreak' )?width='${width.replace('.', '\\.')}'><\\/mspace>${after}`);
 const sub = (letter, n) => `<msub><mi>${letter}<\\/mi><mrow[^>]*><mn>${n}<\\/mn><\\/mrow><\\/msub>`;
+// formulas in pairs, a saved one and the same one written out, in the
+// page's order: the pair's MathML must be the same, and the page must hold
+// no red name, no MathJax error, and none of LaTeX's internals
+const savedMath = (...pairs) => [
+  ...pairs.map((name, i) => ({ source: `${name}: the saved formula's MathML is that of the one written out`,
+    test: html => { const m = html.match(/<math [^>]*>[^]*?<\/math>/g) ?? [];
+      return m.length === 2 * pairs.length && m[2 * i] === m[2 * i + 1]; } })),
+  /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/, /^(?![^]*ifvmode|[^]*n:mbox:)/,
+];
 // a right-hand column of an alignment, which starts with {} before its =
 const rhs = "<mtd><mstyle indentshift='2em'><mi><\\/mi><mrow data-mjx-texclass='ORD'><\\/mrow><mo linebreakstyle='after'>=<\\/mo>";
 // test-mathhfil: a fraction with the alignment attributes that `align`
@@ -3151,6 +3160,15 @@ const contents = {
       .replace(/<math [^>]*>|<\/math>/g, '')).join('|')
       === '<mi>a</mi><mtext> </mtext><mi>b</mi>|<mi>c</mi><mtext> </mtext><mi>d</mi>|<mi>a</mi><mtext> </mtext><mi>b</mi>|<mtext> </mtext>',
   }],
+  // (a heading's id is made of its text, so internals in it would show
+  // there too; an \mbox saved in text keeps the thin space of its \,)
+  'test-edef-math-internals': [...savedMath('heading', 'P1 \\,', 'P2 \\; \\: \\! \\>',
+    'P3 \\enspace to \\thickspace', 'P4 \\text and \\mbox', 'P5 \\protected@edef',
+    'P6 \\hspace and text fonts by \\protected@edef', 'P7 \\xdef', 'P8 math in \\text', 'P9 italic',
+    'P10 footnote', 'P11 theorem', 'P12 \\medspace and \\thickspace beside \\mspace', 'blank label in a cell',
+    'label \\ \\,\\,\\, in a cell', 'formula in a cell', 'display math', 'tabbing'),
+  /T1: a([^]{1,40}?)b and a\1b\./],
+  'test-edef-math-internals-plain': savedMath('P1 \\, \\; \\! \\mbox', 'P2 \\enspace to \\:', 'blank label in a cell'),
   // (\underline in a heading followed by \label: the heading, its entry
   // in the contents, \ref, and \nameref read as in the PDF, whose
   // \underline sets its argument in a box, so an \hfill in it has no

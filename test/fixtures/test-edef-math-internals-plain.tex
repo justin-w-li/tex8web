@@ -1,0 +1,18 @@
+% Formulas with LaTeX's robust spaces and an \mbox that an \edef saved,
+% with neither amsmath nor hyperref. Each saved formula is followed by
+% the same formula written out, which MathJax sets from its source: the
+% two must read the same.
+\documentclass{article}
+\begin{document}
+\edef\spaces{$a\,b\;c\!d\mbox{e}$}
+\edef\named{$a\enspace b\thinspace c\negthinspace d\>e\:f$}
+\edef\blank{\mbox{$\, $}}
+
+P1: \spaces{} and $a\,b\;c\!d\mbox{e}$.
+
+P2: \named{} and $a\enspace b\thinspace c\negthinspace d\>e\:f$.
+
+\begin{tabular}{ll}
+\blank & \mbox{$\, $}\\
+\end{tabular}
+\end{document}

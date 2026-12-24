@@ -1,0 +1,76 @@
+% Formulas with LaTeX's robust spaces and boxes that an \edef saved, as a
+% package saves the label of a proof's line. Each saved formula is
+% followed by the same formula written out, which MathJax sets from its
+% source: the two must read the same. The cases: each space command,
+% \text and \mbox, a blank label in an \mbox in a table's cell, the
+% saved formula in italic, in a footnote, in a theorem, and in a heading,
+% \protected@edef and \xdef, an \mbox saved in text, nested math in
+% \text, display math, and tabbing's \> beside them. \medspace and
+% \thickspace, with no save, are set beside the \mspace of their widths.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\edef\thin{$a\,b$}
+\edef\spaces{$a\;b\:c\!d\>e$}
+\edef\named{$a\enspace b\thinspace c\negthinspace d\medspace e\thickspace f$}
+\edef\boxes{$p\text{ if }q\mbox{c}$}
+\edef\blank{\mbox{$\, $}}
+\edef\wide{\mbox{$\ \,\,\,$}}
+\edef\row{$p\,q\text{r}$}
+\makeatletter
+\protected@edef\prot{$a\,b\text{x}$}
+\protected@edef\later{$a\hspace{1em}b\textbf{x}\textrm{y}\textit{z}\textsf{u}\texttt{v}$}
+\makeatother
+{\xdef\glob{$a\,b\mbox{y}$}}
+\edef\tm{\mbox{a\,b}}
+\edef\nest{$\text{$x\,y$}\quad z$}
+\edef\disp{$$a\,b\text{ if }c$$}
+
+\section{Head \thin{} and $a\,b$}
+
+P1: \thin{} and $a\,b$.
+
+P2: \spaces{} and $a\;b\:c\!d\>e$.
+
+P3: \named{} and $a\enspace b\thinspace c\negthinspace d\medspace e\thickspace f$.
+
+P4: \boxes{} and $p\text{ if }q\mbox{c}$.
+
+P5: \prot{} and $a\,b\text{x}$.
+
+P6: \later{} and $a\hspace{1em}b\textbf{x}\textrm{y}\textit{z}\textsf{u}\texttt{v}$.
+
+P7: \glob{} and $a\,b\mbox{y}$.
+
+P8: \nest{} and $\text{$x\,y$}\quad z$.
+
+P9: \textit{\thin{} and $a\,b$}.
+
+P10: footnote.\footnote{\thin{} and $a\,b$.}
+
+\begin{theorem}
+P11: \boxes{} and $p\text{ if }q\mbox{c}$.
+\end{theorem}
+
+P12: with no save: $a\medspace b\thickspace c$ and $a\mspace{4mu}b\mspace{5mu}c$.
+
+T1: \tm{} and \mbox{a\,b}.
+
+\begin{tabular}{ll}
+\blank & \mbox{$\, $}\\
+\wide & \mbox{$\ \,\,\,$}\\
+\row & $p\,q\text{r}$\\
+\end{tabular}
+
+D1:
+\disp
+D2:
+\[a\,b\text{ if }c\]
+
+\begin{tabbing}
+Tab \= one\\
+\> two \thin{} and $a\,b$
+\end{tabbing}
+\end{document}
