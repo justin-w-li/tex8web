@@ -364,7 +364,11 @@ const savedMath = (...pairs) => [
   ...pairs.map((name, i) => ({ source: `${name}: the saved formula's MathML is that of the one written out`,
     test: html => { const m = html.match(/<math [^>]*>[^]*?<\/math>/g) ?? [];
       return m.length === 2 * pairs.length && m[2 * i] === m[2 * i + 1]; } })),
-  /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/, /^(?![^]*ifvmode|[^]*n:mbox:)/,
+  // (MathJax sets \leavevmode@ifvmode as a red \leavevmode, an @, and
+  // letters, and \n:mbox: as a red \n, a colon, and letters; a no-break
+  // space that an \edef in a paragraph saves is tex4ht's special)
+  /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
+  /^(?![^]*(?:ifvmode|n:mbox:|>\\leavevmode<|>\\n<|\\special|t4ht))/,
 ];
 // a right-hand column of an alignment, which starts with {} before its =
 const rhs = "<mtd><mstyle indentshift='2em'><mi><\\/mi><mrow data-mjx-texclass='ORD'><\\/mrow><mo linebreakstyle='after'>=<\\/mo>";
@@ -3165,10 +3169,13 @@ const contents = {
   'test-edef-math-internals': [...savedMath('heading', 'P1 \\,', 'P2 \\; \\: \\! \\>',
     'P3 \\enspace to \\thickspace', 'P4 \\text and \\mbox', 'P5 \\protected@edef',
     'P6 \\hspace and text fonts by \\protected@edef', 'P7 \\xdef', 'P8 math in \\text', 'P9 italic',
-    'P10 footnote', 'P11 theorem', 'P12 \\medspace and \\thickspace beside \\mspace', 'blank label in a cell',
-    'label \\ \\,\\,\\, in a cell', 'formula in a cell', 'display math', 'tabbing'),
-  /T1: a([^]{1,40}?)b and a\1b\./],
-  'test-edef-math-internals-plain': savedMath('P1 \\, \\; \\! \\mbox', 'P2 \\enspace to \\:', 'blank label in a cell'),
+    'P10 footnote', 'P11 theorem', 'P12 \\medspace and \\thickspace beside \\mspace',
+    'P13 \\edef in a paragraph', 'P14 \\dots', 'P15 \\bmod and \\pmod', 'P16 \\ensuremath',
+    'blank label in a cell', 'label \\ \\,\\,\\, in a cell', 'formula in a cell', 'label in a \\raisebox in a cell',
+    'display math', 'tabbing', 'tabbing with a saved \\>'),
+  /T1: a([^]{1,40}?)b and a\1b\./, /id='head-ab-and-ab'/],
+  'test-edef-math-internals-plain': savedMath('P1 \\, \\; \\! \\mbox', 'P2 \\enspace to \\:',
+    'P3 \\edef in a paragraph', 'blank label in a cell', 'label in a \\raisebox in a cell'),
   // (\underline in a heading followed by \label: the heading, its entry
   // in the contents, \ref, and \nameref read as in the PDF, whose
   // \underline sets its argument in a box, so an \hfill in it has no

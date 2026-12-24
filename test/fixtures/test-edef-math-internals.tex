@@ -4,7 +4,9 @@
 % source: the two must read the same. The cases: each space command,
 % \text and \mbox, a blank label in an \mbox in a table's cell, the
 % saved formula in italic, in a footnote, in a theorem, and in a heading,
-% \protected@edef and \xdef, an \mbox saved in text, nested math in
+% \protected@edef and \xdef, an \edef made in a paragraph and in a
+% \raisebox in a cell, as a proof package saves a line's label, \dots,
+% \bmod, \pmod, and \ensuremath, an \mbox saved in text, nested math in
 % \text, display math, and tabbing's \> beside them. \medspace and
 % \thickspace, with no save, are set beside the \mspace of their widths.
 \documentclass{article}
@@ -27,6 +29,9 @@
 \edef\tm{\mbox{a\,b}}
 \edef\nest{$\text{$x\,y$}\quad z$}
 \edef\disp{$$a\,b\text{ if }c$$}
+\edef\ellip{$a_1,\dots,a_n$}
+\edef\md{$a\bmod b\pmod{2}$}
+\edef\ens{\ensuremath{a\,b}}
 
 \section{Head \thin{} and $a\,b$}
 
@@ -56,12 +61,21 @@ P11: \boxes{} and $p\text{ if }q\mbox{c}$.
 
 P12: with no save: $a\medspace b\thickspace c$ and $a\mspace{4mu}b\mspace{5mu}c$.
 
+P13: \edef\h{$a\,b\;c\mbox{d}$}\h{} and $a\,b\;c\mbox{d}$.
+
+P14: \ellip{} and $a_1,\dots,a_n$.
+
+P15: \md{} and $a\bmod b\pmod{2}$.
+
+P16: \ens{} and $a\,b$.
+
 T1: \tm{} and \mbox{a\,b}.
 
 \begin{tabular}{ll}
 \blank & \mbox{$\, $}\\
 \wide & \mbox{$\ \,\,\,$}\\
 \row & $p\,q\text{r}$\\
+\raisebox{0pt}[0pt][0pt]{\edef\lab{\mbox{$\, 1$}}\lab} & \raisebox{0pt}[0pt][0pt]{\mbox{$\, 1$}}\\
 \end{tabular}
 
 D1:
@@ -71,6 +85,7 @@ D2:
 
 \begin{tabbing}
 Tab \= one\\
-\> two \thin{} and $a\,b$
+\> two \thin{} and $a\,b$\\
+\> three \spaces{} and $a\;b\:c\!d\:e$
 \end{tabbing}
 \end{document}
