@@ -1,0 +1,63 @@
+% A \ref, \ref*, \eqref, \autoref, \pageref*, or \nameref* inside the text
+% of \hyperref[label]{...} reads as in the PDF, inside the one link, in
+% plain text, italic, a theorem, sans-serif and typewriter text, a
+% footnote, and a heading. A \ref* outside \hyperref is no link, as in the
+% PDF. An \autoref or a \ref after a \hyperref in the same paragraph links
+% to its own target.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\newcounter{Part}
+\renewcommand{\thePart}{\Alph{Part}}
+\newcounter{Sub}[section]
+\renewcommand{\theSub}{\alph{Sub}}
+\renewcommand{\theHSub}{\thesection.\theSub}
+\begin{document}
+\section{One}\label{s1}
+\refstepcounter{Part}\label{p1}Part text.
+\refstepcounter{Sub}\label{q1}Sub text.
+\begin{equation}\label{e1}
+  x = y
+\end{equation}
+\begin{theorem}\label{thm}
+  A theorem.
+\end{theorem}
+
+Starred: \hyperref[p1]{exercise~\ref*{s1}A}.
+
+Unstarred: \hyperref[p1]{exercise~\ref{s1}A}.
+
+Page: \hyperref[p1]{page~\pageref*{s1}}.
+
+Own target: \hyperref[q1]{exercise~\ref*{s1}A}.
+
+Outside: section~\ref*{s1} has no link.
+
+Then a reference: \hyperref[p1]{see} section~\ref{s1} again.
+
+Italic: \emph{\hyperref[p1]{exercise~\ref*{s1}A}}.
+
+Sans: \textsf{\hyperref[p1]{exercise~\ref*{s1}A}}.
+
+Typewriter: \texttt{\hyperref[p1]{exercise~\ref*{s1}A}}.
+
+Two numbers: \hyperref[p1]{exercise~\ref*{s1}\ref*{p1}}.
+
+Equation: \hyperref[p1]{see~\eqref{e1}}.
+
+Auto inside: \hyperref[p1]{see~\autoref{thm}}.
+
+Name inside: \hyperref[p1]{see~\nameref*{s1}}.
+
+Auto after: \hyperref[p1]{x} and \autoref{thm}.
+
+Note here.\footnote{Note: \ref*{s1} and \hyperref[p1]{ex~\ref*{s1}A}.}
+
+\begin{theorem}
+  In a theorem: \hyperref[p1]{exercise~\ref*{s1}A}.
+\end{theorem}
+
+\section{Head \hyperref[p1]{ex~\ref*{s1}A}}
+Text of the second section.
+\end{document}

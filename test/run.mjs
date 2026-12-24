@@ -1993,6 +1993,12 @@ const crefFontRange = (before, font, [idA, textA], [idB, textB], after) => {
 // kind, and the page has no such id)
 const crefTargets = { source: 'every link to this page has its target', test: html =>
   [...html.matchAll(/href='#([^']+)'/g)].every(([, id]) => html.includes(`id='${id}'`)) };
+// A link from \hyperref[label]{...} whose text holds a reference: its text,
+// in one link with no link inside it, after `before` and in the font span
+// `font` if given. `text` is a pattern, where ~ is a no-break space.
+const linkNbsp = "<span class='tex8web-nbsp'>[^<]*<\\/span>";
+const refLink = (before, text, font) => new RegExp(`${before}<a href='#[^']+'>${font ? `<span class='${font}'>` : ''}${
+  text.replace(/~/g, linkNbsp)}${font ? '<\\/span>' : ''}<\\/a>`);
 const contents = {
   // (memoir, hyperref, and nameinlink: the name and number of the first
   // end are its link. A starred range has no link, as in the PDF. A page
@@ -3344,6 +3350,35 @@ const contents = {
   // (the same with hyperfootnotes=false, where hyperref links no footnote)
   'test-memfoot-nolinks': [memfootNoOuter, memfootMark('Plain', '1', 'Note one plain\\.'),
     memfootMark('Marked', '2', 'Note two marked\\.')],
+  // (a \ref, \ref*, \eqref, or \autoref inside the text of
+  // \hyperref[label]{...} reads the number the PDF shows, in the one link,
+  // in plain text, italic, sans-serif, typewriter, a theorem, a footnote,
+  // and a heading, also for a target counter with its own \theH<counter>;
+  // a \pageref* or \nameref* inside reads as before. A \ref* outside
+  // \hyperref is no link, as in the PDF, and a \ref or \autoref after a
+  // \hyperref in the same paragraph links to its own target.)
+  'test-hyperref-reftext': [
+    refLink('Starred: ', 'exercise~1A'), refLink('Unstarred: ', 'exercise~1A'),
+    refLink('Page: ', 'page~1'), refLink('Own target: ', 'exercise~1A'),
+    new RegExp(`Outside: section${linkNbsp}1 has no link\\.`),
+    new RegExp(`Then a reference: <a href='#[^']+'>see<\\/a> section${linkNbsp}<a href='#one'>1<\\/a> again\\.`),
+    refLink('Italic: ', 'exercise~1A', 'cmti-10'), refLink('Sans: ', 'exercise~1A', 'cmss-10'),
+    refLink('Typewriter: ', 'exercise~1A', 'cmtt-10'), refLink('Two numbers: ', 'exercise~1A'),
+    refLink('Equation: ', 'see~\\(1\\)'), refLink('Auto inside: ', 'see~Theorem~1'),
+    refLink('Name inside: ', 'see~One'),
+    new RegExp(`Auto after: <a href='#([^']+)'>x<\\/a> and <a href='#(?!\\1')[^']+'>Theorem${linkNbsp}1<\\/a>\\.`),
+    new RegExp(`Note: (?:<\\/?span[^>]*>|\\s)*1(?:<\\/?span[^>]*>|\\s)*and (?:<\\/?span[^>]*>)*<a href='#[^']+'><span class='cmr-8'>ex${linkNbsp}1A<\\/span><\\/a>`),
+    refLink('In a theorem: <\\/span>', 'exercise~1A', 'cmti-10'),
+    new RegExp(`Head <a href='#[^']+'>ex${linkNbsp}1A<\\/a><\\/h3>`),
+  ],
+  // (the same in a book, for a counter numbered within the chapter, with
+  // cleveref: two \ref* in one link's text, and an \autoref and a \cpageref
+  // after a \hyperref, each linked to its own target)
+  'test-hyperref-reftext-book': [
+    refLink('Two numbers: ', 'exercise~1A'),
+    new RegExp(`Auto after: <a href='#([^']+)'>x<\\/a> and <a href='#(?!\\1')[^']+'>section${linkNbsp}1\\.1<\\/a>\\.`),
+    new RegExp(`Page after: <a href='#([^']+)'>x<\\/a> and page${linkNbsp}<a href='#(?!\\1'|section\\.1')[^']+'>[^<]+<\\/a>\\.`),
+  ],
 };
 
 // Text back in its font after a font command that the PDF keeps in a
