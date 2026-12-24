@@ -1375,6 +1375,39 @@ const svgBoxes = {
   'test-math-gfxbox': [[1, 0, -1, 1], [6, 0, 2, 2], [6, 1, 0.5, 0.5], [10, 0, -1, 1], [10, 1, -1, -1],
     [29, 0, -1, 1], [29, 1, -1, -1], [29, 2, 2, 2], [29, 3, -1, 1], [29, 4, -1, 1]],
 };
+// A box of a width given in a formula, as \makebox[2cm][l]{T}: each
+// [character, side], the first character in the page's math, set at the
+// side of its box that the position gives, as LaTeX's \hss sets it, in a
+// box at least 1em wider than the character. Then each frame drawn with
+// the padding, in its font size, and the rule of the frame of \fbox in
+// math, the first frame whose text is the given one. Failures: [what, got, want]
+const boxPlace = ([want, frame]) => `(() => {
+  const wrong = [], chars = [...document.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-assistive-mml'));
+  const char = c => String.fromCodePoint(parseInt([...c.classList].find(n => /^mjx-c[0-9A-F]+$/.test(n)).slice(5), 16));
+  for (const [want, side] of ${JSON.stringify(want)}) {
+    const c = chars.find(c => char(c) === want), box = c?.closest('mjx-mpadded');
+    if (!box) { wrong.push([want, 'no box', side]); continue; }
+    const at = c.getBoundingClientRect(), of = box.getBoundingClientRect(), em = parseFloat(getComputedStyle(c).fontSize);
+    if (of.width - at.width < em) { wrong.push([\`the box of \${want}\`, (of.width / em).toFixed(3) + 'em wide', 'wider']); continue; }
+    const gap = { left: at.left - of.left, right: of.right - at.right, center: (at.left + at.right - of.left - of.right) / 2 }[side];
+    if (Math.abs(gap / em) > 0.02) wrong.push([\`\${want} at the \${side} of its box\`, (gap / em).toFixed(3) + 'em off', 0]);
+  }
+  const frames = [...document.querySelectorAll('mjx-menclose > mjx-box')].filter(box => !box.closest('mjx-assistive-mml'));
+  const look = box => {
+    const style = getComputedStyle(box), em = length => (parseFloat(length) / parseFloat(style.fontSize)).toFixed(3) + 'em';
+    return [em(style.paddingLeft), em(style.paddingTop), style.borderLeftWidth, style.borderTopStyle].join(' ');
+  };
+  const model = frames.find(box => box.textContent === ${JSON.stringify(frame)});
+  if (!model) wrong.push(['the frame of ' + ${JSON.stringify(frame)}, 'none', 'one']);
+  else if (frames.length < 40) wrong.push(['frames', frames.length, 'at least 40']);
+  else for (const box of frames) if (look(box) !== look(model)) wrong.push([\`the frame of \${box.textContent}\`, look(box), look(model)]);
+  return wrong;
+})()`;
+const boxPlaces = {
+  // (\framebox and \makebox with a width in \text, \mbox, and math
+  // \fbox, and the frame of $\fbox{op}$)
+  'test-textfbox': [[['T', 'left'], ['U', 'center'], ['V', 'right'], ['W', 'center'], ['Y', 'left'], ['Z', 'right']], 'op'],
+};
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
 const mathGaps = {
   // (amsmath's thin space after the dots, and after it TeX's space between
@@ -6395,6 +6428,11 @@ async function compare(chrome, doc, ok) {
         }
         if (doc.name in mathGaps) {
           for (const [what, got, want] of await page.evaluate(mathGap(mathGaps[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
+        if (doc.name in boxPlaces) {
+          for (const [what, got, want] of await page.evaluate(boxPlace(boxPlaces[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }

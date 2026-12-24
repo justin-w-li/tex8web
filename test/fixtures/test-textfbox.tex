@@ -7,6 +7,9 @@
 % macros written with \ensuremath, in a heading, a footnote, and a
 % theorem; \framebox and \makebox with a width and a position. \fbox in
 % math, \colorbox and \fcolorbox in \text, and \boxed stay as they are.
+% Also \makebox of no width and of width 0pt, a width in \width, the
+% [s] position, other \fboxsep and \fboxrule, \fbox through a macro,
+% in color, in \emph, under a brace, in an equation, and in \intertext.
 \documentclass{article}
 \usepackage{amsmath,amsthm}
 \usepackage{xcolor}
@@ -15,6 +18,7 @@
 \newcommand{\nott}{\ensuremath{\neg}}
 \newcommand{\orr}{\ensuremath{\vee}}
 \newcommand{\andd}{\ensuremath{\wedge}}
+\newcommand{\hl}[1]{\fbox{#1}}
 \begin{document}
 \section{Frames \texorpdfstring{$\text{in \protect\fbox{Hd}}$}{in Hd}}
 Nested, $\fbox{a \fbox{$b$}}$. In text, $\text{c \fbox{d}}$.
@@ -38,5 +42,13 @@ In a footnote.\footnote{A note, $\text{gh \fbox{ij}}$.}
 \begin{theorem}
 In a theorem, $\text{kl \fbox{mn}}$.
 \end{theorem}
+Overlap, $\text{\makebox[0pt][l]{ov}lp}$, natural, $\text{\makebox{nw}}$, relative, $\text{\framebox[1.5\width]{rel}}$, and spread, $\text{\makebox[3cm][s]{sp rd}}$.
+{\setlength\fboxsep{0pt}\setlength\fboxrule{1pt}Lengths, $\text{sep \fbox{zero}}$.}
+Macro, $\text{mac \hl{ro}}$. Color, $\text{\color{magenta} co \fbox{lor}}$ and $\textcolor{blue}{\text{bl \fbox{ue}}}$.
+Emphasis, $\text{\emph{em \fbox{ph}}}$. Brace, $\underbrace{x}_{\text{ub \fbox{br}}}$.
+\begin{equation}\text{eq \fbox{nu}}\end{equation}
+\begin{align*}
+a &= b \intertext{it \fbox{$q$}} c &= d
+\end{align*}
 Unchanged, $\fbox{op}$, $\text{\colorbox{yellow}{qr}}$, $\text{\fcolorbox{red}{white}{st}}$, and $\boxed{uv}$.
 \end{document}

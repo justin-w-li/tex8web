@@ -904,9 +904,13 @@ const typeset = {
   // \makebox with their width and position; the rows of align* with
   // macros written with \ensuremath, both rows set; in a footnote and a
   // theorem. \fbox in \operatorname and in math, \colorbox, \fcolorbox,
-  // and \boxed as before, and no formula an error.
+  // and \boxed as before. \makebox of width 0pt and of no width, a width
+  // in \width, the [s] position at its width, other \fboxsep and
+  // \fboxrule, \fbox through a macro, in color, in \emph, under a brace,
+  // and in an equation; in \intertext as before. No formula an error, and
+  // no command left in red as unknown.
   'test-textfbox': [
-    new RegExp(`${textNode(`in${sp}`)}${framed}${textNode('Hd')}<\\/menclose>`),
+    new RegExp(`<h3[^>]*>(?:(?!<\\/h3>)[^])*${textNode(`in${sp}`)}${framed}${textNode('Hd')}<\\/menclose>`),
     new RegExp(`${framed}${textNode(`a${sp}`)}${framed}<mi>b<\\/mi>${between}<\\/menclose>`),
     new RegExp(`${textNode(`c${sp}`)}${framed}${textNode('d')}<\\/menclose>`),
     new RegExp(`${textNode(`e${sp}`)}${framed}${textNode('f')}<\\/menclose>`),
@@ -943,7 +947,20 @@ const typeset = {
     /mathbackground='light-dark\(yellow[^']*'[^>]*><mtext>qr<\/mtext>/,
     /style='border: 2px solid light-dark\(red[^']*'[^>]*><mtext>st<\/mtext>/,
     /<menclose notation='box'><mrow data-mjx-texclass='ORD'><mstyle displaystyle='true'>(?:<\/?mrow[^>]*>)*<mi mathvariant='italic'>𝑢𝑣<\/mi>/,
+    new RegExp(`${widthBox('0pt', 'left')}${textNode('ov')}<\\/mpadded>${between}${textNode('lp')}`),
+    /<math xmlns='[^']*'><mtext>nw<\/mtext><\/math>/,
+    new RegExp(`${framed}${widthBox('1\\.5width', 'center')}${textNode('rel')}<\\/mpadded>`),
+    new RegExp(`<mpadded[^>]* width='3cm'[^>]*>${between}${textNode(`sp${sp}rd`)}<\\/mpadded>`),
+    new RegExp(`${textNode(`sep${sp}`)}${framed}${textNode('zero')}<\\/menclose>`),
+    new RegExp(`${textNode(`mac${sp}`)}${framed}${textNode('ro')}<\\/menclose>`),
+    new RegExp(`${textNode(`${sp}co${sp}`, " mathcolor='light-dark\\(magenta[^']*'")}${framed}${textNode('lor', " mathcolor='light-dark\\(magenta[^']*'")}<\\/menclose>`),
+    new RegExp(`<mstyle mathcolor='light-dark\\(blue[^']*'>${between}${textNode(`bl${sp}`)}${framed}${textNode('ue')}<\\/menclose>`),
+    new RegExp(`${textNode(`𝑒𝑚${sp}`, "[^>]* mathvariant='italic'")}${framed}${textNode('𝑝[hℎ]', "[^>]* mathvariant='italic'")}<\\/menclose>`),
+    new RegExp(`<mo>⏟<\\/mo><\\/munder>${between}${textNode(`ub${sp}`)}${framed}${textNode('br')}<\\/menclose>`),
+    new RegExp(`<mlabeledtr>(?:(?!<\\/mlabeledtr>)[^])*${textNode(`eq${sp}`)}${framed}${textNode('nu')}<\\/menclose>`),
+    /class='tex8web-intertext'>it <span class='fbox'[^>]*><mjx-container aria-label='q'/,
     /^(?![^]*<merror)/,
+    /^(?![^]*mathcolor='light-dark\(red)/,
   ],
   // \hspace*, \text, \mathrm, and \textbf in math in \thanks, on the title
   // and on an author, as in the PDF, with no \protect; the same in a
