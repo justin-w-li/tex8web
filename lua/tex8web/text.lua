@@ -1462,9 +1462,20 @@ local function index(node)
   end
 end
 
+-- whether a run holds only anchors, marks, and space
+local function shows_nothing(run)
+  for _, node in ipairs(run:get_children()) do
+    if node:is_element() and not is_mark(node) and not (node:get_element_name() == "a" and dom.is_blank(node))
+        or node:is_text() and node:get_text():find("%S") then
+      return false
+    end
+  end
+  return true
+end
+
 -- colors parent's children i to j, which are all between the marks
 local function paint(parent, i, j, value)
-  local children, out, run = parent:get_children(), {}, nil
+  local children, out, run, runs = parent:get_children(), {}, nil, {}
   for k, node in ipairs(children) do
     local block = node:is_element() and blocks[node:get_element_name()]
     if k < i or k > j or block then
@@ -1480,14 +1491,25 @@ local function paint(parent, i, j, value)
         or node:is_text() and node:get_text():gsub("\u{A0}", " "):find("%S") then
       if not run then
         run = parent:create_element("span", {style = "color:" .. value .. ";"})
-        out[#out + 1] = run
+        out[#out + 1], runs[run] = run, true
       end
       run:add_child_node(node)
     else
       out[#out + 1] = node
     end
   end
-  dom.set_children(parent, out)
+  -- (a run of anchors alone, as \addcontentsline writes beside a heading,
+  -- stays uncolored, so that heading_lists and page.lua's toc_targets find
+  -- its anchors as they do without a color)
+  local kept = {}
+  for _, node in ipairs(out) do
+    if runs[node] and shows_nothing(node) then
+      for _, child in ipairs(node:get_children()) do kept[#kept + 1] = child end
+    else
+      kept[#kept + 1] = node
+    end
+  end
+  dom.set_children(parent, kept)
 end
 
 -- colors from the mark from to the mark to, or without to, to the end of

@@ -455,11 +455,34 @@ end
 -- an entry before its heading has the plain name, and its anchor is moved
 -- to the front of the heading, which then takes that name. Its paragraph
 -- goes if nothing is left in it, so that css/tex8web.css sets the heading
--- right under a heading before it. An entry after its heading links to
--- the heading's anchor instead, as does one whose anchor text.lua's
--- heading_lists has moved into the heading.
+-- right under a heading before it. Paragraphs of anchors alone between
+-- the two, as memoir's \chapter* writes with hyperref, are passed over. An
+-- entry after its heading links to the heading's anchor instead, as does
+-- one whose anchor text.lua's heading_lists has moved into the heading,
+-- and one after a \phantomsection, whose anchors start the paragraph of
+-- text under the heading.
 local function unnumbered(el)
   return el and dom.class_matches(el, "like%a*Head") and el:get_element_name():match("^h[1-6]$") and el
+end
+
+-- whether only anchors and space come before node in its parent
+local function leads(node)
+  for _, child in ipairs(node:get_parent():get_children()) do
+    if child == node then return true end
+    if child:is_element() and not (child:get_element_name() == "a" and dom.is_blank(child))
+        or child:is_text() and child:get_text():find("%S") then
+      return false
+    end
+  end
+end
+
+-- whether el is a paragraph of anchors alone
+local function anchors_only(el)
+  if el:get_element_name() ~= "p" or el:get_text():find("%S") then return false end
+  for _, child in ipairs(dom.elements(el)) do
+    if child:get_element_name() ~= "a" then return false end
+  end
+  return true
 end
 
 function M.toc_targets(document)
@@ -468,13 +491,16 @@ function M.toc_targets(document)
   for _, link in ipairs(document:query_selector("nav.tex8web-toc div.tableofcontents a")) do
     local target = anchors[(link:get_attribute("href") or ""):match("^#(.+)")]
     local paragraph = target and target:get_parent()
+    local blank = paragraph and not paragraph:get_text():find("%S")
     if unnumbered(paragraph) then
       link:set_attribute("href", "#" .. anchor(paragraph))
-    elseif paragraph and paragraph:get_element_name() == "p" and not paragraph:get_text():find("%S") then
+    elseif paragraph and paragraph:get_element_name() == "p" and (blank or leads(target)) then
       local siblings, before, after = dom.elements(paragraph:get_parent())
       for i, el in ipairs(siblings) do
         if el == paragraph then
-          before, after = unnumbered(siblings[i - 1]), unnumbered(siblings[i + 1])
+          local j = i + 1
+          while blank and siblings[j] and anchors_only(siblings[j]) do j = j + 1 end
+          before, after = unnumbered(siblings[i - 1]), blank and unnumbered(siblings[j])
           break
         end
       end
