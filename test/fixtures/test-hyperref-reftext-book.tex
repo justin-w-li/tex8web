@@ -1,8 +1,8 @@
 % A \ref* inside the text of \hyperref[label]{...} in a book, whose target
 % counter is numbered within the chapter and sets its own \theH<counter>:
 % the link reads as in the PDF and its target exists. An \autoref or a
-% \cpageref after a \hyperref in the same paragraph links to its own
-% target.
+% \cpageref after a \hyperref, in the same paragraph or the next, links
+% to its own target. A \ref* outside \hyperref is no link.
 \documentclass{book}
 \usepackage{hyperref}
 \usepackage{cleveref}
@@ -13,11 +13,18 @@
 \chapter{First}\label{c1}
 \refstepcounter{ProbPart}\label{pp1}Part text.
 \section{Inner}\label{sec}
+Page before: \cpageref{sec}.
 \begin{equation}\label{e1}
   x = y
 \end{equation}
 
 \chapter{Second}
+First link: \hyperref[pp1]{x}.
+
+Next paragraph: \autoref{sec} and \cpageref{sec}.
+
+Outside: chapter~\ref*{c1} has no link.
+
 Two numbers: \hyperref[pp1]{exercise~\ref*{c1}\ref*{pp1}}.
 
 Auto after: \hyperref[pp1]{x} and \autoref{sec}.

@@ -3,7 +3,8 @@
 % plain text, italic, a theorem, sans-serif and typewriter text, a
 % footnote, and a heading. A \ref* outside \hyperref is no link, as in the
 % PDF. An \autoref or a \ref after a \hyperref in the same paragraph links
-% to its own target.
+% to its own target. A \hyperlink with a \ref* in its text, and a \url
+% after a \hyperref, read as before.
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{hyperref}
@@ -14,6 +15,7 @@
 \renewcommand{\theSub}{\alph{Sub}}
 \renewcommand{\theHSub}{\thesection.\theSub}
 \begin{document}
+\tableofcontents
 \section{One}\label{s1}
 \refstepcounter{Part}\label{p1}Part text.
 \refstepcounter{Sub}\label{q1}Sub text.
@@ -23,6 +25,11 @@
 \begin{theorem}\label{thm}
   A theorem.
 \end{theorem}
+\begin{figure}
+  \caption{C}\label{f1}
+\end{figure}
+
+Same target: \hyperref[s1]{Section~\ref*{s1}}.
 
 Starred: \hyperref[p1]{exercise~\ref*{s1}A}.
 
@@ -51,6 +58,12 @@ Auto inside: \hyperref[p1]{see~\autoref{thm}}.
 Name inside: \hyperref[p1]{see~\nameref*{s1}}.
 
 Auto after: \hyperref[p1]{x} and \autoref{thm}.
+
+Hyperlink: \hypertarget{t}{T}, \hyperlink{t}{exercise~\ref*{s1}A}.
+
+URL after: \hyperref[p1]{x} and \url{https://example.org}.
+
+Float: \hyperref[f1]{Figure~\ref*{f1}}.
 
 Note here.\footnote{Note: \ref*{s1} and \hyperref[p1]{ex~\ref*{s1}A}.}
 
