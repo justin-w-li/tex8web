@@ -1,0 +1,16 @@
+% A table of contents entry that \addcontentsline adds after \section*,
+% the top level of an article whose text has a color. The entry links
+% its heading, as it does without the color.
+\documentclass{article}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\begin{document}
+\color{black}
+\tableofcontents
+\section*{Intro}
+\addcontentsline{toc}{section}{Intro}
+Text of the introduction.
+
+\section{Two}
+Text of the second section.
+\end{document}

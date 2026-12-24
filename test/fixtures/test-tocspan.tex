@@ -1,10 +1,12 @@
 % Table of contents entries that \addcontentsline adds beside unnumbered
 % headings in a book whose text has a color: after \chapter*, \section*
 % with text or a blank line after it, \subsection*, a \section* in a local
-% color group, a \section* with a list after it, and \part*; and before
-% \chapter* right after the table of contents and before \section* right
-% after a numbered chapter. Each entry links its heading, as it does
-% without the color.
+% color group, a \section* with a list after it, \chapter* with
+% \phantomsection, a \section* with a \subsection* right after it, a
+% \section* whose entry has other text, and \part*; and before \chapter*
+% right after the table of contents, before \section* right after a
+% numbered chapter, and before the bibliography with \phantomsection. Each
+% entry links its heading, as it does without the color.
 \documentclass{book}
 \usepackage{xcolor}
 \usepackage{hyperref}
@@ -46,6 +48,27 @@ Text after the blue heading.
 \item First item.
 \item Second item.
 \end{enumerate}
+
+\chapter*{Acknowledgments}
+\phantomsection
+\addcontentsline{toc}{chapter}{Acknowledgments}
+Text of the acknowledgments.
+
+\section*{Upper}
+\addcontentsline{toc}{section}{Upper}
+\subsection*{Lower}
+\addcontentsline{toc}{subsection}{Lower}
+Text of the lower subsection.
+
+\section*{Notes on the proof}
+\addcontentsline{toc}{section}{Proof notes}
+Text of the proof notes.
+
+\phantomsection
+\addcontentsline{toc}{chapter}{Bibliography}
+\begin{thebibliography}{9}
+\bibitem{one} A. Author, \emph{A Book}, 2000.
+\end{thebibliography}
 
 \part*{Appendices}
 \addcontentsline{toc}{part}{Appendices}

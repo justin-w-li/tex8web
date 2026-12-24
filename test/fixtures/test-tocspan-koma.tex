@@ -1,7 +1,8 @@
 % Table of contents entries beside unnumbered headings in a KOMA-Script
 % book whose text has a color: \addpart, \addchap, and \addsec, which add
-% their own entries, and \section* with \addcontentsline after it. Each
-% entry links its heading, as it does without the color.
+% their own entries, \section* with \addcontentsline after it, and
+% \section* with \addcontentsline before it, right after a numbered
+% chapter. Each entry links its heading, as it does without the color.
 \documentclass{scrbook}
 \usepackage{xcolor}
 \usepackage{hyperref}
@@ -12,6 +13,8 @@
 Text of the preface.
 
 \chapter{One}
+\addcontentsline{toc}{section}{Before}
+\section*{Before}
 Text of the first chapter.
 
 \addsec{Remarks}

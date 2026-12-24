@@ -1,6 +1,7 @@
 % Table of contents entries that \addcontentsline adds beside unnumbered
 % headings in a book without hyperref, with a page color and a text
-% color: after \chapter*, \section*, and \subsection*, and tocbibind's
+% color: before \chapter* right after the table of contents, after
+% \chapter*, \section*, and \subsection*, and tocbibind's
 % entry for the bibliography. Each entry links its heading, as it does
 % without the colors.
 \documentclass{book}
@@ -10,6 +11,10 @@
 \pagecolor{yellow!10}
 \color{red!50!black}
 \tableofcontents
+\addcontentsline{toc}{chapter}{Foreword}
+\chapter*{Foreword}
+Text of the foreword.
+
 \chapter*{Preface}
 \addcontentsline{toc}{chapter}{Preface}
 Text of the preface.
