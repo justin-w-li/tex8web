@@ -859,35 +859,35 @@
 % --- links ------------------------------------------------------------------
 
 \catcode58 11
-% A reference read while another reference prints, as a \ref in the text of
-% \hyperref[label]{...}, is read by \T:ref (nameref.4ht, the \::ref of
-% latex.4ht). latex.4ht's \rEfLiNK there ignores \Configure{ref} and gives
-% the anchor to \a:rEfLiNK as an argument. Under \hyperref's
-% \Configure{ref}{}{}{}, which empties \a:rEfLiNK, the anchor id is then
-% printed before the number. This \T:ref calls the \rEfLiNK in force, with
-% the number rescanned, as latex.4ht does, which prints what
-% \Configure{ref} asks for: inside \hyperref's text, the number alone. A
-% \T:ref inside a number that \web@refwrap prints (an enumitem item whose
-% ref holds a \ref) keeps the \rEfLiNK saved by the outer one.
+% latex.4ht's \::ref sets \rEfLiNK to give the anchor to \a:rEfLiNK as an
+% argument, and so ignores \Configure{ref}. Under a \Configure{ref}{}{}{},
+% which empties \a:rEfLiNK, the anchor id is then printed before the
+% number. This body calls the \rEfLiNK in force, with the number
+% rescanned, as latex.4ht does, which prints what \Configure{ref} asks
+% for. Under html4's \Configure{ref}, that is the same link as latex.4ht
+% prints. With nameref, the body goes in \T:ref (nameref.4ht keeps
+% latex.4ht's \::ref there), which also reads a \ref in the text of
+% \hyperref[label]{...}, where hyperref.4ht's \Configure{ref}{}{}{} asks
+% for the number alone. A reference inside a number that \web@refwrap
+% prints (an enumitem item whose ref holds a \ref) keeps the \rEfLiNK
+% saved by the outer one.
 \ExplSyntaxOn
-\@ifpackageloaded { nameref }
+\cs_new:Npn \web@refwrap #1#2 { \web@rEfLiNK {#1} { \tl_rescan:nn { } {#2} } }
+\cs_new:Npn \web@ref #1
   {
-    \web@needs { T:ref }
-    \cs_new:Npn \web@refwrap #1#2 { \web@rEfLiNK {#1} { \tl_rescan:nn { } {#2} } }
-    \cs_set:cpn { T:ref } #1
-      {
+    {
+      \:SUBOff \:SUPOff \xdef \RefArg {#1} \SUBOn \SUPOn
+      \cs_if_eq:NNF \rEfLiNK \web@refwrap
         {
-          \:SUBOff \:SUPOff \xdef \RefArg {#1} \SUBOn \SUPOn
-          \cs_if_eq:NNF \rEfLiNK \web@refwrap
-            {
-              \cs_set_eq:NN \web@rEfLiNK \rEfLiNK
-              \cs_set_eq:NN \rEfLiNK \web@refwrap
-            }
-          \exp_args:No \o:ref { \RefArg }
+          \cs_set_eq:NN \web@rEfLiNK \rEfLiNK
+          \cs_set_eq:NN \rEfLiNK \web@refwrap
         }
-      }
+      \exp_args:No \o:ref { \RefArg }
+    }
   }
-  { }
+\@ifpackageloaded { nameref }
+  { \web@needs { T:ref } \cs_set_eq:cN { T:ref } \web@ref }
+  { \web@needs { ::ref } \cs_set_eq:cN { ::ref } \web@ref }
 \ExplSyntaxOff
 % latex.4ht's \ref reads its star but links \ref* as \ref. A \ref* is no
 % link in the PDF, so its \rEfLiNK prints the number alone.
@@ -895,15 +895,6 @@
 \DeclareDocumentCommand\:ref{s}{\IfBooleanTF{#1}
     {\Protect\web@refstar}{\Protect\::ref}}
 \def\web@refstar#1{{\Configure{ref}{}{}{}\::ref{#1}}}
-% hyperref.4ht's \hyperref leaves \hyper:normalise defined after a link to
-% a label, which only a URL link clears (\hyper@linkurl). The next \autoref
-% or \cpageref in the group then links to hyperref's name of its target
-% and puts the link to the number inside it.
-\@ifpackageloaded{hyperref}{%
-    \web@needs{label@@hyperref}%
-    \let\web@labelhyperref\label@@hyperref
-    \def\label@@hyperref{\global\let\hyper:normalise\:UnDef\web@labelhyperref}%
-}{}
 \catcode58 12
 \@ifpackageloaded{hyperref}{%
     % tex4ht's \nolinkurl fails on "_" inside \author. With this definition,

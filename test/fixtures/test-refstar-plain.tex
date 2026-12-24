@@ -1,0 +1,13 @@
+% A \ref* in a document without hyperref: the kernel's \ref takes a star,
+% and the PDF prints the number with no link. A \ref beside it keeps its
+% link.
+\documentclass{article}
+\begin{document}
+\section{One}\label{s1}
+\begin{equation}\label{e1}
+  x = y
+\end{equation}
+Starred: \ref*{s1} and \emph{italic \ref*{s1}} and \ref*{e1}.
+
+Unstarred: \ref{s1}.
+\end{document}

@@ -3419,6 +3419,12 @@ const contents = {
     refLink('Auto after: <a [^>]*>x<\\/a> and ', 'section~1\\.1', '#inner'),
     refLink('Page after: ', 'x', 'Part text\\.'),
   ],
+  // (a \ref* without hyperref prints the number alone, as in the PDF,
+  // and a \ref keeps its link)
+  'test-refstar-plain': [
+    /Starred: 1 and <span class='cmti-10'>italic 1\s*<\/span>\s*and 1\./,
+    /Unstarred: <a href='#one'>1<\/a>\./,
+  ],
 };
 
 // Text back in its font after a font command that the PDF keeps in a

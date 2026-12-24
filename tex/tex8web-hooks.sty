@@ -574,7 +574,12 @@
     \tl_gclear:N \g__web_xr_text_tl
   }
 % (hyperref.4ht's \label@@hyperref: its text, kept until the text prints,
-% for a reference to another document's label that LaTeX wrote)
+% for a reference to another document's label that LaTeX wrote. The
+% wrapper also clears \hyper:normalise, which hyperref.4ht's \hyperref
+% leaves defined after a link to a label and only a URL link clears
+% (\hyper@linkurl). The next \autoref or \cpageref in the group would
+% otherwise link to hyperref's name of its target and put the link to the
+% number inside it.)
 \AddToHook { file/hyperref.4ht/after } { \__web_xr_wrap_hyperref: }
 \cs_new_protected:Npn \__web_xr_wrap_hyperref:
   {
@@ -582,6 +587,7 @@
     \cs_gset_eq:NN \__web_xr_hyperref:Nnn \label@@hyperref
     \cs_gset:Npn \label@@hyperref ##1##2##3
       {
+        \cs_undefine:c { hyper:normalise }
         \bool_gset_true:N \g__web_xr_hyperref_bool
         \tl_gset:Nn \g__web_xr_text_tl {##3}
         \__web_xr_hyperref:Nnn ##1 {##2} { \__web_xr_hyperref_clear: ##3 }
