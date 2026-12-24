@@ -1,0 +1,23 @@
+% memoir with hyperref: footnote marks in a chapter heading with a short
+% title, in a section heading listed in the table of contents, in table
+% captions, in a list, and in a second chapter, where memoir numbers the
+% notes from 1 again. Each mark is one link to its note, as in book.
+\documentclass{memoir}
+\usepackage{hyperref}
+\begin{document}
+\tableofcontents
+\chapter[Short]{Long\footnote{Chapter note.}}
+\section{Head\footnote{Section note.}}
+\begin{table}
+\caption{Data\protect\footnote{Caption note.}}
+\end{table}
+\begin{table}
+\caption{More\footnotemark}
+\end{table}
+\footnotetext{Caption mark note.}
+\begin{itemize}
+\item Item\footnote{List note.}
+\end{itemize}
+\chapter{Two}
+Again\footnote{Chapter two note.} text.
+\end{document}

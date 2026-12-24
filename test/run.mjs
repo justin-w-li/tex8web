@@ -1919,8 +1919,12 @@ const memfootMark = (before, mark, text) => new RegExp(`${before}(?:<\\/span>)?<
   + `[^]*<span class='footnote-mark'><a href='#\\1-bk' id='\\1'><sup class='textsuperscript'>${mark}<\\/sup><\\/a><\\/span>`
   + `<span class='[^']*'>${text}`);
 const memfootNoOuter = {
-  source: 'no link to an Hfootnote anchor, and no link inside another link',
-  test: html => !/href='#Hfootnote/.test(html) && !/<a [^>]*>(?:(?!<\/a>)[^])*<a /.test(html),
+  source: 'a target on the page for every link to an anchor, and no link inside another link',
+  test: html => {
+    const ids = new Set([...html.matchAll(/ (?:id|name)='([^']+)'/g)].map(m => m[1]));
+    return [...html.matchAll(/ href='#([^']+)'/g)].every(([, id]) => ids.has(id))
+      && !/<a [^>]*>(?:(?!<\/a>)[^])*<a /.test(html);
+  },
 };
 // An \underline in a heading's title, in the heading, an entry of the
 // table of contents, and a \nameref: the title's text, where each of
@@ -3281,9 +3285,21 @@ const contents = {
       ['Italic', '3', 'Note nine italic\\.'], ['Sans', '4', 'Note ten sans\\.'], ['Mono', '5', 'Note eleven mono\\.'],
       ['Stated', '6', 'Note twelve theorem\\.'], ['Head', '7', 'Note thirteen heading\\.'],
       ['Cell', '8', 'Note fourteen cell\\.'], ['Boxed', 'a', 'Note a minipage\\.']].map(args => memfootMark(...args)),
+    // (two adjacent marks: the second right after the first, with only an
+    // anchor between them, as memoir without hyperref gives)
+    memfootMark('Two', '10', 'First of two\\.'),
+    memfootMark("Two<span class='footnote-mark'><a [^>]*><sup class='textsuperscript'>10<\\/sup><\\/a><\\/span>(?:<a id='[^']*'><\\/a>)?",
+      '11', 'Second of two\\.'),
     /Verbatim<span class='footnote-mark'>(?:<a [^>]*>)?<sup class='textsuperscript'>9<\/sup>(?:<\/a>)?<\/span> text\./,
     /Paged(?:<a id='[^']*'><\/a>)*<a href='#mem_Hpagenote\.1'><sup class='textsuperscript'>(?:<[^>]*>)*1(?:<[^>]*>)*<\/sup><\/a> text\.[^]*<a id='mem_Hpagenote\.1'><\/a>\s*Page note one\./,
     /An Author<\/span><a href='#tk-1' id='kt-1'><span class='thank-mark'>[^]*<a href='#kt-1' id='tk-1'><sup class='textsuperscript'>∗<\/sup><\/a><\/span><span class='[^']*'>A thanks of the author\./],
+  // (marks in a chapter heading with a short title, a section heading in
+  // the table of contents, table captions, a list, and a second chapter,
+  // whose first note is numbered 1 again)
+  'test-memfoot-lists': [memfootNoOuter,
+    ...[['Long', '1', 'Chapter note\\.'], ['Head', '2', 'Section note\\.'], ['Data', '3', 'Caption note\\.'],
+      ['More', '4', 'Caption mark note\\.'], ['Item', '5', 'List note\\.'], ['Again', '1', 'Chapter two note\\.']]
+      .map(args => memfootMark(...args))],
   // (the same with \paragraphfootnotes)
   'test-memfoot-paragraph': [memfootNoOuter, memfootMark('First', '1', 'Note one run in\\.'),
     memfootMark('second', '2', 'Note two run in\\.')],
