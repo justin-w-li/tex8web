@@ -390,6 +390,14 @@ const boldItalic = '1D46[89A-F]|1D4[78][0-9A-F]|1D49[0-9AB]|1D71[C-F]|1D7[234][0
 // characters)
 const boldChar = `(?:(?:${boldItalic})[' ]|[0-9A-F]+ [-\\w]*-B')`;
 const kernSpace = "<mjx-mspace style='(?:margin-right|width): [^']*'><\\/mjx-mspace>";
+// (for test-textfbox: the tags of rows and styles between two parts of a
+// formula, the start of a framed box, a text node, a box of a width and
+// an alignment, a space in text, and a \neg, as an mi or an mo)
+const between = '(?:<\\/?m(?:row|style)[^>]*>)*', framed = `<menclose notation='box'>${between}`;
+const textNode = (text, attributes = '[^>]*') => `<mtext${attributes}>${text}<\\/mtext>${between}`;
+const widthBox = (width, align) => `<mpadded(?=[^>]* width='${width}')(?=[^>]* data-align='${align}')[^>]*>${between}`;
+const sp = '[  ]';
+const neg = '<m[io][^>]*>¬<\\/m[io]>';
 const typeset = {
   // (in align*, each right-hand column after a macro pair's matrix starts
   // with {}, and none is put in a matrix's cells; a \label on a row with
@@ -885,6 +893,57 @@ const typeset = {
     /<math xmlns='[^']*'><mtext>x-y<\/mtext><\/math>/,
     /<mtext>u-<\/mtext><mtext>-v<\/mtext>/,
     /<mi>m<\/mi><mo[^>]*>−<\/mo><mi>n<\/mi>/,
+  ],
+  // \fbox, \framebox, and \makebox in the text of \fbox, \boxed, \text,
+  // \mbox, and \hbox in math as framed boxes, as in the PDF: in a heading,
+  // nested, in \mbox and \hbox, three deep with math inside, in \textbf
+  // with its font, in a subscript, after \small at its size, alternating
+  // with \text, in \textit, \texttt, \textsf, and \textrm with their
+  // fonts, in \raisebox, empty, in math in \text in \fbox, beside math,
+  // in \boxed and holding \boxed, and in a display; \framebox and
+  // \makebox with their width and position; the rows of align* with
+  // macros written with \ensuremath, both rows set; in a footnote and a
+  // theorem. \fbox in \operatorname and in math, \colorbox, \fcolorbox,
+  // and \boxed as before, and no formula an error.
+  'test-textfbox': [
+    new RegExp(`${textNode(`in${sp}`)}${framed}${textNode('Hd')}<\\/menclose>`),
+    new RegExp(`${framed}${textNode(`a${sp}`)}${framed}<mi>b<\\/mi>${between}<\\/menclose>`),
+    new RegExp(`${textNode(`c${sp}`)}${framed}${textNode('d')}<\\/menclose>`),
+    new RegExp(`${textNode(`e${sp}`)}${framed}${textNode('f')}<\\/menclose>`),
+    new RegExp(`${textNode(`g${sp}`)}${framed}${textNode('h')}<\\/menclose>`),
+    new RegExp(`${framed}${textNode(`i${sp}`)}${framed}${textNode(`j${sp}`)}${framed}<msup><mi>k<\\/mi><mn>2<\\/mn><\\/msup>`),
+    new RegExp(`${textNode(`𝐥${sp}`, " mathvariant='bold'")}${framed}${textNode('𝐦', " mathvariant='bold'")}<\\/menclose>`),
+    new RegExp(`<msub><mi>x<\\/mi>${between}${textNode(`n${sp}`)}${framed}${textNode('o')}<\\/menclose>`),
+    new RegExp(`${textNode(`p${sp}`)}${framed}${textNode('q', "[^>]* mathsize='0\\.9'[^>]*")}<\\/menclose>`),
+    new RegExp(`${textNode(`r${sp}`)}${framed}${textNode(`s${sp}`)}${framed}${textNode('t')}<\\/menclose>`),
+    new RegExp(`${textNode(`𝑢${sp}`, " mathvariant='italic'")}${framed}${textNode('𝑣', " mathvariant='italic'")}<\\/menclose>`),
+    new RegExp(`${textNode(`𝚠${sp}`, " mathvariant='monospace'")}${framed}${textNode('𝚢', " mathvariant='monospace'")}<\\/menclose>`),
+    new RegExp(`${textNode(`𝗓${sp}`, " mathvariant='sans-serif'")}${framed}${textNode('𝖠', " mathvariant='sans-serif'")}<\\/menclose>`),
+    new RegExp(`${textNode(`B${sp}`)}${framed}${textNode('C')}<\\/menclose>`),
+    /<mi mathvariant='normal'>D<\/mi><menclose notation='box'><mtext>E<\/mtext><\/menclose>/,
+    new RegExp(`${textNode(`F${sp}`)}<mpadded[^>]* voffset='\\+1ex'[^>]*>${between}${framed}${textNode('G')}<\\/menclose>`),
+    new RegExp(`${textNode(`H${sp}?`)}${framed}<\\/menclose>`),
+    new RegExp(`${framed}${textNode(`I${sp}`)}${textNode(`J${sp}`)}${framed}${textNode('K')}<\\/menclose>`),
+    new RegExp(`<mi>α<\\/mi><mo[^>]*>\\+<\\/mo>${between}${textNode(`L${sp}`)}${framed}<mi>β<\\/mi>${between}<\\/menclose>${between}${textNode(`${sp}M`)}<mo[^>]*>=<\\/mo><mi>γ<\\/mi>`),
+    new RegExp(`${framed}${textNode(`N${sp}`)}${framed}${textNode('O')}<\\/menclose>`),
+    new RegExp(`${textNode(`P${sp}`)}${framed}(?:(?!<\\/menclose>)[^])*<mi>Q<\\/mi>`),
+    new RegExp(`${textNode(`R${sp}`)}${framed}${textNode('S')}<\\/menclose>`),
+    new RegExp(`${framed}${widthBox('2cm', 'left')}${textNode('T')}<\\/mpadded>`),
+    new RegExp(`${framed}${widthBox('3cm', 'center')}${textNode('U')}<\\/mpadded>`),
+    new RegExp(`${framed}${framed}${widthBox('1in', 'right')}${textNode('V')}<\\/mpadded>`),
+    new RegExp(`${widthBox('1cm', 'center')}${textNode('W')}<\\/mpadded>`),
+    new RegExp(`${textNode(`X${sp}`)}${widthBox('2cm', 'left')}${textNode('Y')}<\\/mpadded>`),
+    new RegExp(`${framed}${widthBox('2cm', 'right')}${textNode('Z')}<\\/mpadded>`),
+    new RegExp(`<math display='block'[^>]*>${between}${textNode(`Display${sp}`)}${framed}${textNode('ab')}<\\/menclose>${between}${textNode(`${sp}and${sp}`)}${framed}(?:<mi>c<\\/mi><mi>d<\\/mi>|<mi mathvariant='italic'>𝑐𝑑<\\/mi>)`),
+    new RegExp(`${framed}${neg}(?:(?!<\\/mtd>)[^])*?${framed}<mi>R<\\/mi>${between}<\\/menclose>(?:(?!<\\/mtd>)[^])*?<m(?:o|text)[^>]*>∨<\\/m(?:o|text)>(?:(?!<\\/mtd>)[^])*?${framed}(?:(?!<\\/menclose>)[^])*<mi>S<\\/mi>(?:(?!<\\/menclose>)[^])*<mo[^>]*>∧<\\/mo>(?:(?!<\\/menclose>)[^])*<mi>T<\\/mi>`),
+    new RegExp(`<mo[^>]*>≡<\\/mo>(?:(?!<\\/mtd>)[^])*?${framed}${neg}${between}<mi>R<\\/mi>${between}<\\/menclose>${between}${textNode(`${sp}and${sp}`)}${framed}${neg}(?:(?!<\\/mtr>)[^])*<\\/mtr><mtr>(?:(?!<\\/mtr>)[^])*${framed}${textNode('ef')}<\\/menclose>`),
+    new RegExp(`${textNode(`gh${sp}`)}${framed}${textNode('ij')}<\\/menclose>`),
+    new RegExp(`${textNode(`kl${sp}`)}${framed}${textNode('mn')}<\\/menclose>`),
+    /<math xmlns='[^']*'><menclose notation='box'><mtext>op<\/mtext><\/menclose><\/math>/,
+    /mathbackground='light-dark\(yellow[^']*'[^>]*><mtext>qr<\/mtext>/,
+    /style='border: 2px solid light-dark\(red[^']*'[^>]*><mtext>st<\/mtext>/,
+    /<menclose notation='box'><mrow data-mjx-texclass='ORD'><mstyle displaystyle='true'>(?:<\/?mrow[^>]*>)*<mi mathvariant='italic'>𝑢𝑣<\/mi>/,
+    /^(?![^]*<merror)/,
   ],
   // \hspace*, \text, \mathrm, and \textbf in math in \thanks, on the title
   // and on an author, as in the PDF, with no \protect; the same in a

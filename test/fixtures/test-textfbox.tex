@@ -1,0 +1,42 @@
+% \fbox, \framebox, and \makebox in the text of \fbox, \boxed, \text,
+% \mbox, and \hbox in math, which the PDF sets as framed boxes: nested to
+% three deep, with math in the inner box, with text and math beside
+% them, in \textbf, \textit, \texttt, \textsf, \textrm, and
+% \operatorname, in a subscript, after \small, in \raisebox, empty, in
+% math in \text in \fbox, in a display, in the rows of align* with
+% macros written with \ensuremath, in a heading, a footnote, and a
+% theorem; \framebox and \makebox with a width and a position. \fbox in
+% math, \colorbox and \fcolorbox in \text, and \boxed stay as they are.
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\newcommand{\nott}{\ensuremath{\neg}}
+\newcommand{\orr}{\ensuremath{\vee}}
+\newcommand{\andd}{\ensuremath{\wedge}}
+\begin{document}
+\section{Frames \texorpdfstring{$\text{in \protect\fbox{Hd}}$}{in Hd}}
+Nested, $\fbox{a \fbox{$b$}}$. In text, $\text{c \fbox{d}}$.
+In a box, $\mbox{e \fbox{f}}$ and $\hbox{g \fbox{h}}$.
+Three deep, $\fbox{i \fbox{j \fbox{$k^2$}}}$.
+Bold, $\textbf{l \fbox{m}}$. Script, $x_{\text{n \fbox{o}}}$.
+Small, $\text{\small p \fbox{q}}$. Alternating, $\text{r \fbox{\text{s \fbox{t}}}}$.
+Italic, $\textit{u \fbox{v}}$, typewriter, $\texttt{w \fbox{y}}$, sans, $\textsf{z \fbox{A}}$, and roman, $\textrm{B \fbox{C}}$.
+Operator, $\operatorname{D\fbox{E}}$. Raised, $\text{F \raisebox{1ex}{\fbox{G}}}$.
+Empty, $\text{H \fbox{}}$. Math in text in a frame, $\fbox{I $\text{J \fbox{K}}$}$.
+Beside, $\alpha + \text{L \fbox{$\beta$} M} = \gamma$.
+Boxed, $\boxed{\text{N \fbox{O}}}$ and $\text{P \boxed{Q}}$.
+Frame boxes, $\text{R \framebox{S}}$, $\text{\framebox[2cm][l]{T}}$, $\mbox{\framebox[3cm]{U}}$, and $\fbox{\framebox[1in][r]{V}}$.
+Make boxes, $\text{\makebox[1cm]{W}}$, $\mbox{X \makebox[2cm][l]{Y}}$, and $\fbox{\makebox[2cm][r]{Z}}$.
+\[ \text{Display \fbox{ab} and \fbox{$cd$}} \]
+\begin{align*}
+\fbox{\nott(\fbox{$R$} \orr \fbox{$(S \andd T)$})} &\equiv \text{\fbox{\nott$R$} and \fbox{\nott$(S \andd T)$}}\\
+&\equiv \fbox{ef}
+\end{align*}
+In a footnote.\footnote{A note, $\text{gh \fbox{ij}}$.}
+\begin{theorem}
+In a theorem, $\text{kl \fbox{mn}}$.
+\end{theorem}
+Unchanged, $\fbox{op}$, $\text{\colorbox{yellow}{qr}}$, $\text{\fcolorbox{red}{white}{st}}$, and $\boxed{uv}$.
+\end{document}
