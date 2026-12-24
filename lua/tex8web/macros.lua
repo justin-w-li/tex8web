@@ -37,6 +37,9 @@ local fallbacks = {
   -- are empty in math. The script goes on an empty base in a group, as
   -- after V_{0} a bare _ is a double subscript.
   ["\\enskip"] = "\\newcommand{\\enskip}{\\enspace}",
+  -- (amsmath's and LaTeX's, as \medmuskip and \thickmuskip)
+  ["\\medspace"] = "\\newcommand{\\medspace}{\\:}",
+  ["\\thickspace"] = "\\newcommand{\\thickspace}{\\;}",
   ["\\textsubscript"] = "\\def\\({}\\def\\){}\\newcommand{\\textsubscript}[1]{{\\({}_{\\text{#1}}\\)}}",
   ["\\textsuperscript"] = "\\def\\({}\\def\\){}\\newcommand{\\textsuperscript}[1]{{\\({}^{\\text{#1}}\\)}}",
   ["\\emph"] = "\\newcommand{\\emph}[1]{\\textit{#1}}",

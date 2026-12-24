@@ -1715,6 +1715,18 @@
 % \Configure{ } still applies)
 \expandafter\protected\expandafter\def\expandafter\ \expandafter{\ }
 \expandafter\protected\expandafter\def\expandafter\nobreakspace\expandafter{\nobreakspace}
+% (an \edef expands LaTeX's robust spaces, \dots, \bmod, \pmod, and
+% \ensuremath, and latex.4ht's \mbox, to internals such as
+% \leavevmode@ifvmode\kern.16667em and \n:mbox:, which MathJax cannot
+% read in a formula that an \edef saved, as a package saves the label of
+% a proof's line. In horizontal mode, tex8web's \, above expands to the
+% special of U+202F, whose text has an ampersand. A \protected command
+% that calls a copy keeps each name, which MathJax reads as LaTeX does)
+\def\web@keepname#1{\ifdefined#1%
+    \expandafter\let\csname web@kept@\string#1\endcsname#1%
+    \protected\edef#1{\expandafter\noexpand\csname web@kept@\string#1\endcsname}\fi}
+\@tfor\web@a:=\,\;\:\!\>\enspace\thinspace\negthinspace\medspace\thickspace
+        \mbox\text\dots\bmod\pmod\ensuremath\do{\expandafter\web@keepname\web@a}
 % (an empty group after the font, as in \web@headsize, tex8web-page.tex)
 \catcode58 11
 \def\web@hspace@box#1#2#3{\ifx\EndPicture\:UnDef \leavevmode
