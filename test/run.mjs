@@ -922,9 +922,16 @@ const speech = {
     /aria-label='CH sub 3 (?:CH sub 2 ){6}OH \uE429 with heat below and H of sub 2 SO sub 4 above CH sub 3 (?:CH sub 2 ){5}CH equals CH sub 2'/,
   ],
   // (a blank of a set width read as no words, never as "t o" and a
-  // length's name)
-  'test-hbox-to': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/],
-  'test-hbox-to-12pt': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/],
+  // length's name, with no error and no name in red, and in brackets
+  // the blank alone. A box of a length set again in the text is left as
+  // it is in each of the four formulas, where the config's \rb is empty.)
+  'test-hbox-to': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
+    /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
+    /(?:[^]*?aria-label='open bracket close bracket'){20}/],
+  'test-hbox-to-12pt': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
+    /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
+    /(?:[^]*?aria-label='open bracket close bracket'){4}/],
+  'test-hbox-to-reset': [/(?:[^]*?aria-label='open bracket t o close bracket'){4}/],
   'test-speech': [/aria-label='a divides b'/, /aria-label='3 divides 12'/,
     /aria-label='the set of all x such that x is greater than 0'/, /aria-label='the absolute value of x'/],
   // (the conditionals in each form, then the bars that are none)

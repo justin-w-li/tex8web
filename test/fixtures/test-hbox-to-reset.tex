@@ -1,0 +1,11 @@
+% Checks cases the fix must not break: a box of a length that the text
+% sets again, also in a group, is left as it is in each formula, and
+% never takes a value the length does not have there.
+\documentclass{article}
+\newlength{\rb}
+\setlength{\rb}{1.5em}
+\newcommand{\rgap}{\hbox to\rb{}}
+\begin{document}
+First, $[\rgap]$. \setlength{\rb}{3em}Then $[\rgap]$, in a group
+{\setlength{\rb}{1em}$[\rgap]$}, and after it $[\rgap]$.
+\end{document}
