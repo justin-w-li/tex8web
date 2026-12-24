@@ -875,37 +875,36 @@
     \web@needs{@@@setcpagerefrange}%
     \web@needs{cref@getlabel}%
     \web@needs{cpageref@getlabel}%
-    % (#1 the format, #2 the label macro, #3 the value, as cleveref's
-    % \@@@setcref; a page reference gives \cpageref@getlabel)
-    \def\web@crefset#1#2#3{\bgroup
-        \def\rEfLiNK##1##2{\Link{##1}{}}%
-        \let\web@xr@cref\@firstoftwo
-        \def\XRrEfLiNK[##1]##2##3{\Link[##1]{##2}{}}%
+    % (#1 \cref@getlabel or \cpageref@getlabel, #2 the format, #3 the
+    % label, as cleveref's \@@@setcref; a range has #3 and #4 the labels of
+    % its ends, as cleveref's \@@@setcrefrange)
+    \def\web@crefset#1#2#3{%
         #1{#3}{\@templabel}%
-        \web@ifcrefstarred{#2{\@templabel}{}{}}%
-            {#2{\@templabel}{\web@creflink{#3}}{\web@crefend}}%
-        \egroup
+        \if@crefstarred
+            #2{\@templabel}{}{}%
+        \else
+            #2{\@templabel}{\web@creflink{#3}}{\web@crefend}%
+        \fi
     }%
-    \def\web@crefsetrange#1#2#3#4{\bgroup
-        \def\rEfLiNK##1##2{\Link{##1}{}}%
-        \let\web@xr@cref\@firstoftwo
-        \def\XRrEfLiNK[##1]##2##3{\Link[##1]{##2}{}}%
+    \def\web@crefsetrange#1#2#3#4{%
         #1{#3}{\@labela}%
         #1{#4}{\@labelb}%
-        \web@ifcrefstarred{#2{\@labela}{\@labelb}{}{}{}{}}%
-            {#2{\@labela}{\@labelb}{\web@creflink{#3}}{\web@crefend}%
-                {\web@creflink{#4}}{\web@crefend}}%
-        \egroup
+        \if@crefstarred
+            #2{\@labela}{\@labelb}{}{}{}{}%
+        \else
+            #2{\@labela}{\@labelb}{\web@creflink{#3}}{\web@crefend}%
+                {\web@creflink{#4}}{\web@crefend}%
+        \fi
     }%
     % (the start of a link to the target of label #1, from its number
     % field)
     \def\web@creflink#1{\bgroup
+        \def\rEfLiNK##1##2{\Link{##1}{}}%
+        \let\web@xr@cref\@firstoftwo
+        \def\XRrEfLiNK[##1]##2##3{\Link[##1]{##2}{}}%
         \expandafter\expandafter\expandafter\@firstoffive
         \csname r@#1\endcsname{}{}{}{}{}}%
     \def\web@crefend{\EndLink\egroup}%
-    % (\if@crefstarred exists only under hyperref or varioref)
-    \def\web@ifcrefstarred{\ifx\if@crefstarred\iftrue
-        \expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi}%
     \def\web@setcref{\web@crefset\cref@getlabel}%
     \def\web@setcrefrange{\web@crefsetrange\cref@getlabel}%
     \def\web@setcpageref{\web@crefset\cpageref@getlabel}%

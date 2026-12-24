@@ -1890,6 +1890,7 @@ const ulRefs = (...numbers) => new RegExp(`Refs: ${numbers.map(n => `<a href='#[
 // it, and the number of the second end.
 const crefNb = "<span class='tex8web-nbsp'> </span>";
 const crefLink = (id, text) => `<a href='#${id}'[^>]*>${text}<\\/a>`;
+const eqRange = `eqs\\.${crefNb}\\(<a href='#[^']+'>2\\.1</a>\\) to${crefNb}\\(<a href='#[^']+'>2\\.3</a>\\)`;
 const crefRange = (before, [idA, textA], [idB, textB], after = '\\.') =>
   new RegExp(`${before}${crefLink(idA, textA)} to${crefNb}${crefLink(idB, textB)}${after}`);
 // (in italic or a footnote's font, each end's text keeps the font's span,
@@ -1945,8 +1946,18 @@ const contents = {
     crefFontRange(`Noted: chapters${crefNb}`, 'cmr-8', ['beta', '2'], ['gamma', '3'], '\\.'),
     // (equations and theorems, whose anchors are not headings': the number
     // in the parentheses is the link, as in the PDF)
-    new RegExp(`Equations: ${[1, 2].map(() => `eqs\\.${crefNb}\\(<a href='#[^']+'>2\\.1</a>\\) to${crefNb}\\(<a href='#[^']+'>2\\.3</a>\\)`).join('; ')}\\.`),
+    new RegExp(`Equations: ${eqRange}; ${eqRange}\\.`),
     new RegExp(`Theorems: theorems${crefNb}<a href='#[^']+'>1</a> to${crefNb}<a href='#[^']+'>3</a>\\.`),
+    crefTargets,
+  ],
+  // (memoir, no hyperref, nameinlink and varioref: the PDF has no links,
+  // and each end's name and number link to its target, as a single \cref
+  // does on the page)
+  'test-crefrange-memoir': [
+    new RegExp(`Range: ${crefLink('middle', `parts${crefNb}II`)} to${crefNb}${crefLink('closing', 'III')} and ${crefLink('beta', `chapters${crefNb}2`)} to${crefNb}${crefLink('gamma', '3')}\\.`),
+    new RegExp(`List: ${crefLink('first', `sections${crefNb}2\\.1`)} to${crefNb}${crefLink('third', '2\\.3')}\\.`),
+    new RegExp(`Varioref: ${crefLink('beta', `chapters${crefNb}2`)} to${crefNb}${crefLink('gamma', '3')} on pages${crefNb}${crefLink('beta', '\\d+')}–${crefLink('gamma', '\\d+')}\\.`),
+    new RegExp(`Single: ${crefLink('beta', `chapter${crefNb}2`)}\\.`),
     crefTargets,
   ],
   // (book, no hyperref, capitalise and noabbrev: the PDF has no links, and
@@ -4741,8 +4752,8 @@ const external = {
   'test-xr': [...latexAux, said('Equation @.', '\\(3\\)'),
     // (\cref with its name and no link, and \getrefnumber as a number)
     said('Cleveref @.', `section${nbsp}1\\.1`), said('Getrefnumber @.', '1'),
-    // (cleveref's page references and ranges, whose links read the label's
-    // anchor and URL fields: no link to this page)
+    // (cleveref's page references and ranges: the number field of a label
+    // that LaTeX wrote opens no link, in a range as in a \cref)
     said('Cleveref page @. Cleveref range @. Cleveref page range @.', `page${nbsp}2`,
       `sections${nbsp}1\\s+to${nbsp}1\\.1`, `pages${nbsp}3\\s+to${nbsp}2`),
     // (\getrefnumber expanded in \ifthenelse's test, and in a label of this

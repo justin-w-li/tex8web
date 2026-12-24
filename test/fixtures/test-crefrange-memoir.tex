@@ -1,0 +1,25 @@
+% cleveref's ranges with nameinlink and varioref, without hyperref, in
+% memoir: \crefrange, a \cref list that cleveref compresses, and
+% varioref's \vrefrange. The PDF has no links. On the page each end's
+% name and number link to its target, as a single \cref does.
+\documentclass[openany,oneside]{memoir}
+\usepackage{varioref}
+\usepackage[nameinlink]{cleveref}
+\begin{document}
+\part{Opening}\label{p1}
+\chapter{Alpha}\label{c1}
+Range: \crefrange{p2}{p3} and \crefrange{c2}{c3}.
+
+List: \cref{s1,s2,s3}.
+
+Varioref: \vrefrange{c2}{c3}.
+
+Single: \cref{c2}.
+\part{Middle}\label{p2}
+\chapter{Beta}\label{c2}
+\section{First}\label{s1}
+\section{Second}\label{s2}
+\section{Third}\label{s3}
+\part{Closing}\label{p3}
+\chapter{Gamma}\label{c3}
+\end{document}
