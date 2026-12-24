@@ -1519,6 +1519,24 @@ const everyFormulaGaps = {
   'test-amsdots-array': [[0, '⋯', 1], [1, '⋯', 1], [2, '⋯', 1], [3, '⋯', 1], [4, '⋯', 1], [5, '⋯', 1.167],
     [6, '⋯', 1.156], [6, '⋯', 1, null, 1], [7, '⋯', 0.137, null, 0, '𝑎']],
   'test-amsdots-cases': [[0, '⋯', 1], [1, '…', 1], [2, '⋯', 1.167]],
+  // (a blank or a box of a set width in math, from [ to ], or to and from
+  // the box's character. Measured in pdflatex, in the fixtures' preambles,
+  // as the \wd of \hbox{$[...]$} less that of \hbox{$[]$}: cmmi10's m is
+  // 8.78pt, 2em of cmr10 20pt, 1cm 28.45pt, \lb 15pt, \dd 12pt, and half
+  // of m 4.39pt. The boxes' characters, cmr10's x 5.278pt, cmmi10's a
+  // 5.286pt and x 5.715pt, take the rest of the box at the side of the
+  // fills. After = in align*, TeX's thick space, 2.778pt, adds to the
+  // blank. The blank keeps its 8.78pt in the footnote's 8pt, 1.098em, and
+  // in the heading's 14.4pt, 0.61em. At 12pt, cmmi12's m is 10.278pt,
+  // 2em of cmr12 23.5pt, and \lb, 1.5em of cmr12, 17.625pt)
+  'test-hbox-to': [[0, '[', 0.878, ']'], [1, '[', 0.878, ']'], [2, '[', 2, ']'], [3, '[', 2, ']'],
+    [4, '[', 2.845, ']'], [5, '[', 0.5, ']'], [6, '[', 1.5, ']'], [7, '[', 1.2, ']'], [8, '[', 0.439, ']'],
+    [9, '[', 1.5, ']'], [10, '[', 0.175, 'x'], [10, 'x', 0.175, ']'], [11, '[', 0, '𝑎'], [11, '𝑎', 2.471, ']'],
+    [12, '[', 0.306, '𝑥'], [12, '𝑥', 0, ']'], [13, '[', 0.878, ']'], [14, '[', 0.878, ']'], [15, '[', 0.878, ']'],
+    [16, '[', 1.756, ']'], [17, '[', 0.878, ']'], [18, '[', 0.153, '𝑥'], [18, '𝑥', 0.153, ']'],
+    [19, '[', 0.153, '𝑥'], [19, '𝑥', 0.153, ']'], [20, '[', 0.878, ']'], [21, '=', 1.156, '𝑏'],
+    [21, '𝑐', 1.156, '='], [22, '[', 0.878, ']'], [23, '[', 0.878, ']'], [24, '[', 1.098, ']'], [25, '[', 0.61, ']']],
+  'test-hbox-to-12pt': [[0, '[', 0.856, ']'], [1, '[', 1.958, ']'], [2, '[', 2.371, ']'], [3, '[', 1.469, ']']],
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within

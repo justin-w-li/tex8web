@@ -921,6 +921,10 @@ const speech = {
     /aria-label='H of sub 2 O'/,
     /aria-label='CH sub 3 (?:CH sub 2 ){6}OH \uE429 with heat below and H of sub 2 SO sub 4 above CH sub 3 (?:CH sub 2 ){5}CH equals CH sub 2'/,
   ],
+  // (a blank of a set width read as no words, never as "t o" and a
+  // length's name)
+  'test-hbox-to': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/],
+  'test-hbox-to-12pt': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/],
   'test-speech': [/aria-label='a divides b'/, /aria-label='3 divides 12'/,
     /aria-label='the set of all x such that x is greater than 0'/, /aria-label='the absolute value of x'/],
   // (the conditionals in each form, then the bars that are none)

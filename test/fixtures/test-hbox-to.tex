@@ -1,0 +1,48 @@
+% An empty \hbox of a set width in math, and the same blank from
+% \hspace, \hskip, \kern, \makebox, and mathtools' \mathmakebox, which
+% the PDF sets as a space of that width, as the page must, never as the
+% words "to" and a length's name. The width is a literal, also with no
+% space after "to", or a length set once by \settowidth, \setlength, or
+% \newdimen with an assignment, also with a factor. The box is used
+% directly, through a \def or \newcommand macro, with content and fills
+% at its sides, in a display, after and before & in align*, in italic and
+% sans-serif text, in a footnote, and in a heading, where the blank keeps
+% the width it has in the PDF.
+\documentclass{article}
+\usepackage{amsmath,mathtools}
+\usepackage{hyperref}
+\newlength{\mwidth}
+\settowidth{\mwidth}{$m$}
+\newlength{\lb}
+\setlength{\lb}{1.5em}
+\newdimen\dd
+\dd=12pt
+\def\mgap{{\hbox to\mwidth{}}}
+\newcommand{\lgap}{\hbox to\lb{}}
+\begin{document}
+A macro, $[\mgap]$. Direct, $[\hbox to\mwidth{}]$. Literal widths,
+$[\hbox to 2em{}]$, $[\hbox to2em{}]$, $[\hbox to 1cm{}]$, and
+$[\hbox to 5pt{}]$. Lengths set by \verb|\setlength|, $[\hbox to\lb{}]$,
+and by an assignment, $[\hbox to\dd{}]$. A factor,
+$[\hbox to 0.5\mwidth{}]$. A \verb|\newcommand|, $[\lgap]$.
+
+Boxes with content: $[\hbox to\mwidth{\hfil x\hfil}]$,
+$[\hbox to 3em{$a$\hfill}]$, and $[\hbox to\mwidth{\hss$x$}]$.
+
+Other blanks: $[\hspace{\mwidth}]$, $[\kern\mwidth]$, $[\hskip\mwidth]$,
+$[\hspace{2\mwidth}]$, $[\makebox[\mwidth]{}]$,
+$[\makebox[\mwidth]{$x$}]$, and $[\mathmakebox[\mwidth]{x}]$.
+
+A display:
+\[ [\mgap] \]
+An align*:
+\begin{align*}
+a &= \mgap b\mgap \\
+c\mgap &= d
+\end{align*}
+In italic, \emph{a blank $[\mgap]$}, and in sans-serif,
+\textsf{a blank $[\mgap]$}. In a footnote.\footnote{A blank, $[\mgap]$.}
+
+\section{A blank $[\mgap]$}
+Text.
+\end{document}
