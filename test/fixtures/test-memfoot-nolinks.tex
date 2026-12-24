@@ -1,0 +1,10 @@
+% Checks a case the fix must not break: memoir with hyperref's option
+% hyperfootnotes=false, where each footnote mark is one link to its note.
+\documentclass{memoir}
+\usepackage[hyperfootnotes=false]{hyperref}
+\begin{document}
+Plain\footnote{Note one plain.} text.
+
+Marked\footnotemark{} text.
+\footnotetext{Note two marked.}
+\end{document}

@@ -1,0 +1,48 @@
+% memoir with hyperref: each footnote mark is one link to its note, as in
+% book, with no second link around it to a target the page lacks.
+\documentclass{memoir}
+\usepackage{hyperref}
+\makepagenote
+\newtheorem{theorem}{Theorem}
+\title{Notes in a book}
+\author{An Author\thanks{A thanks of the author.}}
+\begin{document}
+\maketitle
+\chapter{Marks}
+Plain\footnote{Note one plain.} text.
+
+Numbered\footnote[30]{Note thirty numbered.} text.
+
+Marked\footnotemark{} text.
+\footnotetext{Note eight marked.}
+
+Given\footnotemark[20] text.
+\footnotetext[20]{Note twenty given.}
+
+\textit{Italic\footnote{Note nine italic.} text.}
+
+\textsf{Sans\footnote{Note ten sans.} text.}
+
+\texttt{Mono\footnote{Note eleven mono.} text.}
+
+\begin{theorem}
+Stated\footnote{Note twelve theorem.} claim.
+\end{theorem}
+
+\section{Head\footnote{Note thirteen heading.}}
+
+\begin{tabular}{ll}
+Cell\footnotemark & other \\
+\end{tabular}
+\footnotetext{Note fourteen cell.}
+
+\begin{minipage}{0.5\textwidth}
+Boxed\footnote{Note a minipage.} text.
+\end{minipage}
+
+Verbatim\verbfootnote{Note fifteen verbatim.} text.
+
+Paged\pagenote{Page note one.} text.
+
+\printpagenotes
+\end{document}

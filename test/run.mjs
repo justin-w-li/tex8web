@@ -1911,6 +1911,17 @@ const pageFoot = parts => ({
     return JSON.stringify(foot?.match(/<p[^>]*>[^]*?<\/p>/g)?.map(p => thanksText(p).trim())) === JSON.stringify(parts);
   },
 });
+// A memoir footnote's mark right after the text before it (in a font's
+// span or not), one link to its note and nothing around it, and the note
+// with the same mark linking back, then its text.
+const memfootMark = (before, mark, text) => new RegExp(`${before}(?:<\\/span>)?<span class='footnote-mark'>`
+  + `<a href='#(fn\\w+)' id='\\1-bk'><sup class='textsuperscript'>${mark}<\\/sup><\\/a><\\/span>(?!<\\/a>)`
+  + `[^]*<span class='footnote-mark'><a href='#\\1-bk' id='\\1'><sup class='textsuperscript'>${mark}<\\/sup><\\/a><\\/span>`
+  + `<span class='[^']*'>${text}`);
+const memfootNoOuter = {
+  source: 'no link to an Hfootnote anchor, and no link inside another link',
+  test: html => !/href='#Hfootnote/.test(html) && !/<a [^>]*>(?:(?!<\/a>)[^])*<a /.test(html),
+};
 // An \underline in a heading's title, in the heading, an entry of the
 // table of contents, and a \nameref: the title's text, where each of
 // `parts` is text or a { u } for the underline's argument as a pattern,
@@ -3260,6 +3271,25 @@ const contents = {
     ulRefs('1', '1.1'),
     ulNames(['Starred ', { u: 'blank' }, ' one'], ['Chapter ', { u: null }, ' two'], ['Space ', { u: null }, ' three']),
   ],
+  // (memoir with hyperref: each footnote mark, in any context, is one link
+  // to its note, which links back, as in book; no link to hyperref's
+  // Hfootnote anchor around it; \verbfootnote's mark has no such link either;
+  // \pagenote's link and \thanks's marks as before)
+  'test-memfoot': [memfootNoOuter,
+    ...[['Plain', '1', 'Note one plain\\.'], ['Numbered', '30', 'Note thirty numbered\\.'],
+      ['Marked', '2', 'Note eight marked\\.'], ['Given', '20', 'Note twenty given\\.'],
+      ['Italic', '3', 'Note nine italic\\.'], ['Sans', '4', 'Note ten sans\\.'], ['Mono', '5', 'Note eleven mono\\.'],
+      ['Stated', '6', 'Note twelve theorem\\.'], ['Head', '7', 'Note thirteen heading\\.'],
+      ['Cell', '8', 'Note fourteen cell\\.'], ['Boxed', 'a', 'Note a minipage\\.']].map(args => memfootMark(...args)),
+    /Verbatim<span class='footnote-mark'>(?:<a [^>]*>)?<sup class='textsuperscript'>9<\/sup>(?:<\/a>)?<\/span> text\./,
+    /Paged(?:<a id='[^']*'><\/a>)*<a href='#mem_Hpagenote\.1'><sup class='textsuperscript'>(?:<[^>]*>)*1(?:<[^>]*>)*<\/sup><\/a> text\.[^]*<a id='mem_Hpagenote\.1'><\/a>\s*Page note one\./,
+    /An Author<\/span><a href='#tk-1' id='kt-1'><span class='thank-mark'>[^]*<a href='#kt-1' id='tk-1'><sup class='textsuperscript'>∗<\/sup><\/a><\/span><span class='[^']*'>A thanks of the author\./],
+  // (the same with \paragraphfootnotes)
+  'test-memfoot-paragraph': [memfootNoOuter, memfootMark('First', '1', 'Note one run in\\.'),
+    memfootMark('second', '2', 'Note two run in\\.')],
+  // (the same with hyperfootnotes=false, where hyperref links no footnote)
+  'test-memfoot-nolinks': [memfootNoOuter, memfootMark('Plain', '1', 'Note one plain\\.'),
+    memfootMark('Marked', '2', 'Note two marked\\.')],
 };
 
 // Text back in its font after a font command that the PDF keeps in a
