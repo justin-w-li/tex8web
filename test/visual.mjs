@@ -3772,7 +3772,10 @@ const sameBars = {
 // lines of a box, table, or list in a row with a rule keep their space,
 // and a frame (an element with borders above and below) holds the text
 // in it, but for a quarter of the text's height on each side.
-// 'text': only that check, for rows taller than the rule in the PDF.
+// 'text': only that check, for rows taller than the rule in the PDF,
+// and that each line of text is in the row its middle is in, but for a
+// quarter of its height on each side, as the PDF's first line of a p cell
+// holds the strut of the row's top.
 // Returns
 // { problems: [[what, got, want]], bands, bg }, each band a table's
 // pixel rows to shoot, with each pair's columns and pixel rows in it.
@@ -3807,7 +3810,17 @@ const rowRules = want => `(() => {
             \`\${box.top.toFixed(1)}px to \${box.bottom.toFixed(1)}px\`, \`\${top.toFixed(1)}px to \${bottom.toFixed(1)}px\`]);
         }
       });
-    if (kind === 'text') return;
+    if (kind === 'text') {
+      words.forEach(box => {
+        const row = all.find(r => { const b = r.getBoundingClientRect(); return box.top + box.height / 2 >= b.top && box.top + box.height / 2 < b.bottom; });
+        const at = row && row.getBoundingClientRect();
+        if (at && (box.top < at.top - box.height / 4 || box.bottom > at.bottom + box.height / 4)) {
+          problems.push([\`\${what}: text out of its row, \${(box.left - left).toFixed(1)}px in\`,
+            \`\${box.top.toFixed(1)}px to \${box.bottom.toFixed(1)}px\`, \`\${at.top.toFixed(1)}px to \${at.bottom.toFixed(1)}px\`]);
+        }
+      });
+      return;
+    }
     if (kind === 'even') {
       const heights = all.filter(row => row.textContent.trim() || row.querySelector('.tex8web-rule'))
         .map(row => row.getBoundingClientRect().height);
@@ -3864,7 +3877,9 @@ const rowRuleTables = {
     ['a table in a cell', 'text'], ['a list in a p cell', 'text'], ['small text of several lines', 'text'],
     ['a rule that reaches only the top', 'touch', 1], ['a \\Huge letter', 'text'], ['an \\fbox', 'text'],
     ['a p cell with fitch.sty\'s first bar', 'touch', 1], ['a table around a proof', 'text'],
-    ['a fitch.sty proof in a cell', 'touch', 1], ['a table float', 'touch', 1]],
+    ['a fitch.sty proof in a cell', 'touch', 1], ['a rule after text in a p cell', 'text'],
+    ['a colored rule after text in a p cell', 'text'], ['a footnote', 'text'], ['an abstract', 'text'],
+    ['a table float', 'touch', 1]],
   'test-rule-rows-11pt': [['a fitch.sty proof', 'touch', 2]],
   'test-rule-rows-hyperref': [['an l cell with a link', 'touch', 2], ['a fitch.sty proof', 'touch', 3]],
 };

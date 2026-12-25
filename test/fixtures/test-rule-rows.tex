@@ -12,7 +12,9 @@
 % keep the gap of the strut's depth below them, as in the PDF. A rule
 % that reaches only the strut's top touches the one above. The lines of a
 % \parbox, a table, a list, small text, a larger letter, and an \fbox
-% beside a rule keep their space, and a \\[len] after a strut or a p cell's first line keeps len.
+% beside a rule keep their space, also in a footnote and an abstract,
+% and a \\[len] after a strut or a p cell's first line keeps len. A p
+% cell with a rule after text keeps its first line in its row.
 \documentclass{article}
 \usepackage{array,longtable,tabularx,xcolor}
 \usepackage[arrayenv=tabular]{fitch}
@@ -322,6 +324,33 @@ x\\
 \begin{nd}\hypo{1}{P}\have{2}{P}\r{1}\end{nd} & (a)\\
 x & y\\
 \end{tabular}
+
+% a p cell with a rule after text, as in its third line, alone and in a
+% color: the cell's first line keeps the row's strut and stays in its row
+\begin{tabular}{p{2cm}}
+above\\
+one two three four five six seven \rule[-1.5ex]{.2mm}{4.5ex} x\\
+y\\
+\end{tabular}
+\begin{tabular}{p{2cm}}
+above\\
+one two three four five six seven {\color{red}\rule[-1.5ex]{.2mm}{4.5ex}} x\\
+y\\
+\end{tabular}
+
+% a footnote and an abstract, whose paragraphs in a p cell beside the
+% rules keep their lines' space (the footnote's in a minipage)
+Text.\footnote{\begin{minipage}{4cm}\begin{tabular}{lp{2cm}}
+\vbar & one two three four five six\\
+\vbar & x\\
+\end{tabular}\end{minipage}}
+
+\begin{abstract}
+\begin{tabular}{lp{2cm}}
+\vbar & one two three four five six\\
+\vbar & x\\
+\end{tabular}
+\end{abstract}
 
 % in a table float
 \begin{table}[h]
