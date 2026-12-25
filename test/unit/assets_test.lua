@@ -98,6 +98,30 @@ return {
     equal(faces('<h3 class="sectionHead"><span class="mathjax-inline">\\(x\\)</span></h3>', ""),
       "lmroman10-regular.woff2")
   end,
+  ["assets.named_face: the weight, slope, and small caps in a font's name"] = function()
+    local function face(name)
+      local f = assets.named_face(name)
+      return (f.bold and "b" or "") .. (f.slope or "") .. (f.caps and "c" or "")
+    end
+    equal(face("Baskervaldx-BolIta-tlf-t1"), "bitalic")
+    equal(face("ntx-Bold-tlf-sc-ot1"), "bc")
+    equal(face("Merriweather-UltraBdIt-osf-t1"), "bitalic")
+    equal(face("SourceSans3-SemiboldIt-tlf-t1"), "bitalic")
+    equal(face("FiraSans-Heavy-tlf-t1"), "b")
+    equal(face("Lato-Bold-T1-TLF"), "b")
+    equal(face("XCharter1TH-Italic-osf-t1"), "italic")
+    equal(face("Merriwthr-LightItalic-osf-t1"), "italic")
+    equal(face("Alegreya-MediumItalic-tlf-t1"), "italic")
+    equal(face("FiraSans-Light-tlf-t1"), "")
+    equal(face("rm-qhvb"), "b")
+    equal(face("rm-qhvro"), "oblique")
+    equal(face("rm-qhvr"), "")
+    equal(face("txbtt"), "b")
+    equal(face("txtt"), "")
+    equal(face("ec-lmbx-10"), "")
+    equal(face("cmss10"), "")
+  end,
+
   ["assets.colors_in_dark_mode: tex4ht's colors, not tex8web's"] = function()
     equal(assets.colors_in_dark_mode(
       "span#colorbox1{background-color:#FFFFB2;}\n#colorbox2{border: solid 1px #0000FF;}\n"
