@@ -2,21 +2,21 @@
 % baseline and 1.5ex below, as the bars of a Fitch proof: in the PDF each
 % rule spans its row, taller than the strut above and below, so the rules
 % of one column touch from row to row. They touch on the page too, in l, c,
-% r, p, m, b, and X cells, several in a cell, beside math, in a \parbox, a
-% minipage, a color, and a \multicolumn cell, in a longtable, in italic,
-% sans-serif, typewriter, small, and footnote-size text, in a theorem, in
-% fitch.sty's proofs with arrayenv=tabular, also in \scriptsize, in a
-% column of another size, whose rows have the table's strut, and across a
-% \\[2pt] that the rule's depth takes up. A row whose rule is shorter
-% than its text keeps the height of a text row, and rules with no depth
-% keep the gap of the strut's depth below them, as in the PDF. A rule
-% that reaches only the strut's top touches the one above. The lines of a
-% \parbox, a table, a list, small text, a larger letter, and an \fbox
-% beside a rule keep their space, also in a footnote and an abstract,
-% and a \\[len] after a strut or a p cell's first line keeps len. A p
-% cell with a rule after text keeps its first line in its row.
+% and r cells, several in a cell, beside math, in a color, in a
+% longtable, in italic, sans-serif, typewriter, small, and footnote-size
+% text, in a theorem, in fitch.sty's proofs with arrayenv=tabular, also in
+% \scriptsize, in a column of another size, whose rows have the table's
+% strut, and across a \\[2pt] that the rule's depth takes up. A row whose
+% rule is shorter than its text keeps the height of a text row, and rules
+% with no depth keep the gap of the strut's depth below them, as in the
+% PDF. A rule that reaches only the strut's top touches the one above.
+% The lines of a \parbox, a \tcbox, a table, a list, small text, a larger
+% letter, and an \fbox beside a rule keep their space, also in a footnote
+% and an abstract, and a \\[len] after a strut keeps len. A rule in a
+% paragraph cell is left as other content of the cell: a \\[len] after it
+% keeps len, and the cell's lines keep their space and their row.
 \documentclass{article}
-\usepackage{array,longtable,tabularx,xcolor}
+\usepackage{array,longtable,xcolor,tcolorbox}
 \usepackage[arrayenv=tabular]{fitch}
 \newcommand{\vbar}{\rule[-1.5ex]{.2mm}{4.5ex}}
 \newtheorem{theorem}{Theorem}
@@ -56,55 +56,12 @@ Cd\hspace{.5em}\vbar\\
 Ef\hspace{.5em}\vbar\\
 \end{tabular}
 
-% a p column
-\begin{tabular}{l@{\hspace{.7em}}p{3cm}}
-1 & \vbar\hspace{.5em}R\\
-2 & \vbar\hspace{.5em}L\\
-3 & \vbar\hspace{.5em}M\\
-\end{tabular}
-
-% m and b columns
-\begin{tabular}{l@{\hspace{.7em}}m{3cm}}
-1 & \vbar\hspace{.5em}R\\
-2 & \vbar\hspace{.5em}L\\
-\end{tabular}
-\begin{tabular}{l@{\hspace{.7em}}b{3cm}}
-1 & \vbar\hspace{.5em}R\\
-2 & \vbar\hspace{.5em}L\\
-\end{tabular}
-
-% a \parbox in an l cell
-\begin{tabular}{l@{\hspace{.7em}}l}
-1 & \parbox{3cm}{\vbar\hspace{.5em}R}\\
-2 & \parbox{3cm}{\vbar\hspace{.5em}L}\\
-\end{tabular}
-
-% a minipage in an l cell
-\begin{tabular}{l@{\hspace{.7em}}l}
-1 & \begin{minipage}{3cm}\vbar\hspace{.5em}R\end{minipage}\\
-2 & \begin{minipage}{3cm}\vbar\hspace{.5em}L\end{minipage}\\
-\end{tabular}
-
 % a rule in a color, beside one with none
 \begin{tabular}{l@{\hspace{.7em}}l}
 1 & {\color{red}\vbar}\hspace{.5em}R\\
 2 & \vbar\hspace{.5em}L\\
 3 & {\color{red}\vbar}\hspace{.5em}M\\
 \end{tabular}
-
-% a \multicolumn cell between plain cells
-\begin{tabular}{l@{\hspace{.7em}}l}
-1 & \vbar\hspace{.5em}R\\
-2 & \multicolumn{1}{@{}l}{\vbar\hspace{.5em}L}\\
-3 & \vbar\hspace{.5em}M\\
-\end{tabular}
-
-% a tabularx X column
-\begin{tabularx}{.5\textwidth}{l@{\hspace{.7em}}X}
-1 & \vbar\hspace{.5em}R\\
-2 & \vbar\hspace{.5em}L\\
-3 & \vbar\hspace{.5em}M\\
-\end{tabularx}
 
 % italic, sans-serif, typewriter, small, and footnote-size text, where ex
 % differs
@@ -221,12 +178,6 @@ Text\\
 2 & \vbar\hspace{.5em}L\\
 \end{tabular}
 
-% a p cell of two lines, below the rule
-\begin{tabular}{l@{\hspace{.7em}}p{3cm}}
-1 & \vbar\hspace{.5em}a\newline b\\
-2 & \vbar\hspace{.5em}L\\
-\end{tabular}
-
 % an \hline between the rows, which each bar touches
 \begin{tabular}{ll}
 1 & \vbar\hspace{.5em}R\\\hline
@@ -264,10 +215,14 @@ sc & sd\\
 sg & sh\\
 \end{tabular}
 
-% a p cell whose rule is in its first line, not its last, before a
-% \\[4pt]: the space below the row is the 4pt
+% a p cell whose rule is in its first line, not its last, alone and in
+% an \mbox, before a \\[4pt]: the space below the row is the 4pt
 \begin{tabular}{p{2cm}}
 \rule[-1.5ex]{.2mm}{4.5ex} one two three four five six\\[4pt]
+x\\
+\end{tabular}
+\begin{tabular}{p{2cm}}
+\mbox{\rule[-1.5ex]{.2mm}{4.5ex}} one two three four five seven\\[4pt]
 x\\
 \end{tabular}
 
@@ -305,17 +260,14 @@ x\\
 \vbar & b\\
 \end{tabular}
 
-% an \fbox beside a rule, whose frame holds its text
+% an \fbox and a \tcbox beside a rule, whose frames hold their text
 \begin{tabular}{ll}
 \vbar & \fbox{Text}\\
 \vbar & x\\
 \end{tabular}
-
-% a p cell with rules that reach the strut's top by little, as the first
-% bar of a fitch.sty proof, before text: they touch
-\begin{tabular}{p{2cm}}
-\rule[-1.5ex]{.2mm}{3.5ex} a\\
-\rule[-1.5ex]{.2mm}{3.5ex} b\\
+\begin{tabular}{ll}
+\vbar & \tcbox{one}\\
+\vbar & x\\
 \end{tabular}
 
 % a fitch.sty proof in a cell of a table: its bars touch, and the row
@@ -336,6 +288,13 @@ y\\
 above\\
 one two three four five six seven {\color{red}\rule[-1.5ex]{.2mm}{4.5ex}} x\\
 y\\
+\end{tabular}
+
+% a rule that starts a p cell's second paragraph: the paragraph's first
+% line keeps its space below the first
+\begin{tabular}{p{3cm}}
+above\\
+one\par\rule[-1.5ex]{.2mm}{3.5ex} two\\
 \end{tabular}
 
 % a footnote and an abstract, whose paragraphs in a p cell beside the

@@ -1914,25 +1914,24 @@
 % reaches its row's top in the PDF, and one that reaches the strut's
 % bottom its row's bottom, so that such rules in consecutive rows touch.
 % The classes tex8web-rule-top and tex8web-rule-bottom tell the
-% stylesheet to end the row at the rule on that side. In a paragraph, as
-% in a p cell, a \parbox, or a minipage (\ifweb@cell@par, set as they
-% call \@parboxrestore or \@arrayparboxrestore), only a rule that starts
-% the paragraph (\ifweb@rule@starts, in vertical mode before
-% \leavevmode) is marked as reaching the top, as one after text may be
-% below the row's first line. A rule that reaches
+% stylesheet to end the row at the rule on that side. Only a rule in an
+% l, c, or r cell is marked, at any depth of groups and boxes in it, but
+% not in a paragraph: a p, m, b, or X cell, a \parbox, a minipage, or a
+% varwidth in a cell (\ifweb@cell@par, set as they call \@parboxrestore
+% or \@arrayparboxrestore), where the rule may be in any line, and not in
+% a \multicolumn cell. A rule that reaches
 % the top but not the bottom is given the strut's depth as
 % --tex8web-rule-strut, which its box reaches below the baseline, as the
 % row's cells then have no strut of their own. The strut is
 % \@arstrutbox's, read as each cell starts (\web@tabular@cell), before
 % the cell's >{} declaration and its text, as array.4ht and latex.4ht
 % empty \@arstrutbox. How far the rule reaches
-% below the strut is kept in \web@rule@deep for the row's \\[len], in an
-% l, c, or r cell, whose one line is the row's last (\ifinner). A rule
+% below the strut is kept in \web@rule@deep for the row's \\[len], as the
+% cell's one line is the row's last. A rule
 % with no width or no height writes no span, and neither class.
 \web@needs{@rule}
 \let\web@rule\@rule
-\def\@rule[#1]#2#3{%
-    \ifvmode \web@rule@startstrue \else \web@rule@startsfalse \fi \leavevmode
+\def\@rule[#1]#2#3{\leavevmode
     \begingroup
     \setlength\@tempdima{#1}\setlength\@tempdimb{#2}\setlength\@tempdimc{#3}%
     \let\web@rule@do\web@rule
@@ -1940,28 +1939,28 @@
         \else\ifweb@hspace@inbox \let\web@rule@do\web@rule@blank \fi\fi\fi
     \web@rule@do[#1]{#2}{#3}%
     \endgroup}
-\newif\ifweb@rule@starts \newif\ifweb@cell@par
+\newif\ifweb@cell@par
 \g@addto@macro\@parboxrestore{\web@cell@partrue}
 \g@addto@macro\@arrayparboxrestore{\web@cell@partrue}
+\let\web@multicolumn\multicolumn
+\long\def\multicolumn#1#2#3{\web@multicolumn{#1}{#2}{\web@cell@partrue#3}}
 \def\web@rule@blank[#1]#2#3{\hspace*{#2}}
 \def\web@rule@span[#1]#2#3{%
     \let\web@rule@row\empty \let\web@rule@strut\empty
-    \ifweb@cell \web@rule@cell \fi
+    \ifweb@cell \ifweb@cell@par\else \web@rule@cell \fi\fi
     \HCode{<span class="tex8web-rule\web@rule@row" style="--tex8web-rule-width: \web@over\@tempdimb\web@textwidth;
         --tex8web-rule-height: \web@bodyem\@tempdimc; --tex8web-rule-raise: \web@bodyem\@tempdima\web@rule@strut"><span></span></span>}%
     \special{t4ht@[}\web@rule[#1]{#2}{#3}\special{t4ht@]}}
 \def\web@rule@cell{%
     \dimen@\web@strut@ht \advance\dimen@-\@tempdima
-    \ifdim\@tempdimc<\dimen@ \else
-        \ifweb@cell@par \ifweb@rule@starts \def\web@rule@row{ tex8web-rule-top}\fi
-        \else \def\web@rule@row{ tex8web-rule-top}\fi\fi
+    \ifdim\@tempdimc<\dimen@ \else \def\web@rule@row{ tex8web-rule-top}\fi
     \dimen@-\@tempdima \advance\dimen@-\web@strut@dp
     \ifdim\dimen@<\z@
         \ifx\web@rule@row\empty\else
             \def\web@rule@strut{; --tex8web-rule-strut: \web@bodyem\web@strut@dp}\fi
     \else
         \edef\web@rule@row{\web@rule@row\space tex8web-rule-bottom}%
-        \ifinner \ifdim\dimen@>\web@rule@deep \xdef\web@rule@deep{\the\dimen@}\fi\fi
+        \ifdim\dimen@>\web@rule@deep \xdef\web@rule@deep{\the\dimen@}\fi
     \fi}
 
 % --- table cells ------------------------------------------------------------

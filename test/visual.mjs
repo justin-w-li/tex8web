@@ -3763,9 +3763,7 @@ const sameBars = {
 // MathJax draws deeper; at \arraystretch 2, 0.46em, which the page does
 // not show, as it takes no \arraystretch, and shows the padding of the
 // two rows; a \\[4pt], the 4pt and the strut's depth less the rule's,
-// 0.114em; a p cell of two lines, the second at \lineskip below the
-// rule's depth and the strut's height, 1.30em, where the page's second
-// line has the paragraph's leading; a \footnotesize column, whose rules
+// 0.114em; a \footnotesize column, whose rules
 // reach neither side of the table's strut, 0.167em, which the page shows
 // with the body's line and the padding of the two rows. In each table,
 // no word is drawn over another by more than half its height, as the
@@ -3774,8 +3772,7 @@ const sameBars = {
 // in it, but for a quarter of the text's height on each side.
 // 'text': only that check, for rows taller than the rule in the PDF,
 // and that each line of text is in the row its middle is in, but for a
-// quarter of its height on each side, as the PDF's first line of a p cell
-// holds the strut of the row's top.
+// quarter of its height on each side.
 // Returns
 // { problems: [[what, got, want]], bands, bg }, each band a table's
 // pixel rows to shoot, with each pair's columns and pixel rows in it.
@@ -3863,23 +3860,21 @@ const rowRules = want => `(() => {
 })()`;
 const rowRuleTables = {
   'test-rule-rows': [['an l cell', 'touch', 2], ['two bars in a cell', 'touch', 4], ['beside math', 'touch', 2],
-    ['a c cell', 'touch', 2], ['an r cell', 'touch', 2], ['a p cell', 'touch', 2], ['an m cell', 'touch', 1],
-    ['a b cell', 'touch', 1], ['a parbox', 'touch', 1], ['a minipage', 'touch', 1], ['a colored rule', 'touch', 2],
-    ['a multicolumn cell', 'touch', 2], ['an X cell', 'touch', 2], ['italic', 'touch', 1], ['sans-serif', 'touch', 1],
-    ['typewriter', 'touch', 1], ['small', 'touch', 1], ['footnote size', 'touch', 1], ['a theorem', 'touch', 1],
-    ['a fitch.sty proof', 'touch', 5], ['a fitch.sty proof in \\scriptsize', 'touch', 2],
+    ['a c cell', 'touch', 2], ['an r cell', 'touch', 2], ['a colored rule', 'touch', 2], ['italic', 'touch', 1],
+    ['sans-serif', 'touch', 1], ['typewriter', 'touch', 1], ['small', 'touch', 1], ['footnote size', 'touch', 1],
+    ['a theorem', 'touch', 1], ['a fitch.sty proof', 'touch', 5], ['a fitch.sty proof in \\scriptsize', 'touch', 2],
     ['a short rule beside text', 'even'], ['a short rule alone in its row', 'even'],
     ['rules with no depth', 'apart', 2, [0.33, 0.41]], ['a longtable', 'touch', 2], ['a deeper cell beside the rule', 'apart', 1, [0.02, 0.15]],
     ['\\arraystretch 1.5', 'touch', 1], ['\\arraystretch 2', 'apart', 1, [0.1, 0.5]], ['\\extrarowheight', 'touch', 1],
-    ['a \\\\[4pt]', 'apart', 1, [0.1, 0.13]], ['a p cell of two lines', 'apart', 1, [1.3, 1.47]], ['an \\hline', 'touch', 1],
+    ['a \\\\[4pt]', 'apart', 1, [0.1, 0.13]], ['an \\hline', 'touch', 1],
     ['a \\footnotesize column', 'apart', 1, [0.1, 0.65]], ['a \\large column', 'touch', 1], ['a \\\\[2pt]', 'touch', 1],
-    ['a p cell whose rule is in its first line', 'touch', 0], ['a \\parbox of two lines', 'text'],
-    ['a table in a cell', 'text'], ['a list in a p cell', 'text'], ['small text of several lines', 'text'],
-    ['a rule that reaches only the top', 'touch', 1], ['a \\Huge letter', 'text'], ['an \\fbox', 'text'],
-    ['a p cell with fitch.sty\'s first bar', 'touch', 1], ['a table around a proof', 'text'],
+    ['a p cell whose rule is in its first line', 'touch', 0], ['a p cell whose rule is in an \\mbox', 'touch', 0],
+    ['a \\parbox of two lines', 'text'], ['a table in a cell', 'text'], ['a list in a p cell', 'text'],
+    ['small text of several lines', 'text'], ['a rule that reaches only the top', 'touch', 1], ['a \\Huge letter', 'text'],
+    ['an \\fbox', 'text'], ['a \\tcbox', 'text'], ['a table around a proof', 'text'],
     ['a fitch.sty proof in a cell', 'touch', 1], ['a rule after text in a p cell', 'text'],
-    ['a colored rule after text in a p cell', 'text'], ['a footnote', 'text'], ['an abstract', 'text'],
-    ['a table float', 'touch', 1]],
+    ['a colored rule after text in a p cell', 'text'], ['a rule that starts a p cell\'s second paragraph', 'text'],
+    ['a footnote', 'text'], ['an abstract', 'text'], ['a table float', 'touch', 1]],
   'test-rule-rows-11pt': [['a fitch.sty proof', 'touch', 2]],
   'test-rule-rows-hyperref': [['an l cell with a link', 'touch', 2], ['a fitch.sty proof', 'touch', 3]],
 };
