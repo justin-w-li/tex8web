@@ -756,19 +756,19 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
    word joiner, so that no line breaks beside it, as in TeX (Safari puts
    an empty inline after a space at the end of the line before), and its
    text out of the flow from the box by the position, on one line, over
-   the text beside it, as in the PDF. A hidden x with 200px above it
-   starts the text's line, so that the line's baseline is 200px below
-   where a line of the box's font alone has it, whatever the text's
-   height, and the line is placed so that this baseline is the line's.
+   the text beside it, as in the PDF. A hidden x with 10000px above it
+   starts the text's line, so that the line's baseline is 10000px below
+   where a line of the box's font alone has it, for any text less tall,
+   and the line is placed so that this baseline is the line's.
    (Whole pixels, as Safari rounds an em's padding apart from the top.)
    The text takes no clicks, except its links, so that the text under it
    does. (A rule in it is at most the column's width. A gap of \hfill in
    it has no width, as in the PDF, also inside a box with \hrulefill) */
 .tex8web-makebox { position: relative; text-indent: 0; --tex8web-fillgap: inline-block; --tex8web-fill: 0px; }
 .tex8web-makebox::after { content: "\2060"; }
-.tex8web-makebox > span { position: absolute; top: calc(50% - 0.5lh - 200px); left: 0;
+.tex8web-makebox > span { position: absolute; top: calc(50% - 0.5lh - 10000px); left: 0;
     white-space: nowrap; pointer-events: none; }
-.tex8web-makebox > span::before { content: "x"; display: inline-block; width: 0; padding-top: 200px; visibility: hidden; }
+.tex8web-makebox > span::before { content: "x"; display: inline-block; width: 0; padding-top: 10000px; visibility: hidden; }
 .tex8web-makebox a { pointer-events: auto; }
 .tex8web-makebox-c > span { transform: translateX(-50%); }
 .tex8web-makebox-r > span { left: auto; right: 0; }

@@ -749,7 +749,9 @@ const typeset = {
     // (a box that holds a \parbox or a box register's minipage has no
     // span, as its text may take more than one line)
     /Note: (?:(?!<\/p>|tex8web-makebox)[^])*Text after the note\./,
+    // (and a box register's text keeps the space after it)
     /Minipage: (?:(?!tex8web-makebox)[^])*?Text after the minipage\./,
+    /Saved label: (?:(?!<\/p>|tex8web-makebox)[^])*Label(?:<[^>]*>)*\s(?:<[^>]*>)*Text after the label\./,
   ],
   'test-makebox-zero-hyperref': [
     /<p class='noindent'><span class='tex8web-makebox tex8web-makebox-r'><span>\*(?:(?!<\/p>)[^])*?<\/span><\/span><a href='https:\/\/example\.org'><span class='cmbx-10'>a linked title /,

@@ -1640,14 +1640,21 @@
         \setlength\@tempdima{#1}%
     \expandafter\endgroup\expandafter\@tempdima\the\@tempdima\relax}
 % (in a box of no width, LaTeX's \bm@l, \bm@c, \bm@r, and \bm@s with
-% their \hss written as no space, and the DVI's move to the box's end
-% after it hidden up to \web@bm@close, as tex4ht writes both as spaces)
+% the \hss before the text written as no space, as tex4ht writes the
+% move left as no space and drops the space before the box. In one that
+% \web@fill@sized writes as a span, the \hss after the text and the
+% DVI's move to the box's end after it are hidden too, up to
+% \web@bm@close. Other boxes keep the space they make after the text.)
 \def\web@hss{\special{t4ht@[}\hss\special{t4ht@]}}
 \let\web@bm@l\bm@l \let\web@bm@c\bm@c \let\web@bm@r\bm@r \let\web@bm@s\bm@s
-\def\web@bm@zero#1#2#3{\def#1{\ifdim\@tempdima=\z@ \web@bm@wide#3\web@bm@open \else\expandafter#2\fi}}
-\def\web@bm@silent{\web@bm@zero\bm@l\web@bm@l{\unhbox\@tempboxa\web@hss}%
-    \web@bm@zero\bm@c\web@bm@c{\web@hss\unhbox\@tempboxa\web@hss}%
-    \web@bm@zero\bm@r\web@bm@r{\web@hss\unhbox\@tempboxa}\web@bm@zero\bm@s\web@bm@s{\unhbox\@tempboxa}}
+\def\web@bm@zero#1#2#3#4{\def#1{\ifdim\@tempdima=\z@
+        \ifnum\numexpr\web@fill@b*(1-\web@fill@v)*(1-\web@fill@reg)=\@ne
+            \web@bm@wide#3\web@bm@open \else #4\fi
+    \else\expandafter#2\fi}}
+\def\web@bm@silent{\web@bm@zero\bm@l\web@bm@l{\unhbox\@tempboxa\web@hss}\web@bm@l
+    \web@bm@zero\bm@c\web@bm@c{\web@hss\unhbox\@tempboxa\web@hss}{\web@hss\unhbox\@tempboxa\hss}%
+    \web@bm@zero\bm@r\web@bm@r{\web@hss\unhbox\@tempboxa}{\web@hss\unhbox\@tempboxa}%
+    \web@bm@zero\bm@s\web@bm@s{\unhbox\@tempboxa}\web@bm@s}
 % (read before \unhbox empties the box)
 \def\web@bm@wide{\let\web@bm@open\relax \ifdim\wd\@tempboxa>\@tempdima
     \def\web@bm@open{\special{t4ht@[}\global\let\web@bm@close\web@bm@shut}\fi}

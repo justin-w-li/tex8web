@@ -6,6 +6,7 @@
 \usepackage{xcolor,amsmath,tcolorbox}
 \newlength\ulen
 \newsavebox\zbox
+\newsavebox\labbox
 \begin{document}
 Zero left: [\makebox[0pt][l]{xxxxxxxx}] end.
 
@@ -65,6 +66,10 @@ Note: \makebox[0pt][r]{\parbox[t]{2cm}{\raggedleft a note set in the margin}}Tex
 
 \begin{lrbox}{\zbox}\begin{minipage}{3cm}text in a minipage long enough to wrap\end{minipage}\end{lrbox}%
 Minipage: \makebox[0pt][l]{\usebox{\zbox}}Text after the minipage.
+
+\sbox\labbox{Label}Saved label: \makebox[0pt][l]{\usebox\labbox}Text after the label.
+
+Tall rule: x\makebox[0pt][r]{\rule{2pt}{7cm}\quad}y and more.
 
 \noindent\makebox[0pt][r]{(1)\ }\[ a + b = c \]
 \begin{align*} x &= y \end{align*}\makebox[0pt][l]{*} after the display.
