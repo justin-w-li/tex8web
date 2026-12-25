@@ -18,7 +18,13 @@
 % digit before its point, a sign before the macro, a \rule lowered and
 % a \raisebox's height by macros, a \mspace in mu, an \hspace in \text
 % in math, a redefinition in a group, a macro with a parameter, the
-% \providecommand and \let forms, and the proof's box in an array.
+% \providecommand and \let forms, and the proof's box in an array. Then
+% a length macro that a formula reaches only through a command with an
+% optional argument, through a \NewDocumentCommand, or three macros deep;
+% a \rule of an option in the config; \mkern and \mskip of a macro of
+% mu; an option empty at the first formula and set in the text, and a
+% macro empty at first and redefined in the text, both named in the
+% config; and a \framebox of a macro of pt in a footnote.
 \documentclass{article}
 \usepackage{amsmath,mathtools}
 \usepackage[indent=2em]{test-length-macro}
@@ -39,6 +45,15 @@
 \let\gapl\gapw
 \newcommand{\indentby}[1]{\hspace{\gapw}#1}
 \newcommand{\guard}{\raisebox{0pt}[0pt][0pt]{$\makebox[\ind][c]{$ $}$}}
+\newcommand{\gapo}{2em}
+\newcommand{\indentopt}[1][]{\hspace{\gapo}#1}
+\newcommand{\gapn}{1.5em}
+\NewDocumentCommand{\ibx}{m}{\hspace{\gapn}#1}
+\newcommand{\gapd}{2em}
+\newcommand{\skd}{\hspace{\gapd}}
+\newcommand{\skkd}{\skd\skd}
+\newcommand{\rowd}{\skkd x}
+\newcommand{\gape}{}
 \begin{document}
 Each length: $[\hbox to\gapw{}]$, $[\hspace{\gapw}]$, $[\hspace*{\gapw}]$,
 $[\hskip\gapw]$, $[\kern\gapw]$, $[\makebox[\ind][c]{}]$, and
@@ -82,4 +97,12 @@ math, $\text{a\hspace{\gapw}b}$; in a group,
 $[\hspace{\gapw}]$; a macro with a parameter, $[\indentby{}]$; a
 \verb|\providecommand|, $[\hspace{\gapv}]$; a \verb|\let|,
 $[\hspace{\gapl}]$; and in an array, $\begin{array}{l}[\guard]\end{array}$.
+
+Through more commands: an optional argument, $[\indentopt]$; a document
+command, $[\ibx{}]$; three macros deep, $[\rowd]$; a rule of an option
+in the config, $[\pbkrule]$; \verb|\mkern|, $[\mkern\gapmu]$, and
+\verb|\mskip|, $[\mskip\gapmu]$.
+\setkeys{pbk}{three=1.5em}\renewcommand{\gape}{2.5em}An option set in
+the text, $[\pbkthree]$, and a macro empty at first, $[\pbkgape]$. In a
+footnote.\footnote{A box, $[\framebox[\gapp]{x}]$.}
 \end{document}

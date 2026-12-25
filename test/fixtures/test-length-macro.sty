@@ -1,7 +1,7 @@
 % The package of test-length-macro.tex: kvoptions string options, which
 % kvoptions keeps in the macros \pbk@indent and \pbk@gap while TeX runs,
 % as a package keeps an indent, one of them left at its initial value,
-% and boxes of those widths.
+% and one empty until the text sets it, and boxes of those widths.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{test-length-macro}[2026/12/25 tex8web test package]
 \RequirePackage{kvoptions}
@@ -9,8 +9,12 @@
 \DeclareStringOption[1em]{indent}
 \DeclareStringOption{gap}
 \DeclareStringOption[1.6em]{indenttwo}
+\DeclareStringOption{three}
 \ProcessKeyvalOptions*
 \newcommand{\pbkgap}{\makebox[\pbk@indent][c]{}}
 \newcommand{\pbkguard}{\raisebox{0pt}[0pt][0pt]{$\makebox[\pbk@indent][c]{$ $}$}}
 \newcommand{\pbkspace}{\hspace{\pbk@gap}}
 \newcommand{\pbkgaptwo}{\makebox[\pbk@indenttwo][c]{}}
+\newcommand{\pbkrule}{\rule{\pbk@indent}{1pt}}
+\newcommand{\pbkthree}{\hspace{\pbk@three}}
+\newcommand{\pbkgape}{\hspace{\gape}}

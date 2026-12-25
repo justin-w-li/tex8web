@@ -1709,7 +1709,7 @@ const everyFormulaGaps = {
   // cmr10 7.336bp at each side, and the kvoptions values are 2em and
   // 0.5em. 2em is 20.374bp in italic, cmti10's quad of 10.22pt, 16.936bp
   // in the footnote, cmr8's 8.5pt at 8pt, 2.125 of its size. After
-  // \renewcommand to 3em, 29.888bp. Formula 26, in the heading, is not
+  // \renewcommand to 3em, 29.888bp. Formula 25, in the heading, is not
   // measured: the PDF's 32.279bp there, cmbx12's 16.2pt at 14.4pt, is
   // 2.25 of its size, and a box of a literal 2em in a heading's formula
   // is 2em of its size too)
@@ -1728,7 +1728,17 @@ const everyFormulaGaps = {
     // array)
     [32, '[', 1.6, ']'], [33, '[', 0.646, ']'], [34, '[', 0.057, ']'], [35, '[', -3, ']'], [36, '[', -3, ']'],
     [37, '[', 1, '𝑥'], [38, '[', 0, 'x'], [39, '[', 1, ']'], [40, 'a', 3, 'b'], [41, '[', 4, ']'], [42, '[', 3, ']'],
-    [43, '[', 3, ']'], [44, '[', 1.5, ']'], [45, '[', 2, ']'], [46, '[', 1, ']']],
+    [43, '[', 3, ']'], [44, '[', 1.5, ']'], [45, '[', 2, ']'], [46, '[', 1, ']'],
+    // (then 2em through a command with an optional argument, 19.925bp;
+    // 1.5em through \NewDocumentCommand, 14.944bp; 4em three macros deep,
+    // 39.85bp to the x; a \rule of the option's 2em, 19.925bp; \mkern and
+    // \mskip of 18mu, 9.96bp; the option set in the text to 1.5em,
+    // 14.944bp; and the macro empty at first, then 2.5em, 24.906bp. The
+    // \framebox of 12pt in the footnote is checked in run.mjs: in Chromium
+    // it measures 1.522 there, as \text{\framebox[12pt]{x}} does, 0.022em
+    // more than the PDF's 11.959bp, a difference of tex8web.js's frame)
+    [47, '[', 2, ']'], [48, '[', 1.5, ']'], [49, '[', 4, '𝑥'], [50, '[', 2, ']'], [51, '[', 1, ']'],
+    [52, '[', 1, ']'], [53, '[', 1.5, ']'], [54, '[', 2.5, ']']],
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within

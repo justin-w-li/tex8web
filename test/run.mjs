@@ -405,6 +405,10 @@ const fboxInset = lspace => `<mpadded(?=[^>]* width='-0\\.134em')(?=[^>]* height
 const fboxSpace = '[  ]';
 const fboxNeg = '<m[io][^>]*>¬<\\/m[io]>';
 const typeset = {
+  // (a \framebox in math whose width is a macro of 12pt, in a footnote:
+  // 1.2em of the body, as in the PDF, which is 1.5em of the footnote's
+  // 0.8, never 1.2em of the footnote)
+  'test-length-macro': [/A box, [^]*?<mjx-mpadded data-align='center'><mjx-block style='width: 1\.5em;/],
   // (in align*, each right-hand column after a macro pair's matrix starts
   // with {}, and none is put in a matrix's cells; a \label on a row with
   // a matrix of rows names that row's number)

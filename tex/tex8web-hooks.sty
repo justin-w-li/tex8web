@@ -784,9 +784,16 @@
     \prop_map_inline:Nn \g__web_lengthmacros_prop {
         \str_if_eq:eeF { \cs_meaning:c {##1} } {##2}
             {
-                \__web_lengthmacro:n {##1}
-                \tl_put_right:Ne \l__web_lengthmacros_data_tl
-                    { \c_backslash_str ##1 = \bool_if:NT \l__web_lengthmacro_bool { \l__web_lengthmacro_tl } ; }
+                % (the body read again only when the meaning differs from
+                % the last one read)
+                \str_if_eq:eeF { \cs_meaning:c {##1} } { \tl_use:c { g__web_lengthmacro_last_ ##1 _tl } }
+                    {
+                        \tl_gset:ce { g__web_lengthmacro_last_ ##1 _tl } { \cs_meaning:c {##1} }
+                        \__web_lengthmacro:n {##1}
+                        \tl_gset:ce { g__web_lengthmacro_data_ ##1 _tl }
+                            { \c_backslash_str ##1 = \bool_if:NT \l__web_lengthmacro_bool { \l__web_lengthmacro_tl } ; }
+                    }
+                \tl_put_right:Nv \l__web_lengthmacros_data_tl { g__web_lengthmacro_data_ ##1 _tl }
                 \exp_args:NNe \prop_gput:Nnn \g__web_lengths_vary_prop { \c_backslash_str ##1 } {}
             }
     }
@@ -804,10 +811,12 @@
 % \g__web_lengthmacros_body_prop (tex8web-page.tex writes them), and at a
 % formula where it differs, in data-tex8web-macros, which also marks it in
 % \g__web_lengths_vary_prop (macros.lua). A formula uses the macros it
-% names, and those that the macros it names use in turn, to two levels
+% names, and those that the macros it names use in turn, each read once
 % (\web@lengthmacros, which tex8web-math.tex runs on each formula's
 % source and on \WebMathMacros). A body is a length when it is a sign, a
-% factor, and a unit or one name, as macros.lua reads it.
+% factor, and a unit or one name, as macros.lua reads it. A macro with an
+% empty body, as kvoptions' option with no initial value, is kept too:
+% it may be a length at a later formula.
 \prop_new:N \g__web_lengthmacros_prop
 \prop_new:N \g__web_lengthmacros_body_prop
 \tl_new:N \l__web_lengthmacros_data_tl
@@ -821,7 +830,8 @@
 \cs_generate_variant:Nn \tl_if_empty:nT { e }
 \str_const:Nn \c__web_lengthmacro_letters_str { abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@ }
 % (\l__web_lengthmacro_bool: whether the macro named #1 is one, with its
-% body in \l__web_lengthmacro_tl. A body with a name is one when the
+% body in \l__web_lengthmacro_tl, and \l__web_lengthmacro_empty_bool:
+% whether it is a macro with no parameters and an empty body. A body with a name is one when the
 % name is a dimen or skip register or such a macro, to ten levels, and
 % one without a name has a digit: \def\a{\relax} or \def\b{em} is none)
 \regex_const:Nn \c__web_lengthmacro_name_regex { \\([A-Za-z@]+) }
@@ -832,12 +842,15 @@
     \int_zero:N \l__web_lengthmacro_int
     \__web_lengthmacro_aux:n {#1}
 }
+\bool_new:N \l__web_lengthmacro_empty_bool
 \cs_new_protected:Npn \__web_lengthmacro_aux:n #1 {
     \bool_set_false:N \l__web_lengthmacro_bool
+    \bool_set_false:N \l__web_lengthmacro_empty_bool
     \cs_if_exist:cT {#1} {
         \exp_args:Nc \token_if_macro:NT {#1} {
             \tl_if_empty:eT { \exp_args:Nc \cs_parameter_spec:N {#1} } {
                 \tl_set:Ne \l__web_lengthmacro_tl { \exp_args:Nc \cs_replacement_spec:N {#1} }
+                \tl_if_empty:NT \l__web_lengthmacro_tl { \bool_set_true:N \l__web_lengthmacro_empty_bool }
                 \int_compare:nNnT { \str_count:N \l__web_lengthmacro_tl } < { 40 } {
                     \regex_match:NVT \c__web_lengthmacro_regex \l__web_lengthmacro_tl
                         { \__web_lengthmacro_name: }
@@ -874,53 +887,58 @@
                 { \bool_set_true:N \l__web_lengthmacro_bool }
         }
 }
-% \__web_lengthmacros:nn {<depth>} {<string>}: each name after a
-% backslash in the string, a word up to a space, as \detokenize ends one
+% \__web_lengthmacros:n {<string>}: each name after a backslash in the
+% string, a word up to a space, as \detokenize ends one. An empty word,
+% between two backslashes, is a name that starts with a backslash, as
+% \newcommand with an optional argument makes (\\name).
 \cs_new_protected:Npn \__web_lengthmacros_define:n #1 {
-    \cs_new_protected:Npn \__web_lengthmacros:nn ##1 ##2 { \__web_lengthmacros_first:nw {##1} ##2 #1 \q_stop }
-    \cs_new_protected:Npn \__web_lengthmacros_first:nw ##1 ##2 #1 ##3 \q_stop
-        { \tl_if_empty:nF {##3} { \__web_lengthmacros_next:nw {##1} ##3 \q_stop } }
+    \cs_new_protected:Npn \__web_lengthmacros:n ##1 { \__web_lengthmacros_first:w ##1 #1 \q_stop }
+    \cs_new_protected:Npn \__web_lengthmacros_first:w ##1 #1 ##2 \q_stop
+        { \tl_if_empty:nF {##2} { \__web_lengthmacros_next:nw {} ##2 \q_stop } }
     \cs_new_protected:Npn \__web_lengthmacros_next:nw ##1 ##2 #1 ##3 \q_stop {
-        \__web_lengthmacros_word:nnw {##1} {} ##2 ~ \q_mark
-        \tl_if_empty:nF {##3} { \__web_lengthmacros_next:nw {##1} ##3 \q_stop }
+        \tl_if_empty:nTF {##2}
+            { \tl_if_empty:nF {##3} { \__web_lengthmacros_next:nw {#1} ##3 \q_stop } }
+            {
+                \__web_lengthmacros_word:nw {##1} ##2 ~ \q_mark
+                \tl_if_empty:nF {##3} { \__web_lengthmacros_next:nw {} ##3 \q_stop }
+            }
     }
 }
 \exp_args:Ne \__web_lengthmacros_define:n { \c_backslash_str }
 % (a name with an @ in a text read with @ not a letter, as \WebMathMacros
 % in a config, comes as "\pbk @indent": the name joined at each @ is
 % read too)
-\cs_new_protected:Npn \__web_lengthmacros_word:nnw #1 #2 #3 ~ #4 \q_mark {
-    \tl_if_empty:nF {#3} {
-        \exp_args:NNe \str_if_in:NnT \c__web_lengthmacro_letters_str { \str_head:n {#3} }
-            { \__web_lengthmacros_name:nn {#1} {#2#3} }
+\cs_new_protected:Npn \__web_lengthmacros_word:nw #1 #2 ~ #3 \q_mark {
+    \tl_if_empty:nF {#2} {
+        \exp_args:NNe \str_if_in:NnT \c__web_lengthmacro_letters_str { \str_head:n {#2} }
+            { \__web_lengthmacros_name:n {#1#2} }
     }
-    \str_if_eq:eeT { \str_head:n {#4} } { @ }
-        { \__web_lengthmacros_word:nnw {#1} {#2#3} #4 ~ \q_mark }
+    \str_if_eq:eeT { \str_head:n {#3} } { @ }
+        { \__web_lengthmacros_word:nw {#1#2} #3 ~ \q_mark }
 }
-\cs_new_protected:Npn \__web_lengthmacros_name:nn #1 #2 {
-    \cs_if_exist:cF { __web_lengthmacro_checked_ #2 : } {
-        \cs_gset:cpn { __web_lengthmacro_checked_ #2 : } {}
-        \__web_lengthmacro:n {#2}
-        \bool_if:NT \l__web_lengthmacro_bool {
-            \cs_gset:cpn { __web_lengthmacro_scanned_ #2 : } {}
-            \prop_gput:Nne \g__web_lengthmacros_prop {#2} { \cs_meaning:c {#2} }
-            \prop_gput:NnV \g__web_lengthmacros_body_prop {#2} \l__web_lengthmacro_tl
-            \exp_args:NnV \__web_lengthmacros:nn {0} \l__web_lengthmacro_tl
-        }
-    }
-    \int_compare:nNnT {#1} < {2} {
-        \cs_if_exist:cF { __web_lengthmacro_scanned_ #2 : } {
-            \cs_gset:cpn { __web_lengthmacro_scanned_ #2 : } {}
-            \cs_if_exist:cT {#2} {
-                \exp_args:Nc \token_if_macro:NT {#2} {
-                    \exp_args:Nne \__web_lengthmacros:nn { \int_eval:n {#1 + 1} }
-                        { \exp_args:Nc \cs_replacement_spec:N {#2} }
-                }
+% (a name is checked at its first formula, and its body read once, which
+% ends a loop; xparse's command keeps its body in \<name>~code)
+\cs_new_protected:Npn \__web_lengthmacros_name:n #1 {
+    \cs_if_exist:cF { __web_lengthmacro_checked_ #1 : } {
+        \cs_gset:cpn { __web_lengthmacro_checked_ #1 : } {}
+        \__web_lengthmacro:n {#1}
+        \bool_lazy_or:nnT { \l__web_lengthmacro_bool } { \l__web_lengthmacro_empty_bool }
+            {
+                \prop_gput:Nne \g__web_lengthmacros_prop {#1} { \cs_meaning:c {#1} }
+                \tl_gclear_new:c { g__web_lengthmacro_last_ #1 _tl }
+                \tl_gclear_new:c { g__web_lengthmacro_data_ #1 _tl }
+                \bool_if:NTF \l__web_lengthmacro_bool
+                    { \prop_gput:NnV \g__web_lengthmacros_body_prop {#1} \l__web_lengthmacro_tl }
+                    { \prop_gput:Nnn \g__web_lengthmacros_body_prop {#1} {} }
             }
+        \cs_if_exist:cT {#1} {
+            \exp_args:Nc \token_if_macro:NT {#1}
+                { \exp_args:Ne \__web_lengthmacros:n { \exp_args:Nc \cs_replacement_spec:N {#1} } }
         }
+        \cs_if_exist:cT { #1 ~ code } { \__web_lengthmacros_name:n { #1 ~ code } }
     }
 }
-\cs_new_protected:Npn \web@lengthmacros #1 { \exp_args:Nne \__web_lengthmacros:nn {0} { \tl_to_str:n {#1} } }
+\cs_new_protected:Npn \web@lengthmacros #1 { \exp_args:Ne \__web_lengthmacros:n { \tl_to_str:n {#1} } }
 \AddToHook { begindocument/end } {
     \dim_gset:Nn \g__web_ex_dim { \fontdimen5 \font }
     \dim_gset:Nn \g__web_em_dim { \fontdimen6 \font }

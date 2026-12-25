@@ -316,7 +316,7 @@ local function length_name(text, i, lengths)
     if not more then break end
     joined, g = joined .. more, h
   end
-  local function known(n) return lengths.registers[n] or (lengths.macros and lengths.macros[n]) end
+  local function known(n) return lengths.registers[n] or lengths.macros[n] end
   if g > f and known(joined) then return joined, g end
   return name, f
 end
@@ -340,7 +340,7 @@ local function dimen(text, i, lengths, register, depth)
   local name, f = length_name(text, e + 1, lengths)
   if name then
     if lengths.registers[name] then return 0, 0, n * lengths.registers[name], f + 1 end
-    local body = lengths.macros and lengths.macros[name]
+    local body = lengths.macros[name]
     if body and (depth or 0) < 10 then
       local expanded = signs .. factor .. body
       local m, x, b, g = dimen(expanded, 1, lengths, false, (depth or 0) + 1)
@@ -419,43 +419,58 @@ end
 -- the length in text, all of it, as a literal for MathJax, when it is a
 -- macro whose body is a length, through other such macros
 -- (lengths.macros): nil for any other text. A length in em, ex, or mu
--- stays in its unit; one in another unit, or of a register, is in ems
+-- stays in its unit. One in another unit, or of a register, is in ems
 -- of the body, as MathJax's conversion of pt and the other units to its
--- em is not TeX's.
-local function literal(text, lengths)
+-- em is not TeX's, or, with absolute, in its unit, or pt for a register:
+-- tex8web.js reads the width of a box of text in such a unit as TeX does
+-- (textBox), and a width in ems relative to the formula's size.
+local function literal(text, lengths, absolute)
   local _, e = text:find("^[-+%s]*%d*[.,]?%d*%s*")
   local name, f = length_name(text, e + 1, lengths)
-  if not (name and lengths.macros and lengths.macros[name]) or text:find("%S", f + 1) then return end
+  if not (name and lengths.macros[name]) or text:find("%S", f + 1) then return end
   local expanded = text
   for _ = 1, 10 do
-    local before, inner = expanded:match("^([-+%s]*%d*[.,]?%d*%s*)\\([%a@]+)%s*$")
-    if not inner or not lengths.macros[inner] then break end
-    expanded = before .. lengths.macros[inner]
+    local _, p = expanded:find("^[-+%s]*%d*[.,]?%d*%s*")
+    local inner, q = length_name(expanded, p + 1, lengths)
+    if not (inner and lengths.macros[inner]) or expanded:find("%S", q + 1) then break end
+    expanded = expanded:sub(1, p) .. lengths.macros[inner]
   end
   local sign, value, unit = expanded:match("^([-+%s]*)(%d*[.,]?%d*)%s*(%a%a)%s*$")
-  if value and value:find("%d") and (unit == "em" or unit == "ex" or unit == "mu") then
+  if value and value:find("%d") and (unit == "em" or unit == "ex" or unit == "mu"
+    or (absolute and units[unit])) then
     local _, minus = sign:gsub("-", "")
     return (minus % 2 == 1 and "-" or "") .. value:gsub(",", ".") .. unit
   end
   local m, x, b, g = dimen(expanded, 1, lengths, false)
   if not g or expanded:find("%S", g) or m ~= 0 or x ~= 0 then return end
+  if absolute then return string.format("%.4fpt", b / lengths.units.pt) end
   return string.format("%.4fem", b)
 end
 
 -- The lengths of commands MathJax reads with a literal length, but not
 -- with a macro: each argument, o in brackets and m in braces, that is a
--- length, p one in brackets that is not, and t the text in braces. A
--- macro whose body is a length becomes its value there. A \framebox of
--- such a width in math becomes the one of \text (tex8web.js), which is
--- that wide with its rules, as in LaTeX, where MathJax's own adds its
--- padding outside the width; the text of a \framebox is text in LaTeX.
+-- length, p one in brackets that is not, t the text in braces, and u a
+-- length with no braces, which ends at the macro. A macro whose body is
+-- a length becomes its value there. A \framebox of such a width in math
+-- becomes the one of \text (tex8web.js), which is that wide with its
+-- rules, as in LaTeX, where MathJax's own adds its padding outside the
+-- width; the text of a \framebox is text in LaTeX. The width of a box
+-- of text keeps its unit (literal).
 local literal_commands = {rule = "omm", raisebox = "moo", framebox = "opt", mspace = "m",
-  makebox = "op", mathmakebox = "op"}
+  makebox = "op", mathmakebox = "op", mkern = "u", mskip = "u"}
+local text_boxes = {framebox = true, makebox = true, mathmakebox = true}
 local function literals(text, i, name, lengths)
   local out, changed = {}, false
   for kind in literal_commands[name]:gmatch(".") do
     local s, e, arg
-    if kind == "m" or kind == "t" then
+    if kind == "u" then
+      local _, p = text:find("^%s*[-+%s]*%d*[.,]?%d*%s*", i)
+      local inner, q = length_name(text, p + 1, lengths)
+      if not inner then break end
+      s, e, arg = i, q, text:sub(i, q)
+      local value = literal(arg, lengths)
+      if value then arg, changed = value, true end
+    elseif kind == "m" or kind == "t" then
       s, e, arg = text:find("^(%s*%b{})", i)
     else
       s, e, arg = text:find("^(%s*%b[])", i)
@@ -463,9 +478,9 @@ local function literals(text, i, name, lengths)
     if not s and (kind == "m" or kind == "t") then break end
     if s and kind == "t" then
       arg = sized(arg, lengths)
-    elseif s and kind ~= "p" then
+    elseif s and kind ~= "p" and kind ~= "u" then
       local open, inner, close = arg:match("^(%s*.)(.*)(.)$")
-      local value = literal(inner, lengths)
+      local value = literal(inner, lengths, text_boxes[name])
       if value then arg, changed = open .. value .. close, true end
     end
     if s then
@@ -572,7 +587,6 @@ function M.define(document, context)
   -- formula that uses the definition.
   local lengths, fixed = context.lengths, nil
   if lengths then
-    lengths.macros = lengths.macros or {}
     fixed = {units = lengths.units, registers = {}, macros = {}}
     for _, kind in ipairs({"registers", "macros"}) do
       for name, value in pairs(lengths[kind]) do
@@ -615,10 +629,28 @@ function M.define(document, context)
     for _, name in ipairs(preamble.uses(texts[#texts])) do queue[#queue + 1] = name end
   end
   -- (each varying length's values at the formulas that use a definition,
-  -- directly or through others: one value is the definition's)
+  -- directly or through others: one value is the definition's. A
+  -- definition's varying lengths are those its body names, and those the
+  -- macros of lengths it names name in turn.)
   local own_lengths = {}
   if lengths and next(lengths.vary) then
-    local values = {}
+    local values, varying = {}, {}
+    local function vary_in(name)
+      if varying[name] then return varying[name] end
+      local list, seen, names = {}, {}, {}
+      for inner in definitions[name].body:gsub("%s+@", "@"):gmatch("\\([%a@]+)") do names[#names + 1] = inner end
+      while #names > 0 do
+        local inner = table.remove(names)
+        if not seen[inner] then
+          seen[inner] = true
+          if lengths.vary[inner] then list[#list + 1] = inner end
+          local body = lengths.macros[inner]
+          if body then for more in body:gmatch("\\([%a@]+)") do names[#names + 1] = more end end
+        end
+      end
+      varying[name] = list
+      return list
+    end
     for _, formula in ipairs(formulas) do
       local seen, names = {}, preamble.uses(formula.text)
       while #names > 0 do
@@ -626,7 +658,7 @@ function M.define(document, context)
         if not seen[name] and definitions[name] then
           seen[name] = true
           values[name] = values[name] or {}
-          for vary in pairs(lengths.vary) do
+          for _, vary in ipairs(vary_in(name)) do
             local kind = lengths.registers[vary] and "registers" or "macros"
             local value = formula.lengths and formula.lengths[kind][vary] or lengths[kind][vary]
             local known = values[name][vary]
@@ -638,19 +670,19 @@ function M.define(document, context)
       end
     end
     for name, list in pairs(values) do
-      local table_ = {units = lengths.units, registers = setmetatable({}, {__index = fixed.registers}),
+      local at = {units = lengths.units, registers = setmetatable({}, {__index = fixed.registers}),
         macros = setmetatable({}, {__index = fixed.macros})}
       for vary, value in pairs(list) do
-        if value then table_[lengths.registers[vary] and "registers" or "macros"][vary] = value end
+        if value then at[lengths.registers[vary] and "registers" or "macros"][vary] = value end
       end
-      own_lengths[name] = table_
+      own_lengths[name] = at
     end
   end
   while #queue > 0 do
     local name = table.remove(queue)
     local definition = definitions[name]
     if definition and not used[name] then
-      local fixed = own_lengths[name] or fixed
+      local at = own_lengths[name] or fixed
       -- (a name \let to \m@th means nothing to MathJax, as \m@th does,
       -- and the rewrite would leave the \let with no target)
       if definition.def and definition.def:match("^\\let\\[%a@]+\\m@th$") then
@@ -658,8 +690,8 @@ function M.define(document, context)
       end
       -- (a definition with a problem, such as xparse's with an `o`
       -- argument, may have no def)
-      definition.def = definition.def and rewrite(definition.def, prims, fixed)
-      definition.body = rewrite(definition.body, prims, fixed)
+      definition.def = definition.def and rewrite(definition.def, prims, at)
+      definition.body = rewrite(definition.body, prims, at)
       used[name] = definition
       texts[#texts + 1] = definition.body
       for _, inner in ipairs(preamble.uses(definition.body)) do queue[#queue + 1] = inner end
