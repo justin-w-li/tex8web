@@ -3364,14 +3364,14 @@ const contents = {
     memfootMark('Marked', '2', 'Note two marked\\.')],
   // (a \ref, \ref*, \eqref, or \autoref inside the text of
   // \hyperref[label]{...} reads the number the PDF shows, in the one link
-  // to the label's anchor, in plain text, italic, sans-serif, typewriter, a
-  // theorem, a footnote, and a heading and its table of contents entry,
-  // also for a target counter with its own \theH<counter>, a float, and the
-  // link's own target, and an enumitem item's number that holds a \ref; a
-  // \pageref* or \nameref* inside reads as in the PDF. A \ref* outside
-  // \hyperref is no link, as in the PDF, also in a \hyperlink, and a \ref,
-  // \autoref, or \url after a \hyperref in the same paragraph links to its
-  // own target. No link is inside another.)
+  // to the label's anchor. The contexts are plain text, italic, sans-serif,
+  // typewriter, a theorem, a footnote, and a heading and its table of
+  // contents entry. The targets include a counter with its own
+  // \theH<counter>, a float, the link's own target, and an enumitem item's
+  // number that holds a \ref. A \pageref* or \nameref* inside reads as in
+  // the PDF. A \ref* outside \hyperref is no link, as in the PDF, also in a
+  // \hyperlink. A \ref, \autoref, or \url after a \hyperref in the same
+  // paragraph links to its own target. No link is inside another.)
   'test-hyperref-reftext': [
     noNestedLink,
     refLink('Same target: ', 'Section~1', '#one'),

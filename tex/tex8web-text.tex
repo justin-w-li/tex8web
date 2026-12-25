@@ -885,13 +885,13 @@
       \exp_args:No \o:ref { \RefArg }
     }
   }
+\web@needs { :ref } \web@needs { ::ref }
 \@ifpackageloaded { nameref }
   { \web@needs { T:ref } \cs_set_eq:cN { T:ref } \web@ref }
-  { \web@needs { ::ref } \cs_set_eq:cN { ::ref } \web@ref }
+  { \cs_set_eq:cN { ::ref } \web@ref }
 \ExplSyntaxOff
 % latex.4ht's \ref reads its star but links \ref* as \ref. A \ref* is no
 % link in the PDF, so its \rEfLiNK prints the number alone.
-\web@needs{:ref}\web@needs{::ref}
 \DeclareDocumentCommand\:ref{s}{\IfBooleanTF{#1}
     {\Protect\web@refstar}{\Protect\::ref}}
 \def\web@refstar#1{{\Configure{ref}{}{}{}\::ref{#1}}}
