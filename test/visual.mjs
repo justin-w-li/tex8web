@@ -580,6 +580,11 @@ const markedFace = want => `(async () => {
 // XCharter1TH-Italic and -BoldItalic in a theorem's body, and the small
 // caps XCharter1-Roman-tosf-sc and XCharter-Roman-lf-sc.
 // test-weightname-sourcesans: Source Sans 3 as its package sets the text.
+// test-weightname-schemes: the faces in Berry, kpfonts, and txfonts
+// names, newtxtext's scl, and Plex's SmBld. tex4ht's t1x.htf gives
+// txfonts' T1 slanted fonts font-style: italic, which the page keeps, so
+// txtboldslanted is bi; the browser draws italic and oblique text in the
+// same italic face.
 const markedFaces = {
   'test-weightname-newtx': { nxplain: '', nxbold: 'b', nxseries: 'b', nxsmall: 'c', nxitalic: 'i',
     nxbolditalic: 'bi', nxslanted: 'i', nxboldsmall: 'bc', nxitalicsmall: 'ic', nxsansbold: 'b', nxsans: '',
@@ -600,6 +605,9 @@ const markedFaces = {
   'test-weightname-xcharter': { xcplain: '', xcsmall: 'c', xclfsmall: 'c', xctheorembody: 'i', xctheorembold: 'bi',
     Xctheoremhead: 'b' },
   'test-weightname-sourcesans': { ssdefplain: '', ssdefbold: 'b', ssdefaultitalic: 'i', ssdefbolditalic: 'bi' },
+  'test-weightname-schemes': { nlsmall: 'c', hcplain: '', hcitalic: 'i', hcbold: 'b', hcbolditalic: 'bi',
+    kpplain: '', kpbold: 'b', kpbolditalic: 'bi', kpslanted: 'o', kpotbold: 'b', txplain: '', txbolditalic: 'bi',
+    txboldslanted: 'bo', txtbolditalic: 'bi', txtboldslanted: 'bi', pxsemibold: 'b', pxsemibolditalic: 'bi' },
 };
 
 // Each \lefteqn (MathJax's \rlap: an mjx-mpadded around a block of no

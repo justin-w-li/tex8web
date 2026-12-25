@@ -845,26 +845,23 @@ function M.other_lists(css)
   end))
 end
 
--- adds tex4ht's rules for the fonts whose class keeps the size in the
--- name, such as ts1-lmbx10- for the bold Latin Modern TS1 font. Their
--- file, ts1-.htf, gives the face for the name without the size,
--- ts1-lmbx, and t4ht matches that only to a class it splits into name and
--- size, such as ec-lmbx-10. Without the rule, a TS1 symbol in bold or
--- italic text is regular and upright. A magnified font's class ends in
--- its magnification, as ts1-lmbx10-x-x-109 in an 11pt document. The
--- rules go before the mark of css/tex8web.css, with tex4ht's.
-function M.unsized_fonts(context)
+-- the htfcss lines of the .lg, by the name they give a rule for, and the
+-- fonts of the DVI file: each font's name, its size if t4ht splits it off,
+-- and its class
+local function lg_fonts(context)
   local log = assert(files.read(context.dir .. "/" .. context.input .. ".lg"))
-  local faces, rules, seen = {}, {}, {}
-  for name, rule in log:gmatch("htfcss:%s*(%S+)%s+([^\n]-)%s*\n") do faces[name] = rule end
-  for name, mag in log:gmatch('Font%("([^"]-%d)","","[^"]*","(%d+)"%)') do
-    local rule = not faces[name] and faces[(name:gsub("%d+$", ""))]
-    local class = name .. "-" .. (mag == "100" and "" or "x-x-" .. mag)
-    if rule and not seen[class] then
-      seen[class] = true
-      rules[#rules + 1] = (".%s{%s}\n"):format(class, rule)
-    end
+  local given, fonts = {}, {}
+  for name, rule in log:gmatch("htfcss:%s*(%S+)%s+([^\n]-)%s*\n") do given[name] = rule end
+  for name, size, mag in log:gmatch('Font%("([^"]-)","([^"]*)","[^"]*","(%d+)"%)') do
+    fonts[#fonts + 1] = {name = name, size = size,
+      class = name .. "-" .. size .. (mag == "100" and "" or "x-x-" .. mag)}
   end
+  return given, fonts
+end
+
+-- writes rules into the page's CSS before the mark of css/tex8web.css,
+-- with tex4ht's, where M.faces reads them
+local function insert_rules(context, rules)
   if #rules == 0 then return end
   local path = context.dir .. "/" .. context.input .. ".css"
   local css = assert(files.read(path))
@@ -874,43 +871,85 @@ function M.unsized_fonts(context)
   f:close()
 end
 
+-- adds tex4ht's rules for the fonts whose class keeps the size in the
+-- name, such as ts1-lmbx10- for the bold Latin Modern TS1 font. Their
+-- file, ts1-.htf, gives the face for the name without the size,
+-- ts1-lmbx, and t4ht matches that only to a class it splits into name and
+-- size, such as ec-lmbx-10. Without the rule, a TS1 symbol in bold or
+-- italic text is regular and upright. A magnified font's class ends in
+-- its magnification, as ts1-lmbx10-x-x-109 in an 11pt document.
+function M.unsized_fonts(context)
+  local given, fonts = lg_fonts(context)
+  local rules, seen = {}, {}
+  for _, font in ipairs(fonts) do
+    local name = font.name
+    local rule = font.size == "" and name:find("%d$") and not given[name] and given[(name:gsub("%d+$", ""))]
+    if rule and not seen[font.class] then
+      seen[font.class] = true
+      rules[#rules + 1] = (".%s{%s}\n"):format(font.class, rule)
+    end
+  end
+  insert_rules(context, rules)
+end
+
 -- the words of a font's name, after its family, that give its weight and
 -- slope: Baskervaldx-BolIta-tlf-t1, SourceSans3-SemiboldIt-tlf-t1,
--- FiraSans-ExtraBoldItalic-tlf-t1. Light, Medium, and Regular stay
--- regular.
-local weight_words = {Bol = true, Bold = true, bold = true, Semibold = true, Bd = true, Bla = true, Black = true,
-  Heavy = true}
+-- FiraSans-ExtraBoldItalic-tlf-t1, plxSans-SmBld-tlf-t1. Light, Medium,
+-- and Regular stay regular.
+local weight_words = {Bol = true, Bold = true, bold = true, Semibold = true, Bd = true, Bld = true, Bla = true,
+  Black = true, Heavy = true}
 local slope_words = {Ita = "italic", Italic = "italic", italic = "italic", It = "italic", Obl = "oblique",
   Oblique = "oblique", Slanted = "oblique"}
--- the Berry names of the fonts in known (rm-qhvb, ptmri8t): their family,
--- a weight letter, and i or o for the slope (fontname's Berry scheme)
-local berry, berry_weights = {}, {b = true, c = true, d = true, h = true, s = true, u = true, x = true}
+local slopes = {i = "italic", o = "oblique", sl = "oblique"}
+-- the Berry names of the three-letter families in known, the TeX Gyre
+-- ones and others (rm-qhvb, ec-qhvcbi, ptmri8t): the family, c for a
+-- condensed width, a weight letter, b or d for bold, and i or o for the
+-- slope (fontname's Berry scheme)
+local berry, berry_weights = {}, {b = true, d = true}
 for _, font in ipairs(known) do
   for _, family in ipairs(font.families) do
     if family:find("^%l%l%l$") then berry[#berry + 1] = family end
   end
 end
+-- kpfonts' shapes: jkpbxsl8t is bold slanted, after the family's
+-- letters for its options (jkpl, jkpfosn)
+local kp_shapes = {n = {}, it = {slope = "italic"}, sl = {slope = "oblique"}, sc = {caps = true},
+  scsl = {caps = true, slope = "oblique"}}
 
 -- the face a font's name gives: bold, a slope (italic or oblique), and
--- small caps (a part sc), as in M.named_faces
+-- small caps (a part sc, or scl and scla for newtxtext's larger small
+-- caps), as in M.named_faces
 function M.named_face(name)
   local face = {}
   for part in name:gmatch("%-([^-]+)") do
-    face.caps = face.caps or part == "sc"
+    face.caps = face.caps or part:find("^sc[la]*$") ~= nil
     for word in part:gmatch("%u?%l+") do
       face.bold = face.bold or weight_words[word]
       face.slope = face.slope or slope_words[word]
     end
   end
   for _, family in ipairs(berry) do
-    local weight, slope = name:match("%f[%w]" .. family .. "(%l)([io]?)")
+    local weight, slope = name:match("%f[%w]" .. family .. "c?(%l)([io]?)")
     if weight then
       face.bold = face.bold or berry_weights[weight]
-      face.slope = face.slope or ({i = "italic", o = "oblique"})[slope]
+      face.slope = face.slope or slopes[slope]
     end
   end
-  -- (txfonts' and pxfonts' bold fonts, as txbtt)
-  face.bold = face.bold or name:find("^[tp]xb") ~= nil
+  -- txfonts and pxfonts: txb, t1xbi, txbttsl (b for bold, then tt or ss
+  -- for the family, then i, sl, or sc)
+  local bold, shape = name:match("^[tp][1cy]?x(b?)(%l*)$")
+  if bold then
+    shape = shape:gsub("^tt", ""):gsub("^ss", "")
+    face.bold = face.bold or bold == "b"
+    face.slope = face.slope or slopes[shape]
+    face.caps = face.caps or shape == "sc"
+  end
+  local weight, kp = name:match("^jkp%l-([mb]x?)(%l+)%d%l$")
+  if kp_shapes[kp] then
+    face.bold = face.bold or weight ~= "m"
+    face.slope = face.slope or kp_shapes[kp].slope
+    face.caps = face.caps or kp_shapes[kp].caps
+  end
   return face
 end
 
@@ -920,16 +959,13 @@ end
 -- Baskervaldx-Bol-tlf-t1.htf, and a font without an htf, as
 -- ntx-Regular-tlf-sc-ot1 or Lato-Bold-T1-TLF, has no rule. The text of a
 -- small-caps font without an htf is in lower case, as its glyphs'
--- codes. The rules go before the mark of css/tex8web.css, with tex4ht's,
--- where M.faces reads them.
+-- codes.
 function M.named_faces(context)
-  local log = assert(files.read(context.dir .. "/" .. context.input .. ".lg"))
-  local given, rules, seen = {}, {}, {}
-  for name, rule in log:gmatch("htfcss:%s*(%S+)%s+([^\n]-)%s*\n") do given[name] = rule end
-  for name, size, mag in log:gmatch('Font%("([^"]-)","([^"]*)","[^"]*","(%d+)"%)') do
-    local class = name .. "-" .. size .. (mag == "100" and "" or "x-x-" .. mag)
-    local rule = given[name .. size] or given[name] or ""
-    local face, declarations = M.named_face(name .. size), {}
+  local given, fonts = lg_fonts(context)
+  local rules, seen = {}, {}
+  for _, font in ipairs(fonts) do
+    local rule = given[font.name .. font.size] or given[font.name] or ""
+    local face, declarations = M.named_face(font.name .. font.size), {}
     if face.bold and not rule:find("font%-weight") then declarations[#declarations + 1] = "font-weight: bold;" end
     if face.slope and not rule:find("font%-style") then
       declarations[#declarations + 1] = "font-style: " .. face.slope .. ";"
@@ -937,18 +973,12 @@ function M.named_faces(context)
     if face.caps and not rule:find("font%-variant") then
       declarations[#declarations + 1] = "font-variant: small-caps;"
     end
-    if #declarations > 0 and not seen[class] then
-      seen[class] = true
-      rules[#rules + 1] = (".%s{%s}\n"):format(class, table.concat(declarations, " "))
+    if #declarations > 0 and not seen[font.class] then
+      seen[font.class] = true
+      rules[#rules + 1] = (".%s{%s}\n"):format(font.class, table.concat(declarations, " "))
     end
   end
-  if #rules == 0 then return end
-  local path = context.dir .. "/" .. context.input .. ".css"
-  local css = assert(files.read(path))
-  local i = assert(css:find("/* tex8web.css */", 1, true))
-  local f = assert(io.open(path, "w"))
-  f:write(css:sub(1, i - 1), table.concat(rules), css:sub(i))
-  f:close()
+  insert_rules(context, rules)
 end
 
 -- the rule that gives the font spans no larger than the text, and inline

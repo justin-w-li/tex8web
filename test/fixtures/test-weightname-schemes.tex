@@ -1,0 +1,27 @@
+% Bold, italic, and small caps in fonts whose names carry the face in
+% other schemes than words: TeX Gyre Heros Condensed (ec-qhvcr, where c
+% is the width), kpfonts (jkpbxit8t), txfonts (txbi, txbsl, t1xbi,
+% t1xbsl), newtxtext's larger small caps (ntx-Regular-tlf-scl-ot1), and
+% IBM Plex Sans's semibold (plxSans-SmBld-tlf-t1). Each marker word is in
+% the face the PDF draws it in (test/visual.mjs, faces).
+\documentclass{article}
+\usepackage[T1,OT1]{fontenc}
+\usepackage[largesc]{newtxtext}
+\newcommand\inface[5]{{\fontencoding{#1}\fontfamily{#2}\fontseries{#3}\fontshape{#4}\selectfont #5}}
+\begin{document}
+Larger small caps: \textsc{nlsmall}.
+
+Heros Condensed: \inface{T1}{qhvc}{m}{n}{hcplain}, \inface{T1}{qhvc}{m}{it}{hcitalic},
+\inface{T1}{qhvc}{b}{n}{hcbold}, and \inface{T1}{qhvc}{b}{it}{hcbolditalic}.
+
+kpfonts: \inface{T1}{jkp}{m}{n}{kpplain}, \inface{T1}{jkp}{b}{n}{kpbold},
+\inface{T1}{jkp}{b}{it}{kpbolditalic}, \inface{T1}{jkp}{m}{sl}{kpslanted}, and
+\inface{OT1}{jkp}{bx}{n}{kpotbold}.
+
+txfonts: \inface{OT1}{txr}{m}{n}{txplain}, \inface{OT1}{txr}{b}{it}{txbolditalic},
+\inface{OT1}{txr}{b}{sl}{txboldslanted}, \inface{T1}{txr}{b}{it}{txtbolditalic}, and
+\inface{T1}{txr}{b}{sl}{txtboldslanted}.
+
+Plex Sans: \inface{T1}{plxSans-TLF}{sb}{n}{pxsemibold} and
+\inface{T1}{plxSans-TLF}{sb}{it}{pxsemibolditalic}.
+\end{document}
