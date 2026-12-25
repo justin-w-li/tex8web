@@ -57,7 +57,7 @@
 % Fonts: tex4ht's font files give many text fonts only a family, and some
 % fonts have none, so a font's bold, italic, or small caps may be known
 % only to NFSS. Each font that NFSS loads is written to the log with the
-% series and shape it is loaded for, as "tex8web face b it
+% encoding, series, and shape it is loaded for, as "tex8web face T1 b it
 % Baskervaldx-BolIta-tlf-t1 at10.95pt;", and assets.font_faces reads
 % these lines. \get@external@font runs again for a shape that an .fd file
 % substitutes (an ssub), with the substitute's series and shape. The hook
@@ -65,7 +65,7 @@
 % calls it.
 \g@addto@macro\get@external@font{%
     \ifx\external@font\@empty\else
-        \wlog{tex8web face \f@series\space\f@shape\space\external@font;}%
+        \wlog{tex8web face \f@encoding\space\f@series\space\f@shape\space\external@font;}%
     \fi}
 
 % titlesec: tex4ht makes \titleformat do nothing and draws headings its own

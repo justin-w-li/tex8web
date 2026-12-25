@@ -121,20 +121,25 @@ return {
     equal(face("m", "ui"), "")
   end,
 
-  ["assets.nfss_faces: the faces in the log, by font, over wrapped lines"] = function()
+  ["assets.nfss_faces: the faces in the log, by font, over wrapped lines, upright in math encodings"] = function()
     local faces = assets.nfss_faces(table.concat({"This is pdfTeX",
-      "tex8web face b n fvmb8t at8.5pt;",
-      "tex8web face b sc fvmb8t at8.5pt;",
-      "tex8web face m it Baskervaldx-Ita-tlf-t1 at 10.95pt;",
-      "tex8web face m sl Baskervaldx-Ita-tlf-t1 at 10.95pt;",
-      "tex8web face m sc A-very-long-font-name-that-the-log-wraps-at-seventy-nine-ch",
-      "aracters-tlf-sc-t1 at 10.95pt;",
-      "tex8web face m n cmr10;", ""}, "\n"))
+      "tex8web face T1 b n fvmb8t at8.5pt;",
+      "tex8web face T1 b sc fvmb8t at8.5pt;",
+      "tex8web face T1 m it Baskervaldx-Ita-tlf-t1 at 10.95pt;",
+      "tex8web face T1 m sl Baskervaldx-Ita-tlf-t1 at 10.95pt;",
+      "tex8web face T1 m sc A-very-long-font-name-that-the-log-wraps-at-seventy-nine",
+      "-characters-tlf-sc-t1 at 10.95pt;",
+      "tex8web face OT1 m n cmr10;",
+      "tex8web face OML m it cmmi10;",
+      "tex8web face OML b it cmmib10;", ""}, "\n"))
     equal(faces["fvmb8t"].bold, true)
     equal(faces["fvmb8t"].caps, nil)
     equal(faces["Baskervaldx-Ita-tlf-t1"].slope, "italic")
     equal(faces["A-very-long-font-name-that-the-log-wraps-at-seventy-nine-characters-tlf-sc-t1"].caps, true)
     equal(next(faces["cmr10"]), nil)
+    equal(next(faces["cmmi10"]), nil)
+    equal(faces["cmmib10"].bold, true)
+    equal(faces["cmmib10"].slope, nil)
   end,
 
   ["assets.colors_in_dark_mode: tex4ht's colors, not tex8web's"] = function()

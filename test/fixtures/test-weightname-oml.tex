@@ -1,0 +1,12 @@
+% Text symbols that NFSS takes from a math font: in OT1, \textless and
+% \textgreater are in the encoding OML, whose .fd file under Latin Modern
+% substitutes the math italic fonts lmmi10 and lmmib10. tex4ht's CSS gives
+% lmmi no style. The PDF draws the symbols upright, as relation symbols,
+% and bold in bold text, so the page gives such a font its weight and
+% keeps it upright. The face is that of the whole text node "<" or ">"
+% (test/visual.mjs, markedFaces).
+\documentclass{article}
+\usepackage{lmodern}
+\begin{document}
+Plain a \textless{} b, and bold \textbf{a \textgreater{} b}.
+\end{document}

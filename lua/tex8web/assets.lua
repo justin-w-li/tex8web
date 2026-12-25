@@ -906,18 +906,26 @@ function M.nfss_face(series, shape)
   return {bold = bold and true or nil, slope = slope, caps = (shape:find("sc") or shape == "si") and true or nil}
 end
 
+-- the encodings of math fonts, whose glyphs NFSS also sets in text, as
+-- OT1's \textless and \textgreater from OML. An .fd file gives such a
+-- font for every shape, as omlcmr.fd gives cmmi10, and its symbols are
+-- upright in the PDF, so only the weight is read from its series.
+local math_encodings = {OML = true, OMS = true, OMX = true}
+
 -- the face of each font that NFSS loaded, by the font's name, from the
--- lines that tex8web-hooks.sty writes to the log: "tex8web face <series>
--- <shape> <external font>;", where the log may wrap the font's name. A
--- font that NFSS loads for several shapes, as a regular font that an .fd
--- file also gives for small caps, has a property only if every shape has
--- it, and is italic if one of the shapes is.
+-- lines that tex8web-hooks.sty writes to the log: "tex8web face
+-- <encoding> <series> <shape> <external font>;", where the log may wrap
+-- the font's name. A font that NFSS loads for several shapes, as a
+-- regular font that an .fd file also gives for small caps, is bold or in
+-- small caps only if every shape is, and sloped only if every shape is:
+-- italic if one of them is italic, otherwise oblique.
 function M.nfss_faces(log)
   local faces = {}
   for record in log:gmatch("\ntex8web face ([^;]*);") do
-    local series, shape, name = record:gsub("\n", ""):match("^(%S+) (%S+) (%S+)")
+    local encoding, series, shape, name = record:gsub("\n", ""):match("^(%S+) (%S+) (%S+) (%S+)")
     if name then
       local face, old = M.nfss_face(series, shape), faces[name]
+      if math_encodings[encoding] then face.slope, face.caps = nil, nil end
       if old then
         face.bold, face.caps = old.bold and face.bold, old.caps and face.caps
         face.slope = old.slope and face.slope and (old.slope == "italic" and old.slope or face.slope)

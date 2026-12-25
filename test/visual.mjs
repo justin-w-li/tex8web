@@ -542,7 +542,8 @@ const symbolFaces = `(() => {
 // face of that weight and style (an italic one for oblique), so that a
 // face the page does not ship, shown synthesized, fails. The faces of
 // thin spaces (assets.lua) cover only U+2009 and U+202F and are not
-// counted. Failures: [word, got, want]
+// counted. A marker that is not a word, as '<', is the whole text of the
+// nodes that hold it. Failures: [word, got, want]
 const markedFace = want => `(async () => {
   await document.fonts.ready;
   const want = ${JSON.stringify(want)}, wrong = [], nodes = [];
@@ -551,7 +552,8 @@ const markedFace = want => `(async () => {
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) nodes.push(walker.currentNode);
   for (const [word, face] of Object.entries(want)) {
-    const holders = nodes.filter(node => new RegExp('\\\\b' + word + '\\\\b').test(node.data));
+    const holders = nodes.filter(node => /^\\w/.test(word) ? new RegExp('\\\\b' + word + '\\\\b').test(node.data)
+      : node.data.trim() === word);
     if (!holders.length) wrong.push([word, 'not found', face]);
     for (const node of holders) {
       const style = getComputedStyle(node.parentElement);
@@ -583,6 +585,9 @@ const markedFace = want => `(async () => {
 // XCharter1TH-Italic and -BoldItalic in a theorem's body, and the small
 // caps XCharter1-Roman-tosf-sc and XCharter-Roman-lf-sc.
 // test-weightname-sourcesans: Source Sans 3 as its package sets the text.
+// test-weightname-oml: \\textless and \\textgreater, which OT1 takes from
+// the math italic fonts lmmi10 and lmmib10, upright as in the PDF, and
+// bold in bold text.
 // test-weightname-schemes: the faces in Berry, kpfonts, and txfonts
 // names, newtxtext's scl, and Plex's SmBld. tex4ht's t1x.htf gives
 // txfonts' T1 slanted fonts font-style: italic, which the page keeps, so
@@ -610,6 +615,7 @@ const markedFaces = {
   'test-weightname-xcharter': { xcplain: '', xcsmall: 'c', xclfsmall: 'c', xctheorembody: 'i', xctheorembold: 'bi',
     Xctheoremhead: 'b' },
   'test-weightname-sourcesans': { ssdefplain: '', ssdefbold: 'b', ssdefaultitalic: 'i', ssdefbolditalic: 'bi' },
+  'test-weightname-oml': { '<': '', '>': 'b' },
   'test-weightname-schemes': { nlsmall: 'c', hcplain: '', hcitalic: 'i', hcbold: 'b', hcbolditalic: 'bi',
     kpplain: '', kpbold: 'b', kpbolditalic: 'bi', kpslanted: 'o', kpotbold: 'b', txplain: '', txbolditalic: 'bi',
     txboldslanted: 'bo', txtbolditalic: 'bi', txtboldslanted: 'bi', pxsemibold: 'b', pxsemibolditalic: 'bi',
