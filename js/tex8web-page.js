@@ -442,9 +442,9 @@
 
   // The reader's place, kept in the state of each history entry, with the
   // width, the page's height, and the address's #: at another width or
-  // height, other text would be there. The place is written once the scrolling stops, at most
-  // once a second (Safari throws after 100 writes in 30 s), and as a link
-  // is followed. It is put back where the browser does not keep it:
+  // height, other text would be there. The place is written once the
+  // scrolling stops, at most once a second (Safari throws after 100 writes
+  // in 30 s), and as a link is followed. It is put back where the browser does not keep it:
   // - Back or Forward within the page: Chrome scrolls to the address's #
   //   target, not to the place. That scroll starts after popstate, which is
   //   too early to put the place back, and before hashchange, where an
