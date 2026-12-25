@@ -737,15 +737,6 @@ const typeset = {
     /<math xmlns='[^']*'><mtext>op<\/mtext><\/math>/,
     /<math xmlns='[^']*'><mtext>qr<\/mtext><\/math>/,
   ],
-  // \hspace* in math as the space of \hspace, as in the PDF: in a heading,
-  // in alignat at a row's start and middle with the equation's number, in
-  // align before cases, with a space before the brace, in equation,
-  // gather, multline, split, and align*, inline, inside \text, through a
-  // macro, in an array's column spec, in a footnote, in a theorem, in the
-  // table of contents, and in italic, sans-serif, and typewriter text;
-  // unstarred \hspace, and \hspace* in text and in verbatim, as before
-  // an \hspace of no natural width keeps tex4ht's space for its stretch,
-  // and one at the end of a centered line is dropped, as in the PDF
   // a \makebox of no width and what touches it with no whitespace
   // between, words, elements, and other such boxes, in a span that does
   // not wrap, as TeX breaks no line there; a space beside the box keeps
@@ -760,7 +751,24 @@ const typeset = {
     / and <span class='tex8web-makebox-join'><span class='tex8web-makebox tex8web-makebox-c'><span>a<\/span><\/span><span class='tex8web-makebox tex8web-makebox-c'><span>b<\/span><\/span>c<\/span> and /,
     / and <span class='tex8web-makebox-join'>A<span class='tex8web-makebox tex8web-makebox-l'><span>\/<\/span><\/span>=B<\/span> and <span class='tex8web-makebox-join'>C<span /,
     /Saved: <span class='tex8web-makebox-join'>\[<span class='tex8web-makebox tex8web-makebox-l'><span>x+<\/span><\/span>\]<\/span> end\./,
+    // (an element whose edge child holds the space is split there too)
+    /Wrapped nested: <span class='tex8web-makebox-join'><span class='tex8web-makebox tex8web-makebox-r'>(?:(?!<\/p>)[^])*?<\/span><\/span><span style='[^']*'><span class='cmbx-10'>a<\/span><\/span><\/span><span style='[^']*'><span class='cmbx-10'> title /,
   ],
+  // a link, which is not split, and a URL, which wraps at its slashes,
+  // start after the span of the box before them
+  'test-makebox-zero-hyperref': [
+    /<p class='noindent'><span class='tex8web-makebox tex8web-makebox-r'><span>\*(?:(?!<\/p>)[^])*?<\/span><\/span><a href='https:\/\/example\.org'>/,
+    /<p class='noindent'><span class='tex8web-makebox tex8web-makebox-r'><span>\*(?:(?!<\/p>)[^])*?<\/span><\/span><a class='url'/,
+  ],
+  // \hspace* in math as the space of \hspace, as in the PDF: in a heading,
+  // in alignat at a row's start and middle with the equation's number, in
+  // align before cases, with a space before the brace, in equation,
+  // gather, multline, split, and align*, inline, inside \text, through a
+  // macro, in an array's column spec, in a footnote, in a theorem, in the
+  // table of contents, and in italic, sans-serif, and typewriter text;
+  // unstarred \hspace, and \hspace* in text and in verbatim, as before
+  // an \hspace of no natural width keeps tex4ht's space for its stretch,
+  // and one at the end of a centered line is dropped, as in the PDF
   'test-hspace-width': [
     /<p class='noindent'>(?:<[^>]*>)*Fill(?:<[^>]*>)*\s(?:<[^>]*>)*box(?:<[^>]*>)*\./,
     /<p class='noindent'>Fil\s+glue\./,

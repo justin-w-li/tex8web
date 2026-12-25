@@ -3,6 +3,7 @@
 % what touches it start no new line. Each [ to the next ] spans what is
 % measured.
 \documentclass{article}
+\usepackage{xcolor}
 \newlength\ulen
 \newsavebox\zbox
 \begin{document}
@@ -45,6 +46,14 @@ Zero empty: [\makebox[0pt]{}] end.
 \texttt{Typewriter: [\makebox[0pt][l]{xxxxxxxx}] end.}
 
 Joined: \textbf{x}\makebox[0pt][l]{*}y, \emph{Full name:}\makebox[0pt][l]{*}\textbf{x y}, \emph{Name:}\makebox[0pt][l]{*} and \makebox[0pt]{a}\makebox[0pt]{b}c and A\makebox[0pt][l]{/}=B and C\makebox[0pt][r]{\rule{.1em}{.7em}}D.
+
+Wrapped after: \makebox[0pt][r]{*\ }\emph{Show that $f$ is continuous at every point of the closed interval from zero to one, and that $g$ is too.}
+
+Wrapped before: \emph{Show that $f$ is continuous at every point of the closed interval from zero to one, and that $g$ is too}\makebox[0pt][l]{*}.
+
+Wrapped nested: \makebox[0pt][r]{*\ }\textcolor{blue}{\textbf{a title in bold long enough to fill more than one line of the column on a phone}}.
+
+\noindent\makebox[0pt][l]{\rule{\linewidth}{0.4pt}}Title over a rule as wide as the line.
 
 \section{Heading [\makebox[0pt][l]{xx}] end}
 

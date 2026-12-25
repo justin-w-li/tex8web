@@ -761,7 +761,8 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
 .tex8web-makebox > span { white-space: nowrap; flex-shrink: 0; }
 .tex8web-makebox-c { justify-content: center; }
 .tex8web-makebox-r { justify-content: flex-end; }
-.tex8web-makebox .tex8web-rule { max-width: none; }
+/* (a rule in it at most the column's width, as the box has none) */
+.tex8web-makebox .tex8web-rule { max-width: var(--tex8web-column); }
 .tex8web-makebox-join { white-space: nowrap; }
 /* (a box that holds only leaders, as titlesec's \titlerule*: tex4ht's
    copies of the leaders' box, or underscores for a rule, spread to the

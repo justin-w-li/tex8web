@@ -1711,8 +1711,8 @@ end
 -- that does not wrap, as the browser may break a line on either side of
 -- an atomic inline, where TeX does not. A no-break space is part of a
 -- word here, as it is a tie in TeX. An element that holds a space is
--- split at it, as Safari breaks beside the box where an element in the
--- span may wrap.
+-- split at it, its edge children too, so that its words away from the
+-- box wrap.
 local join_stops = {br = true, div = true, p = true, table = true, ul = true, ol = true, dl = true}
 
 local function joins(node)
@@ -1727,31 +1727,37 @@ local function split_text(text, before)
   return rest, word
 end
 
--- (el's part away from the box, as a copy of el, where its child at the
--- box is a text node with a space, and the word at the box left in el;
--- "stop" where a space touches the box)
+local join_end
+
+-- (el split where the span from the box ends in it: a copy of el with
+-- the part away from the box, its part at the box left in el. "whole"
+-- where el has no break, "stop" where a space touches the box, and nil
+-- where el has a break but is not split: a link, which would be two)
 local function split_element(el, before)
-  local kids = el:get_children()
-  local edge = kids[before and #kids or 1]
-  if not (edge and edge:is_text()) then return nil end
-  local away, word = split_text(edge:get_text(), before)
-  if word == "" then return "stop" end
-  -- (math's source, which MathJax reads later, is left whole)
-  local text = el:get_text()
-  if away == "" or text:find("\\[%(%[]") or text:find("$", 1, true) then return nil end
+  if el:get_element_name() == "a" then return not el:get_text():find("%s") and "whole" or nil end
+  local kids = {table.unpack(el:get_children())}
+  local step = before and -1 or 1
+  local at = before and #kids + 1 or 0
+  local last, away = join_end(kids, at, step)
+  if #kids == 0 or not away and last == (before and 1 or #kids) then return "whole" end
+  if last == at then return "stop" end
+  local near, far = {}, {}
+  for k = math.min(at + step, last), math.max(at + step, last) do near[#near + 1] = kids[k] end
+  for k = before and 1 or last + 1, before and last - 1 or #kids do far[#far + 1] = kids[k] end
+  if away then table.insert(far, before and #far + 1 or 1, away) end
   local copy = el:create_element(el:get_element_name(), {})
   for name, value in pairs(el._attr or {}) do if name ~= "id" then copy:set_attribute(name, value) end end
-  local parts = {}
-  for k, kid in ipairs(kids) do parts[k] = kid == edge and copy:create_text_node(away) or kid end
-  dom.set_children(copy, parts)
-  dom.set_children(el, {el:create_text_node(word)})
+  dom.set_children(copy, far)
+  dom.set_children(el, near)
   return copy
 end
 
 -- (the end of the span from the box at siblings[at] by step: the index of
 -- the last sibling in it, and what is kept outside it of a node split at
--- a space. An element that cannot be split is in the span whole.)
-local function join_end(siblings, at, step)
+-- a space. Math, or an element that does not wrap, ends the span after
+-- it where it holds a space; a URL, which breaks at its slashes, ends
+-- it before.)
+function join_end(siblings, at, step)
   local before, last = step < 0, at
   for i = at + step, step < 0 and 1 or #siblings, step do
     local node = siblings[i]
@@ -1762,12 +1768,15 @@ local function join_end(siblings, at, step)
         siblings[i] = node:get_parent():create_text_node(word)
         return i, node:get_parent():create_text_node(away)
       end
-    elseif not joins(node) then return last
-    elseif node:get_text():find("%s") and not node:get_element_name():match("^mjx") then
-      if dom.has_class(node, "tex8web-nowrap") then return i end
+    elseif not joins(node) or dom.has_class(node, "url") or dom.has_class(node, "path")
+        or dom.has_class(node, "tex8web-nolinkurl") then return last
+    elseif node:get_element_name():match("^mjx") then
+    elseif dom.has_class(node, "tex8web-nowrap") or dom.has_class(node, "mathjax-inline") then
+      if node:get_text():find("%s") then return i end
+    else
       local away = split_element(node, before)
-      if away == "stop" then return last end
-      return i, away
+      if away == "stop" or away == nil then return last end
+      if away ~= "whole" then return i, away end
     end
     last = i
   end
