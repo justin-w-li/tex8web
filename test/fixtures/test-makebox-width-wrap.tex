@@ -1,0 +1,34 @@
+% A \makebox of fixed width whose text fits it wraps in a narrow column,
+% and only text wider than its box stays on one line. A box beside a
+% word does not start a new line. \hfill in a box spreads its text to
+% the box's width, as in the PDF.
+\documentclass{article}
+\newsavebox\mb
+\newsavebox\lab
+\sbox\lab{Name:}
+\begin{document}
+Fits: \makebox[\textwidth][c]{\Large A title that fills one line of the PDF}
+
+Fits right: \makebox[\textwidth][r]{\Large A signature line that fills the line}
+
+Overfull: \makebox[1cm][l]{Very long label} end.
+
+Overfull math: \makebox[1cm][l]{Label $x+y$ long} end.
+
+\makebox[\textwidth][c]{\textbf{Exercises}}
+
+Parbox: \makebox[\textwidth][c]{\parbox{.7\textwidth}{a long paragraph of text that wraps over more than one line in the PDF and on the page}}
+
+\begin{lrbox}{\mb}\begin{minipage}{5cm}long text in a minipage that wraps\end{minipage}\end{lrbox}%
+Saved minipage: \makebox[\textwidth][c]{\usebox\mb}
+
+\noindent\makebox[\linewidth][l]{\makebox[3cm][l]{\copy\lab}\hrulefill}
+
+\noindent\makebox[\linewidth]{Name:\hfill Date:}
+
+Overlay A\makebox[0pt][l]{/}=B and C\makebox[0pt][r]{\rule{.1em}{.7em}}D.
+
+Underlined \underline{\makebox[4cm][l]{Answer}} and \underline{\makebox[3cm]{}} blank.
+
+\noindent\makebox[\linewidth][c]{\rule{\linewidth}{0.4pt}}
+\end{document}

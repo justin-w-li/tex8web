@@ -746,12 +746,31 @@ const typeset = {
   // unstarred \hspace, and \hspace* in text and in verbatim, as before
   // an \hspace of no natural width keeps tex4ht's space for its stretch,
   // and one at the end of a centered line is dropped, as in the PDF
+  // a \makebox of fixed width: text that fits the box may wrap, and only
+  // text wider than the box (not a \parbox) is marked to stay on one
+  // line; a box of a register has its text's width, also when an outer
+  // box measures it; \hfill in a box is a gap of fill; a word that
+  // touches a box is on its line, in a span that does not wrap; a box
+  // that starts an indented paragraph is marked first
+  'test-makebox-width-wrap': [
+    /Fits: <span class='tex8web-makebox tex8web-makebox-c' style/,
+    /Fits right: <span class='tex8web-makebox tex8web-makebox-r' style/,
+    /Overfull: <span class='tex8web-makebox tex8web-makebox-l tex8web-makebox-over' style/,
+    /Overfull math: <span class='tex8web-makebox tex8web-makebox-l tex8web-makebox-over' style/,
+    /<span class='tex8web-makebox tex8web-makebox-c tex8web-makebox-first' style='[^']*'><span><span class='cmbx-10'>Exercises/,
+    /Parbox: <span class='tex8web-makebox tex8web-makebox-c' style/,
+    /Saved minipage: <div class='tex8web-minipages'>/,
+    /<span class='tex8web-fillbox' style='--tex8web-fill: 31\.69\d*rem;[^']*'>Name:<span class='tex8web-hrulefill'>/,
+    /<span class='tex8web-fillbox' [^>]*>Name:<span class='tex8web-fillgap' [^>]*><span class='tex8web-nbsp'>[\s\u00a0]<\/span><\/span>Date:<\/span>/,
+    /Overlay <span class='tex8web-makebox-join'>A<span class='tex8web-makebox [^>]*><span>\/<\/span><\/span>=<\/span>B and <span class='tex8web-makebox-join'>C<span /,
+    /<\/span><\/span><\/span>D<\/span>\./,
+  ],
   'test-hspace-width': [
     /<p class='noindent'>(?:<[^>]*>)*Fill(?:<[^>]*>)*\s(?:<[^>]*>)*box(?:<[^>]*>)*\./,
     /<p class='noindent'>Fil\s+glue\./,
     // an \hspace in a box of fixed width is its box, in the span of the
     // box's fixed space, inside the span of the box's width
-    /Made box (?:<span class='tex8web-makebox [^>]*><span>)?\[<span class='tex8web-fillskip' [^>]*><span class='tex8web-hspace tex8web-hspace-box' /,
+    /Made box <span class='tex8web-makebox [^>]*><span>\[<span class='tex8web-fillskip' [^>]*><span class='tex8web-hspace tex8web-hspace-box' /,
     /<p class='noindent'>Centered<br \/>/,
     // an \hspace at the end of a box at the end of a paragraph is kept, as
     // in TeX, and one after \\ in a paragraph is dropped (\underline's
@@ -5444,11 +5463,13 @@ const rules = {
     // in a box of fixed width in another one)
     /Stepped: (?:<[^>]*>)*No\.(?:<[^>]*>|\s)*3(?:(?!<\/p>)[^])*then No\.(?:<[^>]*>|\s)*3(?:<[^>]*>|\s)+end\./,
     /^(?![^]*Deep ink\.[^]*Deep ink\.)/, />5<\/sup><\/a><\/span><span class='cmr-8'>After\./,
-    // (fill glue in a box with no \hrulefill as a space, as tex4ht writes
-    // the glue, and the box as no box of its own)
-    /Plain: (?:(?!<\/p>|tex8web-fillbox)[^])*Name(?:<[^>]*>)*\s(?:<[^>]*>)*Date(?:(?!<\/p>|tex8web-fillbox)[^])*end\./,
-    /Numbered: (?:(?!<\/p>|tex8web-fillbox)[^])*1(?:<[^>]*>)*\s(?:<[^>]*>)*5(?:(?!<\/p>|tex8web-fillbox)[^])*end\./,
-    /Filled: (?:(?!<\/p>|tex8web-fillbox)[^])*x(?:<[^>]*>)*\s(?:<[^>]*>)*y(?:(?!<\/p>|tex8web-fillbox)[^])*end\./,
+    // (fill glue in a \makebox with no \hrulefill as a gap of the box's
+    // width less its text's, in a box of fills, as the PDF spreads the
+    // text to the box's width: pdflatex puts Name at the box's left and
+    // Date at its right)
+    /Plain: <span class='tex8web-fillbox' [^>]*>Name<span class='tex8web-fillgap' [^>]*>(?:<[^>]*>|\s)*Date<\/span> end\./,
+    /Numbered: <span class='tex8web-fillbox' [^>]*>Number 1<span class='tex8web-fillgap' [^>]*>(?:<[^>]*>|\s)*5<\/span> end\./,
+    /Filled: <span class='tex8web-fillbox' [^>]*>x<span class='tex8web-fillgap' [^>]*>(?:<[^>]*>|\s)*y<\/span> end\./,
     // (a \label after the box names the anchor of the counter stepped in
     // the box, as at the merge base, not one of the box measured apart)
     /<a id='([^']+)'><\/a><span class='tex8web-hrulefill'>(?:(?!<\/p>)[^])*<\/p>\s*<\/div>\s*<p class='indent'>\s*Referenced: see <a href='#\1'>/,

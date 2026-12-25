@@ -2068,13 +2068,12 @@ const hspaceWidths = {
 // after a box of zero width is at the paragraph's left, 0. A ] in the
 // default position of 3cm, 4.129em; .3\linewidth, 103.5pt, 10.350em, and
 // in a list, where \linewidth is 320pt, 96pt, 9.600em. The ] after
-// "a\hfill" in a box of 3cm is after "a" and a space, 8.333pt, 0.833em,
-// as DOCUMENTATION.md says for \hfill in such a box, where the PDF has
-// 8.258em.
+// "a\hfill" in a box of 3cm is at the box's right, 8.258em, as in the
+// PDF, which spreads the box's text to its width.
 const boxWidths = {
   'test-makebox-width': [8.536, 8.536, 8.536, 8.536, 8.536, 9.202, 0, 8.258, 4.129, 7.980,
     0, 0, 0, -0.139, -0.278, 0, 0, 0, 0.5, 5.417, 5.690, 2.845, 8.536, 8.536,
-    8.536, 8.536, 8.536, 4.129, 10.350, 9.600, 0.833, 0, 5.928, 10.670],
+    8.536, 8.536, 8.536, 4.129, 10.350, 9.600, 8.258, 0, 5.928, 10.670],
   'test-makebox-width-hyperref': [8.536, 8.536, 8.536, 8.536, 0, 0.5, 5.928],
 };
 // The text or rule in a \makebox of fixed width with no \hrulefill, from

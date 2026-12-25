@@ -1484,6 +1484,8 @@
 \newcount\web@fill@spaces
 \newcount\web@fill@leads
 \newif\ifweb@fill@block
+% (a \vbox in the box's text, such as a \parbox, whose lines may wrap)
+\newif\ifweb@fill@vbox
 \newbox\web@fill@box
 \let\web@dotfill\dotfill
 \def\dotfill{{\let\hfill\web@hfill\ifweb@fill\global\advance\web@fill@count\p@\fi\web@dotfill}}
@@ -1496,17 +1498,18 @@
 \def\web@fill@in{\edef\web@fill@outer{\global\web@fill@count\the\web@fill@count
         \global\web@fill@rules\the\web@fill@rules \global\web@fill@gaps\the\web@fill@gaps
         \global\web@fill@spaces\the\web@fill@spaces \global\web@fill@leads\the\web@fill@leads\relax
-        \ifweb@fill@block \global\noexpand\web@fill@blocktrue \fi}%
+        \ifweb@fill@block \global\noexpand\web@fill@blocktrue \fi
+        \ifweb@fill@vbox \global\noexpand\web@fill@vboxtrue \fi}%
     \global\web@fill@count\z@ \global\web@fill@rules\z@ \global\web@fill@gaps\z@
     \global\web@fill@spaces\z@ \global\web@fill@leads\z@ \web@filltrue
-    \global\web@fill@blockfalse \let\EndP\web@fill@endp
+    \global\web@fill@blockfalse \global\web@fill@vboxfalse \let\EndP\web@fill@endp
     \let\leaders\web@fill@leaders \let\cleaders\web@fill@cleaders \let\xleaders\web@fill@xleaders
     \ifx\ttl@leaders\web@xleaders \let\ttl@leaders\web@fill@xleaders \fi
     \ifx\ttl@leaders\web@leaders \let\ttl@leaders\web@fill@leaders \fi
     \let\quad\web@fill@quad \let\qquad\web@fill@qquad \let\enskip\web@fill@enskip
     \let\enspace\web@fill@enspace \let\web@hspace@do\web@fill@hspace \let\web@hspacer@do\web@fill@hspacer
     \everyhbox\expandafter{\the\everyhbox\web@fillfalse}%
-    \everyvbox\expandafter{\the\everyvbox\web@fillfalse\let\EndP\web@fill@EndP}}
+    \everyvbox\expandafter{\the\everyvbox\global\web@fill@vboxtrue\web@fillfalse\let\EndP\web@fill@EndP}}
 % (\hfill in the box, whose primitive glue comes first, as \leaders,
 % \cleaders, and \xleaders expand the tokens after their box and need
 % glue there. The glue is then taken back and set again as a gap.
@@ -1545,7 +1548,8 @@
 % them, as the leaders' glue has no width in \web@fill@box, else 0)
 \def\web@fill@only{\ifnum\web@fill@l>\z@ \ifdim\wd\web@fill@box>\z@ 0 \else 1 \fi\else 0 \fi}
 \def\web@fill@out{\xdef\web@fill@n{\the\web@fill@count}\xdef\web@fill@r{\the\web@fill@rules}%
-    \xdef\web@fill@g{\the\web@fill@gaps}\xdef\web@fill@l{\the\web@fill@leads}\xdef\web@fill@s{\the\web@fill@spaces}\xdef\web@fill@b{\ifweb@fill@block 0\else 1\fi}\web@fill@outer}
+    \xdef\web@fill@g{\the\web@fill@gaps}\xdef\web@fill@l{\the\web@fill@leads}\xdef\web@fill@s{\the\web@fill@spaces}\xdef\web@fill@b{\ifweb@fill@block 0\else 1\fi}%
+    \xdef\web@fill@v{\ifweb@fill@vbox 1\else 0\fi}\web@fill@outer}
 % (LaTeX's \nonfrenchspacing for the second box, in a document that
 % has it as it begins (tex8web-hooks.sty), after the extras of babel's
 % main language, which set \frenchspacing for one such as ngerman or
@@ -1586,7 +1590,7 @@
 % which is then in the box, after the color's start.)
 \long\def\web@fill@set#1#2{\web@fill@save\web@fill@before \web@fill@used@save
     \setbox\web@fill@box\hbox{\web@fill@used@log \web@fill@in{#2}\web@fill@out}%
-    \ifnum\numexpr(\web@fill@r+\web@fill@only)*\web@fill@b>\z@
+    \ifnum\numexpr(\web@fill@r+\web@fill@only+\web@fill@gapped)*\web@fill@b>\z@
         \web@fill@save\web@fill@reset \web@fill@before
         \let\web@fill@th\cur:th \let\web@fill@lbl\html:lbl \let\web@fill@haddr\last:haddr
         \setbox\z@\hbox{\web@fill@used@reset \web@measure \web@fill@spacing
@@ -1616,15 +1620,24 @@
         \HCode{<span class="tex8web-fillnone">}\unhbox\web@fill@box \HCode{</span>}%
     \else \unhbox\web@fill@box \fi}
 % (a \makebox with no \hrulefill, #1 its width and #2 its position, as a
-% span of its width on the page, with its text placed by the position, as
-% in the PDF, also where the text is wider than the box, as in a box of
-% no width. A box that holds a block has no span.)
+% span of its width on the page. Its text is placed by the position, as
+% in the PDF. A box whose text is wider than the box, and a box of no
+% width, are marked "over": the text stays on one line and may overlap
+% the text after it, as in the PDF. Other text wraps in a narrow column.
+% A \vbox in the text, such as a \parbox, wraps too. A box that holds a
+% block has no span.)
 \def\web@fill@sized#1#2{\ifnum\web@fill@b=\@ne \web@fill@width{#1}%
-        \HCode{<span class="tex8web-makebox tex8web-makebox-#2\ifnum\web@fill@g>\z@\space tex8web-fillnone\fi"
+        \HCode{<span class="tex8web-makebox tex8web-makebox-#2\ifnum\web@fill@g>\z@\space tex8web-fillnone\fi%
+            \ifdim\@tempdima>\z@ \ifnum\web@fill@v=\z@ \ifdim\wd\web@fill@box>\@tempdima
+            \space tex8web-makebox-over\fi\fi \else\space tex8web-makebox-over\fi"
             style="--tex8web-box-width: \web@over\@tempdima\web@rem rem"><span>}%
         \unhbox\web@fill@box \HCode{</span></span>}%
     \else \web@fill@unsized \fi}
 \let\web@fill@plain\web@fill@unsized
+% (the number of gaps of fill glue that make a box a span of fills, as
+% for \hrulefill: those of a \makebox in text, \web@fill@g, which the
+% PDF spreads to the box's width. A \framebox's gaps are spaces.)
+\def\web@fill@gapped{0}
 % (\@tempdima as #1, a box's width given with \width, \height, \depth, or
 % \totalheight of the box's text, \web@fill@box, as in LaTeX's \@imakebox)
 \def\web@fill@width#1{\begingroup \def\width{\wd\web@fill@box}\def\height{\ht\web@fill@box}%
@@ -1632,10 +1645,11 @@
         \setlength\@tempdima{#1}%
     \expandafter\endgroup\expandafter\@tempdima\the\@tempdima\relax}
 % (LaTeX's \bm@l, \bm@c, and \bm@r with their \hss written as no space,
-% where tex4ht writes a space for the box's slack outside its span. A
-% box of a width whose text is wider, also with \bm@s, hides the DVI's
-% move to the box's end after it, which tex4ht also writes as a space, up
-% to \web@bm@close after the box. A \framebox in the box keeps LaTeX's.)
+% where tex4ht writes a space for the box's slack outside its span. In a
+% box whose text is wider than its width, also with \bm@s, the DVI moves
+% to the box's end after it. tex4ht writes that move as a space too, so
+% it is hidden up to \web@bm@close after the box. A \framebox in the box
+% keeps LaTeX's.)
 \def\web@hss{\special{t4ht@[}\hss\special{t4ht@]}}
 \let\web@bm@l\bm@l \let\web@bm@c\bm@c \let\web@bm@r\bm@r \let\web@bm@s\bm@s
 \def\web@bm@silent{\def\bm@l{\web@bm@wide\unhbox\@tempboxa\web@hss\web@bm@open}%
@@ -1686,17 +1700,19 @@
     \expandafter\let\csname #1\expandafter\endcsname\csname o:#1:\endcsname \fi}
 \web@needs{o:@imakebox:}
 \let\web@o@imakebox\o:@imakebox:
-\long\def\o:@imakebox:[#1][#2]#3{\begingroup \web@bm@silent
-    \expandafter\futurelet\expandafter\web@next\expandafter\web@peek\@firstofone#3\web@end
-    \def\web@fill@this{\web@fill@sized{#1}{#2}}%
-    \ifx\web@next\box \let\web@fill@this\web@fill@unsized \fi
-    \ifx\web@next\copy \let\web@fill@this\web@fill@unsized \fi
+\long\def\o:@imakebox:[#1][#2]#3{\begingroup \web@bm@silent \web@fill@register{#3}%
+    \ifnum\web@fill@reg=\z@ \def\web@fill@this{\web@fill@sized{#1}{#2}}\def\web@fill@gapped{\web@fill@g}%
+    \else \let\web@fill@this\web@fill@unsized \fi
     \web@o@imakebox[#1][#2]{\web@bm@latex \web@fill@pos{#2}\let\web@fill@plain\web@fill@this
         \web@fill@set{\setlength\@tempdima{#1}}{#3}}\web@bm@close\endgroup}
-% (a box whose text, inside the braces of latex.4ht's \@imakebox, is a
-% box register, with \box or \copy, has no span of its width, as the
-% register's HTML may close an element opened before it, as
-% tabularray.4ht's caption does)
+% (\web@fill@reg as 1 for a box whose text #1 starts with a box register,
+% with \box, \copy, or \usebox, else 0. Such a box has no span of its
+% width, as the register's HTML may close an element opened before it,
+% as tabularray.4ht's caption does.)
+\long\def\web@fill@register#1{%
+    \expandafter\futurelet\expandafter\web@next\expandafter\web@peek\@firstofone#1\web@end
+    \def\web@fill@reg{0}\ifx\web@next\box \def\web@fill@reg{1}\fi
+    \ifx\web@next\copy \def\web@fill@reg{1}\fi \ifx\web@next\usebox \def\web@fill@reg{1}\fi}
 \long\def\web@peek#1\web@end{}
 % (the box's position #1 as the span's text-align, which places the text
 % in the box's width where the page sets it narrower than LaTeX, as
@@ -1705,13 +1721,13 @@
 \def\web@fill@pos#1{\def\web@fill@align{center}%
     \if l#1\def\web@fill@align{left}\fi \if r#1\def\web@fill@align{right}\fi}
 % (a \makebox in the second box, with no \hrulefill, at its width on the
-% page: its own, or where it holds a block, its text's, with a space for
-% each gap that holds one)
-\long\def\web@fill@natural[#1][#2]#3{\web@fill@save\web@fill@first
+% page: its own, or where it holds a block or starts with a box
+% register, its text's, with a space for each gap that holds one)
+\long\def\web@fill@natural[#1][#2]#3{\web@fill@save\web@fill@first \web@fill@register{#3}%
     \setbox\web@fill@box\hbox{\web@fill@in#3\web@fill@out}%
     \ifnum\numexpr(\web@fill@r+\web@fill@only)*\web@fill@b>\z@ \web@fill@first
         \web@o@imakebox[#1][#2]{\web@fill@pos{#2}\web@fill@set{\setlength\@tempdima{#1}}{#3}}%
-    \else\ifnum\web@fill@b=\@ne \web@fill@width{#1}\hbox to\@tempdima{\unhbox\web@fill@box\hss}%
+    \else\ifnum\numexpr\web@fill@b*(1-\web@fill@reg)=\@ne \web@fill@width{#1}\hbox to\@tempdima{\unhbox\web@fill@box\hss}%
     \else \hbox{\unhbox\web@fill@box \kern\web@fill@s\fontdimen\tw@\font}\fi\fi}
 \web@needs{gobble:frame}
 % (a \framebox's text and rules in its width less its \fboxsep on each
@@ -1720,7 +1736,7 @@
 % css/tex8web.css. The width is the one the page draws, \frameboxWidth,
 % which latex.4ht's \em:dim cuts to two decimals of an em, so that the
 % text and rules fit in the frame.)
-\long\def\web@fill@frame#1[#2][#3]#4{\let\gobble:frame\web@gobble@frame \let\web@fill@plain\web@fill@unsized
+\long\def\web@fill@frame#1[#2][#3]#4{\let\gobble:frame\web@gobble@frame \let\web@fill@plain\web@fill@unsized \def\web@fill@gapped{0}%
     \hbox{\web@fill@pos{#3}\web@fill@set{\setlength\@tempdima{\frameboxWidth}\advance\@tempdima-2\fboxsep}{#4}}}
 \catcode58 12
 % \hspace and \hspace* with fill or filll stretch, such as \hspace*{\fill}
