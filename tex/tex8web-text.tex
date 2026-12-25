@@ -534,21 +534,19 @@
     {\web@fnanclbl@text{#1}}}
 \catcode58 12
 % memoir's \verbfootnote, whose text may hold \verb, so memoir reads it
-% in place, not as an argument. Its mark is memoir's \@footnotemark,
-% for which latex.4ht sets no number (\FNnum, set in its \footnote), so
-% the mark would link to the note before it. Its text goes into the
-% page's footnotes (\insert\footins), which the page puts as plain text
-% at the end of the page, with no anchor for the mark. The number is
-% set as in latex.4ht's \footnote, and the text is set in place in a
-% \vbox that \@footnotetext then holds, a footnote as any other. The
-% \vbox, as memoir's \insert, takes paragraphs, lists, and displays. Its
-% first paragraph gets no <p> of its own, as latex.4ht's \@footnotetext
-% starts its first one: its text follows the mark in the note's <p>. The
-% \vbox is set before the note opens its <p>, so \SaveEndP puts aside
-% the tex4ht closing </p> (\par:end) of the text around the note, and the
-% \vbox closes the note's <p> as the note would. The note then takes
-% \par:end as the \vbox leaves it. In a minipage,
-% \verbfootnote fails in the PDF too.
+% in place, not as an argument. latex.4ht sets no number (\FNnum) for
+% memoir's \@footnotemark, so the mark would link to the note before it,
+% and memoir puts the text in \insert\footins, which the page shows as
+% plain text with no anchor for the mark. The number is set as in
+% latex.4ht's \footnote, and the text is set in place in a \vbox, which
+% takes paragraphs, lists, and displays as memoir's \insert does, and
+% which \@footnotetext then holds as any note's text. The \vbox starts
+% with the note's \@currentlabel and an anchor for a \label in the text,
+% which \@footnotetext would set only after the text is typeset, and the
+% anchors of \@footnotetext are left out. The tex4ht </p> (\par:end) of
+% the text around the note is put aside while the \vbox is set, and the
+% note takes it from there. A \verbfootnote in a minipage fails in the
+% PDF too, so the \vbox does not handle one.
 \@ifclassloaded{memoir}{%
     \newbox\web@verbfnbox
     \let\web@verbfootnote\verbfootnote
@@ -559,7 +557,10 @@
     \def\@verbfootnotetext{\setbox\web@verbfnbox\vbox\bgroup
         \SaveEndP \csname Next:EndP\endcsname{\HCode{</p>}}%
         \hsize\columnwidth \reset@font\footnotesize
-        {\csname ht:everypar\endcsname{}\parindent\z@\leavevmode}\futurelet\next\web@verbfn@t}%
+        {\csname ht:everypar\endcsname{}\parindent\z@\leavevmode}%
+        \def\@currentcounter{footnote}%
+        \protected@edef\@currentlabel{\csname p@footnote\endcsname\@thefnmark}%
+        \web@fnanclbl x{}\futurelet\next\web@verbfn@t}%
     \def\web@verbfn@t{\ifcat\bgroup\noexpand\next \let\next\web@verbfn@group
         \else \let\next\web@verbfn@token\fi \next}%
     \def\web@verbfn@group{\bgroup\aftergroup\web@verbfn@end
@@ -567,8 +568,10 @@
     \def\web@verbfn@token#1{#1\web@verbfn@end}%
     \def\web@verbfn@end{\par
         \global\expandafter\let\expandafter\web@verbfn@parend\csname par:end\endcsname
-        \RecallEndP\egroup\@footnotetext{\unvbox\web@verbfnbox
-            \global\expandafter\let\csname par:end\endcsname\web@verbfn@parend}}%
+        \RecallEndP\egroup \let\web@verbfn@anc\web@fnanclbl \let\web@fnanclbl\@gobbletwo
+        \@footnotetext{\unvbox\web@verbfnbox
+            \global\expandafter\let\csname par:end\endcsname\web@verbfn@parend}%
+        \let\web@fnanclbl\web@verbfn@anc}%
 }{}
 % The caption package sets a caption once in a box it throws away, to
 % test whether it fits on one line (\caption@slc, caption3.sty). A

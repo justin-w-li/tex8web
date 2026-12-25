@@ -650,9 +650,9 @@
 % option hyperfootnotes memhfixc replaces \@footnotemark with one that puts
 % a link to an Hfootnote anchor around the mark. tex4ht's memoir.4ht turns
 % the option off too late for memhfixc, and nothing writes the anchor, so
-% the mark had a link with no target around tex4ht's link to the note.
-% memoir's \@footnotemark is kept instead, with its handling of adjacent
-% marks. memhfixc's links of \pagenote stay.
+% the link has no target and holds tex4ht's link to the note. memoir's
+% \@footnotemark is kept instead, with its handling of adjacent marks.
+% memhfixc's links of \pagenote stay.
 \AddToHook{package/memhfixc/before}{\global\let\web@memfnmark\@footnotemark}
 \AddToHook{package/memhfixc/after}{\global\let\@footnotemark\web@memfnmark}
 

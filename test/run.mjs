@@ -1913,11 +1913,12 @@ const pageFoot = parts => ({
 });
 // A memoir footnote's mark right after the text before it (in a font's
 // span or not), one link to its note and nothing around it, and the note
-// with the same mark linking back, then its text.
+// with the same mark linking back, then its text, after the anchor for a
+// \label in the text that a \verbfootnote has there.
 const memfootMark = (before, mark, text) => new RegExp(`${before}(?:<\\/span>)?<span class='footnote-mark'>`
   + `<a href='#(fn\\w+)' id='\\1-bk'><sup class='textsuperscript'>${mark}<\\/sup><\\/a><\\/span>(?!<\\/a>)`
   + `[^]*<span class='footnote-mark'><a href='#\\1-bk' id='\\1'><sup class='textsuperscript'>${mark}<\\/sup><\\/a><\\/span>`
-  + `<span class='[^']*'>${text}`);
+  + `(?:<a id='[^']*'><\\/a>)?<span class='[^']*'>${text}`);
 const memfootNoOuter = {
   source: 'a target on the page for every link to an anchor, and no link inside another link',
   test: html => {
@@ -1926,6 +1927,16 @@ const memfootNoOuter = {
       && !/<a [^>]*>(?:(?!<\/a>)[^])*<a /.test(html);
   },
 };
+// A \ref to a \label in a memoir footnote's text, after the note's mark
+// and the text `before`: the note's number `mark`, linking to an id in
+// the note's text.
+const memfootRef = (before, mark, text) => ({
+  source: `"${before}": a \\ref to a \\label in the note's text, its number ${mark} linking into the note`,
+  test: html => {
+    const href = html.match(new RegExp(`${before}<span class='footnote-mark'>(?:(?!<\\/p>)[^])*See note<span class='tex8web-nbsp'> <\\/span><a href='#([^']+)'>${mark}<\\/a>`))?.[1];
+    return href !== undefined && new RegExp(`<aside [^>]*>(?:(?!<\\/aside>)[^])* id='${href.replace(/\./g, '\\.')}'(?:(?!<\\/aside>)[^])*${text}`).test(html);
+  },
+});
 // An \underline in a heading's title, in the heading, an entry of the
 // table of contents, and a \nameref: the title's text, where each of
 // `parts` is text or a { u } for the underline's argument as a pattern,
@@ -3278,7 +3289,8 @@ const contents = {
   // (memoir with hyperref: each footnote mark, in any context, is one link
   // to its note, which links back, as in book; no link to hyperref's
   // Hfootnote anchor around it;
-  // \pagenote's link and \thanks's marks as before)
+  // \pagenote's link to its note, and \thanks's marks each linking to the
+  // other)
   'test-memfoot': [memfootNoOuter,
     ...[['Plain', '1', 'Note one plain\\.'], ['Numbered', '30', 'Note thirty numbered\\.'],
       ['Marked', '2', 'Note eight marked\\.'], ['Given', '20', 'Note twenty given\\.'],
@@ -3298,6 +3310,10 @@ const contents = {
     memfootMark('Parted', '12', "Note parted one\\.<\\/span>\\s*<\\/p><p class='indent'>\\s*<span class='[^']*'>Note parted two\\.<\\/span>\\s*<\\/p>\\s*<\\/aside>"),
     memfootMark('Listed', '13', "Note listed:<\\/span><\\/p>\\s*<ul [^>]*><li>(?:(?!<\\/aside>)[^])*<span class='[^']*'>an item<\\/span><\\/p><\\/div><\\/li><\\/ul>\\s*<\\/aside>"),
     memfootMark('Shown', '14', "Note shown:<\\/span><span class='mathjax-block'[^>]*><mjx-container aria-label='x equals 1'(?:(?!<\\/aside>)[^])*<\\/mjx-container><\\/span> <span class='[^']*'>after\\.<\\/span>\\s*<\\/p><\\/aside>"),
+    // (a \ref to a \label in a \verbfootnote's text and in a \footnote's
+    // text: the note's number, linking into the note)
+    memfootMark('Labeled', '15', 'Note labeled\\.'), memfootRef('Labeled', '15', 'Note labeled\\.'),
+    memfootRef('Refered', '16', 'Note referred\\.'),
     /Paged(?:<a id='[^']*'><\/a>)*<a href='#mem_Hpagenote\.1'><sup class='textsuperscript'>(?:<[^>]*>)*1(?:<[^>]*>)*<\/sup><\/a> text\.[^]*<a id='mem_Hpagenote\.1'><\/a>\s*Page note one\./,
     /An Author<\/span><a href='#tk-1' id='kt-1'><span class='thank-mark'>[^]*<a href='#kt-1' id='tk-1'><sup class='textsuperscript'>∗<\/sup><\/a><\/span><span class='[^']*'>A thanks of the author\./],
   // (marks in a chapter heading with a short title, a section heading in
