@@ -24,7 +24,8 @@
 % a \rule of an option in the config; \mkern and \mskip of a macro of
 % mu; an option empty at the first formula and set in the text, and a
 % macro empty at first and redefined in the text, both named in the
-% config; and a \framebox of a macro of pt in a footnote.
+% config; an option that only the config names, as the package's box
+% reads a register; and a \framebox of a macro of pt in a footnote.
 \documentclass{article}
 \usepackage{amsmath,mathtools}
 \usepackage[indent=2em]{test-length-macro}
@@ -103,6 +104,7 @@ command, $[\ibx{}]$; three macros deep, $[\rowd]$; a rule of an option
 in the config, $[\pbkrule]$; \verb|\mkern|, $[\mkern\gapmu]$, and
 \verb|\mskip|, $[\mskip\gapmu]$.
 \setkeys{pbk}{three=1.5em}\renewcommand{\gape}{2.5em}An option set in
-the text, $[\pbkthree]$, and a macro empty at first, $[\pbkgape]$. In a
+the text, $[\pbkthree]$, and a macro empty at first, $[\pbkgape]$. An
+option only the config names, $[\pbkcfg]$. In a
 footnote.\footnote{A box, $[\framebox[\gapp]{x}]$.}
 \end{document}

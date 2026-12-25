@@ -1,7 +1,9 @@
 % The package of test-length-macro.tex: kvoptions string options, which
 % kvoptions keeps in the macros \pbk@indent and \pbk@gap while TeX runs,
 % as a package keeps an indent, one of them left at its initial value,
-% and one empty until the text sets it, and boxes of those widths.
+% and one empty until the text sets it, and boxes of those widths. The
+% box of the option cfgw takes its width from a register set to the
+% option's value, so that only the config names the option's macro.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{test-length-macro}[2026/12/25 tex8web test package]
 \RequirePackage{kvoptions}
@@ -10,7 +12,10 @@
 \DeclareStringOption{gap}
 \DeclareStringOption[1.6em]{indenttwo}
 \DeclareStringOption{three}
+\DeclareStringOption[1.2em]{cfgw}
 \ProcessKeyvalOptions*
+\newlength{\pbk@cfglen}
+\setlength{\pbk@cfglen}{\pbk@cfgw}
 \newcommand{\pbkgap}{\makebox[\pbk@indent][c]{}}
 \newcommand{\pbkguard}{\raisebox{0pt}[0pt][0pt]{$\makebox[\pbk@indent][c]{$ $}$}}
 \newcommand{\pbkspace}{\hspace{\pbk@gap}}
@@ -18,3 +23,4 @@
 \newcommand{\pbkrule}{\rule{\pbk@indent}{1pt}}
 \newcommand{\pbkthree}{\hspace{\pbk@three}}
 \newcommand{\pbkgape}{\hspace{\gape}}
+\newcommand{\pbkcfg}{\makebox[\pbk@cfglen][c]{}}

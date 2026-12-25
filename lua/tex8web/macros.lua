@@ -660,7 +660,7 @@ function M.define(document, context)
           values[name] = values[name] or {}
           for _, vary in ipairs(vary_in(name)) do
             local kind = lengths.registers[vary] and "registers" or "macros"
-            local value = formula.lengths and formula.lengths[kind][vary] or lengths[kind][vary]
+            local value = formula.lengths[kind][vary]
             local known = values[name][vary]
             if known == nil then values[name][vary] = value or false
             elseif known ~= value then values[name][vary] = false end

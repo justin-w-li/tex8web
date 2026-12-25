@@ -1733,12 +1733,13 @@ const everyFormulaGaps = {
     // 1.5em through \NewDocumentCommand, 14.944bp; 4em three macros deep,
     // 39.85bp to the x; a \rule of the option's 2em, 19.925bp; \mkern and
     // \mskip of 18mu, 9.96bp; the option set in the text to 1.5em,
-    // 14.944bp; and the macro empty at first, then 2.5em, 24.906bp. The
+    // 14.944bp; the macro empty at first, then 2.5em, 24.906bp; and the
+    // option only the config names, 1.2em, 11.955bp. The
     // \framebox of 12pt in the footnote is checked in run.mjs: in Chromium
     // it measures 1.522 there, as \text{\framebox[12pt]{x}} does, 0.022em
     // more than the PDF's 11.959bp, a difference of tex8web.js's frame)
     [47, '[', 2, ']'], [48, '[', 1.5, ']'], [49, '[', 4, '𝑥'], [50, '[', 2, ']'], [51, '[', 1, ']'],
-    [52, '[', 1, ']'], [53, '[', 1.5, ']'], [54, '[', 2.5, ']']],
+    [52, '[', 1, ']'], [53, '[', 1.5, ']'], [54, '[', 2.5, ']'], [55, '[', 1.2, ']']],
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within
