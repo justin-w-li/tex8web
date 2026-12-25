@@ -4,7 +4,9 @@
 % indent, keeps the page's full line, so that its box of \linewidth also
 % ends there. A \framebox whose
 % width is less than its padding on both sides, 0pt, 2pt, and .2em, has
-% no padding, and its text sticks out of the frame, as in the PDF.
+% no padding at its sides, and its text sticks out of the frame, as in
+% the PDF, where \fboxsep stays above and below the text and between the
+% text and the rule at its side.
 \documentclass{article}
 \usepackage{amsmath}
 \newenvironment{ownlist}{\list{}{}}{\endlist}

@@ -58,6 +58,8 @@
 % for the same boxes
 % descindent: a description's indent, the first level's \leftmargin, which
 % --tex8web-leftmargin is (tex8web-text.tex), for the same boxes
+% rem: the page's rem in body ems, 1 but with \WebLikePDF, for the same
+% boxes in a quote or a list, which the page indents by lengths in rem
 % scriptquad: the quad of the symbol font of scripts, which sets TeX's mu
 % in script style, for amsmath's thin space after dots in smallmatrix
 % (tex8web.js)
@@ -194,7 +196,7 @@
     ~"arrayruleatspace":~\@ifpackageloaded{array}{0}{\web@ratio{.5\arrayrulewidth}},
     ~"doublerulesep":~\web@ratio\doublerulesep,
     ~"textwidth":~\web@ratio\web@textwidth,~"columnwidth":~\web@ratio\web@columnwidth,
-    ~"descindent":~\web@ratio\web@descindent,
+    ~"descindent":~\web@ratio\web@descindent,~"rem":~\web@ratio\web@rem,
     ~"mathrm":~"\web@mathrm",~"textrm":~"\web@textrm",~"amsint":~"\web@amsint",
     ~"boldsymbol":~"\@ifl@aded{sty}{amsbsy}{\ifx\boldsymbol\bm\else box\fi}{}",
     ~"arraypackage":~\web@arraypackage,~"amscases":~\web@amscases}}</script>\Hnewline}}

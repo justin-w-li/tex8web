@@ -89,6 +89,7 @@ const switched = {
   'test-declared': 'tex8web-plain-links', 'test-photo': 'tex8web-plain-links',
   'test-complex': 'tex8web-plain-links', 'test-likepdf': 'tex8web-like-pdf',
   'test-multicols-likepdf': 'tex8web-like-pdf', 'test-hrulefill-box-likepdf': 'tex8web-like-pdf',
+  'test-textfboxlikepdf': 'tex8web-like-pdf',
   'test-pdftex': 'tex8web-plain-links', 'test-pdftex-class': 'tex8web-plain-links',
   'test-pdftex-sty': 'tex8web-plain-links',
   'test-pdfoutput': 'tex8web-plain-links', 'test-pdfoutput-sty': 'tex8web-plain-links',
@@ -399,6 +400,9 @@ const fboxBox = (width, align) => `<mpadded(?=[^>]* width='${width}')(?=[^>]* da
 // (the box inside a \framebox of a width, narrower by the frame's padding
 // and moved left for its position)
 const fboxPad = lspace => `<mpadded(?=[^>]* width='-0\\.4em')(?=[^>]* lspace='${lspace}em')[^>]*>${fboxGap}`;
+// (the box inside a \framebox narrower than its padding on both sides,
+// taller and deeper by the padding and moved for its position)
+const fboxInset = lspace => `<mpadded(?=[^>]* height='\\+0\\.2em')(?=[^>]* depth='\\+0\\.2em')(?=[^>]* lspace='${lspace}em')[^>]*>${fboxGap}`;
 const fboxSpace = '[  ]';
 const fboxNeg = '<m[io][^>]*>¬<\\/m[io]>';
 const typeset = {
@@ -993,10 +997,16 @@ const typeset = {
     /^(?![^]*<merror)/,
   ],
   // a \framebox narrower than its padding on both sides, 0pt and 2pt, with
-  // no padding around its box of that width
+  // no padding around its box of that width, which keeps the padding as
+  // space above, below, and at the side of its text
   'test-textfboxlist': [
-    new RegExp(`<menclose data-padding='0' notation='box'>${fboxGap}${fboxBox('0em', 'left')}${fboxText('W')}<\\/mpadded>`),
-    new RegExp(`<menclose data-padding='0' notation='box'>${fboxGap}${fboxBox('0\\.2em', 'right')}${fboxText('X')}<\\/mpadded>`),
+    new RegExp(`<menclose data-padding='0' notation='box'>${fboxGap}${fboxInset('0\\.2')}${fboxBox('0em', 'left')}${fboxText('W')}<\\/mpadded>`),
+    new RegExp(`<menclose data-padding='0' notation='box'>${fboxGap}${fboxInset('-0\\.2')}${fboxBox('0\\.2em', 'right')}${fboxText('X')}<\\/mpadded>`),
+    /^(?![^]*<merror)/,
+  ],
+  // boxes of \linewidth in quotes and lists with \WebLikePDF, with no error
+  // (their widths: visual.mjs)
+  'test-textfboxlikepdf': [
     /^(?![^]*<merror)/,
   ],
   // \hspace*, \text, \mathrm, and \textbf in math in \thanks, on the title

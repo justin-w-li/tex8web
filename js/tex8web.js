@@ -997,8 +997,9 @@ function tex8web(config, tex, sizes) {
     // for it), so that a box of the line ends at the right margin, as in
     // the PDF, where a trivlist has no indent. indent, for the room of
     // wide math, counts 2.5em for each element of a description, quote,
-    // quotation, or verse)
-    const descIndent = tex.descindent ?? 2.5;
+    // quotation, or verse). A rem is tex.rem body ems, more than 1 with
+    // \WebLikePDF in a document whose text is smaller than 12pt)
+    const descIndent = tex.descindent ?? 2.5, rem = tex.rem ?? 1;
     let indent = 0, line = 0, width = Infinity, scale = 1, contents = false, box = null;
     if (!math?.start?.node || adaptor.kind(math.start.node) === 'body') return {indent, line, width, scale, box};
     for (let up = adaptor.parent(math.start.node); up && adaptor.kind(up) !== 'body'; up = adaptor.parent(up)) {
@@ -1031,10 +1032,10 @@ function tex8web(config, tex, sizes) {
         || hasClass(adaptor, up, 'quotation') || hasClass(adaptor, up, 'verse')) {
         indent += 2.5;
         if (adaptor.kind(up) === 'dl') line += descIndent;
-        else if (adaptor.kind(up) === 'blockquote') line += 5;
-        else if (hasClass(adaptor, up, 'verse')) line += 2.5;
+        else if (adaptor.kind(up) === 'blockquote') line += 5 * rem;
+        else if (hasClass(adaptor, up, 'verse')) line += 2.5 * rem;
       } else if (adaptor.kind(up) === 'dl' && /(?:^|\s)(?:list\d+|trivlist)(?:\s|$)/.test(adaptor.getAttribute(up, 'class') || '')) {
-        line += 2.5;
+        line += 2.5 * rem;
       }
       if (hasClass(adaptor, up, 'tex8web-sidenote')) width = Math.min(width, wideMarginal - indent);
       const size = style.match(/--tex8web-math-size:\s*([\d.]+)/);
@@ -1915,7 +1916,11 @@ function tex8web(config, tex, sizes) {
     // A <w> less than the padding on both sides, as 0pt, gives a frame
     // with no padding around the mpadded of width <w>, which the text sticks
     // out of, as in LaTeX's frame of such a width, where the outer mpadded
-    // would be clamped at 0 and the frame widened by its padding. Whether
+    // would be clamped at 0 and the frame widened by its padding. That
+    // mpadded goes in one taller and deeper by the padding, as
+    // \@frameb@x has \fboxsep above and below the text, and moved right by
+    // it for text at the left and left by it at the right, as \@iframebox
+    // has \kern\fboxsep at both ends of the box of width <w>. Whether
     // <w> is less is judged in body ems for a share of the line and a
     // length in TeX's units, which the mpadded's wrapper below divides by
     // the size of its script level and of the formula's text; a <w> of a
@@ -1933,7 +1938,11 @@ function tex8web(config, tex, sizes) {
       const size = parser.stack.env.mathsize;
       const box = size ? parser.create('node', 'mstyle', [padded], {mathsize: size}) : padded;
       if (!padding) return {node: box, padding};
-      if (ems !== undefined && ems * (line || fixed ? 1 : parseFloat(size) || 1) < 2 * padding) return {node: box, padding: 0};
+      if (ems !== undefined && ems * (line || fixed ? 1 : parseFloat(size) || 1) < 2 * padding) {
+        const inset = {left: padding, center: 0, right: -padding}[align];
+        return {node: parser.create('node', 'mpadded', [box],
+          {height: `+${padding}em`, depth: `+${padding}em`, lspace: inset + 'em'}), padding: 0};
+      }
       const lspace = {left: 0, center: -padding, right: -2 * padding}[align];
       return {node: parser.create('node', 'mpadded', [box], {width: -2 * padding + 'em', lspace: lspace + 'em'}), padding};
     };

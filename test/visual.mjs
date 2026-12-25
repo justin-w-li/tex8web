@@ -1405,10 +1405,19 @@ const boxPlace = ([want, frame]) => `(() => {
     let of = box.getBoundingClientRect();
     if (framed) {
       const style = getComputedStyle(framed), rect = framed.getBoundingClientRect();
-      const rule = parseFloat(style.borderLeftWidth), padding = parseFloat(style.paddingLeft);
+      // (the padding is MathJax's \\fbox's, .2em, whether the frame has it
+      // or, narrower than twice it, has none and the box's space inside
+      // gives it)
+      const rule = parseFloat(style.borderLeftWidth), padding = 0.2 * parseFloat(style.fontSize);
       const inside = rect.width - 2 * rule;
       if (Math.abs(inside - of.width) / em > 0.02) {
         wrong.push([\`the inside of the frame of \${want}\`, (inside / em).toFixed(3) + 'em wide', (of.width / em).toFixed(3) + 'em']);
+      }
+      // (and the padding above and below the box, as \\@frameb@x has
+      // \\fboxsep there)
+      const held = box.getBoundingClientRect(), size = parseFloat(style.fontSize);
+      for (const [where, gap] of [['above', held.top - rect.top - rule], ['below', rect.bottom - rule - held.bottom]]) {
+        if (Math.abs(gap - padding) / size > 0.02) wrong.push([\`the padding \${where} \${want}\`, (gap / size).toFixed(3) + 'em', '0.200em']);
       }
       of = {left: rect.left + rule + padding, right: rect.right - rule - padding, width: inside - 2 * padding};
     }
@@ -1474,10 +1483,15 @@ const boxPlaces = {
   // (in a generic list and a trivlist, whose items the page indents, the
   // line is the item's width, and in a list made with \list, which the
   // page does not indent, the page's line; frames of 0pt,
-  // 2pt, and .2em, shares of the 345pt text width, with no padding)
+  // 2pt, and .2em, shares of the 345pt text width, with the text the
+  // padding in from the rule at its side)
   'test-textfboxlist': [[['T', 'right', 1, false, 'dl > dd'], ['U', 'right', 1, false, 'dl > dd'],
     ['V', 'right', 0.5, false, 'dl > dd'], ['W', 'left', 0, true, null, true],
     ['X', 'right', 0.0057971, true, null, true], ['Y', 'center', 0.0057971, true, null, true]]],
+  // (with \WebLikePDF, in a quote, a quotation, a generic list, and a
+  // trivlist, the line is the page's line between their margins in rem)
+  'test-textfboxlikepdf': [[['T', 'right', 1, false, 'blockquote.quote'], ['U', 'right', 1, false, 'blockquote.quotation'],
+    ['V', 'right', 1, false, 'dl > dd'], ['W', 'right', 1, false, 'dl > dd']]],
   // (in two columns, a share of the column for \linewidth, \columnwidth,
   // and \hsize, .5 of 229.5pt of the 469pt text width, measured with
   // pdflatex, and .5 of the text width for \textwidth)
