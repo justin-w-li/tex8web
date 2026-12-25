@@ -1999,10 +1999,13 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
    The search reaches 50vh past the window's end, into Safari's toolbar
    band, as the drawer does. --tex8web-search-below: what the search
    reaches past the part of the window shown, above which its results
-   end) */
+   end. With no results, the page shows below the field's row and
+   scrolls under it, and a tap on it closes the search) */
 @media not (min-width: 48rem) {
     .tex8web-search { --tex8web-search-below: calc(50vh + var(--tex8web-keyboard, 0px) - var(--tex8web-visible-top, 0px));
-        inset: var(--tex8web-visible-top, 0px) 0 -50vh; width: auto; height: auto; max-height: none; border: 0; }
+        inset: var(--tex8web-visible-top, 0px) 0 -50vh; width: auto; height: auto; max-height: none; border: 0;
+        background-color: transparent; pointer-events: none; }
+    .tex8web-search:popover-open :is(.tex8web-search-head, .tex8web-search-body) { pointer-events: auto; }
     .tex8web-search-head { border-bottom-width: 1px; }
     .tex8web-search-body { background-color: var(--tex8web-bg);
         padding-block-end: calc(0.625rem + 6px + var(--tex8web-search-below));
@@ -2131,7 +2134,6 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
         }
     }
     @media not (min-width: 48rem) {
-        .tex8web-search { background-color: transparent; }
         .tex8web-search-head { clip-path: inset(0 round 0);
             transition: clip-path var(--tex8web-search-move) var(--tex8web-search-ease),
                 border-bottom-color var(--tex8web-search-move); }

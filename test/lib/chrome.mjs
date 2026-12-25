@@ -290,6 +290,13 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
         await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
         await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       },
+      // a finger's swipe from x, y by dy pixels (negative: up, which moves
+      // the page on), at 1200px a second
+      async swipe(x, y, dy) {
+        if (!touch) await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+        touch = true;
+        await page.send('Input.synthesizeScrollGesture', { x, y, yDistance: dy, speed: 1200, gestureSourceType: 'touch' });
+      },
       // a new window size, as when a phone is turned
       async resize(w, h) {
         await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });

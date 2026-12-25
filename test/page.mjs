@@ -1356,7 +1356,7 @@ async function untabled(chrome, file) {
 // shown while the search is open, also after the window narrows from wide
 // and after the search closes; and on a phone, the open drawer making the
 // bar and the text inert, which a resize to wide undoes and a resize back
-// does again
+// does again; and on a phone, the page scrolling under an empty search
 async function searchForms(chrome, file) {
   const url = pathToFileURL(file).href, problems = [];
   const rem = 16;
@@ -1421,6 +1421,24 @@ async function searchForms(chrome, file) {
     await page.tap(380, 422);
     if (!await until(() => page.evaluate(`!${toc}.matches(':popover-open')`))) problems.push('a tap beside the drawer left it open');
     else if (await page.evaluate(covered)) problems.push('the drawer closed: the text covered');
+  });
+  // On a phone, the search open with no results: a swipe below the field's
+  // row scrolls the page and leaves the search open, and a tap there closes it
+  await chrome.withPage(url, { width: 390, height: 844 }, async page => {
+    const pop = `document.getElementById('tex8web-search')`;
+    const from = await page.evaluate(`(() => {
+      const top = Math.round((document.documentElement.scrollHeight - innerHeight) / 2);
+      scrollTo({ top, behavior: 'instant' });
+      ${pop}.showPopover();
+      return top;
+    })()`);
+    await page.frame();
+    await page.swipe(195, 600, -200);
+    const [y, open] = await page.evaluate(`[scrollY, ${pop}.matches(':popover-open')]`);
+    if (y < from + 100) problems.push(`the empty search open on a phone: a swipe below it moved the page from ${from}px to ${Math.round(y)}px`);
+    if (!open) problems.push('the empty search open on a phone: a swipe below it closed it');
+    await page.tap(195, 600);
+    if (!await until(() => page.evaluate(`!${pop}.matches(':popover-open')`))) problems.push('the empty search open on a phone: a tap below it left it open');
   });
   return problems;
 }
