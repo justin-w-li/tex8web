@@ -142,15 +142,29 @@ return {
     equal(faces["cmmib10"].slope, nil)
   end,
 
-  ["assets.drawn_caps: the fonts whose letters are in tex4ht's small-caps class"] = function()
-    local lg = 'Font_Class(4,"4"): <span  class="small-caps"></span>\nFont_Css("4"): .small-caps{font-variant: small-caps; }\n'
-    local html = "<span class='ptmrc7t-'>U.S. C<span class='small-caps'>onst</span>.</span>"
-      .. "<span class='ptmrc7t-x-x-120'>N.M.</span><span class='ntx-Regular-tlf-sc-ot1-'>abc</span>"
-    local drawn = assets.drawn_caps(lg, html)
-    equal(drawn["ptmrc7t-"], true)
-    equal(drawn["ptmrc7t-x-x-120"], nil)
-    equal(drawn["ntx-Regular-tlf-sc-ot1-"], nil)
-    equal(next(assets.drawn_caps("", html)), nil)
+  ["assets.htf_lower_class: the class of the letters a to z in an htf file"] = function()
+    local lines = {"ptmrc7t 96 123", "'&#x2018;' '' 96"}
+    for code = 97, 122 do lines[#lines + 1] = ("'%s' '4'   %d"):format(string.char(code), code) end
+    lines[#lines + 1] = "'{' '' 123"
+    lines[#lines + 1] = "ptmrc7t 96 123"
+    equal(assets.htf_lower_class(table.concat(lines, "\n")), "4")
+    lines[3] = '"a" "" 97'
+    equal(assets.htf_lower_class(table.concat(lines, "\n")), nil)
+    equal(assets.htf_lower_class("ptmrc7t 0 96\n"), nil)
+    equal(assets.htf_lower_class(".lm-ec\n"), nil)
+  end,
+
+  ["assets.drawn_caps: the fonts whose htf sets their lower case in tex4ht's small-caps class"] = function()
+    local lg = 'Font_Css("4"): .small-caps{font-variant: small-caps; }\nFont_Css("14"): .htf-italic {font-style: italic;}\n'
+    local lower = {"x 97 122"}
+    for code = 97, 122 do lower[#lower + 1] = ("'%s' '4'"):format(string.char(code)) end
+    local texts = {ptmrc7t = table.concat(lower, "\n"), ptmr7t = (table.concat(lower, "\n"):gsub("'4'", "''"))}
+    local fonts = {{name = "ptmrc7t", size = ""}, {name = "ptmr7t", size = ""}, {name = "ntx-Regular-tlf-sc-ot1", size = ""}}
+    local drawn = assets.drawn_caps(lg, fonts, function(name) return texts[name] end)
+    equal(drawn["ptmrc7t"], true)
+    equal(drawn["ptmr7t"], false)
+    equal(drawn["ntx-Regular-tlf-sc-ot1"], false)
+    equal(next(assets.drawn_caps("", fonts, function(name) return texts[name] end)), nil)
   end,
 
   ["assets.colors_in_dark_mode: tex4ht's colors, not tex8web's"] = function()

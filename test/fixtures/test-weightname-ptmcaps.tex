@@ -1,0 +1,11 @@
+% Small caps in a font whose htf draws them (test-weightname-ptm), in a
+% document whose \textsc has no lower-case letter, so that no span of the
+% font holds tex4ht's small-caps span: capitals and periods, and a link.
+% The font's span has no small caps, so its capitals, spaces, and periods
+% keep the widths of Times Roman's, as in the PDF.
+\documentclass[12pt]{article}
+\usepackage{mathptmx}
+\usepackage{hyperref}
+\begin{document}
+\textsc{PTONLY. L.} said, and \textsc{\href{https://example.com}{PTLINK}, PTAFTER.} then.
+\end{document}

@@ -936,20 +936,72 @@ function M.nfss_faces(log)
   return faces
 end
 
--- the classes of the fonts whose htf sets their lower-case letters in
--- tex4ht's small-caps class (the class of a Font_Css line of the .lg with
--- font-variant: small-caps), as ptmrc7t.htf does for mathptmx's \textsc,
--- from the page's HTML. The page shows such a font's text in small caps
--- already, and font-variant on the font's span would also set the spaces
--- and periods between its words in the face's small-caps forms, which
--- are narrower than the PDF's: the span of "Const. " is 1.2px narrower in
--- Chrome at 12pt.
-function M.drawn_caps(lg, html)
-  local classes, caps = {}, lg:match('Font_Css%("%d+"%):%s*%.([%w_-]+)%s*{[^}\n]*font%-variant:%s*small%-caps')
-  if not caps then return classes end
-  local pattern = "<span%s+class=[\"']([^\"']+)[\"']>[^<]*<span%s+class=[\"']" .. caps:gsub("%p", "%%%0") .. "[\"']>"
-  for class in html:gmatch(pattern) do classes[class] = true end
-  return classes
+-- the class that an htf file gives each of the lower-case letters a to
+-- z, or nil if the letters' classes differ or a letter is outside the
+-- file. The file's first line names the font and its first and last
+-- codes, and each line after it gives a code's character and class, each
+-- between two of the line's first character, as "'a' '4'" in ptmrc7t.htf.
+function M.htf_lower_class(htf)
+  local lines = {}
+  for line in (htf .. "\n"):gmatch("([^\n]*)\n") do lines[#lines + 1] = line end
+  local first, last = (lines[1] or ""):match("^%S+%s+(%d+)%s+(%d+)")
+  first, last = tonumber(first), tonumber(last)
+  if not first or first > 97 or last < 122 then return nil end
+  local class
+  for code = 97, 122 do
+    local line = lines[code - first + 2] or ""
+    local quote = line:sub(1, 1)
+    local after = quote ~= "" and line:find(quote, 2, true)
+    local open = after and line:find("%S", after + 1)
+    local mark = open and line:sub(open, open)
+    local shut = mark and line:find(mark, open + 1, true)
+    local this = shut and line:sub(open + 1, shut - 1)
+    if not this or (class and this ~= class) then return nil end
+    class = this
+  end
+  return class
+end
+
+-- the text of the htf file that tex4ht reads for a font: the one for its
+-- name and size, or for its name without trailing digits, as cmr.htf for
+-- cmr10, and the file that an alias file names on its first line, as
+-- .lm-ec in Baskervaldx-Bol-tlf-t1.htf
+local htf_finder
+local function htf_text(name)
+  htf_finder = htf_finder or kpse.new("luatex", "tex4ht")
+  for _ = 1, 5 do
+    local path = htf_finder:find_file(name .. ".htf", "other text files")
+      or htf_finder:find_file(name:gsub("%d+$", "") .. ".htf", "other text files")
+    local text = path and files.read(path)
+    local alias = text and text:match("^%.(%S+)")
+    if not alias then return text end
+    name = alias
+  end
+end
+
+-- the fonts whose htf sets their lower-case letters in tex4ht's
+-- small-caps class (one whose Font_Css line in the .lg has font-variant:
+-- small-caps), by name and size, as ptmrc7t.htf does for mathptmx's
+-- \textsc. The page shows such a font's lower case in small caps
+-- already, and font-variant on the font's span would also set its
+-- capitals, spaces, and periods in the face's small-caps forms, which
+-- are narrower than the PDF's: the span of "Const. " is 1.2px narrower
+-- in Chrome at 12pt. htf is the function that gives a font's htf text.
+function M.drawn_caps(lg, fonts, htf)
+  local caps, drawn = {}, {}
+  for key, rule in lg:gmatch('Font_Css%("([^"]*)"%):%s*([^\n]*)') do
+    if rule:find("font%-variant:%s*small%-caps") then caps[key] = true end
+  end
+  if not next(caps) then return drawn end
+  for _, font in ipairs(fonts) do
+    local name = font.name .. font.size
+    if drawn[name] == nil then
+      local text = htf(name)
+      local class = text and M.htf_lower_class(text)
+      drawn[name] = class and caps[class] or false
+    end
+  end
+  return drawn
 end
 
 -- adds rules for the fonts whose tex4ht CSS gives no weight, slope, or
@@ -962,13 +1014,7 @@ function M.font_faces(context)
   local log = files.read(context.dir .. "/" .. context.input .. ".log") or ""
   local faces = M.nfss_faces(log)
   local given, fonts, lg = lg_fonts(context)
-  local html = {}
-  for file in lg:gmatch("File: ([^\n]-%.html)\n") do html[#html + 1] = files.read(context.dir .. "/" .. file) or "" end
-  -- (by the font's name, as the htf is the same at every size)
-  local classes, drawn = M.drawn_caps(lg, table.concat(html)), {}
-  for _, font in ipairs(fonts) do
-    if classes[font.class] then drawn[font.name .. font.size] = true end
-  end
+  local drawn = M.drawn_caps(lg, fonts, htf_text)
   local rules, seen = {}, {}
   for _, font in ipairs(fonts) do
     local name = font.name .. font.size
