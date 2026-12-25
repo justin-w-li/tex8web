@@ -423,6 +423,28 @@ local function rewrite(text, prims, lengths)
   return text
 end
 
+-- data-tex8web-font is read only for the width of a \webhbox or a
+-- \webmbox (tex8web.js, setWidths): a formula without one, directly or
+-- through the macros it uses, keeps its element as before
+local function boxes_only(formulas, used)
+  local boxed, found = {}, true
+  local function has(text)
+    if text:find("\\web[hm]box%f[^%a@]") then return true end
+    for _, name in ipairs(preamble.uses(text)) do
+      if boxed[name] then return true end
+    end
+  end
+  while found do
+    found = false
+    for name, definition in pairs(used) do
+      if not boxed[name] and has(definition.body) then boxed[name], found = true, true end
+    end
+  end
+  for _, formula in ipairs(formulas) do
+    if not has(formula.text) then formula.el:set_attribute("data-tex8web-font", nil) end
+  end
+end
+
 function M.define(document, context)
   local definitions = preamble.document(context.tex_file)
   for name, def in pairs(fallbacks) do
@@ -462,7 +484,7 @@ function M.define(document, context)
     end
   end
   -- the macros the math uses, and those they use in turn
-  local used, queue, texts = {}, {}, {}
+  local used, queue, texts, formulas = {}, {}, {}, {}
   for _, el in ipairs(document:query_selector(".mathjax-inline, .mathjax-block, .mathjax-env")) do
     local own, data = lengths, el:get_attribute("data-tex8web-lengths")
     if data then
@@ -474,6 +496,7 @@ function M.define(document, context)
     end
     source.each_text(el, function(node) dom.set_node_text(node, rewrite(node:get_text(), prims, own)) end)
     texts[#texts + 1] = el:get_text()
+    formulas[#formulas + 1] = {el = el, text = texts[#texts]}
     -- (an empty inline formula, such as hologo's $\m@th$ between B and IB,
     -- sets nothing in the PDF, and is removed. Between two spaces, as in
     -- "a $ $ b", it stays: the PDF sets both spaces, and the page would
@@ -511,6 +534,7 @@ function M.define(document, context)
       for _, inner in ipairs(preamble.uses(definition.body)) do queue[#queue + 1] = inner end
     end
   end
+  boxes_only(formulas, used)
 
   local names = {}
   for name in pairs(used) do names[#names + 1] = name end

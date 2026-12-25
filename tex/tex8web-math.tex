@@ -183,7 +183,8 @@
     \web@mathunits\web@lengthsattr}
 % data-tex8web-font: the text font's quad and x-height, in ems of its
 % size, as ratios of the body font's, when either differs, as in bold or
-% italic: TeX's em and ex in math (tex8web.js, setWidths).
+% italic: TeX's em and ex in math (tex8web.js, setWidths). macros.lua
+% keeps it only on a formula with a box of a set width.
 % \web@mathunit{<fontdimen>}: the text font's at the body's size
 \newcommand\web@mathunit[1]{\fontdimen#1\font*\numexpr\dimexpr\web@bodysize\relax\relax
     /\numexpr\dimexpr\f@size pt\relax\relax}
