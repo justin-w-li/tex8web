@@ -3869,6 +3869,7 @@ const rowRuleTables = {
     ['a \\\\[4pt]', 'apart', 1, [0.1, 0.13]], ['an \\hline', 'touch', 1],
     ['a \\footnotesize column', 'apart', 1, [0.1, 0.65]], ['a \\large column', 'touch', 1], ['a \\\\[2pt]', 'touch', 1],
     ['a p cell whose rule is in its first line', 'touch', 0], ['a p cell whose rule is in an \\mbox', 'touch', 0],
+    ['a rule beside a p cell before a \\\\[4pt]', 'text'], ['a rule beside an m cell before a \\\\[4pt]', 'text'],
     ['a \\parbox of two lines', 'text'], ['a table in a cell', 'text'], ['a list in a p cell', 'text'],
     ['small text of several lines', 'text'], ['a rule that reaches only the top', 'touch', 1], ['a \\Huge letter', 'text'],
     ['an \\fbox', 'text'], ['a \\tcbox', 'text'], ['a table around a proof', 'text'],

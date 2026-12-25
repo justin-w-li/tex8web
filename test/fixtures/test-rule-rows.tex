@@ -226,6 +226,18 @@ x\\
 x\\
 \end{tabular}
 
+% an l cell's rule deeper than the strut beside a p cell and an m cell,
+% each the row's last cell, before a \\[4pt]: array puts the 4pt below the
+% cell's last line, so the space below the row is the 4pt
+\begin{tabular}{lp{2cm}}
+\rule[-1.5ex]{.2mm}{4.5ex} & one two three four five eight\\[4pt]
+x & y\\
+\end{tabular}
+\begin{tabular}{lm{2cm}}
+\rule[-1.5ex]{.2mm}{4.5ex} & one two three four five nine\\[4pt]
+x & y\\
+\end{tabular}
+
 % a \parbox of two lines, a table, a list, and small text of several
 % lines beside the rules: their lines keep their space
 \begin{tabular}{ll}

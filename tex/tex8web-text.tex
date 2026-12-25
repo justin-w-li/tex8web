@@ -2098,6 +2098,7 @@
 % writes the marks itself.
 \let\web@cellalign\empty
 \newif\ifweb@pcell
+\newif\ifweb@row@par
 \g@addto@macro\@arrayparboxrestore{\let\web@cellalign\empty \web@pcelltrue}
 \g@addto@macro\@parboxrestore{\web@pcellfalse}
 \AddToHook{cmd/centering/after}{\def\web@cellalign{center}}
@@ -2115,6 +2116,7 @@
     \fi
     \ifweb@pcell
         \special{t4ht=<!--tex8web-cell-share \web@over\hsize\web@textwidth-->}%
+        \global\web@row@partrue
     \fi}
 \let\web@finalstrut\@finalstrut
 \def\@finalstrut#1{\ifx#1\@arstrutbox \web@cellmarks\fi \web@finalstrut#1}
@@ -2207,9 +2209,15 @@
 % A rule in the row deeper than the strut takes part of len, as in
 % array.sty's \@xargarraycr the strut's depth and len make one rule's
 % depth: \web@rule@deep is the most a rule reaches below the strut since
-% \a:putHBorder last wrote, which it does between rows.
+% \a:putHBorder last wrote, which it does between rows. A row with a p,
+% m, or b cell (an X cell too) keeps all of len, as the page's row is
+% then as deep as that cell's last line, below which a last such cell
+% holds the rule of len: \ifweb@row@par is set as such a cell ends
+% (\web@cellmarks above), after any table in it.
 \def\web@rowskip{style="--tex8web-rowskip: \web@bodyem{\dimexpr
-    \ifdim\HBorderspace>\web@rule@deep \HBorderspace-\web@rule@deep\else\z@\fi\relax}"}
+    \ifweb@row@par \HBorderspace
+    \else\ifdim\HBorderspace>\web@rule@deep \HBorderspace-\web@rule@deep\else\z@\fi\fi
+    \relax}"}
 \def\web@rule@deep{0pt}
 \def\web@iftable{\expandafter\ifx\csname a:tabular\endcsname\empty
     \expandafter\@secondoftwo\else\expandafter\@firstoftwo\fi}
@@ -2224,7 +2232,7 @@
         {<span class="tex8web-rowskip" \web@rowskip>}}%
     \expandafter\def\csname i:HBorder\endcsname{\web@iftable\web@rowskip@cell{}}%
     \expandafter\def\csname j:HBorder\endcsname{\web@iftable\web@rowskip@end{</span>}}%
-    \web@putHBorder \gdef\web@rule@deep{0pt}}
+    \web@putHBorder \gdef\web@rule@deep{0pt}\global\web@row@parfalse}
 
 % an empty row (\\ with no cells), which keeps a row's height in the PDF.
 % html4.4ht's tables write an empty row after each \\ and around each
