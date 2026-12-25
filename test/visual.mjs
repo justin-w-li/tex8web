@@ -2065,20 +2065,22 @@ const boxWidths = {
 // The text or rule in a \makebox of no width, from the box's left, in
 // ems of the box's font: each [text that starts the paragraph or cell,
 // left, right]. The text is on one line, shown, and not cut by a box
-// around it. Each value is pdflatex's: xxxxxxxx, 42.222pt, 4.222em, at
-// the left, center, or right of the box; a \rule of 2cm, 5.690em; and
-// "(1)\ ", 16.111pt, right of the box at a line's start, in the margin;
-// xxxx, 2.111em, right of the box at a line's start in a tcolorbox, over
-// its frame; and a\hfill b, 10.556pt, 1.056em, as \hfill's glue takes no
-// width in a box of no width. A \quad or \enspace in such a box is as
-// wide as in the PDF: x\quad, 15.278pt, 1.528em; a\quad b, 20.556pt,
-// 2.056em; and \textbf{Q1.}\enspace, 22.583pt, 2.258em.
+// around it. Each value is pdflatex's. xxxxxxxx is 42.222pt, 4.222em, at
+// the left, center, or right of the box. A \rule of 2cm is 5.690em, and
+// a picture or a \makebox of 3cm is 8.536em. "(1)\ " is 16.111pt, right
+// of the box at a line's start, in the margin. xxxx is 2.111em, right of
+// the box at a line's start in a tcolorbox, over its frame. a\hfill b is
+// 10.556pt, 1.056em, as \hfill's glue takes no width in a box of no
+// width. A \quad or \enspace in such a box is as wide as in the PDF:
+// x\quad, 15.278pt, 1.528em; a\quad b, 20.556pt, 2.056em; and
+// \textbf{Q1.}\enspace, 22.583pt, 2.258em.
 const boxInks = {
   'test-makebox-zero': [['Zero left:', 0, 4.222], ['Zero center:', -2.111, 2.111], ['Zero right:', -4.222, 0],
     ['Zero rule:', 0, 5.690], [']Rule at the start', 0, 5.690], ['(1)', -1.611, 0], ['Zero mm:', 0, 4.222],
     ['Zero spread:', 0, 4.222], ['Zero of width:', 0, 4.222], ['Saved:', 0, 4.222],
     ['xxxxHung over a frame', -2.111, 0], ['xxxxHung over a rounded', -2.111, 0], ['Gap in a blank:', 0, 1.056],
-    ['Gap:', 0, 1.056], ['x Quad hung', -1.528, 0], ['Mid quad:', 0, 2.056], ['Q1. Text', -2.258, 0]],
+    ['Gap:', 0, 1.056], ['x Quad hung', -1.528, 0], ['Mid quad:', 0, 2.056], ['Q1. Text', -2.258, 0],
+    ['Picture:', 0, 8.536], ['Blank:', 0, 8.536]],
   'test-makebox-zero-hyperref': [['Zero left:', 0, 4.222]],
   'test-makebox-zero-multicols': [['Zero left:', 0, 4.222], ['(1)', -1.611, 0], ['Zero right:', -4.222, 0]],
 };
@@ -2087,7 +2089,7 @@ const boxInk = labels => `((labels) => {
   return labels.map(label => {
     const block = blocks.find(b => b.textContent.replace(/\\s+/g, ' ').trim().startsWith(label));
     const box = block?.querySelector('.tex8web-makebox');
-    if (!box) return [label, 'no box of fixed width'];
+    if (!box) return [label, 'no box of no width'];
     box.scrollIntoView({ block: 'center', behavior: 'instant' });
     const range = document.createRange();
     range.selectNodeContents(box.firstElementChild);

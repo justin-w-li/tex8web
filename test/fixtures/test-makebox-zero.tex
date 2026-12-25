@@ -3,7 +3,7 @@
 % what touches it start no new line. Each [ to the next ] spans what is
 % measured.
 \documentclass{article}
-\usepackage{xcolor,amsmath,tcolorbox}
+\usepackage{xcolor,amsmath,tcolorbox,graphicx}
 \newlength\ulen
 \newsavebox\zbox
 \newsavebox\labbox
@@ -91,6 +91,10 @@ Tall: x\makebox[0pt][l]{$\frac{a}{b}$}y and \makebox[0pt][r]{\Large\textbullet\ 
 \begin{tcolorbox}\noindent\makebox[0pt][r]{xxxx}Hung over a frame.\end{tcolorbox}
 
 \begin{tcolorbox}[title=A title, arc=4mm, colbacktitle=blue!20, coltitle=black]\noindent\makebox[0pt][r]{xxxx}Hung over a rounded frame.\end{tcolorbox}
+
+Picture: \makebox[0pt][l]{\includegraphics[width=3cm]{example-image}}over the text.
+
+Blank: \makebox[0pt][l]{\makebox[3cm][l]{Name:\hrulefill}}over the text.
 
 \noindent\makebox[\linewidth][l]{Gap in a blank:\makebox[0pt][l]{a\hfill b}\hrulefill}
 

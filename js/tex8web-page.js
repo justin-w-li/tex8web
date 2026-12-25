@@ -2469,6 +2469,19 @@
       card.showPopover();
       // a copy has its original's fade marks, but the card may be wider
       fade([...card.querySelectorAll(scrolling)]);
+      // room in the padding for the text of a \makebox of no width that
+      // passes the card's text, as a label hung in the margin, which the
+      // card's scroll would cut
+      card.style.paddingLeft = card.style.paddingRight = '';
+      const hung = [...card.querySelectorAll('.tex8web-makebox > span')].map(text => text.getBoundingClientRect());
+      if (hung.length) {
+        const box = card.getBoundingClientRect(), padded = getComputedStyle(card);
+        const start = box.left + parseFloat(padded.borderLeftWidth) + parseFloat(padded.paddingLeft);
+        const end = box.right - parseFloat(padded.borderRightWidth) - parseFloat(padded.paddingRight);
+        const before = start - Math.min(...hung.map(r => r.left)), after = Math.max(...hung.map(r => r.right)) - end;
+        if (before > 0) card.style.paddingLeft = `${parseFloat(padded.paddingLeft) + before}px`;
+        if (after > 0) card.style.paddingRight = `${parseFloat(padded.paddingRight) + after}px`;
+      }
       const lines = [...a.getClientRects()];
       const line = lines.find(box => y >= box.top && y <= box.bottom) || lines[0];
       const width = card.offsetWidth, height = card.offsetHeight, style = getComputedStyle(card);

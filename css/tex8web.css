@@ -752,22 +752,27 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
 .tex8web-hrulefill { display: inline-block; max-width: 100%; height: 0;
     width: var(--tex8web-fill, 3em); border-block-start: var(--tex8web-fill-rule, 0.04em) solid; }
 .tex8web-fillnone { --tex8web-fillgap: inline; }
-/* a \makebox of no width (tex8web-text.tex): an inline that holds only a
-   word joiner, so that no line breaks beside it, as in TeX (Safari puts
-   an empty inline after a space at the end of the line before), and its
-   text out of the flow from the box by the position, on one line, over
-   the text beside it, as in the PDF. A hidden x with 10000px above it
-   starts the text's line, so that the line's baseline is 10000px below
-   where a line of the box's font alone has it, for any text less tall,
-   and the line is placed so that this baseline is the line's.
-   (Whole pixels, as Safari rounds an em's padding apart from the top.)
+/* a \makebox of no width (tex8web-text.tex). The box is an inline that
+   holds only a word joiner, so that no line breaks beside it, as in TeX.
+   (Safari puts an empty inline after a space at the end of the line
+   before.) Its text is out of the flow, on one line, placed from the box
+   by the position, over the text beside it, as in the PDF. The text is
+   as wide as its content, so that a picture's or a blank's percentage
+   width resolves against the text, not the box.
+   A hidden x with 10000px above it starts the text's line. The line's
+   baseline is then 10000px below where a line of the box's font alone
+   has it, for any text less tall, and the line is placed so that this
+   baseline is the line's. (Whole pixels, as Safari rounds an em's
+   padding apart from the top.)
    The text takes no clicks, except its links, so that the text under it
-   does. (A rule in it is at most the column's width. A gap of \hfill in
-   it has no width, as in the PDF, also inside a box with \hrulefill) */
+   does. A gap of \hfill in it has no width, as in the PDF, also inside a
+   box with \hrulefill. A rule in it is at most the column's width, in
+   place of the text's, which a negative space before the rule makes
+   narrower than the rule. */
 .tex8web-makebox { position: relative; text-indent: 0; --tex8web-fillgap: inline-block; --tex8web-fill: 0px; }
 .tex8web-makebox::after { content: "\2060"; }
 .tex8web-makebox > span { position: absolute; top: calc(50% - 0.5lh - 10000px); left: 0;
-    white-space: nowrap; pointer-events: none; }
+    width: max-content; white-space: nowrap; pointer-events: none; }
 .tex8web-makebox > span::before { content: "x"; display: inline-block; width: 0; padding-top: 10000px; visibility: hidden; }
 /* (in columns and in print, the text's line starts at the line's top, as
    a box is set in the column or page where its top is: text taller than

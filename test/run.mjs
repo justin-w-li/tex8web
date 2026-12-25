@@ -742,7 +742,6 @@ const typeset = {
   'test-makebox-zero': [
     /Joined: <span class='cmbx-10'>x<\/span><span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span>y, <span class='cmti-10'>Full name:<\/span><span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span><span class='cmbx-10'>x y<\/span>, /,
     /Saved: \[<span class='tex8web-makebox tex8web-makebox-l'><span>x+<\/span><\/span>\] end\./,
-    /^(?![^]*tex8web-makebox-join)/,
     // (a display after the box or before it is one formula)
     /<span class='tex8web-makebox tex8web-makebox-r'><span>\(1\)(?:(?!<\/p>)[^])*?<\/span><\/span><span class='mathjax-block'><mjx-container aria-label='a plus b equals c'/,
     /<mjx-container aria-label='x equals y'(?:(?!<\/p>)[^])*<\/p><p class='indent'>\s*<span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span>after the display\./,

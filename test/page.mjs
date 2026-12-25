@@ -623,6 +623,35 @@ async function cardCopying(chrome, file) {
   });
 }
 
+// The card of a theorem with labels in \makebox of no width hung in the
+// margins, at 1400px: each label whole inside the card's padding, and the
+// card with no sideways scroll
+async function cardHanging(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const link = `[...document.querySelectorAll('main a[href^="#"]')].find(a => a.closest('p')?.textContent.includes('labels in its margins'))`;
+    const [x, y] = await page.evaluate(`(a => {
+      a.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = a.getBoundingClientRect();
+      return [(r.left + r.right) / 2, (r.top + r.bottom) / 2];
+    })(${link})`);
+    await page.mouse('moved', x, y, { button: 'none', buttons: 0 });
+    const state = await until(() => page.evaluate(`${cardOpen} && (card => {
+      const box = card.getBoundingClientRect(), style = getComputedStyle(card);
+      const left = box.left + parseFloat(style.borderLeftWidth), right = box.right - parseFloat(style.borderRightWidth);
+      return { scroll: card.scrollWidth - card.clientWidth,
+        cut: [...card.querySelectorAll('.tex8web-makebox > span')].map(text => text.getBoundingClientRect())
+          .filter(r => r.left < left - 0.5 || r.right > right + 0.5).map(r => [r.left, r.right, left, right].map(n => n.toFixed(1)).join(', ')),
+        labels: card.querySelectorAll('.tex8web-makebox').length };
+    })(document.getElementById('tex8web-preview'))`));
+    if (!state) return ['the theorem\'s reference pointed at: no card'];
+    const problems = [];
+    if (state.labels !== 2) problems.push(`the theorem's card: ${state.labels} boxes of no width, not 2`);
+    for (const cut of state.cut) problems.push(`the theorem's card: a label from ${cut}, past the card's padding`);
+    if (state.scroll > 0) problems.push(`the theorem's card scrolls ${state.scroll}px sideways`);
+    return problems;
+  });
+}
+
 // A card opens on focus only after Tab: Tab from a click before the
 // equation's reference opens its card, Enter on a footnote's link back to
 // its mark moves the focus to the mark with no card, and a click or a tap
@@ -5264,6 +5293,8 @@ async function siting(chrome, docs) {
 // - cardPart: a footnote of nine lines with a link to it in a short
 //   footnote, and a cut footnote, with text to scroll by
 //   (test-sidenote-hover.tex)
+// - cardHang: a reference to a theorem with a label in a \makebox of no
+//   width hung in each margin (test-makebox-zero-hyperref.tex)
 // - noteTarget, noteScroll, and targetReload: the same, with a citation
 //   right before its bibliography
 // - entryTarget: a citation in each of tex4ht's forms of a bibliography
@@ -5340,6 +5371,7 @@ const checks = {
   cardPart: [['test-sidenote-hover'], each(cardParting)],
   cardTap: [['test-previewcards'], each(cardTapping)],
   cardCopy: [['test-previewcards'], each(cardCopying)],
+  cardHang: [['test-makebox-zero-hyperref'], each(cardHanging)],
   cardFocus: [['test-previewcards'], each(cardFocusing)],
   noteTarget: [['test-previewcards'], each(noteTargeting)],
   noteScroll: [['test-previewcards'], each(noteScrolling)],

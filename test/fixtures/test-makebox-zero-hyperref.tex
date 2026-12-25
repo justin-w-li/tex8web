@@ -1,9 +1,11 @@
 % A \makebox of no width with hyperref, also with a link in the box or
 % around it, as in test-makebox-zero.tex. Each [ to the next ] spans what
-% is measured.
+% is measured. A theorem with labels hung in its margins, whose preview
+% card shows them whole.
 \documentclass{article}
 \usepackage{hyperref}
 \newlength\ulen
+\newtheorem{theorem}{Theorem}
 \begin{document}
 Zero left: [\makebox[0pt][l]{xxxxxxxx}] end.
 
@@ -26,6 +28,13 @@ See\makebox[0pt][l]{*}\href{https://example.net}{the page} and more.
 Struck: \makebox[0pt][l]{\rule[.5ex]{2em}{.4pt}}\href{https://example.org}{old} and new.
 
 \begin{flushright}Ends a line at the right\makebox[0pt][l]{\href{https://example.org}{a long linked label}}\end{flushright}
+
+\begin{theorem}\label{thm:hung}
+A theorem with labels hung in the margins.\par
+\noindent\makebox[0pt][r]{(1)\ }Text after a label at the left.
+\begin{flushright}Ends a line in a theorem\makebox[0pt][l]{\ (2)}\end{flushright}
+\end{theorem}
+Theorem~\ref{thm:hung} has labels in its margins.
 
 \section{Heading [\makebox[0pt][l]{xx}] end}
 \end{document}
