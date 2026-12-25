@@ -206,6 +206,8 @@ return {
       "\\scalebox{#1}{$x$}", "\\scalebox{0}{$x$}", "\\scalebox{1}[\\factor]{$|$}", "\\scalebox{2}[#1]{$x$}",
       "\\scalebox{2}[0]{$x$}", "\\rotatebox[x=1pt,y=1pt]{180}{$x$}",
       "\\raisebox{\\depth}{\\rotatebox{180}{$\\iota$}}",
+      -- an unclosed [ or group, which must not stop the build
+      "\\scalebox{2}[{x}", "\\scalebox{2", "\\rotatebox[origin=c{180}{x}", "\\rotatebox{180",
     }) do
       equal({body, preamble.problem(body) ~= nil}, {body, true})
     end

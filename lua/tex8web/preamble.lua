@@ -282,14 +282,17 @@ local function graphicx_problem(body)
     if name == "scalebox" then
       local h, v
       h, i = argument(body, i)
-      v, i = optional(body, i)
+      if i then v, i = optional(body, i) end
+      -- an unclosed group or [ leaves no index to go on from
+      if not i then return "\\scalebox" end
       h = number(h)
       if v then v = number(v) else v = h end
       if not h or h == 0 or not v or v == 0 then return "\\scalebox" end
     elseif name == "rotatebox" then
       local keys, angle, units
       keys, i = optional(body, i)
-      angle, i = argument(body, i)
+      if i then angle, i = argument(body, i) end
+      if not i then return "\\rotatebox" end
       units = 360
       for key, value in (keys or ""):gmatch("([^,=]+)=?([^,]*)") do
         key, value = trim(key), trim(value)
