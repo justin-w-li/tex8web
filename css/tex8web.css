@@ -752,6 +752,20 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
 .tex8web-hrulefill { display: inline-block; max-width: 100%; height: 0;
     width: var(--tex8web-fill, 3em); border-block-start: var(--tex8web-fill-rule, 0.04em) solid; }
 .tex8web-fillnone { --tex8web-fillgap: inline; }
+/* a \makebox of fixed width with no \hrulefill, as wide as in the PDF
+   and no wider than the column, with its text on one line placed by the
+   box's position, also where the text is wider than the box, as in a box
+   of no width, which lets its text overlap the text after it
+   (tex8web-text.tex) */
+.tex8web-makebox { display: inline-flex; justify-content: center; width: var(--tex8web-box-width);
+    max-width: 100%; text-indent: 0; }
+.tex8web-makebox > span { white-space: nowrap; }
+.tex8web-makebox-l { justify-content: flex-start; }
+.tex8web-makebox-r { justify-content: flex-end; }
+.tex8web-makebox-s > span { flex: auto; text-align: justify; text-align-last: justify; }
+/* (a rule in such a box at its length, where its text is narrower than
+   the rule, as after a negative \hspace) */
+.tex8web-makebox .tex8web-rule { max-width: none; }
 /* (a box that holds only leaders, as titlesec's \titlerule*: tex4ht's
    copies of the leaders' box, or underscores for a rule, spread to the
    box's width on one line and cut at its end, as in the PDF, also where
