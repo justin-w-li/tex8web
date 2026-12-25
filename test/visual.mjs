@@ -3742,10 +3742,10 @@ const sameBars = {
 // in the main text that holds a \rule. A rule taller than it is wide is a
 // bar. A bar and the first bar of the next row that shares its columns
 // are a pair, and the table has as many pairs as given, so that a bar
-// moved aside is a pair short. In fitch.sty's proofs, the bar of a
-// subproof's first line is beside the bar around it, not in its own
-// column, as the page takes no \makebox width, so that line and the next
-// make one pair less than in the PDF. Rows of an \hline or a \\[len] are
+// moved aside is a pair short. The counts of fitch.sty's proofs are the
+// PDF's (pdflatex, read at 150 dpi): each bar pairs with the bar in its
+// column on the next line, 6 in test-rule-rows and 4 with hyperref.
+// Rows of an \hline or a \\[len] are
 // between the rows, not rows. 'touch': the PDF's rule reaches the strut's
 // bottom and the next row's rule its top, so each pair touches within
 // 0.02px, or touches the \hline between them. Each pixel row from the top
@@ -3862,7 +3862,7 @@ const rowRuleTables = {
   'test-rule-rows': [['an l cell', 'touch', 2], ['two bars in a cell', 'touch', 4], ['beside math', 'touch', 2],
     ['a c cell', 'touch', 2], ['an r cell', 'touch', 2], ['a colored rule', 'touch', 2], ['italic', 'touch', 1],
     ['sans-serif', 'touch', 1], ['typewriter', 'touch', 1], ['small', 'touch', 1], ['footnote size', 'touch', 1],
-    ['a theorem', 'touch', 1], ['a fitch.sty proof', 'touch', 5], ['a fitch.sty proof in \\scriptsize', 'touch', 2],
+    ['a theorem', 'touch', 1], ['a fitch.sty proof', 'touch', 6], ['a fitch.sty proof in \\scriptsize', 'touch', 2],
     ['a short rule beside text', 'even'], ['a short rule alone in its row', 'even'],
     ['rules with no depth', 'apart', 2, [0.33, 0.41]], ['a longtable', 'touch', 2], ['a deeper cell beside the rule', 'apart', 1, [0.02, 0.15]],
     ['\\arraystretch 1.5', 'touch', 1], ['\\arraystretch 2', 'apart', 1, [0.1, 0.5]], ['\\extrarowheight', 'touch', 1],
@@ -3879,7 +3879,7 @@ const rowRuleTables = {
     ['a colored rule after text in a p cell', 'text'], ['a rule that starts a p cell\'s second paragraph', 'text'],
     ['a footnote', 'text'], ['an abstract', 'text'], ['a table float', 'touch', 1]],
   'test-rule-rows-11pt': [['a fitch.sty proof', 'touch', 2]],
-  'test-rule-rows-hyperref': [['an l cell with a link', 'touch', 2], ['a fitch.sty proof', 'touch', 3]],
+  'test-rule-rows-hyperref': [['an l cell with a link', 'touch', 2], ['a fitch.sty proof', 'touch', 4]],
 };
 // A delimiter built from pieces, drawn as tall as the PDF's with no gap
 // between its pieces: each [formula, selector, height], for the selector's

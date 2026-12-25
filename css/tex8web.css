@@ -712,8 +712,13 @@ p.indent > .tex8web-rule:first-child { max-width: calc(100% - var(--tex8web-pari
     line-height: var(--tex8web-cell-leading); }
 :where(tr:not(td tr):has(> td .tex8web-rule-top:not(td td *)),
     td tr:not(td td tr):has(> td .tex8web-rule-top:not(td td td *)),
-    td td tr:has(> td .tex8web-rule-top:not(td td td td *))) > td
-    > :is(p, div):is([style*="--tex8web-block-leading:"], aside.footnotetext p, .abstract p) {
+    td td tr:has(> td .tex8web-rule-top:not(td td td td *))) > td > :is(p, div)[style*="--tex8web-block-leading:"],
+aside.footnotetext :where(tr:not(td tr):has(> td .tex8web-rule-top:not(td td *)),
+    td tr:not(td td tr):has(> td .tex8web-rule-top:not(td td td *)),
+    td td tr:has(> td .tex8web-rule-top:not(td td td td *))) > td > p,
+.abstract :where(tr:not(td tr):has(> td .tex8web-rule-top:not(td td *)),
+    td tr:not(td td tr):has(> td .tex8web-rule-top:not(td td td *)),
+    td td tr:has(> td .tex8web-rule-top:not(td td td td *))) > td > p {
     line-height: calc(var(--tex8web-p-leading) * var(--tex8web-row-leading)); }
 @property --tex8web-row-leading { syntax: '<length>'; inherits: true; initial-value: 0px; }
 tr { --tex8web-row-leading: 1lh; }
