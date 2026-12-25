@@ -1,10 +1,11 @@
 % A \label right after an unnumbered heading with hyperref and cleveref,
 % after a counter stepped with \refstepcounter outside a group: practice
 % exercises as \section* and \addcontentsline, whose parts step a counter,
-% a \phantomsection before the entry, and a label in the title. Every
-% kind of reference links to an anchor in the heading's unit. A label on
-% a counter stepped right after a starred heading, a label on a numbered
-% section, and a label before the first step keep their targets.
+% a \phantomsection before the entry, a label in the title, and a plain
+% \section*. Every kind of reference links to an anchor in the heading's
+% unit. A label on a counter stepped right after a starred heading, a
+% label on a numbered section, and a label before the first step keep
+% their targets.
 \documentclass{article}
 \usepackage{hyperref}
 \usepackage{cleveref}
@@ -32,6 +33,10 @@ Text of the section with the label in its title.
 \section*{Counter after}\refstepcounter{ProbPart}\label{counter}
 Text after a counter stepped right after the heading.
 
+\refstepcounter{ProbPart}
+\section*{Plain}\label{plain}
+Text of a plain starred section.
+
 \section*{References}
 With ref: \ref{pr.ct}.
 With ref star: \ref*{pr.ct}.
@@ -45,4 +50,5 @@ To the title: \ref{intitle}.
 To the counter: \ref{counter}.
 To the first practice: \ref{pr.tt}.
 To the numbered: \ref{s:ct}.
+To the plain: \ref{plain}.
 \end{document}

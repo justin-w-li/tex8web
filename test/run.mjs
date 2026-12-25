@@ -2148,7 +2148,8 @@ const unitTarget = (before, title, text = '', after = '') => ({
   source: `${before}${text} links an anchor in the unit of ${title}${after ? ` after ${after}` : ''}`,
   test: html => {
     const id = linkAfter(html, before, text), from = after ? html.indexOf(after) : 0;
-    const head = new RegExp(`(?:${headingStart.source})(?:(?!</h[1-6]>|<p[\\s>])[^])*?${title}`).exec(html.slice(from));
+    const head = new RegExp(`(?:${headingStart.source})(?:(?!</h[1-6]>|<p[\\s>]|${headingStart.source})[^])*?${title}`)
+      .exec(html.slice(from));
     if (!id || from < 0 || !head) return false;
     const start = from + head.index, next = html.slice(start + 1).search(headingStart);
     const at = html.indexOf(` id='${id}'`);
@@ -2156,15 +2157,27 @@ const unitTarget = (before, title, text = '', after = '') => ({
   },
 });
 // (a reference to a label of a numbered unit, an item, an equation, a
-// theorem, a caption, or a counter: the link goes to an id the page has,
-// and not to the anchor that tex4ht makes for a label without a number)
-const keptTarget = (before, text) => ({
-  source: `${before}${text} links its own target`,
+// theorem, a caption, or a counter: the link goes to an id inside its
+// element, the first one from a match of `open` to the next match of
+// `close` that holds the text `inside`)
+const keptTarget = (before, text, open, close, inside) => ({
+  source: `${before}${text} links its own target, in ${inside}`,
   test: html => {
     const id = linkAfter(html, before, text);
-    return !!id && !id.endsWith('doc') && html.includes(` id='${id}'`);
+    const element = [...html.matchAll(new RegExp(`${open}(?:(?!${close})[^])*?${close}`, 'g'))]
+      .find(m => m[0].includes(inside))?.[0];
+    return !!id && !!element && element.includes(` id='${id}'`);
   },
 });
+// (the elements of keptTarget: a numbered heading, an item, an equation
+// with its anchor before it, a theorem's head, a figure, and the text of
+// a unit after its heading)
+const numberedHead = ["<h[1-6] class='(?:section|chapter)Head'", '</h[1-6]>'];
+const itemElement = ['<li[\\s>]', '</li>'];
+const equationElement = ["<a class='tex8web-eq-anchor-end'", '</mjx-container>'];
+const theoremHead = ["<span class='head'>", '</span>'];
+const figureElement = ['<figure[\\s>]', '</figure>'];
+const afterHeading = title => [`${title}</h[1-6]>`, '<h[1-6][\\s>]'];
 const contents = {
   // (memoir, hyperref, and nameinlink: the name and number of the first
   // end are its link. A starred range has no link, as in the PDF. A page
@@ -3593,7 +3606,10 @@ const contents = {
   // (a label right after an unnumbered heading, after a counter stepped
   // outside a group, links to an anchor in the heading's unit and prints
   // the last number stepped, as in the PDF. Labels with their own
-  // targets keep them.)
+  // targets keep them. The number of a label after a heading below the
+  // depth of numbering is not checked: the page prints the heading's
+  // counter, which the heading does not step, where the PDF prints the
+  // last number stepped, for another cause.)
   'test-starlabel': [
     unitTarget('To the first: ', 'Before any step'),
     unitTarget('To the section: ', 'Starred section', '1'),
@@ -3602,17 +3618,25 @@ const contents = {
     unitTarget('To the one after: ', 'After numbered', '1'),
     unitTarget('To the later one: ', 'Later label', '1'),
     unitTarget('To the title: ', 'Label in its title', '1'),
-    unitTarget('To the counter: ', 'Counter after', '2'), keptTarget('To the counter: ', '2'),
+    keptTarget('To the counter: ', '2', ...afterHeading('Counter after'), 'Text after a counter'),
     unitTarget('To the part: ', 'Starred part', '2'),
     unitTarget('To the page: ', 'Starred section'),
-    keptTarget('To the numbered: ', '1'), keptTarget('To the item: ', '1'), keptTarget('To the equation: ', '1'),
-    keptTarget('To the theorem: ', '1'), keptTarget('To the figure: ', '1'),
+    keptTarget('To the numbered: ', '1', ...numberedHead, 'Numbered'),
+    keptTarget('To the item: ', '1', ...itemElement, 'An item'),
+    keptTarget('To the equation: ', '1', ...equationElement, 'x equals y'),
+    keptTarget('To the theorem: ', '1', ...theoremHead, 'Theorem'),
+    keptTarget('To the figure: ', '1', ...figureElement, 'A caption'),
+    unitTarget('To the first of two: ', 'Two labels', '3'),
+    unitTarget('To the second of two: ', 'Two labels', '3'),
+    unitTarget('To the run-in: ', 'Run-in'),
+    unitTarget('To the depth: ', 'By depth'),
   ],
   // (the number that \autoref prints, and the number of a label after a
   // \phantomsection or in a title, are not checked: they differ from the
   // PDF for other causes)
   'test-starlabel-hyperref': [
     unitTarget('With ref: ', 'Practice of complete tables', '2'),
+    /With ref star: 2\./,
     unitTarget('With pageref: ', 'Practice of complete tables'),
     unitTarget('With hyperref: ', 'Practice of complete tables', 'exercise'),
     unitTarget('With autoref: ', 'Practice of complete tables'),
@@ -3620,18 +3644,20 @@ const contents = {
     unitTarget('With cref: section', 'Practice of complete tables', '2'),
     unitTarget('To the phantom: ', 'Phantom section'),
     unitTarget('To the title: ', 'Label in its title'),
-    unitTarget('To the counter: ', 'Counter after', 'B'), keptTarget('To the counter: ', 'B'),
+    keptTarget('To the counter: ', 'B', ...afterHeading('Counter after'), 'Text after a counter'),
     unitTarget('To the first practice: ', 'Practice of tables', '1'),
-    keptTarget('To the numbered: ', '2'),
+    keptTarget('To the numbered: ', '2', ...numberedHead, 'Complete tables'),
+    unitTarget('To the plain: ', 'Plain', 'C'),
   ],
   'test-starlabel-book': [
     unitTarget('To the chapter: ', 'Starred chapter', '1'),
     unitTarget('To the section: ', 'Starred section', '1'),
-    keptTarget('To the numbered: ', '1'),
+    keptTarget('To the numbered: ', '1', ...numberedHead, 'Numbered chapter'),
+    unitTarget('To the notes: ', 'Notes', '2'),
   ],
   'test-starlabel-report': [
     unitTarget('To the chapter: ', 'Starred chapter', '1'),
-    keptTarget('To the figure: ', '1'),
+    keptTarget('To the figure: ', '1', ...figureElement, 'A caption'),
     unitTarget('After the figure: ', 'Starred chapter', '1'),
   ],
   'test-starlabel-memoir': [
@@ -3652,14 +3678,14 @@ const contents = {
   ],
   'test-starlabel-titlesec': [
     unitTarget('To the starred: ', 'Formatted starred', '1'),
-    keptTarget('To the numbered: ', '1'),
+    keptTarget('To the numbered: ', '1', ...numberedHead, 'Formatted numbered'),
   ],
   // (amsart's number of a label after \section* is not checked: the page
   // prints 0 where the PDF prints 1, for another cause)
   'test-starlabel-amsart': [
     unitTarget('To the first: ', 'Starred ams section'),
     unitTarget('To the second: ', 'Second ams section'),
-    keptTarget('To the theorem: ', '1'),
+    keptTarget('To the theorem: ', '1', ...theoremHead, 'Theorem'),
   ],
 };
 

@@ -1,7 +1,10 @@
 % A \label right after an unnumbered heading, in a document that stepped a
-% counter with \refstepcounter outside a group before. Each reference
-% links to an anchor in the heading's unit, and prints the number that
-% the PDF prints, the last one stepped. Labels on numbered headings,
+% counter with \refstepcounter outside a group before: a starred heading,
+% two labels on one heading, a \paragraph below the depth of numbering,
+% and a \section after \setcounter{secnumdepth}{0}. Each reference
+% links to an anchor in the heading's unit. A label after a starred
+% heading prints the number that the PDF prints, the last one stepped.
+% Labels on numbered headings,
 % items, equations, theorems, and captions, a label before the first
 % step, and a label on a counter stepped right after a starred heading
 % keep their targets.
@@ -55,6 +58,19 @@ Text after a counter stepped right after the heading.
 \part*{Starred part}\label{upart}
 Text of the starred part.
 
+\refstepcounter{item}
+\section*{Two labels}\label{two-a}\label{two-b}
+Text of the section with two labels.
+
+\refstepcounter{item}
+\paragraph{Run-in}\label{runin} Text after a run-in heading below the
+depth of numbering.
+
+\setcounter{secnumdepth}{0}
+\refstepcounter{item}
+\section{By depth}\label{depth}
+Text of a section that the depth of numbering leaves without a number.
+
 \section*{References}
 To the first: \ref{before}.
 To the section: \ref{u}.
@@ -71,4 +87,8 @@ To the item: \ref{it}.
 To the equation: \ref{eq}.
 To the theorem: \ref{thm}.
 To the figure: \ref{fig}.
+To the first of two: \ref{two-a}.
+To the second of two: \ref{two-b}.
+To the run-in: \ref{runin}.
+To the depth: \ref{depth}.
 \end{document}

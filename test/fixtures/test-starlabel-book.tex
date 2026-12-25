@@ -1,6 +1,6 @@
-% book: a \label right after \chapter* and \section*, after a counter
-% stepped with \refstepcounter outside a group, links to an anchor in the
-% heading's unit.
+% book: a \label right after \chapter*, \section*, and a \chapter after
+% \backmatter, after a counter stepped with \refstepcounter outside a
+% group, links to an anchor in the heading's unit.
 \documentclass{book}
 \newcounter{item}
 \begin{document}
@@ -14,8 +14,14 @@ Text of the starred chapter.
 \section*{Starred section}\label{s}
 Text of the starred section.
 
+\refstepcounter{item}
+\backmatter
+\chapter{Notes}\label{notes}
+Text of the notes, a chapter without a number after \verb|\backmatter|.
+
 \section*{References}
 To the chapter: \ref{c}.
 To the section: \ref{s}.
 To the numbered: \ref{numbered}.
+To the notes: \ref{notes}.
 \end{document}
