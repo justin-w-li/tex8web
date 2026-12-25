@@ -3,7 +3,7 @@
 % what touches it start no new line. Each [ to the next ] spans what is
 % measured.
 \documentclass{article}
-\usepackage{xcolor}
+\usepackage{xcolor,amsmath}
 \newlength\ulen
 \newsavebox\zbox
 \begin{document}
@@ -65,6 +65,13 @@ Note: \makebox[0pt][r]{\parbox[t]{2cm}{\raggedleft a note set in the margin}}Tex
 
 \begin{lrbox}{\zbox}\begin{minipage}{3cm}text in a minipage long enough to wrap\end{minipage}\end{lrbox}%
 Minipage: \makebox[0pt][l]{\usebox{\zbox}}Text after the minipage.
+
+\noindent\makebox[0pt][r]{(1)\ }\[ a + b = c \]
+\begin{align*} x &= y \end{align*}\makebox[0pt][l]{*} after the display.
+
+\begin{itemize}\item\makebox[0pt][l]{\rule{\linewidth}{0.4pt}}Text over a rule in a list.\end{itemize}
+
+Ends a line: word word word word word word word word word word word word word word word\makebox[0pt][l]{xxxxxxxxxxxxxxxx} word word word word word word word.
 
 \section{Heading [\makebox[0pt][l]{xx}] end}
 

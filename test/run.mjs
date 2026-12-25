@@ -737,40 +737,23 @@ const typeset = {
     /<math xmlns='[^']*'><mtext>op<\/mtext><\/math>/,
     /<math xmlns='[^']*'><mtext>qr<\/mtext><\/math>/,
   ],
-  // a \makebox of no width and what touches it with no whitespace
-  // between, words, elements, and other such boxes, in a span that does
-  // not wrap, as TeX breaks no line there; a space beside the box keeps
-  // its break
+  // a \makebox of no width as an inline that holds its text, and
+  // nothing around it changed: words, elements, and links whole
   'test-makebox-zero': [
-    /Joined: <span class='tex8web-makebox-join'><span class='cmbx-10'>x<\/span><span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span>y,<\/span> /,
-    // (an element with a space beside the box is split at the space, as
-    // Safari breaks beside the box where an element in the span may wrap)
-    /<\/span> <span class='cmti-10'>Full <\/span><span class='tex8web-makebox-join'><span class='cmti-10'>name:<\/span><span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span><span class='cmbx-10'>x<\/span><\/span><span class='cmbx-10'> y<\/span>, /,
-    /Typewriter: <\/span><span class='tex8web-makebox-join'><span class='cmtt-10'>\[<\/span><span class='tex8web-makebox tex8web-makebox-l'>(?:(?!<\/p>)[^])*<span class='cmtt-10'>\]<\/span><\/span><span class='cmtt-10'> end\.<\/span>/,
-    / <span class='tex8web-makebox-join'><span class='cmti-10'>Name:<\/span><span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span><\/span> and /,
-    / and <span class='tex8web-makebox-join'><span class='tex8web-makebox tex8web-makebox-c'><span>a<\/span><\/span><span class='tex8web-makebox tex8web-makebox-c'><span>b<\/span><\/span>c<\/span> and /,
-    / and <span class='tex8web-makebox-join'>A<span class='tex8web-makebox tex8web-makebox-l'><span>\/<\/span><\/span>=B<\/span> and <span class='tex8web-makebox-join'>C<span /,
-    /Saved: <span class='tex8web-makebox-join'>\[<span class='tex8web-makebox tex8web-makebox-l'><span>x+<\/span><\/span>\]<\/span> end\./,
-    // (an element whose edge child holds the space is split there too)
-    /Wrapped nested: <span class='tex8web-makebox-join'><span class='tex8web-makebox tex8web-makebox-r'>(?:(?!<\/p>)[^])*?<\/span><\/span><span style='[^']*'><span class='cmbx-10'>a<\/span><\/span><\/span><span style='[^']*'><span class='cmbx-10'> title /,
-    // (a frame or a box with \hrulefill beside the box is not split, and
-    // ends the span after it where it holds a space)
-    /^(?![^]*class='fbox'[^]*class='fbox')(?![^]*class='tex8web-fillbox'[^]*class='tex8web-fillbox')/,
-    /<span class='tex8web-makebox-join'><span class='tex8web-makebox tex8web-makebox-r'><span>\*<span class='tex8web-nbsp'> <\/span><\/span><\/span><span class='fbox'[^>]*>Read this first<\/span><\/span> and more\./,
-    /<span class='tex8web-makebox-join'><span class='tex8web-makebox tex8web-makebox-r'><span>\*<span class='tex8web-nbsp'> <\/span><\/span><\/span><span class='tex8web-fillbox'[^>]*>Name: <span class='tex8web-hrulefill'><span><\/span><\/span><\/span><\/span>\s*<\/p>/,
-    // (a box at the edge of a color's span is joined from the span's
-    // siblings, the span split where its words wrap)
-    /Colored: <span class='tex8web-makebox-join'>x<span style='[^']*'><span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span><\/span>y<\/span> and <span class='tex8web-makebox-join'><span style='[^']*'><span class='tex8web-makebox tex8web-makebox-r'>(?:(?!<\/p>)[^])*?<\/span><\/span><\/span>word<\/span> and <span style='[^']*'><span class='tex8web-makebox-join'>a<span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span><\/span><\/span><span style='[^']*'> long red<\/span>z\./,
+    /Joined: <span class='cmbx-10'>x<\/span><span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span>y, <span class='cmti-10'>Full name:<\/span><span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span><span class='cmbx-10'>x y<\/span>, /,
+    /Saved: \[<span class='tex8web-makebox tex8web-makebox-l'><span>x+<\/span><\/span>\] end\./,
+    /^(?![^]*tex8web-makebox-join)/,
+    // (a display after the box or before it is one formula)
+    /<span class='tex8web-makebox tex8web-makebox-r'><span>\(1\)(?:(?!<\/p>)[^])*?<\/span><\/span><span class='mathjax-block'><mjx-container aria-label='a plus b equals c'/,
+    /<mjx-container aria-label='x equals y'(?:(?!<\/p>)[^])*<\/p><p class='indent'>\s*<span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span>after the display\./,
     // (a box that holds a \parbox or a box register's minipage has no
     // span, as its text may take more than one line)
     /Note: (?:(?!<\/p>|tex8web-makebox)[^])*Text after the note\./,
     /Minipage: (?:(?!tex8web-makebox)[^])*?Text after the minipage\./,
   ],
-  // a link is split at its first space like other text, and a URL,
-  // which wraps at its slashes, starts after the span of the box
   'test-makebox-zero-hyperref': [
-    /<p class='noindent'><span class='tex8web-makebox-join'><span class='tex8web-makebox tex8web-makebox-r'><span>\*(?:(?!<\/p>)[^])*?<\/span><\/span><a href='https:\/\/example\.org'><span class='cmbx-10'>a<\/span><\/a><\/span><a href='https:\/\/example\.org'><span class='cmbx-10'> linked title /,
-    /<span class='tex8web-makebox-join'>See<span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span><a href='https:\/\/example\.net'>the<\/a><\/span><a href='https:\/\/example\.net'> page<\/a> and more\./,
+    /<p class='noindent'><span class='tex8web-makebox tex8web-makebox-r'><span>\*(?:(?!<\/p>)[^])*?<\/span><\/span><a href='https:\/\/example\.org'><span class='cmbx-10'>a linked title /,
+    /See<span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span><a href='https:\/\/example\.net'>the page<\/a> and more\./,
     /<p class='noindent'><span class='tex8web-makebox tex8web-makebox-r'><span>\*(?:(?!<\/p>)[^])*?<\/span><\/span><a class='url'/,
   ],
   // \hspace* in math as the space of \hspace, as in the PDF: in a heading,

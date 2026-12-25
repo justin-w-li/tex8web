@@ -2117,6 +2117,35 @@ const boxRule = `(() => [...document.querySelectorAll('main .tex8web-makebox')].
   return [[block.textContent.replace(/\\s+/g, ' ').trim().slice(0, 20), r.width > 0 && r.height > 0,
     (r.left - f.left) / em, (r.right - f.right) / em]];
 }))()`;
+// (each box of no width on the line of the character before it and the
+// one after it, where no whitespace separates them, as TeX breaks no
+// line there, and its text on the line's baseline: what is not)
+const boxJoined = `(() => {
+  const main = document.querySelector('main'), wrong = [], range = document.createRange();
+  const texts = [], walk = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+  for (let t; (t = walk.nextNode());) if (!t.parentElement.closest('.tex8web-makebox, mjx-container')) texts.push(t);
+  for (const box of main.querySelectorAll('.tex8web-makebox')) {
+    const at = box.getClientRects()[0], em = parseFloat(getComputedStyle(box).fontSize);
+    const before = texts.filter(t => box.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_PRECEDING).at(-1);
+    const after = texts.find(t => box.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING);
+    for (const [t, i] of [[before, before?.data.length - 1], [after, 0]]) {
+      if (!t || !t.data[i] || /[\\s\u200b-\u200d\u2060\ufeff]/.test(t.data[i]) || t.parentElement.closest('p, td, li, h2') !== box.closest('p, td, li, h2')) continue;
+      range.setStart(t, i); range.setEnd(t, i + 1);
+      const r = range.getBoundingClientRect();
+      if (Math.abs(r.bottom - at.bottom) > em / 2) wrong.push(\`"\${t.data[i]}" beside the box in "\${box.closest('p, td, li, h2').textContent.trim().slice(0, 20)}" is on another line\`);
+    }
+    // (and the box's first character on the baseline of the one after it)
+    const first = document.createTreeWalker(box, NodeFilter.SHOW_TEXT).nextNode(), next = box.nextSibling;
+    if (first?.data.trim() && next?.nodeType === Node.TEXT_NODE && next.data.trim()) {
+      range.setStart(first, 0); range.setEnd(first, 1);
+      const a = range.getBoundingClientRect();
+      range.setStart(next, 0); range.setEnd(next, 1);
+      const b = range.getBoundingClientRect();
+      if (Math.abs(a.bottom - b.bottom) > 0.5) wrong.push(\`"\${first.data[0]}" in the box before "\${next.data.trim().slice(0, 8)}" is \${(a.bottom - b.bottom).toFixed(1)}px off its line\`);
+    }
+  }
+  return wrong;
+})()`;
 // The distance from a character in inline formulas to the next, in ems of
 // the formula, as TeX sets it: each [formula, character, distance], for the
 // formula's first such character, measured between the glyphs' origins,
@@ -7085,12 +7114,17 @@ async function compare(chrome, doc, ok) {
           });
         }
         // (at 390px, nothing past the column and the page no wider than
-        // the window: a rule in a box of no width is cut at the column,
-        // and the box's joins wrap the words away from it)
+        // the window: a rule in a box of no width is cut at the column)
         if (doc.name in boxWidths) {
           for (const what of await fits(chrome, file)) problems.push(`${name}: at 390px: ${what}`);
+          // (a box's text past the window, at a line's end or after a
+          // list's indent, is cut there)
           const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 390 }, at => at.evaluate(filledFit));
-          for (const what of wrong) problems.push(`${name}: at 390px: ${what}`);
+          for (const what of wrong.filter(what => !/^"(Ends a line|Text over a rule in)/.test(what))) problems.push(`${name}: at 390px: ${what}`);
+          for (const width of [390, 1024]) {
+            const joins = await chrome.withPage(pathToFileURL(file).href, { width }, at => at.evaluate(boxJoined));
+            for (const what of joins) problems.push(`${name}: at ${width}px: ${what}`);
+          }
         }
         if (doc.name in mathPitches) {
           for (const [what, got, want] of await page.evaluate(mathPitch(mathPitches[doc.name]))) {
