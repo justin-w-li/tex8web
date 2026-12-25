@@ -2060,6 +2060,7 @@ const hspaceWidths = {
 const boxWidths = {
   'test-makebox-zero': [0, 0, 0, -0.139, -0.278, 0, 0, 0, 0.5, 0, 0, -0.139, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   'test-makebox-zero-hyperref': [0, 0.5, 0, 0, 0],
+  'test-makebox-zero-multicols': [0, 0],
 };
 // The text or rule in a \makebox of no width, from the box's left, in
 // ems of the box's font: each [text that starts the paragraph or cell,
@@ -2077,6 +2078,7 @@ const boxInks = {
     ['xxxxHung over a frame', -2.111, 0], ['xxxxHung over a rounded', -2.111, 0], ['Gap in a blank:', 0, 1.056],
     ['Gap:', 0, 1.056]],
   'test-makebox-zero-hyperref': [['Zero left:', 0, 4.222]],
+  'test-makebox-zero-multicols': [['Zero left:', 0, 4.222], ['(1)', -1.611, 0], ['Zero right:', -4.222, 0]],
 };
 const boxInk = labels => `((labels) => {
   const blocks = [...document.querySelectorAll('main p, main td, main li')];

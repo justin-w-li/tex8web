@@ -769,6 +769,14 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
 .tex8web-makebox > span { position: absolute; top: calc(50% - 0.5lh - 10000px); left: 0;
     white-space: nowrap; pointer-events: none; }
 .tex8web-makebox > span::before { content: "x"; display: inline-block; width: 0; padding-top: 10000px; visibility: hidden; }
+/* (in columns and in print, the text's line starts at the line's top, as
+   a box is set in the column or page where its top is: text taller than
+   the line's is set low there) */
+div.tex8web-multicols .tex8web-makebox > span { top: calc(50% - 0.5lh); }
+div.tex8web-multicols .tex8web-makebox > span::before { content: none; }
+@media print {
+    .tex8web-makebox > span { top: calc(50% - 0.5lh); }
+    .tex8web-makebox > span::before { content: none; } }
 .tex8web-makebox a { pointer-events: auto; }
 .tex8web-makebox-c > span { transform: translateX(-50%); }
 .tex8web-makebox-r > span { left: auto; right: 0; }
@@ -778,11 +786,14 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
    sideways. The root's auto keeps the body's clip on the body: a clip
    passed to the window would be hidden, which focus can still scroll) */
 /* (a tcolorbox or a cut footnote that holds such text shows it whole past
-   its edge, over the frame, as in the PDF. A title's top corners are
-   then rounded as the box's) */
+   its edge, over the frame, as in the PDF. A title then has a
+   transparent border over the frame's rules, so that its background has
+   the rounded corners of the frame's inside) */
 .tcolorbox:has(.tex8web-makebox) { overflow: visible; }
-.tcolorbox:has(.tex8web-makebox):not([class*="tex8web-tcb-boxed-"]) > .tcolorbox-title {
-    border-radius: inherit; border-end-start-radius: 0; border-end-end-radius: 0; }
+.tcolorbox:has(.tex8web-makebox):not([class*="tex8web-tcb-boxed-"], .tex8web-tcb-inline) > .tcolorbox-title {
+    margin: calc(-1 * var(--tcb-rule-top)) calc(-1 * var(--tcb-rule-right)) 0 calc(-1 * var(--tcb-rule-left));
+    border: 0 solid transparent; border-width: var(--tcb-rule-top) var(--tcb-rule-right) 0 var(--tcb-rule-left);
+    background-clip: padding-box; border-radius: inherit; border-end-start-radius: 0; border-end-end-radius: 0; }
 @media screen { .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped:has(.tex8web-makebox) { overflow: visible clip; } }
 @media screen and (--tex8web-phone) {
     :root:has(.tex8web-makebox) { overflow-x: auto; }

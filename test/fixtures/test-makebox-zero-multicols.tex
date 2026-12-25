@@ -1,0 +1,19 @@
+% A \makebox of no width in the second column of multicols, at the
+% column's top and below it, as in test-makebox-zero.tex: its text on
+% its line, in its column. Each [ to the next ] spans what is measured.
+\documentclass{article}
+\usepackage{multicol}
+\begin{document}
+\begin{multicols}{2}
+The first column holds this text, long enough to fill some lines of it
+before the break to the second column, where the boxes are.
+\columnbreak
+
+\noindent Zero left: [\makebox[0pt][l]{xxxxxxxx}] end.
+
+\noindent\makebox[0pt][r]{(1)\ }Label hung in the margin of the second
+column, in a paragraph long enough to set more than one line there.
+
+Zero right: [\makebox[0pt][r]{xxxxxxxx}] end.
+\end{multicols}
+\end{document}
