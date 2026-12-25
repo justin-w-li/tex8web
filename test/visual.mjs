@@ -588,6 +588,9 @@ const markedFace = want => `(async () => {
 // test-weightname-oml: \\textless and \\textgreater, which OT1 takes from
 // the math italic fonts lmmi10 and lmmib10, upright as in the PDF, and
 // bold in bold text.
+// test-weightname-ptm: mathptmx's ptmrc7t, whose htf sets the
+// lower-case letters in tex4ht's small-caps span: the capitals PTCAPS and
+// PTNOTE are in the font's span, regular as in the PDF.
 // test-weightname-schemes: the faces in Berry, kpfonts, and txfonts
 // names, newtxtext's scl, and Plex's SmBld. tex4ht's t1x.htf gives
 // txfonts' T1 slanted fonts font-style: italic, which the page keeps, so
@@ -616,6 +619,7 @@ const markedFaces = {
     Xctheoremhead: 'b' },
   'test-weightname-sourcesans': { ssdefplain: '', ssdefbold: 'b', ssdefaultitalic: 'i', ssdefbolditalic: 'bi' },
   'test-weightname-oml': { '<': '', '>': 'b' },
+  'test-weightname-ptm': { PTCAPS: '', ptlower: 'c', PTNOTE: '' },
   'test-weightname-schemes': { nlsmall: 'c', hcplain: '', hcitalic: 'i', hcbold: 'b', hcbolditalic: 'bi',
     kpplain: '', kpbold: 'b', kpbolditalic: 'bi', kpslanted: 'o', kpotbold: 'b', txplain: '', txbolditalic: 'bi',
     txboldslanted: 'bo', txtbolditalic: 'bi', txtboldslanted: 'bi', pxsemibold: 'b', pxsemibolditalic: 'bi',

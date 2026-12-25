@@ -1,0 +1,13 @@
+% Small caps in a font whose htf draws them: mathptmx's \textsc loads
+% ptmrc7t, and ptmrc7t.htf puts each lower-case letter in tex4ht's
+% small-caps span. The font's span itself has no small caps, so its
+% capitals, spaces, and periods keep the widths of Times Roman's, as in
+% the PDF, where the small-caps font takes them from Times Roman. Ptcaps
+% is in capitals only; ptlower is small caps through tex4ht's span; the
+% footnote's \textsc is at another size, whose text has no lower-case
+% letter (test/visual.mjs, markedFaces).
+\documentclass[12pt]{article}
+\usepackage{mathptmx}
+\begin{document}
+Cited as 78 \textsc{PTCAPS. L. Rev.} 1587, and \textsc{ptlower} words.\footnote{See \textsc{PTNOTE.}}
+\end{document}

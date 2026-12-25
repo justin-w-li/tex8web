@@ -142,6 +142,17 @@ return {
     equal(faces["cmmib10"].slope, nil)
   end,
 
+  ["assets.drawn_caps: the fonts whose letters are in tex4ht's small-caps class"] = function()
+    local lg = 'Font_Class(4,"4"): <span  class="small-caps"></span>\nFont_Css("4"): .small-caps{font-variant: small-caps; }\n'
+    local html = "<span class='ptmrc7t-'>U.S. C<span class='small-caps'>onst</span>.</span>"
+      .. "<span class='ptmrc7t-x-x-120'>N.M.</span><span class='ntx-Regular-tlf-sc-ot1-'>abc</span>"
+    local drawn = assets.drawn_caps(lg, html)
+    equal(drawn["ptmrc7t-"], true)
+    equal(drawn["ptmrc7t-x-x-120"], nil)
+    equal(drawn["ntx-Regular-tlf-sc-ot1-"], nil)
+    equal(next(assets.drawn_caps("", html)), nil)
+  end,
+
   ["assets.colors_in_dark_mode: tex4ht's colors, not tex8web's"] = function()
     equal(assets.colors_in_dark_mode(
       "span#colorbox1{background-color:#FFFFB2;}\n#colorbox2{border: solid 1px #0000FF;}\n"

@@ -856,7 +856,7 @@ local function lg_fonts(context)
     fonts[#fonts + 1] = {name = name, size = size,
       class = name .. "-" .. size .. (mag == "100" and "" or "x-x-" .. mag)}
   end
-  return given, fonts
+  return given, fonts, log
 end
 
 -- writes rules into the page's CSS before the mark of css/tex8web.css,
@@ -936,6 +936,22 @@ function M.nfss_faces(log)
   return faces
 end
 
+-- the classes of the fonts whose htf sets their lower-case letters in
+-- tex4ht's small-caps class (the class of a Font_Css line of the .lg with
+-- font-variant: small-caps), as ptmrc7t.htf does for mathptmx's \textsc,
+-- from the page's HTML. The page shows such a font's text in small caps
+-- already, and font-variant on the font's span would also set the spaces
+-- and periods between its words in the face's small-caps forms, which
+-- are narrower than the PDF's: the span of "Const. " is 1.2px narrower in
+-- Chrome at 12pt.
+function M.drawn_caps(lg, html)
+  local classes, caps = {}, lg:match('Font_Css%("%d+"%):%s*%.([%w_-]+)%s*{[^}\n]*font%-variant:%s*small%-caps')
+  if not caps then return classes end
+  local pattern = "<span%s+class=[\"']([^\"']+)[\"']>[^<]*<span%s+class=[\"']" .. caps:gsub("%p", "%%%0") .. "[\"']>"
+  for class in html:gmatch(pattern) do classes[class] = true end
+  return classes
+end
+
 -- adds rules for the fonts whose tex4ht CSS gives no weight, slope, or
 -- small caps where NFSS loaded the font for one (M.nfss_faces). Many of
 -- tex4ht's alias htf files give only a family or font-name, which is not
@@ -945,7 +961,14 @@ end
 function M.font_faces(context)
   local log = files.read(context.dir .. "/" .. context.input .. ".log") or ""
   local faces = M.nfss_faces(log)
-  local given, fonts = lg_fonts(context)
+  local given, fonts, lg = lg_fonts(context)
+  local html = {}
+  for file in lg:gmatch("File: ([^\n]-%.html)\n") do html[#html + 1] = files.read(context.dir .. "/" .. file) or "" end
+  -- (by the font's name, as the htf is the same at every size)
+  local classes, drawn = M.drawn_caps(lg, table.concat(html)), {}
+  for _, font in ipairs(fonts) do
+    if classes[font.class] then drawn[font.name .. font.size] = true end
+  end
   local rules, seen = {}, {}
   for _, font in ipairs(fonts) do
     local name = font.name .. font.size
@@ -956,7 +979,7 @@ function M.font_faces(context)
     if face.slope and not rule:find("font%-style") then
       declarations[#declarations + 1] = "font-style: " .. face.slope .. ";"
     end
-    if face.caps and not rule:find("font%-variant") then
+    if face.caps and not rule:find("font%-variant") and not drawn[name] then
       declarations[#declarations + 1] = "font-variant: small-caps;"
     end
     if #declarations > 0 and not seen[font.class] then
