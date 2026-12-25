@@ -1910,11 +1910,24 @@
 % width and no height is a blank, an \hspace* of its width. \HCode writes
 % nothing in a picture or in the page's <title>. dvisvgm ignores the
 % specials and draws a picture's rule.
+% A rule in a table's cell that reaches the strut's top and bottom spans
+% its row in the PDF, so that such rules in consecutive rows touch. Its
+% class tex8web-rule-row tells the stylesheet to take the cells' padding
+% off its row. The strut is \@arstrutbox's, \strutbox with \arraystretch
+% and \extrarowheight, as array.4ht and latex.4ht empty \@arstrutbox.
 \web@needs{@rule}
 \let\web@rule\@rule
 \def\@rule[#1]#2#3{\leavevmode
     \begingroup
     \setlength\@tempdima{#1}\setlength\@tempdimb{#2}\setlength\@tempdimc{#3}%
+    \let\web@rule@row\empty
+    \ifweb@cell
+        \dimen@\arraystretch\ht\strutbox \advance\dimen@-\@tempdima
+        \ifdefined\extrarowheight \advance\dimen@\extrarowheight \fi
+        \dimen@ii\arraystretch\dp\strutbox \advance\dimen@ii\@tempdima
+        \ifdim\@tempdimc<\dimen@ \else\ifdim\dimen@ii>\z@ \else
+            \def\web@rule@row{ tex8web-rule-row}\fi\fi
+    \fi
     \let\web@rule@do\web@rule
     \ifdim\@tempdimb>\z@ \ifdim\@tempdimc>\z@ \let\web@rule@do\web@rule@span
         \else\ifweb@hspace@inbox \let\web@rule@do\web@rule@blank \fi\fi\fi
@@ -1922,7 +1935,7 @@
     \endgroup}
 \def\web@rule@blank[#1]#2#3{\hspace*{#2}}
 \def\web@rule@span[#1]#2#3{%
-    \HCode{<span class="tex8web-rule" style="--tex8web-rule-width: \web@over\@tempdimb\web@textwidth;
+    \HCode{<span class="tex8web-rule\web@rule@row" style="--tex8web-rule-width: \web@over\@tempdimb\web@textwidth;
         --tex8web-rule-height: \web@bodyem\@tempdimc; --tex8web-rule-raise: \web@bodyem\@tempdima"><span></span></span>}%
     \special{t4ht@[}\web@rule[#1]{#2}{#3}\special{t4ht@]}}
 
