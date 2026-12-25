@@ -3293,6 +3293,11 @@ const contents = {
     // (\verbfootnote, and with a mark of its own and \verb in its text)
     memfootMark('Verbatim', '9', 'Note fifteen verbatim\\.'),
     memfootMark('Coded', '40', "Note forty <\\/span><span class='obeylines-h'><code class='verb'><span class='[^']*'>a\\{b<"),
+    // (\verbfootnote with two paragraphs, a list, and a display in its
+    // text, as an ordinary footnote has them)
+    memfootMark('Parted', '12', "Note parted one\\.<\\/span>\\s*<\\/p><p class='indent'>\\s*<span class='[^']*'>Note parted two\\.<\\/span>\\s*<\\/p>\\s*<\\/aside>"),
+    memfootMark('Listed', '13', "Note listed:<\\/span><\\/p>\\s*<ul [^>]*><li>(?:(?!<\\/aside>)[^])*<span class='[^']*'>an item<\\/span><\\/p><\\/div><\\/li><\\/ul>\\s*<\\/aside>"),
+    memfootMark('Shown', '14', "Note shown:<\\/span><span class='mathjax-block'[^>]*><mjx-container aria-label='x equals 1'(?:(?!<\\/aside>)[^])*<\\/mjx-container><\\/span> <span class='[^']*'>after\\.<\\/span>\\s*<\\/p><\\/aside>"),
     /Paged(?:<a id='[^']*'><\/a>)*<a href='#mem_Hpagenote\.1'><sup class='textsuperscript'>(?:<[^>]*>)*1(?:<[^>]*>)*<\/sup><\/a> text\.[^]*<a id='mem_Hpagenote\.1'><\/a>\s*Page note one\./,
     /An Author<\/span><a href='#tk-1' id='kt-1'><span class='thank-mark'>[^]*<a href='#kt-1' id='tk-1'><sup class='textsuperscript'>∗<\/sup><\/a><\/span><span class='[^']*'>A thanks of the author\./],
   // (marks in a chapter heading with a short title, a section heading in
