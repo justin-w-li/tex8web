@@ -5,9 +5,18 @@
 % the PDF, where the small-caps font takes them from Times Roman. Ptcaps
 % is in capitals only; ptlower is small caps through tex4ht's span; the
 % footnote's \textsc is at another size, whose text has no lower-case
-% letter (test/visual.mjs, markedFaces).
+% letter (test/visual.mjs, markedFaces). Latin Modern's small caps in
+% IL2 and QX, cs-lmcsc10 and qx-lmcsc10, have no htf of their own:
+% tex4ht drops the name's last characters until a file exists, and reads
+% cs-lmcs.htf and qx-lmcs.htf, which draw the lower case in the same
+% small-caps span. Ilcaps and qxcaps are in capitals only.
 \documentclass[12pt]{article}
 \usepackage{mathptmx}
+\usepackage[QX,IL2,OT1]{fontenc}
 \begin{document}
 Cited as 78 \textsc{PTCAPS. L. Rev.} 1587, and \textsc{ptlower} words.\footnote{See \textsc{PTNOTE.}}
+
+{\fontencoding{IL2}\fontfamily{lmr}\selectfont Cited as \textsc{ILCAPS. Const. Rev.} and \textsc{illower} words.}
+
+{\fontencoding{QX}\fontfamily{lmr}\selectfont Cited as \textsc{QXCAPS. Const. Rev.} and \textsc{qxlower} words.}
 \end{document}

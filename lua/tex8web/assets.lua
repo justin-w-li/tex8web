@@ -962,16 +962,22 @@ function M.htf_lower_class(htf)
   return class
 end
 
--- the text of the htf file that tex4ht reads for a font: the one for its
--- name and size, or for its name without trailing digits, as cmr.htf for
--- cmr10, and the file that an alias file names on its first line, as
--- .lm-ec in Baskervaldx-Bol-tlf-t1.htf
+-- the text of the htf file that tex4ht reads for a font. tex4ht drops
+-- the last character of the font's name and size until a file exists, as
+-- cmr.htf for cmr10, ec.htf for ecrm1095, and cs-lmcs.htf for
+-- cs-lmcsc10, then reads the file that an alias file names on its first
+-- line, as .lm-ec in Baskervaldx-Bol-tlf-t1.htf.
 local htf_finder
+local function htf_path(name)
+  for length = #name, 1, -1 do
+    local path = htf_finder:find_file(name:sub(1, length) .. ".htf", "other text files")
+    if path then return path end
+  end
+end
 local function htf_text(name)
   htf_finder = htf_finder or kpse.new("luatex", "tex4ht")
   for _ = 1, 5 do
-    local path = htf_finder:find_file(name .. ".htf", "other text files")
-      or htf_finder:find_file(name:gsub("%d+$", "") .. ".htf", "other text files")
+    local path = htf_path(name)
     local text = path and files.read(path)
     local alias = text and text:match("^%.(%S+)")
     if not alias then return text end

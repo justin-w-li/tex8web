@@ -590,7 +590,9 @@ const markedFace = want => `(async () => {
 // bold in bold text.
 // test-weightname-ptm: mathptmx's ptmrc7t, whose htf sets the
 // lower-case letters in tex4ht's small-caps span: the capitals PTCAPS and
-// PTNOTE are in the font's span, regular as in the PDF.
+// PTNOTE are in the font's span, regular as in the PDF. ILCAPS and
+// QXCAPS are the same in Latin Modern's IL2 and QX small caps, whose htf
+// tex4ht finds by dropping the name's last characters.
 // test-weightname-ptmcaps: the same font where no text of it is in lower
 // case, so that the page holds no small-caps span of tex4ht's.
 // test-weightname-schemes: the faces in Berry, kpfonts, and txfonts
@@ -621,7 +623,8 @@ const markedFaces = {
     Xctheoremhead: 'b' },
   'test-weightname-sourcesans': { ssdefplain: '', ssdefbold: 'b', ssdefaultitalic: 'i', ssdefbolditalic: 'bi' },
   'test-weightname-oml': { '<': '', '>': 'b' },
-  'test-weightname-ptm': { PTCAPS: '', ptlower: 'c', PTNOTE: '' },
+  'test-weightname-ptm': { PTCAPS: '', ptlower: 'c', PTNOTE: '', ILCAPS: '', illower: 'c', QXCAPS: '',
+    qxlower: 'c' },
   'test-weightname-ptmcaps': { PTONLY: '', PTLINK: '', PTAFTER: '' },
   'test-weightname-schemes': { nlsmall: 'c', hcplain: '', hcitalic: 'i', hcbold: 'b', hcbolditalic: 'bi',
     kpplain: '', kpbold: 'b', kpbolditalic: 'bi', kpslanted: 'o', kpotbold: 'b', txplain: '', txbolditalic: 'bi',
