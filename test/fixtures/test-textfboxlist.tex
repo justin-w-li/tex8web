@@ -3,10 +3,10 @@
 % margin, as in the PDF. A list made with \list, which the page does not
 % indent, keeps the page's full line, so that its box of \linewidth also
 % ends there. A \framebox whose
-% width is less than its padding on both sides, 0pt, 2pt, and .2em, has
-% no padding at its sides, and its text sticks out of the frame, as in
-% the PDF, where \fboxsep stays above and below the text and between the
-% text and the rule at its side.
+% width is less than its padding on both sides, 0pt, 2pt, .2em, 0\width,
+% and .5\width, has no padding at its sides, and its text sticks out of
+% the frame, as in the PDF, where \fboxsep stays above and below the text
+% and between the text and the rule at its side.
 \documentclass{article}
 \usepackage{amsmath}
 \newenvironment{ownlist}{\list{}{}}{\endlist}
@@ -20,5 +20,5 @@
 \begin{ownlist}
 \item Own list, $\text{\makebox[.5\linewidth][r]{V}}$.
 \end{ownlist}
-Narrow frames, $\text{\framebox[0pt][l]{W}}$, $\text{\framebox[2pt][r]{X}}$, and $\text{\framebox[.2em]{Y}}$.
+Narrow frames, $\text{\framebox[0pt][l]{W}}$, $\text{\framebox[2pt][r]{X}}$, $\text{\framebox[.2em]{Y}}$, $\text{\framebox[0\width][l]{Z}}$, and $\text{\framebox[.5\width]{wide}}$.
 \end{document}

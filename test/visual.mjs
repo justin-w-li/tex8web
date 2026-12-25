@@ -1389,7 +1389,8 @@ const svgBoxes = {
 // (\@frameb@x{\kern-\fboxrule}, latex.ltx). Then, when a frame's text is
 // given, each frame drawn with the padding, in its font
 // size, and the rule of the frame of \fbox in math, the first frame whose
-// text is the given one. Failures: [what, got, want]
+// text is the given one, other than the frames of a width, which have
+// their padding as space in their box. Failures: [what, got, want]
 const boxPlace = ([want, frame]) => `(() => {
   // (the page's math outside the table of contents, which has a copy of a
   // heading's)
@@ -1407,9 +1408,8 @@ const boxPlace = ([want, frame]) => `(() => {
     let of = box.getBoundingClientRect();
     if (framed) {
       const style = getComputedStyle(framed), rect = framed.getBoundingClientRect();
-      // (the padding is MathJax's \\fbox's, .2em, whether the frame has it
-      // or, narrower than twice it, has none and the box's space inside
-      // gives it)
+      // (the padding is MathJax's \\fbox's, .2em, which the frame of a
+      // width has as space in its box)
       const rule = parseFloat(style.borderLeftWidth), padding = 0.2 * parseFloat(style.fontSize);
       // (a frame narrower than its two rules, as of 0pt, is the rules
       // side by side, as the PDF draws them, though the box is 0 wide)
@@ -1441,7 +1441,7 @@ const boxPlace = ([want, frame]) => `(() => {
     const gap = { left: at.left - of.left, right: of.right - at.right, center: (at.left + at.right - of.left - of.right) / 2 }[side];
     if (Math.abs(gap / em) > 0.02) wrong.push([\`\${want} at the \${side} of its box\`, (gap / em).toFixed(3) + 'em off', 0]);
   }
-  const frames = [...document.querySelectorAll('mjx-menclose > mjx-box')].filter(box => !box.closest('mjx-assistive-mml'));
+  const frames = [...document.querySelectorAll('mjx-menclose:not([data-padding="0"]) > mjx-box')].filter(box => !box.closest('mjx-assistive-mml'));
   const look = box => {
     const style = getComputedStyle(box), em = length => (parseFloat(length) / parseFloat(style.fontSize)).toFixed(3) + 'em';
     return [em(style.paddingLeft), em(style.paddingTop), style.borderLeftWidth, style.borderTopStyle].join(' ');
@@ -1492,7 +1492,10 @@ const boxPlaces = {
   // padding in from the rule at its side)
   'test-textfboxlist': [[['T', 'right', 1, false, 'dl > dd'], ['U', 'right', 1, false, 'dl > dd'],
     ['V', 'right', 0.5, false, 'dl > dd'], ['W', 'left', 0, true, null, true],
-    ['X', 'right', 0.0057971, true, null, true], ['Y', 'center', 0.0057971, true, null, true]]],
+    ['X', 'right', 0.0057971, true, null, true], ['Y', 'center', 0.0057971, true, null, true],
+    // (a frame of 0\width, the rules side by side with the text the
+    // padding in from the left one)
+    ['Z', 'left', 0, true, null, true]]],
   // (with \WebLikePDF, in a quote, a quotation, a generic list, and a
   // trivlist, the line is the page's line between their margins in rem,
   // and in a verse, right of its indent of 2em of the text)
