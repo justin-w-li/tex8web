@@ -3287,10 +3287,9 @@ const contents = {
     ulNames(['Starred ', { u: 'blank' }, ' one'], ['Chapter ', { u: null }, ' two'], ['Space ', { u: null }, ' three']),
   ],
   // (memoir with hyperref: each footnote mark, in any context, is one link
-  // to its note, which links back, as in book; no link to hyperref's
-  // Hfootnote anchor around it;
-  // \pagenote's link to its note, and \thanks's marks each linking to the
-  // other)
+  // to its note, which links back, as in book. No link to hyperref's
+  // Hfootnote anchor is around the mark. \pagenote links to its note, and
+  // \thanks's marks each link to the other.)
   'test-memfoot': [memfootNoOuter,
     ...[['Plain', '1', 'Note one plain\\.'], ['Numbered', '30', 'Note thirty numbered\\.'],
       ['Marked', '2', 'Note eight marked\\.'], ['Given', '20', 'Note twenty given\\.'],
@@ -3313,7 +3312,7 @@ const contents = {
     // (a \ref to a \label in a \verbfootnote's text and in a \footnote's
     // text: the note's number, linking into the note)
     memfootMark('Labeled', '15', 'Note labeled\\.'), memfootRef('Labeled', '15', 'Note labeled\\.'),
-    memfootRef('Refered', '16', 'Note referred\\.'),
+    memfootRef('Referred', '16', 'Note referred\\.'),
     /Paged(?:<a id='[^']*'><\/a>)*<a href='#mem_Hpagenote\.1'><sup class='textsuperscript'>(?:<[^>]*>)*1(?:<[^>]*>)*<\/sup><\/a> text\.[^]*<a id='mem_Hpagenote\.1'><\/a>\s*Page note one\./,
     /An Author<\/span><a href='#tk-1' id='kt-1'><span class='thank-mark'>[^]*<a href='#kt-1' id='tk-1'><sup class='textsuperscript'>∗<\/sup><\/a><\/span><span class='[^']*'>A thanks of the author\./],
   // (marks in a chapter heading with a short title, a section heading in
