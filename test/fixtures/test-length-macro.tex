@@ -13,7 +13,12 @@
 % sans-serif text, in a footnote, and in a heading; and the macro
 % redefined in the text between two formulas, each of which takes the
 % value at its place. Then in text, a \raisebox around such a formula,
-% and as guards the same with a literal width and with a register.
+% and as guards the same with a literal width and with a register. Then
+% an option left at its initial value, a length in ex and one with no
+% digit before its point, a sign before the macro, a \rule lowered and
+% a \raisebox's height by macros, a \mspace in mu, an \hspace in \text
+% in math, a redefinition in a group, a macro with a parameter, the
+% \providecommand and \let forms, and the proof's box in an array.
 \documentclass{article}
 \usepackage{amsmath,mathtools}
 \usepackage[indent=2em]{test-length-macro}
@@ -27,6 +32,12 @@
 \def\indr{\indl}
 \def\indd{\ind}
 \newcommand{\mgap}{\hspace{\gapw}}
+\newcommand{\gapx}{1.5ex}
+\newcommand{\gapm}{.2mm}
+\newcommand{\gapmu}{18mu}
+\providecommand{\gapv}{1.5em}
+\let\gapl\gapw
+\newcommand{\indentby}[1]{\hspace{\gapw}#1}
 \newcommand{\guard}{\raisebox{0pt}[0pt][0pt]{$\makebox[\ind][c]{$ $}$}}
 \begin{document}
 Each length: $[\hbox to\gapw{}]$, $[\hspace{\gapw}]$, $[\hspace*{\gapw}]$,
@@ -36,7 +47,7 @@ in pt, $[\hspace{\gapp}]$, a register, $[\makebox[\indr][c]{}]$, and
 another macro, $[\makebox[\indd][c]{}]$. A factor, $[\hspace{0.5\gapw}]$.
 
 Other commands: $[\rule{\ind}{1pt}]$, $[\framebox[\gapw]{x}]$, and
-$[\raisebox{\ind}{x}x]$.
+$[\raisebox{\ind}{x}\text{x}]$.
 
 Options: $[\pbkgap]$, $[\pbkguard]$, and $[\pbkspace]$. Through
 macros, $[\guard]$ and $[\mgap]$. A display:
@@ -60,4 +71,15 @@ Of an option [\pbkguard].
 Of a literal [\raisebox{0pt}[0pt][0pt]{$\makebox[1em][c]{$ $}$}].
 
 Of a register [\raisebox{0pt}[0pt][0pt]{$\makebox[\indl][c]{$ $}$}].
+
+More forms: an option at its initial value, $[\pbkgaptwo]$; in ex,
+$[\hspace{\gapx}]$; with no digit before the point, $[\rule{\gapm}{1pt}]$;
+negative, $[\hspace{-\gapw}]$ and $[\kern-\gapw]$; a lowered rule,
+$[\rule[-\ind]{\ind}{\gapw}x]$; a raisebox's height,
+$[\raisebox{0pt}[\ind][0pt]{x}]$; in mu, $[\mspace{\gapmu}]$; in text in
+math, $\text{a\hspace{\gapw}b}$; in a group,
+{\renewcommand{\gapw}{4em}$[\hspace{\gapw}]$} and after it,
+$[\hspace{\gapw}]$; a macro with a parameter, $[\indentby{}]$; a
+\verb|\providecommand|, $[\hspace{\gapv}]$; a \verb|\let|,
+$[\hspace{\gapl}]$; and in an array, $\begin{array}{l}[\guard]\end{array}$.
 \end{document}

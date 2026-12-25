@@ -1153,8 +1153,8 @@ const mathRaises = {
   // (\raisebox{1pt} of a mirrored element sign, before an upright one:
   // 1pt at 10pt)
   'test-math-gfxbox': [[23, '∈', 0.1]],
-  // (\raisebox by a macro of 1em, 9.963bp at 10pt in the fixture's PDF by
-  // pdftotext -bbox)
+  // (\raisebox by a macro of 1em, of an x before an x in \text, 9.963bp at
+  // 10pt in the fixture's PDF by pdftotext -bbox)
   'test-length-macro': [[14, 'x', 1]],
 };
 // A box turned, mirrored, or scaled by graphicx in a formula (\rotatebox,
@@ -1708,15 +1708,27 @@ const everyFormulaGaps = {
   // cmmi10's 5.715pt, leaves 14.226bp after it, the \framebox's x of
   // cmr10 7.336bp at each side, and the kvoptions values are 2em and
   // 0.5em. 2em is 20.374bp in italic, cmti10's quad of 10.22pt, 16.936bp
-  // in the footnote, cmr8's 8.5pt at 8pt, 2.125 of its size, and 32.279bp
-  // in the heading, cmbx12's 16.2pt at 14.4pt, 2.25 of its size. After
-  // \renewcommand to 3em, 29.888bp)
+  // in the footnote, cmr8's 8.5pt at 8pt, 2.125 of its size. After
+  // \renewcommand to 3em, 29.888bp. Formula 26, in the heading, is not
+  // measured: the PDF's 32.279bp there, cmbx12's 16.2pt at 14.4pt, is
+  // 2.25 of its size, and a box of a literal 2em in a heading's formula
+  // is 2em of its size too)
   'test-length-macro': [[0, '[', 2, ']'], [1, '[', 2, ']'], [2, '[', 2, ']'], [3, '[', 2, ']'], [4, '[', 2, ']'],
     [5, '[', 1, ']'], [6, '[', 0, '𝑥'], [6, '𝑥', 1.428, ']'], [7, '[', 1, ']'], [8, '[', 1.2, ']'],
     [9, '[', 1.5, ']'], [10, '[', 1, ']'], [11, '[', 0.52, ']'], [12, '[', 1, ']'], [13, '[', 0.736, 'x'],
     [13, 'x', 0.736, ']'], [15, '[', 2, ']'], [16, '[', 2, ']'], [17, '[', 0.5, ']'], [18, '[', 1, ']'],
     [19, '[', 2, ']'], [20, '[', 2, ']'], [21, '[', 2, ']'], [22, '[', 2.044, ']'], [23, '[', 2, ']'],
-    [24, '[', 2.125, ']'], [25, '[', 2.25, ']'], [26, '[', 2, ']'], [27, '[', 3, ']']],
+    [24, '[', 2.125, ']'], [26, '[', 2, ']'], [27, '[', 3, ']'],
+    // (then kvoptions' initial value of 1.6em, 15.94bp; 1.5ex, 6.436bp,
+    // cmr10's x-height of 4.3055pt; .2mm, 0.563bp; -3em, -29.89bp, with
+    // \hspace and \kern; a \rule of 1em, 9.96bp, lowered; a \raisebox's
+    // height, no space; 18mu, 9.962bp, a math quad; 3em in \text, from a to
+    // b; 4em in a group, 39.85bp, and 3em after it; 3em in a macro with a
+    // parameter; \providecommand's 1.5em; the \let's 2em; and 1em in an
+    // array)
+    [32, '[', 1.6, ']'], [33, '[', 0.646, ']'], [34, '[', 0.057, ']'], [35, '[', -3, ']'], [36, '[', -3, ']'],
+    [37, '[', 1, '𝑥'], [38, '[', 0, 'x'], [39, '[', 1, ']'], [40, 'a', 3, 'b'], [41, '[', 4, ']'], [42, '[', 3, ']'],
+    [43, '[', 3, ']'], [44, '[', 1.5, ']'], [45, '[', 2, ']'], [46, '[', 1, ']']],
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within
