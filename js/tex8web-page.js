@@ -1,6 +1,6 @@
 // tex8web's page script: the up link, the theme button, the table of
-// contents (its button, the bar on a narrow screen, the current entry, and
-// the search field), smooth scrolling to links, the short scroll to a
+// contents (its button, the bar on a narrow screen, and the current entry),
+// the search, smooth scrolling to links, the short scroll to a
 // footnote or a bibliography entry, footnotes beside their marks, preview
 // cards, copying a heading's # link, copying text with math, opened
 // pictures, the fade at the edges of what scrolls sideways, the reader's
@@ -88,6 +88,24 @@
   // a key pressed with a shortcut's Command or Control; not Option or
   // AltGr (Control and Alt on Windows), with which many layouts type [
   const shortcut = event => event.metaKey || (event.ctrlKey && !event.altKey);
+
+  // A tap beside an auto popover closes it and does nothing else. The
+  // popover closes on the tap's pointerup but lets its click through, and
+  // Safari on iPhone sends that click after the popover has closed. A tap
+  // on the button that opened it leaves it open until its click closes it.
+  const beside = el => {
+    let outside = false;
+    document.addEventListener('pointerdown', event => {
+      outside = el.popover === 'auto' && el.matches(':popover-open') && !el.contains(event.target);
+    }, true);
+    document.addEventListener('click', event => {
+      if (outside && !el.matches(':popover-open')) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      outside = false;
+    }, true);
+  };
 
   // the scroll position set by restore() or anchor(), which is not the
   // reader's scrolling. bar() reads it at the next scroll event only.
@@ -295,7 +313,8 @@
   // followed link, Back or Forward, or a load with a hash, the bar is hidden
   // until the reader scrolls, as the target lands where the bar would be,
   // unless the page is at its very top. When the window goes from wide to
-  // narrow, the bar is hidden unless the page is at its top.
+  // narrow, the bar is hidden unless the page is at its top or the search
+  // is open.
   function bar() {
     const controls = document.querySelector('.tex8web-controls');
     if (!controls) return;
@@ -404,8 +423,20 @@
         }
       }
       if (now === 'wide') controls.classList.remove('tex8web-away');
-      else if (was === 'wide') controls.classList.toggle('tex8web-away', !top());
+      else if (was === 'wide') controls.classList.toggle('tex8web-away', !top() && !pop?.matches(':popover-open'));
       was = now;
+    });
+    // The search's opening shows the bar at once, so that the search's
+    // field takes the place of a bar that is there, and a closing keeps it
+    // shown. A followed result closes the search as it leaves
+    // (tex8web-leaving): the bar is then hidden as for a jump.
+    const pop = document.getElementById('tex8web-search');
+    pop?.addEventListener('beforetoggle', event => {
+      if (event.newState === 'closed' && pop.classList.contains('tex8web-leaving')) return jump();
+      if (!controls.classList.contains('tex8web-away')) return;
+      controls.style.transition = 'none';
+      controls.classList.remove('tex8web-away');
+      requestAnimationFrame(() => requestAnimationFrame(() => { controls.style.transition = ''; }));
     });
   }
 
@@ -458,15 +489,15 @@
       timer = setTimeout(write, Math.max(150, written + 1000 - performance.now()));
     }, { passive: true });
     // (in the capture phase, before near() follows the link; not for a link
-    // in the table of contents, which replaces the entry: a held ] clicks
-    // one 30 times a second)
+    // in the table of contents or a search result, which replace the entry:
+    // a held ] clicks one 30 times a second)
     document.addEventListener('click', event => {
-      if (event.target.closest?.('a[href]:not(#tex8web-toc a)')) write();
+      if (event.target.closest?.('a[href]:not(#tex8web-toc a, #tex8web-search a)')) write();
     }, true);
     // A hashchange to an entry with a place is Back or Forward: the entry
     // that a followed link adds or replaces has no state yet (HTML,
     // "navigate to a fragment"), though Chrome fires popstate for it too.
-    // A hashchange that a script dispatches, as the search field's, is not
+    // A hashchange that a script dispatches, as the search's, is not
     // trusted. A write still pending at popstate is dropped, as it would
     // take Chrome's scroll to the # for the place.
     addEventListener('popstate', () => clearTimeout(timer));
@@ -1049,7 +1080,7 @@
     }
     const formulas = new Set(elements.filter(element => element.localName === 'mjx-wide-part')
       .map(part => part.closest('mjx-container'))
-      .filter(math => !math.closest('.tex8web-where, .tex8web-toc-results, .tex8web-preview, a[href]')));
+      .filter(math => !math.closest('.tex8web-where, .tex8web-search-results, .tex8web-preview, a[href]')));
     for (const math of formulas) {
       const scrolls = Boolean(math.querySelector('mjx-wide-part.tex8web-scrolls'));
       if (scrolls && !math.hasAttribute('tabindex')) {
@@ -1169,6 +1200,18 @@
     // its changes, would restyle the whole page
     let wide = layout() === 'wide';
     addEventListener('resize', () => { wide = layout() === 'wide'; });
+    // Under the open drawer, a transparent cover above the bar takes the
+    // pointer, so that the bar and the text do not show their hover under
+    // the dim (on a narrow screen only: css/tex8web.css). A popover's
+    // ::backdrop takes no pointer events, and inert on <main> restyles the
+    // whole page (25 ms on a long page in Chrome on a laptop). The cover is
+    // no popover, as Chrome throws on a popover shown during another's
+    // beforetoggle, and one shown after the drawer is would be above it.
+    const cover = document.createElement('div');
+    cover.className = 'tex8web-toc-cover';
+    cover.hidden = true;
+    toc.after(cover);
+    toc.addEventListener('beforetoggle', event => { cover.hidden = event.newState !== 'open'; });
     // an entry's row, and its section's: for subsections before the first
     // section, the first entry
     const rowOf = a => a.closest('.tableofcontents > span');
@@ -1221,8 +1264,7 @@
         opened = section;
       }
       // Nothing to scroll in the hidden column or the closed drawer, which
-      // are not drawn, or while search results replace the entries. Their
-      // entries' boxes would lay out the whole page.
+      // are not drawn. Their entries' boxes would lay out the whole page.
       if (wide ? root.classList.contains('tex8web-toc-hidden') : !toc.matches(':popover-open')) return;
       if (!(section ?? toc.querySelector('.tableofcontents')).getClientRects().length) return;
       cancelAnimationFrame(frame);
@@ -1381,9 +1423,8 @@
     });
     // also a link to the heading already in the address, which changes no
     // hash; not one a preview card's first tap kept from being followed.
-    // A link in the table of contents or its search results replaces the
-    // page's entry in history, so that Back leaves the page after a search
-    // through it.
+    // A link in the table of contents replaces the page's entry in history,
+    // as a search result does (search()), so that Back leaves the page.
     document.addEventListener('click', event => {
       const a = event.target.closest?.('a[href*="#"]');
       if (!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -1435,40 +1476,20 @@
     });
     // Every entry is shown, without chevrons, when all entries fit in the
     // column or drawer without scrolling (css/tex8web.css). Measured with all
-    // entries shown and the search results hidden, so the result does not
-    // depend on what is open. The box is measured at its height with a
-    // phone's URL bar shown: the box grows as the URL bar hides during
-    // scrolling, which must not change what is shown. Measured again when
-    // fonts arrive and when MathJax in the browser typesets the entries,
-    // which changes their heights but not the box's. The keyboard's space
-    // (below) is in the box's padding, which is not counted.
+    // entries shown, so the result does not depend on what is open. The box
+    // is measured at its height with a phone's URL bar shown: the box grows
+    // as the URL bar hides during scrolling, which must not change what is
+    // shown. Measured again when fonts arrive and when MathJax in the
+    // browser typesets the entries, which changes their heights but not the
+    // box's.
     const list = toc.querySelector('.tableofcontents');
-    // With a phone's keyboard up, only the visual viewport shrinks (Safari on
-    // iPhone, and Chrome on Android by default), so the drawer's end, and its
-    // last entries or results, were under the keyboard. The open drawer
-    // starts at the visual viewport's top and still reaches under the
-    // keyboard, with the keyboard's height added to its padding
-    // (css/tex8web.css). Ending the drawer above the keyboard left a strip
-    // of the page beside the keyboard on an iPhone.
-    let viewing = 0;
-    const visible = () => {
-      viewing = 0;
-      const { offsetTop, height } = visualViewport;
-      const under = Math.max(0, root.clientHeight - height);
-      toc.style.setProperty('--tex8web-visible-top', `${offsetTop}px`);
-      toc.style.setProperty('--tex8web-keyboard', `${under}px`);
-    };
-    const viewed = () => { viewing ||= requestAnimationFrame(visible); };
     const fit = () => {
-      const results = toc.querySelector('.tex8web-toc-results');
-      const filtering = list.hidden, top = toc.scrollTop;
-      if (filtering) [list.hidden, results.hidden] = [false, true];
+      const top = toc.scrollTop;
       toc.classList.add('tex8web-toc-all');
       toc.style.marginBottom = 'calc(100dvh - 100svh)';
       // (the space after the last entry may be hidden)
       const fits = toc.scrollHeight - parseFloat(getComputedStyle(toc).paddingBottom) <= toc.clientHeight;
       toc.style.marginBottom = '';
-      if (filtering) [list.hidden, results.hidden] = [true, false];
       toc.classList.toggle('tex8web-toc-all', fits);
       toc.scrollTop = top;
     };
@@ -1500,16 +1521,16 @@
     };
     toc.addEventListener('scroll', ends, { passive: true });
     // The math that scrolls in the entries (edges()) is measured here too:
-    // the drawer's opening, a section's entries shown, and the search
-    // results do not resize the body.
+    // the drawer's opening and a section's entries shown do not resize the
+    // body.
     const sized = new ResizeObserver(() => {
       fade([...toc.querySelectorAll(scrolling)]);
       const style = getComputedStyle(toc);
       pad = [parseFloat(style.paddingTop), parseFloat(style.paddingBottom)];
       ends();
     });
-    // (the search results are made by filter(), which runs first)
-    for (const box of [toc, ...toc.querySelectorAll('.tableofcontents, .tex8web-toc-results')]) sized.observe(box);
+    sized.observe(toc);
+    sized.observe(list);
     // The closed drawer is not scrolled (update()), so its entry is scrolled
     // to as it opens, in the frame before it is first drawn. A microtask
     // after beforetoggle runs while the drawer is still closed when the
@@ -1520,82 +1541,46 @@
     // A class keeps a closing drawer drawn until it has slid out
     // (css/tex8web.css says why a transition of display does not).
     toc.addEventListener('beforetoggle', event => {
-      if (event.newState === 'open') {
-        visualViewport.addEventListener('resize', viewed);
-        visualViewport.addEventListener('scroll', viewed);
-        requestAnimationFrame(() => { visible(); fit(); place(true); });
-      } else {
-        visualViewport.removeEventListener('resize', viewed);
-        visualViewport.removeEventListener('scroll', viewed);
-        cancelAnimationFrame(viewing);
-        viewing = 0;
-        if (getComputedStyle(toc).transitionDuration !== '0s') toc.classList.add('tex8web-closing');
-      }
+      if (event.newState === 'open') requestAnimationFrame(() => { fit(); place(true); });
+      else if (getComputedStyle(toc).transitionDuration !== '0s') toc.classList.add('tex8web-closing');
     });
     const closed = event => {
       if (event.target === toc && event.propertyName === 'translate') toc.classList.remove('tex8web-closing');
     };
     toc.addEventListener('transitionend', closed);
     toc.addEventListener('transitioncancel', closed);
-    // A tap beside the drawer closes it and does nothing else. The popover
-    // closes on the tap's pointerup but lets its click through, and Safari
-    // on iPhone sends that click after the drawer has closed. A tap on the
-    // contents button leaves the drawer open until its click closes it.
-    let outside = false;
-    document.addEventListener('pointerdown', event => {
-      outside = toc.matches(':popover-open') && !toc.contains(event.target);
-    }, true);
-    document.addEventListener('click', event => {
-      if (outside && !toc.matches(':popover-open')) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-      outside = false;
-    }, true);
+    beside(toc);
   }
 
-  // The search field: in place of the entries, the results, in groups.
-  // First what has each typed word in its label: terms and definitions,
-  // headings, theorems and boxes with # links, and numbered equations. A
-  // term is a \WebTerm, an entry of a printed index or glossary, or a word
-  // emphasized in a definition. Then each match of what is typed in the
-  // text and the math, with the words around it and its place: the theorem
-  // or box it is in, or else its section. Words match where a word starts,
-  // or inside words when nothing starts with them. In a group, a label that
-  // is all of what is typed comes first, then the document's order. The
-  // arrow keys choose a result, with the focus kept in the field (a
-  // combobox), and Enter follows the result chosen.
-  function filter() {
+  // The search: the button at the top right opens a popover with a field
+  // and, under it, the results, in groups. First what has each typed word
+  // in its label: terms and definitions, headings, theorems and boxes with
+  // # links, and numbered equations. A term is a \WebTerm, an entry of a
+  // printed index or glossary, or a word emphasized in a definition. Then
+  // each match of what is typed in the text and the math, with the words
+  // around it and its place: the theorem or box it is in, or else its
+  // section. Words match where a word starts, or inside words when nothing
+  // starts with them. In a group, a label that is all of what is typed
+  // comes first, then the document's order. The focus stays in the field
+  // (a combobox). From 48rem the popover is a sidebar at the window's top
+  // right, and below it spans the window's top (css/tex8web.css).
+  function search() {
+    const pop = document.getElementById('tex8web-search');
+    if (!pop) return;
+    const button = document.querySelector('.tex8web-search-button');
+    const input = pop.querySelector('.tex8web-search-field');
+    const body = pop.querySelector('.tex8web-search-body');
+    const results = pop.querySelector('.tex8web-search-results');
+    const status = pop.querySelector('.tex8web-search-status');
     const toc = document.getElementById('tex8web-toc');
-    const input = toc?.querySelector('.tex8web-toc-filter');
-    if (!input) return;
-    const list = toc.querySelector('.tableofcontents');
+    const list = toc?.querySelector('.tableofcontents');
     const main = document.querySelector('main') ?? document.body;
-    const results = document.createElement('ol');
-    results.className = 'tex8web-toc-results';
-    results.id = 'tex8web-toc-results';
-    results.setAttribute('role', 'listbox');
-    results.hidden = true;
-    list.after(results);
-    input.setAttribute('role', 'combobox');
-    input.setAttribute('aria-controls', results.id);
-    input.setAttribute('aria-autocomplete', 'list');
-    input.setAttribute('aria-expanded', 'false');
-    input.setAttribute('aria-keyshortcuts', '/');
-    input.placeholder = labels.searchPage;
-    input.setAttribute('aria-label', input.placeholder);
-    // the count of results, for screen readers, once typing pauses. (After
-    // the results: a p before the list would take the space of p + div.)
-    const status = document.createElement('p');
-    status.className = 'tex8web-toc-status';
-    status.setAttribute('role', 'status');
-    results.after(status);
+    // the count of results, for screen readers, once typing pauses
     let speaking;
     const say = message => {
       clearTimeout(speaking);
       speaking = setTimeout(() => { status.textContent = message; }, 500);
     };
-
     // Letters and digits in NFKD, without marks, in lower case, which also
     // undoes MathJax's letter styles (𝑥 is x, 𝜎 is σ, ϵ is ε); other
     // symbols only in lower case, so that ≠ stays ≠. ℓ stays, curly
@@ -1729,9 +1714,19 @@
     function collect() {
       const all = [];
       const term = (el, href, label, show, more) => all.push({ el, href, label, show, group: 0, ...more });
-      for (const a of list.querySelectorAll('a[href^="#"]')) {
-        const el = target(a);
-        if (el) all.push({ el, href: a.hash, label: entryText(a), name: text(a), show: () => entryShown(a), group: 1 });
+      // the headings: the table of contents' entries, or else each heading
+      // with a # link (page.lua)
+      if (list) {
+        for (const a of list.querySelectorAll('a[href^="#"]')) {
+          const el = target(a);
+          if (el) all.push({ el, href: a.hash, label: entryText(a), name: text(a), show: () => entryShown(a), group: 1 });
+        }
+      } else {
+        for (const link of main.querySelectorAll(':is(h1.partHead, h1.likepartHead, h2, h3, h4, h5, h6) .tex8web-permalink')) {
+          const el = link.closest('h1, h2, h3, h4, h5, h6'), title = el.cloneNode(true);
+          title.querySelectorAll('.titlemark').forEach(mark => mark.remove());
+          all.push({ el, href: link.hash, label: text(el), name: text(title), show: () => shown(el), group: 1 });
+        }
       }
       for (const link of document.querySelectorAll(theoremLinks)) {
         const head = link.parentElement, box = head.closest(theorems), label = text(head).replace(/\.$/, '');
@@ -1997,16 +1992,29 @@
       items ??= collect();
       index ??= build();
     };
-    // built on the field's first focus, and again once MathJax in the
-    // browser has typeset all the math, as ui/lazy typesets it only in view
+    // The index is made once the pointer reaches the button, at a touch on
+    // it, or half a second after the field's focus, which leaves the
+    // opening's frames alone; at once on the first search before then. On
+    // the field's first focus, MathJax in the browser typesets all the
+    // math, as ui/lazy typesets it only in view, and the index is made
+    // again once it has.
+    let warmed = false, typeset = false;
+    const warm = delay => {
+      if (warmed) return;
+      warmed = true;
+      setTimeout(ready, delay);
+    };
+    button.addEventListener('pointerenter', () => warm(0));
+    button.addEventListener('pointerdown', () => warm(0));
     input.addEventListener('focus', () => {
-      setTimeout(ready);
+      warm(500);
+      if (typeset) return;
+      typeset = true;
       window.MathJax?.startup?.promise?.then(() => MathJax.startup.document.lazyTypesetAll?.()).then(() => {
         items = index = null;
         if (!results.hidden) render();
       });
-    }, { once: true });
-
+    });
     // the source character of T's character at i
     const source = i => {
       const part = index.parts[index.partOf[i]];
@@ -2087,7 +2095,7 @@
     // a word's start, else, if neither has any, inside words. A typed word
     // also finds the symbol it names (symbolOf), and alone, that symbol in
     // the text.
-    function search(value) {
+    function match(value) {
       const words = value.trim().split(/\s+/).filter(word => word.replaceAll('\\', ''));
       const keys = words.map(word => folded(word.replaceAll('\\', ''))), q = keys.join(' ');
       const symbols = words.map(symbolOf), command = words.some(word => word.includes('\\'));
@@ -2139,13 +2147,10 @@
         hits.sort((a, b) => a[0] - b[0]);
         return [found, hits];
       };
-      let [found, hits] = run(true), inside = false;
-      if (!found.length && !hits?.length) {
-        [found, hits] = run(false);
-        inside = found.length + (hits?.length ?? 0) > 0;
-      }
+      let [found, hits] = run(true);
+      if (!found.length && !hits?.length) [found, hits] = run(false);
       found.sort((a, b) => a.group - b.group || b.whole.has(q) - a.whole.has(q) || a.order - b.order);
-      return { found, hits, inside };
+      return { found, hits };
     }
 
     // A match's line: the words around it in its block, cut at a word, with
@@ -2181,7 +2186,7 @@
         const math = part.node, hit = [];
         for (let k = Math.max(p, s); k < Math.min(q, e); k++) hit.push(part.chars[offOf[k]].el);
         // (marked in the formula for its copy only)
-        hit.forEach(el => el.classList.add('tex8web-toc-hit'));
+        hit.forEach(el => el.classList.add('tex8web-search-hit'));
         if (!math.hasAttribute('display') && part.chars.length <= 24) {
           const copy = settled(math.cloneNode(true));
           copy.querySelector('mjx-assistive-mml')?.remove();
@@ -2198,7 +2203,7 @@
           copy.append(inner);
           line.append(from ? '…' : '', settled(copy), to < atoms.length ? '…' : '');
         }
-        hit.forEach(el => el.classList.remove('tex8web-toc-hit'));
+        hit.forEach(el => el.classList.remove('tex8web-search-hit'));
       }
       if (after) line.append('…');
       return line;
@@ -2224,50 +2229,90 @@
 
     const where = place => {
       const span = document.createElement('span');
-      span.className = 'tex8web-toc-where';
+      span.className = 'tex8web-search-where';
       span.append(place.show());
       return span;
     };
     const count = (k, one, many) => filled(k === 1 ? one : many, { n: k.toLocaleString('en') });
     // the targets of the results that land on text: a text match, or a word
     // in a definition
-    let targets = [], chosen;
-    const choose = i => {
-      const rows = results.querySelectorAll('[role="option"]');
-      chosen = rows[Math.max(0, Math.min(i, rows.length - 1))];
-      rows.forEach(row => row.setAttribute('aria-selected', String(row === chosen)));
-      if (!chosen) return input.removeAttribute('aria-activedescendant');
-      input.setAttribute('aria-activedescendant', chosen.id);
-      chosen.scrollIntoView({ block: 'nearest' });
+    let targets = [];
+    // One row is highlighted: the row under the mouse once it moves, or the
+    // row the arrow keys reached (lit: 'mouse', 'keys', or '' for none).
+    // The mouse counts only when it moves, not when the rows scroll under
+    // it. The row the mouse left is kept (left) for the arrows to go on
+    // from. Enter follows the highlighted row, or else the first.
+    let chosen = null, lit = '', left = -1, pointed = '';
+    const choices = () => [...results.querySelectorAll('[role="option"]')];
+    const choose = (row, how) => {
+      chosen?.setAttribute('aria-selected', 'false');
+      chosen = row;
+      lit = row ? how : '';
+      if (!row) return input.removeAttribute('aria-activedescendant');
+      row.setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', row.id);
+      if (how === 'keys') row.scrollIntoView({ block: 'nearest' });
     };
-    // at most 100 text matches are listed
+    const forget = () => {
+      left = -1;
+      choose(null);
+    };
+    results.addEventListener('pointermove', event => {
+      const at = `${event.screenX},${event.screenY}`;
+      if (event.pointerType === 'touch' || at === pointed) return;
+      pointed = at;
+      const row = event.target.closest('[role="option"]');
+      if (row && (row !== chosen || lit !== 'mouse')) choose(row, 'mouse');
+    });
+    // (the mouse's highlight goes as the pointer leaves the search, the
+    // tab is hidden, or the window loses the focus)
+    const away = () => {
+      pointed = '';
+      if (lit !== 'mouse') return;
+      left = choices().indexOf(chosen);
+      choose(null);
+    };
+    pop.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') away(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
+    addEventListener('blur', away);
+    // at most 100 text matches are listed. A line parts each group from the
+    // one before.
     function render() {
       const value = input.value, empty = !value.replaceAll('\\', '').trim();
-      list.hidden = !empty;
-      results.hidden = empty;
-      input.setAttribute('aria-expanded', String(!empty));
+      forget();
+      const show = rows => {
+        results.replaceChildren(...rows);
+        body.hidden = results.hidden = !rows.length;
+        input.setAttribute('aria-expanded', String(rows.length > 0));
+      };
       if (empty) {
-        results.replaceChildren();
+        show([]);
         say('');
         return;
       }
       ready();
-      const { found, hits, inside } = search(value);
+      const { found, hits } = match(value);
       const rows = [];
-      let options = 0;
+      let options = 0, group;
       targets = [];
       // (hidden from screen readers, which hear the count in the status)
-      const note = (message, group) => {
+      const note = message => {
         const li = document.createElement('li');
-        li.className = group ? 'tex8web-toc-none tex8web-toc-group' : 'tex8web-toc-none';
+        li.className = 'tex8web-search-note';
         li.setAttribute('aria-hidden', 'true');
         li.textContent = message;
         rows.push(li);
       };
-      const option = (content, href, land) => {
+      const option = (content, href, land, kind) => {
         const li = document.createElement('li');
-        li.id = `tex8web-result-${options++}`;
+        li.id = `tex8web-search-result-${options++}`;
         li.setAttribute('role', 'option');
+        li.setAttribute('aria-selected', 'false');
+        // (a line before each kind of result, and the text's matches
+        // marked, which the page checks read)
+        li.classList.toggle('tex8web-search-split', rows.length > 0 && kind !== group);
+        li.classList.toggle('tex8web-search-text', kind === 'text');
+        group = kind;
         const a = document.createElement('a');
         a.href = href ?? '#';
         if (land) a.dataset.target = targets.push(land) - 1;
@@ -2275,7 +2320,6 @@
         li.append(a);
         rows.push(li);
       };
-      if (inside) note(filled('insideWords', { text: value.trim() }));
       for (const item of found) {
         option(item.where ? [item.show(), ' ', where(item.where)] : [item.show()], item.href, item.block && {
           href: item.href, block: item.block, range: () => {
@@ -2288,50 +2332,60 @@
             }
             return range;
           },
-        });
+        }, item.group);
       }
-      if (!hits) note(labels.typeMore, true);
-      else if (hits.length) {
-        note(count(hits.length, 'textMatch', 'textMatches'), true);
-        for (const [s, e] of hits.slice(0, 100)) {
-          const { place, block } = index.parts[index.partOf[s]], line = document.createElement('span');
-          line.append(excerpt(s, e));
-          option(place ? [line, ' ', where(place)] : [line], place?.href, { href: place?.href, block, range: () => rangeOf(s, e) });
-        }
-        if (hits.length > 100) note(count(hits.length - 100, 'moreMatch', 'moreMatches'));
-      } else if (!found.length) note(labels.noMatches);
-      results.replaceChildren(...rows);
-      choose(0);
+      for (const [s, e] of hits?.slice(0, 100) ?? []) {
+        const { place, block } = index.parts[index.partOf[s]], line = document.createElement('span');
+        line.append(excerpt(s, e));
+        option(place ? [line, ' ', where(place)] : [line], place?.href, { href: place?.href, block, range: () => rangeOf(s, e) }, 'text');
+      }
+      if (hits?.length > 100) note(filled('moreMatches', { n: (hits.length - 100).toLocaleString('en') }));
+      // (a one-letter query looks for no text: without hits, no "No
+      // matches" until it is longer)
       const total = found.length + (hits?.length ?? 0);
-      say(total ? (inside ? count(total, 'resultInsideWords', 'resultsInsideWords') : count(total, 'result', 'results')) : labels.noResults);
+      if (!total && hits) note(labels.noMatches);
+      show(rows);
+      body.scrollTop = 0;
+      say(total ? count(total, 'result', 'results') : hits ? labels.noMatches : '');
     }
     input.addEventListener('input', () => {
       CSS.highlights?.delete('tex8web-found');
       render();
     });
     input.addEventListener('keydown', event => {
-      if (event.key === 'Escape') CSS.highlights?.delete('tex8web-found');
       if (results.hidden || event.isComposing) return;
-      if (event.key === 'Enter') chosen?.querySelector('a').click();
+      if (event.key === 'Enter') (chosen ?? choices()[0])?.querySelector('a').click();
       else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
-        const rows = [...results.querySelectorAll('[role="option"]')];
-        choose(rows.indexOf(chosen) + (event.key === 'ArrowDown' ? 1 : -1));
+        const rows = choices(), n = rows.length, down = event.key === 'ArrowDown';
+        if (!n) return;
+        // (from nothing, Down goes to the first row and Up to the last; the
+        // arrows wrap)
+        const from = lit ? rows.indexOf(chosen) : left;
+        left = -1;
+        choose(rows[from < 0 ? (down ? 0 : n - 1) : (from + (down ? 1 : -1) + n) % n], 'keys');
       }
     });
 
-    // A result that lands on text, followed as a link to its place, which
-    // replaces the page's entry in history as the other results do
-    // (contents()). The text is scrolled to as a link's target is, an em
-    // below the window's top; to its block's start instead when that is
-    // less than a third of the window above it. The text stays marked
-    // until the field changes, Escape is pressed in it, or another link is
-    // followed.
+    // A result is followed as a link to its place, which replaces the
+    // page's entry in history, as the table of contents' links do
+    // (contents()), and the search closes. On a narrow screen the search
+    // leaves with the bar (bar()). A result that lands on text is scrolled
+    // to as a link's target is, an em below the window's top; to its
+    // block's start instead when that is less than a third of the window
+    // above it. The text stays marked until the field changes or another
+    // link is followed.
     results.addEventListener('click', event => {
-      const a = event.target.closest('a[data-target]');
+      const a = event.target.closest('a');
       if (!a || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      const { href, block, range } = targets[a.dataset.target], text = range();
+      followed = true;
+      pop.classList.toggle('tex8web-leaving', layout() !== 'wide');
+      pop.hidePopover();
+      CSS.highlights?.delete('tex8web-found');
+      const land = targets[a.dataset.target];
+      if (!land) return location.replace(a.href);
+      const { href, block, range } = land, text = range();
       // (text in the hidden part of a cut footnote: the note opened first)
       const note = text.startContainer.parentElement?.closest('.tex8web-clipped');
       if (note && text.getBoundingClientRect().bottom > note.getBoundingClientRect().bottom) {
@@ -2357,18 +2411,141 @@
         && !(event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) CSS.highlights?.delete('tex8web-found');
     });
 
-    // / goes to the field from anywhere but a text field, showing the
-    // column or opening the drawer
-    addEventListener('keydown', event => {
-      if (event.key !== '/' || shortcut(event) || event.defaultPrevented || typing(event.target)
-        || document.querySelector('.tex8web-viewer:popover-open')) return;
-      event.preventDefault();
-      if (layout() === 'wide' ? root.classList.contains('tex8web-toc-hidden') : !toc.matches(':popover-open')) {
-        document.querySelector('.tex8web-contents')?.click();
+    // A manual popover from 48rem with a mouse, which a click beside leaves
+    // open, and an auto one below or on a touch screen, which a tap beside
+    // closes. A shown popover whose type changes is hidden, without events
+    // (HTML, "popover attribute change steps"), so it is shown again, with
+    // its field's focus and selection.
+    const side = matchMedia('(min-width: 48rem) and (pointer: fine)'), fine = matchMedia('(pointer: fine)');
+    let switching = false, opening = false, followed = false;
+    const kind = () => {
+      const type = side.matches ? 'manual' : 'auto';
+      if (pop.popover === type) return;
+      const shown = pop.matches(':popover-open'), focused = document.activeElement === input;
+      const { selectionStart, selectionEnd } = input;
+      pop.popover = type;
+      if (!shown) return;
+      // (the field's autofocus would take the focus from elsewhere)
+      const autofocus = input.autofocus;
+      input.autofocus = false;
+      switching = true;
+      pop.showPopover();
+      switching = false;
+      input.autofocus = autofocus;
+      if (!focused) return;
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(selectionStart, selectionEnd);
+    };
+    kind();
+    side.addEventListener('change', kind);
+    beside(pop);
+    // With a phone's keyboard up, only the visual viewport shrinks (Safari
+    // on iPhone, and Chrome on Android by default). The open search is
+    // told where the visual viewport starts and how tall the keyboard is
+    // (css/tex8web.css).
+    let frame = 0;
+    const visible = () => {
+      frame = 0;
+      const { offsetTop, height } = visualViewport;
+      pop.style.setProperty('--tex8web-visible-top', `${offsetTop}px`);
+      pop.style.setProperty('--tex8web-keyboard', `${Math.max(0, root.clientHeight - height)}px`);
+    };
+    const viewed = () => { frame ||= requestAnimationFrame(visible); };
+    // Opening, the search closes the drawer, and a short selection on the
+    // page is searched for. On a touch screen a kept query opens without
+    // the keyboard. Closing forgets the highlighted row, and the focus
+    // goes back to the button, unless a result was followed.
+    pop.addEventListener('beforetoggle', event => {
+      const open = event.newState === 'open';
+      if (switching) return;
+      const listen = open ? 'addEventListener' : 'removeEventListener';
+      visualViewport[listen]('resize', viewed);
+      visualViewport[listen]('scroll', viewed);
+      if (open) {
+        visible();
+        followed = false;
+        pop.classList.remove('tex8web-leaving');
+        if (toc?.matches(':popover-open')) toc.hidePopover();
+        const selection = getSelection(), picked = selection.toString().trim();
+        if (picked && picked.length <= 64 && !picked.includes('\n') && !pop.contains(selection.anchorNode)) {
+          input.value = picked;
+          render();
+        }
+        input.autofocus = !input.value || fine.matches;
+        opening = true;
+      } else {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        forget();
+        if (!pop.contains(document.activeElement)) return;
+        if (followed) document.activeElement.blur();
+        else button.focus({ preventScroll: true, focusVisible: false });
       }
+    });
+    pop.addEventListener('toggle', () => { opening = false; });
+    // (reopened, the search selects the query kept from before, so that
+    // typing replaces it)
+    input.addEventListener('focus', () => { if (opening) input.select(); });
+    toc?.addEventListener('beforetoggle', event => {
+      if (event.newState === 'open' && pop.matches(':popover-open')) pop.hidePopover();
+    });
+    // / and Command- or Control-K open the search at its field, and / goes
+    // back to the field of an open search; Command- or Control-K closes
+    // it. None of these keys acts while the picture viewer is open. Escape
+    // closes the search, unless a card is open, which Escape closes first.
+    // Escape keeps the query, which a search field's Escape would clear.
+    // (In the capture phase: a card's Escape closes it before the bubble
+    // phase.)
+    addEventListener('keydown', event => {
+      if (event.isComposing || document.querySelector('.tex8web-viewer:popover-open')) return;
+      const shown = pop.matches(':popover-open');
+      if (event.key === 'Escape') {
+        if (!shown) return;
+        // (the card closes; the field's Escape would clear the query)
+        if (document.querySelector('.tex8web-preview:popover-open')) {
+          if (event.target === input) event.preventDefault();
+          return;
+        }
+        event.preventDefault();
+        pop.hidePopover();
+        return;
+      }
+      const k = event.key?.toLowerCase() === 'k' && shortcut(event) && !event.shiftKey;
+      if (!k && (event.key !== '/' || shortcut(event) || typing(event.target))) return;
+      event.preventDefault();
+      if (k && event.repeat) return;
+      if (k && shown) return pop.hidePopover();
+      if (!shown) pop.showPopover();
       input.focus();
       input.select();
+    }, true);
+    // The page under an auto search does not scroll: the wheel and a swipe
+    // over the search move only what scrolls under the pointer. A swipe on
+    // the field may move its caret.
+    const still = event => {
+      if (pop.popover !== 'auto' || (event.type === 'touchmove' && event.target === input)) return;
+      for (let el = event.target; el && el !== pop; el = el.parentElement) {
+        const style = getComputedStyle(el);
+        if ((el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(style.overflowY))
+          || (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(style.overflowX))) return;
+      }
+      event.preventDefault();
+    };
+    pop.addEventListener('wheel', still, { passive: false });
+    pop.addEventListener('touchmove', still, { passive: false });
+    // A list that fits does not scroll, so that Safari does not bounce it
+    // and the wheel over it moves the page beside the sidebar. A sidebar as
+    // tall as the window has square corners (css/tex8web.css). The math
+    // that scrolls sideways in the results is measured here too (edges()).
+    const sized = new ResizeObserver(() => {
+      const scrolls = body.scrollHeight > body.clientHeight + 1, full = pop.offsetHeight >= innerHeight - 1;
+      pop.classList.toggle('tex8web-search-scrolls', scrolls);
+      pop.classList.toggle('tex8web-full', full);
+      if (!scrolls) body.scrollTop = 0;
+      fade([...results.querySelectorAll(scrolling)]);
     });
+    sized.observe(pop);
+    sized.observe(results);
   }
 
   // preview cards: pointing at a link to something on the page (a \ref,
@@ -2378,7 +2555,7 @@
   // the link. On a wide screen, a link to a footnote beside the text tints
   // the footnote in place of a card while any of it is on screen.
   const here = a => a.pathname === location.pathname && a.hash && target(a);
-  const previewable = 'a[href*="#"]:not(.tex8web-permalink, #tex8web-toc a, .footnotetext .footnote-mark a, .tex8web-preview a)';
+  const previewable = 'a[href*="#"]:not(.tex8web-permalink, #tex8web-toc a, #tex8web-search a, .footnotetext .footnote-mark a, .tex8web-preview a)';
   const blank = el => !el.textContent.trim() && !el.querySelector('img, svg, mjx-container');
   // the last of el's nodes that shows anything, if it is an element: not a
   // space, a comment, or an empty anchor
@@ -3437,7 +3614,7 @@
   // each feature separately: tex8web-head.js has already marked the page as
   // scripted, so one failed feature would leave the other features'
   // controls dead and the table of contents collapsed
-  for (const feature of [up, theme, column, bar, restore, anchor, smooth, sidenotes, edges, filter, contents, near, previews, permalinks, copying, viewer]) {
+  for (const feature of [up, theme, column, bar, restore, anchor, smooth, sidenotes, edges, search, contents, near, previews, permalinks, copying, viewer]) {
     try {
       feature();
     } catch (error) {

@@ -1254,129 +1254,297 @@ async function linkCopying(chrome, file) {
   return problems;
 }
 
-// The table of contents filter: a named theorem found by its head (or a
-// numbered box by its title), first among the results, and Enter going to
-// it; then, with "t" typed, which many entries start with, ArrowDown twice
-// and ArrowUp once choosing the second, which Enter goes to; and test.tex's
-// ε-ball found by \epsilon, with its ε typeset
+// The search: a named theorem found by its head (or a numbered box by its
+// title), first among the results, and Enter going to it; then, with "t"
+// typed, which many entries start with, ArrowDown three times from no
+// highlighted row and ArrowUp once choosing the second, which Enter goes
+// to; and test.tex's ε-ball found by
+// \epsilon, with its ε typeset
 async function filtering(chrome, file, doc) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600 }, async page => {
     const problems = [];
     const head = await page.evaluate(`(() => {
-      const input = document.querySelector('.tex8web-toc-filter');
+      const input = document.querySelector('.tex8web-search-field');
       const head = [...document.querySelectorAll('.newtheorem .head, .tcolorbox-title')]
         .find(h => h.querySelector(':scope > .tex8web-permalink')
           && (h.matches('.tcolorbox-title') || /\\(.+\\)/.test(h.textContent)));
       if (!input) return 'none';
       if (!head) return null;
+      document.getElementById('tex8web-search').showPopover();
       input.focus();
       input.value = head.textContent.replace('#', '').replace(/\\.\\s*$/, '');
       input.dispatchEvent(new Event('input'));
       return head.querySelector('.tex8web-permalink').hash;
     })()`);
-    if (head === 'none') return ['filter: none beside the table of contents'];
-    if (!head) return ['filter: no named theorem or titled box to find'];
-    const first = await page.evaluate(`document.querySelector('.tex8web-toc-results a')?.hash`);
-    if (first !== head) problems.push(`filter: ${first} first, not the theorem ${head}`);
-    const placeholder = await page.evaluate(`document.querySelector('.tex8web-toc-filter').placeholder`);
-    if (placeholder !== labels.searchPage) problems.push(`filter: placeholder "${placeholder}"`);
-    const label = await page.evaluate(`document.querySelector('.tex8web-toc-filter').getAttribute('aria-label')`);
-    if (label !== placeholder) problems.push(`filter: named "${label}", not "${placeholder}"`);
+    if (head === 'none') return ['search: no field'];
+    if (!head) return ['search: no named theorem or titled box to find'];
+    const first = await page.evaluate(`document.querySelector('.tex8web-search-results a')?.hash`);
+    if (first !== head) problems.push(`search: ${first} first, not the theorem ${head}`);
+    const placeholder = await page.evaluate(`document.querySelector('.tex8web-search-field').placeholder`);
+    if (placeholder !== labels.searchPage) problems.push(`search: placeholder "${placeholder}"`);
+    const label = await page.evaluate(`document.querySelector('.tex8web-search-field').getAttribute('aria-label')`);
+    if (label !== placeholder) problems.push(`search: named "${label}", not "${placeholder}"`);
     const hash = () => page.evaluate('location.hash');
     await page.press('Enter', 13);
-    if (!await until(hash, h => h === head)) problems.push(`filter: Enter went to ${await hash()}, not ${head}`);
+    if (!await until(hash, h => h === head)) problems.push(`search: Enter went to ${await hash()}, not ${head}`);
     const second = await page.evaluate(`(() => {
-      const input = document.querySelector('.tex8web-toc-filter');
+      const input = document.querySelector('.tex8web-search-field');
+      document.getElementById('tex8web-search').showPopover();
       input.focus();
       input.value = 't';
       input.dispatchEvent(new Event('input'));
-      return document.querySelectorAll('.tex8web-toc-results a')[1]?.hash;
+      return document.querySelectorAll('.tex8web-search-results a')[1]?.hash;
     })()`);
-    if (!second) problems.push('filter: fewer than two entries with a word that starts with t');
+    if (!second) problems.push('search: fewer than two entries with a word that starts with t');
     else {
-      for (const [key, code] of [['ArrowDown', 40], ['ArrowDown', 40], ['ArrowUp', 38], ['Enter', 13]]) await page.press(key, code);
-      if (!await until(hash, h => h === second)) problems.push(`filter: arrows and Enter went to ${await hash()}, not ${second}`);
+      for (const [key, code] of [['ArrowDown', 40], ['ArrowDown', 40], ['ArrowDown', 40], ['ArrowUp', 38], ['Enter', 13]]) await page.press(key, code);
+      if (!await until(hash, h => h === second)) problems.push(`search: arrows and Enter went to ${await hash()}, not ${second}`);
     }
     const ball = await page.evaluate(`(() => {
       if (!document.getElementById('term-ball')) return null;
-      const input = document.querySelector('.tex8web-toc-filter');
+      const input = document.querySelector('.tex8web-search-field');
       input.value = '\\\\epsilon ball';
       input.dispatchEvent(new Event('input'));
-      const a = document.querySelector('.tex8web-toc-results a');
+      const a = document.querySelector('.tex8web-search-results a');
       return [a?.hash, !!a?.querySelector('mjx-container')];
     })()`);
     if (!ball) {
-      if (doc.name === 'test') problems.push('filter: no term to find by its TeX');
+      if (doc.name === 'test') problems.push('search: no term to find by its TeX');
     } else if (ball[0] !== '#term-ball' || !ball[1]) {
-      problems.push(`filter: \\epsilon ball found ${ball[0]}, ${ball[1] ? '' : 'not '}typeset`);
+      problems.push(`search: \\epsilon ball found ${ball[0]}, ${ball[1] ? '' : 'not '}typeset`);
     }
     return problems;
   });
 }
 
-// A term in a part's heading, found in the table of contents filter as
-// that part only, as a term in another heading is (the results before the
-// text's matches)
+// A term in a part's heading, found by the search as that part only, as a
+// term in another heading is (the results before the text's matches)
 async function partTerm(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600 }, async page => {
     const found = await page.evaluate(`(() => {
-      const input = document.querySelector('.tex8web-toc-filter');
+      const input = document.querySelector('.tex8web-search-field');
       input.value = 'field';
       input.dispatchEvent(new Event('input'));
-      const rows = [...document.querySelectorAll('.tex8web-toc-results li')];
-      const group = rows.findIndex(li => li.matches('.tex8web-toc-group'));
-      return rows.slice(0, group < 0 ? rows.length : group).map(li => li.querySelector('a')?.hash);
+      return [...document.querySelectorAll('.tex8web-search-results [role="option"]:not(.tex8web-search-text) a')].map(a => a.hash);
     })()`);
-    return found.join() === '#the-field-part' ? [] : [`filter: "field" found ${found.join(', ') || 'nothing'}, not the part #the-field-part alone`];
+    return found.join() === '#the-field-part' ? [] : [`search: "field" found ${found.join(', ') || 'nothing'}, not the part #the-field-part alone`];
   });
 }
 
-// The search field on test-search.tex: / going to it with the column
-// hidden; "3.2" finding the 3.2 in the text and not 13.2 or 3.21; "sigma"
-// finding each σ and no Σ, and "Sigma" the Σ; "\in" finding ∈, and "in"
-// words alone; "n-1" a formula with a minus sign; math typed in one line,
-// or a TeX command, finding its formula, with the atoms it is in marked,
-// and a heading with it, and a word inside a token, as max, not starting
-// one; a phrase found across its emphasis, and followed: the page at its
-// place, with the phrase marked after the reader scrolls, until the field
-// changes, Escape is pressed in it, or a contents entry or a footnote mark
-// is followed; a word
-// emphasized in a definition first among the results, and the index
-// entry's two places; in a definition in the plain style, its upright word
+// The search on a page without a table of contents: a heading found by
+// its title, first among the results
+async function untabled(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1400 }, async page => {
+    const [found, want] = await page.evaluate(`(() => {
+      const input = document.querySelector('.tex8web-search-field');
+      input.value = 'second';
+      input.dispatchEvent(new Event('input'));
+      const heading = [...document.querySelectorAll('main h3[id]')].find(h => h.textContent.includes('Second'));
+      return [document.querySelector('.tex8web-search-results a')?.hash, heading && '#' + heading.id];
+    })()`);
+    return want && found === want ? [] : [`no table of contents: "second" found ${found} first, not the heading ${want}`];
+  });
+}
+
+// The search's forms on test-search.tex: its close button on the search
+// button's place, to the pixel, in the sidebar at 1400 and 800px and across
+// a phone's screen at 390px; the sidebar as wide as the room right of the
+// text less a gap of a quarter of the room over 24rem, from 1rem to 3rem,
+// and at least 24rem; a list that fits not scrolling, and one that does not
+// scrolling inside the search, which ends at the window's end; the bar
+// shown while the search is open, also after the window narrows from wide
+// and after the search closes; and on a phone, the open drawer making the
+// bar and the text inert, which a resize to wide undoes and a resize back
+// does again
+async function searchForms(chrome, file) {
+  const url = pathToFileURL(file).href, problems = [];
+  const rem = 16;
+  for (const [width, height] of [[1400, 900], [800, 800], [390, 844]]) {
+    await chrome.withPage(url, { width, height }, async page => {
+      const at = await page.evaluate(`(async () => {
+        const rect = el => (r => [r.x, r.y, r.width, r.height].join())(el.getBoundingClientRect());
+        const button = rect(document.querySelector('.tex8web-search-button'));
+        const pop = document.getElementById('tex8web-search');
+        pop.showPopover();
+        const body = document.body, style = getComputedStyle(body);
+        const room = innerWidth - (body.getBoundingClientRect().right - parseFloat(style.paddingRight));
+        return { button, close: rect(pop.querySelector('.tex8web-search-close')), width: pop.getBoundingClientRect().width, room };
+      })()`);
+      if (at.close !== at.button) problems.push(`${width}px: the close button at ${at.close}, not on the search button at ${at.button}`);
+      const want = width < 48 * rem ? width : Math.max(24 * rem, at.room - Math.min(Math.max(rem, (at.room - 24 * rem) / 4), 3 * rem));
+      if (Math.abs(at.width - want) > 0.5) problems.push(`${width}px: the search ${at.width}px wide, not ${want}px (${at.room}px right of the text)`);
+    });
+  }
+  await chrome.withPage(url, { width: 1400, height: 500 }, async page => {
+    const state = query => page.evaluate(`(() => {
+      const pop = document.getElementById('tex8web-search'), body = pop.querySelector('.tex8web-search-body');
+      const input = pop.querySelector('.tex8web-search-field');
+      input.value = ${JSON.stringify(query)};
+      input.dispatchEvent(new Event('input'));
+      return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done({
+        scrolls: pop.classList.contains('tex8web-search-scrolls'), overflow: getComputedStyle(body).overflowY,
+        bottom: pop.getBoundingClientRect().bottom, more: body.scrollHeight > body.clientHeight + 1 }))));
+    })()`);
+    await page.evaluate(`document.getElementById('tex8web-search').showPopover()`);
+    const few = await state('monoid');
+    if (few.scrolls || few.overflow !== 'hidden' || few.more) problems.push(`"monoid": the results ${JSON.stringify(few)}, not still`);
+    const many = await state('the');
+    if (!many.scrolls || many.overflow !== 'auto' || !many.more || Math.abs(many.bottom - 500) > 0.5) {
+      problems.push(`"the": the results ${JSON.stringify(many)}, not scrolling inside a search to the window's end`);
+    }
+  });
+  await chrome.withPage(url, { width: 1400, height: 900 }, async page => {
+    await page.evaluate(`scrollTo({ top: document.documentElement.scrollHeight / 2, behavior: 'instant' })`);
+    await page.press('/', 191);
+    await page.resize(390, 844);
+    const away = `document.querySelector('.tex8web-controls').classList.contains('tex8web-away')`;
+    await page.frame();
+    if (await page.evaluate(away)) problems.push('narrowed with the search open: the bar hidden');
+    await page.press('Escape', 27);
+    await page.frame();
+    if (await page.evaluate(away)) problems.push('narrowed with the search open, then Escape: the bar hidden');
+  });
+  await chrome.withPage(url, { width: 390, height: 844 }, async page => {
+    // (what the pointer is over right of the drawer, near the window's end)
+    const covered = `document.elementFromPoint(innerWidth - 10, innerHeight / 2)?.matches('.tex8web-toc-cover')`;
+    const toc = `document.getElementById('tex8web-toc')`;
+    await page.evaluate(`${toc}.showPopover()`);
+    if (!await page.evaluate(covered)) problems.push('the drawer open: the text beside it under the pointer');
+    await page.resize(1400, 900);
+    await page.frame();
+    if (await page.evaluate(covered)) problems.push('the drawer open, widened: the text covered');
+    await page.resize(390, 844);
+    await page.frame();
+    if (!await page.evaluate(`${toc}.matches(':popover-open')`)) problems.push('the drawer open, widened and narrowed again: closed');
+    else if (!await page.evaluate(covered)) problems.push('the drawer open, narrowed again: the text beside it under the pointer');
+    await page.tap(380, 422);
+    if (!await until(() => page.evaluate(`!${toc}.matches(':popover-open')`))) problems.push('a tap beside the drawer left it open');
+    else if (await page.evaluate(covered)) problems.push('the drawer closed: the text covered');
+  });
+  return problems;
+}
+
+// The search's keys and button on test-search.tex at 1400px: Control-K
+// opening it at its field and closing it; the button opening it; Escape
+// closing it with the focus back on the button; a short selection on the
+// page searched for at the opening; the row under the mouse highlighted,
+// and the arrows going on from it once the mouse has left; the window
+// narrowed past 48rem with the search open, which keeps it open with its
+// field's focus and selection; and widened again without the field's
+// focus, which leaves the focus where it was.
+async function searchKeys(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const problems = [];
+    const state = () => page.evaluate(`(() => {
+      const pop = document.getElementById('tex8web-search'), input = pop.querySelector('.tex8web-search-field');
+      const rows = [...pop.querySelectorAll('[role="option"]')];
+      return { open: pop.matches(':popover-open'), type: pop.popover, field: document.activeElement === input,
+        button: document.activeElement?.matches('.tex8web-search-button'), value: input.value,
+        selected: [input.selectionStart, input.selectionEnd], lit: rows.findIndex(li => li.ariaSelected === 'true') };
+    })()`);
+    await page.press('k', 75, 2);
+    if (!(await until(state, s => s.open && s.field))) problems.push('Control-K did not open the search at its field');
+    await page.press('k', 75, 2);
+    if (!(await until(state, s => !s.open))) problems.push('Control-K did not close the open search');
+    const [x, y] = await page.evaluate(`(() => {
+      const r = document.querySelector('.tex8web-search-button').getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    })()`);
+    await page.mouse('moved', x, y);
+    await page.mouse('pressed', x, y);
+    await page.mouse('released', x, y);
+    if (!(await until(state, s => s.open && s.field))) problems.push('the button did not open the search at its field');
+    await page.evaluate(`(() => {
+      const input = document.querySelector('.tex8web-search-field');
+      input.value = 'sigma';
+      input.dispatchEvent(new Event('input'));
+    })()`);
+    // (the second row's middle, then a point left of the search)
+    const [rx, ry] = await page.evaluate(`(() => {
+      const r = document.querySelectorAll('.tex8web-search-results [role="option"]')[1].getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    })()`);
+    await page.mouse('moved', rx, ry);
+    const hovered = await until(state, s => s.lit === 1);
+    if (!hovered) problems.push(`the mouse over the second row highlighted row ${(await state()).lit}`);
+    await page.mouse('moved', 200, ry);
+    if (hovered && !(await until(state, s => s.lit < 0))) problems.push('the mouse left the search: its row still highlighted');
+    await page.press('ArrowDown', 40);
+    const next = (await state()).lit;
+    if (hovered && next !== 2) problems.push(`Down after the mouse left the second row highlighted row ${next}, not the third`);
+    await page.press('Escape', 27);
+    const closed = await until(state, s => !s.open);
+    if (!closed?.button) problems.push('Escape did not close the search with the focus on its button');
+    if (closed && closed.value !== 'sigma') problems.push(`Escape left "${closed.value}" in the field, not the query`);
+    await page.evaluate(`(() => {
+      const text = [...document.querySelectorAll('main p')].map(p => p.firstChild).find(n => n?.nodeType === 3 && /\\w{4}/.test(n.data));
+      const at = text.data.search(/\\w{4}/), range = document.createRange();
+      range.setStart(text, at);
+      range.setEnd(text, at + text.data.slice(at).match(/\\w+/)[0].length);
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+      window.picked = range.toString();
+    })()`);
+    await page.press('k', 75, 2);
+    const seeded = await until(state, s => s.open);
+    const picked = await page.evaluate('window.picked');
+    if (seeded?.value !== picked) problems.push(`a selection of "${picked}" opened the search with "${seeded?.value}"`);
+    await page.evaluate(`document.querySelector('.tex8web-search-field').setSelectionRange(1, 3)`);
+    await page.resize(700, 900);
+    const narrow = await until(state, s => s.type === 'auto');
+    if (!narrow?.open || !narrow.field || narrow.selected.join() !== '1,3') {
+      problems.push(`narrowed past 48rem, the search was ${JSON.stringify(narrow)}, not open with its field's focus and selection`);
+    }
+    await page.evaluate('document.activeElement.blur()');
+    await page.resize(1400, 900);
+    const widened = await until(state, s => s.type === 'manual');
+    if (!widened?.open || widened.field) problems.push(`widened past 48rem without the field's focus, the search was ${JSON.stringify(widened)}, not open without it`);
+    return problems;
+  });
+}
+
+// The search on test-search.tex: / opening it at its field; "3.2" finding
+// the 3.2 in the text and not 13.2 or 3.21; "sigma" finding each σ and no
+// Σ, and "Sigma" the Σ; "\in" finding ∈, and "in" words alone; "n-1" a
+// formula with a minus sign; math typed in one line, or a TeX command,
+// finding its formula, with the atoms it is in marked, and a heading with
+// it, and a word inside a token, as max, not starting one; a phrase found
+// across its emphasis, and followed: the page at its place, with the
+// phrase marked after the reader scrolls and after Escape closes the
+// search, which keeps the query, until the field changes or a contents
+// entry or a footnote mark is followed; a word emphasized in a definition
+// first among the results, and the index entry's two places; in a
+// definition in the plain style, its upright word
 // a term, and its italic text not; in a definition with more letters in
 // its term than around its math, the term, and not the words around; a
 // heading not in the table of contents found in the text; each equation at
 // its own anchor; a glossary entry; the count of results in the status;
-// and, on a phone, / opening the drawer at the field, and with the
-// keyboard up, the drawer from the top of the part of the window seen to
-// the window's end, its last result above the keyboard when scrolled to,
-// and its entries shown as without the keyboard
+// and, on a phone, / opening the search at its field, and with the
+// keyboard up, the search from the top of the part of the window seen to
+// the keyboard, its last result above the keyboard when scrolled to
 async function searching(chrome, file) {
   const url = pathToFileURL(file).href;
   const problems = [];
   // each result of a query: its hash, whether it lands on text, its words,
   // the words marked, and whether it is one of the text's matches
   const rows = (page, query) => page.evaluate(`(() => {
-    const input = document.querySelector('.tex8web-toc-filter');
+    const input = document.querySelector('.tex8web-search-field');
     input.value = ${JSON.stringify(query)};
     input.dispatchEvent(new Event('input'));
-    let text = false;
-    return [...document.querySelectorAll('.tex8web-toc-results li')].flatMap(li => {
-      text ||= li.matches('.tex8web-toc-group');
+    return [...document.querySelectorAll('.tex8web-search-results [role="option"]')].map(li => {
       const a = li.querySelector('a');
-      return a ? [{ hash: a.hash, land: 'target' in a.dataset, text, words: li.textContent.replace(/\\s+/g, ' '),
-        marked: [...li.querySelectorAll('mark, .tex8web-toc-hit')].map(m => m.textContent).join('') }] : [];
+      return { hash: a.hash, land: 'target' in a.dataset, text: li.matches('.tex8web-search-text'), words: li.textContent.replace(/\\s+/g, ' '),
+        marked: [...li.querySelectorAll('mark, .tex8web-search-hit')].map(m => m.textContent).join('') };
     });
   })()`);
   await chrome.withPage(url, { width: 1400, height: 900 }, async page => {
-    await page.evaluate(`document.querySelector('.tex8web-contents').click()`);
     await page.press('/', 191);
     const slash = await until(() => page.evaluate(`(() => {
-      const input = document.querySelector('.tex8web-toc-filter');
-      return document.activeElement === input && !document.documentElement.classList.contains('tex8web-toc-hidden')
+      const input = document.querySelector('.tex8web-search-field');
+      return document.activeElement === input && document.getElementById('tex8web-search').matches(':popover-open')
         && [input.value];
     })()`));
-    if (!slash) problems.push('1400px: / did not show the column with the field focused');
+    if (!slash) problems.push('1400px: / did not open the search at its field');
     else if (slash[0]) problems.push(`1400px: / left "${slash[0]}" in the field`);
     // (a listener added after the page script's runs after it)
     await page.evaluate(`addEventListener('keydown', event => { window.slashKept = event.defaultPrevented; })`);
@@ -1415,7 +1583,7 @@ async function searching(chrome, file) {
     if (phrase.length !== 1 || phrase[0].marked !== 'split phrase') {
       problems.push(`"split phrase" found ${phrase.map(row => `"${row.marked}"`).join(', ') || 'nothing'} in the text, not the phrase across its emphasis`);
     } else {
-      await page.evaluate(`document.querySelector('.tex8web-toc-group ~ li a').click()`);
+      await page.evaluate(`document.querySelector('.tex8web-search-text a').click()`);
       const landed = await until(() => page.evaluate(`(() => {
         const range = CSS.highlights.get('tex8web-found')?.values().next().value;
         const box = range?.getBoundingClientRect();
@@ -1433,13 +1601,23 @@ async function searching(chrome, file) {
       await rows(page, 'split phras');
       if (await page.evaluate(marked)) problems.push('"split phrase" still marked after the field changed');
       await rows(page, 'split phrase');
+      await page.evaluate(`document.querySelector('.tex8web-search-text a').click()`);
+      if (!await until(() => page.evaluate(marked))) problems.push('"split phrase" not marked when followed again, before Escape');
+      else {
+        await page.evaluate(`document.getElementById('tex8web-search').showPopover()`);
+        await page.press('Escape', 27);
+        const kept = await page.evaluate(`[document.getElementById('tex8web-search').matches(':popover-open'),
+          document.querySelector('.tex8web-search-field').value, ${marked}]`);
+        if (kept.join() !== 'false,split phrase,true') {
+          problems.push(`Escape: the search ${kept[0] ? 'open' : 'closed'}, "${kept[1]}" in its field, the phrase ${kept[2] ? '' : 'not '}marked`);
+        }
+      }
       const clears = [
-        ['Escape was pressed in the field', `document.querySelector('.tex8web-toc-filter').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`],
         ['an entry of the table of contents was followed', `document.querySelector('.tableofcontents .sectionToc a').click()`],
         ['a footnote mark was followed', `[...document.querySelectorAll('.footnote-mark > a')].find(a => !a.closest('.footnotetext')).click()`],
       ];
       for (const [what, act] of clears) {
-        await page.evaluate(`document.querySelector('.tex8web-toc-group ~ li a').click()`);
+        await page.evaluate(`document.querySelector('.tex8web-search-text a').click()`);
         if (!await until(() => page.evaluate(marked))) problems.push(`"split phrase" not marked when followed again, before ${what}`);
         else {
           await page.evaluate(act);
@@ -1480,7 +1658,7 @@ async function searching(chrome, file) {
     }
     const monoid = await rows(page, 'monoid');
     if (monoid[0]?.hash !== '#glo_monoid') problems.push(`"monoid": ${monoid[0]?.hash} first, not the glossary entry`);
-    const status = `document.querySelector('.tex8web-toc-status').textContent`;
+    const status = `document.querySelector('.tex8web-search-status').textContent`;
     if (!await until(() => page.evaluate(status), said => said === `${monoid.length} results`)) {
       problems.push(`"monoid": the status "${await page.evaluate(status)}", not "${monoid.length} results"`);
     }
@@ -1490,22 +1668,19 @@ async function searching(chrome, file) {
   const keyboard = `Object.defineProperty(window, 'visualViewport', { value: Object.assign(new EventTarget(), { offsetTop: 0, height: innerHeight }) })`;
   await chrome.withPage(url, { width: 390, height: 844, before: keyboard }, async page => {
     await page.press('/', 191);
-    const open = `document.getElementById('tex8web-toc').matches(':popover-open') && document.activeElement === document.querySelector('.tex8web-toc-filter')`;
-    if (!await until(() => page.evaluate(open))) problems.push('390px: / did not open the drawer at the field');
-    await page.frame();
-    const all = `document.getElementById('tex8web-toc').classList.contains('tex8web-toc-all')`;
-    const shown = await page.evaluate(all);
+    const open = `document.getElementById('tex8web-search').matches(':popover-open') && document.activeElement === document.querySelector('.tex8web-search-field')`;
+    if (!await until(() => page.evaluate(open))) problems.push('390px: / did not open the search at its field');
     await page.evaluate(`Object.assign(visualViewport, { offsetTop: 40, height: 160 }).dispatchEvent(new Event('resize'))`);
     await page.frame();
-    if (await page.evaluate(all) !== shown) problems.push('390px: the keyboard changed which entries the drawer shows');
     await rows(page, 'monoid');
+    await page.frame();
     const [top, bottom, last] = await page.evaluate(`(() => {
-      const toc = document.getElementById('tex8web-toc');
-      toc.scrollTop = toc.scrollHeight;
-      const box = toc.getBoundingClientRect();
-      return [box.top, box.bottom, [...toc.querySelectorAll('.tex8web-toc-results li')].at(-1)?.getBoundingClientRect().bottom];
+      const pop = document.getElementById('tex8web-search'), body = pop.querySelector('.tex8web-search-body');
+      body.scrollTop = body.scrollHeight;
+      const box = pop.getBoundingClientRect();
+      return [box.top, box.bottom, [...pop.querySelectorAll('.tex8web-search-results li')].at(-1)?.getBoundingClientRect().bottom];
     })()`);
-    if (Math.abs(top - 40) > 0.5 || bottom < 844) problems.push(`390px: the drawer from ${top} to ${bottom}px, not from 40px to the window's end`);
+    if (Math.abs(top - 40) > 0.5 || bottom > 200.5) problems.push(`390px: the search from ${top} to ${bottom}px, not from 40px to the keyboard at 200px`);
     if (!(last <= 200.5)) problems.push(`390px: the last result ends at ${last}px, under a keyboard from 200px`);
   });
   return problems;
@@ -1568,7 +1743,7 @@ async function bracketing(chrome, file) {
       const before = await at();
       if (await until(at, now => now.join() !== before.join(), 500)) problems.push(`${what}: the page moved to ${(await at()).join(' at ')}px`);
     };
-    await page.evaluate(`document.querySelector('.tex8web-toc-filter').focus()`);
+    await page.evaluate(`document.getElementById('tex8web-search').showPopover(); document.querySelector('.tex8web-search-field').focus()`);
     await page.press(']', 221);
     await still('] in the search field');
     await page.evaluate(`document.activeElement.blur()`);
@@ -2541,10 +2716,8 @@ async function reshaping(chrome, file) {
 // and the layout in which the fixture must have one that is not
 // transparent in one of the switches ('both' for each). Run in each
 // layout with a heading as the link's target: to dark mode and back,
-// then back again as dark mode fades in, and on a wide touch screen with
-// a match of the filter selected, with no match, with a match
-// highlighted in the focused field, and with a match selected back to
-// light mode. A linked equation's highlight, a link's underline, and a
+// then back again as dark mode fades in. The search is not a subject: it
+// is in the top layer, above the cover. A linked equation's highlight, a link's underline, and a
 // footnote's line are not subjects: they change on the first frame, for
 // their cost on a long page (css/tex8web.css).
 const recolorSubjects = [
@@ -2553,11 +2726,7 @@ const recolorSubjects = [
   ['.tex8web-control', 'background-color', '', 'background', 'narrow'],
   ['.tex8web-permalink', 'color', '', 'color', 'wide'],
   ['.tex8web-toc-more', 'color', '', 'color', 'wide'],
-  ['.tex8web-toc-where, .tex8web-toc-none', 'color', '', 'color', 'wide'],
-  ['.tex8web-toc-filter', 'border-bottom-color', '', 'border', 'wide'],
-  ['.tex8web-toc-filter', 'color', '::placeholder', 'placeholder', 'wide'],
   ['.tex8web-toc a', 'background-color', '', 'background', 'wide'],
-  ['.tex8web-toc-results mark, .tex8web-toc-results .tex8web-toc-hit', 'background-color', '', 'background', 'wide'],
   ['main :target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target)', 'background-color', '', 'background', 'both'],
 ];
 // (the colors at the click after skip others, before which the old ones
@@ -2731,15 +2900,6 @@ async function recoloring(chrome, file) {
         else for (const type of ['pressed', 'released']) await page.mouse(type, x, y);
       };
       const click = `document.querySelector('.tex8web-theme').click()`;
-      const type = (query, focused, down = 0) => page.evaluate(`(() => {
-        const input = document.querySelector('.tex8web-toc-filter');
-        input.focus();
-        input.value = '${query}';
-        input.dispatchEvent(new Event('input'));
-        for (let i = 0; i < ${down}; i++) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
-        if (!${focused}) input.blur();
-        return !!document.querySelector('.tex8web-toc-results [aria-selected="true"] .tex8web-toc-where');
-      })()`);
       // (the colors at rest: in headless Chrome the cover's fade, and so
       // the switch, ends a frame after it starts in about one switch in
       // 10, with the colors' moves still running)
@@ -2783,20 +2943,6 @@ async function recoloring(chrome, file) {
           ({ meant: fading } = await run(`${layout}, ${hash}, back to light mode as dark mode fades in`, none, recolorSwitch(1, dark), twice));
         }
         if (!fading) problems.push(`${layout}: no second click as the first switch faded, in four tries`);
-      }
-      if (layout === 'wide') {
-        // (a match stays selected as the field loses focus to the button.
-        // The field keeps it in a browser that does not focus a clicked
-        // button, as Safari)
-        const placed = async () => {
-          if (!await type('product', false, 1)) problems.push(`${layout}: no selected match with its place`);
-        };
-        await run(`${layout}, a match selected, to dark mode`, placed, recolorSwitch(), press);
-        await run(`${layout}, no match, the field focused, to light mode`, () => type('zqzq', true), recolorSwitch(),
-          () => page.evaluate(click));
-        await run(`${layout}, a match highlighted, the field focused, to dark mode`, () => type('product', true, 1),
-          recolorSwitch(), () => page.evaluate(click));
-        await run(`${layout}, a match selected, to light mode`, placed, recolorSwitch(), press);
       }
       recolorSubjects.forEach(([selector, property, pseudo, , need], i) => {
         if (!found[i] && [layout, 'both'].includes(need)) problems.push(`${layout}: no ${selector}${pseudo} with a ${property}`);
@@ -3135,10 +3281,10 @@ async function clipping(chrome, file) {
     await page.evaluate(`(() => {
       const note = document.querySelectorAll('.tex8web-sidenote')[${i}];
       if (!note.matches('.tex8web-clipped')) note.querySelector('.tex8web-note-toggle').click();
-      const input = document.querySelector('.tex8web-toc-filter');
+      const input = document.querySelector('.tex8web-search-field');
       input.value = 'sources of each claim';
       input.dispatchEvent(new Event('input'));
-      document.querySelector('.tex8web-toc-results a[data-target]')?.click();
+      document.querySelector('.tex8web-search-results a[data-target]')?.click();
     })()`);
     if (!await until(() => page.evaluate(first), open)) problems.push('a search for words in the hidden part of the first long note: the note not whole');
     // (closed again, once the search's smooth scroll has ended: an instant
@@ -4508,8 +4654,7 @@ async function ending(chrome, docs) {
 // column and in the open drawer on a narrow screen, every entry is shown,
 // and no chevron. Where they do not, a section neither read nor opened shows
 // no subsections, and its chevron opens it. That section stays open as the
-// window grows to fit all entries and shrinks again, also while the
-// filter's results replace the entries.
+// window grows to fit all entries and shrinks again.
 async function fitting(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1600 }, async page => {
     const problems = [];
@@ -4547,42 +4692,24 @@ async function fitting(chrome, file) {
     await at('a section opened, room for all', all);
     await page.resize(1600, 150);
     await at('a section opened, too short again', s => s.shown === s.entries && s.seen === s.chevrons && s.open === 'true');
-    // (whether all fit is measured with the entries, not with the filter's
-    // results, which fit in a window this tall)
-    const typed = text => page.evaluate(`(() => {
-      const input = document.querySelector('.tex8web-toc-filter');
-      input.value = '${text}';
-      input.dispatchEvent(new Event('input'));
-    })()`);
-    await page.resize(1600, 900);
-    await at('room for all again', all);
-    await typed('nothing such');
-    await page.resize(1600, 300);
-    if (!await until(() => page.evaluate(`!document.getElementById('tex8web-toc').classList.contains('tex8web-toc-all')`))) {
-      problems.push('too short as the filter is used: still set to show every entry');
-    }
-    if (!await page.evaluate(`document.querySelector('.tex8web-toc-results').checkVisibility()`)) {
-      problems.push('resized as the filter is used: its results not shown');
-    }
-    await typed('');
-    await at('too short as the filter was used', s => s.shown === s.entries && s.seen === s.chevrons);
     return problems;
   });
 }
 
 // One feature of the page script failing (here the fade at an edge, whose
 // ResizeObserver throws) leaves the others working: the table of contents
-// shows the subsections being read, and the filter is set up. The
-// ResizeObserver of the table of contents throws too, but last, once the
-// rest is set up.
+// shows the subsections being read, and / opens the search at its field.
+// The ResizeObservers of the table of contents and the search throw too,
+// but last, once the rest is set up.
 async function isolating(chrome, file) {
   const before = `window.ResizeObserver = class { constructor() { throw new Error('a feature fails'); } }`;
   return chrome.withPage(pathToFileURL(file).href, { width: 1600, before }, async page => {
     const problems = [];
-    const [open, filter] = await page.evaluate(`[document.querySelectorAll('.tex8web-open').length,
-      document.querySelector('.tex8web-toc-filter').getAttribute('role')]`);
+    const open = await page.evaluate(`document.querySelectorAll('.tex8web-open').length`);
     if (!open) problems.push('a feature failing: the contents show no subsection being read');
-    if (filter !== 'combobox') problems.push('a feature failing: the filter not set up');
+    await page.press('/', 191);
+    const search = `document.getElementById('tex8web-search').matches(':popover-open') && document.activeElement === document.querySelector('.tex8web-search-field')`;
+    if (!await until(() => page.evaluate(search))) problems.push('a feature failing: / did not open the search at its field');
     return problems;
   });
 }
@@ -5316,6 +5443,7 @@ async function siting(chrome, docs) {
 //   previews, its term, and its sections' subsections
 // - the other filter: a titled box
 // - partTerm: a term in a part's heading
+// - untabled: a page with two sections and no table of contents
 // - search: definitions with emphasized words, in the definition style,
 //   in the plain style, and with more letters in a term than around its
 //   math; numbers that begin alike; σ, Σ, ∈, a minus sign, scripts, and a
@@ -5419,7 +5547,10 @@ const checks = {
   phoneClip: [['test-phone-long-notes'], each(phoneClipping)],
   filter: [['test', 'test-tcolorbox'], each(filtering)],
   partTerm: [['test-term'], each(partTerm)],
+  untabled: [['test-gencontents-short'], each(untabled)],
   search: [['test-search'], each(searching)],
+  searchKeys: [['test-search'], each(searchKeys)],
+  searchForms: [['test-search'], each(searchForms)],
   brackets: [['test'], each(bracketing)],
   keyboard: [['test-photo'], each(keying)],
   lazy: [['test-tocsub'], lazily],

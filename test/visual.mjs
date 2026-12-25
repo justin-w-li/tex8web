@@ -4368,12 +4368,14 @@ const forcedToc = `(async () => {
   more?.click();
   await frames();
   seen.closed = more?.getAttribute('aria-expanded') === 'false' && colors(more.parentElement.querySelector(':scope > a'));
-  const input = document.querySelector('.tex8web-toc-filter');
+  document.getElementById('tex8web-search').showPopover();
+  const input = document.querySelector('.tex8web-search-field');
   input.focus();
   input.value = 'Second';
   input.dispatchEvent(new Event('input'));
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
   await frames();
-  seen.selected = colors(document.querySelector('.tex8web-toc-results [aria-selected="true"] a'));
+  seen.selected = colors(document.querySelector('.tex8web-search-results [aria-selected="true"] > a'));
   return { want, ...seen };
 })()`;
 async function forcedColored(chrome, file, doc) {
@@ -4382,7 +4384,7 @@ async function forcedColored(chrome, file, doc) {
   if (checks.includes('toc')) {
     const { want, ...seen } = await chrome.withPage(url, { width: 1400, height: 200, forcedColors: true }, page => page.evaluate(forcedToc));
     for (const [what, name] of [['current', 'the entry being read'], ['closed', 'the entry of the closed section being read'],
-        ['selected', "the filter's selected match"]]) {
+        ['selected', "the search's highlighted result"]]) {
       if (seen[what] !== want) problems.push(`in forced colors, ${name}: ${seen[what] || 'none'}, not ${want}`);
     }
   }
@@ -5282,14 +5284,14 @@ const copiedFormulas = word => `(async () => {
     const scrolls = [...where.querySelectorAll('*')].filter(el => getComputedStyle(el).overflowX !== 'visible');
     if (scrolls.length) wrong.push(name + ': ' + scrolls.length + ' boxes that scroll');
   }
-  toc.showPopover();
+  document.getElementById('tex8web-search').showPopover();
   await frames();
-  const input = toc.querySelector('.tex8web-toc-filter');
+  const input = document.querySelector('.tex8web-search-field');
   input.value = ${JSON.stringify(word)};
   input.dispatchEvent(new Event('input'));
   await frames();
   await pause(100);
-  const results = toc.querySelector('.tex8web-toc-results');
+  const results = document.querySelector('.tex8web-search-results');
   if (stops(results)) wrong.push('the search results: ' + stops(results) + ' stops for the keyboard');
   return { headings: headings.length, results: results.querySelectorAll('mjx-container').length, wrong };
 })()`;

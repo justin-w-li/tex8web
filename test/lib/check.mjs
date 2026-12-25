@@ -74,9 +74,9 @@ const pageChecks = [
     const n = count(html, /style=['"][^'"]*NaN/g);
     return n ? [`${n} styles with NaN in them`] : [];
   },
-  function tocFilter(html) {
-    return toc(html) && !/<input[^>]*class=['"]tex8web-toc-filter['"]/.test(toc(html))
-      ? ['a table of contents without its filter'] : [];
+  function searchField(html) {
+    return /class=['"]tex8web-controls['"]/.test(html) && !/<input[^>]*class=['"]tex8web-search-field['"]/.test(html)
+      ? ['a page without its search field'] : [];
   },
   // (an entry's number in its box, which lines up the titles, and a
   // part's, which is spaced from its title)

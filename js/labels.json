@@ -16,17 +16,12 @@
   "linkCopied": "Link copied",
   "openPicture": "Open picture",
   "equation": "Equation {n}",
+  "search": "Search",
+  "openSearch": "Open search",
+  "closeSearch": "Close search",
   "searchPage": "Search this page",
-  "typeMore": "Type a second character to search the text.",
-  "insideWords": "No word starts with “{text}”. These have it inside a word.",
-  "textMatch": "In the text: {n} match",
-  "textMatches": "In the text: {n} matches",
-  "moreMatch": "{n} more match. Type more to narrow them.",
-  "moreMatches": "{n} more matches. Type more to narrow them.",
+  "moreMatches": "{n} more",
   "noMatches": "No matches",
   "result": "{n} result",
-  "results": "{n} results",
-  "resultInsideWords": "{n} result inside words",
-  "resultsInsideWords": "{n} results inside words",
-  "noResults": "No results"
+  "results": "{n} results"
 }

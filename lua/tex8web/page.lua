@@ -240,7 +240,7 @@ function M.permalinks(document, context)
   end
 end
 
--- an id for each \WebTerm, for the table of contents filter to link to:
+-- an id for each \WebTerm, for the search to link to:
 -- term-<text>, without the math, which would show its source. Letters
 -- beyond ASCII are kept, as in make4ht's ids for headings.
 function M.terms(document)
@@ -284,6 +284,8 @@ local icons = {
     .. 'A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0'
     .. 'C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7'
     .. 'A3.37 3.37 0 0 0 9 18.13V22"/></g>',
+  search = '<circle cx="10.5" cy="10.5" r="5.75"/><path d="M14.75 14.75 19.5 19.5"/>',
+  close = '<path d="M7 7 17 17M17 7 7 17"/>',
 }
 
 local function icon(name)
@@ -373,9 +375,6 @@ local function contents(document, body, title)
   local p = nav:create_element("p", {id = "tex8web-toc-title", class = "tex8web-toc-title"})
   p:add_child_node(p:create_text_node(title))
   nav:add_child_node(p)
-  -- (the filter: tex8web-page.js runs it and sets its placeholder to what
-  -- it can find)
-  nav:add_child_node(nav:create_element("input", {type = "search", class = "tex8web-toc-filter"}))
   nav:add_child_node(list)
   return nav, title
 end
@@ -393,14 +392,52 @@ local function copy(context, source, name)
   Make:add_file(path)
 end
 
+-- the search: a button at the end of the controls, and the popover it
+-- opens, with the field's row and the results under it. tex8web-page.js
+-- does the searching and makes the popover auto on a narrow screen; without
+-- it, the button is hidden (css/tex8web.css).
+local function search_popover(controls, body, context)
+  local open, close = label(context, "openSearch"), label(context, "closeSearch")
+  control(controls, "search", {class = "tex8web-control tex8web-search-button", type = "button",
+    popovertarget = "tex8web-search", title = open, ["aria-label"] = open,
+    ["aria-keyshortcuts"] = "/ Control+K Meta+K"})
+  local pop = body:create_element("div", {id = "tex8web-search", class = "tex8web-search",
+    popover = "manual", role = "dialog", ["aria-label"] = label(context, "search")})
+  local head = pop:create_element("div", {class = "tex8web-search-head"})
+  local glass = head:create_element("span", {class = "tex8web-search-glass"})
+  dom.set_children(glass, glass:create_template(icon("search")):get_children())
+  head:add_child_node(glass)
+  head:add_child_node(head:create_element("input", {type = "search", class = "tex8web-search-field",
+    placeholder = label(context, "searchPage"), ["aria-label"] = label(context, "searchPage"),
+    role = "combobox", ["aria-controls"] = "tex8web-search-results", ["aria-autocomplete"] = "list",
+    ["aria-expanded"] = "false", autocomplete = "off", autocapitalize = "off", autocorrect = "off",
+    spellcheck = "false"}))
+  control(head, "close", {class = "tex8web-control tex8web-search-close", type = "button",
+    popovertarget = "tex8web-search", popovertargetaction = "hide", title = close, ["aria-label"] = close})
+  pop:add_child_node(head)
+  local results = pop:create_element("div", {class = "tex8web-search-body", hidden = "hidden"})
+  -- (without a child, LuaXML writes <ol/>, which HTML parses as an open
+  -- tag)
+  local list = results:create_element("ol", {id = "tex8web-search-results", class = "tex8web-search-results",
+    role = "listbox", hidden = "hidden"})
+  list:add_child_node(list:create_text_node(""))
+  results:add_child_node(list)
+  local status = results:create_element("p", {class = "tex8web-search-status", role = "status"})
+  status:add_child_node(status:create_text_node(""))
+  results:add_child_node(status)
+  pop:add_child_node(results)
+  return pop
+end
+
 -- the controls at the top left: the page above (--up, \WebUp), the table of
 -- contents (a drawer on a narrow screen; hidden or shown on a wide one),
 -- the PDF (--pdf, \WebPDF, copied next to the page), the theme, tex8web's
 -- repository, and, on a narrow screen, the section being read, which
--- tex8web-page.js fills in and which also opens the table of contents.
--- Without tex8web-page.js, a switch hides the column, and another flips
--- the theme. Then the table of contents, and the text in a <main>, which
--- screen readers can jump to.
+-- tex8web-page.js fills in and which also opens the table of contents;
+-- then the search button, at the top right. Without tex8web-page.js, a
+-- switch hides the column, and another flips the theme. Then the search,
+-- the table of contents, and the text in a <main>, which screen readers
+-- can jump to.
 function M.controls(document, context)
   local body = document:query_selector("body")[1]
   local controls = body:create_element("div", {class = "tex8web-controls"})
@@ -439,9 +476,10 @@ function M.controls(document, context)
     where:add_child_node(where:create_text_node(""))
     controls:add_child_node(where)
   end
+  local search = search_popover(controls, body, context)
   local main = body:create_element("main")
   dom.set_children(main, body:get_children())
-  dom.set_children(body, toc and {controls, toc, main} or {controls, main})
+  dom.set_children(body, toc and {controls, search, toc, main} or {controls, search, main})
 end
 
 local icon_types = {svg = "image/svg+xml", png = "image/png", ico = "image/x-icon"}
@@ -750,7 +788,7 @@ end
 --   Without the turn, in WebKit, fonts preloaded during parsing are
 --   handled only after tex8web-page.js has laid out the page, and each
 --   one's arrival restyles the whole page again.
--- - tex8web-page.js: the controls, the table of contents and its filter,
+-- - tex8web-page.js: the controls, the table of contents, the search,
 --   previews, the picture viewer, and the fade at an edge
 -- - for MathJax in the browser: MathJax, and tex8web.js, which configures
 --   it from tex8web-config and from whether the page has a table of

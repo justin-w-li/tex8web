@@ -43,14 +43,14 @@
     "name": "filter",
     "page": "test",
     "widths": [1400, 390],
-    "then": "(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); const input = document.querySelector('.tex8web-toc-filter'); if (!input) return; input.value = 'the'; input.dispatchEvent(new Event('input')); })()",
-    "clip": "#tex8web-toc"
+    "then": "(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); const input = document.querySelector('.tex8web-search-field'); if (!input) return; input.value = 'the'; input.dispatchEvent(new Event('input')); })()",
+    "clip": "#tex8web-search"
   },
   {
     "name": "search-followed",
     "page": "test-search",
     "widths": [1400, 390],
-    "then": "(async () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); const input = document.querySelector('.tex8web-toc-filter'); if (!input) return; input.value = 'the'; input.dispatchEvent(new Event('input')); const a = document.querySelector('.tex8web-toc-group ~ li a'); if (!a) return; a.click(); for (let y = -1; y !== scrollY;) { y = scrollY; await new Promise(done => setTimeout(done, 100)); } const range = CSS.highlights.get('tex8web-found')?.values().next().value; const at = range?.startContainer.parentElement; (at?.closest('p, li, dd, dt, td') ?? at)?.setAttribute('data-shot', ''); })()",
+    "then": "(async () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); const input = document.querySelector('.tex8web-search-field'); if (!input) return; input.value = 'the'; input.dispatchEvent(new Event('input')); const a = document.querySelector('.tex8web-search-text a'); if (!a) return; a.click(); for (let y = -1; y !== scrollY;) { y = scrollY; await new Promise(done => setTimeout(done, 100)); } const range = CSS.highlights.get('tex8web-found')?.values().next().value; const at = range?.startContainer.parentElement; (at?.closest('p, li, dd, dt, td') ?? at)?.setAttribute('data-shot', ''); })()",
     "clip": "[data-shot]",
     "options": ["--pad", "40"]
   },
@@ -94,8 +94,8 @@
     "name": "forced-colors-search-results",
     "page": "test-search",
     "widths": [1400, 390],
-    "then": "(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); const input = document.querySelector('.tex8web-toc-filter'); if (!input) return; input.value = 'the'; input.dispatchEvent(new Event('input')); })()",
-    "clip": "#tex8web-toc",
+    "then": "(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); const input = document.querySelector('.tex8web-search-field'); if (!input) return; input.value = 'the'; input.dispatchEvent(new Event('input')); })()",
+    "clip": "#tex8web-search",
     "options": ["--forced-colors"]
   },
   {

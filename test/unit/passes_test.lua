@@ -596,7 +596,9 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     local nav = d:query_selector("nav#tex8web-toc")[1]
     equal(d:query_selector("#tex8web-toc-title")[1]:get_text(), "Contents")
     equal(#nav:query_selector("div.tableofcontents"), 1)
-    equal(#nav:query_selector("input.tex8web-toc-filter"), 1)
+    equal(#nav:query_selector("input"), 0)
+    equal(#d:query_selector("#tex8web-search input.tex8web-search-field"), 1)
+    equal(#d:query_selector('button.tex8web-search-button[popovertarget="tex8web-search"]'), 1)
     equal(#d:query_selector("h3"), 1)
     equal(d:query_selector("button.tex8web-contents")[1]:get_attribute("aria-label"), "Contents")
     equal(#d:query_selector("button.tex8web-where[hidden]"), 1)
@@ -640,7 +642,7 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     equal(#d:query_selector("div.tcolorbox"), 0)
     equal(d:query_selector("#tex8web-toc-title")[1]:get_text(), "Outline")
     equal(#d:query_selector("nav#tex8web-toc div.tableofcontents"), 1)
-    equal(#d:query_selector("p"), 2)
+    equal(#d:query_selector("p") - #d:query_selector("p.tex8web-search-status"), 2)
   end,
 
   ["page.controls: a numbered heading before the table of contents stays, and \\contentsname titles it"] = function()
@@ -659,11 +661,13 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     check(logged[1]:find("no/such.pdf", 1, true), logged[1])
   end,
 
-  ["page.controls: no table of contents, no contents button"] = function()
+  ["page.controls: no table of contents, no contents button, and the search"] = function()
     local d = parse("<p>Text</p>")
     page.controls(d, {root = root})
     equal(#d:query_selector("nav"), 0)
-    equal(#d:query_selector("p"), 1)
+    equal(#d:query_selector("main p"), 1)
+    equal(#d:query_selector("button.tex8web-search-button"), 1)
+    equal(#d:query_selector("#tex8web-search"), 1)
     equal(#d:query_selector("button.tex8web-contents"), 0)
     equal(#d:query_selector("button.tex8web-where"), 0)
     equal(#d:query_selector("button.tex8web-theme"), 1)

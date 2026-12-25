@@ -40,22 +40,22 @@ html body { color-scheme: inherit; }
 /* mark: the words a search matches, in its results and on the page */
 :root { --tex8web-mark: light-dark(#F7E08A, #6A5A22); }
 /* grays of the page's own marks. Muted: the controls, the search field's
-   placeholder, and the notes in the table of contents, with a contrast of
-   4.5 to the background. Faint: the chevrons, the # links, and the search
-   field's line, with a contrast of 3 */
+   placeholder, and the search's notes and places, with a contrast of 4.5
+   to the background. Faint: the chevrons and the # links, with a contrast
+   of 3 */
 :root { --tex8web-muted: light-dark(#767676, #8C847F); --tex8web-faint: light-dark(#949494, #6F6763); }
 html body { background-color: var(--tex8web-bg); color: var(--tex8web-text); }
 /* links: hyperref's colors with colorlinks (tex8web-page.tex), in dark
    mode as above. Otherwise
    the text's color, with a faint underline where the PDF draws boxes, and
    none with hidelinks (.tex8web-plain-links). No underline in the table of
-   contents, the controls, or the # links, which belong to the page, nor
+   contents, the search, the controls, or the # links, which belong to the page, nor
    under a footnote's raised mark or a \thanks mark, where an underline
    looks like a stray rule */
 a { color: var(--tex8web-link, inherit); text-decoration: none; }
 a[href] { text-decoration: underline; text-decoration-thickness: 1px;
     text-underline-offset: 0.15em; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
-:is(.tex8web-toc, .tex8web-controls, .footnote-mark, .tex8web-plain-links) a, a.tex8web-permalink, a:has(> .thank-mark) {
+:is(.tex8web-toc, .tex8web-search, .tex8web-controls, .footnote-mark, .tex8web-plain-links) a, a.tex8web-permalink, a:has(> .thank-mark) {
     text-decoration: none; }
 a[href^="#X"] { color: var(--tex8web-cite, inherit); }
 /* (the marks \maketitle sets that hyperref leaves unlinked in the PDF,
@@ -189,7 +189,7 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
 /* (the document's colors also in the table of contents' copied headings
    and in search results, which keep their styles) */
 .tex8web-dark-page main, .tex8web-dark-page .tex8web-preview,
-.tex8web-dark-page .tex8web-toc .tableofcontents, .tex8web-dark-page .tex8web-toc-results {
+.tex8web-dark-page .tex8web-toc .tableofcontents, .tex8web-dark-page .tex8web-search-results {
     color-scheme: var(--tex8web-text-scheme); }
 
 /* --- fonts ------------------------------------------------------------- */
@@ -1654,7 +1654,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     pointer-events: none; }
 /* (the section being read, on a narrow screen, from tex8web-page.js) */
 .tex8web-where { display: none; }
-.tex8web-control svg { width: 1.25rem; height: 1.25rem; fill: none;
+.tex8web-control svg, .tex8web-search-glass svg { width: 1.25rem; height: 1.25rem; fill: none;
     stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 /* (the theme icon: the sun in light mode and the moon in dark, by the
    color scheme, so also without tex8web-page.js. The script reshapes the
@@ -1764,19 +1764,23 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 /* (the page dimmed by an outline in place of ::backdrop, which leaves
    with the closing drawer's top layer at once) */
 .tex8web-toc:popover-open { outline-color: rgb(0 0 0 / 0.3); }
-/* (the drawer from the top of the part of the window that is seen, past
-   the window's end by --tex8web-toc-below, into the strip under Safari's
-   toolbar on an iPhone, which shows it. Its end padding holds that length
-   and, with a phone's keyboard up, the keyboard's height
-   (tex8web-page.js), so that its entries and the fade below them end
-   above the keyboard and the toolbar's strip. tex8web-page.js measures
-   whether all entries fit with its own margin, without that length) */
+/* (the drawer past the window's end by --tex8web-toc-below, into the
+   strip under Safari's toolbar on an iPhone, which shows it. Its end
+   padding holds that length, so that its entries and the fade below them
+   end above the toolbar's strip. tex8web-page.js measures whether all
+   entries fit with its own margin, without that length) */
 @media not (--tex8web-wide) {
     .tex8web-toc { --tex8web-toc-below: 50vh;
-        inset-block: var(--tex8web-visible-top, 0px) calc(-1 * var(--tex8web-visible-top, 0px));
         margin-block-end: calc(-1 * var(--tex8web-toc-below));
-        padding-block-end: calc(var(--tex8web-toc-end) + var(--tex8web-keyboard, 0px) + var(--tex8web-toc-below));
-        scroll-padding-block-end: calc(var(--tex8web-edge) + var(--tex8web-keyboard, 0px) + var(--tex8web-toc-below)); }
+        padding-block-end: calc(var(--tex8web-toc-end) + var(--tex8web-toc-below));
+        scroll-padding-block-end: calc(var(--tex8web-edge) + var(--tex8web-toc-below)); }
+}
+/* (a transparent layer above the bar and under the open drawer on a
+   narrow screen, which takes the pointer, so that the bar and the text
+   show no hover under the dim: tex8web-page.js) */
+.tex8web-toc-cover { position: fixed; z-index: 11; inset: 0; }
+@media (--tex8web-wide) {
+    .tex8web-toc-cover { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
     .tex8web-toc { translate: -100% 0; transition: translate var(--tex8web-fade) var(--tex8web-leave),
@@ -1845,42 +1849,6 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
    would hold the mark, are hidden) */
 .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a {
     border-radius: 0.2em; background-color: var(--tex8web-highlight); }
-/* the filter (tex8web-page.js): a field, and the matches in place of the
-   entries. While the field has focus, the selected match, which Enter
-   opens, is highlighted */
-.tex8web-toc-filter { display: block; box-sizing: border-box; width: 100%; margin-block: 0 0.75em;
-    padding: 0.25em 0; border: 0; border-radius: 0;
-    border-bottom: 1px solid var(--tex8web-faint);
-    font: inherit; font-size: 0.875em; color: inherit; background: none; appearance: none;
-    --tex8web-placeholder: var(--tex8web-muted); }
-.tex8web-toc-filter:focus { outline: none; border-bottom-color: currentColor; }
-.tex8web-toc-filter::placeholder { color: var(--tex8web-placeholder); opacity: 1; }
-/* (Chrome's and Safari's clear button in the text's color, not the
-   system accent) */
-.tex8web-toc-filter::-webkit-search-cancel-button { filter: grayscale(1); opacity: 0.6; }
-/* (hidden without JavaScript, as the theme button) */
-:root:not(.tex8web-js) .tex8web-toc-filter { display: none; }
-/* (Safari on iOS zooms in when a field with a font under 16px is focused) */
-@media (pointer: coarse) { .tex8web-toc-filter { font-size: max(16px, 0.875em); } }
-.tex8web-toc-results { margin: 0; padding: 0; list-style: none; font-size: 0.875em; line-height: 1.25; }
-.tex8web-toc-results li { padding-top: 0.6em; }
-.tex8web-toc-where, .tex8web-toc-none { color: var(--tex8web-muted); }
-/* (on the highlight or the hover tint, the muted gray falls under a
-   contrast of 4.5) */
-.tex8web-toc-results :is([aria-selected="true"], :hover) > a .tex8web-toc-where {
-    color: color-mix(in srgb, currentColor 75%, transparent); }
-.tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a { border-radius: 0.2em;
-    background-color: var(--tex8web-highlight); }
-/* (a note before the text's matches) */
-.tex8web-toc-results .tex8web-toc-group { padding-top: 1em; }
-/* the words matched, in a result and, once followed, on the page until the
-   next search or link (a ::highlight adds no element) */
-.tex8web-toc-results mark { border-radius: 0.15em; color: inherit; background-color: var(--tex8web-mark); }
-.tex8web-toc-results .tex8web-toc-hit { border-radius: 0.1em; background-color: var(--tex8web-mark); }
-::highlight(tex8web-found) { color: inherit; background-color: var(--tex8web-mark); }
-/* (the count of results, for screen readers only) */
-.tex8web-toc-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden;
-    clip-path: inset(50%); white-space: nowrap; }
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .subsectionToc:not(.tex8web-open),
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .likesubsectionToc:not(.tex8web-open),
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .subsubsectionToc:not(.tex8web-open),
@@ -1919,6 +1887,113 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
         @starting-style { .tex8web-toggling .tex8web-toc { opacity: 0; } }
     }
 }
+
+/* --- the search (page.lua, tex8web-page.js) ---------------------------- */
+
+/* the search button: on a wide screen alone at the top right, as far from
+   the corner as the icons are at the top left, with a background that
+   hides the text scrolling under it; on a narrow screen, the bar's last
+   icon. Hidden without tex8web-page.js, which does the searching */
+:root:not(.tex8web-js) .tex8web-search-button { display: none; }
+.tex8web-search-button { margin-inline-start: auto; }
+@media (--tex8web-wide) {
+    .tex8web-search-button { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 0.625rem);
+        right: 0.875rem; background-color: var(--tex8web-bg);
+        box-shadow: 0 0 0 0.125rem var(--tex8web-bg); }
+}
+/* the search: from 48rem a sidebar in the window's top right corner, as
+   tall as its results, and below 48rem the screen's width, with its field
+   where the bar is. Its close button is where the search button is. The
+   sidebar is as wide as the room right of the text, less a gap that
+   grows with the room from 1rem to 3rem, and at least 24rem. The
+   popover keeps the body's font size, which the text width's ems are in;
+   its parts are in rems, as the controls are. A sidebar as tall as the
+   window has square corners (tex8web-full, tex8web-page.js). With a
+   phone's keyboard up, the search starts at the top of the part of the
+   window shown, when Safari has scrolled the page, and ends above the
+   keyboard (tex8web-page.js) */
+.tex8web-search { max-width: none; max-height: calc(100dvh - var(--tex8web-keyboard, 0px)); margin: 0;
+    padding: 0; overflow: hidden;
+    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    color: var(--tex8web-text); background-color: var(--tex8web-bg); }
+.tex8web-search:popover-open { display: flex; flex-direction: column; }
+@media (min-width: 48rem) {
+    .tex8web-search { --tex8web-search-room: max(var(--tex8web-gutter), 50% - var(--tex8web-textwidth) / 2);
+        inset: var(--tex8web-visible-top, 0px) 0 auto auto; box-sizing: border-box;
+        width: max(24rem, var(--tex8web-search-room) - clamp(1rem, (var(--tex8web-search-room) - 24rem) / 4, 3rem));
+        border-width: 0 0 1px 1px; border-radius: 0 0 0 0.5rem; }
+    .tex8web-search.tex8web-full { border-radius: 0; border-bottom-width: 0; }
+    .tex8web-search-body { border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+}
+@media not (min-width: 48rem) {
+    .tex8web-search { inset: var(--tex8web-visible-top, 0px) 0 auto; width: auto; border: 0; }
+    .tex8web-search-head { border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+    .tex8web-search-body { border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+        background-color: var(--tex8web-bg); }
+}
+/* (the field's row as high as the bar, its magnifier and its typed text
+   on the icons' line. The text is 2px above center, where capitals look
+   centered on the icons) */
+.tex8web-search-head { display: flex; flex: none; align-items: center;
+    padding: calc(env(safe-area-inset-top, 0px) + 0.625rem) 0.875rem 0.625rem;
+    font-size: 1rem; background-color: var(--tex8web-bg); }
+.tex8web-search-glass { display: inline-flex; flex: none; margin-inline-start: -0.375rem;
+    padding: 0.375rem 0.125rem 0.375rem 0.375rem; color: var(--tex8web-muted); }
+.tex8web-search-field { flex: auto; min-width: 0; height: 2rem; box-sizing: border-box; margin: 0;
+    padding: 0 0.25rem 2px; border: 0; font: inherit; font-size: 1rem; color: inherit;
+    background: none; outline: none; appearance: none; }
+.tex8web-search-field::placeholder { color: var(--tex8web-muted); opacity: 1; }
+/* (no clear button: the close button is beside it) */
+.tex8web-search-field::-webkit-search-cancel-button { display: none; }
+/* (Safari on iOS zooms in when a field with a font under 16px is focused) */
+@media (pointer: coarse) { .tex8web-search-field { font-size: max(16px, 1rem); } }
+/* the results, which scroll only when they do not fit (tex8web-page.js:
+   a list that fits does not bounce in Safari, and the wheel over it
+   moves the page). 6px more below the last row, as the rows' padding
+   looks less than the panel's edge */
+.tex8web-search-body { flex: auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+    padding: 0.625rem 0.875rem calc(0.625rem + 6px); scroll-padding-block: 0.625rem; font-size: 1rem; }
+.tex8web-search:not(.tex8web-search-scrolls) .tex8web-search-body { overflow-y: hidden;
+    overscroll-behavior: auto; }
+.tex8web-search-results { margin: 0; padding: 0; list-style: none; font-size: 0.875rem; line-height: 1.25rem; }
+/* (a row's highlight reaches 0.375rem from the panel's edges, a row's
+   text stays 0.375rem inside the body's padding, and a row's link covers
+   the space above it, so that no gap between rows leaves the mouse on
+   nothing) */
+.tex8web-search-results [role="option"] { margin-inline: -0.5rem; padding: 0.125rem 0.5rem 0; }
+.tex8web-search-results [role="option"]:first-child { padding-top: 0; }
+.tex8web-search-results [role="option"] > a { display: block; position: relative; margin-inline: -0.5rem;
+    padding: 0.25rem 0.875rem; border-radius: 0.375rem; color: inherit;
+    text-wrap-style: balance; hyphens: manual; }
+.tex8web-search-results [role="option"] > a::before { content: ""; position: absolute;
+    inset: -0.125rem -0.375rem 0; }
+/* (the row the mouse or the arrow keys reached, which Enter follows.
+   The mouse highlights a row only as it moves (tex8web-page.js), so no
+   :hover) */
+.tex8web-search-results [aria-selected="true"] > a { background-color: var(--tex8web-hover); }
+/* (a line between groups of results) */
+.tex8web-search-results .tex8web-search-split { margin-top: 0.375rem; padding-top: 0.375rem;
+    border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+/* (a result's place, on its own line, cut with an ellipsis. On the
+   highlight, the muted gray falls under a contrast of 4.5) */
+.tex8web-search-where { display: block; min-width: 0; overflow-x: clip; overflow-y: visible;
+    font-size: 0.75rem; line-height: 0.875rem; white-space: nowrap; text-overflow: ellipsis;
+    color: var(--tex8web-muted); }
+.tex8web-search-results [aria-selected="true"] .tex8web-search-where {
+    color: color-mix(in srgb, currentColor 75%, transparent); }
+/* (the count of matches not listed, or that none matched. Alone, it is
+   2px lower, as a line of small text looks high) */
+.tex8web-search-note { padding: 0.25rem 0.375rem; font-size: 0.75rem; line-height: 1rem;
+    color: var(--tex8web-muted); text-wrap-style: pretty; }
+.tex8web-search-note:only-child { padding-block: calc(0.25rem + 2px) calc(0.25rem - 2px); }
+/* the words matched, in a result and, once followed, on the page until the
+   next search or link (a ::highlight adds no element) */
+.tex8web-search-results mark { border-radius: 0.15em; color: inherit; background-color: var(--tex8web-mark); }
+.tex8web-search-results .tex8web-search-hit { border-radius: 0.1em; background-color: var(--tex8web-mark); }
+::highlight(tex8web-found) { color: inherit; background-color: var(--tex8web-mark); }
+/* (the count of results, for screen readers only) */
+.tex8web-search-status { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; }
 
 /* footnotes (text.lua), each after the paragraph with its mark, or on a
    wide screen beside it, lined up with the mark by tex8web-page.js. In
@@ -2102,6 +2177,7 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     :root:active-view-transition .tex8web-theme-switch { view-transition-name: tex8web-theme-switch; }
     :root:active-view-transition .tex8web-repository { view-transition-name: tex8web-repository; }
     :root:active-view-transition .tex8web-where { view-transition-name: tex8web-where; }
+    :root:active-view-transition .tex8web-search-button { view-transition-name: tex8web-search-button; }
     :root:active-view-transition .tex8web-toc { view-transition-name: tex8web-toc; }
     /* the transition ends with its longest animation. The groups'
        defaults (0.25 s) move the controls */
@@ -2162,12 +2238,15 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 /* (on a wide screen the controls stay above the cover, where the filter
    would turn their grays far lighter or darker, and move to their new
    colors with the fade (below). Their box shows the cover through it
-   until the fade ends. A narrow bar stays under the cover, as it spans
+   until the fade ends, and the search button has no ring until then. A
+   narrow bar stays under the cover, as it spans
    the page and its colors are the page's) */
 @media (--tex8web-wide) {
     .tex8web-cover { z-index: 9; }
     .tex8web-from-light .tex8web-controls, .tex8web-from-dark .tex8web-controls {
         background-color: transparent; }
+    .tex8web-from-light .tex8web-search-button, .tex8web-from-dark .tex8web-search-button {
+        box-shadow: none; }
 }
 /* the page's grays and tints under the cover: from the switch until the
    cover fades, each shows the color that the cover's filter turns into
@@ -2223,6 +2302,10 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
             tex8web-recolor-background var(--tex8web-fade) ease-out backwards,
             tex8web-recolor-outline var(--tex8web-fade) ease-out backwards; }
 }
+/* (the search is in the top layer, above the cover, so its colors are
+   the new theme's at once, and its close button's too) */
+.tex8web-from-light .tex8web-search .tex8web-control, .tex8web-from-dark .tex8web-search .tex8web-control {
+    animation: none; }
 /* (a narrow screen's # is transparent. With a mouse, a # shows only on
    hover, and the mouse is on the theme button) */
 @media (--tex8web-wide) and (hover: none) {
@@ -2231,48 +2314,10 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     .tex8web-from-dark .tex8web-permalink {
         --tex8web-x-color: #C6BFBB; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
 }
-.tex8web-from-light .tex8web-toc-where,
-.tex8web-from-light .tex8web-toc-none {
-    --tex8web-x-color: #ABAAAA; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
-.tex8web-from-dark .tex8web-toc-where,
-.tex8web-from-dark .tex8web-toc-none {
-    --tex8web-x-color: #ACA5A1; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
-/* (a match's place on the highlight or the hover tint: the text at 75%) */
-.tex8web-from-light .tex8web-toc-results [aria-selected="true"] > a .tex8web-toc-where,
-.tex8web-from-light .tex8web-toc-results :hover > a .tex8web-toc-where {
-    --tex8web-x-color: #C4C4C4; }
-.tex8web-from-dark .tex8web-toc-results [aria-selected="true"] > a .tex8web-toc-where,
-.tex8web-from-dark .tex8web-toc-results :hover > a .tex8web-toc-where {
-    --tex8web-x-color: #808080; }
 .tex8web-from-light .tex8web-toc-more {
     --tex8web-x-color: #9C9C9C; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-dark .tex8web-toc-more {
     --tex8web-x-color: #C6BFBB; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
-/* (the placeholder's color moves as a property of the field:
-   tex8web-page.js cannot reach an animation of a ::placeholder, and
-   Chrome starts one a frame before the cover fades. A rule for
-   ::placeholder under the root's class also restyled the whole page as
-   the class changed, 80 ms on a long page in Chrome. The focused field's
-   line is the text's color) */
-@property --tex8web-placeholder { syntax: '<color>'; inherits: true; initial-value: transparent; }
-@keyframes tex8web-recolor-placeholder { from { --tex8web-placeholder: var(--tex8web-x-color); } }
-.tex8web-from-light .tex8web-toc-filter {
-    --tex8web-x-color: #ABAAAA; --tex8web-x-border: #9C9C9C;
-    animation: tex8web-recolor-border var(--tex8web-fade) ease-out backwards,
-        tex8web-recolor-placeholder var(--tex8web-fade) ease-out backwards; }
-.tex8web-from-dark .tex8web-toc-filter {
-    --tex8web-x-color: #ACA5A1; --tex8web-x-border: #C6BFBB;
-    animation: tex8web-recolor-border var(--tex8web-fade) ease-out backwards,
-        tex8web-recolor-placeholder var(--tex8web-fade) ease-out backwards; }
-.tex8web-from-light .tex8web-toc-filter:focus { --tex8web-x-border: #E3E3E3; }
-.tex8web-from-dark .tex8web-toc-filter:focus { --tex8web-x-border: #000000; }
-/* (a search's marks, whose colors in the two themes are far apart) */
-.tex8web-from-light .tex8web-toc-results mark,
-.tex8web-from-light .tex8web-toc-results .tex8web-toc-hit {
-    --tex8web-x-background: #847950; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
-.tex8web-from-dark .tex8web-toc-results mark,
-.tex8web-from-dark .tex8web-toc-results .tex8web-toc-hit {
-    --tex8web-x-background: #DFD189; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-light .partHead:target,
 .tex8web-from-light .likepartHead:target,
 .tex8web-from-light h2:target,
@@ -2298,7 +2343,6 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-from-light .thebibliography > dl > dt:has(> a:target) + dd,
 .tex8web-from-light .tex8web-toc a[aria-current],
 .tex8web-from-light .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
-.tex8web-from-light .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a,
 .tex8web-from-light .tex8web-tinted {
     --tex8web-x-background: #73747B; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-dark .partHead:target,
@@ -2326,7 +2370,6 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-from-dark .thebibliography > dl > dt:has(> a:target) + dd,
 .tex8web-from-dark .tex8web-toc a[aria-current],
 .tex8web-from-dark .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
-.tex8web-from-dark .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a,
 .tex8web-from-dark .tex8web-tinted {
     --tex8web-x-background: #E8E1E3; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 @media (hover: hover) {
@@ -2357,21 +2400,21 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
    is kept. */
 @media (forced-colors: active) {
     /* the table of contents entry of the section being read, and the
-       filter's selected match, in the system's highlight colors. Not
+       search's highlighted result, in the system's highlight colors. Not
        adjusted: Chrome draws a backplate in the background's color behind
        adjusted text, which would hide text in the highlight's text color */
     .tex8web-toc a[aria-current],
     .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
-    .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a {
+    .tex8web-search-results [aria-selected="true"] > a {
         forced-color-adjust: none; color: HighlightText; background-color: Highlight; }
     /* (as is colored text in them, but for a search's marks; !important,
        to outweigh style attributes) */
     :is(.tex8web-toc a[aria-current],
         .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
-        .tex8web-toc-filter:focus ~ .tex8web-toc-results [aria-selected="true"] a) *:not(mark, .tex8web-toc-hit) {
+        .tex8web-search-results [aria-selected="true"] > a) *:not(mark, .tex8web-search-hit) {
         color: inherit !important; }
     /* the words a search matched, in the system's mark colors */
-    .tex8web-toc-results mark, .tex8web-toc-results .tex8web-toc-hit {
+    .tex8web-search-results mark, .tex8web-search-results .tex8web-search-hit {
         forced-color-adjust: none; color: MarkText; background-color: Mark; }
     ::highlight(tex8web-found) { color: MarkText; background-color: Mark; }
     /* a link's target, outlined, as its highlight is dropped (the
@@ -2451,7 +2494,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
         --tex8web-highlight: transparent; --tex8web-mark: transparent; print-color-adjust: exact; }
     :root.tex8web-dark-page { --tex8web-light-picture: initial !important; }
     img.tex8web-graphic { background-color: transparent !important; }
-    .tex8web-controls, .tex8web-toc, .tex8web-preview, .tex8web-viewer, .tex8web-permalink, .tex8web-copied {
+    .tex8web-controls, .tex8web-toc, .tex8web-search, .tex8web-preview, .tex8web-viewer, .tex8web-permalink,
+    .tex8web-copied {
         display: none !important; }
     html body { margin-block: 0; padding-inline: 0; --tex8web-column: min(var(--tex8web-textwidth), 100vw); }
     /* a multicols block in the PDF's columns on a page narrower than the
