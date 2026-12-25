@@ -26,6 +26,12 @@
 % macro empty at first and redefined in the text, both named in the
 % config; an option that only the config names, as the package's box
 % reads a register; and a \framebox of a macro of pt in a footnote.
+% Then a length macro reached after \\ with no space, in aligned; through
+% a command made robust, with and without an optional argument, whose
+% body LaTeX keeps under the name with a space after it; through
+% a command of the config whose length macro is not defined at the first
+% formula, only in an environment; and a macro of an option with a long
+% name.
 \documentclass{article}
 \usepackage{amsmath,mathtools}
 \usepackage[indent=2em]{test-length-macro}
@@ -55,6 +61,14 @@
 \newcommand{\skkd}{\skd\skd}
 \newcommand{\rowd}{\skkd x}
 \newcommand{\gape}{}
+\newcommand{\gapz}{2em}
+\newcommand{\mgapz}{\hspace{\gapz}}
+\newcommand{\gaprr}{1.5em}
+\newcommand{\skr}{\hspace{\gaprr}}
+\MakeRobust{\skr}
+\newcommand{\gapro}{2.5em}
+\newcommand{\skro}[1][]{\hspace{\gapro}#1}
+\MakeRobust{\skro}
 \begin{document}
 Each length: $[\hbox to\gapw{}]$, $[\hspace{\gapw}]$, $[\hspace*{\gapw}]$,
 $[\hskip\gapw]$, $[\kern\gapw]$, $[\makebox[\ind][c]{}]$, and
@@ -107,4 +121,8 @@ in the config, $[\pbkrule]$; \verb|\mkern|, $[\mkern\gapmu]$, and
 the text, $[\pbkthree]$, and a macro empty at first, $[\pbkgape]$. An
 option only the config names, $[\pbkcfg]$. In a
 footnote.\footnote{A box, $[\framebox[\gapp]{x}]$.}
+After a row's end, \[\begin{aligned}a&=b\\\mgapz[c]\end{aligned}\]
+Robust, $[\skr]$, and with an optional argument, $[\skro]$. In an
+environment, \begin{pbkpf}$[\pbkfa]$\end{pbkpf}. A long name,
+$[\pbklong]$.
 \end{document}

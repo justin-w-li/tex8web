@@ -4,6 +4,9 @@
 % and one empty until the text sets it, and boxes of those widths. The
 % box of the option cfgw takes its width from a register set to the
 % option's value, so that only the config names the option's macro.
+% The environment pbkpf defines the macro of its box's width, which is
+% not defined outside it, and \pbk@long is a macro of an option with a
+% long name.
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{test-length-macro}[2026/12/25 tex8web test package]
 \RequirePackage{kvoptions}
@@ -24,3 +27,8 @@
 \newcommand{\pbkthree}{\hspace{\pbk@three}}
 \newcommand{\pbkgape}{\hspace{\gape}}
 \newcommand{\pbkcfg}{\makebox[\pbk@cfglen][c]{}}
+\DeclareStringOption[1.4em]{averylongoptionnameforthelistindent}
+\newcommand{\pbk@long}{\pbk@averylongoptionnameforthelistindent}
+\newcommand{\pbklong}{\hspace{\pbk@long}}
+\newenvironment{pbkpf}{\def\pbk@ind{1em}}{}
+\newcommand{\pbkfa}{\makebox[\pbk@ind][c]{}}

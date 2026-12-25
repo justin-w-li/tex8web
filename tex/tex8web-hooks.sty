@@ -864,12 +864,36 @@
             \tl_if_empty:eT { \exp_args:Nc \cs_parameter_spec:N {#1} } {
                 \tl_set:Ne \l__web_lengthmacro_tl { \exp_args:Nc \cs_replacement_spec:N {#1} }
                 \tl_if_empty:NT \l__web_lengthmacro_tl { \bool_set_true:N \l__web_lengthmacro_empty_bool }
-                \int_compare:nNnT { \str_count:N \l__web_lengthmacro_tl } < { 40 } {
+                \__web_lengthmacro_chars:
+                \bool_if:NT \l__web_lengthmacro_chars_bool {
                     \regex_match:NVT \c__web_lengthmacro_regex \l__web_lengthmacro_tl
                         { \__web_lengthmacro_name: }
                 }
             }
         }
+    }
+}
+% (\l__web_lengthmacro_chars_bool: whether the body has only the
+% characters of a length and at most one backslash, as the regex needs.
+% The body is read up to its first other character, so that the long
+% bodies of a package's commands cost little, and the regex reads only
+% those that pass)
+\bool_new:N \l__web_lengthmacro_chars_bool
+\bool_new:N \l__web_lengthmacro_slash_bool
+\str_const:Ne \c__web_lengthmacro_chars_str
+    { \c__web_lengthmacro_letters_str 0123456789.,+- \c_backslash_str \c_space_tl }
+\cs_new_protected:Npn \__web_lengthmacro_chars: {
+    \bool_set_true:N \l__web_lengthmacro_chars_bool
+    \bool_set_false:N \l__web_lengthmacro_slash_bool
+    \str_map_inline:Nn \l__web_lengthmacro_tl {
+        \str_if_in:NnF \c__web_lengthmacro_chars_str {##1}
+            { \bool_set_false:N \l__web_lengthmacro_chars_bool \str_map_break: }
+        \str_if_eq:eeT {##1} { \c_backslash_str }
+            {
+                \bool_if:NT \l__web_lengthmacro_slash_bool
+                    { \bool_set_false:N \l__web_lengthmacro_chars_bool \str_map_break: }
+                \bool_set_true:N \l__web_lengthmacro_slash_bool
+            }
     }
 }
 \cs_new_protected:Npn \__web_lengthmacro_name: {
@@ -956,22 +980,34 @@
         { \__web_lengthmacros_word_name:n {#1} }
 }
 % (the check runs in a group: it reads the bodies of the macros it finds,
-% with the same variables)
+% with the same variables. After an empty piece the name is read both
+% with a backslash before it and without: \\name in a body is the name
+% \name, and \\\name in a formula is \\ and then \name)
 \cs_new_protected:Npn \__web_lengthmacros_word_name:n #1 {
     \tl_if_empty:NF \l__web_lengthmacros_name_tl
         {
             \group_begin:
             \exp_args:Ne \__web_lengthmacros_name:n { #1 \l__web_lengthmacros_name_tl }
+            \tl_if_empty:nF {#1}
+                { \exp_args:NV \__web_lengthmacros_name:n \l__web_lengthmacros_name_tl }
             \group_end:
         }
 }
 % (a name is checked at its first formula, and its body read once, which
-% ends a loop; xparse's command keeps its body in \<name>~code)
+% ends a loop. A name kept is checked again at each formula by
+% \web@lengthscheck: one with an empty body, and one not defined there,
+% as a macro that an environment defines, may be a length at a later
+% formula. LaTeX keeps a command's body under a name made from the
+% command's: \<name>~code for \NewDocumentCommand, \<name>~ for
+% \DeclareRobustCommand, and \\<name> for an optional argument, each read
+% with the command)
 \cs_new_protected:Npn \__web_lengthmacros_name:n #1 {
     \cs_if_exist:cF { __web_lengthmacro_checked_ #1 : } {
         \cs_gset:cpn { __web_lengthmacro_checked_ #1 : } {}
         \__web_lengthmacro:n {#1}
-        \bool_lazy_or:nnT { \l__web_lengthmacro_bool } { \l__web_lengthmacro_empty_bool }
+        \bool_lazy_or:nnT
+            { \bool_lazy_or_p:nn { \l__web_lengthmacro_bool } { \l__web_lengthmacro_empty_bool } }
+            { ! \cs_if_exist_p:c {#1} }
             {
                 \prop_gput:Nne \g__web_lengthmacros_prop {#1} { \cs_meaning:c {#1} }
                 \tl_gclear_new:c { g__web_lengthmacro_last_ #1 _tl }
@@ -980,12 +1016,33 @@
                     { \prop_gput:NnV \g__web_lengthmacros_body_prop {#1} \l__web_lengthmacro_tl }
                     { \prop_gput:Nnn \g__web_lengthmacros_body_prop {#1} {} }
             }
-        \cs_if_exist:cT {#1} {
-            \exp_args:Nc \token_if_macro:NT {#1}
-                { \exp_args:Ne \__web_lengthmacros:n { \exp_args:Nc \cs_replacement_spec:N {#1} } }
-        }
+        \bool_if:NTF \l__web_lengthmacro_bool
+            { \exp_args:NV \__web_lengthmacros:n \l__web_lengthmacro_tl }
+            { \__web_lengthmacros_inner:nF {#1} { \__web_lengthmacros_body:n {#1} } }
         \cs_if_exist:cT { #1 ~ code } { \__web_lengthmacros_name:n { #1 ~ code } }
+        \cs_if_exist:cT { #1 ~ } { \__web_lengthmacros_name:n { #1 ~ } }
+        \cs_if_exist:cT { \c_backslash_str #1 } { \exp_args:Ne \__web_lengthmacros_name:n { \c_backslash_str #1 } }
     }
+}
+% (\__web_lengthmacros_inner:nF {<name>} {<code>}: the code unless the
+% name is a package's inner one, with an @, _, or :. Such a body is not
+% read. MathJax sees a formula's source, the document's definitions
+% (preamble.lua, which leaves out those that name an inner command), and
+% the config's, so a length macro it meets is named in one of these. It
+% reads \a@b as \a and @b, so an inner command reaches it only through a
+% config's text, which is read whole. The body of a length macro is read
+% whatever its name, for the macro it may name. The bodies of TikZ's
+% inner commands alone held over 600 names, each checked again at every
+% formula)
+\cs_new_protected:Npn \__web_lengthmacros_body:n #1 {
+    \cs_if_exist:cT {#1} {
+        \exp_args:Nc \token_if_macro:NT {#1}
+            { \exp_args:Ne \__web_lengthmacros:n { \exp_args:Nc \cs_replacement_spec:N {#1} } }
+    }
+}
+\cs_new_protected:Npn \__web_lengthmacros_inner:nF #1 #2 {
+    \str_if_in:nnF {#1} { @ }
+        { \str_if_in:nnF {#1} { _ } { \str_if_in:nnF {#1} { : } {#2} } }
 }
 \cs_new_protected:Npn \web@lengthmacros #1 { \exp_args:Ne \__web_lengthmacros:n { \tl_to_str:n {#1} } }
 \AddToHook { begindocument/end } {

@@ -1739,7 +1739,13 @@ const everyFormulaGaps = {
     // it measures 1.522 there, as \text{\framebox[12pt]{x}} does, 0.022em
     // more than the PDF's 11.959bp, a difference of tex8web.js's frame)
     [47, '[', 2, ']'], [48, '[', 1.5, ']'], [49, '[', 4, '𝑥'], [50, '[', 2, ']'], [51, '[', 1, ']'],
-    [52, '[', 1, ']'], [53, '[', 1.5, ']'], [54, '[', 2.5, ']'], [55, '[', 1.2, ']']],
+    [52, '[', 1, ']'], [53, '[', 1.5, ']'], [54, '[', 2.5, ']'], [55, '[', 1.2, ']'],
+    // (then a command made robust, of 1.5em, 14.944bp, and one with an
+    // optional argument, of 2.5em, 24.906bp; the box of a macro the
+    // environment defines, 1em, 9.962bp; and a macro of an option with a
+    // long name, 1.4em, 13.948bp. The display after a row's end, 56, is
+    // checked in run.mjs: with \\ before the macro it showed an error)
+    [57, '[', 1.5, ']'], [58, '[', 2.5, ']'], [59, '[', 1, ']'], [60, '[', 1.4, ']']],
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within
