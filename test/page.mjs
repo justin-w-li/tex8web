@@ -247,7 +247,7 @@ async function touching(chrome, file) {
 // is open.
 const cardLinks = `(() => {
   const to = a => document.getElementById(decodeURIComponent(a.hash.slice(1)));
-  const links = [...document.querySelectorAll('a[href^="#"]:not(.tex8web-permalink, #tex8web-toc a, .tex8web-preview a, aside a)')];
+  const links = [...document.querySelectorAll('a[href^="#"]:not(.tex8web-permalink, #tex8web-toc a, .tex8web-preview a, aside a, .tex8web-search a)')];
   const marks = links.filter(a => to(a)?.closest('aside.footnotetext'));
   return { theorem: links.find(a => to(a)?.closest('.newtheorem')),
     equation: links.find(a => a.textContent.trim() === '1' && to(a)?.matches('.tex8web-eq-anchor')),
@@ -1083,7 +1083,8 @@ async function mathCopying(chrome, file, doc) {
 // the pointer leaves. The # stays transparent while the check fades, then
 // comes back in its color, not shown with the pointer away, though Chrome
 // focuses a clicked link. At 390px the note is drawn in the window, off
-// the heading's text, the heading is tinted, and there is no check.
+// the heading's text, and there is no check. On both, the heading is
+// tinted.
 // Where the clipboard is refused, the address changes and neither shows.
 // A second click while the note shows empties the live region and fills
 // it again in a later task, so that screen readers say it again, and
@@ -1133,6 +1134,7 @@ async function linkCopying(chrome, file) {
       problems.push(`${what}: ${note ? `the note "${note.text}"${note.live ? '' : ', not in a live region'}` : 'no note'}`);
       return;
     }
+    if (/^rgba\(.*, 0\)$/.test(after.tint)) problems.push(`${what}: the heading not tinted`);
     if (input === 'mouse') {
       if (note.clip !== 'inset(50%)') problems.push(`${what}: the note drawn, clipped by ${note.clip}`);
       // (the pointer off the heading)
@@ -1153,7 +1155,6 @@ async function linkCopying(chrome, file) {
       if (note.clip !== 'none' || left < 0 || top < 0 || right > after.window[0] || bottom > after.window[1] || over) {
         problems.push(`${what}: the note at ${note.box.map(n => n.toFixed(1)).join(', ')}${note.clip === 'none' ? '' : `, clipped by ${note.clip}`}${over ? ', over the heading\'s text' : ''}, in a window ${after.window.join(' by ')}`);
       }
-      if (/^rgba\(.*, 0\)$/.test(after.tint)) problems.push(`${what}: the heading not tinted`);
       if (after.check?.on) problems.push(`${what}: a check`);
     }
     const shown = await until(() => page.evaluate('__shown'), times => times.note.length >= 2, 4000) ?? await page.evaluate('__shown');
@@ -1592,6 +1593,39 @@ async function searchKeys(chrome, file) {
     await page.resize(1400, 900);
     const widened = await until(state, s => s.type === 'manual');
     if (!widened?.open || widened.field) problems.push(`widened past 48rem without the field's focus, the search was ${JSON.stringify(widened)}, not open without it`);
+    return problems;
+  });
+}
+
+// The search open at 1400px, and a preview card opened by the mouse
+// beside it: Escape in the search's field closes the card, and keeps the
+// search open with its query; Escape again closes the search
+async function searchCard(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const problems = [];
+    const state = `(() => {
+      const pop = document.getElementById('tex8web-search');
+      return { card: ${cardOpen}, open: pop.matches(':popover-open'), value: pop.querySelector('.tex8web-search-field').value };
+    })()`;
+    await page.evaluate(`document.querySelector('.newtheorem').scrollIntoView({ block: 'center' })`);
+    await page.press('k', 75, 2);
+    await page.evaluate(`(() => {
+      const input = document.querySelector('.tex8web-search-field');
+      input.value = 'theorem';
+      input.dispatchEvent(new Event('input'));
+    })()`);
+    await finished(page);
+    const line = (await page.evaluate(cardState('theorem'))).lines[0];
+    await page.mouse('moved', (line[0] + line[2]) / 2, (line[1] + line[3]) / 2, { button: 'none', buttons: 0 });
+    const both = await until(() => page.evaluate(state), s => s.card);
+    if (!both?.open || !(await page.evaluate(`document.activeElement.matches('.tex8web-search-field')`))) {
+      return [`the theorem's link pointed at from the search: ${JSON.stringify(both ?? await page.evaluate(state))}, not the card and the search open, with the field's focus`];
+    }
+    await page.press('Escape', 27);
+    const first = await until(() => page.evaluate(state), s => !s.card);
+    if (!first || !first.open || first.value !== 'theorem') problems.push(`Escape with the card open: ${JSON.stringify(first ?? await page.evaluate(state))}, not the card closed and the search open with its query`);
+    await page.press('Escape', 27);
+    if (!await until(() => page.evaluate(state), s => !s.open)) problems.push('Escape again: the search still open');
     return problems;
   });
 }
@@ -5422,6 +5456,54 @@ async function darkViewing(chrome, file, doc) {
   });
 }
 
+// A reader's request for more contrast, in light and dark mode: on a
+// white or default dark page, also with a text color and no page color
+// (blue, set as assets.lua and page.lua write it), the controls' muted
+// gray with a contrast of at least 7 to the page, and the # links' faint
+// gray of at least 4.5, as WCAG's AAA levels for text and large text, and
+// without the request at least 4.5 and 3. On a colored page, whose text
+// may have less contrast, each gray with more contrast than without the
+// request
+const luminance = rgb => {
+  const [r, g, b] = rgb.map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => {
+  const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+async function contrasting(chrome, file, doc) {
+  const problems = [], plain = doc.name === 'test';
+  for (const [colorScheme, blue] of [['light', false], ['dark', false], ...plain ? [['light', true], ['dark', true]] : []]) {
+    const got = {}, where = blue ? `${colorScheme}, blue text` : colorScheme;
+    for (const moreContrast of [false, true]) {
+      await chrome.withPage(pathToFileURL(file).href, { colorScheme, moreContrast }, async page => {
+        if (blue) await page.evaluate(`document.documentElement.classList.add('tex8web-text-color');
+          document.documentElement.style.setProperty('--tex8web-text-color', '#0000FF')`);
+        const [bg, ...grays] = await page.evaluate(`[getComputedStyle(document.body).backgroundColor,
+          ...['--tex8web-muted', '--tex8web-faint'].map(name => {
+            const probe = document.createElement('span');
+            probe.style.color = 'var(' + name + ')';
+            document.body.append(probe);
+            const color = getComputedStyle(probe).color;
+            probe.remove();
+            return color;
+          })]`);
+        got[moreContrast] = grays.map(color => contrast(rgba(color).slice(0, 3), rgba(bg).slice(0, 3)));
+      });
+    }
+    ['muted', 'faint'].forEach((name, i) => {
+      const [before, more] = [got[false][i], got[true][i]], say = n => n.toFixed(2);
+      if (plain) {
+        const [least, most] = [[4.5, 7], [3, 4.5]][i];
+        if (before < least - 0.05) problems.push(`${where}: the ${name} gray at ${say(before)} to the page, under ${least}`);
+        if (more < most - 0.05) problems.push(`${where}, more contrast: the ${name} gray at ${say(more)} to the page, under ${most}`);
+      } else if (more <= before) problems.push(`${where}, more contrast: the ${name} gray at ${say(more)} to the page, not over ${say(before)}`);
+    });
+  }
+  return problems;
+}
+
 // A page color in each mode (css/tex8web.css): the page's background in
 // light mode and dark mode, as #RRGGBB where it is the document's color
 // and as an oklab lightness where it is made from it; and the box dvisvgm
@@ -5508,12 +5590,9 @@ async function darkTexting(chrome, file) {
       .filter(e => /(^|;)\\s*color:\\s*light-dark/.test(e.getAttribute('style')) && e.textContent.trim()
         && ![...document.querySelectorAll('main [style*="background"]')].some(box => box.contains(e)))
       .map(e => [e.textContent.trim(), getComputedStyle(e).color, getComputedStyle(document.body).backgroundColor])`);
-    const luminance = rgb => rgb.map(v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
-      .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
     const problems = colors.length < 10 ? [`${colors.length} colored texts outside boxes (not 10 or more)`] : [];
     for (const [text, color, background] of colors) {
-      const [a, b] = [luminance(rgba(color).slice(0, 3)), luminance(rgba(background).slice(0, 3))].sort((x, y) => y - x);
-      const ratio = (a + 0.05) / (b + 0.05);
+      const ratio = contrast(rgba(color).slice(0, 3), rgba(background).slice(0, 3));
       if (ratio < 4.5) problems.push(`"${text}" in ${color}: a contrast of ${ratio.toFixed(2)} in dark mode`);
     }
     return problems;
@@ -5645,6 +5724,7 @@ const checks = {
   mirror: [['test-reflectbox'], each(mirroring)],
   darkViewer: [Object.keys(darkViewed), each(darkViewing)],
   pageColor: [Object.keys(pageColored), each(pageColoring)],
+  contrast: [['test', 'test-pagecolor', 'test-pagecolor-dark'], each(contrasting)],
   darkText: [['test-color'], each(darkTexting)],
   paleBox: [['test-tcolorbox-breakable'], each(paleBoxing)],
   touch: [['test-photo'], each(touching)],
@@ -5673,6 +5753,7 @@ const checks = {
   searchKeys: [['test-search'], each(searchKeys)],
   searchForms: [['test-search'], each(searchForms)],
   searchMotion: [['test-search'], each(searchMotion)],
+  searchCard: [['test-previewcards'], each(searchCard)],
   brackets: [['test'], each(bracketing)],
   keyboard: [['test-photo'], each(keying)],
   lazy: [['test-tocsub'], lazily],

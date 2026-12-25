@@ -2793,8 +2793,9 @@
   // highlight stays on the last link's target. Once the copy is done, as a
   // page opened from a file may be refused the clipboard, the # turns into
   // a check for 1.5 s on a wide screen, and "Link copied" shows as long by
-  // the heading on a narrow one. A click with a modifier key, as to open a
-  // new tab, is left to the browser. The note is a live region on every
+  // the heading on a narrow one. On both, the heading is tinted as long
+  // (a theorem's head, or a box whole, as its :target highlight). A click
+  // with a modifier key, as to open a new tab, is left to the browser. The note is a live region on every
   // screen, so screen readers say it; it is emptied once it fades. A
   // second copy empties it and fills it in the next task, as most screen
   // readers do not say a text that is set again unchanged.
@@ -2823,12 +2824,9 @@
     // first line, its point at the tap, or under its last line where the
     // window's top or the controls bar leaves no room above. Near the
     // column's edge, it meets the edge, with a square corner and its point
-    // down its side. The heading (a theorem's head, or a box whole, as its
-    // :target highlight) is tinted as the note shows
-    const place = a => {
-      const heading = a.parentElement, block = heading.matches('.tcolorbox-title') ? heading.parentElement : heading;
-      tinted = block;
-      tinted.classList.add('tex8web-tint', 'tex8web-tinted');
+    // down its side. block: the tinted heading or box
+    const place = (a, block) => {
+      const heading = a.parentElement;
       // the heading's lines, from its text and math, without the #
       const range = document.createRange(), lines = [];
       const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
@@ -2846,8 +2844,9 @@
         : Math.max(...lines.map(r => r.bottom));
       const bar = document.querySelector('.tex8web-controls:not(.tex8web-away)')?.getBoundingClientRect();
       const roof = Math.max(0, bar?.bottom ?? 0);
-      // (the point is 7px high; a corner's radius 6px and the point 10px
-      // wide, in css/tex8web.css)
+      // (the point is 7px high; a corner's radius 6px, or a squircle's
+      // 10.8px, which leaves the edge as late, and the point 10px wide, in
+      // css/tex8web.css)
       const [width, height, point, near] = [note.offsetWidth, note.offsetHeight, 7, 11];
       const below = first - height - point < roof;
       note.toggleAttribute('data-below', below);
@@ -2871,12 +2870,15 @@
       timer = setTimeout(() => {
         note.textContent = labels.linkCopied;
         note.classList.add('tex8web-shown');
+        const heading = a.parentElement;
+        tinted = heading.matches('.tcolorbox-title') ? heading.parentElement : heading;
+        tinted.classList.add('tex8web-tint', 'tex8web-tinted');
         if (layout() === 'wide') {
           const style = getComputedStyle(a), font = `${style.fontStyle} ${style.fontWeight} 100px ${style.fontFamily}`;
           if (!a.querySelector('svg')) a.append(check(font));
           a.classList.add('tex8web-checked');
           checked = a;
-        } else place(a);
+        } else place(a, tinted);
         timer = setTimeout(() => {
           note.classList.remove('tex8web-shown');
           checked?.classList.remove('tex8web-checked');

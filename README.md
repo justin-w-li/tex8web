@@ -10,7 +10,8 @@ Four example pages are [online](https://justin-w-li.github.io/tex8web/), each ne
 
 - Fonts, headings, theorems, lists, and boxes as in the PDF
 - Text set for a screen: larger, ragged right, and with space between paragraphs, or as in the PDF with [`\WebLikePDF`](DOCUMENTATION.md#your-own-config)
-- The table of contents beside the text, with the current section marked and a search field
+- The table of contents beside the text, with the current section marked
+- A search of the text, the math, terms, and headings
 - Footnotes beside their paragraphs
 - A preview of a reference's target when readers point at it
 - Light and dark themes, and a layout for phones

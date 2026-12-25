@@ -313,7 +313,7 @@ Put your additions in `tex8web.cfg` beside your document, with no `\Preamble` or
 \WebColor{highlight}{yellow!20}{highlight-dark}
 \Css{.highlight { background-color: var(--highlight); }}
 
-% the terms marked with \term{...}, for the search field
+% the terms marked with \term{...}, for the search
 \WebTerm\term
 ```
 
@@ -323,7 +323,7 @@ Pass a config kept in another place, such as one that documents in several folde
 | --- | --- |
 | `\WebMathMacros{definitions}` | tex8web warns of "macro(s) left undefined for MathJax" or "macro(s) MathJax doesn't know", or math shows in red |
 | `\WebColor{name}{light}{dark}` | you add HTML or CSS in your config with different colors in light and dark mode |
-| `\WebTerm\cs` | you mark defined terms with a one-argument command, and want readers to find them with the search field |
+| `\WebTerm\cs` | you mark defined terms with a one-argument command, and want readers to find them with the search |
 | `\WebPDF{path}` | you pass `--no-pdf` and want a PDF button |
 | `\WebUp{url}` | you want an up button without passing `--up` |
 | `\WebPageURL{url}` | you want a picture in a shared link's preview without passing `--page-url` |
@@ -339,7 +339,7 @@ The commands:
   - xparse commands with argument types other than `m` and a leading `O{}`
   - macros that tex8web does not find. tex8web collects definitions from your document, the local packages it loads, and the files these `\input` or `\include` by a path relative to your document's directory. Macros defined in loops or by other macros are not found.
 - **`\WebColor{name}{light}{dark}`**: Define the CSS variable `--name` as `light` in light mode and `dark` in dark mode.
-- **`\WebTerm\cs`**: Make the text of each `\cs{...}` a term in the search field. A term in a heading or a theorem note is found as that heading or theorem. Pass each command to `\WebTerm` once. A term's id, for links, is `term-` and the term's text in lower case, with a hyphen for each run of spaces or punctuation, and without math: `\term{Convex set}` has the id `term-convex-set`. Terms with the same text have `-2`, `-3`, and so on added to their ids.
+- **`\WebTerm\cs`**: Make the text of each `\cs{...}` a term in the search. A term in a heading or a theorem note is found as that heading or theorem. Pass each command to `\WebTerm` once. A term's id, for links, is `term-` and the term's text in lower case, with a hyphen for each run of spaces or punctuation, and without math: `\term{Convex set}` has the id `term-convex-set`. Terms with the same text have `-2`, `-3`, and so on added to their ids.
 - **`\WebLikePDF`**: Set the text as in the PDF instead of with the [reading defaults](#reading-defaults). The text is at the PDF's size when the reader's default font size is 12pt, and scales with that default. The column width scales with the text size. The controls and the table of contents stay at the reader's default font size. Paragraphs are spaced as in the PDF, usually with no space between them. The text is justified and hyphenated only on a wide screen, because formulas that cannot break would leave wide gaps on a narrow screen.
 - **`\WebPDF{path}`**: Add a PDF button, as with [`--pdf`](#building-a-page). The path is relative to your document. The PDF that tex8web builds, or the one given with `--pdf`, is linked instead.
 - **`\WebUp{url}`**: Add an up button, as with [`--up`](#building-a-page).
@@ -417,32 +417,37 @@ A page color set with `\pagecolor` in the preamble, or in the body before the fi
 
 In a high-contrast mode, such as Windows' contrast themes, the reader's colors replace the page's, and the theme button is hidden. Pictures follow the light or dark of the reader's colors. The entry of the section being read is in the reader's highlight colors. A link's target, and a footnote tinted in place of a preview card, are outlined in the highlight's color. Colored text, `\colorbox` backgrounds, and the colors of boxes such as tcolorbox take the reader's colors, as their colors are not kept.
 
+When the reader asks for more contrast, as with the "Increase contrast" setting of macOS and iOS, the gray icons and `#` links are darker.
+
 ### Table of contents
 
 `\tableofcontents` is moved out of the text, into a column beside the text on a wide screen, and into a drawer on a narrow screen. Readers show or hide the column, and open the drawer, with the table of contents button. This choice is saved in the browser for every tex8web page on the same origin.
 
 For a document that prints no table of contents, tex8web makes the list that `\tableofcontents` would print, with the `tocdepth` that your preamble sets, short titles, and `\addcontentsline` entries. The list is put in the column and the drawer when it has three entries or more. To leave it out, build with [`--no-contents`](#building-a-page), or add [`\WebNoContents`](#your-own-config) to your config. A table of contents that your document prints is always shown.
 
-The entry of the section being read is marked. Above the first heading, no entry is marked, any subsections listed before the first section stay listed, and every section is closed except those the reader opened. Near the end of the page, each remaining heading is marked in turn as the page scrolls. While a link scrolls the page to a heading, the entries passed are marked in turn, and only the heading's section opens. The heading's entry is then marked until the reader scrolls. Links in the table of contents and in its search results add no entry to the browser's history, so Back leaves the page. The column is scrolled as the page scrolls and when the column is shown, and the drawer when it opens, to keep the marked entry near a third of the way down. Its section's entry and open subsections are shown with it when they fit. At the top of the page, the column is scrolled to its top. After readers scroll the column or follow a link in it, the column moves only as far as shows the marked entry's section, until the marked entry moves to another section or out of view. With the pointer over the column, the wheel scrolls only the column while its entries do not fit, and the page while they fit. Sections and the levels above them are always listed, and subsections too when every entry fits in the column or the drawer without scrolling. Otherwise, subsections are listed only for the section being read and the sections the reader opens. Readers open or close a section with the chevron after it, and a section opened with its chevron stays open until the reader closes it. With a mouse, a chevron is faint while the pointer is over its section or the section is open, and clear while the pointer is over the chevron. Every chevron is faint on a touch screen.
+The entry of the section being read is marked. Above the first heading, no entry is marked, any subsections listed before the first section stay listed, and every section is closed except those the reader opened. Near the end of the page, each remaining heading is marked in turn as the page scrolls. While a link scrolls the page to a heading, the entries passed are marked in turn, and only the heading's section opens. The heading's entry is then marked until the reader scrolls. Links in the table of contents and in the search's results add no entry to the browser's history, so Back leaves the page. The column is scrolled as the page scrolls and when the column is shown, and the drawer when it opens, to keep the marked entry near a third of the way down. Its section's entry and open subsections are shown with it when they fit. At the top of the page, the column is scrolled to its top. After readers scroll the column or follow a link in it, the column moves only as far as shows the marked entry's section, until the marked entry moves to another section or out of view. With the pointer over the column, the wheel scrolls only the column while its entries do not fit, and the page while they fit. Sections and the levels above them are always listed, and subsections too when every entry fits in the column or the drawer without scrolling. Otherwise, subsections are listed only for the section being read and the sections the reader opens. Readers open or close a section with the chevron after it, and a section opened with its chevron stays open until the reader closes it. With a mouse, a chevron is faint while the pointer is over its section or the section is open, and clear while the pointer is over the chevron. Every chevron is faint on a touch screen.
 
 Entry indents, number widths, and fonts are as set by tocloft or the class. With tocloft, each level is in the font of its `\cft<level>font`, such as `\cftsecfont`, without its color. `\listoffigures` and `\listoftables` stay in the text.
 
-### Search field
+### Search
 
-As the reader types in the search field at the top of the table of contents, these are listed:
+The search button is at the top right of a wide screen, and at the right end of the bar at the top of a narrow screen. It opens the search over the page: at the window's right edge on a wide screen, and over the whole window on a narrow screen. As the reader types in its field, these are listed:
 
 1. terms: the words emphasized in a definition, the entries of an index or a glossary, and terms marked with [`\WebTerm`](#your-own-config)
 2. headings, numbered theorems and boxes, and numbered equations
 3. matches in the text and the math, each with the words around it, once the reader types a second character
 
-A search matches the start of a word, and a number only as a whole: `3.2` does not find 13.2 or 3.21. When no word starts with it, the words that hold it are listed, with a note. Case, accents, and math styles are ignored. A Greek letter is found by its TeX name, as σ by `sigma` and Σ by `Sigma`, and any symbol or operator by its TeX command, as ∈ by `\in` and max by `\max`. Math is also found in the form it is [copied](#copying-text-with-math) in, as x² by `x^2`, ½ by `1/2`, and σ² by `sigma^2` or `\sigma^2`. Readers choose a result with the arrow keys and go to it with Enter. A match in the text, and a word in a definition, stay marked on the page until the field changes, Escape is pressed in it, or another link is followed.
+A search matches the start of a word, and a number only as a whole: `3.2` does not find 13.2 or 3.21. When no word starts with it, the words that hold it are listed. Case, accents, and math styles are ignored. A Greek letter is found by its TeX name, as σ by `sigma` and Σ by `Sigma`, and any symbol or operator by its TeX command, as ∈ by `\in` and max by `\max`. Math is also found in the form it is [copied](#copying-text-with-math) in, as x² by `x^2`, ½ by `1/2`, and σ² by `sigma^2` or `\sigma^2`. Readers choose a result with the arrow keys or the pointer, and go to it with Enter or a click. Enter with no result chosen goes to the first. Escape, the close button, or a result followed closes the search. The query stays, and is selected when the search opens again. Text selected on the page, up to 64 characters on one line, is searched for when the search opens. A match in the text, and a word in a definition, stay marked on the page until the field changes or another link is followed.
+
+On a wide screen, the page beside the search can be read and clicked while the search is open. On a narrow screen, a tap outside the search closes it. The search and the table of contents drawer close each other.
 
 ### Keys
 
-- **`/`**: Go to the search field, and show the column or open the drawer.
+- **`/`**: Open the search, or go to its field.
+- **Command-K or Control-K**: Open or close the search.
 - **`[` and `]`**: Go to the entry before or after the one being read in the table of contents, as a click on it does. In the middle of a section, `[` goes to the section's start.
 
-The keys do nothing while a text field has focus, or with Command or Control held.
+`/`, `[`, and `]` do nothing while a text field has focus, or with Command or Control held.
 
 ### Fonts
 
@@ -529,7 +534,7 @@ Headings and numbered theorems have a `#` link in the margin, shown when the poi
 
 The end of a link's address, after the `#`, stays the same when you add text before its target. A heading's is made from its title, as `#linear-models`, and so is a figure's or a table's from its caption. Anything else with a `\label`, such as a theorem, an equation, or a box, takes the label's key, with a hyphen for each run of characters other than letters, digits, dots, and underscores: `\label{thm:schur}` gives `#thm-schur`. The key is in the address that readers see and share, so keep in a label nothing you would not publish. A theorem or box without a label takes its kind and name: `\begin{theorem}[Rank--nullity]` gives `#theorem-rank-nullity`. One without a name takes its section's address, its kind, and its count among the unnamed ones of that kind in the section, as `#linear-models-proposition-3`. A theorem of that kind added before it in the section changes that count, so give a theorem a label or a name when its address must not change. Addresses that would be the same get `-2`, `-3`, and so on. An address with a numbered end such as `#x1-3004r1`, copied from a page built by an earlier version of tex8web, leads to its old target until you add text before it.
 
-A click on a `#` link, or a tap on a heading that is the link, copies the link's address and puts it in the address bar. The page does not move, and no step is added to the browser's history. On a wide screen, the `#` turns into a check for a moment. On a narrow screen, the heading is tinted and "Link copied" shows above or below it for a moment. Screen readers say "Link copied" on every screen. Where the browser refuses the clipboard, as for some pages opened from a file, only the address changes. A highlighted target stays highlighted. To open the link in a new tab, Ctrl-click or Cmd-click it.
+A click on a `#` link, or a tap on a heading that is the link, copies the link's address and puts it in the address bar. The page does not move, and no step is added to the browser's history. The heading is tinted for a moment. On a wide screen, the `#` turns into a check, and on a narrow screen "Link copied" shows above or below the heading. Screen readers say "Link copied" on every screen. Where the browser refuses the clipboard, as for some pages opened from a file, only the address changes. A highlighted target stays highlighted. To open the link in a new tab, Ctrl-click or Cmd-click it.
 
 ### Copying text with math
 
@@ -549,7 +554,7 @@ With JavaScript off, the page is still readable. These controls work for the pag
 
 These do not work:
 
-- the search field
+- the search
 - the keys
 - preview cards
 - copying a heading's address with its `#` link, which goes to the heading instead

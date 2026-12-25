@@ -40,7 +40,7 @@
     "options": ["--pad", "50"]
   },
   {
-    "name": "filter",
+    "name": "search",
     "page": "test",
     "widths": [1400, 390],
     "then": "(() => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })); const input = document.querySelector('.tex8web-search-field'); if (!input) return; input.value = 'the'; input.dispatchEvent(new Event('input')); })()",

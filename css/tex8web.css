@@ -186,6 +186,21 @@ a.url, .path, .tex8web-nolinkurl { hyphens: manual; }
         --tex8web-highlight: color-mix(in srgb, #E3C3D1 20%, var(--tex8web-bg));
         --tex8web-mark: color-mix(in srgb, #B49627 50%, var(--tex8web-bg));
         --tex8web-light-picture: normal; --tex8web-text-scheme: light; } }
+/* For a reader who asks for more contrast, the grays mixed darker on any
+   page: on white and on #201E1D, muted with a contrast of 7 and faint of
+   4.5. They are gray on a page with no page color, as without the
+   request, and mixed from the text on a colored page */
+@media (prefers-contrast: more) {
+    :root { --tex8web-muted: light-dark(color-mix(in oklab, #000000 56%, var(--tex8web-bg)),
+            color-mix(in oklab, #E3E3E3 75%, var(--tex8web-bg)));
+        --tex8web-faint: light-dark(color-mix(in oklab, #000000 48%, var(--tex8web-bg)),
+            color-mix(in oklab, #E3E3E3 62%, var(--tex8web-bg))); }
+    :root:where(.tex8web-page-color, .tex8web-dark-page) {
+        --tex8web-muted: light-dark(color-mix(in oklab, var(--tex8web-text) 56%, var(--tex8web-bg)),
+            color-mix(in oklab, var(--tex8web-text) 75%, var(--tex8web-bg)));
+        --tex8web-faint: light-dark(color-mix(in oklab, var(--tex8web-text) 48%, var(--tex8web-bg)),
+            color-mix(in oklab, var(--tex8web-text) 62%, var(--tex8web-bg))); }
+}
 /* (the document's colors also in the table of contents' copied headings
    and in search results, which keep their styles) */
 .tex8web-dark-page main, .tex8web-dark-page .tex8web-preview,
@@ -1521,7 +1536,8 @@ blockquote.quote, blockquote.quotation { margin-inline: 2.5rem; }
    Chrome focuses a clicked link, which would stay shown until the next
    click) */
 .tex8web-permalink { position: absolute; transform: translateX(-100%);
-    padding-inline-end: 0.3em; color: var(--tex8web-faint); font-weight: normal; opacity: 0; }
+    padding-inline-end: 0.3em; color: var(--tex8web-faint); font-weight: normal; opacity: 0;
+    -webkit-tap-highlight-color: transparent; }
 :is(.partHead, .likepartHead, h2, h3, h4, h5, h6, .newtheorem):hover .tex8web-permalink,
     .tcolorbox:hover > .tcolorbox-title > .tex8web-permalink, .tex8web-permalink:focus-visible { opacity: 1; }
 @media (hover: none) { .tex8web-permalink { opacity: 1; } }
@@ -1543,8 +1559,7 @@ blockquote.quote, blockquote.quotation { margin-inline: 2.5rem; }
 /* "Link copied" after a click on a # link (tex8web-page.js), in a live
    region, which screen readers say. On a narrow screen, where the # is
    transparent, it shows in a callout by the tapped heading, placed by the
-   page script, in the page's colors swapped. The heading takes the tint
-   of a link's target. One drop shadow covers the box and its point,
+   page script, in the page's colors swapped. One drop shadow covers the box and its point,
    a triangle 10px wide and 7px high (tex8web-page.js) that overlaps the
    box by 1px, so that no seam shows. On a wide screen, where the # turns
    into a check, the note is not shown */
@@ -1567,6 +1582,8 @@ blockquote.quote, blockquote.quotation { margin-inline: 2.5rem; }
 .tex8web-copied[data-corner="left"][data-below] { border-top-left-radius: 0; }
 .tex8web-copied[data-corner="right"][data-below] { border-top-right-radius: 0; }
 .tex8web-copied.tex8web-shown { opacity: 1; }
+/* (a copied link's heading, on every screen, in the tint of a link's
+   target) */
 .tex8web-tinted { background-color: var(--tex8web-highlight); }
 @media (prefers-reduced-motion: no-preference) {
     .tex8web-copied { transition: opacity var(--tex8web-fade); }
@@ -1655,8 +1672,11 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     padding: calc(env(safe-area-inset-top, 0px) + 0.625rem) 0.875rem 0.625rem;
     border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent);
     background-color: var(--tex8web-bg); }
+/* (with no gray tap box in Safari, as here and on a heading's link and a
+   search's row the page shows its own response to a tap) */
 .tex8web-control { display: inline-flex; padding: 0.375rem; border: 0;
-    border-radius: 0.375rem; color: var(--tex8web-muted); background: none; cursor: pointer; }
+    border-radius: 0.375rem; color: var(--tex8web-muted); background: none; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; }
 .tex8web-control:hover, .tex8web-control:focus-visible, .tex8web-control:has(:focus-visible) {
     color: var(--tex8web-text); background-color: var(--tex8web-hover); }
 /* (the theme button needs tex8web-page.js, but tex8web-head.js's class
@@ -1815,9 +1835,12 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
    entries'. The space below it is set on the table of contents heading,
    so that it does not change with the title's size) */
 .tex8web-toc-doctitle { display: block; font-size: 1.25em; line-height: 1.25; }
-.tex8web-toc-title { margin-block: 0 0.5em; font-weight: bold; }
+/* (the table of contents heading as close to the first entry as in the
+   PDF: the entries' line apart, from their leading and padding alone, not
+   the page's space between a paragraph and a block) */
+.tex8web-toc-title { margin-block: 0; font-weight: bold; }
 .tex8web-toc-doctitle + .tex8web-toc-title { margin-block-start: 2.25em; }
-.tex8web-toc .tableofcontents { font-size: 0.875em; line-height: 1.25; }
+.tex8web-toc .tableofcontents { margin-top: 0; font-size: 0.875em; line-height: 1.25; }
 .tex8web-toc .tableofcontents > span { padding-top: 0.3em; }
 /* (tex4ht hyphenates links. An entry's link fills its line to the
    chevron, so that the highlight and the area to click are as wide for a
@@ -1983,7 +2006,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 .tex8web-search-results [role="option"]:first-child { padding-top: 0; }
 .tex8web-search-results [role="option"] > a { display: block; position: relative; margin-inline: -0.5rem;
     padding: 0.25rem 0.875rem; border-radius: 0.375rem; color: inherit;
-    text-wrap-style: balance; hyphens: manual; }
+    text-wrap-style: balance; hyphens: manual; -webkit-tap-highlight-color: transparent; }
 .tex8web-search-results [role="option"] > a::before { content: ""; position: absolute;
     inset: -0.125rem -0.375rem 0; }
 /* (the row the mouse or the arrow keys reached, which Enter follows.
@@ -2532,6 +2555,45 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     100% { opacity: 1; translate: 0; } }
 @keyframes tex8web-in-left { 0%, 35% { opacity: 0; translate: -1rem; animation-timing-function: cubic-bezier(0, 0, 0.2, 1); }
     100% { opacity: 1; translate: 0; } }
+
+/* --- squircles --------------------------------------------------------- */
+
+/* Where a browser draws them, the interface's rounded corners are
+   squircles at 1.8 times the radius, which cut as deep into the corner as
+   the round corners above: the controls, the search, the "Link copied"
+   callout, the preview cards, and the highlights. The document's boxes
+   keep the PDF's round corners. Each rule repeats the corners of its rule
+   above, square ones too */
+@supports (corner-shape: squircle) {
+    .tex8web-control, .tex8web-search-results [role="option"] > a { corner-shape: squircle; border-radius: 0.675rem; }
+    .tex8web-preview { corner-shape: squircle; border-radius: 0.9rem; }
+    .tex8web-copied { corner-shape: squircle; border-radius: 10.8px; }
+    .tex8web-toc a[aria-current],
+    .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
+    .tex8web-sidenote.tex8web-pointed { corner-shape: squircle; border-radius: 0.36em; }
+    .tex8web-search-results mark { corner-shape: squircle; border-radius: 0.27em; }
+    .tex8web-search-results .tex8web-search-hit { corner-shape: squircle; border-radius: 0.18em; }
+    @media (hover: hover) {
+        .tex8web-toc a:not([aria-current]):hover { corner-shape: squircle; border-radius: 0.36em; }
+    }
+    @media (min-width: 48rem) {
+        .tex8web-search { corner-shape: squircle; border-radius: 0 0 0 0.9rem; }
+    }
+    @media (--tex8web-wide) {
+        .tex8web-controls { corner-shape: squircle; border-radius: 0.9rem; }
+        @media screen {
+            .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped { corner-shape: squircle;
+                border-radius: 0.36em 0.36em 0 0; }
+            .tex8web-sidenote:has(> .tex8web-note-toggle) { corner-shape: squircle; border-radius: 0.36em; }
+        }
+    }
+    @media screen and not (--tex8web-wide) {
+        @media (hover: hover) {
+            .tex8web-sidenote:has(> .tex8web-note-toggle):hover { corner-shape: squircle;
+                border-start-end-radius: 0.36em; }
+        }
+    }
+}
 
 /* --- forced colors ----------------------------------------------------- */
 

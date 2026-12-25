@@ -4940,7 +4940,7 @@ const tablePictureWords = new RegExp(String.raw`\b(?:` + ['AlphaOne', 'Gamma', '
   'InCell', 'Head', 'Hue', 'Tint', 'InFigure', 'InTheorem', 'Slanted', 'Sans', 'Mono', 'Small', 'InkLabel', 'InkOne',
   'InkRight', 'InkRot', 'OverLabel', 'Striped', 'TikzCell'].join('|') + String.raw`)\b`);
 
-// Terms (\WebTerm), with ids for the table of contents filter; in a heading,
+// Terms (\WebTerm), with ids for the search to link to; in a heading,
 // only the term's text in the heading's id and table of contents entry
 const terms = {
   'test': [/<span class='tex8web-term' id='term-inner-product'>/, /<span class='tex8web-term' id='term-ball'>/],

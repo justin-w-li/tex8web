@@ -183,7 +183,7 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
     }
   };
 
-  async function attach(targetId, url, { javascript = true, width = 1000, height = 900, colorScheme = 'light', reducedMotion = false, forcedColors = false, before, touch = false, fontSize, mobile = false }) {
+  async function attach(targetId, url, { javascript = true, width = 1000, height = 900, colorScheme = 'light', reducedMotion = false, forcedColors = false, moreContrast = false, before, touch = false, fontSize, mobile = false }) {
     const page = await connect(`ws://127.0.0.1:${port}/devtools/page/${targetId}`);
     // (mobile: a phone in Chrome's device mode, which reads the page's
     // viewport meta tag)
@@ -193,7 +193,8 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
     const features = [{ name: 'prefers-color-scheme', value: colorScheme },
       ...reducedMotion ? [{ name: 'prefers-reduced-motion', value: 'reduce' }] : [],
       // (Windows' high-contrast mode, as Chrome emulates it)
-      ...forcedColors ? [{ name: 'forced-colors', value: 'active' }] : []];
+      ...forcedColors ? [{ name: 'forced-colors', value: 'active' }] : [],
+      ...moreContrast ? [{ name: 'prefers-contrast', value: 'more' }] : []];
     await page.send('Emulation.setEmulatedMedia', { features });
     if (!javascript) await page.send('Emulation.setScriptExecutionDisabled', { value: true });
     // (offline, every other request is aborted, so that a navigation away
