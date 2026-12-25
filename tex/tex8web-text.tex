@@ -1074,9 +1074,10 @@
 % \backmatter) has an empty label, and \l:bel (latex.4ht:422-437) gives a
 % \label after it the anchor <heading>doc. Both hold only while
 % \:@currentlabel is undefined. tex4ht's \refstepcounter
-% (latex.4ht:517-522) defines it outside any group, and \cur:lbl
-% (latex.4ht:500-516) then takes the label from it: the last counter
-% stepped, or \@currentlabel, which a heading sets to \p@<unit>\the<unit>.
+% (latex.4ht:517-522) defines it, and a call outside any group leaves it
+% defined. \cur:lbl (latex.4ht:500-516) then takes the label from it:
+% the last counter stepped, or \@currentlabel, which a heading sets to
+% \p@<unit>\the<unit>.
 % That label names no anchor when the heading has no number or its
 % \p@<unit> is not empty. Every heading undefines \:@currentlabel, as no
 % counter has been stepped since the heading.

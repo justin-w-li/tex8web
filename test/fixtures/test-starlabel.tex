@@ -1,13 +1,13 @@
-% A \label right after an unnumbered heading, in a document that stepped a
-% counter with \refstepcounter outside a group before: a starred heading,
-% two labels on one heading, a \paragraph below the depth of numbering,
-% and a \section after \setcounter{secnumdepth}{0}. Each reference
-% links to an anchor in the heading's unit. A label after a starred
-% heading prints the number that the PDF prints, the last one stepped.
-% Labels on numbered headings,
-% one with a prefix in its \ref after a step, items, equations, theorems, and captions, a label before the first
-% step, and a label on a counter stepped right after a starred heading
-% keep their targets.
+% A \label right after an unnumbered heading, in a document that stepped
+% a counter with \refstepcounter outside a group before: a starred
+% heading, two labels on one heading, a \paragraph below the depth of
+% numbering, and a \section after \setcounter{secnumdepth}{0}. Each
+% reference links to an anchor in the heading's unit. A label after a
+% starred heading prints the number that the PDF prints, the last one
+% stepped. Labels on numbered headings, one with a prefix in its \ref
+% after a step, items, equations, theorems, and captions keep their
+% targets. So do a label before the first step and a label on a counter
+% stepped right after a starred heading.
 \documentclass{article}
 \newcounter{item}
 \newcounter{other}
