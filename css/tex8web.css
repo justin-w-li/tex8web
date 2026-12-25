@@ -772,10 +772,12 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
 .tex8web-makebox-c > span { transform: translateX(-50%); }
 .tex8web-makebox-r > span { left: auto; right: 0; }
 .tex8web-makebox .tex8web-rule { max-width: var(--tex8web-column); }
-/* (on a narrow screen, such text past the window is cut at its edge, so
-   that the page does not scroll sideways) */
-@media screen and not (--tex8web-wide) {
-    :root:has(.tex8web-makebox) { overflow-x: clip; }
+/* (on a phone, where the body is as wide as the window, such text past
+   the window is cut at its edge, so that the page does not scroll
+   sideways. The root's auto keeps the body's clip on the body: a clip
+   passed to the window would be hidden, which focus can still scroll) */
+@media screen and (--tex8web-phone) {
+    :root:has(.tex8web-makebox) { overflow-x: auto; }
     html body:has(.tex8web-makebox) { overflow-x: clip; } }
 /* (a box that holds only leaders, as titlesec's \titlerule*: tex4ht's
    copies of the leaders' box, or underscores for a rule, spread to the

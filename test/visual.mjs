@@ -2086,7 +2086,7 @@ const boxInk = labels => `((labels) => {
     const em = parseFloat(getComputedStyle(box).fontSize);
     const tops = [...range.getClientRects()].filter(r => r.width > 0).map(r => r.top);
     let shown = ink.width > 0 && ink.left >= 0 && ink.right <= innerWidth;
-    for (let el = box.firstElementChild; el && el !== document.body; el = el.parentElement) {
+    for (let el = box.firstElementChild; el && el !== document.documentElement; el = el.parentElement) {
       const style = getComputedStyle(el), r = el.getBoundingClientRect();
       if (style.visibility === 'hidden' || style.opacity === '0') shown = false;
       if ((style.overflowX !== 'visible' || style.clipPath !== 'none') && (ink.left < r.left - 0.5 || ink.right > r.right + 0.5)) shown = false;
@@ -2167,6 +2167,30 @@ const boxJoined = `(() => {
     }
   }
   return wrong;
+})()`;
+// (the cut on a phone taken off the page, and the text of the boxes that
+// the fixtures place past the window, at a line's end or after a list's
+// indent, taken out, so that what else passes the window shows)
+const boxUncut = `(() => {
+  for (const el of [document.documentElement, document.body]) el.style.overflowX = 'visible';
+  for (const block of document.querySelectorAll('main p, main li')) {
+    if (!/^(Ends a line|Text over a rule in)/.test(block.textContent.trim())) continue;
+    for (const text of block.querySelectorAll('.tex8web-makebox > span')) text.style.display = 'none';
+  }
+})()`;
+// (no link in a box, focused, and no scroll to the right, moves the page
+// sideways: what is cut is not scrolled to)
+const boxSideways = `(() => {
+  const moved = [];
+  document.documentElement.style.scrollBehavior = 'auto';
+  for (const a of document.querySelectorAll('main .tex8web-makebox a')) {
+    a.focus();
+    if (scrollX) moved.push(\`the link "\${a.textContent.trim().slice(0, 20)}", focused, moves the page \${scrollX}px sideways\`);
+    scrollTo({ left: 0, top: scrollY, behavior: 'instant' });
+  }
+  scrollTo({ left: 10000, top: scrollY, behavior: 'instant' });
+  if (scrollX) moved.push(\`a scroll to the right moves the page \${scrollX}px sideways\`);
+  return moved;
 })()`;
 // The distance from a character in inline formulas to the next, in ems of
 // the formula, as TeX sets it: each [formula, character, distance], for the
@@ -7135,14 +7159,25 @@ async function compare(chrome, doc, ok) {
             }
           });
         }
-        // (at 390px, nothing past the column and the page no wider than
-        // the window: a rule in a box of no width is cut at the column)
+        // (at 390px, the page no wider than the window, with what passes
+        // it cut and not scrolled to; and with the cut and the boxes placed
+        // past the window taken off, nothing past the column or the window:
+        // a rule in a box of no width is cut at the column)
         if (doc.name in boxWidths) {
+          const url = pathToFileURL(file).href;
           for (const what of await fits(chrome, file)) problems.push(`${name}: at 390px: ${what}`);
-          // (a box's text past the window, at a line's end or after a
-          // list's indent, is cut there)
-          const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 390 }, at => at.evaluate(filledFit));
-          for (const what of wrong.filter(what => !/^"(Ends a line|Text over a rule in)/.test(what))) problems.push(`${name}: at 390px: ${what}`);
+          const moved = await chrome.withPage(url, { width: 390, height: 844 }, at => at.evaluate(boxSideways));
+          for (const what of moved) problems.push(`${name}: at 390px: ${what}`);
+          const [width, room] = await chrome.withPage(url, { width: 390, height: 844 }, async at => {
+            await at.evaluate(boxUncut);
+            return at.evaluate('[document.documentElement.scrollWidth, document.documentElement.clientWidth]');
+          });
+          if (width > room) problems.push(`${name}: at 390px, uncut: ${width - room}px wider than a screen ${room}px wide`);
+          const wrong = await chrome.withPage(url, { javascript: false, width: 390 }, async at => {
+            await at.evaluate(boxUncut);
+            return at.evaluate(filledFit);
+          });
+          for (const what of wrong) problems.push(`${name}: at 390px, uncut: ${what}`);
           for (const width of [390, 1024]) {
             const joins = await chrome.withPage(pathToFileURL(file).href, { width }, at => at.evaluate(boxJoined));
             for (const what of joins) problems.push(`${name}: at ${width}px: ${what}`);
