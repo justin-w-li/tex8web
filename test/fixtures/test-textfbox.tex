@@ -11,9 +11,11 @@
 % share of the line, a width in another length, the
 % [s] position, other \fboxsep and \fboxrule, \fbox through a macro,
 % in color, in \emph, under a brace, in an equation, and in \intertext.
+% Shares of the line in a minipage, a p cell, and a column of multicols.
 \documentclass{article}
 \usepackage{amsmath,amsthm}
 \usepackage{xcolor}
+\usepackage{multicol}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}
 \newcommand{\nott}{\ensuremath{\neg}}
@@ -57,5 +59,15 @@ Shares in a script, $x_{\text{\makebox[.25\linewidth][l]{8}}}$, and in a footnot
 \begin{itemize}
 \item In a list, $\text{\makebox[.5\linewidth][r]{3}}$.
 \end{itemize}
+\begin{minipage}{.4\textwidth}
+A minipage, $\text{\makebox[\linewidth][r]{?}}$ and $\text{\makebox[.5\textwidth][l]{!}}$.
+\end{minipage}
+
+\begin{tabular}{p{.3\textwidth}}
+A cell, $\text{\makebox[\linewidth][r]{@}}$
+\end{tabular}
+\begin{multicols}{2}
+A column, $\text{\makebox[\columnwidth][r]{;}}$.
+\end{multicols}
 \subsection{A share \texorpdfstring{$\text{\makebox[.3\textwidth][l]{9}}$}{9}} in a heading.
 \end{document}

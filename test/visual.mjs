@@ -1410,10 +1410,14 @@ const boxPlace = ([want, frame]) => `(() => {
       of = {left: rect.left + rule + padding, right: rect.right - rule - padding, width: inside - 2 * padding};
     }
     // (within: the element whose content box is the line, as an item for
-    // \\linewidth in a list)
+    // \\linewidth in a list, a minipage, a p cell, or a multicols block,
+    // whose column is the line)
     const inner = within && c.closest(within), inside = inner && getComputedStyle(inner);
-    const full = inner ? inner.getBoundingClientRect().width - parseFloat(inside.paddingLeft) - parseFloat(inside.paddingRight)
-      - parseFloat(inside.borderLeftWidth) - parseFloat(inside.borderRightWidth) : line;
+    const content = inner && inner.getBoundingClientRect().width - parseFloat(inside.paddingLeft) - parseFloat(inside.paddingRight)
+      - parseFloat(inside.borderLeftWidth) - parseFloat(inside.borderRightWidth);
+    // (in columns, the line is one column)
+    const count = inner ? parseInt(inside.columnCount) || 1 : 1;
+    const full = inner ? (content - (count - 1) * (parseFloat(inside.columnGap) || 0)) / count : line;
     if (share && Math.abs(box.getBoundingClientRect().width - share * full) / em > 0.05) {
       wrong.push([\`the box of \${want}\`, (box.getBoundingClientRect().width / em).toFixed(3) + 'em wide', (share * full / em).toFixed(3) + 'em']);
     }
@@ -1439,7 +1443,12 @@ const boxPlaces = {
     ['Y', 'left'], ['Z', 'right'], ['4', 'left', 0.5], ['5', 'right', 0.25], ['6', 'left', 0.3, true],
     // (shares of the line in a subscript, a footnote, a list, whose
     // \linewidth is the width of its item's text, and a heading)
-    ['8', 'left', 0.25], ['7', 'left', 0.5], ['3', 'right', 0.5, false, '.tex8web-list > * > :last-child'], ['9', 'left', 0.3]], 'op'],
+    ['8', 'left', 0.25], ['7', 'left', 0.5], ['3', 'right', 0.5, false, '.tex8web-list > * > :last-child'], ['9', 'left', 0.3],
+    // (in a minipage .4 of the text wide, whose \linewidth and \textwidth
+    // are its width, a p cell .3 of the text wide, which would widen to
+    // its content, and a column of multicols)
+    ['?', 'right', 1, false, '.tex8web-minipages > div'], ['!', 'left', 0.5, false, '.tex8web-minipages > div'],
+    ['@', 'right', 0.3], [';', 'right', 1, false, '.tex8web-multicols']], 'op'],
 };
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
 const mathGaps = {

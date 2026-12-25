@@ -973,23 +973,59 @@ function tex8web(config, tex, sizes) {
     return scale;
   }
   // the place of a formula: indent, the indent of its lists and quotes in
-  // body ems; and width, the width of a margin note or the table of
-  // contents it is in, less the indents inside it, or Infinity
+  // body ems; width, the width of a margin note or the table of contents
+  // it is in, less the indents inside it, or Infinity; scale, the size
+  // of its text in body ems; and box, the innermost box that sets the
+  // line, or null: its width in body ems, the indent inside it, and the
+  // lengths of the line it sets (a minipage all four, a \parbox, a p
+  // cell, or a \multirow \linewidth and \hsize, and a column of
+  // multicols also \columnwidth)
   function placeOf(math, adaptor) {
     // (the indents are taken from the room of each box they are in: a
     // margin note's or the table of contents' only those inside it)
-    let indent = 0, width = Infinity;
-    if (!math?.start?.node || adaptor.kind(math.start.node) === 'body') return {indent, width};
+    let indent = 0, width = Infinity, scale = 1, contents = false, box = null;
+    if (!math?.start?.node || adaptor.kind(math.start.node) === 'body') return {indent, width, scale, box};
     for (let up = adaptor.parent(math.start.node); up && adaptor.kind(up) !== 'body'; up = adaptor.parent(up)) {
       const style = adaptor.getAttribute(up, 'style') || '';
+      if (!box && tex.textwidth) {
+        // (a box's --tex8web-share is of the document's text width,
+        // tex8web-text.tex; a column of multicols is the block's share
+        // less the room it lacks and its gaps, divided by the count)
+        const share = style.match(/--tex8web-share:\s*([\d.]+)/);
+        const count = style.match(/--tex8web-multicols-count:\s*(\d+)/);
+        if (share) {
+          const minipage = /\btex8web-(?:minipage-|varwidth\b)/.test(adaptor.getAttribute(up, 'class') || '');
+          box = {width: parseFloat(share[1]) * tex.textwidth, indent,
+            sets: minipage ? ['linewidth', 'textwidth', 'columnwidth', 'hsize'] : ['linewidth', 'hsize']};
+        } else if (count) {
+          const n = +count[1], gap = parseFloat(style.match(/--tex8web-multicols-gap:\s*([\d.]+)/)?.[1] ?? 0);
+          const less = parseFloat(style.match(/--tex8web-multicols-less:\s*([\d.]+)/)?.[1] ?? 0);
+          const all = parseFloat(style.match(/--tex8web-multicols-share:\s*([\d.]+)/)?.[1] ?? 1) * tex.textwidth - less;
+          box = {width: (all - (n - 1) * gap) / n, indent, sets: ['linewidth', 'columnwidth', 'hsize']};
+        }
+      }
       const list = style.match(/--tex8web-list-indent:\s*([\d.]+)em/);
       if (list) indent += parseFloat(list[1]);
       else if (hasClass(adaptor, up, 'description') || hasClass(adaptor, up, 'quote')
         || hasClass(adaptor, up, 'quotation') || hasClass(adaptor, up, 'verse')) indent += 2.5;
       if (hasClass(adaptor, up, 'tex8web-sidenote')) width = Math.min(width, wideMarginal - indent);
-      if (hasClass(adaptor, up, 'tex8web-toc')) width = Math.min(width, wideToc - indent);
+      const size = style.match(/--tex8web-math-size:\s*([\d.]+)/);
+      if (size) scale *= parseFloat(size[1]);
+      const level = adaptor.kind(up) === '#text' ? null : (adaptor.getAttribute(up, 'class') || '')
+        .match(/\b(?:like)?(title|part|chapter|appendix|section|subsection|subsubsection|paragraph|subparagraph)(Head|Toc)\b/);
+      if (level) {
+        const name = level[1] === 'appendix' ? 'chapter' : level[1];
+        scale *= level[2] === 'Head' ? pageSize(name, name === 'part' ? 2 : 1)
+          : pageSize(`toc-${name}`, name === 'part' ? 1.1 : 1);
+      }
+      if (hasClass(adaptor, up, 'tableofcontents')) contents = true;
+      if (hasClass(adaptor, up, 'tex8web-toc-doctitle')) scale *= 1.25;
+      if (hasClass(adaptor, up, 'tex8web-toc')) {
+        width = Math.min(width, wideToc - indent);
+        if (contents) scale *= 0.875;
+      }
     }
-    return {indent, width};
+    return {indent, width, scale, box};
   }
   // (less is room in body ems that the line keeps for an \hspace after
   // the math, spaced below)
@@ -1809,7 +1845,7 @@ function tex8web(config, tex, sizes) {
       if (line) {
         if (!tex.textwidth) return {width: ''};
         const part = +(line[1] ?? 1);
-        return {width: +(part * tex.textwidth).toFixed(3) + 'em', line: {share: part, indented: line[2] === 'linewidth'}};
+        return {width: +(part * tex.textwidth).toFixed(3) + 'em', line: {share: part, length: line[2]}};
       }
       return {width: boxShare.test(width) || !width.includes('\\') ? width : ''};
     };
@@ -1856,15 +1892,19 @@ function tex8web(config, tex, sizes) {
     // the mpadded, the scale of its script level and of the formula's text,
     // as in a footnote or a heading. A share of \linewidth leaves out the
     // indent of the lists and quotes around the formula, as LaTeX's
-    // \linewidth leaves out \leftmargin. Internal: the mpadded wrapper's
+    // \linewidth leaves out \leftmargin. In a box that sets the length, as
+    // \linewidth in a minipage, it is a share of the box's width, less the
+    // indents inside the box (placeOf). Internal: the mpadded wrapper's
     // dimen, which getDimens calls for its width)
     const {ChtmlMpadded} = MathJax._.output.chtml.Wrappers.mpadded;
     const dimen = ChtmlMpadded.prototype.dimen;
     ChtmlMpadded.prototype.dimen = function (length, bbox, d = '', m = null) {
       const line = d === 'w' && this.node.getProperty('tex8web-line');
       if (!line) return dimen.call(this, length, bbox, d, m);
-      const {indent} = placeOf(this.jax.math, this.jax.adaptor), scale = mathScale(this.jax.math, this.jax.adaptor);
-      const width = line.share * (tex.textwidth - (line.indented ? indent : 0)) / (scale * this.bbox.scale);
+      const {indent, scale, box} = placeOf(this.jax.math, this.jax.adaptor);
+      const own = box?.sets.includes(line.length);
+      const width = line.share * ((own ? box.width : tex.textwidth)
+        - (line.length === 'linewidth' ? (own ? box.indent : indent) : 0)) / (scale * this.bbox.scale);
       return m === null ? width : Math.max(m, width);
     };
     new CharacterMap('tex8web-text-dash', parser => { parser.text += dashes(parser); }, {'-': '-'});
