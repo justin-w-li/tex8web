@@ -41,6 +41,10 @@
 % \begin{document} hook, geometry's included)
 \newdimen\web@textwidth
 \web@textwidth\textwidth
+% the column width as the document begins, the text width but in a
+% document set in two columns, whose page has one
+\newdimen\web@columnwidth
+\web@columnwidth\columnwidth
 % \Css, with its argument expanded now rather than when tex4ht writes it
 \newcommand\web@Css[1]{\edef\web@css{\noexpand\Css{#1}}\web@css}
 % the place of the static styles: lua/tex8web/assets.lua puts

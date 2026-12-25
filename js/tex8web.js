@@ -43,6 +43,8 @@
 //     of \scriptfont2, which sets TeX's mu in script style
 //   textwidth: the text width, the line of the page, for a \makebox or
 //     \framebox in text in math whose width is a share of the line
+//   columnwidth: the column width, the text width but in a document set
+//     in two columns, \linewidth, \columnwidth, and \hsize for those boxes
 //   descindent: a description's indent, the first level's \leftmargin,
 //     which the stylesheet's --tex8web-leftmargin is
 // In a page, this file configures MathJax from the page's tex8web-config
@@ -989,9 +991,13 @@ function tex8web(config, tex, sizes) {
     // (line is what the indents and right margins take from \linewidth
     // in body ems: a description's indent, on its dl, is descindent, and
     // a quote's and a quotation's blockquote have 2.5rem on each side, as
-    // LaTeX's quote has \rightmargin as wide as \leftmargin. indent, for
-    // the room of wide math, counts 2.5em for each element of a
-    // description, quote, quotation, or verse)
+    // LaTeX's quote has \rightmargin as wide as \leftmargin. A generic
+    // list's dl, class list<depth>, and a trivlist's have a <dd> indented
+    // by the browser's 40px, 2.5rem (html4.4ht; tex8web.css has no rule
+    // for it), so that a box of the line ends at the right margin, as in
+    // the PDF, where a trivlist has no indent. indent, for the room of
+    // wide math, counts 2.5em for each element of a description, quote,
+    // quotation, or verse)
     const descIndent = tex.descindent ?? 2.5;
     let indent = 0, line = 0, width = Infinity, scale = 1, contents = false, box = null;
     if (!math?.start?.node || adaptor.kind(math.start.node) === 'body') return {indent, line, width, scale, box};
@@ -1027,6 +1033,8 @@ function tex8web(config, tex, sizes) {
         if (adaptor.kind(up) === 'dl') line += descIndent;
         else if (adaptor.kind(up) === 'blockquote') line += 5;
         else if (hasClass(adaptor, up, 'verse')) line += 2.5;
+      } else if (adaptor.kind(up) === 'dl' && /(?:^|\s)(?:list\d+|trivlist)(?:\s|$)/.test(adaptor.getAttribute(up, 'class') || '')) {
+        line += 2.5;
       }
       if (hasClass(adaptor, up, 'tex8web-sidenote')) width = Math.min(width, wideMarginal - indent);
       const size = style.match(/--tex8web-math-size:\s*([\d.]+)/);
@@ -1844,14 +1852,16 @@ function tex8web(config, tex, sizes) {
     };
     // (the frame in the color of a \color before it, as LaTeX draws it,
     // which textmacros gives only to token nodes)
-    const frame = (parser, node) => {
+    // (padding 0 gives a frame with no padding)
+    const frame = (parser, node, padding) => {
       const color = parser.stack.env.mathcolor;
-      return parser.create('node', 'menclose', [node], color ? {notation: 'box', mathcolor: color} : {notation: 'box'});
+      return parser.create('node', 'menclose', [node],
+        {notation: 'box', ...color && {mathcolor: color}, ...padding === 0 && {'data-padding': '0'}});
     };
     // (a width of a share of the line, as .5\linewidth, also with TeX's
     // decimal comma, is marked tex8web-line with the share, for the
     // mpadded's wrapper below, and written in the MathML as that share of
-    // the page's text width in body ems. A width of a share of the text's
+    // the line outside a list or a box (top) in body ems. A width of a share of the text's
     // own box, as 1.5\width, stays as written, with a point for a comma:
     // the mpadded reads a value that names width, height, or depth
     // as that share of its child's dimension (MathJax's CommonMpadded
@@ -1876,19 +1886,24 @@ function tex8web(config, tex, sizes) {
       const match = width.match(unitLength);
       if (!match) return {width: ''};
       const value = parseFloat(match[1].replace(',', '.')), unit = match[2].toLowerCase();
-      if (!(value > 0)) return {width: '0em'};
-      if (!points[unit]) return {width: value + unit};
+      if (!(value > 0)) return {width: '0em', ems: 0};
+      if (!points[unit]) return {width: value + unit, ems: unit === 'em' ? value : value * (tex.xheight ?? 0.431)};
       const ems = value * points[unit] * (tex.pt ?? 0.1);
-      return {width: +ems.toFixed(4) + 'em', fixed: ems};
+      return {width: +ems.toFixed(4) + 'em', fixed: ems, ems};
     };
+    // (the length of the line outside a list or a box: \textwidth, and in
+    // a document set in two columns the column for the other three, as
+    // for an image of a share of \linewidth, which tex8web-text.tex sets
+    // as a share of the text width)
+    const top = length => length === 'textwidth' ? tex.textwidth : tex.columnwidth ?? tex.textwidth;
     const lineShare = new RegExp(`^${share}(linewidth|textwidth|columnwidth|hsize)\\s*$`);
     const boxShare = new RegExp(`^${share}(?:width|height|depth)\\s*$`);
     const boxWidth = width => {
       const line = width.match(lineShare);
       if (line) {
         if (!tex.textwidth) return {width: ''};
-        const part = +(line[1]?.replace(',', '.') ?? 1);
-        return {width: +(part * tex.textwidth).toFixed(3) + 'em', line: {share: part, length: line[2]}};
+        const part = +(line[1]?.replace(',', '.') ?? 1), ems = part * top(line[2]);
+        return {width: +ems.toFixed(3) + 'em', line: {share: part, length: line[2]}, ems};
       }
       return boxShare.test(width) ? {width: width.replace(',', '.')} : length(width);
     };
@@ -1896,27 +1911,40 @@ function tex8web(config, tex, sizes) {
     // \@iframebox puts \fboxsep inside it, so that the frame is <w> wide
     // plus its rules: the mpadded of width <w> goes in one narrower by the
     // padding of MathJax's frame (CommonMenclose's PADDING) on both sides,
-    // moved left by that much for centered text and twice that at the right)
+    // moved left by that much for centered text and twice that at the right.
+    // A <w> less than the padding on both sides, as 0pt, gives a frame
+    // with no padding around the mpadded of width <w>, which the text sticks
+    // out of, as in LaTeX's frame of such a width, where the outer mpadded
+    // would be clamped at 0 and the frame widened by its padding. Whether
+    // <w> is less is judged in body ems for a share of the line and a
+    // length in TeX's units, which the mpadded's wrapper below divides by
+    // the size of its script level and of the formula's text; a <w> of a
+    // share of the text's own width is not less. sized gives the node and
+    // the padding of its frame)
     const framePadding = 0.2;
     const sized = (parser, name, padding = 0) => {
-      const {width, line, fixed} = boxWidth(parser.GetBrackets(name, ''));
+      const {width, line, fixed, ems} = boxWidth(parser.GetBrackets(name, ''));
       const align = {l: 'left', s: 'left', r: 'right'}[parser.GetBrackets(name, 'c')] ?? 'center';
       const text = parser.ParseTextArg(name, {});
-      if (!width) return text;
+      if (!width) return {node: text, padding};
       const padded = parser.create('node', 'mpadded', [text], {width, 'data-align': align});
       if (line) padded.setProperty('tex8web-line', line);
       if (fixed) padded.setProperty('tex8web-fixed', fixed);
       const size = parser.stack.env.mathsize;
       const box = size ? parser.create('node', 'mstyle', [padded], {mathsize: size}) : padded;
-      if (!padding) return box;
+      if (!padding) return {node: box, padding};
+      if (ems !== undefined && ems * (line || fixed ? 1 : parseFloat(size) || 1) < 2 * padding) return {node: box, padding: 0};
       const lspace = {left: 0, center: -padding, right: -2 * padding}[align];
-      return parser.create('node', 'mpadded', [box], {width: -2 * padding + 'em', lspace: lspace + 'em'});
+      return {node: parser.create('node', 'mpadded', [box], {width: -2 * padding + 'em', lspace: lspace + 'em'}), padding};
     };
     new CommandMap('tex8web-text', {
       text: group, mbox: group, hbox: group,
       fbox: (parser, name) => parser.Push(frame(parser, parser.ParseTextArg(name, {}))),
-      framebox: (parser, name) => parser.Push(frame(parser, sized(parser, name, framePadding))),
-      makebox: (parser, name) => parser.Push(sized(parser, name)),
+      framebox(parser, name) {
+        const {node, padding} = sized(parser, name, framePadding);
+        parser.Push(frame(parser, node, padding));
+      },
+      makebox: (parser, name) => parser.Push(sized(parser, name).node),
       textendash: [TextMacrosMethods.Insert, '–'], textemdash: [TextMacrosMethods.Insert, '—'],
       ensuremath(parser, name) {
         parser.saveText();
@@ -1934,7 +1962,8 @@ function tex8web(config, tex, sizes) {
       reflectbox: graphicxText, scalebox: graphicxText, rotatebox: graphicxText,
     });
     // (a box of a share of the line is that share of the page's text
-    // width wherever it is, and a box of a length in TeX's units other
+    // width wherever it is (of the column for all but \textwidth in a
+    // document set in two columns, top), and a box of a length in TeX's units other
     // than em and ex is that length: its width in body ems is divided by
     // the size of the mpadded, the scale of its script level and of the
     // formula's text, as in a footnote or a heading. A share of \linewidth leaves out the
@@ -1951,7 +1980,7 @@ function tex8web(config, tex, sizes) {
       if (!line && !fixed) return dimen.call(this, length, bbox, d, m);
       const place = placeOf(this.jax.math, this.jax.adaptor), {scale, box} = place;
       const own = line && box?.sets.includes(line.length);
-      const width = (fixed || line.share * ((own ? box.width : tex.textwidth)
+      const width = (fixed || line.share * ((own ? box.width : top(line.length))
         - (line.length === 'linewidth' ? (own ? box : place).line : 0))) / (scale * this.bbox.scale);
       return m === null ? width : Math.max(m, width);
     };

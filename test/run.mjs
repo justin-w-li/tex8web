@@ -992,6 +992,13 @@ const typeset = {
     new RegExp(`${fboxBox('9\\.5\\\\width', 'right')}${fboxText('Y')}<\\/mpadded>`),
     /^(?![^]*<merror)/,
   ],
+  // a \framebox narrower than its padding on both sides, 0pt and 2pt, with
+  // no padding around its box of that width
+  'test-textfboxlist': [
+    new RegExp(`<menclose data-padding='0' notation='box'>${fboxGap}${fboxBox('0em', 'left')}${fboxText('W')}<\\/mpadded>`),
+    new RegExp(`<menclose data-padding='0' notation='box'>${fboxGap}${fboxBox('0\\.2em', 'right')}${fboxText('X')}<\\/mpadded>`),
+    /^(?![^]*<merror)/,
+  ],
   // \hspace*, \text, \mathrm, and \textbf in math in \thanks, on the title
   // and on an author, as in the PDF, with no \protect; the same in a
   // footnote as before

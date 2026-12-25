@@ -1,0 +1,9 @@
+% \makebox in the text of math in a document set in two columns, which
+% the page shows in one: a share of \linewidth, \columnwidth, or \hsize
+% is a share of the column, as in the PDF and as an image of a share of
+% \linewidth is, and a share of \textwidth a share of the text width.
+\documentclass[twocolumn]{article}
+\usepackage{amsmath}
+\begin{document}
+Two columns, $\text{\makebox[.5\linewidth][l]{T}}$, $\text{\makebox[.5\columnwidth][l]{U}}$, $\text{\makebox[.5\hsize][r]{V}}$, and $\text{\makebox[.5\textwidth][l]{W}}$.
+\end{document}

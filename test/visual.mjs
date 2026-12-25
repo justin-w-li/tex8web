@@ -1471,6 +1471,17 @@ const boxPlaces = {
   'test-textfboxsize': [[['T', 'left', 0.0782609], ['U', 'right', 0.0695652, true], ['V', 'left', 0.5],
     ['W', 'right', 0.164943], ['X', 'right', 0.5], ['Y', 'right'], ['Z', 'right', 0.956522], ['0', 'right', 0.463768],
     ['1', 'right', 1, false, 'blockquote.quote']]],
+  // (in a generic list and a trivlist, whose items the page indents, the
+  // line is the item's width, and in a list made with \list, which the
+  // page does not indent, the page's line; frames of 0pt,
+  // 2pt, and .2em, shares of the 345pt text width, with no padding)
+  'test-textfboxlist': [[['T', 'right', 1, false, 'dl > dd'], ['U', 'right', 1, false, 'dl > dd'],
+    ['V', 'right', 0.5, false, 'dl > dd'], ['W', 'left', 0, true, null, true],
+    ['X', 'right', 0.0057971, true, null, true], ['Y', 'center', 0.0057971, true, null, true]]],
+  // (in two columns, a share of the column for \linewidth, \columnwidth,
+  // and \hsize, .5 of 229.5pt of the 469pt text width, measured with
+  // pdflatex, and .5 of the text width for \textwidth)
+  'test-textfboxtwo': [[['T', 'left', 0.244670], ['U', 'left', 0.244670], ['V', 'right', 0.244670], ['W', 'left', 0.5]]],
 };
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
 const mathGaps = {
