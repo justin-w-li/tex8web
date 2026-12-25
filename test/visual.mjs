@@ -2070,13 +2070,15 @@ const boxWidths = {
 // "(1)\ ", 16.111pt, right of the box at a line's start, in the margin;
 // xxxx, 2.111em, right of the box at a line's start in a tcolorbox, over
 // its frame; and a\hfill b, 10.556pt, 1.056em, as \hfill's glue takes no
-// width in a box of no width.
+// width in a box of no width. A \quad or \enspace in such a box is as
+// wide as in the PDF: x\quad, 15.278pt, 1.528em; a\quad b, 20.556pt,
+// 2.056em; and \textbf{Q1.}\enspace, 22.583pt, 2.258em.
 const boxInks = {
   'test-makebox-zero': [['Zero left:', 0, 4.222], ['Zero center:', -2.111, 2.111], ['Zero right:', -4.222, 0],
     ['Zero rule:', 0, 5.690], [']Rule at the start', 0, 5.690], ['(1)', -1.611, 0], ['Zero mm:', 0, 4.222],
     ['Zero spread:', 0, 4.222], ['Zero of width:', 0, 4.222], ['Saved:', 0, 4.222],
     ['xxxxHung over a frame', -2.111, 0], ['xxxxHung over a rounded', -2.111, 0], ['Gap in a blank:', 0, 1.056],
-    ['Gap:', 0, 1.056]],
+    ['Gap:', 0, 1.056], ['x Quad hung', -1.528, 0], ['Mid quad:', 0, 2.056], ['Q1. Text', -2.258, 0]],
   'test-makebox-zero-hyperref': [['Zero left:', 0, 4.222]],
   'test-makebox-zero-multicols': [['Zero left:', 0, 4.222], ['(1)', -1.611, 0], ['Zero right:', -4.222, 0]],
 };
@@ -2089,9 +2091,13 @@ const boxInk = labels => `((labels) => {
     box.scrollIntoView({ block: 'center', behavior: 'instant' });
     const range = document.createRange();
     range.selectNodeContents(box.firstElementChild);
-    const ink = range.getBoundingClientRect(), at = box.getBoundingClientRect();
+    // (the rects of the text and its elements, a fixed space's empty
+    // inline-block among them, which has no height and is on no line)
+    const rects = [...range.getClientRects()].filter(r => r.width > 0), at = box.getBoundingClientRect();
+    const ink = rects.length ? { left: Math.min(...rects.map(r => r.left)), right: Math.max(...rects.map(r => r.right)) } : { left: 0, right: 0 };
+    ink.width = ink.right - ink.left;
     const em = parseFloat(getComputedStyle(box).fontSize);
-    const tops = [...range.getClientRects()].filter(r => r.width > 0).map(r => r.top);
+    const tops = rects.filter(r => r.height > 0).map(r => r.top);
     let shown = ink.width > 0 && ink.left >= 0 && ink.right <= innerWidth;
     for (let el = box.firstElementChild; el && el !== document.documentElement; el = el.parentElement) {
       const style = getComputedStyle(el), r = el.getBoundingClientRect();
