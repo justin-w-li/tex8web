@@ -1632,16 +1632,19 @@
         \setlength\@tempdima{#1}%
     \expandafter\endgroup\expandafter\@tempdima\the\@tempdima\relax}
 % (LaTeX's \bm@l, \bm@c, and \bm@r with their \hss written as no space,
-% where tex4ht writes a space for the box's slack outside its span. The
-% DVI's move to the box's end after it, which tex4ht also writes as a
-% space where the box's text is wider than the box, is hidden up to the
-% special that \o:@imakebox: writes after the box, also after \bm@s. A
-% \framebox in the box keeps LaTeX's.)
+% where tex4ht writes a space for the box's slack outside its span. A
+% box of a width whose text is wider, also with \bm@s, hides the DVI's
+% move to the box's end after it, which tex4ht also writes as a space, up
+% to \web@bm@close after the box. A \framebox in the box keeps LaTeX's.)
 \def\web@hss{\special{t4ht@[}\hss\special{t4ht@]}}
 \let\web@bm@l\bm@l \let\web@bm@c\bm@c \let\web@bm@r\bm@r \let\web@bm@s\bm@s
-\def\web@bm@silent{\def\bm@l{\unhbox\@tempboxa\web@hss\special{t4ht@[}}%
-    \def\bm@c{\web@hss\unhbox\@tempboxa\web@hss\special{t4ht@[}}%
-    \def\bm@r{\web@hss\unhbox\@tempboxa\special{t4ht@[}}\def\bm@s{\unhbox\@tempboxa\special{t4ht@[}}}
+\def\web@bm@silent{\def\bm@l{\unhbox\@tempboxa\web@hss\web@bm@open}%
+    \def\bm@c{\web@hss\unhbox\@tempboxa\web@hss\web@bm@open}%
+    \def\bm@r{\web@hss\unhbox\@tempboxa\web@bm@open}\def\bm@s{\unhbox\@tempboxa\web@bm@open}}
+\def\web@bm@open{\ifdim\@tempdima>\z@ \ifdim\wd\@tempboxa>\@tempdima
+    \special{t4ht@[}\global\let\web@bm@close\web@bm@shut \fi\fi}
+\def\web@bm@shut{\special{t4ht@]}\global\let\web@bm@close\relax}
+\let\web@bm@close\relax
 \def\web@bm@latex{\let\bm@l\web@bm@l \let\bm@c\web@bm@c \let\bm@r\web@bm@r \let\bm@s\web@bm@s}
 % (the first use of an acronym of the acronym package or of a glossaries
 % entry, as before the box, in the second box. \web@fill@used@save keeps
@@ -1682,8 +1685,17 @@
 \web@needs{o:@imakebox:}
 \let\web@o@imakebox\o:@imakebox:
 \long\def\o:@imakebox:[#1][#2]#3{\begingroup \web@bm@silent
-    \web@o@imakebox[#1][#2]{\web@bm@latex \web@fill@pos{#2}\def\web@fill@plain{\web@fill@sized{#1}{#2}}%
-        \web@fill@set{\setlength\@tempdima{#1}}{#3}}\special{t4ht@]}\endgroup}
+    \expandafter\futurelet\expandafter\web@next\expandafter\web@peek\@firstofone#3\web@end
+    \def\web@fill@this{\web@fill@sized{#1}{#2}}%
+    \ifx\web@next\box \let\web@fill@this\web@fill@unsized \fi
+    \ifx\web@next\copy \let\web@fill@this\web@fill@unsized \fi
+    \web@o@imakebox[#1][#2]{\web@bm@latex \web@fill@pos{#2}\let\web@fill@plain\web@fill@this
+        \web@fill@set{\setlength\@tempdima{#1}}{#3}}\web@bm@close\endgroup}
+% (a box whose text, inside the braces of latex.4ht's \@imakebox, is a
+% box register, with \box or \copy, has no span of its width, as the
+% register's HTML may close an element opened before it, as
+% tabularray.4ht's caption does)
+\long\def\web@peek#1\web@end{}
 % (the box's position #1 as the span's text-align, which places the text
 % in the box's width where the page sets it narrower than LaTeX, as
 % where a space at the box's start or end is dropped, css/tex8web.css.
