@@ -892,80 +892,58 @@ function M.unsized_fonts(context)
   insert_rules(context, rules)
 end
 
--- the words of a font's name, after its family, that give its weight and
--- slope: Baskervaldx-BolIta-tlf-t1, SourceSans3-SemiboldIt-tlf-t1,
--- FiraSans-ExtraBoldItalic-tlf-t1, plxSans-SmBld-tlf-t1. Light, Medium,
--- and Regular stay regular.
-local weight_words = {Bol = true, Bold = true, bold = true, Semibold = true, Bd = true, Bld = true, Bla = true,
-  Black = true, Heavy = true}
-local slope_words = {Ita = "italic", Italic = "italic", italic = "italic", It = "italic", Obl = "oblique",
-  Oblique = "oblique", Slanted = "oblique"}
-local slopes = {i = "italic", o = "oblique", sl = "oblique"}
--- the Berry names of the three-letter families in known, the TeX Gyre
--- ones and others (rm-qhvb, ec-qhvcbi, ptmri8t): the family, c for a
--- condensed width, a weight letter, b or d for bold, and i or o for the
--- slope (fontname's Berry scheme)
-local berry, berry_weights = {}, {b = true, d = true}
-for _, font in ipairs(known) do
-  for _, family in ipairs(font.families) do
-    if family:find("^%l%l%l$") then berry[#berry + 1] = family end
-  end
+-- the face that NFSS's series and shape give a font: bold for a weight
+-- of semibold or more (sb, b, bx, eb, ub, with or without a width, or a
+-- series named for the weight, as heavy or semibold), italic for it,
+-- scit, si, and sw, oblique for sl and scsl, and small caps for sc, scit,
+-- scsl, si, and ssc. Light and Medium stay regular, and so does ui, an
+-- upright italic.
+function M.nfss_face(series, shape)
+  local bold = (series:find("^[sedu]?b") and not series:find("^book")) or series:find("bold")
+    or series:find("heavy") or series:find("black")
+  local slope = (shape:find("it") or shape == "si" or shape == "sw") and "italic"
+    or shape:find("sl") and "oblique" or nil
+  return {bold = bold and true or nil, slope = slope, caps = (shape:find("sc") or shape == "si") and true or nil}
 end
--- kpfonts' shapes: jkpbxsl8t is bold slanted, after the family's
--- letters for its options (jkpl, jkpfosn)
-local kp_shapes = {n = {}, it = {slope = "italic"}, sl = {slope = "oblique"}, sc = {caps = true},
-  scsl = {caps = true, slope = "oblique"}}
 
--- the face a font's name gives: bold, a slope (italic or oblique), and
--- small caps (a part sc, or scl and scla for newtxtext's larger small
--- caps), as in M.named_faces
-function M.named_face(name)
-  local face = {}
-  for part in name:gmatch("%-([^-]+)") do
-    face.caps = face.caps or part:find("^sc[la]*$") ~= nil
-    for word in part:gmatch("%u?%l+") do
-      face.bold = face.bold or weight_words[word]
-      face.slope = face.slope or slope_words[word]
+-- the face of each font that NFSS loaded, by the font's name, from the
+-- lines that tex8web-hooks.sty writes to the log: "tex8web face <series>
+-- <shape> <external font>;", where the log may wrap the font's name. A
+-- font that NFSS loads for several shapes, as a regular font that an .fd
+-- file also gives for small caps, has a property only if every shape has
+-- it, and is italic if one of the shapes is.
+function M.nfss_faces(log)
+  local faces = {}
+  for record in log:gmatch("\ntex8web face ([^;]*);") do
+    local series, shape, name = record:gsub("\n", ""):match("^(%S+) (%S+) (%S+)")
+    if name then
+      local face, old = M.nfss_face(series, shape), faces[name]
+      if old then
+        face.bold, face.caps = old.bold and face.bold, old.caps and face.caps
+        face.slope = old.slope and face.slope and (old.slope == "italic" and old.slope or face.slope)
+      end
+      faces[name] = face
     end
   end
-  for _, family in ipairs(berry) do
-    local weight, slope = name:match("%f[%w]" .. family .. "c?(%l)([io]?)")
-    if weight then
-      face.bold = face.bold or berry_weights[weight]
-      face.slope = face.slope or slopes[slope]
-    end
-  end
-  -- txfonts and pxfonts: txb, t1xbi, txbttsl (b for bold, then tt or ss
-  -- for the family, then i, sl, or sc)
-  local bold, shape = name:match("^[tp][1cy]?x(b?)(%l*)$")
-  if bold then
-    shape = shape:gsub("^tt", ""):gsub("^ss", "")
-    face.bold = face.bold or bold == "b"
-    face.slope = face.slope or slopes[shape]
-    face.caps = face.caps or shape == "sc"
-  end
-  local weight, kp = name:match("^jkp%l-([mb]x?)(%l+)%d%l$")
-  if kp_shapes[kp] then
-    face.bold = face.bold or weight ~= "m"
-    face.slope = face.slope or kp_shapes[kp].slope
-    face.caps = face.caps or kp_shapes[kp].caps
-  end
-  return face
+  return faces
 end
 
 -- adds rules for the fonts whose tex4ht CSS gives no weight, slope, or
--- small caps where the name has one (M.named_face). Many of tex4ht's
--- alias htf files give only a family or font-name, which is not CSS, as
--- Baskervaldx-Bol-tlf-t1.htf, and a font without an htf, as
--- ntx-Regular-tlf-sc-ot1 or Lato-Bold-T1-TLF, has no rule. The text of a
--- small-caps font without an htf is in lower case, as its glyphs'
--- codes.
-function M.named_faces(context)
+-- small caps where NFSS loaded the font for one (M.nfss_faces). Many of
+-- tex4ht's alias htf files give only a family or font-name, which is not
+-- CSS, as Baskervaldx-Bol-tlf-t1.htf, and a font without an htf, as
+-- ntx-Regular-tlf-sc-ot1 or fvmb8t, has no rule. The text of a
+-- small-caps font without an htf is in lower case, as its glyphs' codes.
+function M.font_faces(context)
+  local log = files.read(context.dir .. "/" .. context.input .. ".log") or ""
+  local faces = M.nfss_faces(log)
   local given, fonts = lg_fonts(context)
   local rules, seen = {}, {}
   for _, font in ipairs(fonts) do
-    local rule = given[font.name .. font.size] or given[font.name] or ""
-    local face, declarations = M.named_face(font.name .. font.size), {}
+    local name = font.name .. font.size
+    local face = faces[name] or {}
+    local rule = given[name] or given[font.name] or font.size == "" and given[(name:gsub("%d+$", ""))] or ""
+    local declarations = {}
     if face.bold and not rule:find("font%-weight") then declarations[#declarations + 1] = "font-weight: bold;" end
     if face.slope and not rule:find("font%-style") then
       declarations[#declarations + 1] = "font-style: " .. face.slope .. ";"

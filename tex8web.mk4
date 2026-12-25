@@ -932,7 +932,7 @@ Make:match("html$", function(filename, par)
   -- (before the passes, as assets.copy reads the fonts' faces from the
   -- stylesheet)
   assets.unsized_fonts(context)
-  assets.named_faces(context)
+  assets.font_faces(context)
   local status = fix_html(filename, par)
   assets.stylesheet(context)
   if not prerender.run(context, filename) then

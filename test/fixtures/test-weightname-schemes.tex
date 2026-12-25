@@ -1,9 +1,12 @@
 % Bold, italic, and small caps in fonts whose names carry the face in
-% other schemes than words: TeX Gyre Heros Condensed (ec-qhvcr, where c
-% is the width), kpfonts (jkpbxit8t), txfonts (txbi, txbsl, t1xbi,
-% t1xbsl), newtxtext's larger small caps (ntx-Regular-tlf-scl-ot1), and
-% IBM Plex Sans's semibold (plxSans-SmBld-tlf-t1). Each marker word is in
-% the face the PDF draws it in (test/visual.mjs, faces).
+% other schemes than words, or whose tex4ht CSS has no rule: TeX Gyre
+% Heros Condensed (ec-qhvcr, where c is the width), kpfonts (jkpbxit8t),
+% txfonts (txbi, txbsl, t1xbi, t1xbsl), newtxtext's larger small caps
+% (ntx-Regular-tlf-scl-ot1), IBM Plex Sans's semibold
+% (plxSans-SmBld-tlf-t1), and Bera Mono and Bera Sans (fvmb8t, fvsb8t),
+% with the shapes that their .fd files substitute and a small caps shape
+% that Bera Sans lacks. Each marker word is in the face the PDF draws it
+% in (test/visual.mjs, faces).
 \documentclass{article}
 \usepackage[T1,OT1]{fontenc}
 \usepackage[largesc]{newtxtext}
@@ -24,4 +27,8 @@ txfonts: \inface{OT1}{txr}{m}{n}{txplain}, \inface{OT1}{txr}{b}{it}{txbolditalic
 
 Plex Sans: \inface{T1}{plxSans-TLF}{sb}{n}{pxsemibold} and
 \inface{T1}{plxSans-TLF}{sb}{it}{pxsemibolditalic}.
+
+Bera: \inface{T1}{fvm}{m}{n}{bmplain}, \inface{T1}{fvm}{b}{n}{bmbold},
+\inface{T1}{fvm}{bx}{it}{bmboldslanted}, \inface{T1}{fvs}{b}{n}{bsbold},
+\inface{T1}{fvs}{m}{sl}{bsslanted}, and \inface{T1}{fvs}{m}{sc}{bsnosmall}.
 \end{document}

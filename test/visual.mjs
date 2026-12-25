@@ -571,6 +571,9 @@ const markedFace = want => `(async () => {
 })()`;
 // test-weightname-newtx: newtxtext's ntx-*, ntxth-Italic for \\textsl,
 // and the Berry names rm-qhvb and txbtt for bold sans and typewriter.
+// The page's face is the one NFSS loads the font for, and newtxtext's .fd
+// files load ntxth-Italic for the shape sl, so nxslanted and nxtslanted
+// are oblique, drawn in the family's italic face as in the PDF.
 // test-weightname-newtxt1: the same in T1, with the theorem font
 // ntxth-Italic; amsthm's theorem head is bold.
 // test-weightname-baskervaldx: Baskervaldx-Bol, -Ita, -BolIta, and the
@@ -584,13 +587,15 @@ const markedFace = want => `(async () => {
 // names, newtxtext's scl, and Plex's SmBld. tex4ht's t1x.htf gives
 // txfonts' T1 slanted fonts font-style: italic, which the page keeps, so
 // txtboldslanted is bi; the browser draws italic and oblique text in the
-// same italic face.
+// same italic face. Bera Sans's .fd gives its oblique font as the shape
+// it and substitutes it for sl, so bsslanted is i, and gives no small
+// caps, so bsnosmall is regular in lower case, as in the PDF.
 const markedFaces = {
   'test-weightname-newtx': { nxplain: '', nxbold: 'b', nxseries: 'b', nxsmall: 'c', nxitalic: 'i',
-    nxbolditalic: 'bi', nxslanted: 'i', nxboldsmall: 'bc', nxitalicsmall: 'ic', nxsansbold: 'b', nxsans: '',
+    nxbolditalic: 'bi', nxslanted: 'o', nxboldsmall: 'bc', nxitalicsmall: 'ic', nxsansbold: 'b', nxsans: '',
     nxttbold: 'b', nxtt: '', nxboldemph: 'bi', nxnotebold: 'b', nxnotesmall: 'c', nxheading: 'b',
     nxheademph: 'bi' },
-  'test-weightname-newtxt1': { nxtplain: '', nxtbold: 'b', nxtsmall: 'c', nxtitalic: 'i', nxtslanted: 'i',
+  'test-weightname-newtxt1': { nxtplain: '', nxtbold: 'b', nxtsmall: 'c', nxtitalic: 'i', nxtslanted: 'o',
     Nxttheoremhead: 'b', nxtthbody: 'i', nxtthbold: 'bi' },
   'test-weightname-baskervaldx': { bvplain: '', bvbold: 'b', bvitalic: 'i', bvbolditalic: 'bi', bvslanted: 'i',
     bvsmall: 'c', bvitalicsmall: 'ic', bvboldsmall: 'bc', bvemph: 'i', bvboldemph: 'bi', bvnotebold: 'b',
@@ -607,7 +612,8 @@ const markedFaces = {
   'test-weightname-sourcesans': { ssdefplain: '', ssdefbold: 'b', ssdefaultitalic: 'i', ssdefbolditalic: 'bi' },
   'test-weightname-schemes': { nlsmall: 'c', hcplain: '', hcitalic: 'i', hcbold: 'b', hcbolditalic: 'bi',
     kpplain: '', kpbold: 'b', kpbolditalic: 'bi', kpslanted: 'o', kpotbold: 'b', txplain: '', txbolditalic: 'bi',
-    txboldslanted: 'bo', txtbolditalic: 'bi', txtboldslanted: 'bi', pxsemibold: 'b', pxsemibolditalic: 'bi' },
+    txboldslanted: 'bo', txtbolditalic: 'bi', txtboldslanted: 'bi', pxsemibold: 'b', pxsemibolditalic: 'bi',
+    bmplain: '', bmbold: 'b', bmboldslanted: 'bo', bsbold: 'b', bsslanted: 'i', bsnosmall: '' },
 };
 
 // Each \lefteqn (MathJax's \rlap: an mjx-mpadded around a block of no
