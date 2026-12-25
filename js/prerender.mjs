@@ -31,7 +31,7 @@ runInThisContext(readFileSync(new URL('tex8web.js', import.meta.url), 'utf8'));
 // tex8web.css's defaults.
 const pageCss = file.replace(/\.html$/, '.css');
 const styles = existsSync(pageCss) ? readFileSync(pageCss, 'utf8') : '';
-const sizes = Object.fromEntries([...styles.matchAll(/--tex8web-([a-z-]+-units|[a-z-]+(?=-size:))(?:-size)?:\s*([^;}]+)/g)]
+const sizes = Object.fromEntries([...styles.matchAll(/--tex8web-([a-zA-Z-]+-units|[a-z-]+(?=-size:))(?:-size)?:\s*([^;}]+)/g)]
   .map(([, name, value]) => [name, value]));
 const config = globalThis.tex8web(data.mathjax, data.tex, sizes);
 // all math at once (no ui/lazy) and no menu, which needs a browser. No

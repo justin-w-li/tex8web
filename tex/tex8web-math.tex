@@ -197,16 +197,23 @@
 % \textit, \texttt, and \textsf select at the body's size, for such a
 % box in the text of \text, and -script-units and -scriptscript-units
 % for the body font at the sizes of scripts, which amstext's \text sets
-% there (tex8web.js, setWidths)
+% there, and -size-<command>-units for the body font at the size of each
+% size command of the class, such as \small, which sets it whatever the
+% size around it (tex8web.js, setWidths)
 \newcommand\web@textunits[2]{\begingroup#2%
     \web@Css{:root { --tex8web-font-#1-units: \web@over{\fontdimen6\font}\web@a\space
         \web@over{\fontdimen5\font}\web@b; }}\endgroup}
+\newcommand\web@sizeunits[1]{\ifcsname#1\endcsname
+    \web@textunits{size-#1}{\csname#1\endcsname}\fi}
 \AddToHook{begindocument/end}{\begingroup\normalfont
     \edef\web@a{\the\fontdimen6\font}\edef\web@b{\the\fontdimen5\font}%
     \web@textunits{bold}\bfseries\web@textunits{italic}\itshape
     \web@textunits{monospace}\ttfamily\web@textunits{sans-serif}\sffamily
     \check@mathfonts\web@textunits{script}{\fontsize\sf@size\z@\selectfont}%
-    \web@textunits{scriptscript}{\fontsize\ssf@size\z@\selectfont}\endgroup}
+    \web@textunits{scriptscript}{\fontsize\ssf@size\z@\selectfont}%
+    \web@sizeunits{tiny}\web@sizeunits{scriptsize}\web@sizeunits{footnotesize}%
+    \web@sizeunits{small}\web@sizeunits{normalsize}\web@sizeunits{large}%
+    \web@sizeunits{Large}\web@sizeunits{LARGE}\web@sizeunits{huge}\web@sizeunits{Huge}\endgroup}
 % a display gets amsmath's \minalignsep as it is there, when it is not
 % the preamble's (below): amsmath reads it at each align
 % (\calc@shift@align), so a setting in a group around a display, or after

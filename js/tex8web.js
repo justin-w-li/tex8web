@@ -993,11 +993,15 @@ function tex8web(config, tex, sizes) {
   // as in a heading or in italic, and in \textbf or another font command
   // of \text, --tex8web-font-<variant>-units, which prerender.mjs passes
   // with the sizes (tex8web-math.tex). A size command of \text, such as
-  // \small, scales the box's ems and exes, and not its other units: its
-  // body ems are divided by the mathsize it inherits, which MathJax sets
-  // as a factor of the formula's size, not of the size around it
+  // \small, sets the size whatever the size around it, as in TeX: the
+  // box's ems and exes are those of the body font at the command's size,
+  // --tex8web-font-size-<command>-units, and its other units body ems.
+  // Each is divided by the formula's size and the mathsize the box
+  // inherits, which MathJax sets as a factor of the formula's size
   // (textmacros' PushMath gives a box in \text, or math there, an mstyle
-  // of the text's size)
+  // of the text's size). textSizes maps each factor, in thousandths, to
+  // its command (textmacros' SetSize).
+  const textSizes = new Map();
   // (a mathsize as a factor: a number, or ems or a percentage; 1 for a
   // keyword or none)
   const sizeFactor = size => {
@@ -1035,9 +1039,13 @@ function tex8web(config, tex, sizes) {
       while (text && text !== node && !text.getProperty('tex8web-text-math')) text = text.parent;
       const level = text ? Math.min(text.attributes.get('scriptlevel'), 2) : 0;
       const script = level && units(level === 1 ? 'script' : 'scriptscript');
-      if (script) [m, x] = [m * script[0], x * script[1]];
+      const mathsize = node.attributes.get('mathsize'), factor = sizeFactor(mathsize);
+      const command = text && parseFloat(mathsize) > 0 && textSizes.get(Math.round(factor * 1000));
+      const fixed = command && units(`size-${command}`);
+      if (fixed) [m, x] = [m * fixed[0] / factor / scale, x * fixed[1] / factor / scale];
+      else if (script) [m, x] = [m * script[0], x * script[1]];
       const size = parsedSizes.levels[Math.min(node.attributes.get('scriptlevel'), 2)];
-      const other = width[2] / scale / sizeFactor(node.attributes.get('mathsize'));
+      const other = width[2] / scale / factor;
       node.attributes.set('width', ((width[0] * m + width[1] * x + other) / size).toFixed(4) + 'em');
     });
   }
@@ -1654,6 +1662,10 @@ function tex8web(config, tex, sizes) {
     const {ParseUtil} = MathJax._.input.tex.ParseUtil;
     const TexParser = MathJax._.input.tex.TexParser.default;
     const {UnitUtil} = MathJax._.input.tex.UnitUtil;
+    const textMap = MathJax._.input.tex.MapHandler.MapHandler.getMap('text-macros');
+    for (const command of ['tiny', 'scriptsize', 'footnotesize', 'small', 'normalsize', 'large', 'Large', 'LARGE', 'huge', 'Huge']) {
+      textSizes.set(Math.round(textMap.lookup(command).args[0] * 1000), command);
+    }
     const group = [TextMacrosMethods.Macro, '{#1}', 1];
     // graphicx's \reflectbox, \scalebox{h}[v] with numbers other than 0,
     // and \rotatebox by 180 degrees with the keys origin and units, which

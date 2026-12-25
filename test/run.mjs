@@ -929,10 +929,10 @@ const speech = {
   // its text is not set at a side or centered.)
   'test-hbox-to': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
     /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
-    /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){33}(?:(?!aria-label='open bracket close bracket')[^])*$/],
+    /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){39}(?:(?!aria-label='open bracket close bracket')[^])*$/],
   'test-hbox-to-12pt': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
     /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
-    /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){4}(?:(?!aria-label='open bracket close bracket')[^])*$/],
+    /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){6}(?:(?!aria-label='open bracket close bracket')[^])*$/],
   'test-hbox-to-early': [/^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
     /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){2}(?:(?!aria-label='open bracket close bracket')[^])*$/],
   'test-hbox-to-reset': [/^(?:(?:(?!aria-label='open bracket t o close bracket')[^])*aria-label='open bracket t o close bracket'){4}(?:(?!aria-label='open bracket t o close bracket')[^])*$/,

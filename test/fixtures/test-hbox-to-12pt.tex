@@ -1,7 +1,8 @@
 % An empty \hbox of a set width in math at the 12pt class's size: the
 % width of cmmi12's m from \settowidth, ems of the cmr12 quad, a little
 % less than the font's size, a centimeter, and a length set in ems in the
-% preamble.
+% preamble. Then ems in \small and \scriptsize text in \text, those of
+% the class's sizes of these commands.
 \documentclass[12pt]{article}
 \newlength{\mwidth}
 \settowidth{\mwidth}{$m$}
@@ -9,5 +10,7 @@
 \setlength{\lb}{1.5em}
 \begin{document}
 A width, $[\hbox to\mwidth{}]$. Two ems, $[\hbox to 2em{}]$. A
-centimeter, $[\hbox to 1cm{}]$. A length in ems, $[\hbox to\lb{}]$.
+centimeter, $[\hbox to 1cm{}]$. A length in ems, $[\hbox to\lb{}]$. Ems
+in small text, $[\text{\small\hbox to 2em{}}]$, and in script-size
+text, $[\text{\scriptsize\hbox to 2em{}}]$.
 \end{document}

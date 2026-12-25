@@ -17,6 +17,9 @@
 % in \large text in that, which keeps its width. Then a negative space
 % in \small text in \text, and a box of 1em in \text in a superscript,
 % also in math there, as wide as the em of the script's text font.
+% Then boxes of literal ems and exes in text under size commands, as
+% wide as the em and ex of the font at the command's size, also in math
+% in such text, in \large text, and in a superscript.
 \documentclass{article}
 \usepackage{amsmath,mathtools}
 \usepackage{hyperref}
@@ -74,4 +77,9 @@ large text in that, $[\text{\small $\text{\large $\hbox to\lb{}$}$}]$.
 A negative space in small text, $[\text{\small\hspace{-\lb}x}]$. A box
 in text in a superscript, $[^{\text{\hbox to 1em{}}}]$, and in math
 there, $[^{\text{$\hbox to 1em{}$}}]$.
+Ems and exes under size commands, $[\text{\scriptsize\hbox to 2em{}}]$,
+$[\text{\footnotesize\hbox to 2em{}}]$, $[\text{\small\hbox to 2ex{}}]$,
+in math there, $[\text{\small $\hbox to 2em{}$}]$, in large text,
+$[\text{\large\hbox to 1em{}}]$, and in a superscript,
+$[^{\text{\small\hbox to 1em{}}}]$.
 \end{document}

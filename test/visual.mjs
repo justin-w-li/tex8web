@@ -1538,7 +1538,13 @@ const everyFormulaGaps = {
   // text in \text keeps its 15pt, also in math there and in \large text
   // in that. A kern of -15pt in \small text in \text moves the x back
   // 1.5em. 1em in \text in a superscript is the quad of cmr7, 7.97pt, and
-  // \scriptspace. In test-hbox-to-early, m is 8.78pt wide. In
+  // \scriptspace. 2em in \text under \scriptsize is that of cmr7, 15.94pt,
+  // under \footnotesize of cmr8, 17pt, and 2ex under \small of cmr9,
+  // 7.75pt. 2em in math in \small text is that of cmr9, 18.5pt, 1em under
+  // \large of cmr12 at 12pt, 11.75pt, and 1em in \small text in a
+  // superscript 9.25pt and \scriptspace. At 12pt, 2em in \small text is
+  // that of cmr10 at 10.95pt, 21.9pt, and in \scriptsize text of cmr8,
+  // 17pt. In test-hbox-to-early, m is 8.78pt wide. In
   // test-hbox-to-reset, \rc is 3em, \rd 20pt, \re 2em, and \rf 1em at
   // their formulas)
   'test-hbox-to': [[0, '[', 0.878, ']'], [1, '[', 0.878, ']'], [2, '[', 2, ']'], [3, '[', 2, ']'],
@@ -1553,9 +1559,12 @@ const everyFormulaGaps = {
     [34, '[', -0.878, '𝑥'], [35, '[', 1.5, ']'], [36, '[', 0.878, 'x'], [36, 'x', 1.594, ']'],
     [37, '[', 0.878, 'x'], [37, 'x', 0.094, ']'], [38, '[', 1.15, ']'], [39, '[', 1.022, ']'],
     [40, '[', 1.15, ']'], [41, '[', 1.15, ']'], [42, '[', 1.5, ']'], [43, '[', 1.5, ']'], [44, '[', 1.5, ']'],
-    [45, '[', 1.5, ']'], [46, '[', -1.5, 'x'], [47, '[', 0.847, ']'], [48, '[', 0.847, ']']],
+    [45, '[', 1.5, ']'], [46, '[', -1.5, 'x'], [47, '[', 0.847, ']'], [48, '[', 0.847, ']'],
+    [49, '[', 1.594, ']'], [50, '[', 1.7, ']'], [51, '[', 0.775, ']'], [52, '[', 1.85, ']'],
+    [53, '[', 1.175, ']'], [54, '[', 0.975, ']']],
   'test-hbox-to-reset': [[4, '[', 3, ']'], [5, '[', 2, ']'], [6, '[', 2, ']'], [7, '[', 1, ']']],
-  'test-hbox-to-12pt': [[0, '[', 0.856, ']'], [1, '[', 1.958, ']'], [2, '[', 2.371, ']'], [3, '[', 1.469, ']']],
+  'test-hbox-to-12pt': [[0, '[', 0.856, ']'], [1, '[', 1.958, ']'], [2, '[', 2.371, ']'], [3, '[', 1.469, ']'],
+    [4, '[', 1.825, ']'], [5, '[', 1.417, ']']],
   'test-hbox-to-early': [[0, '[', 0.878, ']'], [1, '[', 0.878, ']']],
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
