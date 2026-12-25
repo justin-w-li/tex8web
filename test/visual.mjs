@@ -2065,13 +2065,76 @@ const hspaceWidths = {
 // 54.167pt, 5.417em; \makebox[2cm]{}, 56.906pt, 5.690em; the overfull
 // \makebox[1cm], 28.453pt, 2.845em. The underline of a Fitch premise,
 // a box of zero width, then \hspace{.5em}, 5pt. A ] that starts a line
-// after a box of zero width is at the paragraph's left, 0.
+// after a box of zero width is at the paragraph's left, 0. A ] in the
+// default position of 3cm, 4.129em; .3\linewidth, 103.5pt, 10.350em, and
+// in a list, where \linewidth is 320pt, 96pt, 9.600em. The ] after
+// "a\hfill" in a box of 3cm is after "a" and a space, 8.333pt, 0.833em,
+// as DOCUMENTATION.md says for \hfill in such a box, where the PDF has
+// 8.258em.
 const boxWidths = {
   'test-makebox-width': [8.536, 8.536, 8.536, 8.536, 8.536, 9.202, 0, 8.258, 4.129, 7.980,
     0, 0, 0, -0.139, -0.278, 0, 0, 0, 0.5, 5.417, 5.690, 2.845, 8.536, 8.536,
-    8.536, 8.536, 8.536, 5.928, 10.670],
+    8.536, 8.536, 8.536, 4.129, 10.350, 9.600, 0.833, 0, 5.928, 10.670],
   'test-makebox-width-hyperref': [8.536, 8.536, 8.536, 8.536, 0, 0.5, 5.928],
 };
+// The text or rule in a \makebox of fixed width with no \hrulefill, from
+// the box's left, in ems of the box's font: each [text that starts the
+// paragraph or cell, left, right]. The text is on one line, shown, and
+// not cut by a box around it. Each value is pdflatex's: xxxxxxxx,
+// 42.222pt, 4.222em, at the left, center, or right of a box of no
+// width; a \rule of 2cm, 5.690em; "(1)\ ", 16.111pt, right of a box of
+// no width at a line's start, in the margin, and "Very long label",
+// 66.139pt, 6.614em, in a box of 1cm.
+const boxInks = {
+  'test-makebox-width': [['Zero left:', 0, 4.222], ['Zero center:', -2.111, 2.111], ['Zero right:', -4.222, 0],
+    ['Zero rule:', 0, 5.690], [']Rule at the start', 0, 5.690], ['(1)', -1.611, 0],
+    ['Overfull:', 0, 6.614], ['Zero mm:', 0, 4.222]],
+  'test-makebox-width-hyperref': [['Zero left:', 0, 4.222]],
+};
+const boxInk = labels => `((labels) => {
+  const blocks = [...document.querySelectorAll('main p, main td, main li')];
+  return labels.map(label => {
+    const block = blocks.find(b => b.textContent.replace(/\\s+/g, ' ').trim().startsWith(label));
+    const box = block?.querySelector('.tex8web-makebox');
+    if (!box) return [label, 'no box of fixed width'];
+    box.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const range = document.createRange();
+    range.selectNodeContents(box.firstElementChild);
+    const ink = range.getBoundingClientRect(), at = box.getBoundingClientRect();
+    const em = parseFloat(getComputedStyle(box).fontSize);
+    const tops = [...range.getClientRects()].filter(r => r.width > 0).map(r => r.top);
+    let shown = ink.width > 0 && ink.left >= 0 && ink.right <= innerWidth;
+    for (let el = box.firstElementChild; el && el !== document.body; el = el.parentElement) {
+      const style = getComputedStyle(el), r = el.getBoundingClientRect();
+      if (style.visibility === 'hidden' || style.opacity === '0') shown = false;
+      if ((style.overflowX !== 'visible' || style.clipPath !== 'none') && (ink.left < r.left - 0.5 || ink.right > r.right + 0.5)) shown = false;
+    }
+    if (!shown) return [label, 'not shown whole'];
+    if (Math.max(...tops) - Math.min(...tops) > em / 2) return [label, 'on more than one line'];
+    return [label, (ink.left - at.left) / em, (ink.right - at.left) / em];
+  });
+})(${JSON.stringify(labels)})`;
+// The rule in each \makebox before a formula, as under a premise
+// in a Fitch proof: its left and right from the formula's, in ems of the
+// box's font, each [text of the cell, left, right]. In the fixtures, the
+// rule starts .5em before the box and is as wide as $p\to q$, which
+// starts .5em after the box and a ], 2.778pt: -1.278em at each end. In
+// fitch.sty, \nd@u's rule starts 1.5ex, 6.458pt, before the formula and
+// ends as far after it: -0.646em and 0.646em.
+const boxRules = {
+  'test-makebox-width': [['Premise [ ]p → q', -1.278, -1.278]],
+  'test-makebox-width-hyperref': [['Premise [ ]p → q', -1.278, -1.278]],
+  'test-makebox-width-fitch': [['p → q', -0.646, 0.646]],
+};
+const boxRule = `(() => [...document.querySelectorAll('main .tex8web-makebox')].flatMap(box => {
+  const rule = box.querySelector('.tex8web-rule'), block = box.closest('td, p, li, h1, h2, h3, h4, h5, h6');
+  const formula = [...block.querySelectorAll('mjx-container')]
+    .find(f => box.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING);
+  if (!rule || !formula) return [];
+  const r = rule.getBoundingClientRect(), f = formula.getBoundingClientRect(), em = parseFloat(getComputedStyle(box).fontSize);
+  return [[block.textContent.replace(/\\s+/g, ' ').trim().slice(0, 20), r.width > 0 && r.height > 0,
+    (r.left - f.left) / em, (r.right - f.right) / em]];
+}))()`;
 // The distance from a character in inline formulas to the next, in ems of
 // the formula, as TeX sets it: each [formula, character, distance], for the
 // formula's first such character, measured between the glyphs' origins,
@@ -7025,6 +7088,25 @@ async function compare(chrome, doc, ok) {
             if (Math.abs(got - want[i]) > 0.02) problems.push(`${name}: the box in "${text}": ${got.toFixed(3)}em from [ to ], not ${want[i]}`);
           });
         }
+        if (doc.name in boxInks) {
+          const want = boxInks[doc.name], inks = await page.evaluate(boxInk(want.map(([label]) => label)));
+          inks.forEach(([label, left, right], i) => {
+            if (typeof left === 'string') problems.push(`${name}: the box after "${label}": ${left}`);
+            else if (Math.abs(left - want[i][1]) > 0.02 || Math.abs(right - want[i][2]) > 0.02) {
+              problems.push(`${name}: the box after "${label}": its text from ${left.toFixed(3)}em to ${right.toFixed(3)}em, not ${want[i][1]} to ${want[i][2]}`);
+            }
+          });
+        }
+        if (doc.name in boxRules) {
+          const want = boxRules[doc.name], rules = await page.evaluate(boxRule);
+          if (rules.length !== want.length) problems.push(`${name}: ${rules.length} rules in boxes of no width, not ${want.length}`);
+          rules.forEach(([text, drawn, left, right], i) => {
+            if (!drawn) problems.push(`${name}: the rule in "${text}" is not drawn`);
+            else if (!(Math.abs(left - want[i]?.[1]) <= 0.05 && Math.abs(right - want[i]?.[2]) <= 0.05)) {
+              problems.push(`${name}: the rule in "${text}": ${left.toFixed(3)}em and ${right.toFixed(3)}em from the formula's ends, not ${want[i]?.[1]} and ${want[i]?.[2]}`);
+            }
+          });
+        }
         if (doc.name in mathPitches) {
           for (const [what, got, want] of await page.evaluate(mathPitch(mathPitches[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -7822,6 +7904,8 @@ stray.push(...strayKeys(everyFormulaGaps).map(name => `no document ${name} for i
 stray.push(...strayKeys(thinSpaceWidths).map(name => `no document ${name} for its thin spaces`));
 stray.push(...strayKeys(hspaceWidths).map(name => `no document ${name} for its spaces between brackets`));
 stray.push(...strayKeys(boxWidths).map(name => `no document ${name} for its boxes of fixed width`));
+stray.push(...strayKeys(boxInks).map(name => `no document ${name} for the text in its boxes of fixed width`));
+stray.push(...strayKeys(boxRules).map(name => `no document ${name} for the rules in its boxes of no width`));
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(arrayRules).map(name => `no document ${name} for its rules in arrays`));
 stray.push(...strayKeys(emptyRows).map(name => `no document ${name} for its empty table rows`));

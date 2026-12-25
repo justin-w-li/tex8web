@@ -1,0 +1,12 @@
+% The underline of a premise in a Fitch proof by fitch.sty, in a
+% tabular as for text: a \makebox of no width before the formula, whose
+% rule starts 1.5ex before the formula and ends 1.5ex after it, as in
+% the PDF, with the formula at the bar.
+\documentclass{article}
+\usepackage[arrayenv=tabular]{fitch}
+\begin{document}
+\begin{fitchproof}
+\hypo{1}{p\to q}
+\have{2}{q}
+\end{fitchproof}
+\end{document}
