@@ -193,11 +193,11 @@
     \else\web@mathfontdata\fi}
 \newcommand\web@mathfontdata{\space data-tex8web-font="\web@over{\web@mathunit6}{\csname
     g__web_em_dim\endcsname}\space\web@over{\web@mathunit5}{\csname g__web_ex_dim\endcsname}"}
-% --tex8web-font-<variant>-size: the same for the fonts that \textbf,
+% --tex8web-font-<variant>-units: the same for the fonts that \textbf,
 % \textit, \texttt, and \textsf select at the body's size, for such a
 % box in the text of \text (tex8web.js, setWidths)
 \newcommand\web@textunits[2]{\begingroup#2%
-    \web@Css{:root { --tex8web-font-#1-size: \web@over{\fontdimen6\font}\web@a\space
+    \web@Css{:root { --tex8web-font-#1-units: \web@over{\fontdimen6\font}\web@a\space
         \web@over{\fontdimen5\font}\web@b; }}\endgroup}
 \AddToHook{begindocument/end}{\begingroup\normalfont
     \edef\web@a{\the\fontdimen6\font}\edef\web@b{\the\fontdimen5\font}%

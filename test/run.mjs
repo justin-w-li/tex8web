@@ -928,10 +928,12 @@ const speech = {
   // config's lengths are empty.)
   'test-hbox-to': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
     /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
-    /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){27}(?:(?!aria-label='open bracket close bracket')[^])*$/],
+    /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){29}(?:(?!aria-label='open bracket close bracket')[^])*$/],
   'test-hbox-to-12pt': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
     /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
     /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){4}(?:(?!aria-label='open bracket close bracket')[^])*$/],
+  'test-hbox-to-early': [/^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
+    /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){2}(?:(?!aria-label='open bracket close bracket')[^])*$/],
   'test-hbox-to-reset': [/^(?:(?:(?!aria-label='open bracket t o close bracket')[^])*aria-label='open bracket t o close bracket'){6}(?:(?!aria-label='open bracket t o close bracket')[^])*$/],
   'test-speech': [/aria-label='a divides b'/, /aria-label='3 divides 12'/,
     /aria-label='the set of all x such that x is greater than 0'/, /aria-label='the absolute value of x'/],

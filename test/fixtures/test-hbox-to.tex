@@ -11,7 +11,9 @@
 % its width, boxes narrower than their text, the text font's ex, and
 % \makebox's text at either side. Then a negative space, boxes and
 % spaces in the text of \text and of a box, and the em of bold and italic
-% text, also in a formula's \textbf.
+% text, also in a formula's \textbf. Then a box of a length in \small text in
+% \text, which keeps its width, and a length set again in the text to
+% the value it has.
 \documentclass{article}
 \usepackage{amsmath,mathtools}
 \usepackage{hyperref}
@@ -62,4 +64,6 @@ $[\hbox to 3em{\kern\mwidth x}]$, and $[\makebox[\lb][l]{\hspace{\mwidth}x}]$.
 The em of a bold font, \textbf{$[\hbox to 1em{}]$}, and of an italic one,
 \emph{$[\hbox to 1em{}]$}, and in \verb|\textbf| in math,
 $[\textbf{$\hbox to 1em{}$}]$ and $[\textbf{\hbox to 1em{}}]$.
+A box in small text, $[\text{\small\hbox to\lb{}}]$. A length set
+again to the value it has, \setlength{\lb}{1.5em}$[\hbox to\lb{}]$.
 \end{document}

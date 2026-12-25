@@ -1534,7 +1534,9 @@ const everyFormulaGaps = {
   // each side. The boxes of 0pt and 1pt are as wide as that, whatever
   // their text, and cmr10's ex is 4.30554pt. A kern of -8.78pt moves
   // the x back over the [. In the text of a box, the x of cmr10 is 5.278pt
-  // wide. 1em of cmbx10 is 11.5pt, and of cmti10 10.222pt)
+  // wide. 1em of cmbx10 is 11.5pt, and of cmti10 10.222pt. \lb in \small
+  // text in \text keeps its 15pt. In test-hbox-to-early, m is 8.78pt
+  // wide)
   'test-hbox-to': [[0, '[', 0.878, ']'], [1, '[', 0.878, ']'], [2, '[', 2, ']'], [3, '[', 2, ']'],
     [4, '[', 2.845, ']'], [5, '[', 0.5, ']'], [6, '[', 1.5, ']'], [7, '[', 1.2, ']'], [8, '[', 0.439, ']'],
     [9, '[', 1.5, ']'], [10, '[', 0.175, 'x'], [10, 'x', 0.175, ']'], [11, '[', 0, '𝑎'], [11, '𝑎', 2.471, ']'],
@@ -1546,8 +1548,9 @@ const everyFormulaGaps = {
     [31, '[', 0.431, ']'], [32, '[', 0, '𝑥'], [32, '𝑥', 0.306, ']'], [33, '[', 0.306, '𝑥'], [33, '𝑥', 0, ']'],
     [34, '[', -0.878, '𝑥'], [35, '[', 1.5, ']'], [36, '[', 0.878, 'x'], [36, 'x', 1.594, ']'],
     [37, '[', 0.878, 'x'], [37, 'x', 0.094, ']'], [38, '[', 1.15, ']'], [39, '[', 1.022, ']'],
-    [40, '[', 1.15, ']'], [41, '[', 1.15, ']']],
+    [40, '[', 1.15, ']'], [41, '[', 1.15, ']'], [42, '[', 1.5, ']'], [43, '[', 1.5, ']']],
   'test-hbox-to-12pt': [[0, '[', 0.856, ']'], [1, '[', 1.958, ']'], [2, '[', 2.371, ']'], [3, '[', 1.469, ']']],
+  'test-hbox-to-early': [[0, '[', 0.878, ']'], [1, '[', 0.878, ']']],
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within

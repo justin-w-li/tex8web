@@ -991,8 +991,10 @@ function tex8web(config, tex, sizes) {
   // are the text font's around the formula: data-tex8web-font gives its
   // quad and x-height, as ratios of the body font's, where they differ,
   // as in a heading or in italic, and in \textbf or another font command
-  // of \text, --tex8web-font-<variant>-size, which prerender.mjs passes
-  // with the sizes (tex8web-math.tex)
+  // of \text, --tex8web-font-<variant>-units, which prerender.mjs passes
+  // with the sizes (tex8web-math.tex). A size command of \text, such as
+  // \small, scales the box's ems and exes, and not its other units
+  // (tex8web-text-size: sizedText)
   function setWidths(math, root) {
     const adaptor = MathJax.startup.adaptor;
     const body = !math?.start?.node || adaptor.kind(math.start.node) === 'body';
@@ -1010,11 +1012,12 @@ function tex8web(config, tex, sizes) {
       }
       const variant = body ? null : node.getProperty('tex8web-variant');
       const name = variant && ({'-tex-mathit': 'italic'}[variant] || variant);
-      const text = name && (sizes ? sizes[`font-${name}`] || ''
-        : getComputedStyle(document.documentElement).getPropertyValue(`--tex8web-font-${name}-size`)).trim();
+      const text = name && (sizes ? sizes[`font-${name}-units`] || ''
+        : getComputedStyle(document.documentElement).getPropertyValue(`--tex8web-font-${name}-units`)).trim();
       const [m, x] = text ? text.split(/\s+/).map(Number) : font;
       const size = parsedSizes.levels[Math.min(node.attributes.get('scriptlevel'), 2)];
-      node.attributes.set('width', ((width[0] * m + width[1] * x + width[2] / scale) / size).toFixed(4) + 'em');
+      const other = width[2] / scale / (node.getProperty('tex8web-text-size') || 1);
+      node.attributes.set('width', ((width[0] * m + width[1] * x + other) / size).toFixed(4) + 'em');
     });
   }
   // the tex8web-nowrap span of text.no_break_spaces around the math, or null
@@ -1773,11 +1776,11 @@ function tex8web(config, tex, sizes) {
     // math: macros.lua's box of a set width, for \hbox to, \makebox, and
     // \mathmakebox, and an empty one for \hspace, \hskip, and \kern of a
     // length, which is an mspace when negative, as MathJax sets an
-    // mpadded at least 0 wide (and speech reads an mspace). The width is in ems and
-    // exes of the formula's text font and in ems of the body, which
-    // adjust adds as TeX does: at the text's size, also in a script. The
-    // text is set at the text's size, as \mbox sets it. In \text, the
-    // text parser saves its text first (sizedText).
+    // mpadded at least 0 wide. The width is in ems and exes of the
+    // formula's text font and in ems of the body, which adjust adds as TeX
+    // does: at the text's size, also in a script. The text is set at the
+    // text's size, as \mbox sets it. In \text, the text parser saves its
+    // text first (sizedText).
     const sizedNode = (parser, name, content) => {
       const [em, ex, body] = parser.GetArgument(name).trim().split(/\s+/).map(Number);
       const align = {c: 'center', r: 'right'}[parser.GetArgument(name).trim()];
@@ -1796,12 +1799,17 @@ function tex8web(config, tex, sizes) {
       webhbox: (parser, name) => sized(parser, name, false),
       webmbox: (parser, name) => sized(parser, name, true),
     });
-    // (in the text parser of \text, the box's text is text there)
+    // (in the text parser of \text, the box's text is text there.
+    // PushMath puts the box in an mstyle of the text's size, from \small
+    // or another size command: setWidths keeps its body ems at their
+    // size.)
     const sizedText = (parser, name, math) => {
       parser.saveText();
-      parser.PushMath(sizedNode(parser, name, text => !text.trim() ? []
+      const pad = sizedNode(parser, name, text => !text.trim() ? []
         : math ? [new TexParser(text, parser.stack.env, parser.texParser.configuration).mml()]
-        : [new parser.constructor(text, {...parser.stack.env}, parser.configuration).mml()]));
+        : [new parser.constructor(text, {...parser.stack.env}, parser.configuration).mml()]);
+      if (parser.stack.env.mathsize) pad.setProperty('tex8web-text-size', parseFloat(parser.stack.env.mathsize));
+      parser.PushMath(pad);
     };
     Configuration.create('tex8web-raisebox', {handler: {macro: ['tex8web-raisebox', 'tex8web-sized']}});
     // (math in \text is marked tex8web-text-math, as amstext sets it in

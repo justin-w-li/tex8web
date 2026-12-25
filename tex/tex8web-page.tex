@@ -420,24 +420,15 @@
 \AtEndDocument{\__web_colors_element:}
 % the lengths the math can name, for macros.lua: "\name value;", in ems
 % of the body, for each register of \g__web_lengths_prop
-% (tex8web-hooks.sty) that has its value from the start of the text, and
-% that no length command set in the text. data-em and data-ex: the body
-% font's quad and x-height, and data-pt: 1pt, all in ems of the body.
+% (tex8web-hooks.sty). data-em and data-ex: the body font's quad and
+% x-height, and data-pt: 1pt, all in ems of the body.
 \tl_new:N \l__web_lengths_tl
 \cs_new_protected:Npn \__web_lengths_element: {
     \tl_clear:N \l__web_lengths_tl
-    \prop_map_inline:Nn \g__web_lengths_prop {
-        \cs_if_exist:cF { __web_length_set_ ##1 : }
-            {
-                \exp_args:Nc \__web_length_value:Nnn { \exp_after:wN \use_none:n ##1 } {##2}
-                    { \tl_put_right:Ne \l__web_lengths_tl { ##1 ~ \web@over{##2}\web@bodysize ; } }
-            }
-    }
+    \prop_map_inline:Nn \g__web_lengths_prop
+        { \tl_put_right:Ne \l__web_lengths_tl { ##1 ~ \web@over{##2}\web@bodysize ; } }
     \HCode{<script~type="text/x-tex8web-lengths"~data-em="\web@over\g__web_em_dim\web@bodysize"~data-ex="\web@over\g__web_ex_dim\web@bodysize"~data-pt="\web@over{1pt}\web@bodysize">\l__web_lengths_tl</script>}
 }
-% #3 when the register #1 still holds the value #2
-\cs_new_protected:Npn \__web_length_value:Nnn #1#2#3
-    { \str_if_eq:eeT { \the \dimexpr #1 \relax } {#2} {#3} }
 \AtEndDocument{\__web_lengths_element:}
 % colortbl's \cellcolor, \rowcolor, and \columncolor. tex4ht converts the
 % color for the cell's CSS rule itself (colortbl.4ht, html4.4ht's

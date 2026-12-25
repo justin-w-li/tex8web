@@ -25,11 +25,14 @@ const html = readFileSync(file, 'utf8');
 const data = JSON.parse(html.match(/<script[^>]*id=["']tex8web-config["'][^>]*>([^]*?)<\/script>/)[1]);
 runInThisContext(readFileSync(new URL('tex8web.js', import.meta.url), 'utf8'));
 // the page's font sizes, as --tex8web-section-size, for the room of wide
-// inline math (tex8web.js, room). A page without its stylesheet, built by
-// an older tex8web or copied alone, gets tex8web.css's defaults.
+// inline math (tex8web.js, room), and the text fonts' em and ex, as
+// --tex8web-font-bold-units (tex8web.js, setWidths). A page without its
+// stylesheet, built by an older tex8web or copied alone, gets
+// tex8web.css's defaults.
 const pageCss = file.replace(/\.html$/, '.css');
 const styles = existsSync(pageCss) ? readFileSync(pageCss, 'utf8') : '';
-const sizes = Object.fromEntries([...styles.matchAll(/--tex8web-([a-z-]+)-size:\s*([^;}]+)/g)].map(([, name, value]) => [name, value]));
+const sizes = Object.fromEntries([...styles.matchAll(/--tex8web-([a-z-]+-units|[a-z-]+(?=-size:))(?:-size)?:\s*([^;}]+)/g)]
+  .map(([, name, value]) => [name, value]));
 const config = globalThis.tex8web(data.mathjax, data.tex, sizes);
 // all math at once (no ui/lazy) and no menu, which needs a browser. No
 // assistive MathML unless TEX8WEB_MATHML is set, as in the tests, which

@@ -414,7 +414,7 @@ end
 local function rewrite(text, prims, lengths)
   text = strip(text, prims):gsub("\\hspace%s*%*", "\\hspace"):gsub("\\protect%f[^%a@]%s*", "")
     :gsub("\\(math%l%l)@@%f[^%a@]", "\\%1")
-  text = sized(text, lengths)
+  if lengths then text = sized(text, lengths) end
   for _, pattern in ipairs({"\\m@th%f[^%a@]%s*", "\\mathsurround%s*\\z@%f[^%a@]%s*"}) do
     text = text:gsub("(\\[%a@]+)" .. pattern, "%1 "):gsub(pattern, "")
   end
@@ -447,7 +447,9 @@ function M.define(document, context)
     end
   until not found
 
-  local lengths = context.lengths or {units = {em = 1, ex = 0.430555, pt = 0.1}, registers = {}}
+  -- (no lengths in a page that tex8web-page.tex did not write: its boxes
+  -- stay as they are)
+  local lengths = context.lengths
   -- the macros the math uses, and those they use in turn
   local used, queue, texts = {}, {}, {}
   for _, el in ipairs(document:query_selector(".mathjax-inline, .mathjax-block, .mathjax-env")) do

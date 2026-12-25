@@ -1,0 +1,11 @@
+% Lengths set by \settowidth at the start of the document, in
+% \AtBeginDocument, before tex8web reads the font's em, and in a
+% begindocument/end hook, and blanks of their width in math.
+\documentclass{article}
+\newlength{\mwidth}
+\AtBeginDocument{\settowidth{\mwidth}{$m$}}
+\newlength{\nwidth}
+\AddToHook{begindocument/end}{\settowidth{\nwidth}{$m$}}
+\begin{document}
+A width, $[\hbox to\mwidth{}]$, and $[\hbox to\nwidth{}]$.
+\end{document}
