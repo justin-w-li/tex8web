@@ -782,7 +782,7 @@ div.tex8web-multicols .tex8web-makebox > span::before { content: none; }
 @media print {
     .tex8web-makebox > span { top: calc(50% - 0.5lh); }
     .tex8web-makebox > span::before { content: none; } }
-.tex8web-makebox :is(a, .tex8web-zoomable) { pointer-events: auto; }
+.tex8web-makebox a, .tex8web-makebox .tex8web-zoomable { pointer-events: auto; }
 .tex8web-makebox-c > span { transform: translateX(-50%); }
 .tex8web-makebox-r > span { left: auto; right: 0; }
 .tex8web-makebox .tex8web-rule { max-width: var(--tex8web-column); }
