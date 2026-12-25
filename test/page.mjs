@@ -1807,7 +1807,7 @@ async function searching(chrome, file) {
       const box = pop.getBoundingClientRect();
       return [box.top, box.bottom, [...pop.querySelectorAll('.tex8web-search-results li')].at(-1)?.getBoundingClientRect().bottom];
     })()`);
-    if (Math.abs(top - 40) > 0.5 || bottom > 200.5) problems.push(`390px: the search from ${top} to ${bottom}px, not from 40px to the keyboard at 200px`);
+    if (Math.abs(top - 40) > 0.5 || bottom < 844) problems.push(`390px: the search from ${top} to ${bottom}px, not from 40px to past the window's end`);
     if (!(last <= 200.5)) problems.push(`390px: the last result ends at ${last}px, under a keyboard from 200px`);
   });
   return problems;

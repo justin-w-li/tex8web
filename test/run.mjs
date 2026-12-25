@@ -2693,7 +2693,7 @@ const contents = {
   'test-tocpagefont-report': columnToc(['part', 'I', 'beginnings', 'Beginnings'], ['chapter', '1', 'alpha', 'Alpha'],
     ['section', '1.1', 'beta', 'Beta'], ['chapter', '2', 'gamma', 'Gamma']),
   'test-report': [
-    /<nav [^>]*id='tex8web-toc'[^>]*><a class='tex8web-toc-doctitle' href='#'>[^<]+<\/a><p [^>]*>Contents<\/p><input [^>]*><div class='tableofcontents'>(?:(?!<\/nav>)[^])*<span class='chapterToc'><span class='tocnumber'>1<\/span>/,
+    /<nav [^>]*id='tex8web-toc'[^>]*><a class='tex8web-toc-doctitle' href='#'>[^<]+<\/a><p [^>]*>Contents<\/p><div class='tableofcontents'>(?:(?!<\/nav>)[^])*<span class='chapterToc'><span class='tocnumber'>1<\/span>/,
     /<\/nav>(?:(?!<\/nav>)[^])*<div class='tableofcontents'>\s*<span class='lofToc'>/,
   ],
   // (an entry that \addcontentsline adds beside an unnumbered heading links

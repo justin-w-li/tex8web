@@ -2374,15 +2374,30 @@
     // to as a link's target is, an em below the window's top; to its
     // block's start instead when that is less than a third of the window
     // above it. The text stays marked until the field changes or another
-    // link is followed.
+    // link is followed. With a phone's keyboard up, the scroll waits until
+    // the keyboard has left (its resize of the visual viewport, about 25 ms
+    // after the blur on an iPhone): Safari on iPhone dropped a smooth
+    // scroll begun while the keyboard was leaving.
     results.addEventListener('click', event => {
       const a = event.target.closest('a');
       if (!a || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       followed = true;
+      const keyboard = visualViewport.height < root.clientHeight - 100 && document.activeElement === input;
       pop.classList.toggle('tex8web-leaving', layout() !== 'wide');
       pop.hidePopover();
       CSS.highlights?.delete('tex8web-found');
+      let done = false;
+      const go = () => {
+        if (done) return;
+        done = true;
+        follow(a);
+      };
+      if (!keyboard) return go();
+      visualViewport.addEventListener('resize', go, { once: true });
+      setTimeout(go, 500);
+    });
+    const follow = a => {
       const land = targets[a.dataset.target];
       if (!land) return location.replace(a.href);
       const { href, block, range } = land, text = range();
@@ -2402,7 +2417,7 @@
       const em = parseFloat(getComputedStyle(root).fontSize) * (parseFloat(getComputedStyle(root).getPropertyValue('--tex8web-pdf-scale')) || 1);
       scrollTo({ top: scrollY + (top - start < innerHeight / 3 ? start : top) - em });
       if (window.Highlight) CSS.highlights.set('tex8web-found', new Highlight(text));
-    });
+    };
     // (a link followed: registered before contents() and near(), which
     // prevent the click's default; a preview card's first tap and a #
     // prevent it in the capture phase, as they follow no link)
@@ -2500,6 +2515,17 @@
     // (reopened, the search selects the query kept from before, so that
     // typing replaces it)
     input.addEventListener('focus', () => { if (opening) input.select(); });
+    // A tap on the field without the keyboard up focuses it without
+    // scrolling: Safari on iPhone scrolled the page under the search to
+    // reveal the field, which is at the window's top, and scrolled it back
+    // as the keyboard left, over a followed result's scroll. The caret
+    // goes to the text's end.
+    input.addEventListener('touchend', event => {
+      if (document.activeElement === input || event.touches.length) return;
+      event.preventDefault();
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+    });
     toc?.addEventListener('beforetoggle', event => {
       if (event.newState === 'open' && pop.matches(':popover-open')) pop.hidePopover();
     });
@@ -2534,10 +2560,12 @@
       input.select();
     }, true);
     // The page under an auto search does not scroll: the wheel and a swipe
-    // over the search move only what scrolls under the pointer. A swipe on
-    // the field may move its caret.
+    // over the search move only what scrolls under the pointer, or the
+    // field's text when it is wider than the field. A swipe that moved the
+    // page on a phone also moved Safari's address bar, and the search with
+    // the window's top.
     const still = event => {
-      if (pop.popover !== 'auto' || (event.type === 'touchmove' && event.target === input)) return;
+      if (pop.popover !== 'auto' || (event.target === input && input.scrollWidth > input.clientWidth)) return;
       for (let el = event.target; el && el !== pop; el = el.parentElement) {
         const style = getComputedStyle(el);
         if ((el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(style.overflowY))
