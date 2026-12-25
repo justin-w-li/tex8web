@@ -432,17 +432,23 @@
 % the lengths the math can name, for macros.lua: "\name value;", in ems
 % of the body, for each register of \g__web_lengths_prop
 % (tex8web-hooks.sty), and in data-vary the names of those that differ
-% at some formula. data-em and data-ex: the body font's quad and
+% at some formula. data-macros: the macros whose body is a length,
+% "\name=body;", with the body at the first formula that uses each
+% (tex8web-hooks.sty). data-em and data-ex: the body font's quad and
 % x-height, and data-pt: 1pt, all in ems of the body.
 \tl_new:N \l__web_lengths_tl
 \tl_new:N \l__web_lengths_vary_tl
+\tl_new:N \l__web_lengths_macros_tl
 \cs_new_protected:Npn \__web_lengths_element: {
     \tl_clear:N \l__web_lengths_tl
     \prop_map_inline:Nn \g__web_lengths_prop
         { \tl_put_right:Ne \l__web_lengths_tl { ##1 ~ \web@over{##2}\web@bodysize ; } }
+    \tl_clear:N \l__web_lengths_macros_tl
+    \prop_map_inline:Nn \g__web_lengthmacros_body_prop
+        { \tl_put_right:Ne \l__web_lengths_macros_tl { \c_backslash_str ##1 = ##2 ; } }
     \tl_clear:N \l__web_lengths_vary_tl
     \prop_map_inline:Nn \g__web_lengths_vary_prop { \tl_put_right:Ne \l__web_lengths_vary_tl { ##1 ~ } }
-    \HCode{<script~type="text/x-tex8web-lengths"~data-em="\web@over\g__web_em_dim\web@bodysize"~data-ex="\web@over\g__web_ex_dim\web@bodysize"~data-pt="\web@over{1pt}\web@bodysize"~data-vary="\l__web_lengths_vary_tl">\l__web_lengths_tl</script>}
+    \HCode{<script~type="text/x-tex8web-lengths"~data-em="\web@over\g__web_em_dim\web@bodysize"~data-ex="\web@over\g__web_ex_dim\web@bodysize"~data-pt="\web@over{1pt}\web@bodysize"~data-vary="\l__web_lengths_vary_tl"~data-macros="\l__web_lengths_macros_tl">\l__web_lengths_tl</script>}
 }
 \AtEndDocument{\__web_lengths_element:}
 % colortbl's \cellcolor, \rowcolor, and \columncolor. tex4ht converts the

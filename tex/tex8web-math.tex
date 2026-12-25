@@ -318,6 +318,18 @@
     \HCode { \l_tmpb_tl }
 }
 \fi
+% the macros of lengths each formula uses, and those \WebMathMacros's
+% definitions use, which their first formula reads (tex8web-hooks.sty)
+\cs_set_eq:NN \__web_alteqtoks:n \alteqtoks
+\bool_new:N \g__web_lengthmacros_bool
+\cs_set_protected:Npn \alteqtoks #1 {
+    \bool_if:NF \g__web_lengthmacros_bool {
+        \bool_gset_true:N \g__web_lengthmacros_bool
+        \exp_args:NV \web@lengthmacros \g__web_macros_tl
+    }
+    \web@lengthmacros {#1}
+    \__web_alteqtoks:n {#1}
+}
 
 % siunitx. tex4ht writes each number and unit siunitx prints as a separate
 % formula (\__siunitx_print_math_auxii:n, html4.4ht). A quantity in text

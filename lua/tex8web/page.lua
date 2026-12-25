@@ -169,6 +169,10 @@ function M.build_data(document, context)
     for name, value in lengths:get_text():gmatch("\\(%S+)%s+([-%d.]+);") do
       context.lengths.registers[name] = tonumber(value)
     end
+    context.lengths.macros = {}
+    for name, body in (lengths:get_attribute("data-macros") or ""):gmatch("\\([%a@]+)=([^;]*);") do
+      context.lengths.macros[name] = body
+    end
     context.lengths.vary = {}
     for name in (lengths:get_attribute("data-vary") or ""):gmatch("\\(%S+)") do context.lengths.vary[name] = true end
     lengths:remove_node()
