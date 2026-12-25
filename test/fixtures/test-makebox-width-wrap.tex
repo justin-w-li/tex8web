@@ -4,7 +4,12 @@
 % the box's width, as in the PDF. Text wider than a box of positive
 % width starts no further left than the box. Text as wide as its box is
 % on one line. \underline, ulem's lines, and a strike are drawn across a
-% box, also one with \hfill.
+% box, also one with \hfill. A box with \hfill and text wider than it
+% overlaps the text after it, as other such boxes. The text of a box set
+% right ends at the box's end, also past the column's start. On a phone,
+% a box of \hfill gaps stays on one line, and overfull text flows in the
+% line. A tie before a box and a parenthesis around one keep them on a
+% line.
 \documentclass{article}
 \usepackage[normalem]{ulem}
 \newlength\lw
@@ -47,4 +52,16 @@ Exact: \makebox[\lw][l]{Student number:} end.
 Lines: \uuline{\makebox[3cm][l]{Double}}, \dashuline{\makebox[3cm][l]{Dashed}}, \dotuline{\makebox[3cm][l]{Dotted}}, \sout{\makebox[3cm][l]{Struck}}.
 
 Filled under: \underline{\makebox[5cm][l]{Name\hfill}} end.
+
+\noindent\makebox[\textwidth]{\textbf{Title}\hfill 2024}
+
+Note: \makebox[2cm][l]{this label is much longer than its two centimetre box} and more.
+
+Gapped over: \makebox[2cm][l]{A label longer than its box\hfill}x and \makebox[0pt][l]{a\hfill b}x.
+
+Total \makebox[1cm][r]{12{,}345.67} due.
+
+\noindent\makebox[1.5em][r]{(10)}\ Text after a number in the margin.
+
+Tied: Name:~\makebox[4cm][l]{} and (\makebox[3cm]{a\hfill b}).
 \end{document}

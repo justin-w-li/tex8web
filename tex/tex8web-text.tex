@@ -1589,7 +1589,7 @@
 % \gobble:frame: a \color in the text ends the color at the group's end,
 % which is then in the box, after the color's start.)
 \long\def\web@fill@set#1#2{\web@fill@save\web@fill@before \web@fill@used@save
-    \setbox\web@fill@box\hbox{\web@fill@used@log \web@fill@in{#2}\web@fill@out}%
+    \setbox\web@fill@box\hbox{\web@fill@used@log \web@fill@in{#2}\web@fill@out}\web@fill@pre
     \ifnum\numexpr(\web@fill@r+\web@fill@only+\web@fill@gapped)*\web@fill@b>\z@
         \web@fill@save\web@fill@reset \web@fill@before
         \let\web@fill@th\cur:th \let\web@fill@lbl\html:lbl \let\web@fill@haddr\last:haddr
@@ -1598,7 +1598,7 @@
             \def\web@fill@skip##1##2{\leavevmode\hskip##1\relax\kern\z@}%
             \protected\def\,{\ifmmode\mskip\thinmuskip\else\kern.16667em\fi}%
             \let\@footnotetext\@gobble
-            \let\a:footnotemark\empty \let\b:footnotemark\empty \let\o:@imakebox:\web@fill@natural
+            \let\a:footnotemark\empty \let\b:footnotemark\empty \let\o:@imakebox:\web@fill@natural \let\web@fill@pre\relax
             \let\gobble:fbox\empty \let\gobble:frame\empty
             \web@fill@latex{color@b@x}\web@fill@latex{boxframe}%
             \web@fill@in{#2}\web@fill@out}%
@@ -1611,7 +1611,8 @@
         \expandafter\endgroup\expandafter\@tempdima\the\@tempdima\relax
         \dimen@\dimexpr(\@tempdima-\wd\z@)*65536/\web@fill@n\relax
         \ifdim\dimen@<\z@ \dimen@\z@ \fi
-        \HCode{<span class="tex8web-fillbox\ifnum\web@fill@only=\@ne\space tex8web-fillleaders\fi" style="--tex8web-fill: \web@over\dimen@\web@rem rem;
+        \HCode{<span class="tex8web-fillbox\ifnum\web@fill@only=\@ne\space tex8web-fillleaders\fi
+            \ifnum\numexpr\web@fill@r+\web@fill@only=\z@\space tex8web-fillgaps\fi" style="--tex8web-fill: \web@over\dimen@\web@rem rem;
             --tex8web-fill-rule: \web@over{0.4pt}\web@rem rem;
             --tex8web-fill-width: \web@over\@tempdima\web@rem rem; text-align: \web@fill@align">}%
         \unhbox\web@fill@box \HCode{</span>}%
@@ -1644,6 +1645,14 @@
 % for \hrulefill: those of a \makebox in text, \web@fill@g, which the
 % PDF spreads to the box's width. A \framebox's gaps are spaces.)
 \def\web@fill@gapped{0}
+% (run after a box's text is set in \web@fill@box: for a \makebox of
+% width #1 with gaps, \web@fill@gapped as 0 where the box's text is
+% wider than the box, or the box has no width, as such text stays on one
+% line, placed by the box's position, as in the PDF, \web@fill@sized)
+\let\web@fill@pre\relax
+\def\web@fill@fits#1{\web@fill@width{#1}%
+    \ifdim\@tempdima>\z@ \ifdim\wd\web@fill@box>\@tempdima \def\web@fill@gapped{0}\fi
+    \else \def\web@fill@gapped{0}\fi}
 % (\@tempdima as #1, a box's width given with \width, \height, \depth, or
 % \totalheight of the box's text, \web@fill@box, as in LaTeX's \@imakebox)
 \def\web@fill@width#1{\begingroup \def\width{\wd\web@fill@box}\def\height{\ht\web@fill@box}%
@@ -1652,8 +1661,8 @@
     \expandafter\endgroup\expandafter\@tempdima\the\@tempdima\relax}
 % (LaTeX's \bm@l, \bm@c, and \bm@r with their \hss written as no space,
 % where tex4ht writes a space for the box's slack outside its span. In a
-% box whose text is wider than its width, also with \bm@s, the DVI moves
-% to the box's end after it. tex4ht writes that move as a space too, so
+% box whose text is wider than its width, also one of no width and
+% with \bm@s, the DVI moves to the box's end after it. tex4ht writes that move as a space too, so
 % it is hidden up to \web@bm@close after the box. A \framebox in the box
 % keeps LaTeX's.)
 \def\web@hss{\special{t4ht@[}\hss\special{t4ht@]}}
@@ -1663,8 +1672,8 @@
     \def\bm@r{\web@bm@wide\web@hss\unhbox\@tempboxa\web@bm@open}%
     \def\bm@s{\web@bm@wide\unhbox\@tempboxa\web@bm@open}}
 % (read before \unhbox empties the box)
-\def\web@bm@wide{\let\web@bm@open\relax \ifdim\@tempdima>\z@ \ifdim\wd\@tempboxa>\@tempdima
-    \def\web@bm@open{\special{t4ht@[}\global\let\web@bm@close\web@bm@shut}\fi\fi}
+\def\web@bm@wide{\let\web@bm@open\relax \ifdim\wd\@tempboxa>\@tempdima
+    \def\web@bm@open{\special{t4ht@[}\global\let\web@bm@close\web@bm@shut}\fi}
 \def\web@bm@shut{\special{t4ht@]}\global\let\web@bm@close\relax}
 \let\web@bm@close\relax
 \def\web@bm@latex{\let\bm@l\web@bm@l \let\bm@c\web@bm@c \let\bm@r\web@bm@r \let\bm@s\web@bm@s}
@@ -1708,7 +1717,8 @@
 \let\web@o@imakebox\o:@imakebox:
 \long\def\o:@imakebox:[#1][#2]#3{\begingroup \web@bm@silent \web@fill@register{#3}%
     \ifnum\web@fill@reg=\z@ \def\web@fill@this{\web@fill@sized{#1}{#2}}\def\web@fill@gapped{\web@fill@g}%
-    \else \let\web@fill@this\web@fill@unsized \def\web@fill@gapped{0}\fi
+        \def\web@fill@pre{\web@fill@fits{#1}}%
+    \else \let\web@fill@this\web@fill@unsized \def\web@fill@gapped{0}\let\web@fill@pre\relax \fi
     \web@o@imakebox[#1][#2]{\web@bm@latex \web@fill@pos{#2}\let\web@fill@plain\web@fill@this
         \web@fill@set{\setlength\@tempdima{#1}}{#3}}\web@bm@close\endgroup}
 % (\web@fill@reg as 1 for a box whose text #1 starts with a box register,
@@ -1742,7 +1752,7 @@
 % css/tex8web.css. The width is the one the page draws, \frameboxWidth,
 % which latex.4ht's \em:dim cuts to two decimals of an em, so that the
 % text and rules fit in the frame.)
-\long\def\web@fill@frame#1[#2][#3]#4{\let\gobble:frame\web@gobble@frame \let\web@fill@plain\web@fill@unsized \def\web@fill@gapped{0}%
+\long\def\web@fill@frame#1[#2][#3]#4{\let\gobble:frame\web@gobble@frame \let\web@fill@plain\web@fill@unsized \def\web@fill@gapped{0}\let\web@fill@pre\relax
     \hbox{\web@fill@pos{#3}\web@fill@set{\setlength\@tempdima{\frameboxWidth}\advance\@tempdima-2\fboxsep}{#4}}}
 \catcode58 12
 % \hspace and \hspace* with fill or filll stretch, such as \hspace*{\fill}

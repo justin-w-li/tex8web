@@ -752,6 +752,10 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
 .tex8web-hrulefill { display: inline-block; max-width: 100%; height: 0;
     width: var(--tex8web-fill, 3em); border-block-start: var(--tex8web-fill-rule, 0.04em) solid; }
 .tex8web-fillnone { --tex8web-fillgap: inline; }
+/* (in a box with gaps and no rule, on a screen narrower than the text,
+   a gap as a space, as the gaps of a box as wide as the line are wider
+   than the room left on the line, and would wrap to a line of their own) */
+@media screen and (--tex8web-phone) { .tex8web-fillgaps { --tex8web-fillgap: inline; } }
 /* a \makebox of fixed width with no \hrulefill, as wide as in the PDF
    and no wider than the column (tex8web-text.tex). Its text is placed by
    the box's position. Text that fits the box wraps in a narrow column,
@@ -772,20 +776,24 @@ p.indent .tex8web-makebox-first { max-width: calc(100% - var(--tex8web-parindent
 .tex8web-makebox-c:not(.tex8web-makebox-over) > span { margin-inline: -0.5px; }
 .tex8web-makebox-r:not(.tex8web-makebox-over) > span { margin-inline-start: -1px; }
 /* (text wider than its box, as in a box of no width, as in the PDF: on
-   one line, placed by the box's position, over the text beside it. A
-   rule in such a box keeps its length, as after a negative \hspace.
-   Only the text of a box of no width goes before the column's start, as
-   in the PDF's margin. The text of a wider box starts no further left
-   than the box, and wraps where it is wider than the window.) */
+   one line, placed by the box's position, over the text beside it, and
+   past the column's start into the margin, as the PDF's margin, where
+   the box starts a line. A rule in such a box keeps its length, as after
+   a negative \hspace. On a screen narrower than the text, the text of
+   a box wider than zero flows in the line, as other text, as the room
+   after the box may be narrower than the text.) */
 .tex8web-makebox-over > span { white-space: nowrap; flex-shrink: 0; }
 .tex8web-makebox-over:not(.tex8web-makebox-zero) > span { white-space: normal; width: max-content;
     max-width: calc(100vw - 2 * var(--tex8web-gutter, 1.25rem)); }
-/* (a box and the characters of words that touch it, on one line, as in
-   TeX, text.makebox_join, lua/tex8web/text.lua) */
+@media screen and (--tex8web-phone) {
+    .tex8web-makebox-over:not(.tex8web-makebox-zero) { display: inline; } }
+/* (a box and the words that touch it, also through a no-break space,
+   on one line, as in TeX, text.makebox_join, lua/tex8web/text.lua) */
 .tex8web-makebox-join { white-space: nowrap; }
-.tex8web-makebox-join > .tex8web-makebox:not(.tex8web-makebox-zero) > span { white-space: normal; }
-.tex8web-makebox-zero.tex8web-makebox-c { justify-content: center; }
-.tex8web-makebox-zero.tex8web-makebox-r { justify-content: flex-end; }
+.tex8web-makebox-join > .tex8web-makebox:not(.tex8web-makebox-zero) > span,
+.tex8web-makebox-join > .tex8web-fillgaps { white-space: normal; }
+.tex8web-makebox-over.tex8web-makebox-c { justify-content: center; }
+.tex8web-makebox-over.tex8web-makebox-r { justify-content: flex-end; }
 .tex8web-makebox-over .tex8web-rule { max-width: none; }
 /* (a \makebox, also one with \hfill or \hrulefill, draws its own line
    under or through it, as the line of an underline, a strike, or a link

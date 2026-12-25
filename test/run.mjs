@@ -761,9 +761,18 @@ const typeset = {
     /Parbox: <span class='tex8web-makebox tex8web-makebox-c' style/,
     /Saved minipage: <div class='tex8web-minipages'>/,
     /<span class='tex8web-fillbox' style='--tex8web-fill: 31\.69\d*rem;[^']*'>Name:<span class='tex8web-hrulefill'>/,
-    /<span class='tex8web-fillbox' [^>]*>Name:<span class='tex8web-fillgap' [^>]*><span class='tex8web-nbsp'>[\s\u00a0]<\/span><\/span>Date:<\/span>/,
-    /Overlay <span class='tex8web-makebox-join'>A<span class='tex8web-makebox [^>]*><span>\/<\/span><\/span>=<\/span>B and <span class='tex8web-makebox-join'>C<span /,
-    /<\/span><\/span><\/span>D<\/span>\./,
+    /<span class='tex8web-fillbox tex8web-fillgaps' [^>]*>Name:<span class='tex8web-fillgap' [^>]*><span class='tex8web-nbsp'>[\s\u00a0]<\/span><\/span>Date:<\/span>/,
+    /Overlay <span class='tex8web-makebox-join'>A<span class='tex8web-makebox [^>]*><span>\/<\/span><\/span>=B<\/span> and <span class='tex8web-makebox-join'>C<span /,
+    /<\/span><\/span><\/span>D\.<\/span>/,
+    // (text wider than its box, also with \hfill, or in a box of no
+    // width, stays on one line, also beside a word; a tie before a box
+    // and a parenthesis around a box of gaps are on the box's line)
+    /Note: <span class='tex8web-makebox tex8web-makebox-l tex8web-makebox-over' style/,
+    /Gapped over: <span class='tex8web-makebox-join'><span class='tex8web-makebox tex8web-makebox-l tex8web-makebox-over' style/,
+    / and <span class='tex8web-makebox-join'><span class='tex8web-makebox tex8web-makebox-l tex8web-makebox-over tex8web-makebox-zero' style='[^']*'><span>a<span class='tex8web-fillgap'/,
+    /Total <span class='tex8web-makebox tex8web-makebox-r tex8web-makebox-over' style/,
+    /Tied: <span class='tex8web-makebox-join'>Name:<span class='tex8web-nbsp'>[\s\u00a0]<\/span><span class='tex8web-makebox /,
+    / and <span class='tex8web-makebox-join'>\(<span class='tex8web-fillbox tex8web-fillgaps' [^>]*>a<span class='tex8web-fillgap' (?:(?!<\/p>)[^])*b<\/span>\)\.<\/span>/,
     // (text wider than the line, in a box as wide as the line, wraps in
     // the column, as the page sets other overfull lines)
     /<p class='noindent'><span class='tex8web-makebox tex8web-makebox-c' style='[^']*'><span><span class='cmbx-12x-x-120'>Final/,
@@ -5476,9 +5485,9 @@ const rules = {
     // width less its text's, in a box of fills, as the PDF spreads the
     // text to the box's width: pdflatex puts Name at the box's left and
     // Date at its right)
-    /Plain: <span class='tex8web-fillbox' [^>]*>Name<span class='tex8web-fillgap' [^>]*>(?:<[^>]*>|\s)*Date<\/span> end\./,
-    /Numbered: <span class='tex8web-fillbox' [^>]*>Number 1<span class='tex8web-fillgap' [^>]*>(?:<[^>]*>|\s)*5<\/span> end\./,
-    /Filled: <span class='tex8web-fillbox' [^>]*>x<span class='tex8web-fillgap' [^>]*>(?:<[^>]*>|\s)*y<\/span> end\./,
+    /Plain: <span class='tex8web-fillbox tex8web-fillgaps' [^>]*>Name<span class='tex8web-fillgap' [^>]*>(?:<[^>]*>|\s)*Date<\/span> end\./,
+    /Numbered: <span class='tex8web-fillbox tex8web-fillgaps' [^>]*>Number 1<span class='tex8web-fillgap' [^>]*>(?:<[^>]*>|\s)*5<\/span> end\./,
+    /Filled: <span class='tex8web-fillbox tex8web-fillgaps' [^>]*>x<span class='tex8web-fillgap' [^>]*>(?:<[^>]*>|\s)*y<\/span> end\./,
     // (a \label after the box names the anchor of the counter stepped in
     // the box, as at the merge base, not one of the box measured apart)
     /<a id='([^']+)'><\/a><span class='tex8web-hrulefill'>(?:(?!<\/p>)[^])*<\/p>\s*<\/div>\s*<p class='indent'>\s*Referenced: see <a href='#\1'>/,

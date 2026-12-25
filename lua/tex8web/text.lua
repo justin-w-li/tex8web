@@ -1713,45 +1713,44 @@ function M.fill_first(document)
   fill_first(document, "tex8web-makebox")
 end
 
--- a \makebox of fixed width and the characters of words that touch it,
--- in the text node before or after it, in a span that does not wrap. The
--- browser may break a line on either side of an inline-flex box, also
--- beside a word joiner, where TeX does not break. A space beside the box
--- keeps its break.
-local char = "[%z\1-\127\194-\244][\128-\191]*"
-local function touches(text)
-  return text and text ~= "" and not text:find("^%s") and text:sub(1, 2) ~= "\u{A0}"
+-- a \makebox of fixed width, or a box with gaps of fill and no rule
+-- (tex8web-fillgaps), and the words that touch it, up to the whitespace
+-- in the text node before or after it, in a span that does not wrap.
+-- The browser may break a line on either side of an atomic inline, also
+-- beside a word joiner or a no-break space, where TeX does not break.
+-- A no-break space, as tex4ht writes ~, is part of a word here, as it is
+-- a tie in TeX. A space beside the box keeps its break.
+local function join_box(box)
+  local parent = box:get_parent()
+  local siblings, at = parent:get_children(), nil
+  for i, node in ipairs(siblings) do if node == box then at = i break end end
+  local before, after = siblings[at - 1], siblings[at + 1]
+  local head, last = nil, nil
+  if before and before:is_text() then head, last = before:get_text():match("^(.-)(%S+)$") end
+  local first, tail = nil, nil
+  if after and after:is_text() then first, tail = after:get_text():match("^(%S+)(.*)$") end
+  if last or first then
+    local join = parent:create_element("span", {class = "tex8web-makebox-join"})
+    local nodes = {}
+    for i = 1, at - (last and 2 or 1) do nodes[#nodes + 1] = siblings[i] end
+    if last then
+      if head ~= "" then nodes[#nodes + 1] = parent:create_text_node(head) end
+      join:add_child_node(join:create_text_node(last))
+    end
+    join:add_child_node(box)
+    nodes[#nodes + 1] = join
+    if first then
+      join:add_child_node(join:create_text_node(first))
+      if tail ~= "" then nodes[#nodes + 1] = parent:create_text_node(tail) end
+    end
+    for i = at + (first and 2 or 1), #siblings do nodes[#nodes + 1] = siblings[i] end
+    dom.set_children(parent, nodes)
+  end
 end
 
 function M.makebox_join(document)
-  for _, box in ipairs(document:query_selector("span.tex8web-makebox")) do
-    local parent = box:get_parent()
-    local siblings, at = parent:get_children(), nil
-    for i, node in ipairs(siblings) do if node == box then at = i break end end
-    local before, after = siblings[at - 1], siblings[at + 1]
-    local head, last = nil, nil
-    if before and before:is_text() then head, last = before:get_text():match("^(.-)(" .. char .. ")$") end
-    local first, tail = nil, nil
-    if after and after:is_text() then first, tail = after:get_text():match("^(" .. char .. ")(.*)$") end
-    if not touches(last) then last = nil end
-    if not touches(first) then first = nil end
-    if last or first then
-      local join = parent:create_element("span", {class = "tex8web-makebox-join"})
-      local nodes = {}
-      for i = 1, at - (last and 2 or 1) do nodes[#nodes + 1] = siblings[i] end
-      if last then
-        if head ~= "" then nodes[#nodes + 1] = parent:create_text_node(head) end
-        join:add_child_node(join:create_text_node(last))
-      end
-      join:add_child_node(box)
-      nodes[#nodes + 1] = join
-      if first then
-        join:add_child_node(join:create_text_node(first))
-        if tail ~= "" then nodes[#nodes + 1] = parent:create_text_node(tail) end
-      end
-      for i = at + (first and 2 or 1), #siblings do nodes[#nodes + 1] = siblings[i] end
-      dom.set_children(parent, nodes)
-    end
+  for _, name in ipairs({"span.tex8web-makebox", "span.tex8web-fillgaps"}) do
+    for _, box in ipairs(document:query_selector(name)) do join_box(box) end
   end
 end
 

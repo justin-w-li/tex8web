@@ -2131,17 +2131,55 @@ const boxLine = want => `((want) => {
 // At the default width and at 390px, the pages of boxes of fixed width
 // with nothing past the column or the window, as filledFit checks, and
 // no text of a box of positive width before the column's start, past
-// the 1px of slack a box gives text as wide as it (css/tex8web.css)
+// the 1px of slack a box gives text as wide as it (css/tex8web.css),
+// except text wider than a box set right or centered, which the PDF sets
+// past the margin
 const boxFits = new Set(['test-makebox-width-wrap', 'test-makebox-width-hyperref', 'test-makebox-width-hidelinks']);
 const boxStart = `(() => {
   const main = document.querySelector('main').getBoundingClientRect(), range = document.createRange();
-  return [...document.querySelectorAll('main .tex8web-makebox:not(.tex8web-makebox-zero) > span')].flatMap(span => {
+  return [...document.querySelectorAll('main .tex8web-makebox:not(.tex8web-makebox-zero, '
+      + '.tex8web-makebox-over.tex8web-makebox-r, .tex8web-makebox-over.tex8web-makebox-c) > span')].flatMap(span => {
     range.selectNodeContents(span);
     const ink = range.getBoundingClientRect();
     return ink.width && ink.left < main.left - 1.5
       ? [\`"\${span.textContent.trim().slice(0, 20)}": starts \${(main.left - ink.left).toFixed(1)}px before the column\`] : [];
   });
 })()`;
+// At 390px, the paragraphs that start with each text, each with a box
+// of \hfill gaps, on one line, as in the PDF and as the gaps shrink to
+// spaces where the column is narrower than the text
+const boxOneLine = { 'test-makebox-width-wrap': ['Name: Date:', 'Title 2024'] };
+const oneLine = labels => `((labels) => {
+  const blocks = [...document.querySelectorAll('main p, main td, main li')];
+  return labels.flatMap(label => {
+    const block = blocks.find(b => b.textContent.replace(/\\s+/g, ' ').trim().startsWith(label));
+    if (!block) return [\`no paragraph "\${label}"\`];
+    const range = document.createRange();
+    range.selectNodeContents(block);
+    const tops = new Set([...range.getClientRects()].filter(r => r.width > 0).map(r => Math.round(r.bottom)));
+    return tops.size === 1 ? [] : [\`"\${label}" on \${tops.size} lines, not 1\`];
+  });
+})(${JSON.stringify(labels)})`;
+// The text of a box set right, wider than the box, ends at the box's
+// end, as in the PDF, also where it then starts before the column, as
+// pdflatex sets "(10)" in the margin: each [text that starts the
+// paragraph, whether the text starts before the column]
+const boxEnds = { 'test-makebox-width-wrap': [['Total', false], ['(10) Text', true]] };
+const boxEnd = want => `((want) => {
+  const blocks = [...document.querySelectorAll('main p, main td, main li')];
+  const main = document.querySelector('main').getBoundingClientRect();
+  return want.flatMap(([label, before]) => {
+    const block = blocks.find(b => b.textContent.replace(/\\s+/g, ' ').trim().startsWith(label));
+    const box = block?.querySelector('.tex8web-makebox-r');
+    if (!box) return [\`"\${label}": no box set right\`];
+    const range = document.createRange();
+    range.selectNodeContents(box.firstElementChild);
+    const ink = range.getBoundingClientRect(), at = box.getBoundingClientRect(), problems = [];
+    if (Math.abs(ink.right - at.right) > 1) problems.push(\`"\${label}": the text ends \${(ink.right - at.right).toFixed(1)}px from the box's end\`);
+    if ((ink.left < main.left - 1) !== before) problems.push(\`"\${label}": the text starts \${(main.left - ink.left).toFixed(1)}px before the column\`);
+    return problems;
+  });
+})(${JSON.stringify(want)})`;
 const boxInk = labels => `((labels) => {
   const blocks = [...document.querySelectorAll('main p, main td, main li')];
   return labels.map(label => {
@@ -7161,6 +7199,14 @@ async function compare(chrome, doc, ok) {
             async at => [...await at.evaluate(filledFit), ...await at.evaluate(boxStart)]);
           for (const what of wrong) problems.push(`${name}: at 390px: ${what}`);
         }
+        if (doc.name in boxEnds) {
+          for (const what of await page.evaluate(boxEnd(boxEnds[doc.name]))) problems.push(`${name}: ${what}`);
+        }
+        if (doc.name in boxOneLine) {
+          const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 390 },
+            at => at.evaluate(oneLine(boxOneLine[doc.name])));
+          for (const what of wrong) problems.push(`${name}: at 390px: ${what}`);
+        }
         if (doc.name in boxRules) {
           const want = boxRules[doc.name], rules = await page.evaluate(boxRule);
           if (rules.length !== want.length) problems.push(`${name}: ${rules.length} rules in boxes of no width, not ${want.length}`);
@@ -7412,6 +7458,14 @@ async function compare(chrome, doc, ok) {
         if (doc.name in filledBoxes) {
           for (const what of await page.evaluate(filledFit)) problems.push(`${name}: ${what}`);
           const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 390 }, at => at.evaluate(filledFit));
+          for (const what of wrong) problems.push(`${name}: at 390px: ${what}`);
+        }
+        if (doc.name in boxEnds) {
+          for (const what of await page.evaluate(boxEnd(boxEnds[doc.name]))) problems.push(`${name}: ${what}`);
+        }
+        if (doc.name in boxOneLine) {
+          const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 390 },
+            at => at.evaluate(oneLine(boxOneLine[doc.name])));
           for (const what of wrong) problems.push(`${name}: at 390px: ${what}`);
         }
         if (doc.name in builtDelimiters) {
