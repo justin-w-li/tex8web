@@ -1061,6 +1061,10 @@ const speech = {
     /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){2}(?:(?!aria-label='open bracket close bracket')[^])*$/],
   'test-hbox-to-reset': [/^(?:(?:(?!aria-label='open bracket t o close bracket')[^])*aria-label='open bracket t o close bracket'){4}(?:(?!aria-label='open bracket t o close bracket')[^])*$/,
     /^(?![^]*data-align)/],
+  // (a blank of a length given by a macro read as no words, never as
+  // "t o" or a name, with no error and no name in red)
+  'test-length-macro': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
+    /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/],
   'test-speech': [/aria-label='a divides b'/, /aria-label='3 divides 12'/,
     /aria-label='the set of all x such that x is greater than 0'/, /aria-label='the absolute value of x'/],
   // (the conditionals in each form, then the bars that are none)

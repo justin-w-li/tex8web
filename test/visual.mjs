@@ -1153,6 +1153,9 @@ const mathRaises = {
   // (\raisebox{1pt} of a mirrored element sign, before an upright one:
   // 1pt at 10pt)
   'test-math-gfxbox': [[23, '∈', 0.1]],
+  // (\raisebox by a macro of 1em, 9.963bp at 10pt in the fixture's PDF by
+  // pdftotext -bbox)
+  'test-length-macro': [[14, 'x', 1]],
 };
 // A box turned, mirrored, or scaled by graphicx in a formula (\rotatebox,
 // \reflectbox, \scalebox): each [formula, character, nth, ref, want], for
@@ -1697,6 +1700,23 @@ const everyFormulaGaps = {
   'test-hbox-to-12pt': [[0, '[', 0.856, ']'], [1, '[', 1.958, ']'], [2, '[', 2.371, ']'], [3, '[', 1.469, ']'],
     [4, '[', 1.825, ']'], [5, '[', 1.417, ']']],
   'test-hbox-to-early': [[0, '[', 0.878, ']'], [1, '[', 0.878, ']']],
+  // (a blank or a box whose width is a macro of a length, from [ to ], or
+  // to and from the box's character. The fixture's PDF from pdflatex,
+  // measured with pdftotext -bbox, in bp over 9.9626bp, the em of 10pt:
+  // 2em 19.925bp, 1em 9.962bp, 12pt 11.955bp, the register's 1.5em
+  // 14.944bp, and 0.5 before 2em, 0.52em, 5.18bp. \mathmakebox's x,
+  // cmmi10's 5.715pt, leaves 14.226bp after it, the \framebox's x of
+  // cmr10 7.336bp at each side, and the kvoptions values are 2em and
+  // 0.5em. 2em is 20.374bp in italic, cmti10's quad of 10.22pt, 16.936bp
+  // in the footnote, cmr8's 8.5pt at 8pt, 2.125 of its size, and 32.279bp
+  // in the heading, cmbx12's 16.2pt at 14.4pt, 2.25 of its size. After
+  // \renewcommand to 3em, 29.888bp)
+  'test-length-macro': [[0, '[', 2, ']'], [1, '[', 2, ']'], [2, '[', 2, ']'], [3, '[', 2, ']'], [4, '[', 2, ']'],
+    [5, '[', 1, ']'], [6, '[', 0, '𝑥'], [6, '𝑥', 1.428, ']'], [7, '[', 1, ']'], [8, '[', 1.2, ']'],
+    [9, '[', 1.5, ']'], [10, '[', 1, ']'], [11, '[', 0.52, ']'], [12, '[', 1, ']'], [13, '[', 0.736, 'x'],
+    [13, 'x', 0.736, ']'], [15, '[', 2, ']'], [16, '[', 2, ']'], [17, '[', 0.5, ']'], [18, '[', 1, ']'],
+    [19, '[', 2, ']'], [20, '[', 2, ']'], [21, '[', 2, ']'], [22, '[', 2.044, ']'], [23, '[', 2, ']'],
+    [24, '[', 2.125, ']'], [25, '[', 2.25, ']'], [26, '[', 2, ']'], [27, '[', 3, ']']],
 };
 // Each U+202F in the text (\, in text) as wide as TeX's thin space, a
 // sixth of its font's quad, in ems of its element's font size, within
@@ -1897,6 +1917,11 @@ const hspaceWidths = {
     3.161, 2.125, 2.044, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1.575, 3.504, 2, 5.69, 2.845, 5.69, 2, 2.845, 2.845],
   'test-hspace-width-12pt': [1.958, 2.371],
   'test-hspace-width-report': [2.25, 1.958, 2, 2.25, 2.25, 2, 2.2, 2, 3.2],
+  // (in test-length-macro, a \raisebox of no height and depth around a
+  // formula of a \makebox: of a macro of 1em, 9.962bp, of a kvoptions value
+  // of 2em, 19.925bp, and as guards of a literal 1em and of a register of
+  // 1.5em, 14.944bp)
+  'test-length-macro': [1, 2, 1, 1.5],
 };
 // The distance from a character in inline formulas to the next, in ems of
 // the formula, as TeX sets it: each [formula, character, distance], for the
