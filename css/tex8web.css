@@ -752,11 +752,9 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
 .tex8web-hrulefill { display: inline-block; max-width: 100%; height: 0;
     width: var(--tex8web-fill, 3em); border-block-start: var(--tex8web-fill-rule, 0.04em) solid; }
 .tex8web-fillnone { --tex8web-fillgap: inline; }
-/* a \makebox of no width (tex8web-text.tex): its text on one line from
-   the box by the box's position, over the text beside it and, at a
-   line's start, in the margin, as in the PDF. The box and the words or
-   elements it touches are in a span that does not wrap
-   (text.makebox_join, lua/tex8web/text.lua), as TeX breaks no line there. */
+/* a \makebox of no width (tex8web-text.tex): its text on one line, over
+   the text beside it, as in the PDF. What it touches is in a span that
+   does not wrap (text.makebox_join, lua/tex8web/text.lua). */
 .tex8web-makebox { display: inline-flex; width: 0; text-indent: 0; }
 .tex8web-makebox > span { white-space: nowrap; flex-shrink: 0; }
 .tex8web-makebox-c { justify-content: center; }

@@ -55,6 +55,17 @@ Wrapped nested: \makebox[0pt][r]{*\ }\textcolor{blue}{\textbf{a title in bold lo
 
 \noindent\makebox[0pt][l]{\rule{\linewidth}{0.4pt}}Title over a rule as wide as the line.
 
+\noindent\makebox[0pt][r]{*\ }\fbox{Read this first} and more.
+
+\noindent\makebox[0pt][r]{*\ }\makebox[.6\linewidth][l]{Name: \hrulefill}
+
+Colored: x\textcolor{red}{\makebox[0pt][l]{*}}y and \textcolor{red}{\makebox[0pt][r]{\textsuperscript{*}}}word and \textcolor{red}{a\makebox[0pt][l]{*} long red}z.
+
+Note: \makebox[0pt][r]{\parbox[t]{2cm}{\raggedleft a note set in the margin}}Text after the note.
+
+\begin{lrbox}{\zbox}\begin{minipage}{3cm}text in a minipage long enough to wrap\end{minipage}\end{lrbox}%
+Minipage: \makebox[0pt][l]{\usebox{\zbox}}Text after the minipage.
+
 \section{Heading [\makebox[0pt][l]{xx}] end}
 
 Footnote.\footnote{In a footnote: [\makebox[0pt][l]{xx}] end.}

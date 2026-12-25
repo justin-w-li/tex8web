@@ -7084,6 +7084,14 @@ async function compare(chrome, doc, ok) {
             }
           });
         }
+        // (at 390px, nothing past the column and the page no wider than
+        // the window: a rule in a box of no width is cut at the column,
+        // and the box's joins wrap the words away from it)
+        if (doc.name in boxWidths) {
+          for (const what of await fits(chrome, file)) problems.push(`${name}: at 390px: ${what}`);
+          const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 390 }, at => at.evaluate(filledFit));
+          for (const what of wrong) problems.push(`${name}: at 390px: ${what}`);
+        }
         if (doc.name in mathPitches) {
           for (const [what, got, want] of await page.evaluate(mathPitch(mathPitches[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);

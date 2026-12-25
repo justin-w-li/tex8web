@@ -1484,6 +1484,10 @@
 \newcount\web@fill@spaces
 \newcount\web@fill@leads
 \newif\ifweb@fill@block
+% (true for a box whose text holds a \parbox or a minipage, which may
+% set more than one line: a \makebox of no width around it has no span)
+\newif\ifweb@fill@vbox
+\def\web@fill@parboxrestore{\global\web@fill@vboxtrue \web@fill@pbr}
 \newbox\web@fill@box
 \let\web@dotfill\dotfill
 \def\dotfill{{\let\hfill\web@hfill\ifweb@fill\global\advance\web@fill@count\p@\fi\web@dotfill}}
@@ -1496,10 +1500,13 @@
 \def\web@fill@in{\edef\web@fill@outer{\global\web@fill@count\the\web@fill@count
         \global\web@fill@rules\the\web@fill@rules \global\web@fill@gaps\the\web@fill@gaps
         \global\web@fill@spaces\the\web@fill@spaces \global\web@fill@leads\the\web@fill@leads\relax
-        \ifweb@fill@block \global\noexpand\web@fill@blocktrue \fi}%
-    \global\web@fill@count\z@ \global\web@fill@rules\z@ \global\web@fill@gaps\z@
+        \ifweb@fill@block \global\noexpand\web@fill@blocktrue \fi
+        \ifweb@fill@vbox \global\noexpand\web@fill@vboxtrue \fi}%
+    \global\web@fill@vboxfalse \global\web@fill@count\z@ \global\web@fill@rules\z@ \global\web@fill@gaps\z@
     \global\web@fill@spaces\z@ \global\web@fill@leads\z@ \web@filltrue
     \global\web@fill@blockfalse \let\EndP\web@fill@endp
+    \ifx\@parboxrestore\web@fill@parboxrestore\else
+        \let\web@fill@pbr\@parboxrestore \let\@parboxrestore\web@fill@parboxrestore \fi
     \let\leaders\web@fill@leaders \let\cleaders\web@fill@cleaders \let\xleaders\web@fill@xleaders
     \ifx\ttl@leaders\web@xleaders \let\ttl@leaders\web@fill@xleaders \fi
     \ifx\ttl@leaders\web@leaders \let\ttl@leaders\web@fill@leaders \fi
@@ -1545,7 +1552,8 @@
 % them, as the leaders' glue has no width in \web@fill@box, else 0)
 \def\web@fill@only{\ifnum\web@fill@l>\z@ \ifdim\wd\web@fill@box>\z@ 0 \else 1 \fi\else 0 \fi}
 \def\web@fill@out{\xdef\web@fill@n{\the\web@fill@count}\xdef\web@fill@r{\the\web@fill@rules}%
-    \xdef\web@fill@g{\the\web@fill@gaps}\xdef\web@fill@l{\the\web@fill@leads}\xdef\web@fill@s{\the\web@fill@spaces}\xdef\web@fill@b{\ifweb@fill@block 0\else 1\fi}\web@fill@outer}
+    \xdef\web@fill@g{\the\web@fill@gaps}\xdef\web@fill@l{\the\web@fill@leads}\xdef\web@fill@s{\the\web@fill@spaces}\xdef\web@fill@b{\ifweb@fill@block 0\else 1\fi}%
+    \xdef\web@fill@v{\ifweb@fill@vbox 1\else 0\fi}\web@fill@outer}
 % (LaTeX's \nonfrenchspacing for the second box, in a document that
 % has it as it begins (tex8web-hooks.sty), after the extras of babel's
 % main language, which set \frenchspacing for one such as ngerman or
@@ -1618,9 +1626,9 @@
 % (a \makebox of no width, #1, at #2, as a span of no width on the page,
 % its text on one line from the box by the position, over the text
 % beside it, as in the PDF. A box of another width, or one that holds a
-% block, is written as tex4ht writes it.)
+% block or a \parbox, is written as tex4ht writes it.)
 \def\web@fill@sized#1#2{\web@fill@width{#1}%
-    \ifnum\web@fill@b=\@ne \ifdim\@tempdima=\z@
+    \ifnum\numexpr\web@fill@b*(1-\web@fill@v)=\@ne \ifdim\@tempdima=\z@
         \HCode{<span class="tex8web-makebox tex8web-makebox-#2"><span>}%
         \unhbox\web@fill@box \HCode{</span></span>}%
     \else \web@fill@unsized \fi\else \web@fill@unsized \fi}
@@ -1711,7 +1719,7 @@
     \ifnum\numexpr(\web@fill@r+\web@fill@only)*\web@fill@b>\z@ \web@fill@first
         \web@o@imakebox[#1][#2]{\web@fill@pos{#2}\web@fill@set{\setlength\@tempdima{#1}}{#3}}%
     \else \web@fill@width{#1}%
-        \ifnum\numexpr\web@fill@b*(1-\web@fill@reg)=\@ne \ifdim\@tempdima=\z@ \hbox to\z@{\unhbox\web@fill@box\hss}%
+        \ifnum\numexpr\web@fill@b*(1-\web@fill@reg)*(1-\web@fill@v)=\@ne \ifdim\@tempdima=\z@ \hbox to\z@{\unhbox\web@fill@box\hss}%
         \else \web@fill@text \fi\else \web@fill@text \fi\fi}
 \def\web@fill@text{\hbox{\unhbox\web@fill@box \kern\web@fill@s\fontdimen\tw@\font}}
 \web@needs{gobble:frame}
