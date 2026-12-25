@@ -1052,12 +1052,19 @@ end
 -- span in a listing, whose lines have their own font
 local function span_line_height(classes, css)
   local sizes, seen = dom.font_sizes(css), {}
-  local each = {'.mathjax-inline[style*="--tex8web-math-size: 0."]'}
+  local each, larger = {'.mathjax-inline[style*="--tex8web-math-size: 0."]'}, {}
   for _, class in ipairs(classes) do
-    if not seen[class] and (sizes[class] or 100) <= 100 then each[#each + 1] = "." .. class end
+    if not seen[class] then
+      if (sizes[class] or 100) <= 100 then each[#each + 1] = "." .. class else larger[#larger + 1] = "." .. class end
+    end
     seen[class] = true
   end
+  -- (a larger span in a table row whose rule ends the row, which gives
+  -- spans the line height 0, has the body's again: css/tex8web.css,
+  -- --tex8web-cell-leading, which no other cell sets, so that the span
+  -- inherits there)
   return (":is(p, li, dd, dt, td, th, figcaption, .caption) span:is(%s):not(pre *) { line-height: 0; }\n"):format(table.concat(each, ", "))
+    .. (#larger > 0 and (":where(td) span:is(%s):not(pre *) { line-height: var(--tex8web-cell-leading); }\n"):format(table.concat(larger, ", ")) or "")
 end
 
 -- the luma of the oklab color l, a, b: its sRGB channels, clipped, weighed

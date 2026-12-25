@@ -11,8 +11,8 @@
 % than its text keeps the height of a text row, and rules with no depth
 % keep the gap of the strut's depth below them, as in the PDF. A rule
 % that reaches only the strut's top touches the one above. The lines of a
-% \parbox, a table, a list, and small text beside a rule keep their
-% space, and a \\[len] after a strut or a p cell's first line keeps len.
+% \parbox, a table, a list, small text, a larger letter, and an \fbox
+% beside a rule keep their space, and a \\[len] after a strut or a p cell's first line keeps len.
 \documentclass{article}
 \usepackage{array,longtable,tabularx,xcolor}
 \usepackage[arrayenv=tabular]{fitch}
@@ -293,6 +293,34 @@ x\\
 \begin{tabular}{l}
 \rule[-1.5ex]{.2mm}{3.5ex}\\
 \rule{.2mm}{2ex}\\
+\end{tabular}
+
+% a \Huge letter in the row below a rule's: its row is taller, as in the
+% PDF, and the letter is not drawn over the row above
+\begin{tabular}{ll}
+\vbar & a\\
+\vbar & {\Huge X}\\
+\vbar & b\\
+\end{tabular}
+
+% an \fbox beside a rule, whose frame holds its text
+\begin{tabular}{ll}
+\vbar & \fbox{Text}\\
+\vbar & x\\
+\end{tabular}
+
+% a p cell with rules that reach the strut's top by little, as the first
+% bar of a fitch.sty proof, before text: they touch
+\begin{tabular}{p{2cm}}
+\rule[-1.5ex]{.2mm}{3.5ex} a\\
+\rule[-1.5ex]{.2mm}{3.5ex} b\\
+\end{tabular}
+
+% a fitch.sty proof in a cell of a table: its bars touch, and the row
+% around it is a row of text
+\begin{tabular}{ll}
+\begin{nd}\hypo{1}{P}\have{2}{P}\r{1}\end{nd} & (a)\\
+x & y\\
 \end{tabular}
 
 % in a table float

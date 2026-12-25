@@ -680,20 +680,43 @@ p.indent > .tex8web-rule:first-child { max-width: calc(100% - var(--tex8web-pari
 /* a row with a rule that reaches the top or the bottom of the table's
    strut in the PDF (tex8web-text.tex) ends at the rule on that side, so
    that the rules of consecutive rows touch: its cells have no padding
-   there. A row with a rule that reaches the top has no strut of the
-   body's line height in its cells, which is taller than the table's
-   strut. Its rows of text, in a paragraph, list, table, or box in a cell,
-   keep the body's line height. A rule that reaches only the top reaches
-   the strut's depth below the baseline with its margin, as the PDF's
-   row does */
-tr:has(.tex8web-rule-top) > td { padding-block: 0; line-height: 0; }
-tr:has(.tex8web-rule-bottom) > td { padding-block-end: 0; }
-:where(tr:has(.tex8web-rule-top) > td)
-    :is(p, div, ul, ol, dl, table, .tex8web-parbox, .tex8web-varwidth) {
-    line-height: var(--tex8web-pdf-leading, var(--tex8web-body-leading, normal)); }
-:where(tr:has(.tex8web-rule-top) > td) > :is(p, div)[style*="--tex8web-block-leading:"] {
+   there. A rule counts for the rows of its own table, not for the row of
+   a table around it (up to three tables deep). A row with a rule that
+   reaches the top has no strut of the body's line height in its cells,
+   which is taller than the table's strut. Every element in such a cell
+   but a span, a link, inline code, or math has the body's line height again
+   (--tex8web-cell-leading), and so does each box drawn as a span (every
+   span this file gives display: inline-block that can hold lines), so
+   that the lines of a paragraph, list, table, or box keep their space.
+   A span in a font larger than the text has it too (assets.lua), so that
+   its line is taller, as in the PDF. Other spans and links hold text, and
+   keep the line height 0, as math does. A paragraph that starts with such a rule has no strut in its
+   first line, as the rule is taller than the table's strut. A rule that
+   reaches only the top reaches the strut's depth below the baseline with
+   its margin, as the PDF's row does. (A variable that is not set makes
+   these rules inherit, as other cells do) */
+:is(tr:not(td tr):has(> td .tex8web-rule-top:not(td td *)),
+    td tr:not(td td tr):has(> td .tex8web-rule-top:not(td td td *)),
+    td td tr:has(> td .tex8web-rule-top:not(td td td td *))) > td {
+    padding-block: 0; line-height: 0;
+    --tex8web-cell-leading: var(--tex8web-pdf-leading, var(--tex8web-body-leading, normal));
+    --tex8web-cell-text-leading: 0; }
+:is(tr:not(td tr):has(> td .tex8web-rule-bottom:not(td td *)),
+    td tr:not(td td tr):has(> td .tex8web-rule-bottom:not(td td td *)),
+    td td tr:has(> td .tex8web-rule-bottom:not(td td td td *))) > td { padding-block-end: 0; }
+:where(td) :where(span, a, code, em, strong, sup, sub) { line-height: var(--tex8web-cell-text-leading); }
+:where(td) :where(:not(span, a, code, em, strong, sup, sub, mjx-container, mjx-container *, pre *, svg *),
+        .tex8web-long-literal > code, .tex8web-boxed-listing, span.tcolorbox, span.fbox, span.colorbox, span.framebox-c,
+        span.framebox-l, span.framebox-r, .tex8web-parbox, .tex8web-varwidth) {
+    line-height: var(--tex8web-cell-leading); }
+:where(tr:not(td tr):has(> td .tex8web-rule-top:not(td td *)),
+    td tr:not(td td tr):has(> td .tex8web-rule-top:not(td td td *)),
+    td td tr:has(> td .tex8web-rule-top:not(td td td td *))) > td
+    > :is(p, div)[style*="--tex8web-block-leading:"] {
     line-height: calc(var(--tex8web-block-leading)
         * var(--tex8web-pdf-leading, var(--tex8web-body-leading, 1.2))); }
+:where(td) > p:has(> .tex8web-rule-top:first-child, > :first-child > .tex8web-rule-top:first-child)::first-line {
+    line-height: var(--tex8web-cell-text-leading); }
 .tex8web-rule[style*="--tex8web-rule-strut:"] {
     margin-block-end: calc(var(--tex8web-rule-strut) + var(--tex8web-rule-raise));
     vertical-align: calc(-1 * var(--tex8web-rule-strut)); }

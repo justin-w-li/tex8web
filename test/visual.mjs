@@ -3757,7 +3757,8 @@ const sameBars = {
 // each row is the strut's height, also beside a rule shorter than the
 // text. The PDF's gaps, from the strut of the table (8.4pt high and 3.6pt
 // deep at 10pt) and the rules: rules with no depth, the strut's depth,
-// 0.36em, which the page shows with the padding below the row, 0.375em; a
+// 0.36em, which the page shows with the rule's margin below it, the
+// strut's depth, 0.36em; a
 // \displaystyle fraction 0.36pt deeper than the rule, 0.036em, which
 // MathJax draws deeper; at \arraystretch 2, 0.46em, which the page does
 // not show, as it takes no \arraystretch, and shows the padding of the
@@ -3768,7 +3769,9 @@ const sameBars = {
 // reach neither side of the table's strut, 0.167em, which the page shows
 // with the body's line and the padding of the two rows. In each table,
 // no word is drawn over another by more than half its height, as the
-// lines of a box, table, or list in a row with a rule keep their space.
+// lines of a box, table, or list in a row with a rule keep their space,
+// and a frame (an element with borders above and below) holds the text
+// in it, but for a quarter of the text's height on each side.
 // 'text': only that check, for rows taller than the rule in the PDF.
 // Returns
 // { problems: [[what, got, want]], bands, bg }, each band a table's
@@ -3792,6 +3795,18 @@ const rowRules = want => `(() => {
         problems.push([\`\${what}: text drawn over text, \${(a.left - left).toFixed(1)}px in\`, \`\${down.toFixed(1)}px\`, 'apart']);
       }
     }));
+    [...table.querySelectorAll('*')].filter(el => !el.matches('.tex8web-rule, tr, td') && !el.closest('mjx-container')
+      && parseFloat(getComputedStyle(el).borderTopWidth) > 0 && parseFloat(getComputedStyle(el).borderBottomWidth) > 0)
+      .forEach(el => {
+        const box = el.getBoundingClientRect(), span = document.createRange();
+        span.selectNodeContents(el);
+        const text = [...span.getClientRects()].filter(r => r.width > 0 && r.height > 0);
+        const top = Math.min(...text.map(r => r.top)), bottom = Math.max(...text.map(r => r.bottom));
+        if (text.length && (box.top > top + (bottom - top) / 4 || box.bottom < bottom - (bottom - top) / 4)) {
+          problems.push([\`\${what}: a frame around text, \${(box.left - left).toFixed(1)}px in\`,
+            \`\${box.top.toFixed(1)}px to \${box.bottom.toFixed(1)}px\`, \`\${top.toFixed(1)}px to \${bottom.toFixed(1)}px\`]);
+        }
+      });
     if (kind === 'text') return;
     if (kind === 'even') {
       const heights = all.filter(row => row.textContent.trim() || row.querySelector('.tex8web-rule'))
@@ -3847,7 +3862,9 @@ const rowRuleTables = {
     ['a \\footnotesize column', 'apart', 1, [0.1, 0.65]], ['a \\large column', 'touch', 1], ['a \\\\[2pt]', 'touch', 1],
     ['a p cell whose rule is in its first line', 'touch', 0], ['a \\parbox of two lines', 'text'],
     ['a table in a cell', 'text'], ['a list in a p cell', 'text'], ['small text of several lines', 'text'],
-    ['a rule that reaches only the top', 'touch', 1], ['a table float', 'touch', 1]],
+    ['a rule that reaches only the top', 'touch', 1], ['a \\Huge letter', 'text'], ['an \\fbox', 'text'],
+    ['a p cell with fitch.sty\'s first bar', 'touch', 1], ['a table around a proof', 'text'],
+    ['a fitch.sty proof in a cell', 'touch', 1], ['a table float', 'touch', 1]],
   'test-rule-rows-11pt': [['a fitch.sty proof', 'touch', 2]],
   'test-rule-rows-hyperref': [['an l cell with a link', 'touch', 2], ['a fitch.sty proof', 'touch', 3]],
 };
