@@ -1914,25 +1914,21 @@
 % reaches its row's top in the PDF, and one that reaches the strut's
 % bottom its row's bottom, so that such rules in consecutive rows touch.
 % The classes tex8web-rule-top and tex8web-rule-bottom tell the
-% stylesheet to take the cells' padding off that side of the row. The
-% strut is \@arstrutbox's, as the table starts (\web@tabular@cell), as
-% array.4ht and latex.4ht empty \@arstrutbox. How far the rule reaches
-% below the strut is kept in \web@rule@deep for the row's \\[len].
+% stylesheet to end the row at the rule on that side. A rule that reaches
+% the top but not the bottom is given the strut's depth as
+% --tex8web-rule-strut, which its box reaches below the baseline, as the
+% row's cells then have no strut of their own. The strut is
+% \@arstrutbox's, read as each cell starts (\web@tabular@cell), before
+% the cell's >{} declaration and its text, as array.4ht and latex.4ht
+% empty \@arstrutbox. How far the rule reaches
+% below the strut is kept in \web@rule@deep for the row's \\[len], in an
+% l, c, or r cell, whose one line is the row's last (\ifinner). A rule
+% with no width or no height writes no span, and neither class.
 \web@needs{@rule}
 \let\web@rule\@rule
 \def\@rule[#1]#2#3{\leavevmode
     \begingroup
     \setlength\@tempdima{#1}\setlength\@tempdimb{#2}\setlength\@tempdimc{#3}%
-    \let\web@rule@row\empty
-    \ifweb@cell
-        \dimen@\web@strut@ht \advance\dimen@-\@tempdima
-        \ifdim\@tempdimc<\dimen@ \else \def\web@rule@row{ tex8web-rule-top}\fi
-        \dimen@-\@tempdima \advance\dimen@-\web@strut@dp
-        \ifdim\dimen@<\z@ \else
-            \edef\web@rule@row{\web@rule@row\space tex8web-rule-bottom}%
-            \ifdim\dimen@>\web@rule@deep \xdef\web@rule@deep{\the\dimen@}\fi
-        \fi
-    \fi
     \let\web@rule@do\web@rule
     \ifdim\@tempdimb>\z@ \ifdim\@tempdimc>\z@ \let\web@rule@do\web@rule@span
         \else\ifweb@hspace@inbox \let\web@rule@do\web@rule@blank \fi\fi\fi
@@ -1940,9 +1936,22 @@
     \endgroup}
 \def\web@rule@blank[#1]#2#3{\hspace*{#2}}
 \def\web@rule@span[#1]#2#3{%
+    \let\web@rule@row\empty \let\web@rule@strut\empty
+    \ifweb@cell \web@rule@cell \fi
     \HCode{<span class="tex8web-rule\web@rule@row" style="--tex8web-rule-width: \web@over\@tempdimb\web@textwidth;
-        --tex8web-rule-height: \web@bodyem\@tempdimc; --tex8web-rule-raise: \web@bodyem\@tempdima"><span></span></span>}%
+        --tex8web-rule-height: \web@bodyem\@tempdimc; --tex8web-rule-raise: \web@bodyem\@tempdima\web@rule@strut"><span></span></span>}%
     \special{t4ht@[}\web@rule[#1]{#2}{#3}\special{t4ht@]}}
+\def\web@rule@cell{%
+    \dimen@\web@strut@ht \advance\dimen@-\@tempdima
+    \ifdim\@tempdimc<\dimen@ \else \def\web@rule@row{ tex8web-rule-top}\fi
+    \dimen@-\@tempdima \advance\dimen@-\web@strut@dp
+    \ifdim\dimen@<\z@
+        \ifx\web@rule@row\empty\else
+            \def\web@rule@strut{; --tex8web-rule-strut: \web@bodyem\web@strut@dp}\fi
+    \else
+        \edef\web@rule@row{\web@rule@row\space tex8web-rule-bottom}%
+        \ifinner \ifdim\dimen@>\web@rule@deep \xdef\web@rule@deep{\the\dimen@}\fi\fi
+    \fi}
 
 % --- table cells ------------------------------------------------------------
 

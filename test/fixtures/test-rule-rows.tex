@@ -9,7 +9,10 @@
 % column of another size, whose rows have the table's strut, and across a
 % \\[2pt] that the rule's depth takes up. A row whose rule is shorter
 % than its text keeps the height of a text row, and rules with no depth
-% keep the gap of the strut's depth below them, as in the PDF.
+% keep the gap of the strut's depth below them, as in the PDF. A rule
+% that reaches only the strut's top touches the one above. The lines of a
+% \parbox, a table, a list, and small text beside a rule keep their
+% space, and a \\[len] after a strut or a p cell's first line keeps len.
 \documentclass{article}
 \usepackage{array,longtable,tabularx,xcolor}
 \usepackage[arrayenv=tabular]{fitch}
@@ -245,6 +248,51 @@ Text\\
 \begin{tabular}{l@{\hspace{.7em}}l}
 1 & \vbar\hspace{.5em}R\\[2pt]
 2 & \vbar\hspace{.5em}L\\
+\end{tabular}
+
+% a strut, a rule of no width that the page does not draw, deeper than
+% the table's strut, before a \\[3pt]: the space below the row is the
+% 3pt, as the page's row is not deeper
+\begin{tabular}{ll}
+\rule[-1.2ex]{0pt}{4ex}sa & sb\\[3pt]
+sc & sd\\
+\end{tabular}
+\begin{tabular}{ll}
+\rule[-3ex]{0pt}{5ex}se & sf\\[3pt]
+sg & sh\\
+\end{tabular}
+
+% a p cell whose rule is in its first line, not its last, before a
+% \\[4pt]: the space below the row is the 4pt
+\begin{tabular}{p{2cm}}
+\rule[-1.5ex]{.2mm}{4.5ex} one two three four five six\\[4pt]
+x\\
+\end{tabular}
+
+% a \parbox of two lines, a table, a list, and small text of several
+% lines beside the rules: their lines keep their space
+\begin{tabular}{ll}
+\vbar & \parbox{2cm}{one\\two}\\
+\vbar & x\\
+\end{tabular}
+\begin{tabular}{ll}
+\vbar & \begin{tabular}{l}ta\\tb\end{tabular}\\
+\vbar & x\\
+\end{tabular}
+\begin{tabular}{lp{3cm}}
+\vbar & \begin{itemize}\item la\item lb\end{itemize}\\
+\vbar & x\\
+\end{tabular}
+\begin{tabular}{lp{2cm}}
+\vbar & \small one two three four five six seven eight nine ten\\
+\vbar & x\\
+\end{tabular}
+
+% a rule that reaches the strut's top and not its bottom, below one that
+% reaches both: they touch, as in the PDF
+\begin{tabular}{l}
+\rule[-1.5ex]{.2mm}{3.5ex}\\
+\rule{.2mm}{2ex}\\
 \end{tabular}
 
 % in a table float

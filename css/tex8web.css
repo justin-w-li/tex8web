@@ -680,15 +680,23 @@ p.indent > .tex8web-rule:first-child { max-width: calc(100% - var(--tex8web-pari
 /* a row with a rule that reaches the top or the bottom of the table's
    strut in the PDF (tex8web-text.tex) ends at the rule on that side, so
    that the rules of consecutive rows touch: its cells have no padding
-   there. A row with rules that reach both sides is as tall as its
-   contents: its cells have no strut of the body's line height, which is
-   taller than the rule in small text, and a paragraph or box in a cell
-   has the body's line height */
-tr:has(.tex8web-rule-top) > td { padding-block-start: 0; }
+   there. A row with a rule that reaches the top has no strut of the
+   body's line height in its cells, which is taller than the table's
+   strut. Its rows of text, in a paragraph, list, table, or box in a cell,
+   keep the body's line height. A rule that reaches only the top reaches
+   the strut's depth below the baseline with its margin, as the PDF's
+   row does */
+tr:has(.tex8web-rule-top) > td { padding-block: 0; line-height: 0; }
 tr:has(.tex8web-rule-bottom) > td { padding-block-end: 0; }
-tr:has(.tex8web-rule-top):has(.tex8web-rule-bottom) > td { line-height: 0; }
-:where(tr:has(.tex8web-rule-top):has(.tex8web-rule-bottom) > td) > :is(p, div) {
+:where(tr:has(.tex8web-rule-top) > td)
+    :is(p, div, ul, ol, dl, table, .tex8web-parbox, .tex8web-varwidth) {
     line-height: var(--tex8web-pdf-leading, var(--tex8web-body-leading, normal)); }
+:where(tr:has(.tex8web-rule-top) > td) > :is(p, div)[style*="--tex8web-block-leading:"] {
+    line-height: calc(var(--tex8web-block-leading)
+        * var(--tex8web-pdf-leading, var(--tex8web-body-leading, 1.2))); }
+.tex8web-rule[style*="--tex8web-rule-strut:"] {
+    margin-block-end: calc(var(--tex8web-rule-strut) + var(--tex8web-rule-raise));
+    vertical-align: calc(-1 * var(--tex8web-rule-strut)); }
 /* a box of fixed width that holds \hrulefill: each rule's length, its
    share of the box, and its thickness come from TeX (tex8web-text.tex),
    as does the width of a gap of fill glue beside it. A gap is a space

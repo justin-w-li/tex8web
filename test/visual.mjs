@@ -3766,7 +3766,11 @@ const sameBars = {
 // rule's depth and the strut's height, 1.30em, where the page's second
 // line has the paragraph's leading; a \footnotesize column, whose rules
 // reach neither side of the table's strut, 0.167em, which the page shows
-// with the body's line and the padding of the two rows. Returns
+// with the body's line and the padding of the two rows. In each table,
+// no word is drawn over another by more than half its height, as the
+// lines of a box, table, or list in a row with a rule keep their space.
+// 'text': only that check, for rows taller than the rule in the PDF.
+// Returns
 // { problems: [[what, got, want]], bands, bg }, each band a table's
 // pixel rows to shoot, with each pair's columns and pixel rows in it.
 const rowRules = want => `(() => {
@@ -3776,7 +3780,19 @@ const rowRules = want => `(() => {
   if (tables.length !== want.length) return { problems: [['tables with rules', tables.length, want.length]], bands: [], bg };
   const problems = [], bands = [];
   tables.forEach((table, k) => {
-    const [what, kind, count, least] = want[k], all = [...table.rows], left = table.getBoundingClientRect().left;
+    const [what, kind, count, range] = want[k], all = [...table.rows], left = table.getBoundingClientRect().left;
+    const words = [...table.querySelectorAll('*')].flatMap(el => [...el.childNodes]
+      .filter(node => node.nodeType === 3 && node.data.trim() && !el.closest('mjx-container'))
+      .flatMap(node => { const span = document.createRange(); span.selectNodeContents(node); return [...span.getClientRects()]; }))
+      .filter(box => box.width > 0 && box.height > 0);
+    words.forEach((a, i) => words.slice(i + 1).forEach(b => {
+      const across = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (across > 1 && down > Math.min(a.height, b.height) / 2) {
+        problems.push([\`\${what}: text drawn over text, \${(a.left - left).toFixed(1)}px in\`, \`\${down.toFixed(1)}px\`, 'apart']);
+      }
+    }));
+    if (kind === 'text') return;
     if (kind === 'even') {
       const heights = all.filter(row => row.textContent.trim() || row.querySelector('.tex8web-rule'))
         .map(row => row.getBoundingClientRect().height);
@@ -3800,8 +3816,8 @@ const rowRules = want => `(() => {
     for (const { a, b, i, line } of pairs) {
       const space = b.top - a.bottom, at = \`\${what}: the bars of rows \${i + 1} and \${i + 2}, \${(a.left - left).toFixed(1)}px in\`;
       if (kind === 'apart') {
-        if (space < least[0] * em || space > least[1] * em) {
-          problems.push([\`\${at}, apart by\`, (space / em).toFixed(3) + 'em', \`\${least[0]}em to \${least[1]}em\`]);
+        if (space < range[0] * em || space > range[1] * em) {
+          problems.push([\`\${at}, apart by\`, (space / em).toFixed(3) + 'em', \`\${range[0]}em to \${range[1]}em\`]);
         }
       } else if (Math.abs(space - line) > 0.02) {
         problems.push([\`\${at}, apart by\`, space.toFixed(2) + 'px', line ? line + 'px, the \\\\hline' : '0px']);
@@ -3829,7 +3845,9 @@ const rowRuleTables = {
     ['\\arraystretch 1.5', 'touch', 1], ['\\arraystretch 2', 'apart', 1, [0.1, 0.5]], ['\\extrarowheight', 'touch', 1],
     ['a \\\\[4pt]', 'apart', 1, [0.1, 0.13]], ['a p cell of two lines', 'apart', 1, [1.3, 1.47]], ['an \\hline', 'touch', 1],
     ['a \\footnotesize column', 'apart', 1, [0.1, 0.65]], ['a \\large column', 'touch', 1], ['a \\\\[2pt]', 'touch', 1],
-    ['a table float', 'touch', 1]],
+    ['a p cell whose rule is in its first line', 'touch', 0], ['a \\parbox of two lines', 'text'],
+    ['a table in a cell', 'text'], ['a list in a p cell', 'text'], ['small text of several lines', 'text'],
+    ['a rule that reaches only the top', 'touch', 1], ['a table float', 'touch', 1]],
   'test-rule-rows-11pt': [['a fitch.sty proof', 'touch', 2]],
   'test-rule-rows-hyperref': [['an l cell with a link', 'touch', 2], ['a fitch.sty proof', 'touch', 3]],
 };

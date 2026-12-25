@@ -5678,6 +5678,15 @@ const tables = {
     /6pt below, then a rule\s*<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.6em'>(?:(?!<\/tr>)[^])*<\/tr><tr class='hline'>/,
     /^(?![^]*font-size:\d)/,
   ],
+  // the space that \\[len] adds below a row with a rule deeper than the
+  // table's strut: all of len after a strut, a rule of no width that the
+  // page does not draw, and after a rule in a p cell's first line, which
+  // is not its last (test/visual.mjs, rowRuleTables, for the rules)
+  'test-rule-rows': [
+    /sb\s*<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.3em'>/,
+    /sf\s*<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.3em'>/,
+    /six\s*<\/p>\s*<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.4em'>/,
+  ],
   // the title's \author lines, a tabular that writes no <table>, with no
   // space added, and the tables' rows, in order (emptyRows below): a
   // table with no empty row has only its rows of text and its rules, as
