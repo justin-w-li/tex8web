@@ -677,14 +677,17 @@ img { max-width: 100%; height: auto; }
     border-block-start: var(--tex8web-rule-height) solid;
     vertical-align: var(--tex8web-rule-raise); }
 p.indent > .tex8web-rule:first-child { max-width: calc(100% - var(--tex8web-parindent, 0px)); }
-/* a row with a rule that spans it in the PDF (tex8web-text.tex) is no
-   taller than its contents, as in the PDF, so that the rules of
-   consecutive rows touch. Its cells have no padding and no strut of the
-   body's line height, which is taller than the rule in small text. What
-   is in a cell has the body's line height. Other rows keep the cells'
-   padding */
-tr:has(.tex8web-rule-row) > td { padding-block: 0; line-height: 0; }
-:where(tr:has(.tex8web-rule-row) > td) > * {
+/* a row with a rule that reaches the top or the bottom of the table's
+   strut in the PDF (tex8web-text.tex) ends at the rule on that side, so
+   that the rules of consecutive rows touch: its cells have no padding
+   there. A row with rules that reach both sides is as tall as its
+   contents: its cells have no strut of the body's line height, which is
+   taller than the rule in small text, and a paragraph or box in a cell
+   has the body's line height */
+tr:has(.tex8web-rule-top) > td { padding-block-start: 0; }
+tr:has(.tex8web-rule-bottom) > td { padding-block-end: 0; }
+tr:has(.tex8web-rule-top):has(.tex8web-rule-bottom) > td { line-height: 0; }
+:where(tr:has(.tex8web-rule-top):has(.tex8web-rule-bottom) > td) > :is(p, div) {
     line-height: var(--tex8web-pdf-leading, var(--tex8web-body-leading, normal)); }
 /* a box of fixed width that holds \hrulefill: each rule's length, its
    share of the box, and its thickness come from TeX (tex8web-text.tex),

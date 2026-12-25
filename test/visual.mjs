@@ -3738,25 +3738,35 @@ const sameBars = {
   'test-math-script-rule': [[21, 22], [24, 23]],
 };
 // Tall \rules in the cells of consecutive table rows, as the bars of a
-// Fitch proof, each [what, kind, pairs, least] for the next table in the
-// main text that holds a \rule. A rule taller than it is wide is a bar.
-// The k-th bar of a row and the k-th bar of the next row are a pair, and
-// the table has as many pairs as given. Rows of an \hline or a \\[len]
-// are between the rows, not rows. 'touch': the PDF's rule spans its row,
-// as it is taller than the strut above the baseline and below it, so each
-// pair touches within 0.02px, or touches the \hline between them. Each
-// pixel row from the top of the first bar to the bottom of the second
-// has ink where the two overlap, so that no seam shows when drawn.
-// 'apart': each pair is apart by least em at least. 'even': each row
+// Fitch proof, each [what, kind, pairs, [least, most]] for the next table
+// in the main text that holds a \rule. A rule taller than it is wide is a
+// bar. A bar and the first bar of the next row that shares its columns
+// are a pair, and the table has as many pairs as given, so that a bar
+// moved aside is a pair short. In fitch.sty's proofs, the bar of a
+// subproof's first line is beside the bar around it, not in its own
+// column, as the page takes no \makebox width, so that line and the next
+// make one pair less than in the PDF. Rows of an \hline or a \\[len] are
+// between the rows, not rows. 'touch': the PDF's rule reaches the strut's
+// bottom and the next row's rule its top, so each pair touches within
+// 0.02px, or touches the \hline between them. Each pixel row from the top
+// of the first bar to the bottom of the second has ink where the two
+// overlap, so that no seam shows when drawn. 'apart': each pair is apart
+// by least to most em, which holds the PDF's gap where the page can show
+// it and leaves out the gap with the cells' padding. 'even': each row
 // with text is as tall as the others within 0.5px, as in the PDF, where
 // each row is the strut's height, also beside a rule shorter than the
-// text. The PDF's values, from the fixture's PDF by pdflatex, rendered at
-// 1200 dpi and the bar's column read: rules with no depth are apart by
-// the strut's depth, 0.3\baselineskip, 0.36em at 10pt; a \displaystyle
-// fraction beside the rule 0.36pt deeper than it, 0.036em; at
-// \arraystretch 2, 4.6pt, 0.46em, which the page does not show, as it
-// takes no \arraystretch; a \\[4pt] 1.14pt, the 4pt and the strut's
-// depth less the rule's; a p cell of two lines 23.5pt. Returns
+// text. The PDF's gaps, from the strut of the table (8.4pt high and 3.6pt
+// deep at 10pt) and the rules: rules with no depth, the strut's depth,
+// 0.36em, which the page shows with the padding below the row, 0.375em; a
+// \displaystyle fraction 0.36pt deeper than the rule, 0.036em, which
+// MathJax draws deeper; at \arraystretch 2, 0.46em, which the page does
+// not show, as it takes no \arraystretch, and shows the padding of the
+// two rows; a \\[4pt], the 4pt and the strut's depth less the rule's,
+// 0.114em; a p cell of two lines, the second at \lineskip below the
+// rule's depth and the strut's height, 1.30em, where the page's second
+// line has the paragraph's leading; a \footnotesize column, whose rules
+// reach neither side of the table's strut, 0.167em, which the page shows
+// with the body's line and the padding of the two rows. Returns
 // { problems: [[what, got, want]], bands, bg }, each band a table's
 // pixel rows to shoot, with each pair's columns and pixel rows in it.
 const rowRules = want => `(() => {
@@ -3782,17 +3792,20 @@ const rowRules = want => `(() => {
       const above = bars(rows[i]), below = bars(row);
       const line = all.slice(all.indexOf(rows[i]) + 1, all.indexOf(row)).filter(r => r.matches('.hline'))
         .reduce((sum, r) => sum + parseFloat(getComputedStyle(r).borderTopWidth), 0);
-      return below.slice(0, above.length).map((b, j) => ({ a: above[j], b, i, line }));
+      return above.flatMap(a => below.filter(b => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.1)
+        .slice(0, 1).map(b => ({ a, b, i, line })));
     });
     if (pairs.length !== count) problems.push([\`\${what}: the pairs of bars in consecutive rows\`, pairs.length, count]);
     const band = { top: Infinity, bottom: -Infinity, pairs: [] };
     for (const { a, b, i, line } of pairs) {
       const space = b.top - a.bottom, at = \`\${what}: the bars of rows \${i + 1} and \${i + 2}, \${(a.left - left).toFixed(1)}px in\`;
       if (kind === 'apart') {
-        if (space < least * em) problems.push([\`\${at}, apart by\`, (space / em).toFixed(3) + 'em', \`at least \${least}em\`]);
+        if (space < least[0] * em || space > least[1] * em) {
+          problems.push([\`\${at}, apart by\`, (space / em).toFixed(3) + 'em', \`\${least[0]}em to \${least[1]}em\`]);
+        }
       } else if (Math.abs(space - line) > 0.02) {
         problems.push([\`\${at}, apart by\`, space.toFixed(2) + 'px', line ? line + 'px, the \\\\hline' : '0px']);
-      } else if (Math.min(a.right, b.right) > Math.max(a.left, b.left)) {
+      } else {
         const top = Math.ceil(a.top + scrollY), bottom = Math.floor(b.bottom + scrollY);
         band.top = Math.min(band.top, top);
         band.bottom = Math.max(band.bottom, bottom);
@@ -3810,12 +3823,15 @@ const rowRuleTables = {
     ['a b cell', 'touch', 1], ['a parbox', 'touch', 1], ['a minipage', 'touch', 1], ['a colored rule', 'touch', 2],
     ['a multicolumn cell', 'touch', 2], ['an X cell', 'touch', 2], ['italic', 'touch', 1], ['sans-serif', 'touch', 1],
     ['typewriter', 'touch', 1], ['small', 'touch', 1], ['footnote size', 'touch', 1], ['a theorem', 'touch', 1],
-    ['a fitch.sty proof', 'touch', 6], ['a short rule beside text', 'even'], ['a short rule alone in its row', 'even'],
-    ['rules with no depth', 'apart', 2, 0.25], ['a longtable', 'touch', 2], ['a deeper cell beside the rule', 'apart', 1, 0.02],
-    ['\\arraystretch 1.5', 'touch', 1], ['\\arraystretch 2', 'apart', 1, 0.1], ['\\extrarowheight', 'touch', 1],
-    ['a \\\\[4pt]', 'apart', 1, 0.1], ['a p cell of two lines', 'apart', 1, 1], ['an \\hline', 'touch', 1],
+    ['a fitch.sty proof', 'touch', 5], ['a fitch.sty proof in \\scriptsize', 'touch', 2],
+    ['a short rule beside text', 'even'], ['a short rule alone in its row', 'even'],
+    ['rules with no depth', 'apart', 2, [0.33, 0.41]], ['a longtable', 'touch', 2], ['a deeper cell beside the rule', 'apart', 1, [0.02, 0.15]],
+    ['\\arraystretch 1.5', 'touch', 1], ['\\arraystretch 2', 'apart', 1, [0.1, 0.5]], ['\\extrarowheight', 'touch', 1],
+    ['a \\\\[4pt]', 'apart', 1, [0.1, 0.13]], ['a p cell of two lines', 'apart', 1, [1.3, 1.47]], ['an \\hline', 'touch', 1],
+    ['a \\footnotesize column', 'apart', 1, [0.1, 0.65]], ['a \\large column', 'touch', 1], ['a \\\\[2pt]', 'touch', 1],
     ['a table float', 'touch', 1]],
-  'test-rule-rows-hyperref': [['an l cell with a link', 'touch', 2], ['a fitch.sty proof', 'touch', 4]],
+  'test-rule-rows-11pt': [['a fitch.sty proof', 'touch', 2]],
+  'test-rule-rows-hyperref': [['an l cell with a link', 'touch', 2], ['a fitch.sty proof', 'touch', 3]],
 };
 // A delimiter built from pieces, drawn as tall as the PDF's with no gap
 // between its pieces: each [formula, selector, height], for the selector's

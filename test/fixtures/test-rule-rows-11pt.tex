@@ -1,0 +1,15 @@
+% Tall \rules in the cells of consecutive table rows touch, as in the PDF,
+% at 11pt: the first bar of fitch.sty's proof reaches 2ex above the
+% baseline, below the strut's top, and 1.5ex below it, beyond the strut's
+% bottom, so it touches the bar of the next row and not the row above.
+\documentclass[11pt]{article}
+\usepackage[arrayenv=tabular]{fitch}
+\begin{document}
+
+\begin{nd}
+\hypo{1}{P}
+\have{2}{P} \r{1}
+\have{3}{P\lor Q} \oi{2}
+\end{nd}
+
+\end{document}

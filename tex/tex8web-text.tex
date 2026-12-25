@@ -1910,11 +1910,14 @@
 % width and no height is a blank, an \hspace* of its width. \HCode writes
 % nothing in a picture or in the page's <title>. dvisvgm ignores the
 % specials and draws a picture's rule.
-% A rule in a table's cell that reaches the strut's top and bottom spans
-% its row in the PDF, so that such rules in consecutive rows touch. Its
-% class tex8web-rule-row tells the stylesheet to take the cells' padding
-% off its row. The strut is \@arstrutbox's, \strutbox with \arraystretch
-% and \extrarowheight, as array.4ht and latex.4ht empty \@arstrutbox.
+% A rule in a table's cell that reaches the top of the table's strut
+% reaches its row's top in the PDF, and one that reaches the strut's
+% bottom its row's bottom, so that such rules in consecutive rows touch.
+% The classes tex8web-rule-top and tex8web-rule-bottom tell the
+% stylesheet to take the cells' padding off that side of the row. The
+% strut is \@arstrutbox's, as the table starts (\web@tabular@cell), as
+% array.4ht and latex.4ht empty \@arstrutbox. How far the rule reaches
+% below the strut is kept in \web@rule@deep for the row's \\[len].
 \web@needs{@rule}
 \let\web@rule\@rule
 \def\@rule[#1]#2#3{\leavevmode
@@ -1922,11 +1925,13 @@
     \setlength\@tempdima{#1}\setlength\@tempdimb{#2}\setlength\@tempdimc{#3}%
     \let\web@rule@row\empty
     \ifweb@cell
-        \dimen@\arraystretch\ht\strutbox \advance\dimen@-\@tempdima
-        \ifdefined\extrarowheight \advance\dimen@\extrarowheight \fi
-        \dimen@ii\arraystretch\dp\strutbox \advance\dimen@ii\@tempdima
-        \ifdim\@tempdimc<\dimen@ \else\ifdim\dimen@ii>\z@ \else
-            \def\web@rule@row{ tex8web-rule-row}\fi\fi
+        \dimen@\web@strut@ht \advance\dimen@-\@tempdima
+        \ifdim\@tempdimc<\dimen@ \else \def\web@rule@row{ tex8web-rule-top}\fi
+        \dimen@-\@tempdima \advance\dimen@-\web@strut@dp
+        \ifdim\dimen@<\z@ \else
+            \edef\web@rule@row{\web@rule@row\space tex8web-rule-bottom}%
+            \ifdim\dimen@>\web@rule@deep \xdef\web@rule@deep{\the\dimen@}\fi
+        \fi
     \fi
     \let\web@rule@do\web@rule
     \ifdim\@tempdimb>\z@ \ifdim\@tempdimc>\z@ \let\web@rule@do\web@rule@span
@@ -2116,8 +2121,11 @@
 % A longtable sits as TeX sets a box between \LTleft and \LTright,
 % stretching only the glue of the highest order.
 \newif\ifweb@cell
+\newdimen\web@strut@ht \newdimen\web@strut@dp
 \web@needs{e:tabular}
-\def\web@tabular@cell{\web@celltrue\def\web@tabular@class{ tex8web-inline}}
+\def\web@tabular@cell{\web@celltrue\def\web@tabular@class{ tex8web-inline}%
+    \web@strut@ht\arraystretch\ht\strutbox \web@strut@dp\arraystretch\dp\strutbox
+    \ifdefined\extrarowheight \advance\web@strut@ht\extrarowheight \fi}
 \expandafter\g@addto@macro\csname e:tabular\endcsname{\web@tabular@cell}
 \@ifpackageloaded{longtable}{\web@needs{e:longtable}%
     \expandafter\g@addto@macro\csname e:longtable\endcsname{\web@tabular@cell}}{}
@@ -2177,7 +2185,13 @@
 % rows as lines, as article.4ht's \maketitle sets the author's, so there
 % the space is a block after the line's <br>. The row is set as \HBorder
 % is written, as that \maketitle empties \HBorder.
-\def\web@rowskip{style="--tex8web-rowskip: \web@bodyem\HBorderspace"}
+% A rule in the row deeper than the strut takes part of len, as in
+% array.sty's \@xargarraycr the strut's depth and len make one rule's
+% depth: \web@rule@deep is the most a rule reaches below the strut since
+% \a:putHBorder last wrote, which it does between rows.
+\def\web@rowskip{style="--tex8web-rowskip: \web@bodyem{\dimexpr
+    \ifdim\HBorderspace>\web@rule@deep \HBorderspace-\web@rule@deep\else\z@\fi\relax}"}
+\def\web@rule@deep{0pt}
 \def\web@iftable{\expandafter\ifx\csname a:tabular\endcsname\empty
     \expandafter\@secondoftwo\else\expandafter\@firstoftwo\fi}
 \web@needs{i:HBorder}
@@ -2191,7 +2205,7 @@
         {<span class="tex8web-rowskip" \web@rowskip>}}%
     \expandafter\def\csname i:HBorder\endcsname{\web@iftable\web@rowskip@cell{}}%
     \expandafter\def\csname j:HBorder\endcsname{\web@iftable\web@rowskip@end{</span>}}%
-    \web@putHBorder}
+    \web@putHBorder \gdef\web@rule@deep{0pt}}
 
 % an empty row (\\ with no cells), which keeps a row's height in the PDF.
 % html4.4ht's tables write an empty row after each \\ and around each
