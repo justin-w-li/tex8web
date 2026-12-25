@@ -3409,7 +3409,7 @@ const contents = {
     refLink('Next paragraph: ', 'section~1\\.1', '#inner'),
     // (Next paragraph and Page after: the \cpageref reads as Page before)
     { source: 'two links then the page of Page before', test: html => {
-      const page = html.match(new RegExp(`Page before: (page${linkNbsp}\\d+)\\.`))?.[1];
+      const page = html.match(new RegExp(`Page before: (page${linkNbsp}(?:<a href='#[^']+'>\\d+<\\/a>|\\d+))\\.`))?.[1];
       return page !== undefined && html.split(`'>x</a> and ${page}.`).length === 2
         && html.split(`1.1</a> and ${page}.`).length === 2;
     } },
