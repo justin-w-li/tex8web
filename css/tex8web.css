@@ -530,7 +530,11 @@ h1:is(.partHead, .likepartHead) { text-align: var(--tex8web-part-align, center);
    and the margins collapse as for other blocks. The rule matches the
    paragraph that a paragraph heading starts. Set on a line of its own,
    that heading takes its margin from the custom property, inherited from
-   the paragraph */
+   the paragraph. The space before such a heading, which its scroll
+   margin reads (a link's target, below), is the first heading's space
+   below, so that the first heading stays out of view. That space is in
+   ems of the first heading's font, and here in the second's, which is
+   less when the second heading is smaller */
 :root:not(.tex8web-largestsep) :is(.partHead, .likepartHead, .chapterHead, .likechapterHead,
     .appendixHead, .sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead,
     .subsubsectionHead, .likesubsubsectionHead) + .sectionHead,
@@ -553,8 +557,19 @@ h1:is(.partHead, .likepartHead) { text-align: var(--tex8web-part-align, center);
     .appendixHead, .sectionHead, .likesectionHead, .subsectionHead, .likesubsectionHead,
     .subsubsectionHead, .likesubsubsectionHead) + p:has(> :is(.paragraphHead, .likeparagraphHead, .subparagraphHead,
     .likesubparagraphHead):first-child) {
-    --tex8web-head-before: 0px; --tex8web-paragraph-before: 0px; --tex8web-subparagraph-before: 0px;
-    margin-top: 0; }
+    --tex8web-head-before: var(--tex8web-head-above);
+    --tex8web-paragraph-before: 0px; --tex8web-subparagraph-before: 0px; margin-top: 0; }
+/* (each heading's space below, on what follows it, for the rule above) */
+:root:not(.tex8web-largestsep) :is(.partHead, .likepartHead) + * {
+    --tex8web-head-above: var(--tex8web-part-after, var(--tex8web-chapter-after, 0.67em)); }
+:root:not(.tex8web-largestsep) :is(.chapterHead, .likechapterHead, .appendixHead) + * {
+    --tex8web-head-above: var(--tex8web-chapter-after, 0.83em); }
+:root:not(.tex8web-largestsep) :is(.sectionHead, .likesectionHead) + * {
+    --tex8web-head-above: var(--tex8web-section-after, 1em); }
+:root:not(.tex8web-largestsep) :is(.subsectionHead, .likesubsectionHead) + * {
+    --tex8web-head-above: var(--tex8web-subsection-after, 1.33em); }
+:root:not(.tex8web-largestsep) :is(.subsubsectionHead, .likesubsubsectionHead) + * {
+    --tex8web-head-above: var(--tex8web-subsubsection-after, 1.67em); }
 /* (run into their paragraph, unless titlesec puts them on a separate line,
    by default with a paragraph's space below) */
 .paragraphHead, .likeparagraphHead { display: var(--tex8web-paragraph-display, inline);
@@ -1579,7 +1594,8 @@ blockquote.quote, blockquote.quotation { margin-inline: 2.5rem; }
    nothing above the heading shows (--tex8web-head-before, above) */
 :root { --tex8web-text-em: calc(var(--tex8web-pdf-scale, 1) * 1rem); }
 :target { scroll-margin-top: var(--tex8web-text-em); }
-h1:target, h2:target, h3:target, h4:target, h5:target, h6:target {
+h1:target, h2:target, h3:target, h4:target, h5:target, h6:target,
+    .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target {
     scroll-margin-top: min(var(--tex8web-head-before, var(--tex8web-text-em)), var(--tex8web-text-em)); }
 .partHead:target, .likepartHead:target, h2:target, h3:target, h4:target, h5:target, h6:target,
     .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,

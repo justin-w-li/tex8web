@@ -2445,13 +2445,41 @@ async function landing(chrome, file) {
   return problems;
 }
 
+// A link to a heading right after another heading, opened at 1400 and
+// 390px: the heading lands below the window's top, at most one em of the
+// text down, and the heading above it is out of the window. A paragraph
+// heading counts from its paragraph. ids: the second headings
+const headAfterHead = ids => async (chrome, file) => {
+  const problems = [];
+  for (const width of [1400, 390]) {
+    for (const id of ids) {
+      await chrome.withPage(`${pathToFileURL(file).href}#${id}`, { width, height: 300 }, async page => {
+        await page.evaluate(`document.fonts.ready.then(() => new Promise(done => setTimeout(done, 300)))`);
+        const [top, above, em, end] = await page.evaluate(`(() => {
+          const h = document.getElementById(${JSON.stringify(id)}), box = h.matches('p > *') ? h.parentElement : h;
+          let above = box.previousElementSibling;
+          while (!above.getBoundingClientRect().height) above = above.previousElementSibling;
+          return [h.getBoundingClientRect().top, above.getBoundingClientRect().bottom,
+            parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tex8web-text-em'))
+              || parseFloat(getComputedStyle(document.body).fontSize),
+            scrollY >= document.documentElement.scrollHeight - innerHeight - 1];
+        })()`);
+        if (end) return problems.push(`${width}px, #${id}: at the page's end, too low to land at the top`);
+        if (top < 0.5 || top > em + 1) problems.push(`${width}px, #${id}: ${Math.round(top)}px below the window's top, not 1 to ${Math.round(em)}px`);
+        if (above > 0.5) problems.push(`${width}px, #${id}: the heading above shown to ${Math.round(above)}px`);
+      });
+    }
+  }
+  return problems;
+};
+
 // On a phone screen, every entry of the table of contents followed down from
 // the top by a tap in the drawer, up from the end by a change of the hash,
 // then Back to the end and Forward again, each after a turn of the wheel
 // that ends the last jump. After each jump the bar is away, and the heading
-// lands its space before it, at most one body em, below the window's top,
-// with the block above it off the screen; or lower, with the page at its
-// end. The wheel turned up then shows the bar.
+// lands its scroll margin below the window's top (its space before it, at
+// most one body em: css/tex8web.css), with the block above it off the
+// screen; or lower, with the page at its end. The wheel turned up then shows the bar.
 async function jumping(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 400, height: 800 }, async page => {
     const problems = [];
@@ -2473,7 +2501,7 @@ async function jumping(chrome, file) {
       await ${still};
       const a = document.querySelectorAll('#tex8web-toc .tableofcontents a[href^="#"]')[${i}];
       const h = document.getElementById(decodeURIComponent(a.hash.slice(1)));
-      const room = Math.min(parseFloat(getComputedStyle(h).marginTop), parseFloat(getComputedStyle(document.body).fontSize));
+      const room = parseFloat(getComputedStyle(h).scrollMarginTop);
       // the nearest block before the heading with a height, outside it and
       // the controls (not the empty paragraph of a \\phantomsection's anchor)
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
@@ -5657,6 +5685,7 @@ const checks = {
   settle: [['test-thechap-culver'], each(settling)],
   ending: [['test-complex', 'test-lawreview'], ending],
   jumps: [['test-complex'], each(jumping)],
+  headAfterHead: [['test-headspace'], each(headAfterHead(['after-the-part', 'after-the-section', 'after-the-subsection', 'a-paragraph']))],
   back: [['test'], each(returning)],
   isolated: [['test-tocsub'], each(isolating)],
   fit: [['test-lawreview'], each(fitting)],
