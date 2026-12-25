@@ -43,6 +43,8 @@
 //     of \scriptfont2, which sets TeX's mu in script style
 //   textwidth: the text width, the line of the page, for a \makebox or
 //     \framebox in text in math whose width is a share of the line
+//   descindent: a description's indent, the first level's \leftmargin,
+//     which the stylesheet's --tex8web-leftmargin is
 // In a page, this file configures MathJax from the page's tex8web-config
 // (at the end); prerender.mjs calls tex8web() itself, with sizes: the
 // page's --tex8web-<name>-size values by name, which a page reads from its
@@ -984,8 +986,15 @@ function tex8web(config, tex, sizes) {
   function placeOf(math, adaptor) {
     // (the indents are taken from the room of each box they are in: a
     // margin note's or the table of contents' only those inside it)
-    let indent = 0, width = Infinity, scale = 1, contents = false, box = null;
-    if (!math?.start?.node || adaptor.kind(math.start.node) === 'body') return {indent, width, scale, box};
+    // (line is what the indents and right margins take from \linewidth
+    // in body ems: a description's indent, on its dl, is descindent, and
+    // a quote's and a quotation's blockquote have 2.5rem on each side, as
+    // LaTeX's quote has \rightmargin as wide as \leftmargin. indent, for
+    // the room of wide math, counts 2.5em for each element of a
+    // description, quote, quotation, or verse)
+    const descIndent = tex.descindent ?? 2.5;
+    let indent = 0, line = 0, width = Infinity, scale = 1, contents = false, box = null;
+    if (!math?.start?.node || adaptor.kind(math.start.node) === 'body') return {indent, line, width, scale, box};
     for (let up = adaptor.parent(math.start.node); up && adaptor.kind(up) !== 'body'; up = adaptor.parent(up)) {
       const style = adaptor.getAttribute(up, 'style') || '';
       if (!box && tex.textwidth) {
@@ -996,22 +1005,29 @@ function tex8web(config, tex, sizes) {
         const count = style.match(/--tex8web-multicols-count:\s*(\d+)/);
         if (share) {
           const minipage = /\btex8web-(?:minipage-|varwidth\b)/.test(adaptor.getAttribute(up, 'class') || '');
-          box = {width: parseFloat(share[1]) * tex.textwidth, indent,
+          box = {width: parseFloat(share[1]) * tex.textwidth, line,
             sets: minipage ? ['linewidth', 'textwidth', 'columnwidth', 'hsize'] : ['linewidth', 'hsize']};
         } else if (count) {
           // (each description indent it lacks, --tex8web-multicols-descs,
-          // is the 2.5em that a description's indent is below)
+          // is descIndent)
           const n = +count[1], gap = parseFloat(style.match(/--tex8web-multicols-gap:\s*([\d.]+)/)?.[1] ?? 0);
           const less = parseFloat(style.match(/--tex8web-multicols-less:\s*([\d.]+)/)?.[1] ?? 0)
-            + 2.5 * parseFloat(style.match(/--tex8web-multicols-descs:\s*([\d.]+)/)?.[1] ?? 0);
+            + descIndent * parseFloat(style.match(/--tex8web-multicols-descs:\s*([\d.]+)/)?.[1] ?? 0);
           const all = parseFloat(style.match(/--tex8web-multicols-share:\s*([\d.]+)/)?.[1] ?? 1) * tex.textwidth - less;
-          box = {width: (all - (n - 1) * gap) / n, indent, sets: ['linewidth', 'columnwidth', 'hsize']};
+          box = {width: (all - (n - 1) * gap) / n, line, sets: ['linewidth', 'columnwidth', 'hsize']};
         }
       }
       const list = style.match(/--tex8web-list-indent:\s*([\d.]+)em/);
-      if (list) indent += parseFloat(list[1]);
-      else if (hasClass(adaptor, up, 'description') || hasClass(adaptor, up, 'quote')
-        || hasClass(adaptor, up, 'quotation') || hasClass(adaptor, up, 'verse')) indent += 2.5;
+      if (list) {
+        indent += parseFloat(list[1]);
+        line += parseFloat(list[1]);
+      } else if (hasClass(adaptor, up, 'description') || hasClass(adaptor, up, 'quote')
+        || hasClass(adaptor, up, 'quotation') || hasClass(adaptor, up, 'verse')) {
+        indent += 2.5;
+        if (adaptor.kind(up) === 'dl') line += descIndent;
+        else if (adaptor.kind(up) === 'blockquote') line += 5;
+        else if (hasClass(adaptor, up, 'verse')) line += 2.5;
+      }
       if (hasClass(adaptor, up, 'tex8web-sidenote')) width = Math.min(width, wideMarginal - indent);
       const size = style.match(/--tex8web-math-size:\s*([\d.]+)/);
       if (size) scale *= parseFloat(size[1]);
@@ -1029,7 +1045,7 @@ function tex8web(config, tex, sizes) {
         if (contents) scale *= 0.875;
       }
     }
-    return {indent, width, scale, box};
+    return {indent, line, width, scale, box};
   }
   // (less is room in body ems that the line keeps for an \hspace after
   // the math, spaced below)
@@ -1832,15 +1848,18 @@ function tex8web(config, tex, sizes) {
       const color = parser.stack.env.mathcolor;
       return parser.create('node', 'menclose', [node], color ? {notation: 'box', mathcolor: color} : {notation: 'box'});
     };
-    // (a width of a share of the line, as .5\linewidth, is marked
-    // tex8web-line with the share, for the mpadded's wrapper below, and
-    // written in the MathML as that share of the page's text width in body
-    // ems. A width of a share of the text's own box, as 1.5\width, stays as
-    // written: the mpadded reads a value that names width, height, or depth
+    // (a width of a share of the line, as .5\linewidth, also with TeX's
+    // decimal comma, is marked tex8web-line with the share, for the
+    // mpadded's wrapper below, and written in the MathML as that share of
+    // the page's text width in body ems. A width of a share of the text's
+    // own box, as 1.5\width, stays as written, with a point for a comma:
+    // the mpadded reads a value that names width, height, or depth
     // as that share of its child's dimension (MathJax's CommonMpadded
     // dimen). With any other register, as \parindent or \totalheight,
     // which the mpadded would read as its child's width, the text keeps its
-    // own width. A length in em or ex stays in the font of the text. A
+    // own width. A length in em or ex stays in the font of the text, also
+    // of a size command before the box, as \small, which textmacros gives
+    // only to token nodes: the mpadded goes in an mstyle of that size. A
     // length in TeX's other units, also with spaces and a decimal comma,
     // is written in body ems, by the document's size (tex.pt), and marked
     // tex8web-fixed with them, for the wrapper below: MathJax reads pt as a
@@ -1849,7 +1868,7 @@ function tex8web(config, tex, sizes) {
     // pdfTeX's \pdfpxdimen, 1bp. A width with a + is that width, where the
     // mpadded reads a sign as a change to its child's width, and a negative
     // width is 0, the least the mpadded draws)
-    const share = '\\s*(\\d+\\.?\\d*|\\.\\d+)?\\s*\\\\';
+    const share = '\\s*(\\d+[.,]?\\d*|[.,]\\d+)?\\s*\\\\';
     const points = {pt: 1, pc: 12, in: 72.27, cm: 72.27 / 2.54, mm: 72.27 / 25.4, bp: 72.27 / 72, px: 72.27 / 72,
       dd: 1238 / 1157, cc: 12 * 1238 / 1157, sp: 1 / 65536};
     const unitLength = /^\s*([-+]?(?:[.,]\d+|\d+(?:[.,]\d*)?))\s*(em|ex|pt|pc|in|cm|mm|bp|px|dd|cc|sp)\s*$/i;
@@ -1868,10 +1887,10 @@ function tex8web(config, tex, sizes) {
       const line = width.match(lineShare);
       if (line) {
         if (!tex.textwidth) return {width: ''};
-        const part = +(line[1] ?? 1);
+        const part = +(line[1]?.replace(',', '.') ?? 1);
         return {width: +(part * tex.textwidth).toFixed(3) + 'em', line: {share: part, length: line[2]}};
       }
-      return boxShare.test(width) ? {width} : length(width);
+      return boxShare.test(width) ? {width: width.replace(',', '.')} : length(width);
     };
     // (\framebox[<w>] puts the frame's padding inside <w>, as latex.ltx's
     // \@iframebox puts \fboxsep inside it, so that the frame is <w> wide
@@ -1884,9 +1903,11 @@ function tex8web(config, tex, sizes) {
       const align = {l: 'left', s: 'left', r: 'right'}[parser.GetBrackets(name, 'c')] ?? 'center';
       const text = parser.ParseTextArg(name, {});
       if (!width) return text;
-      const box = parser.create('node', 'mpadded', [text], {width, 'data-align': align});
-      if (line) box.setProperty('tex8web-line', line);
-      if (fixed) box.setProperty('tex8web-fixed', fixed);
+      const padded = parser.create('node', 'mpadded', [text], {width, 'data-align': align});
+      if (line) padded.setProperty('tex8web-line', line);
+      if (fixed) padded.setProperty('tex8web-fixed', fixed);
+      const size = parser.stack.env.mathsize;
+      const box = size ? parser.create('node', 'mstyle', [padded], {mathsize: size}) : padded;
       if (!padding) return box;
       const lspace = {left: 0, center: -padding, right: -2 * padding}[align];
       return parser.create('node', 'mpadded', [box], {width: -2 * padding + 'em', lspace: lspace + 'em'});
@@ -1928,10 +1949,10 @@ function tex8web(config, tex, sizes) {
       const line = d === 'w' && this.node.getProperty('tex8web-line');
       const fixed = d === 'w' && this.node.getProperty('tex8web-fixed');
       if (!line && !fixed) return dimen.call(this, length, bbox, d, m);
-      const {indent, scale, box} = placeOf(this.jax.math, this.jax.adaptor);
+      const place = placeOf(this.jax.math, this.jax.adaptor), {scale, box} = place;
       const own = line && box?.sets.includes(line.length);
       const width = (fixed || line.share * ((own ? box.width : tex.textwidth)
-        - (line.length === 'linewidth' ? (own ? box.indent : indent) : 0))) / (scale * this.bbox.scale);
+        - (line.length === 'linewidth' ? (own ? box : place).line : 0))) / (scale * this.bbox.scale);
       return m === null ? width : Math.max(m, width);
     };
     new CharacterMap('tex8web-text-dash', parser => { parser.text += dashes(parser); }, {'-': '-'});

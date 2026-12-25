@@ -1462,6 +1462,15 @@ const boxPlaces = {
     [']', 'left', 0.164943], ['/', 'left', 0, false, null, true]], 'op'],
   // (at 12pt, 2cm and 100pt as shares of the 390pt text width)
   'test-textfbox12': [[['T', 'left', 0.145912], ['U', 'right', 0.25641]]],
+  // (after \small, 3em of 9pt and 2cm, a share of the 345pt text width,
+  // and .5 of the line; after \footnotesize, a frame 3em of 8pt wide; with a
+  // decimal comma, .5 of the line and 9.5 times the text's width; and in
+  // a description indented by \leftmargini, 1.5em, \linewidth 330pt and a
+  // column of multicols (330pt - 10pt) / 2, measured in the PDF with
+  // pdftotext -bbox; in a quote, the page's line between its margins)
+  'test-textfboxsize': [[['T', 'left', 0.0782609], ['U', 'right', 0.0695652, true], ['V', 'left', 0.5],
+    ['W', 'right', 0.164943], ['X', 'right', 0.5], ['Y', 'right'], ['Z', 'right', 0.956522], ['0', 'right', 0.463768],
+    ['1', 'right', 1, false, 'blockquote.quote']]],
 };
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
 const mathGaps = {

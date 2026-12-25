@@ -982,6 +982,16 @@ const typeset = {
     /^(?![^]*<merror)/,
     /^(?![^]*mathcolor='light-dark\(red)/,
   ],
+  // a box of a width in em after \small and \footnotesize, in an mstyle of that
+  // size, so that its em is that size's, as in the PDF; a share of the
+  // line and of the text's own width written with a decimal comma
+  'test-textfboxsize': [
+    new RegExp(`<mstyle mathsize='0\\.9'>${fboxGap}${fboxBox('3em', 'left')}${fboxText('T', '[^>]*')}<\\/mpadded>`),
+    new RegExp(`${fboxFrame}${fboxPad('-0\\.4')}<mstyle mathsize='0\\.8'>${fboxGap}${fboxBox('3em', 'right')}${fboxText('U', '[^>]*')}<\\/mpadded>`),
+    new RegExp(`${fboxBox('17\\.25em', 'right')}${fboxText('X')}<\\/mpadded>`),
+    new RegExp(`${fboxBox('9\\.5\\\\width', 'right')}${fboxText('Y')}<\\/mpadded>`),
+    /^(?![^]*<merror)/,
+  ],
   // \hspace*, \text, \mathrm, and \textbf in math in \thanks, on the title
   // and on an author, as in the PDF, with no \protect; the same in a
   // footnote as before

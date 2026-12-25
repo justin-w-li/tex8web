@@ -1,0 +1,29 @@
+% \makebox and \framebox of a width in the text of math after a size
+% command, where a width in em is in the em of that size, as in the PDF,
+% and a share of the line or a length in cm is the same as at the normal
+% size; widths with a decimal comma, which TeX reads as a point. This
+% document sets \leftmargini to 1.5em, a description's indent, so a share
+% of \linewidth in a description, and of a column of multicols in one,
+% is narrower by that indent. In a quote, the line is narrower by the
+% quote's margins on both sides, as the page sets them. The text is in
+% Times, whose em, the font's quad, is its size, as an em in MathJax is:
+% Computer Modern's quad at 9pt is 9.25pt.
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{times}
+\usepackage{multicol}
+\setlength\leftmargini{1.5em}
+\begin{document}
+Sizes, $\text{\small\makebox[3em][l]{T}}$, $\text{\footnotesize\framebox[3em][r]{U}}$, $\text{\small\makebox[.5\linewidth][l]{V}}$, and $\text{\small\makebox[2cm][r]{W}}$.
+
+Commas, $\text{\makebox[0,5\linewidth][r]{X}}$ and $\text{\makebox[9,5\width][r]{Y}}$.
+\begin{description}
+\item[In] a description, $\text{\makebox[\linewidth][r]{Z}}$.
+\item[Columns] \begin{multicols}{2}
+in a description, $\text{\makebox[\linewidth][r]{0}}$.
+\end{multicols}
+\end{description}
+\begin{quote}
+A quote, $\text{\makebox[\linewidth][r]{1}}$.
+\end{quote}
+\end{document}
