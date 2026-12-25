@@ -1638,11 +1638,13 @@
 % to \web@bm@close after the box. A \framebox in the box keeps LaTeX's.)
 \def\web@hss{\special{t4ht@[}\hss\special{t4ht@]}}
 \let\web@bm@l\bm@l \let\web@bm@c\bm@c \let\web@bm@r\bm@r \let\web@bm@s\bm@s
-\def\web@bm@silent{\def\bm@l{\unhbox\@tempboxa\web@hss\web@bm@open}%
-    \def\bm@c{\web@hss\unhbox\@tempboxa\web@hss\web@bm@open}%
-    \def\bm@r{\web@hss\unhbox\@tempboxa\web@bm@open}\def\bm@s{\unhbox\@tempboxa\web@bm@open}}
-\def\web@bm@open{\ifdim\@tempdima>\z@ \ifdim\wd\@tempboxa>\@tempdima
-    \special{t4ht@[}\global\let\web@bm@close\web@bm@shut \fi\fi}
+\def\web@bm@silent{\def\bm@l{\web@bm@wide\unhbox\@tempboxa\web@hss\web@bm@open}%
+    \def\bm@c{\web@bm@wide\web@hss\unhbox\@tempboxa\web@hss\web@bm@open}%
+    \def\bm@r{\web@bm@wide\web@hss\unhbox\@tempboxa\web@bm@open}%
+    \def\bm@s{\web@bm@wide\unhbox\@tempboxa\web@bm@open}}
+% (read before \unhbox empties the box)
+\def\web@bm@wide{\let\web@bm@open\relax \ifdim\@tempdima>\z@ \ifdim\wd\@tempboxa>\@tempdima
+    \def\web@bm@open{\special{t4ht@[}\global\let\web@bm@close\web@bm@shut}\fi\fi}
 \def\web@bm@shut{\special{t4ht@]}\global\let\web@bm@close\relax}
 \let\web@bm@close\relax
 \def\web@bm@latex{\let\bm@l\web@bm@l \let\bm@c\web@bm@c \let\bm@r\web@bm@r \let\bm@s\web@bm@s}
