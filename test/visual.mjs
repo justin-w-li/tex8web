@@ -2134,14 +2134,36 @@ const boxJoined = `(() => {
       const r = range.getBoundingClientRect();
       if (Math.abs(r.bottom - at.bottom) > em / 2) wrong.push(\`"\${t.data[i]}" beside the box in "\${box.closest('p, td, li, h2').textContent.trim().slice(0, 20)}" is on another line\`);
     }
-    // (and the box's first character on the baseline of the one after it)
+    // (and the box's first character on the baseline of the one after it,
+    // in the same font size)
     const first = document.createTreeWalker(box, NodeFilter.SHOW_TEXT).nextNode(), next = box.nextSibling;
-    if (first?.data.trim() && next?.nodeType === Node.TEXT_NODE && next.data.trim()) {
+    if (first?.data.trim() && next?.nodeType === Node.TEXT_NODE && next.data.trim()
+      && getComputedStyle(first.parentElement).fontSize === getComputedStyle(box).fontSize) {
       range.setStart(first, 0); range.setEnd(first, 1);
       const a = range.getBoundingClientRect();
       range.setStart(next, 0); range.setEnd(next, 1);
       const b = range.getBoundingClientRect();
       if (Math.abs(a.bottom - b.bottom) > 0.5) wrong.push(\`"\${first.data[0]}" in the box before "\${next.data.trim().slice(0, 8)}" is \${(a.bottom - b.bottom).toFixed(1)}px off its line\`);
+    }
+    // (the baseline of the box's text on the line's, whatever its size:
+    // an x added at the end of the box's text, in the box's font, and the
+    // box's own content area, have the same bottom, within 1px: where the
+    // line height is not a whole number of pixels, as in a footnote,
+    // Chromium rounds the leading of the two lines apart by 0.6px)
+    const x = document.createTextNode('x');
+    box.firstElementChild.append(x);
+    range.selectNodeContents(x);
+    const off = range.getBoundingClientRect().bottom - at.bottom;
+    x.remove();
+    if (Math.abs(off) > 1) wrong.push(\`the text in the box in "\${box.closest('p, td, li, h2').textContent.trim().slice(0, 20)}" is \${off.toFixed(1)}px off the line's baseline\`);
+  }
+  // (a link after a box of no width, under the box's text, takes a click
+  // at its center)
+  for (const a of main.querySelectorAll('.tex8web-makebox + a')) {
+    a.scrollIntoView({ block: 'center', behavior: 'instant' });
+    const r = a.getClientRects()[0];
+    if (!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('a')?.isSameNode(a)) {
+      wrong.push(\`the link "\${a.textContent.trim().slice(0, 20)}" after a box takes no click\`);
     }
   }
   return wrong;
