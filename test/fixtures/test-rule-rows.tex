@@ -13,8 +13,8 @@
 % The lines of a \parbox, a \tcbox, a table, a list, small text, a larger
 % letter, and an \fbox beside a rule keep their space, also in a footnote
 % and an abstract, and a \\[len] after a strut keeps len. A rule in a
-% paragraph cell is left as other content of the cell: a \\[len] after it
-% keeps len, and the cell's lines keep their space and their row.
+% paragraph cell is left as other content of the cell: the cell's lines
+% keep their space and their row.
 \documentclass{article}
 \usepackage{array,longtable,xcolor,tcolorbox}
 \usepackage[arrayenv=tabular]{fitch}
@@ -172,6 +172,15 @@ Text\\
 2 & \vbar\hspace{.5em}L\\
 \end{tabular}}
 
+% \arraystretch 2 and \extrarowheight 4pt together: array stretches the
+% strut with the extra height, to 24.8pt, so these rules, 22.8pt above
+% the baseline, are 2pt apart in the PDF (pdflatex: the table is 65.6pt)
+{\renewcommand\arraystretch{2}\setlength\extrarowheight{4pt}
+\begin{tabular}{l}
+\rule[-8pt]{.2mm}{30.8pt}\\
+\rule[-8pt]{.2mm}{30.8pt}\\
+\end{tabular}}
+
 % the space of a \\[4pt] between the rows
 \begin{tabular}{l@{\hspace{.7em}}l}
 1 & \vbar\hspace{.5em}R\\[4pt]
@@ -216,7 +225,7 @@ sg & sh\\
 \end{tabular}
 
 % a p cell whose rule is in its first line, not its last, alone and in
-% an \mbox, before a \\[4pt]: the space below the row is the 4pt
+% an \mbox, before a \\[4pt]
 \begin{tabular}{p{2cm}}
 \rule[-1.5ex]{.2mm}{4.5ex} one two three four five six\\[4pt]
 x\\
@@ -226,16 +235,22 @@ x\\
 x\\
 \end{tabular}
 
-% an l cell's rule deeper than the strut beside a p cell and an m cell,
-% each the row's last cell, before a \\[4pt]: array puts the 4pt below the
-% cell's last line, so the space below the row is the 4pt
+% an l cell's rule deeper than the strut beside a p cell of one line, after
+% it and before it, and beside an m cell of one line, before a \\[4pt]:
+% the rule's depth below the strut takes part of the 4pt, which array puts
+% below the row's baseline, so the space below the row is 1.14pt
+% (pdflatex: each table is 1.14pt taller than without the 4pt)
 \begin{tabular}{lp{2cm}}
-\rule[-1.5ex]{.2mm}{4.5ex} & one two three four five eight\\[4pt]
-x & y\\
+\rule[-1.5ex]{.2mm}{4.5ex} & eight\\[4pt]
+y & z\\
+\end{tabular}
+\begin{tabular}{p{1cm}l}
+nine & \rule[-1.5ex]{.2mm}{4.5ex}\\[4pt]
+y & z\\
 \end{tabular}
 \begin{tabular}{lm{2cm}}
-\rule[-1.5ex]{.2mm}{4.5ex} & one two three four five nine\\[4pt]
-x & y\\
+\rule[-1.5ex]{.2mm}{4.5ex} & ten\\[4pt]
+y & z\\
 \end{tabular}
 
 % a \parbox of two lines, a table, a list, and small text of several

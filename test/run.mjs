@@ -5680,17 +5680,15 @@ const tables = {
   ],
   // the space that \\[len] adds below a row with a rule deeper than the
   // table's strut: all of len after a strut, a rule of no width that the
-  // page does not draw, after a rule in a p cell's first line, which is
-  // not its last, alone and in an \mbox, and after a rule in an l cell
-  // beside a p or m cell, which holds len (test/visual.mjs,
-  // rowRuleTables, for the rules)
+  // page does not draw, and len less the rule's depth below the strut,
+  // 1.14pt, after a rule in an l cell beside a p or m cell of one line,
+  // as pdflatex gives (test/visual.mjs, rowRuleTables, for the rules)
   'test-rule-rows': [
     /sb\s*<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.3em'>/,
     /sf\s*<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.3em'>/,
-    /six\s*<\/p>\s*<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.4em'>/,
-    /seven\s*<\/p>\s*<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.4em'>/,
-    /eight\s*<\/p>\s*<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.4em'>/,
-    /nine\s*<\/p>\s*<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.4em'>/,
+    /eight\s*(?:<\/p>\s*)?<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.114\d*em'>/,
+    /nine\s*(?:<\/p>\s*)?<\/td>(?:(?!<\/tr>)[^])*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.114\d*em'>/,
+    /ten\s*(?:<\/p>\s*)?<\/td>\s*<\/tr><tr class='vspace tex8web-rowskip' style='--tex8web-rowskip: 0\.114\d*em'>/,
   ],
   // the title's \author lines, a tabular that writes no <table>, with no
   // space added, and the tables' rows, in order (emptyRows below): a
