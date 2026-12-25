@@ -12,6 +12,9 @@
 % [s] position, other \fboxsep and \fboxrule, \fbox through a macro,
 % in color, in \emph, under a brace, in an equation, and in \intertext.
 % Shares of the line in a minipage, a p cell, and a column of multicols.
+% Widths with a space before the unit, a decimal comma, and in bp, dd,
+% cc, and sp. A share of the line in a column of multicols in a
+% description.
 \documentclass{article}
 \usepackage{amsmath,amsthm}
 \usepackage{xcolor}
@@ -69,5 +72,11 @@ A cell, $\text{\makebox[\linewidth][r]{@}}$
 \begin{multicols}{2}
 A column, $\text{\makebox[\columnwidth][r]{;}}$.
 \end{multicols}
+Units, $\text{\makebox[3 cm][l]{uc}}$, $\text{\makebox[2,5cm][l]{ud}}$, $\text{\makebox[100bp][l]{ub}}$, $\text{\makebox[10dd][l]{ue}}$, $\text{\makebox[1cc][l]{uf}}$, and $\text{\makebox[6553600sp][l]{ug}}$.
+\begin{description}
+\item[A] \begin{multicols}{2}
+A described column, $\text{\makebox[\linewidth][r]{:}}$.
+\end{multicols}
+\end{description}
 \subsection{A share \texorpdfstring{$\text{\makebox[.3\textwidth][l]{9}}$}{9}} in a heading.
 \end{document}

@@ -1448,7 +1448,9 @@ const boxPlaces = {
     // are its width, a p cell .3 of the text wide, which would widen to
     // its content, and a column of multicols)
     ['?', 'right', 1, false, '.tex8web-minipages > div'], ['!', 'left', 0.5, false, '.tex8web-minipages > div'],
-    ['@', 'right', 0.3], [';', 'right', 1, false, '.tex8web-multicols']], 'op'],
+    ['@', 'right', 0.3], [';', 'right', 1, false, '.tex8web-multicols'],
+    // (a column of multicols in a description, narrower by its indent)
+    [':', 'right', 1, false, '.tex8web-multicols']], 'op'],
 };
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
 const mathGaps = {

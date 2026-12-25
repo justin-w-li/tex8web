@@ -977,9 +977,10 @@ function tex8web(config, tex, sizes) {
   // it is in, less the indents inside it, or Infinity; scale, the size
   // of its text in body ems; and box, the innermost box that sets the
   // line, or null: its width in body ems, the indent inside it, and the
-  // lengths of the line it sets (a minipage all four, a \parbox, a p
-  // cell, or a \multirow \linewidth and \hsize, and a column of
-  // multicols also \columnwidth)
+  // lengths of the line it sets (a minipage all four, a \parbox in a
+  // table cell, a p cell, or a \multirow \linewidth and \hsize, and a
+  // column of multicols also \columnwidth). tex8web-text.tex marks no
+  // \parbox outside a cell, so in one the line is the line around it
   function placeOf(math, adaptor) {
     // (the indents are taken from the room of each box they are in: a
     // margin note's or the table of contents' only those inside it)
@@ -998,8 +999,11 @@ function tex8web(config, tex, sizes) {
           box = {width: parseFloat(share[1]) * tex.textwidth, indent,
             sets: minipage ? ['linewidth', 'textwidth', 'columnwidth', 'hsize'] : ['linewidth', 'hsize']};
         } else if (count) {
+          // (each description indent it lacks, --tex8web-multicols-descs,
+          // is the 2.5em that a description's indent is below)
           const n = +count[1], gap = parseFloat(style.match(/--tex8web-multicols-gap:\s*([\d.]+)/)?.[1] ?? 0);
-          const less = parseFloat(style.match(/--tex8web-multicols-less:\s*([\d.]+)/)?.[1] ?? 0);
+          const less = parseFloat(style.match(/--tex8web-multicols-less:\s*([\d.]+)/)?.[1] ?? 0)
+            + 2.5 * parseFloat(style.match(/--tex8web-multicols-descs:\s*([\d.]+)/)?.[1] ?? 0);
           const all = parseFloat(style.match(/--tex8web-multicols-share:\s*([\d.]+)/)?.[1] ?? 1) * tex.textwidth - less;
           box = {width: (all - (n - 1) * gap) / n, indent, sets: ['linewidth', 'columnwidth', 'hsize']};
         }
@@ -1836,8 +1840,21 @@ function tex8web(config, tex, sizes) {
     // value that names width, height, or depth as that share of its child's
     // dimension (MathJax's CommonMpadded dimen). With any other register,
     // as \parindent or \totalheight, which the mpadded would read as its
-    // child's width, the text keeps its own width)
+    // child's width, the text keeps its own width. A length in units is
+    // written in those MathJax reads, em, ex, pt, pc, px, in, cm, and mm,
+    // as UnitUtil.matchDimen reads them, also with spaces and a decimal
+    // comma, and bp, dd, cc, and sp in pt; the mpadded would read any
+    // other value as a share of its child's width, so a width that is
+    // none of these is the text's own)
     const share = '\\s*(\\d+\\.?\\d*|\\.\\d+)?\\s*\\\\';
+    const points = {bp: 72.27 / 72, dd: 1238 / 1157, cc: 12 * 1238 / 1157, sp: 1 / 65536};
+    const otherUnit = /^\s*([-+]?(?:[.,]\d+|\d+(?:[.,]\d*)?))\s*(bp|dd|cc|sp)\s*$/;
+    const length = width => {
+      const other = width.match(otherUnit);
+      if (other) return +(parseFloat(other[1].replace(',', '.')) * points[other[2]]).toFixed(4) + 'pt';
+      const [value, unit] = UnitUtil.matchDimen(width);
+      return value ? value.replace(',', '.') + unit : '';
+    };
     const lineShare = new RegExp(`^${share}(linewidth|textwidth|columnwidth|hsize)\\s*$`);
     const boxShare = new RegExp(`^${share}(?:width|height|depth)\\s*$`);
     const boxWidth = width => {
@@ -1847,7 +1864,7 @@ function tex8web(config, tex, sizes) {
         const part = +(line[1] ?? 1);
         return {width: +(part * tex.textwidth).toFixed(3) + 'em', line: {share: part, length: line[2]}};
       }
-      return {width: boxShare.test(width) || !width.includes('\\') ? width : ''};
+      return {width: boxShare.test(width) ? width : length(width)};
     };
     // (\framebox[<w>] puts the frame's padding inside <w>, as latex.ltx's
     // \@iframebox puts \fboxsep inside it, so that the frame is <w> wide
