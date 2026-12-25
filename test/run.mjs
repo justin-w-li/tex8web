@@ -2135,6 +2135,36 @@ const refLink = (before, text, target, font) => ({
   },
 });
 const noNestedLink = { source: 'no link inside a link', test: html => !/<a [^>]*href=[^>]*>(?:(?!<\/a>)[^])*<a /.test(html) };
+// The target of the first link after the text `before`, whose text starts
+// with `text` when it is given. A space in `before` matches any space.
+const linkAfter = (html, before, text = '') =>
+  html.match(new RegExp(`${before.replace(/ /g, '\\s+')}(?:<\\/?span[^>]*>|\\s)*<a href='#([^']+)'>${text}`))?.[1];
+const headingStart = /<h[1-6][\s>]|<span class='[a-z]*paragraphHead'/;
+// (a reference to a label in the unit of the heading whose title is
+// `title`, the first such heading after the text `after`: the link goes
+// to an id the page has, between the start of that heading and the start
+// of the next one, and its text starts with `text`)
+const unitTarget = (before, title, text = '', after = '') => ({
+  source: `${before}${text} links an anchor in the unit of ${title}${after ? ` after ${after}` : ''}`,
+  test: html => {
+    const id = linkAfter(html, before, text), from = after ? html.indexOf(after) : 0;
+    const head = new RegExp(`(?:${headingStart.source})(?:(?!</h[1-6]>|<p[\\s>])[^])*?${title}`).exec(html.slice(from));
+    if (!id || from < 0 || !head) return false;
+    const start = from + head.index, next = html.slice(start + 1).search(headingStart);
+    const at = html.indexOf(` id='${id}'`);
+    return at > start && (next < 0 || at < start + 1 + next);
+  },
+});
+// (a reference to a label of a numbered unit, an item, an equation, a
+// theorem, a caption, or a counter: the link goes to an id the page has,
+// and not to the anchor that tex4ht makes for a label without a number)
+const keptTarget = (before, text) => ({
+  source: `${before}${text} links its own target`,
+  test: html => {
+    const id = linkAfter(html, before, text);
+    return !!id && !id.endsWith('doc') && html.includes(` id='${id}'`);
+  },
+});
 const contents = {
   // (memoir, hyperref, and nameinlink: the name and number of the first
   // end are its link. A starred range has no link, as in the PDF. A page
@@ -3559,6 +3589,77 @@ const contents = {
   'test-refstar-plain': [
     /Starred: 1 and <span class='cmti-10'>italic 1\s*<\/span>\s*and 1\./,
     /Unstarred: <a href='#one'>1<\/a>\./,
+  ],
+  // (a label right after an unnumbered heading, after a counter stepped
+  // outside a group, links to an anchor in the heading's unit and prints
+  // the last number stepped, as in the PDF. Labels with their own
+  // targets keep them.)
+  'test-starlabel': [
+    unitTarget('To the first: ', 'Before any step'),
+    unitTarget('To the section: ', 'Starred section', '1'),
+    unitTarget('To the subsection: ', 'Starred subsection', '1'),
+    unitTarget('To the paragraph: ', 'Starred paragraph', '1'),
+    unitTarget('To the one after: ', 'After numbered', '1'),
+    unitTarget('To the later one: ', 'Later label', '1'),
+    unitTarget('To the title: ', 'Label in its title', '1'),
+    unitTarget('To the counter: ', 'Counter after', '2'), keptTarget('To the counter: ', '2'),
+    unitTarget('To the part: ', 'Starred part', '2'),
+    unitTarget('To the page: ', 'Starred section'),
+    keptTarget('To the numbered: ', '1'), keptTarget('To the item: ', '1'), keptTarget('To the equation: ', '1'),
+    keptTarget('To the theorem: ', '1'), keptTarget('To the figure: ', '1'),
+  ],
+  // (the number that \autoref prints, and the number of a label after a
+  // \phantomsection or in a title, are not checked: they differ from the
+  // PDF for other causes)
+  'test-starlabel-hyperref': [
+    unitTarget('With ref: ', 'Practice of complete tables', '2'),
+    unitTarget('With pageref: ', 'Practice of complete tables'),
+    unitTarget('With hyperref: ', 'Practice of complete tables', 'exercise'),
+    unitTarget('With autoref: ', 'Practice of complete tables'),
+    unitTarget('With nameref: ', 'Practice of complete tables', 'Practice of complete tables'),
+    unitTarget('With cref: section', 'Practice of complete tables', '2'),
+    unitTarget('To the phantom: ', 'Phantom section'),
+    unitTarget('To the title: ', 'Label in its title'),
+    unitTarget('To the counter: ', 'Counter after', 'B'), keptTarget('To the counter: ', 'B'),
+    unitTarget('To the first practice: ', 'Practice of tables', '1'),
+    keptTarget('To the numbered: ', '2'),
+  ],
+  'test-starlabel-book': [
+    unitTarget('To the chapter: ', 'Starred chapter', '1'),
+    unitTarget('To the section: ', 'Starred section', '1'),
+    keptTarget('To the numbered: ', '1'),
+  ],
+  'test-starlabel-report': [
+    unitTarget('To the chapter: ', 'Starred chapter', '1'),
+    keptTarget('To the figure: ', '1'),
+    unitTarget('After the figure: ', 'Starred chapter', '1'),
+  ],
+  'test-starlabel-memoir': [
+    unitTarget('To the first practice: ', 'Practice exercises', 'exercise', "id='opening'"),
+    unitTarget('To the second practice: ', 'Practice exercises', 'exercise', "id='middle'"),
+    unitTarget('With ref: ', 'Practice exercises', '2\\.1', "id='middle'"),
+    unitTarget('With cref: section', 'Practice exercises', '2\\.1', "id='middle'"),
+    unitTarget('To the chapter: ', 'Starred chapter', 'B'),
+  ],
+  'test-starlabel-koma': [
+    unitTarget('To the added: ', 'Added section', '1'),
+    unitTarget('To the starred: ', 'Starred section', '1'),
+    unitTarget('To the small: ', 'Small heading', '1'),
+  ],
+  'test-starlabel-scrreprt': [
+    unitTarget('To the added: ', 'Added chapter', '1'),
+    unitTarget('To the starred: ', 'Starred chapter', '1'),
+  ],
+  'test-starlabel-titlesec': [
+    unitTarget('To the starred: ', 'Formatted starred', '1'),
+    keptTarget('To the numbered: ', '1'),
+  ],
+  // (amsart's number of a label after \section* is not checked: the page
+  // prints 0 where the PDF prints 1, for another cause)
+  'test-starlabel-amsart': [
+    unitTarget('To the first: ', 'Starred ams section'),
+    unitTarget('To the second: ', 'Second ams section'),
+    keptTarget('To the theorem: ', '1'),
   ],
 };
 

@@ -1,0 +1,21 @@
+% book: a \label right after \chapter* and \section*, after a counter
+% stepped with \refstepcounter outside a group, links to an anchor in the
+% heading's unit.
+\documentclass{book}
+\newcounter{item}
+\begin{document}
+\chapter{Numbered chapter}\label{numbered}
+Text of the numbered chapter.
+\refstepcounter{item}
+
+\chapter*{Starred chapter}\label{c}
+Text of the starred chapter.
+
+\section*{Starred section}\label{s}
+Text of the starred section.
+
+\section*{References}
+To the chapter: \ref{c}.
+To the section: \ref{s}.
+To the numbered: \ref{numbered}.
+\end{document}

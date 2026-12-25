@@ -1,0 +1,21 @@
+% report: a \label right after \chapter*, after a counter stepped with
+% \refstepcounter outside a group, links to an anchor in the heading's
+% unit, as does a label in the text after a figure. The figure's label
+% keeps its caption's target.
+\documentclass{report}
+\newcounter{item}
+\begin{document}
+\refstepcounter{item}
+\chapter*{Starred chapter}\label{c}
+Text of the starred chapter.
+\begin{figure}[h]
+A figure.
+\caption{A caption}\label{f}
+\end{figure}
+Text after the figure.\label{afterfig}
+
+\section*{References}
+To the chapter: \ref{c}.
+To the figure: \ref{f}.
+After the figure: \ref{afterfig}.
+\end{document}

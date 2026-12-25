@@ -1,0 +1,19 @@
+% titlesec: a \label right after a formatted \section*, after a counter
+% stepped with \refstepcounter outside a group, links to an anchor in the
+% heading's unit.
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries}{\thesection}{1em}{}
+\newcounter{item}
+\begin{document}
+\refstepcounter{item}
+\section*{Formatted starred}\label{t}
+Text of the formatted section.
+
+\section{Formatted numbered}\label{n}
+Text of the numbered section.
+
+\section*{References}
+To the starred: \ref{t}.
+To the numbered: \ref{n}.
+\end{document}

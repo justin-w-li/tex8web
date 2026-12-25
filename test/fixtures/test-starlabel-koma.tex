@@ -1,0 +1,21 @@
+% KOMA-Script's scrartcl: a \label right after \addsec, \section*, and
+% \minisec, after a counter stepped with \refstepcounter outside a group,
+% links to an anchor in the heading's unit.
+\documentclass{scrartcl}
+\newcounter{item}
+\begin{document}
+\refstepcounter{item}
+\addsec{Added section}\label{a}
+Text of the added section.
+
+\section*{Starred section}\label{s}
+Text of the starred section.
+
+\minisec{Small heading}\label{m}
+Text after the small heading.
+
+\section*{References}
+To the added: \ref{a}.
+To the starred: \ref{s}.
+To the small: \ref{m}.
+\end{document}

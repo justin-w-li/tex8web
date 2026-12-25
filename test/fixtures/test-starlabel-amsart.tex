@@ -1,0 +1,22 @@
+% amsart: a \label right after \section*, after a counter stepped with
+% \refstepcounter outside a group, links to an anchor in the heading's
+% unit, also after a theorem. The theorem's label keeps its target.
+\documentclass{amsart}
+\newtheorem{theorem}{Theorem}
+\newcounter{item}
+\begin{document}
+\refstepcounter{item}
+\section*{Starred ams section}\label{a1}
+Text of the first section.
+\begin{theorem}\label{thm}
+A theorem.
+\end{theorem}
+
+\section*{Second ams section}\label{a2}
+Text of the second section.
+
+\section*{References}
+To the first: \ref{a1}.
+To the second: \ref{a2}.
+To the theorem: \ref{thm}.
+\end{document}

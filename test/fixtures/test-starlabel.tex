@@ -1,0 +1,74 @@
+% A \label right after an unnumbered heading, in a document that stepped a
+% counter with \refstepcounter outside a group before. Each reference
+% links to an anchor in the heading's unit, and prints the number that
+% the PDF prints, the last one stepped. Labels on numbered headings,
+% items, equations, theorems, and captions, a label before the first
+% step, and a label on a counter stepped right after a starred heading
+% keep their targets.
+\documentclass{article}
+\newcounter{item}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+\section*{Before any step}\label{before}
+Text before the first step.
+\refstepcounter{item}
+
+\section*{Starred section}\label{u}
+Text of the starred section.
+
+\subsection*{Starred subsection}\label{usub}
+Text of the starred subsection.
+
+\paragraph*{Starred paragraph}\label{upar}
+Text of the starred paragraph.
+
+\section{Numbered}\label{numbered}
+Text of the numbered section.
+\begin{enumerate}
+\item\label{it} An item.
+\end{enumerate}
+\begin{equation}\label{eq}
+  x = y
+\end{equation}
+\begin{theorem}\label{thm}
+A theorem.
+\end{theorem}
+\begin{figure}[h]
+A figure.
+\caption{A caption}\label{fig}
+\end{figure}
+
+\section*{After numbered}\label{afternum}
+Text after the numbered section.
+
+\section*{Later label}
+A first paragraph of the unit.
+
+A second paragraph, then the label.\label{later}
+
+\section*{Label in its title\label{intitle}}
+Text of the section with the label in its title.
+
+\section*{Counter after}\refstepcounter{item}\label{counter}
+Text after a counter stepped right after the heading.
+
+\part*{Starred part}\label{upart}
+Text of the starred part.
+
+\section*{References}
+To the first: \ref{before}.
+To the section: \ref{u}.
+To the subsection: \ref{usub}.
+To the paragraph: \ref{upar}.
+To the one after: \ref{afternum}.
+To the later one: \ref{later}.
+To the title: \ref{intitle}.
+To the counter: \ref{counter}.
+To the part: \ref{upart}.
+To the page: \pageref{u}.
+To the numbered: \ref{numbered}.
+To the item: \ref{it}.
+To the equation: \ref{eq}.
+To the theorem: \ref{thm}.
+To the figure: \ref{fig}.
+\end{document}

@@ -1,0 +1,38 @@
+% memoir with hyperref and cleveref: practice exercises at the end of each
+% chapter as \section* and \addcontentsline, followed by a \label, whose
+% parts step a counter with \refstepcounter outside a group. The second
+% chapter's practice exercises come after a numbered section. Each
+% reference links to an anchor in the unit of its practice exercises, as
+% does a label right after \chapter*. The first chapter's practice
+% exercises, before any step, keep their target.
+\documentclass{memoir}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\newcounter{ProbPart}
+\renewcommand{\theProbPart}{\Alph{ProbPart}}
+\newcommand{\practiceproblems}{\section*{Practice exercises}%
+  \addcontentsline{toc}{section}{Practice exercises}}
+\newcommand{\problempart}{\refstepcounter{ProbPart}\textbf{Part \theProbPart}\quad}
+\begin{document}
+\chapter{First}\label{ch1}
+\section{Opening}
+Text of the opening.
+\practiceproblems\label{pr.first}
+\problempart An exercise of the first chapter.
+
+\chapter{Second}\label{ch2}
+\section{Middle}\label{s:middle}
+Text of the middle.
+\practiceproblems\label{pr.second}
+\problempart An exercise of the second chapter.
+
+\chapter*{Starred chapter}\label{starch}
+Text of the starred chapter.
+
+\section*{References}
+To the first practice: \hyperref[pr.first]{exercise~\ref*{ch1}A}.
+To the second practice: \hyperref[pr.second]{exercise~\ref*{ch2}A}.
+With ref: \ref{pr.second}.
+With cref: \cref{pr.second}.
+To the chapter: \ref{starch}.
+\end{document}

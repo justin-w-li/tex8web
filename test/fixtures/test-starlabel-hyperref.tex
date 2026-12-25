@@ -1,0 +1,48 @@
+% A \label right after an unnumbered heading with hyperref and cleveref,
+% after a counter stepped with \refstepcounter outside a group: practice
+% exercises as \section* and \addcontentsline, whose parts step a counter,
+% a \phantomsection before the entry, and a label in the title. Every
+% kind of reference links to an anchor in the heading's unit. A label on
+% a counter stepped right after a starred heading, a label on a numbered
+% section, and a label before the first step keep their targets.
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\newcounter{ProbPart}
+\renewcommand{\theProbPart}{\Alph{ProbPart}}
+\newcommand{\practice}[1]{\section*{#1}\addcontentsline{toc}{section}{#1}}
+\begin{document}
+\section{Truth tables}\label{s:tt}
+Text of the first section.
+\practice{Practice of tables}\label{pr.tt}
+\refstepcounter{ProbPart}\textbf{Part \theProbPart.} An exercise part.
+
+\section{Complete tables}\label{s:ct}
+Text of the second section.
+\practice{Practice of complete tables}\label{pr.ct}
+Text of the second practice.
+
+\section*{Phantom section}\phantomsection
+\addcontentsline{toc}{section}{Phantom section}\label{phantom}
+Text of the phantom section.
+
+\section*{Label in its title\label{intitle}}
+Text of the section with the label in its title.
+
+\section*{Counter after}\refstepcounter{ProbPart}\label{counter}
+Text after a counter stepped right after the heading.
+
+\section*{References}
+With ref: \ref{pr.ct}.
+With ref star: \ref*{pr.ct}.
+With pageref: \pageref{pr.ct}.
+With hyperref: \hyperref[pr.ct]{exercise~\ref*{s:ct}A}.
+With autoref: \autoref{pr.ct}.
+With nameref: \nameref{pr.ct}.
+With cref: \cref{pr.ct}.
+To the phantom: \ref{phantom}.
+To the title: \ref{intitle}.
+To the counter: \ref{counter}.
+To the first practice: \ref{pr.tt}.
+To the numbered: \ref{s:ct}.
+\end{document}
