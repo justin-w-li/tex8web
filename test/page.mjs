@@ -1424,6 +1424,97 @@ async function searchForms(chrome, file) {
   return problems;
 }
 
+// The search's opening and closing on test-search.tex, with its
+// transitions paused and stepped through: at 1400px the magnifier
+// starting from and ending on the search button's magnifier, and riding
+// the panel's moving edge between; the results and the typed text in
+// their places throughout; at 390px the magnifier from and to the
+// button's too; on both, the field faded out at the start of the opening
+// and the end of the closing; the closed search no longer drawn once
+// its transitions have ended; no transition when the window crosses
+// 48rem with the search open; and under reduced motion, no transition
+async function searchMotion(chrome, file) {
+  const url = pathToFileURL(file).href, problems = [];
+  // the parts' places at each step of the opening or closing, which the
+  // page has started: f of the slide's time
+  const steps = (page, how) => page.evaluate(`(async () => {
+    const pop = document.getElementById('tex8web-search');
+    const input = pop.querySelector('.tex8web-search-field');
+    if (${JSON.stringify(how)} === 'open') {
+      input.value = 'sigma';
+      pop.showPopover();
+      input.dispatchEvent(new Event('input'));
+    } else pop.hidePopover();
+    const moves = document.getAnimations().filter(a => a.effect.target === pop || pop.contains(a.effect.target));
+    for (const a of moves) a.pause();
+    const x = el => el.getBoundingClientRect().x;
+    const frames = [];
+    for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+      // (each transition at f of its own time, short of its end, when a
+      // closed search is no longer drawn)
+      for (const a of moves) {
+        const { endTime } = a.effect.getComputedTiming();
+        a.currentTime = Math.min(f * endTime, endTime - 0.1);
+      }
+      frames.push({ f, pop: x(pop), glass: x(pop.querySelector('.tex8web-search-glass svg')),
+        button: x(document.querySelector('.tex8web-search-button svg')), field: x(input),
+        body: x(pop.querySelector('.tex8web-search-body')), faded: Number(getComputedStyle(input).opacity) });
+    }
+    for (const a of moves) a.finish();
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return { moves: moves.length, frames, drawn: getComputedStyle(pop).display !== 'none' };
+  })()`);
+  const near = (a, b) => Math.abs(a - b) <= 0.5;
+  for (const [width, height] of [[1400, 900], [390, 844]]) {
+    await chrome.withPage(url, { width, height }, async page => {
+      const opening = await steps(page, 'open'), closing = await steps(page, 'close');
+      if (closing.drawn) problems.push(`${width}px: the closed search still drawn after its transitions`);
+      for (const [how, { moves, frames }] of [['opening', opening], ['closing', closing]]) {
+        if (!moves) {
+          problems.push(`${width}px, ${how}: no transitions`);
+          continue;
+        }
+        const start = how === 'opening' ? frames[0] : frames.at(-1), open = how === 'opening' ? frames.at(-1) : frames[0];
+        if (!near(start.glass, start.button)) problems.push(`${width}px, ${how}: the magnifier at ${start.glass}px when closed, not on the button's at ${start.button}px`);
+        if (start.faded > 0.01) problems.push(`${width}px, ${how}: the field's opacity ${start.faded} when closed`);
+        if (open.faded < 0.99) problems.push(`${width}px, ${how}: the field's opacity ${open.faded} when open`);
+        for (const frame of frames) {
+          if (width < 768) continue;
+          if (!near(frame.body, open.body) || !near(frame.field, open.field)) {
+            problems.push(`${width}px, ${how} at ${frame.f}: the results at ${frame.body}px and the field at ${frame.field}px, not in place`);
+          }
+          // (the magnifier keeps its distance from the panel's moving edge
+          // until it is on the button)
+          const ride = frame.glass - frame.pop, rest = open.glass - open.pop;
+          if (!near(ride, rest) && !near(frame.glass, frame.button)) {
+            problems.push(`${width}px, ${how} at ${frame.f}: the magnifier ${ride}px from the panel's edge, not ${rest}px`);
+          }
+        }
+      }
+    });
+  }
+  // (the window narrowed and widened past 48rem with the search open:
+  // the search shown again in its new form, with no motion)
+  await chrome.withPage(url, { width: 1400, height: 900 }, async page => {
+    await page.evaluate(`document.getElementById('tex8web-search').showPopover()`);
+    await finished(page);
+    for (const [width, height, how] of [[390, 844, 'narrowed'], [1400, 900, 'widened']]) {
+      await page.resize(width, height);
+      const moving = await page.evaluate(`(async () => {
+        await new Promise(requestAnimationFrame);
+        return document.getElementById('tex8web-search').getAnimations({ subtree: true }).length;
+      })()`);
+      if (moving) problems.push(`${how} past 48rem: ${moving} transitions in the open search`);
+    }
+  });
+  await chrome.withPage(url, { width: 1400, height: 900, reducedMotion: true }, async page => {
+    const { moves } = await steps(page, 'open');
+    if (moves) problems.push(`reduced motion: ${moves} transitions on opening`);
+  });
+  return problems;
+}
+
 // The search's keys and button on test-search.tex at 1400px: Control-K
 // opening it at its field and closing it; the button opening it; Escape
 // closing it with the focus back on the button; a short selection on the
@@ -1459,7 +1550,9 @@ async function searchKeys(chrome, file) {
       input.value = 'sigma';
       input.dispatchEvent(new Event('input'));
     })()`);
-    // (the second row's middle, then a point left of the search)
+    // (the second row's middle once the opening has played, then a point
+    // left of the search)
+    await finished(page);
     const [rx, ry] = await page.evaluate(`(() => {
       const r = document.querySelectorAll('.tex8web-search-results [role="option"]')[1].getBoundingClientRect();
       return [r.x + r.width / 2, r.y + r.height / 2];
@@ -5551,6 +5644,7 @@ const checks = {
   search: [['test-search'], each(searching)],
   searchKeys: [['test-search'], each(searchKeys)],
   searchForms: [['test-search'], each(searchForms)],
+  searchMotion: [['test-search'], each(searchMotion)],
   brackets: [['test'], each(bracketing)],
   keyboard: [['test-photo'], each(keying)],
   lazy: [['test-tocsub'], lazily],

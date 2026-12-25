@@ -2417,6 +2417,7 @@
     // (HTML, "popover attribute change steps"), so it is shown again, with
     // its field's focus and selection.
     const side = matchMedia('(min-width: 48rem) and (pointer: fine)'), fine = matchMedia('(pointer: fine)');
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
     let switching = false, opening = false, followed = false;
     const kind = () => {
       const type = side.matches ? 'manual' : 'auto';
@@ -2464,7 +2465,7 @@
       if (open) {
         visible();
         followed = false;
-        pop.classList.remove('tex8web-leaving');
+        pop.classList.remove('tex8web-leaving', 'tex8web-closing');
         if (toc?.matches(':popover-open')) toc.hidePopover();
         const selection = getSelection(), picked = selection.toString().trim();
         if (picked && picked.length <= 64 && !picked.includes('\n') && !pop.contains(selection.anchorNode)) {
@@ -2473,16 +2474,29 @@
         }
         input.autofocus = !input.value || fine.matches;
         opening = true;
+        // (the start of the opening's motion: css/tex8web.css)
+        pop.classList.add('tex8web-opening');
       } else {
         cancelAnimationFrame(frame);
         frame = 0;
         forget();
+        if (motion.matches) pop.classList.add('tex8web-closing');
         if (!pop.contains(document.activeElement)) return;
         if (followed) document.activeElement.blur();
         else button.focus({ preventScroll: true, focusVisible: false });
       }
     });
-    pop.addEventListener('toggle', () => { opening = false; });
+    pop.addEventListener('toggle', event => {
+      opening = false;
+      if (event.newState === 'open') requestAnimationFrame(() => requestAnimationFrame(() => pop.classList.remove('tex8web-opening')));
+    });
+    // (a closing search drawn until its last transition has ended, as the
+    // drawer is: css/tex8web.css)
+    const closed = () => {
+      if (!pop.getAnimations({ subtree: true }).length) pop.classList.remove('tex8web-closing');
+    };
+    pop.addEventListener('transitionend', closed);
+    pop.addEventListener('transitioncancel', closed);
     // (reopened, the search selects the query kept from before, so that
     // typing replaces it)
     input.addEventListener('focus', () => { if (opening) input.select(); });
