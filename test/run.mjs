@@ -928,7 +928,7 @@ const speech = {
   // config's lengths are empty.)
   'test-hbox-to': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
     /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
-    /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){29}(?:(?!aria-label='open bracket close bracket')[^])*$/],
+    /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){31}(?:(?!aria-label='open bracket close bracket')[^])*$/],
   'test-hbox-to-12pt': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
     /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
     /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){4}(?:(?!aria-label='open bracket close bracket')[^])*$/],
