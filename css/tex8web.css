@@ -752,65 +752,17 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
 .tex8web-hrulefill { display: inline-block; max-width: 100%; height: 0;
     width: var(--tex8web-fill, 3em); border-block-start: var(--tex8web-fill-rule, 0.04em) solid; }
 .tex8web-fillnone { --tex8web-fillgap: inline; }
-/* (in a box with gaps and no rule, on a screen narrower than the text,
-   a gap as a space, as the gaps of a box as wide as the line are wider
-   than the room left on the line, and would wrap to a line of their own) */
-@media screen and (--tex8web-phone) { .tex8web-fillgaps { --tex8web-fillgap: inline; } }
-/* a \makebox of fixed width with no \hrulefill, as wide as in the PDF
-   and no wider than the column (tex8web-text.tex). Its text is placed by
-   the box's position. Text that fits the box wraps in a narrow column,
-   and overflows to the box's end, never before the column's start. A box
-   that starts an indented paragraph is narrower by the indent
-   (text.fill_first, lua/tex8web/text.lua). */
-.tex8web-makebox { display: inline-flex; justify-content: safe center; width: var(--tex8web-box-width);
-    max-width: 100%; text-indent: 0; }
-p.indent .tex8web-makebox-first { max-width: calc(100% - var(--tex8web-parindent, 0px)); }
-.tex8web-makebox > span { min-width: 0; }
-.tex8web-makebox-l { justify-content: flex-start; }
-.tex8web-makebox-r { justify-content: safe flex-end; }
-.tex8web-makebox-s > span { flex: auto; text-align: justify; text-align-last: justify; }
-/* (text that fits its box with 1px to spare on the side away from its
-   position, which the browser may set a fraction of a pixel wider than
-   TeX, on one line where the box has room) */
-.tex8web-makebox-l:not(.tex8web-makebox-over) > span { margin-inline-end: -1px; }
-.tex8web-makebox-c:not(.tex8web-makebox-over) > span { margin-inline: -0.5px; }
-.tex8web-makebox-r:not(.tex8web-makebox-over) > span { margin-inline-start: -1px; }
-/* (text wider than its box, as in a box of no width, as in the PDF: on
-   one line, placed by the box's position, over the text beside it, and
-   past the column's start into the margin, as the PDF's margin, where
-   the box starts a line. A rule in such a box keeps its length, as after
-   a negative \hspace. On a screen narrower than the text, the text of
-   a box wider than zero flows in the line, as other text, as the room
-   after the box may be narrower than the text.) */
-.tex8web-makebox-over > span { white-space: nowrap; flex-shrink: 0; }
-.tex8web-makebox-over:not(.tex8web-makebox-zero) > span { white-space: normal; width: max-content;
-    max-width: calc(100vw - 2 * var(--tex8web-gutter, 1.25rem)); }
-@media screen and (--tex8web-phone) {
-    .tex8web-makebox-over:not(.tex8web-makebox-zero) { display: inline; } }
-/* (a box and the words that touch it, also through a no-break space,
-   on one line, as in TeX, text.makebox_join, lua/tex8web/text.lua) */
+/* a \makebox of no width (tex8web-text.tex): its text on one line from
+   the box by the box's position, over the text beside it and, at a
+   line's start, in the margin, as in the PDF. The box and the words or
+   elements it touches are in a span that does not wrap
+   (text.makebox_join, lua/tex8web/text.lua), as TeX breaks no line there. */
+.tex8web-makebox { display: inline-flex; width: 0; text-indent: 0; }
+.tex8web-makebox > span { white-space: nowrap; flex-shrink: 0; }
+.tex8web-makebox-c { justify-content: center; }
+.tex8web-makebox-r { justify-content: flex-end; }
+.tex8web-makebox .tex8web-rule { max-width: none; }
 .tex8web-makebox-join { white-space: nowrap; }
-.tex8web-makebox-join > .tex8web-makebox:not(.tex8web-makebox-zero) > span,
-.tex8web-makebox-join > .tex8web-fillgaps { white-space: normal; }
-.tex8web-makebox-over.tex8web-makebox-c { justify-content: center; }
-.tex8web-makebox-over.tex8web-makebox-r { justify-content: flex-end; }
-.tex8web-makebox-over .tex8web-rule { max-width: none; }
-/* (a \makebox, also one with \hfill or \hrulefill, draws its own line
-   under or through it, as the line of an underline, a strike, or a link
-   is not drawn in an inline box of its own. \underline and ulem draw
-   their line under the whole box, in ulem's style. A link's line is
-   left out where css above leaves it out of links.) */
-:is(.underline, .uline, .uuline, .uwave, .dashuline, .dotuline, .uline-math, .uuline-math, .uwave-math,
-        .dashuline-math, .dotuline-math) :is(.tex8web-makebox, .tex8web-fillbox) {
-    border-block-end: 0.04em solid; }
-:is(.uuline, .uuline-math) :is(.tex8web-makebox, .tex8web-fillbox) { border-block-end: 0.12em double; }
-:is(.dashuline, .dashuline-math) :is(.tex8web-makebox, .tex8web-fillbox) { border-block-end-style: dashed; }
-:is(.dotuline, .dotuline-math) :is(.tex8web-makebox, .tex8web-fillbox) { border-block-end-style: dotted; }
-:is(.sout, .xout, .sout-math, .xout-math) :is(.tex8web-makebox, .tex8web-fillbox) { text-decoration: line-through; }
-a[href] :is(.tex8web-makebox, .tex8web-fillbox) {
-    text-decoration: underline 1px color-mix(in srgb, currentColor 40%, transparent); }
-:is(.tex8web-toc, .tex8web-controls, .footnote-mark, .tex8web-plain-links) a :is(.tex8web-makebox, .tex8web-fillbox),
-        a.tex8web-permalink :is(.tex8web-makebox, .tex8web-fillbox) { text-decoration: none; }
 /* (a box that holds only leaders, as titlesec's \titlerule*: tex4ht's
    copies of the leaders' box, or underscores for a rule, spread to the
    box's width on one line and cut at its end, as in the PDF, also where

@@ -1,0 +1,52 @@
+% A \makebox of no width lets its text overlap what follows, as in the
+% PDF, as the underline of a premise in a Fitch proof, and the box and
+% what touches it start no new line. Each [ to the next ] spans what is
+% measured.
+\documentclass{article}
+\newlength\ulen
+\newsavebox\zbox
+\begin{document}
+Zero left: [\makebox[0pt][l]{xxxxxxxx}] end.
+
+Zero center: [\makebox[0pt][c]{xxxxxxxx}] end.
+
+Zero right: [\makebox[0pt][r]{xxxxxxxx}] end.
+
+Zero placed center: [\makebox[0pt][c]{]} end.
+
+Zero placed right: [\makebox[0pt][r]{]} end.
+
+Zero rule: [\makebox[0pt][l]{\rule{2cm}{1pt}}] end.
+
+\noindent\makebox[0pt][l]{\rule{2cm}{1pt}}]Rule at the start of a line.
+
+\noindent\makebox[0pt][r]{(1)\ }]Label hung in the margin.
+
+\begin{tabular}{|l}
+Premise [\makebox[0pt][l]{\settowidth{\ulen}{$p\to q$}\hspace{-.5em}\rule[-2pt]{\ulen}{.4pt}}\hspace{.5em}]$p\to q$ \\
+\end{tabular}
+
+Zero mm: [\makebox[0mm][l]{xxxxxxxx}] end.
+
+Zero spread: [\makebox[0pt][s]{xxxxxxxx}] end.
+
+Zero default: [\makebox[0pt]{]} end.
+
+Zero of width: [\makebox[0\width][l]{xxxxxxxx}] end.
+
+Zero empty: [\makebox[0pt]{}] end.
+
+\savebox{\zbox}[0pt][l]{xxxxxxxx}Saved: [\usebox{\zbox}] end.
+
+\textit{Italic: [\makebox[0pt][l]{xxxxxxxx}] end.}
+
+\textsf{Sans-serif: [\makebox[0pt][l]{xxxxxxxx}] end.}
+
+\texttt{Typewriter: [\makebox[0pt][l]{xxxxxxxx}] end.}
+
+Joined: \textbf{x}\makebox[0pt][l]{*}y, \emph{Full name:}\makebox[0pt][l]{*}\textbf{x y}, \emph{Name:}\makebox[0pt][l]{*} and \makebox[0pt]{a}\makebox[0pt]{b}c and A\makebox[0pt][l]{/}=B and C\makebox[0pt][r]{\rule{.1em}{.7em}}D.
+
+\section{Heading [\makebox[0pt][l]{xx}] end}
+
+Footnote.\footnote{In a footnote: [\makebox[0pt][l]{xx}] end.}
+\end{document}

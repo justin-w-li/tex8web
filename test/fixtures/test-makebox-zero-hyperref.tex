@@ -1,0 +1,19 @@
+% A \makebox of no width with hyperref, also with a link in the box or
+% around it, as in test-makebox-zero.tex. Each [ to the next ] spans what
+% is measured.
+\documentclass{article}
+\usepackage{hyperref}
+\newlength\ulen
+\begin{document}
+Zero left: [\makebox[0pt][l]{xxxxxxxx}] end.
+
+\begin{tabular}{|l}
+Premise [\makebox[0pt][l]{\settowidth{\ulen}{$p\to q$}\hspace{-.5em}\rule[-2pt]{\ulen}{.4pt}}\hspace{.5em}]$p\to q$ \\
+\end{tabular}
+
+Linked around: \href{https://example.com}{[\makebox[0pt][l]{xxxxxxxx}]} end.
+
+Linked inside: [\makebox[0pt][l]{\href{https://example.com}{xxxxxxxx}}] end.
+
+\section{Heading [\makebox[0pt][l]{xx}] end}
+\end{document}

@@ -1690,8 +1690,8 @@ local function inline(el)
     or dom.has_class(el, "fbox") or dom.has_class(el, "colorbox") or dom.has_class(el, "fcolorbox"))
 end
 
-local function fill_first(document, name)
-  for _, box in ipairs(document:query_selector("p.indent span." .. name)) do
+function M.fill_first(document)
+  for _, box in ipairs(document:query_selector("p.indent span.tex8web-fillbox")) do
     local first, node = true, box
     while first do
       local parent = node:get_parent()
@@ -1702,56 +1702,100 @@ local function fill_first(document, name)
       if parent:get_element_name() == "p" then break end
       first, node = first and inline(parent), parent
     end
-    if first then box:set_attribute("class", box:get_attribute("class") .. " " .. name .. "-first") end
+    if first then box:set_attribute("class", box:get_attribute("class") .. " tex8web-fillbox-first") end
   end
 end
 
--- a box of fixed width with \hrulefill, or a \makebox of fixed width
--- with no \hrulefill (tex8web-makebox), that starts an indented paragraph
-function M.fill_first(document)
-  fill_first(document, "tex8web-fillbox")
-  fill_first(document, "tex8web-makebox")
+-- a \makebox of no width (tex8web-makebox) and what touches it with no
+-- whitespace between, words, elements, and other such boxes, in a span
+-- that does not wrap, as the browser may break a line on either side of
+-- an atomic inline, where TeX does not. A no-break space is part of a
+-- word here, as it is a tie in TeX. An element that holds a space is
+-- split at it, as Safari breaks beside the box where an element in the
+-- span may wrap.
+local join_stops = {br = true, div = true, p = true, table = true, ul = true, ol = true, dl = true}
+
+local function joins(node)
+  return node:is_element() and not join_stops[node:get_element_name()]
 end
 
--- a \makebox of fixed width, or a box with gaps of fill and no rule
--- (tex8web-fillgaps), and the words that touch it, up to the whitespace
--- in the text node before or after it, in a span that does not wrap.
--- The browser may break a line on either side of an atomic inline, also
--- beside a word joiner or a no-break space, where TeX does not break.
--- A no-break space, as tex4ht writes ~, is part of a word here, as it is
--- a tie in TeX. A space beside the box keeps its break.
+-- (a text node's text, split at its last space where the box is after
+-- it, else its first: the part away from the box, and the word at it)
+local function split_text(text, before)
+  if before then return text:match("^(.-)(%S*)$") end
+  local word, rest = text:match("^(%S*)(.-)$")
+  return rest, word
+end
+
+-- (el's part away from the box, as a copy of el, where its child at the
+-- box is a text node with a space, and the word at the box left in el;
+-- "stop" where a space touches the box)
+local function split_element(el, before)
+  local kids = el:get_children()
+  local edge = kids[before and #kids or 1]
+  if not (edge and edge:is_text()) then return nil end
+  local away, word = split_text(edge:get_text(), before)
+  if word == "" then return "stop" end
+  -- (math's source, which MathJax reads later, is left whole)
+  local text = el:get_text()
+  if away == "" or text:find("\\[%(%[]") or text:find("$", 1, true) then return nil end
+  local copy = el:create_element(el:get_element_name(), {})
+  for name, value in pairs(el._attr or {}) do if name ~= "id" then copy:set_attribute(name, value) end end
+  local parts = {}
+  for k, kid in ipairs(kids) do parts[k] = kid == edge and copy:create_text_node(away) or kid end
+  dom.set_children(copy, parts)
+  dom.set_children(el, {el:create_text_node(word)})
+  return copy
+end
+
+-- (the end of the span from the box at siblings[at] by step: the index of
+-- the last sibling in it, and what is kept outside it of a node split at
+-- a space. An element that cannot be split is in the span whole.)
+local function join_end(siblings, at, step)
+  local before, last = step < 0, at
+  for i = at + step, step < 0 and 1 or #siblings, step do
+    local node = siblings[i]
+    if node:is_text() then
+      local away, word = split_text(node:get_text(), before)
+      if away ~= "" then
+        if word == "" then return last end
+        siblings[i] = node:get_parent():create_text_node(word)
+        return i, node:get_parent():create_text_node(away)
+      end
+    elseif not joins(node) then return last
+    elseif node:get_text():find("%s") and not node:get_element_name():match("^mjx") then
+      if dom.has_class(node, "tex8web-nowrap") then return i end
+      local away = split_element(node, before)
+      if away == "stop" then return last end
+      return i, away
+    end
+    last = i
+  end
+  return last
+end
+
 local function join_box(box)
   local parent = box:get_parent()
+  if dom.has_class(parent, "tex8web-makebox-join") then return end
   local siblings, at = parent:get_children(), nil
   for i, node in ipairs(siblings) do if node == box then at = i break end end
-  local before, after = siblings[at - 1], siblings[at + 1]
-  local head, last = nil, nil
-  if before and before:is_text() then head, last = before:get_text():match("^(.-)(%S+)$") end
-  local first, tail = nil, nil
-  if after and after:is_text() then first, tail = after:get_text():match("^(%S+)(.*)$") end
-  if last or first then
-    local join = parent:create_element("span", {class = "tex8web-makebox-join"})
-    local nodes = {}
-    for i = 1, at - (last and 2 or 1) do nodes[#nodes + 1] = siblings[i] end
-    if last then
-      if head ~= "" then nodes[#nodes + 1] = parent:create_text_node(head) end
-      join:add_child_node(join:create_text_node(last))
-    end
-    join:add_child_node(box)
-    nodes[#nodes + 1] = join
-    if first then
-      join:add_child_node(join:create_text_node(first))
-      if tail ~= "" then nodes[#nodes + 1] = parent:create_text_node(tail) end
-    end
-    for i = at + (first and 2 or 1), #siblings do nodes[#nodes + 1] = siblings[i] end
-    dom.set_children(parent, nodes)
-  end
+  siblings = {table.unpack(siblings)}
+  local lo, head = join_end(siblings, at, -1)
+  local hi, tail = join_end(siblings, at, 1)
+  if lo == at and hi == at then return end
+  local join = parent:create_element("span", {class = "tex8web-makebox-join"})
+  local nodes = {}
+  for i = 1, lo - 1 do nodes[#nodes + 1] = siblings[i] end
+  if head then nodes[#nodes + 1] = head end
+  for i = lo, hi do join:add_child_node(siblings[i]) end
+  nodes[#nodes + 1] = join
+  if tail then nodes[#nodes + 1] = tail end
+  for i = hi + 1, #siblings do nodes[#nodes + 1] = siblings[i] end
+  dom.set_children(parent, nodes)
 end
 
 function M.makebox_join(document)
-  for _, name in ipairs({"span.tex8web-makebox", "span.tex8web-fillgaps"}) do
-    for _, box in ipairs(document:query_selector(name)) do join_box(box) end
-  end
+  for _, box in ipairs(document:query_selector("span.tex8web-makebox")) do join_box(box) end
 end
 
 -- an empty table row (\web@rowend, tex8web-text.tex): the mark that a \\

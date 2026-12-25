@@ -91,7 +91,7 @@ const switched = {
   'test-multicols-likepdf': 'tex8web-like-pdf', 'test-hrulefill-box-likepdf': 'tex8web-like-pdf',
   'test-textfboxlikepdf': 'tex8web-like-pdf',
   'test-pdftex': 'tex8web-plain-links', 'test-pdftex-class': 'tex8web-plain-links',
-  'test-pdftex-sty': 'tex8web-plain-links', 'test-makebox-width-hidelinks': 'tex8web-plain-links',
+  'test-pdftex-sty': 'tex8web-plain-links',
   'test-pdfoutput': 'tex8web-plain-links', 'test-pdfoutput-sty': 'tex8web-plain-links',
   'test-pdfprim-hyperref': 'tex8web-plain-links', 'test-thankcolor': 'tex8web-plain-links',
   'test-thankcolor-koma': 'tex8web-plain-links', 'test-thankcolor-titling': 'tex8web-plain-links',
@@ -746,49 +746,27 @@ const typeset = {
   // unstarred \hspace, and \hspace* in text and in verbatim, as before
   // an \hspace of no natural width keeps tex4ht's space for its stretch,
   // and one at the end of a centered line is dropped, as in the PDF
-  // a \makebox of fixed width: text that fits the box may wrap, and only
-  // text wider than the box (not a \parbox) is marked to stay on one
-  // line; a box of a register has its text's width, also when an outer
-  // box measures it; \hfill in a box is a gap of fill; a word that
-  // touches a box is on its line, in a span that does not wrap; a box
-  // that starts an indented paragraph is marked first
-  'test-makebox-width-wrap': [
-    /Fits: <span class='tex8web-makebox tex8web-makebox-c' style/,
-    /Fits right: <span class='tex8web-makebox tex8web-makebox-r' style/,
-    /Overfull: <span class='tex8web-makebox tex8web-makebox-l tex8web-makebox-over' style/,
-    /Overfull math: <span class='tex8web-makebox tex8web-makebox-l tex8web-makebox-over' style/,
-    /<span class='tex8web-makebox tex8web-makebox-c tex8web-makebox-first' style='[^']*'><span><span class='cmbx-10'>Exercises/,
-    /Parbox: <span class='tex8web-makebox tex8web-makebox-c' style/,
-    /Saved minipage: <div class='tex8web-minipages'>/,
-    /<span class='tex8web-fillbox' style='--tex8web-fill: 31\.69\d*rem;[^']*'>Name:<span class='tex8web-hrulefill'>/,
-    /<span class='tex8web-fillbox tex8web-fillgaps' [^>]*>Name:<span class='tex8web-fillgap' [^>]*><span class='tex8web-nbsp'>[\s\u00a0]<\/span><\/span>Date:<\/span>/,
-    /Overlay <span class='tex8web-makebox-join'>A<span class='tex8web-makebox [^>]*><span>\/<\/span><\/span>=B<\/span> and <span class='tex8web-makebox-join'>C<span /,
-    /<\/span><\/span><\/span>D\.<\/span>/,
-    // (text wider than its box, also with \hfill, or in a box of no
-    // width, stays on one line, also beside a word; a tie before a box
-    // and a parenthesis around a box of gaps are on the box's line)
-    /Note: <span class='tex8web-makebox tex8web-makebox-l tex8web-makebox-over' style/,
-    /Gapped over: <span class='tex8web-makebox-join'><span class='tex8web-makebox tex8web-makebox-l tex8web-makebox-over' style/,
-    / and <span class='tex8web-makebox-join'><span class='tex8web-makebox tex8web-makebox-l tex8web-makebox-over tex8web-makebox-zero' style='[^']*'><span>a<span class='tex8web-fillgap'/,
-    /Total <span class='tex8web-makebox tex8web-makebox-r tex8web-makebox-over' style/,
-    /Tied: <span class='tex8web-makebox-join'>Name:<span class='tex8web-nbsp'>[\s\u00a0]<\/span><span class='tex8web-makebox /,
-    / and <span class='tex8web-makebox-join'>\(<span class='tex8web-fillbox tex8web-fillgaps' [^>]*>a<span class='tex8web-fillgap' (?:(?!<\/p>)[^])*b<\/span>\)\.<\/span>/,
-    // (text wider than the line, in a box as wide as the line, wraps in
-    // the column, as the page sets other overfull lines)
-    /<p class='noindent'><span class='tex8web-makebox tex8web-makebox-c' style='[^']*'><span><span class='cmbx-12x-x-120'>Final/,
-    /<p class='noindent'><span class='tex8web-makebox tex8web-makebox-r' style='[^']*'><span><span class='cmbx-12x-x-120'>Final/,
-  ],
-  // a box of a register in another box, with \hfill, has no span of
-  // its own, as the outer box measures it at its text's width
-  'test-makebox-width': [
-    /<p class='noindent'><span class='tex8web-fillbox' [^>]*><span class='tex8web-fillnone'>Nested:/,
+  // a \makebox of no width and what touches it with no whitespace
+  // between, words, elements, and other such boxes, in a span that does
+  // not wrap, as TeX breaks no line there; a space beside the box keeps
+  // its break
+  'test-makebox-zero': [
+    /Joined: <span class='tex8web-makebox-join'><span class='cmbx-10'>x<\/span><span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span>y,<\/span> /,
+    // (an element with a space beside the box is split at the space, as
+    // Safari breaks beside the box where an element in the span may wrap)
+    /<\/span> <span class='cmti-10'>Full <\/span><span class='tex8web-makebox-join'><span class='cmti-10'>name:<\/span><span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span><span class='cmbx-10'>x<\/span><\/span><span class='cmbx-10'> y<\/span>, /,
+    /Typewriter: <\/span><span class='tex8web-makebox-join'><span class='cmtt-10'>\[<\/span><span class='tex8web-makebox tex8web-makebox-l'>(?:(?!<\/p>)[^])*<span class='cmtt-10'>\]<\/span><\/span><span class='cmtt-10'> end\.<\/span>/,
+    / <span class='tex8web-makebox-join'><span class='cmti-10'>Name:<\/span><span class='tex8web-makebox tex8web-makebox-l'><span>\*<\/span><\/span><\/span> and /,
+    / and <span class='tex8web-makebox-join'><span class='tex8web-makebox tex8web-makebox-c'><span>a<\/span><\/span><span class='tex8web-makebox tex8web-makebox-c'><span>b<\/span><\/span>c<\/span> and /,
+    / and <span class='tex8web-makebox-join'>A<span class='tex8web-makebox tex8web-makebox-l'><span>\/<\/span><\/span>=B<\/span> and <span class='tex8web-makebox-join'>C<span /,
+    /Saved: <span class='tex8web-makebox-join'>\[<span class='tex8web-makebox tex8web-makebox-l'><span>x+<\/span><\/span>\]<\/span> end\./,
   ],
   'test-hspace-width': [
     /<p class='noindent'>(?:<[^>]*>)*Fill(?:<[^>]*>)*\s(?:<[^>]*>)*box(?:<[^>]*>)*\./,
     /<p class='noindent'>Fil\s+glue\./,
     // an \hspace in a box of fixed width is its box, in the span of the
-    // box's fixed space, inside the span of the box's width
-    /Made box <span class='tex8web-makebox [^>]*><span>\[<span class='tex8web-fillskip' [^>]*><span class='tex8web-hspace tex8web-hspace-box' /,
+    // box's fixed space
+    /Made box \[<span class='tex8web-fillskip' [^>]*><span class='tex8web-hspace tex8web-hspace-box' /,
     /<p class='noindent'>Centered<br \/>/,
     // an \hspace at the end of a box at the end of a paragraph is kept, as
     // in TeX, and one after \\ in a paragraph is dropped (\underline's
@@ -5481,13 +5459,11 @@ const rules = {
     // in a box of fixed width in another one)
     /Stepped: (?:<[^>]*>)*No\.(?:<[^>]*>|\s)*3(?:(?!<\/p>)[^])*then No\.(?:<[^>]*>|\s)*3(?:<[^>]*>|\s)+end\./,
     /^(?![^]*Deep ink\.[^]*Deep ink\.)/, />5<\/sup><\/a><\/span><span class='cmr-8'>After\./,
-    // (fill glue in a \makebox with no \hrulefill as a gap of the box's
-    // width less its text's, in a box of fills, as the PDF spreads the
-    // text to the box's width: pdflatex puts Name at the box's left and
-    // Date at its right)
-    /Plain: <span class='tex8web-fillbox tex8web-fillgaps' [^>]*>Name<span class='tex8web-fillgap' [^>]*>(?:<[^>]*>|\s)*Date<\/span> end\./,
-    /Numbered: <span class='tex8web-fillbox tex8web-fillgaps' [^>]*>Number 1<span class='tex8web-fillgap' [^>]*>(?:<[^>]*>|\s)*5<\/span> end\./,
-    /Filled: <span class='tex8web-fillbox tex8web-fillgaps' [^>]*>x<span class='tex8web-fillgap' [^>]*>(?:<[^>]*>|\s)*y<\/span> end\./,
+    // (fill glue in a box with no \hrulefill as a space, as tex4ht writes
+    // the glue, and the box as no box of its own)
+    /Plain: (?:(?!<\/p>|tex8web-fillbox)[^])*Name(?:<[^>]*>)*\s(?:<[^>]*>)*Date(?:(?!<\/p>|tex8web-fillbox)[^])*end\./,
+    /Numbered: (?:(?!<\/p>|tex8web-fillbox)[^])*1(?:<[^>]*>)*\s(?:<[^>]*>)*5(?:(?!<\/p>|tex8web-fillbox)[^])*end\./,
+    /Filled: (?:(?!<\/p>|tex8web-fillbox)[^])*x(?:<[^>]*>)*\s(?:<[^>]*>)*y(?:(?!<\/p>|tex8web-fillbox)[^])*end\./,
     // (a \label after the box names the anchor of the counter stepped in
     // the box, as at the merge base, not one of the box measured apart)
     /<a id='([^']+)'><\/a><span class='tex8web-hrulefill'>(?:(?!<\/p>)[^])*<\/p>\s*<\/div>\s*<p class='indent'>\s*Referenced: see <a href='#\1'>/,
