@@ -3738,50 +3738,84 @@ const sameBars = {
   'test-math-script-rule': [[21, 22], [24, 23]],
 };
 // Tall \rules in the cells of consecutive table rows, as the bars of a
-// Fitch proof, each [what, kind] for the next table in the main text that
-// holds a \rule. A rule taller than it is wide is a bar, and two bars in
-// consecutive rows, as far from the table's left within 0.5px, are a pair.
-// 'touch': the PDF's rule spans its row, as it is taller than the strut
-// above the baseline and below it, so each pair touches within 0.5px.
-// 'apart': the rules have no depth, so each pair is apart by the strut's
-// depth below the first, 0.3\baselineskip in the PDF, 0.36em at 10pt, at
-// least 0.25em on the page. 'even': each row with text is as tall as the
-// others within 0.5px, as in the PDF, where each row is the strut's
-// height, also beside a rule shorter than the text. Failures: [what, got,
-// want]
+// Fitch proof, each [what, kind, pairs, least] for the next table in the
+// main text that holds a \rule. A rule taller than it is wide is a bar.
+// The k-th bar of a row and the k-th bar of the next row are a pair, and
+// the table has as many pairs as given. Rows of an \hline or a \\[len]
+// are between the rows, not rows. 'touch': the PDF's rule spans its row,
+// as it is taller than the strut above the baseline and below it, so each
+// pair touches within 0.02px, or touches the \hline between them. Each
+// pixel row from the top of the first bar to the bottom of the second
+// has ink where the two overlap, so that no seam shows when drawn.
+// 'apart': each pair is apart by least em at least. 'even': each row
+// with text is as tall as the others within 0.5px, as in the PDF, where
+// each row is the strut's height, also beside a rule shorter than the
+// text. The PDF's values, from the fixture's PDF by pdflatex, rendered at
+// 1200 dpi and the bar's column read: rules with no depth are apart by
+// the strut's depth, 0.3\baselineskip, 0.36em at 10pt; a \displaystyle
+// fraction beside the rule 0.36pt deeper than it, 0.036em; at
+// \arraystretch 2, 4.6pt, 0.46em, which the page does not show, as it
+// takes no \arraystretch; a \\[4pt] 1.14pt, the 4pt and the strut's
+// depth less the rule's; a p cell of two lines 23.5pt. Returns
+// { problems: [[what, got, want]], bands, bg }, each band a table's
+// pixel rows to shoot, with each pair's columns and pixel rows in it.
 const rowRules = want => `(() => {
   const want = ${JSON.stringify(want)};
+  const bg = getComputedStyle(document.body).backgroundColor.match(/\\d+/g).slice(0, 3).map(Number);
   const tables = [...document.querySelectorAll('main table')].filter(t => t.querySelector('.tex8web-rule'));
-  if (tables.length !== want.length) return [['tables with rules', tables.length, want.length]];
-  return tables.flatMap((table, k) => {
-    const [what, kind] = want[k], rows = [...table.rows], left = table.getBoundingClientRect().left;
+  if (tables.length !== want.length) return { problems: [['tables with rules', tables.length, want.length]], bands: [], bg };
+  const problems = [], bands = [];
+  tables.forEach((table, k) => {
+    const [what, kind, count, least] = want[k], all = [...table.rows], left = table.getBoundingClientRect().left;
     if (kind === 'even') {
-      const heights = rows.filter(row => row.textContent.trim() || row.querySelector('.tex8web-rule'))
+      const heights = all.filter(row => row.textContent.trim() || row.querySelector('.tex8web-rule'))
         .map(row => row.getBoundingClientRect().height);
       const low = Math.min(...heights), high = Math.max(...heights);
-      return high - low > 0.5 ? [[\`\${what}: the rows' heights\`, \`\${low.toFixed(2)}px to \${high.toFixed(2)}px\`, 'one height']] : [];
+      if (high - low > 0.5) problems.push([\`\${what}: the rows' heights\`, \`\${low.toFixed(2)}px to \${high.toFixed(2)}px\`, 'one height']);
+      return;
     }
-    const bars = [...table.querySelectorAll('.tex8web-rule')].map(el => ({ box: el.getBoundingClientRect(),
-      row: rows.indexOf(el.closest('tr')), em: parseFloat(getComputedStyle(el.closest('td')).fontSize) }))
-      .filter(({ box }) => box.height > box.width);
-    const pairs = bars.flatMap(a => bars.filter(b => b.row === a.row + 1 && Math.abs(b.box.left - a.box.left) < 0.5)
-      .map(b => [a, b]));
-    if (!pairs.length) return [[what, 'no bars in consecutive rows', 'a pair']];
-    return pairs.flatMap(([a, b]) => {
-      const space = b.box.top - a.box.bottom, at = \`\${what}: the bars of rows \${a.row + 1} and \${b.row + 1}, \${(a.box.left - left).toFixed(1)}px in\`;
-      if (kind === 'touch') return Math.abs(space) > 0.5 ? [[\`\${at}, apart by\`, space.toFixed(2) + 'px', '0px']] : [];
-      return space < 0.25 * a.em ? [[\`\${at}, apart by\`, (space / a.em).toFixed(3) + 'em', 'at least 0.25em']] : [];
+    const rows = all.filter(row => !row.matches('.hline, .tex8web-rowskip'));
+    const bars = row => [...row.querySelectorAll('.tex8web-rule')].map(el => el.getBoundingClientRect())
+      .filter(box => box.height > box.width);
+    const em = parseFloat(getComputedStyle(table).fontSize);
+    const pairs = rows.slice(1).flatMap((row, i) => {
+      const above = bars(rows[i]), below = bars(row);
+      const line = all.slice(all.indexOf(rows[i]) + 1, all.indexOf(row)).filter(r => r.matches('.hline'))
+        .reduce((sum, r) => sum + parseFloat(getComputedStyle(r).borderTopWidth), 0);
+      return below.slice(0, above.length).map((b, j) => ({ a: above[j], b, i, line }));
     });
+    if (pairs.length !== count) problems.push([\`\${what}: the pairs of bars in consecutive rows\`, pairs.length, count]);
+    const band = { top: Infinity, bottom: -Infinity, pairs: [] };
+    for (const { a, b, i, line } of pairs) {
+      const space = b.top - a.bottom, at = \`\${what}: the bars of rows \${i + 1} and \${i + 2}, \${(a.left - left).toFixed(1)}px in\`;
+      if (kind === 'apart') {
+        if (space < least * em) problems.push([\`\${at}, apart by\`, (space / em).toFixed(3) + 'em', \`at least \${least}em\`]);
+      } else if (Math.abs(space - line) > 0.02) {
+        problems.push([\`\${at}, apart by\`, space.toFixed(2) + 'px', line ? line + 'px, the \\\\hline' : '0px']);
+      } else if (Math.min(a.right, b.right) > Math.max(a.left, b.left)) {
+        const top = Math.ceil(a.top + scrollY), bottom = Math.floor(b.bottom + scrollY);
+        band.top = Math.min(band.top, top);
+        band.bottom = Math.max(band.bottom, bottom);
+        band.pairs.push({ at, top, bottom, left: Math.floor(Math.max(a.left, b.left)),
+          right: Math.max(Math.floor(Math.max(a.left, b.left)) + 1, Math.ceil(Math.min(a.right, b.right))) });
+      }
+    }
+    if (band.pairs.length) bands.push(band);
   });
+  return { problems, bands, bg };
 })()`;
 const rowRuleTables = {
-  'test-rule-rows': [['an l cell', 'touch'], ['two bars in a cell', 'touch'], ['beside math', 'touch'],
-    ['a c cell', 'touch'], ['an r cell', 'touch'], ['a p cell', 'touch'], ['an m cell', 'touch'], ['a b cell', 'touch'],
-    ['a parbox', 'touch'], ['a minipage', 'touch'], ['a colored rule', 'touch'], ['a multicolumn cell', 'touch'],
-    ['an X cell', 'touch'], ['italic', 'touch'], ['sans-serif', 'touch'], ['typewriter', 'touch'], ['small', 'touch'],
-    ['footnote size', 'touch'], ['a theorem', 'touch'], ['a fitch.sty proof', 'touch'], ['a short rule beside text', 'even'],
-    ['a short rule alone in its row', 'even'], ['rules with no depth', 'apart'], ['a longtable', 'touch']],
-  'test-rule-rows-hyperref': [['an l cell with a link', 'touch'], ['a fitch.sty proof', 'touch']],
+  'test-rule-rows': [['an l cell', 'touch', 2], ['two bars in a cell', 'touch', 4], ['beside math', 'touch', 2],
+    ['a c cell', 'touch', 2], ['an r cell', 'touch', 2], ['a p cell', 'touch', 2], ['an m cell', 'touch', 1],
+    ['a b cell', 'touch', 1], ['a parbox', 'touch', 1], ['a minipage', 'touch', 1], ['a colored rule', 'touch', 2],
+    ['a multicolumn cell', 'touch', 2], ['an X cell', 'touch', 2], ['italic', 'touch', 1], ['sans-serif', 'touch', 1],
+    ['typewriter', 'touch', 1], ['small', 'touch', 1], ['footnote size', 'touch', 1], ['a theorem', 'touch', 1],
+    ['a fitch.sty proof', 'touch', 6], ['a short rule beside text', 'even'], ['a short rule alone in its row', 'even'],
+    ['rules with no depth', 'apart', 2, 0.25], ['a longtable', 'touch', 2], ['a deeper cell beside the rule', 'apart', 1, 0.02],
+    ['\\arraystretch 1.5', 'touch', 1], ['\\arraystretch 2', 'apart', 1, 0.1], ['\\extrarowheight', 'touch', 1],
+    ['a \\\\[4pt]', 'apart', 1, 0.1], ['a p cell of two lines', 'apart', 1, 1], ['an \\hline', 'touch', 1],
+    ['a table float', 'touch', 1]],
+  'test-rule-rows-hyperref': [['an l cell with a link', 'touch', 2], ['a fitch.sty proof', 'touch', 4]],
 };
 // A delimiter built from pieces, drawn as tall as the PDF's with no gap
 // between its pieces: each [formula, selector, height], for the selector's
@@ -6929,8 +6963,30 @@ async function compare(chrome, doc, ok) {
           }
         }
         if (doc.name in rowRuleTables) {
-          for (const [what, got, want] of await page.evaluate(rowRules(rowRuleTables[doc.name]))) {
-            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          // (at each width, as the text's size and so the rules' heights in
+          // px change on a phone)
+          for (const width of [undefined, 390, 320]) {
+            const where = width ? `${name} at ${width}px` : name;
+            const measure = async at => {
+              const { problems: wrong, bands, bg } = await at.evaluate(rowRules(rowRuleTables[doc.name]));
+              for (const [what, got, want] of wrong) problems.push(`${where}: ${what}: ${got}, not ${want}`);
+              for (const band of bands) {
+                const { width: across, channels, rows } = decode(Buffer.from(await at.screenshot(band.top, band.bottom - band.top), 'base64'));
+                for (const pair of band.pairs) {
+                  let bare = 0;
+                  for (let y = pair.top - band.top; y < pair.bottom - band.top; y++) {
+                    let ink = false;
+                    for (let x = pair.left; x < pair.right && !ink; x++) {
+                      ink = bg.some((value, c) => Math.abs(rows[(y * across + x) * channels + c] - value) > 40);
+                    }
+                    if (!ink) bare++;
+                  }
+                  if (bare) problems.push(`${where}: ${pair.at}: ${bare} rows of pixels without ink, not 0`);
+                }
+              }
+            };
+            if (width) await chrome.withPage(pathToFileURL(file).href, { javascript: false, width }, measure);
+            else await measure(page);
           }
         }
         if (doc.name in sameBars) {

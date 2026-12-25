@@ -174,4 +174,57 @@ Text\\
 3 & \vbar\hspace{.5em}M\\
 \end{longtable}
 
+% a cell beside the rule deeper than the rule
+\begin{tabular}{l@{\hspace{.7em}}l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R & $\displaystyle\frac{a}{b}$\\
+2 & \vbar\hspace{.5em}L & x\\
+\end{tabular}
+
+% \arraystretch: at 1.5 the strut is still shorter than the rule, at 2 it
+% is taller, so the bars are apart by the difference
+{\renewcommand\arraystretch{1.5}
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}}
+{\renewcommand\arraystretch{2}
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}}
+
+% \extrarowheight, which the rule is still taller than
+{\setlength\extrarowheight{2pt}
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}}
+
+% the space of a \\[4pt] between the rows
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\[4pt]
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}
+
+% a p cell of two lines, below the rule
+\begin{tabular}{l@{\hspace{.7em}}p{3cm}}
+1 & \vbar\hspace{.5em}text long enough to wrap in three centimetres\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}
+
+% an \hline between the rows, which each bar touches
+\begin{tabular}{ll}
+1 & \vbar\hspace{.5em}R\\\hline
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}
+
+% in a table float
+\begin{table}[h]
+\centering
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}
+\end{table}
+
 \end{document}
