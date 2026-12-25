@@ -441,8 +441,8 @@
   }
 
   // The reader's place, kept in the state of each history entry, with the
-  // width and the page's height: at another width or height, other text
-  // would be there. The place is written once the scrolling stops, at most
+  // width, the page's height, and the address's #: at another width or
+  // height, other text would be there. The place is written once the scrolling stops, at most
   // once a second (Safari throws after 100 writes in 30 s), and as a link
   // is followed. It is put back where the browser does not keep it:
   // - Back or Forward within the page: Chrome scrolls to the address's #
@@ -460,10 +460,13 @@
   //   fonts are loaded, or until the reader scrolls, clicks, or follows a
   //   link.
   function restore() {
-    const here = () => [scrollY, innerWidth, root.scrollHeight];
+    // (with the address's #: Safari keeps an entry's state when
+    // location.replace() goes to another # in it, and a place written at
+    // the old # is not the new address's)
+    const here = () => [scrollY, innerWidth, root.scrollHeight, location.hash];
     const fits = place => {
-      const [y, width, height] = place ?? [];
-      return width === innerWidth && height === root.scrollHeight ? y : null;
+      const [y, width, height, hash] = place ?? [];
+      return width === innerWidth && height === root.scrollHeight && hash === location.hash ? y : null;
     };
     // A reload's place is saved by path at pagehide, in sessionStorage: a
     // history.state written at pagehide is dropped in Chrome, and spoils the
@@ -494,9 +497,10 @@
     document.addEventListener('click', event => {
       if (event.target.closest?.('a[href]:not(#tex8web-toc a, #tex8web-search a)')) write();
     }, true);
-    // A hashchange to an entry with a place is Back or Forward: the entry
-    // that a followed link adds or replaces has no state yet (HTML,
-    // "navigate to a fragment"), though Chrome fires popstate for it too.
+    // A hashchange to an entry with a place for its # is Back or Forward:
+    // the entry that a followed link adds has no state yet (HTML, "navigate
+    // to a fragment"), and the one it replaces keeps the old # (Safari),
+    // though Chrome fires popstate for both.
     // A hashchange that a script dispatches, as the search's, is not
     // trusted. A write still pending at popstate is dropped, as it would
     // take Chrome's scroll to the # for the place.

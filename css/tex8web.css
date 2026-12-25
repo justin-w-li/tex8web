@@ -1958,12 +1958,16 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
     color: var(--tex8web-text); background-color: var(--tex8web-bg); }
 .tex8web-search:popover-open { display: flex; }
+/* (from 48rem, the line on the left and below is an outline, clipped at
+   the top and the right: Chrome fades a 1px border along a curved corner
+   between two sides that have one and two that have none) */
 @media (min-width: 48rem) {
     .tex8web-search { --tex8web-search-room: max(var(--tex8web-gutter), 50% - var(--tex8web-textwidth) / 2);
         inset: var(--tex8web-visible-top, 0px) 0 auto auto; box-sizing: border-box;
         width: max(24rem, var(--tex8web-search-room) - clamp(1rem, (var(--tex8web-search-room) - 24rem) / 4, 3rem));
-        border-width: 0 0 1px 1px; border-radius: 0 0 0 0.5rem; }
-    .tex8web-search.tex8web-full { border-radius: 0; border-bottom-width: 0; }
+        border: 0; border-radius: 0 0 0 0.5rem;
+        outline: 1px solid color-mix(in srgb, currentColor 15%, transparent); clip-path: inset(0 0 -1px -100vw); }
+    .tex8web-search.tex8web-full { border-radius: 0; }
     .tex8web-search-body { border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
 }
 /* (the field's row as high as the bar, its magnifier and its typed text
@@ -2083,9 +2087,9 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
         .tex8web-search.tex8web-opening:popover-open .tex8web-search-close { opacity: 0; }
     }
     @media (min-width: 48rem) {
-        /* (--tex8web-search-w: the panel's width with its line. The moving
-           edge is t × w right of the open panel's left edge) */
-        .tex8web-search { --tex8web-search-w: calc(100cqw + 1px); overflow: visible;
+        /* (--tex8web-search-w: the panel's width. The moving edge is t × w
+           right of the open panel's left edge) */
+        .tex8web-search { --tex8web-search-w: 100cqw; overflow: visible;
             translate: calc(var(--tex8web-search-t) * 100%) 0;
             transition: --tex8web-search-t var(--tex8web-search-move) var(--tex8web-search-ease),
                 overlay var(--tex8web-search-move) allow-discrete; }

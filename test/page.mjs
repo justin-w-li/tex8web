@@ -2514,6 +2514,9 @@ const headAfterHead = ids => async (chrome, file) => {
 // lands its scroll margin below the window's top (its space before it, at
 // most one body em: css/tex8web.css), with the block above it off the
 // screen; or lower, with the page at its end. The wheel turned up then shows the bar.
+// The tap comes after the page has written its place in the entry, and the
+// entry the tap replaces keeps that state, as in Safari (Chrome drops it):
+// the jump is still not taken for a Back to that place.
 async function jumping(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 400, height: 800 }, async page => {
     const problems = [];
@@ -2557,8 +2560,9 @@ async function jumping(chrome, file) {
     };
     const settle = `(async () => { await ${still}; return [scrollY, ${max}, document.querySelector('.tex8web-controls').classList.contains('tex8web-away')]; })()`;
     for (let i = 0; i < count; i++) {
-      await page.evaluate(`dispatchEvent(new WheelEvent('wheel')); history.replaceState(null, '', location.pathname);
-        scrollTo({ top: 0, behavior: 'instant' }); ${still}`);
+      // (through 1px, so that the page scrolls and writes its place at the top)
+      await page.evaluate(`(async () => { dispatchEvent(new WheelEvent('wheel')); history.replaceState(null, '', location.pathname);
+        scrollTo({ top: 1, behavior: 'instant' }); await ${still}; scrollTo({ top: 0, behavior: 'instant' }); await ${still}; })()`);
       // down: the contents button, then the entry in the drawer
       const button = await page.evaluate(`(() => {
         const box = document.querySelector('.tex8web-contents').getBoundingClientRect();
@@ -2576,6 +2580,11 @@ async function jumping(chrome, file) {
         problems.push(`entry ${i + 1} not shown in the drawer`);
         continue;
       }
+      // (the place written after the scroll to the top; then kept by the
+      // replacing jump, at popstate, before hashchange)
+      const kept = await until(() => page.evaluate(`history.state?.place ? JSON.stringify(history.state) : null`), Boolean, 2000);
+      if (!kept) problems.push(`entry ${i + 1}: no place written at the top`);
+      await page.evaluate(`addEventListener('popstate', () => history.replaceState(${kept}, ''), { once: true })`);
       await page.tap(...entry);
       const down = await landed(i);
       judge(`entry ${i + 1} (${down.hash}) followed down`, down);
