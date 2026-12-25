@@ -1502,6 +1502,29 @@ function tex8web(config, tex, sizes) {
     });
   }
 
+  // graphicx's boxes in SVG output, a reader's choice in MathJax's menu:
+  // graphicxBox's style on a <g>, whose first child is the <rect> of the
+  // TeX box that the transparent background adds. The transform goes in
+  // the <g>'s transform attribute, about the center of that <rect>. (In
+  // SVG, a CSS transform-origin is about the ink with fill-box, and the
+  // ink of a glyph such as an italic f in text reaches past its box)
+  function graphicxSvg(math, doc) {
+    if (!math.typesetRoot || doc.outputJax.name !== 'SVG') return;
+    const adaptor = doc.adaptor, n = v => +v.toFixed(3);
+    for (const g of adaptor.tags(math.typesetRoot, 'g')) {
+      const style = adaptor.getAttribute(g, 'style') || '';
+      const scale = style.match(/translateX\([^)]*\) scale\(([^,]+), ([^)]+)\)/);
+      const [rect] = adaptor.childNodes(g);
+      if (!scale || !rect || adaptor.kind(rect) !== 'rect' || !adaptor.hasAttribute(rect, 'data-bgcolor')) continue;
+      const [x, y] = [Number(scale[1]), Number(scale[2])];
+      const [left, bottom, w, h] = ['x', 'y', 'width', 'height'].map(name => Number(adaptor.getAttribute(rect, name)));
+      const cx = left + w / 2, cy = bottom + h / 2, e = cx - x * cx + (Math.abs(x) - 1) * w / 2, f = cy - y * cy;
+      const before = adaptor.getAttribute(g, 'transform');
+      adaptor.setAttribute(g, 'transform', `${before ? before + ' ' : ''}matrix(${x} 0 0 ${y} ${n(e)} ${n(f)})`);
+      adaptor.removeAttribute(g, 'style');
+    }
+  }
+
   // in the options, as the menu may make the document anew: before compile
   // (20), and after the metrics (110), which the widths need
   const options = config.options = config.options || {};
@@ -1512,6 +1535,7 @@ function tex8web(config, tex, sizes) {
     tex8webSpread: [116, spreadPairs, () => {}],
     tex8webSpreadOutput: [156, doc => { for (const math of doc.math) spreadOutput(math, doc); }, spreadOutput],
     tex8webWide: [155, doc => { for (const math of doc.math) widen(math, doc); }, widen],
+    tex8webGraphicx: [157, doc => { for (const math of doc.math) graphicxSvg(math, doc); }, graphicxSvg],
   };
 
   // macros.lua's definitions (the page's #tex8web-macros, as text), given
@@ -1607,28 +1631,28 @@ function tex8web(config, tex, sizes) {
     };
     // the box of the content, as graphicx makes it. A CSS transform about
     // the center of the content's box scales it by the factors, which also
-    // mirror it or turn it over, and moves it left to the box's start. A
-    // transform leaves the box as it was, and multiplies with the
-    // transforms and font sizes around it. Two nested mpadded then move
-    // the content up or down, and give the box its width, height, and
-    // depth, as each reads one of the content's height and depth
-    // (CommonMpadded's dimen). A negative height or depth is 0
+    // mirror it or turn it over, and moves it right by the box's growth, as
+    // graphicx scales about the box's left end. A transform leaves the box
+    // as it was, and multiplies with the transforms and font sizes around
+    // it. Two nested mpadded then move the content up or down, and give
+    // the box its width, height, and depth, as each reads one of the
+    // content's height and depth (CommonMpadded's dimen). A negative
+    // height or depth is 0
     const graphicxBox = (parser, {x, y, origin}, nodes) => {
       const ax = Math.abs(x), ay = Math.abs(y), n = v => +v.toFixed(6);
       const pad = (node, attributes) => parser.create('node', 'mpadded', [node], attributes);
       let box = parser.create('node', 'mrow', nodes);
       if (x === 1 && y === 1) return box;
-      // (in SVG output, a reader's choice in MathJax's menu, the style is
-      // on a <g>, whose transform box is its ink with fill-box. The
-      // transparent background adds a <rect> of the TeX box, so the
-      // transform is about that box's center. The outer mrow takes the
-      // place MathJax gives the box, as a CSS transform replaces a <g>'s
-      // transform attribute)
-      const style = 'display: inline-block; transform-box: fill-box; transform-origin: center; '
-        + `background-color: transparent; transform: translateX(${n((ax - 1) * 50)}%) scale(${x}, ${y})`;
+      // (the transparent background gives SVG output a <rect> of the TeX
+      // box, which graphicxSvg reads. The outer mrow takes the place
+      // MathJax gives the box, so that the inner one has no transform of
+      // MathJax's own)
+      const style = 'display: inline-block; transform-origin: center; background-color: transparent; '
+        + `transform: translateX(${n((ax - 1) * 50)}%) scale(${x}, ${y})`;
       box = parser.create('node', 'mrow', [parser.create('node', 'mrow', [box], {style})]);
-      // (about the baseline, the content's center at (h - d) / 2 moves to
-      // y (h - d) / 2, by k h - k d; turned about the center, it stays)
+      // (scaled about the baseline, the content's center at (h - d) / 2
+      // moves to y (h - d) / 2, so by k h - k d. Turned about the center,
+      // it stays)
       const k = n(y > 0 ? (ay - 1) / 2 : -(1 + ay) / 2), width = ax === 1 ? {} : {width: `${ax}width`};
       const moves = {
         B: [k ? {voffset: `${k}height`} : null, {...(k ? {voffset: `${-k}depth`} : {}), ...width,

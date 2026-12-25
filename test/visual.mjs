@@ -1244,8 +1244,8 @@ const mathBox = want => `(() => {
 // (the boxes as pdflatex sets them, measured with \ht, \dp, and \wd of
 // each in an \hbox: the iota, height 4.31pt and depth 0pt (cmmi10, as
 // tftopl gives it), keeps its box when turned by 180 degrees about origin
-// c, l, or rc, by -180 units of 360, and by 540 degrees; turned about the
-// default origin, B, or b it has height 0pt and depth 4.31pt; turned about
+// c, l, or rc, by -180 units of 360, and by 540 degrees. Turned about the
+// default origin, B, or b, it has height 0pt and depth 4.31pt. Turned about
 // t, height 8.61pt and depth 0pt, its glyph between 4.31pt and 8.61pt. The
 // A, height 6.83pt and depth 0pt, has height 0pt and depth 6.83pt in
 // \scalebox{1}[-1] and \scalebox{-1}. The x, 5.72pt wide, is 11.43pt
@@ -1301,6 +1301,12 @@ const mathBoxes = {
     [26, '𝑥', 1, [26, '𝑥', 0], {turn: 'up', width: 4, height: 4, box: 'scale'}],
     [27, 'T', 1, [27, 'T', 0], {turn: 'up', width: 2, height: 2, box: 'scale'}],
     [28, '𝑥', 1, [28, '𝑥', 0], {turn: 'up', width: 0.3, height: 0.3, box: 'scale'}],
+    // (an italic f in text and a p, whose ink reaches past the box)
+    [29, 'f', 1, [29, 'f', 0], {turn: 'mirror', box: 'keep'}],
+    [29, 'f', 2, [29, 'f', 0], {turn: 'round', box: 'keep'}],
+    [29, 'f', 3, [29, 'f', 0], {turn: 'up', width: 2, height: 2, box: 'scale'}],
+    [29, 'f', 4, [29, 'f', 0], {turn: 'mirror', box: 'keep'}],
+    [29, '𝑝', 1, [29, '𝑝', 0], {turn: 'mirror', box: 'keep'}],
   ],
   'test-math-gfxbox-hyperref': [
     [0, '𝜄', 1, [0, '𝜄', 0], {turn: 'round', box: 'keep'}],
@@ -1324,6 +1330,50 @@ const mathBoxes = {
     [10, '𝜄', 1, [10, '𝜄', 0], {turn: 'round', box: 'keep'}],
     [10, '𝜄', 3, [10, '𝜄', 2], {turn: 'round', box: 'keep'}],
   ],
+};
+// A box turned, mirrored, or scaled by graphicx in a formula, typeset in
+// the browser as SVG, a reader's choice in MathJax's menu: each [formula,
+// nth, x, y], for the formula's nth such box (from 0), the <g> that holds
+// the transparent <rect> of the box's background, which spans the TeX
+// box. Measured without the <g>'s transform, the <rect> and the glyphs'
+// ink must land scaled by x and y about the <rect>'s center, and moved
+// right by (|x| - 1) times half its width, as graphicx scales a box about
+// its left end. A glyph whose ink reaches past its box turns about the
+// box's center, as in the PDF. Failures: [what, got, want], the left, top,
+// right, and bottom in ems from the formula's top left corner
+const svgBox = want => `${lazyScrolled}.then(() => {
+  const wrong = [], formulas = [...document.querySelectorAll('mjx-container')];
+  const union = rects => rects.reduce((u, r) => ({ left: Math.min(u.left, r.left), right: Math.max(u.right, r.right),
+    top: Math.min(u.top, r.top), bottom: Math.max(u.bottom, r.bottom) }), { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity });
+  const measure = g => [g.querySelector(':scope > rect[data-bgcolor]').getBoundingClientRect(),
+    union([...g.querySelectorAll('use, path')].map(e => e.getBoundingClientRect()))];
+  for (const [i, nth, x, y] of ${JSON.stringify(want)}) {
+    const what = \`formula \${i + 1}: box \${nth + 1}\`;
+    const g = [...(formulas[i]?.querySelectorAll('g > rect[data-bgcolor][fill="transparent"]') || [])][nth]?.parentElement;
+    if (!g) { wrong.push([what, 'none', 'a box in SVG']); continue; }
+    const em = parseFloat(getComputedStyle(formulas[i]).fontSize), at = formulas[i].getBoundingClientRect();
+    const [box, ink] = measure(g), style = g.getAttribute('style');
+    g.style.setProperty('transform', 'none', 'important');
+    const [box0, ink0] = measure(g);
+    if (style === null) g.removeAttribute('style'); else g.setAttribute('style', style);
+    const cx = (box0.left + box0.right) / 2, cy = (box0.top + box0.bottom) / 2;
+    const move = (Math.abs(x) - 1) * (box0.right - box0.left) / 2;
+    const map = r => {
+      const [left, right] = [cx + x * (r.left - cx) + move, cx + x * (r.right - cx) + move].sort((a, b) => a - b);
+      const [top, bottom] = [cy + y * (r.top - cy), cy + y * (r.bottom - cy)].sort((a, b) => a - b);
+      return [left, top, right, bottom];
+    };
+    const ems = v => v.map((p, k) => ((p - (k % 2 ? at.top : at.left)) / em).toFixed(3)).join(' ');
+    for (const [part, got, from] of [['box', box, box0], ['ink', ink, ink0]]) {
+      const goal = map(from), have = [got.left, got.top, got.right, got.bottom];
+      if (have.some((p, k) => Math.abs(p - goal[k]) > 0.01 * em)) wrong.push([\`\${what}: its \${part}\`, ems(have), ems(goal)]);
+    }
+  }
+  return wrong;
+})`;
+const svgBoxes = {
+  'test-math-gfxbox': [[1, 0, -1, 1], [6, 0, 2, 2], [6, 1, 0.5, 0.5], [10, 0, -1, 1], [10, 1, -1, -1],
+    [29, 0, -1, 1], [29, 1, -1, -1], [29, 2, 2, 2], [29, 3, -1, 1], [29, 4, -1, 1]],
 };
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
 const mathGaps = {
@@ -6999,6 +7049,11 @@ async function compare(chrome, doc, ok) {
       if (!svg.svg || svg.svg !== svg.all) problems.push(`${html}: typeset in the browser as SVG, ${svg.svg} of ${svg.all} formulas in SVG`);
       if (svg.left) problems.push(`${html}: typeset in the browser as SVG at 390px, ${svg.left} of ${svg.all} formulas not typeset after scrolling to the end`);
     }
+    if (doc.name in svgBoxes) {
+      const wrong = await chrome.withPage(pathToFileURL(join(browser, html)).href, { before: svgChosen },
+        page => page.evaluate(svgBox(svgBoxes[doc.name])));
+      for (const [what, got, want] of wrong) problems.push(`${html}: typeset in the browser as SVG, ${what}: ${got}, not ${want}`);
+    }
     if (doc.name in forcedColors) {
       problems.push(...(await forcedColored(chrome, join(pre, html), doc)).map(p => `${html}: ${p}`));
     }
@@ -7216,6 +7271,7 @@ stray.push(...strayKeys(laps).map(name => `no document ${name} for its \\lefteqn
 stray.push(...strayKeys(modernFonts).map(name => `no document ${name} for its math font`));
 stray.push(...strayKeys(mathGaps).map(name => `no document ${name} for its spaces in math`));
 stray.push(...strayKeys(mathBoxes).map(name => `no document ${name} for its turned and scaled boxes in math`));
+stray.push(...strayKeys(svgBoxes).map(name => `no document ${name} for its turned and scaled boxes in SVG`));
 stray.push(...strayKeys(fracGaps).map(name => `no document ${name} for its spaces after fractions`));
 stray.push(...strayKeys(everyFormulaGaps).map(name => `no document ${name} for its spaces in every formula`));
 stray.push(...strayKeys(thinSpaceWidths).map(name => `no document ${name} for its thin spaces`));

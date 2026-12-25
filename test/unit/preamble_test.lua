@@ -183,7 +183,7 @@ return {
   end,
 
   -- (graphicx's turns by 180 degrees about any origin, mirrors, and
-  -- scales by any factor but 0, which tex8web.js defines for MathJax; a
+  -- scales by any factor but 0, which tex8web.js defines for MathJax. A
   -- turn by another angle, an angle or factor given as an argument, the
   -- keys x and y, \resizebox, \mathpalette, and \raisebox{\depth} are not)
   ["graphicx boxes MathJax can read, and those it can't"] = function()

@@ -272,7 +272,7 @@ end
 
 -- graphicx's \reflectbox, \scalebox{h}[v] with numbers h and v other than 0,
 -- and \rotatebox by 180 degrees with no keys but origin and units, which
--- tex8web.js defines for MathJax; the first other use, or nil
+-- tex8web.js defines for MathJax. The first other use, or nil
 local function graphicx_problem(body)
   local i = 1
   while true do

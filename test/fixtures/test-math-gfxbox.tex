@@ -11,7 +11,9 @@
 % a box, which keeps its own font; a factor written .5, \( \) in the box,
 % \def, and \mathrel in a definition; a scaled \sum, an ordinary atom in
 % text style with its scripts beside it; a scale in a scale, a scale after
-% \small, and a scale by 0.3.
+% \small, and a scale by 0.3. Also an italic f in text and a p in math,
+% whose ink reaches past the box, mirrored, turned, and scaled, beside
+% the f scaled by 1.
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{amsthm}
@@ -87,4 +89,6 @@ Nested: $x \scalebox{2}{\scalebox{2}{$x$}}$.
 After a size command: $\text{\small T \scalebox{2}{T}}$.
 
 Small: $x \scalebox{0.3}{$x$}$.
+
+Overhanging ink: $\scalebox{1}{\textit{f}} \reflectbox{\textit{f}}\, \rotatebox[origin=c]{180}{\textit{f}}\, \scalebox{2}{\textit{f}}\, \scalebox{-1}[1]{\textit{f}}\, p \reflectbox{$p$}$.
 \end{document}
