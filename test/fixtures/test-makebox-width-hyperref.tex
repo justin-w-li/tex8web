@@ -1,0 +1,27 @@
+% A \makebox of fixed width with no \hrulefill takes its width on the
+% page with hyperref, also with a link in the box or around it, as in
+% test-makebox-width.tex. Each [ to the next ] spans what is measured.
+\documentclass{article}
+\usepackage{hyperref}
+\newlength\ulen
+\begin{document}
+\noindent\makebox[\linewidth][l]{\makebox[3cm][l]{Name:}\hrulefill}
+
+\noindent\makebox[\linewidth][l]{\makebox[3cm][l]{Student ID:}\hrulefill}
+
+Left: [\makebox[3cm][l]{Label:}] end.
+
+Right: [\makebox[3cm][r]{Label:}] end.
+
+Linked inside: [\makebox[3cm][l]{\href{https://example.com}{Label:}}] end.
+
+Linked around: \href{https://example.com}{[\makebox[3cm][l]{Label:}]} end.
+
+Zero left: [\makebox[0pt][l]{xxxxxxxx}] end.
+
+\begin{tabular}{|l}
+Premise [\makebox[0pt][l]{\settowidth{\ulen}{$p\to q$}\hspace{-.5em}\rule[-2pt]{\ulen}{.4pt}}\hspace{.5em}]$p\to q$ \\
+\end{tabular}
+
+\section{Heading [\makebox[3cm][l]{Label:}] end}
+\end{document}

@@ -2050,6 +2050,28 @@ const hspaceWidths = {
   // 1.5em, 14.944bp)
   'test-length-macro': [1, 2, 1, 1.5],
 };
+// The space from each [ to the next ] in the text, as bracketGaps
+// measures it, around a \makebox of fixed width with no \hrulefill or in
+// it: the box's width, the place of a ] in the box by its position, and
+// the text after a box of zero width, which starts at the box. Each value
+// is the width in pdflatex of the fixture's text from the [ to the ],
+// \wd of an \hbox of it, less the ]'s width where the ] is in the box,
+// over the font's size: 3cm, 85.358pt, is 8.536em of 10pt, 10.670em of
+// the footnote's 8pt, and 5.928em of the heading's 14.4pt. With a space
+// on each side, 92.025pt, 9.202em. A ] at the right of a box of 3cm,
+// 82.580pt, 8.258em, at its center 41.290pt, 4.129em, and "[ ]" spread
+// over it 79.803pt, 7.980em. A ] centered on a box of zero width,
+// -1.389pt, and at its right -2.778pt. \makebox[2\width][r]{Label:},
+// 54.167pt, 5.417em; \makebox[2cm]{}, 56.906pt, 5.690em; the overfull
+// \makebox[1cm], 28.453pt, 2.845em. The underline of a Fitch premise,
+// a box of zero width, then \hspace{.5em}, 5pt. A ] that starts a line
+// after a box of zero width is at the paragraph's left, 0.
+const boxWidths = {
+  'test-makebox-width': [8.536, 8.536, 8.536, 8.536, 8.536, 9.202, 0, 8.258, 4.129, 7.980,
+    0, 0, 0, -0.139, -0.278, 0, 0, 0, 0.5, 5.417, 5.690, 2.845, 8.536, 8.536,
+    8.536, 8.536, 8.536, 5.928, 10.670],
+  'test-makebox-width-hyperref': [8.536, 8.536, 8.536, 8.536, 0, 0.5, 5.928],
+};
 // The distance from a character in inline formulas to the next, in ems of
 // the formula, as TeX sets it: each [formula, character, distance], for the
 // formula's first such character, measured between the glyphs' origins,
@@ -3543,6 +3565,11 @@ const filledRules = {
   'test-hrulefill-box-skips': [['Em:', [13.266]], ['Two em:', [12.266]], ['Half:', [13.766]], ['Starred:', [13.266]],
     ['Spaced:', [12.377]], ['Enskip:', [13.766]], ['Thin:', [14.099]], ['Quad:', [12.822]], ['Qquad:', [12.266]],
     ['Inner:', [13.266]], ['Formula:', [19.942]], ['Formulas:', [9.936, 9.936]], ['Ruled:', [10.122]], ['Twice:', [6.748]]],
+  // (in a box of \linewidth, 345pt, after a \makebox[3cm] that holds the
+  // label, the line less 3cm, 85.358pt, pdflatex's \wd: 259.642pt,
+  // 25.964em, so that both rules start at the same place)
+  'test-makebox-width': [['Name:', [25.964]], ['Student ID:', [25.964]]],
+  'test-makebox-width-hyperref': [['Name:', [25.964]], ['Student ID:', [25.964]]],
 };
 // The same rules in other windows: each [width, color scheme, rules as
 // in filledRules]. At 1400px the footnote is beside the text.
@@ -6991,6 +7018,13 @@ async function compare(chrome, doc, ok) {
             for (const text of boxed) problems.push(`${where}: a line that starts inside an \\underline, at "${text}"`);
           }
         }
+        if (doc.name in boxWidths) {
+          const want = boxWidths[doc.name], gaps = await page.evaluate(bracketGaps);
+          if (gaps.length !== want.length) problems.push(`${name}: ${gaps.length} spaces between brackets, not ${want.length}`);
+          gaps.forEach(([text, got], i) => {
+            if (Math.abs(got - want[i]) > 0.02) problems.push(`${name}: the box in "${text}": ${got.toFixed(3)}em from [ to ], not ${want[i]}`);
+          });
+        }
         if (doc.name in mathPitches) {
           for (const [what, got, want] of await page.evaluate(mathPitch(mathPitches[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -7787,6 +7821,7 @@ stray.push(...strayKeys(fracGaps).map(name => `no document ${name} for its space
 stray.push(...strayKeys(everyFormulaGaps).map(name => `no document ${name} for its spaces in every formula`));
 stray.push(...strayKeys(thinSpaceWidths).map(name => `no document ${name} for its thin spaces`));
 stray.push(...strayKeys(hspaceWidths).map(name => `no document ${name} for its spaces between brackets`));
+stray.push(...strayKeys(boxWidths).map(name => `no document ${name} for its boxes of fixed width`));
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(arrayRules).map(name => `no document ${name} for its rules in arrays`));
 stray.push(...strayKeys(emptyRows).map(name => `no document ${name} for its empty table rows`));
