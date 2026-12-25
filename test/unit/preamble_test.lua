@@ -197,6 +197,9 @@ return {
       "\\rotatebox{180}{$\\iota$}", "\\rotatebox[origin=B]{180}{$y$}", "\\rotatebox[origin=b]{180}{$y$}",
       "\\rotatebox[origin=t]{180}{$\\iota$}", "\\scalebox{1}[-1]{$A$}", "\\scalebox{-1}{$A$}",
       "\\scalebox{2}[1]{$x$}", "\\reflectbox{\\(\\in\\)}", "\\mathrel{\\reflectbox{$\\in$}}", "\\reflectbox{#1}",
+      -- (a box's size in \raisebox's brackets keeps the box's height or depth)
+      "\\raisebox{0pt}[\\height][0pt]{$x$}", "\\raisebox{0pt}[0pt][\\depth]{$x$}",
+      "\\raisebox{0pt}[\\totalheight]{\\rotatebox[origin=c]{180}{$\\iota$}}",
     }) do
       equal({body, preamble.problem(body)}, {body})
     end
@@ -205,7 +208,8 @@ return {
       "\\resizebox{1em}{!}{$x$}", "\\mathrel{\\mathpalette\\reflect\\in}",
       "\\scalebox{#1}{$x$}", "\\scalebox{0}{$x$}", "\\scalebox{1}[\\factor]{$|$}", "\\scalebox{2}[#1]{$x$}",
       "\\scalebox{2}[0]{$x$}", "\\rotatebox[x=1pt,y=1pt]{180}{$x$}",
-      "\\raisebox{\\depth}{\\rotatebox{180}{$\\iota$}}",
+      "\\raisebox{\\depth}{\\rotatebox{180}{$\\iota$}}", "\\raisebox{-.5\\height}{$x$}",
+      "\\raisebox{-\\totalheight}{$x$}", "\\raisebox{\\width}{$x$}", "\\raisebox{{x}\\rotatebox{90}{x}",
       -- an unclosed [ or group, which must not stop the build
       "\\scalebox{2}[{x}", "\\scalebox{2", "\\rotatebox[origin=c{180}{x}", "\\rotatebox{180",
     }) do

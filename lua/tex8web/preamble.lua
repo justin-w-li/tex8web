@@ -8,13 +8,11 @@ local log = logging and logging.new("tex8web")
 local M = {}
 
 -- commands MathJax does not have; a definition that uses one cannot be
--- given to MathJax as it is (it needs a \WebMathMacros version). \width,
--- \height, \depth, and \totalheight are the box's size in the length of
--- \raisebox or \makebox
+-- given to MathJax as it is (it needs a \WebMathMacros version)
 local unsupported = {}
 for _, name in ipairs({
   "mathpalette", "makebox", "resizebox", "scalerel", "settowidth", "widthof", "TextOrMath", "ifmmode",
-  "ifx", "expandafter", "csname", "width", "height", "depth", "totalheight",
+  "ifx", "expandafter", "csname",
 }) do unsupported["\\" .. name] = true end
 
 local function strip_comments(s)
@@ -272,14 +270,25 @@ end
 
 -- graphicx's \reflectbox, \scalebox{h}[v] with numbers h and v other than 0,
 -- and \rotatebox by 180 degrees with no keys but origin and units, which
--- tex8web.js defines for MathJax. The first other use, or nil
+-- tex8web.js defines for MathJax. The first other use, or nil. Also a
+-- \raisebox whose lift names the box's size (\raisebox{\depth}), which
+-- MathJax's dimension reader cannot read; in the brackets after it, such a
+-- length leaves the box's height or depth as it is
 local function graphicx_problem(body)
   local i = 1
   while true do
     local start, stop, name = body:find("\\(%a+)", i)
     if not start then return end
     i = stop + 1
-    if name == "scalebox" then
+    if name == "raisebox" then
+      local lift, after = argument(body, i)
+      -- (an unclosed group: the commands in it are read in turn)
+      if after then
+        for _, size in ipairs({"width", "height", "depth", "totalheight"}) do
+          if lift:find("\\" .. size .. "%f[^%a]") then return "\\" .. size end
+        end
+      end
+    elseif name == "scalebox" then
       local h, v
       h, i = argument(body, i)
       if i then v, i = optional(body, i) end

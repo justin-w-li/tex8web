@@ -13,7 +13,8 @@
 % text style with its scripts beside it; a scale in a scale, a scale after
 % \small, and a scale by 0.3. Also an italic f in text and a p in math,
 % whose ink reaches past the box, mirrored, turned, and scaled, beside
-% the f scaled by 1.
+% the f scaled by 1. And \raisebox{0pt}[\height][0pt] in a macro, which
+% keeps the box's height and sets its depth to 0.
 \documentclass{article}
 \usepackage{amsmath}
 \usepackage{amsthm}
@@ -37,6 +38,7 @@
 \def\defback{\reflectbox{$\in$}}
 \newcommand{\relback}{\mathrel{\reflectbox{$\in$}}}
 \newcommand{\bigsum}{\scalebox{1.5}{$\sum$}}
+\newcommand{\nodp}[1]{\raisebox{0pt}[\height][0pt]{$#1$}}
 \begin{document}
 Repro: $\turned x\, F(x)$ and $a \backin B$.
 
@@ -91,4 +93,6 @@ After a size command: $\text{\small T \scalebox{2}{T}}$.
 Small: $x \scalebox{0.3}{$x$}$.
 
 Overhanging ink: $\scalebox{1}{\textit{f}} \reflectbox{\textit{f}}\, \rotatebox[origin=c]{180}{\textit{f}}\, \scalebox{2}{\textit{f}}\, \scalebox{-1}[1]{\textit{f}}\, p \reflectbox{$p$}$.
+
+Natural height: $a \nodp{y}$.
 \end{document}
