@@ -978,13 +978,14 @@ function tex8web(config, tex, sizes) {
   }
   // the place of a formula: indent, the indent of its lists and quotes in
   // body ems; width, the width of a margin note or the table of contents
-  // it is in, less the indents inside it, or Infinity; scale, the size
-  // of its text in body ems; and box, the innermost box that sets the
-  // line, or null: its width in body ems, the indent inside it, and the
-  // lengths of the line it sets (a minipage all four, a \parbox in a
-  // table cell, a p cell, or a \multirow \linewidth and \hsize, and a
-  // column of multicols also \columnwidth). tex8web-text.tex marks no
-  // \parbox outside a cell, so in one the line is the line around it
+  // it is in, less the indents inside it, or Infinity; line, below; and
+  // box, the innermost box that sets the line, or null: its width in body
+  // ems, the indent inside it, and the lengths of the line it sets (a
+  // minipage all four, a \parbox in a table cell, a p cell, or a
+  // \multirow \linewidth and \hsize, and a column of multicols also
+  // \columnwidth). tex8web-text.tex marks no \parbox outside a cell, so
+  // in one the line is the line around it. The size of its text is
+  // mathScale's
   function placeOf(math, adaptor) {
     // (the indents are taken from the room of each box they are in: a
     // margin note's or the table of contents' only those inside it)
@@ -1002,8 +1003,8 @@ function tex8web(config, tex, sizes) {
     // quotation, or verse). A rem is tex.rem body ems, more than 1 with
     // \WebLikePDF in a document whose text is smaller than 12pt)
     const descIndent = tex.descindent ?? 2.5, rem = tex.rem ?? 1;
-    let indent = 0, line = 0, width = Infinity, scale = 1, contents = false, box = null;
-    if (!math?.start?.node || adaptor.kind(math.start.node) === 'body') return {indent, line, width, scale, box};
+    let indent = 0, line = 0, width = Infinity, box = null;
+    if (!math?.start?.node || adaptor.kind(math.start.node) === 'body') return {indent, line, width, box};
     for (let up = adaptor.parent(math.start.node); up && adaptor.kind(up) !== 'body'; up = adaptor.parent(up)) {
       const style = adaptor.getAttribute(up, 'style') || '';
       if (!box && tex.textwidth) {
@@ -1040,23 +1041,9 @@ function tex8web(config, tex, sizes) {
         line += 2.5 * rem;
       }
       if (hasClass(adaptor, up, 'tex8web-sidenote')) width = Math.min(width, wideMarginal - indent);
-      const size = style.match(/--tex8web-math-size:\s*([\d.]+)/);
-      if (size) scale *= parseFloat(size[1]);
-      const level = adaptor.kind(up) === '#text' ? null : (adaptor.getAttribute(up, 'class') || '')
-        .match(/\b(?:like)?(title|part|chapter|appendix|section|subsection|subsubsection|paragraph|subparagraph)(Head|Toc)\b/);
-      if (level) {
-        const name = level[1] === 'appendix' ? 'chapter' : level[1];
-        scale *= level[2] === 'Head' ? pageSize(name, name === 'part' ? 2 : 1)
-          : pageSize(`toc-${name}`, name === 'part' ? 1.1 : 1);
-      }
-      if (hasClass(adaptor, up, 'tableofcontents')) contents = true;
-      if (hasClass(adaptor, up, 'tex8web-toc-doctitle')) scale *= 1.25;
-      if (hasClass(adaptor, up, 'tex8web-toc')) {
-        width = Math.min(width, wideToc - indent);
-        if (contents) scale *= 0.875;
-      }
+      if (hasClass(adaptor, up, 'tex8web-toc')) width = Math.min(width, wideToc - indent);
     }
-    return {indent, line, width, scale, box};
+    return {indent, line, width, box};
   }
   // (less is room in body ems that the line keeps for an \hspace after
   // the math, spaced below)
@@ -1922,10 +1909,10 @@ function tex8web(config, tex, sizes) {
     // at its side, as \@iframebox has \kern\fboxsep at both ends of the box
     // of width <w>. A <w> less than the two rules, as 0pt or 0\width, gives
     // the rules side by side around an mpadded of width 0, which the text
-    // sticks out of, as in LaTeX's frame of such a width. sized gives the
+    // sticks out of, as in LaTeX's frame of such a width. textBox gives the
     // node, and for a frame of a width its padding, 0)
     const framePadding = 0.2, frameRule = 0.067;
-    const sized = (parser, name, framed = false) => {
+    const textBox = (parser, name, framed = false) => {
       const {width, line, fixed} = boxWidth(parser.GetBrackets(name, ''));
       const align = {l: 'left', s: 'left', r: 'right'}[parser.GetBrackets(name, 'c')] ?? 'center';
       const text = parser.ParseTextArg(name, {});
@@ -1945,10 +1932,10 @@ function tex8web(config, tex, sizes) {
       text: group, mbox: group, hbox: group,
       fbox: (parser, name) => parser.Push(frame(parser, parser.ParseTextArg(name, {}))),
       framebox(parser, name) {
-        const {node, padding} = sized(parser, name, true);
+        const {node, padding} = textBox(parser, name, true);
         parser.Push(frame(parser, node, padding));
       },
-      makebox: (parser, name) => parser.Push(sized(parser, name).node),
+      makebox: (parser, name) => parser.Push(textBox(parser, name).node),
       textendash: [TextMacrosMethods.Insert, '–'], textemdash: [TextMacrosMethods.Insert, '—'],
       ensuremath(parser, name) {
         parser.saveText();
@@ -1982,7 +1969,7 @@ function tex8web(config, tex, sizes) {
       const line = d === 'w' && this.node.getProperty('tex8web-line');
       const fixed = d === 'w' && this.node.getProperty('tex8web-fixed');
       if (!line && !fixed) return dimen.call(this, length, bbox, d, m);
-      const place = placeOf(this.jax.math, this.jax.adaptor), {scale, box} = place;
+      const place = placeOf(this.jax.math, this.jax.adaptor), {box} = place, scale = mathScale(this.jax.math, this.jax.adaptor);
       const own = line && box?.sets.includes(line.length);
       const width = (fixed || line.share * ((own ? box.width : top(line.length))
         - (line.length === 'linewidth' ? (own ? box : place).line : 0))) / (scale * this.bbox.scale);
