@@ -398,11 +398,12 @@ const fboxGap = '(?:<\\/?m(?:row|style)[^>]*>)*', fboxFrame = `<menclose notatio
 const fboxText = (text, attributes = '[^>]*') => `<mtext${attributes}>${text}<\\/mtext>${fboxGap}`;
 const fboxBox = (width, align) => `<mpadded(?=[^>]* width='${width}')(?=[^>]* data-align='${align}')[^>]*>${fboxGap}`;
 // (the box inside a \framebox of a width, narrower by the frame's padding
-// and moved left for its position)
-const fboxPad = lspace => `<mpadded(?=[^>]* width='-0\\.4em')(?=[^>]* lspace='${lspace}em')[^>]*>${fboxGap}`;
-// (the box inside a \framebox narrower than its padding on both sides,
-// taller and deeper by the padding and moved for its position)
-const fboxInset = lspace => `<mpadded(?=[^>]* height='\\+0\\.2em')(?=[^>]* depth='\\+0\\.2em')(?=[^>]* lspace='${lspace}em')[^>]*>${fboxGap}`;
+// and rule, and moved left for its position)
+const fboxPad = lspace => `<mpadded(?=[^>]* width='-0\\.534em')(?=[^>]* lspace='${lspace}em')[^>]*>${fboxGap}`;
+// (the box inside a \framebox narrower than its padding and rule on both
+// sides, narrower by the rules, taller and deeper by the padding, and
+// moved for its position)
+const fboxInset = lspace => `<mpadded(?=[^>]* width='-0\\.134em')(?=[^>]* height='\\+0\\.2em')(?=[^>]* depth='\\+0\\.2em')(?=[^>]* lspace='${lspace}em')[^>]*>${fboxGap}`;
 const fboxSpace = '[  ]';
 const fboxNeg = '<m[io][^>]*>¬<\\/m[io]>';
 const typeset = {
@@ -939,9 +940,9 @@ const typeset = {
     new RegExp(`${fboxFrame}${fboxText(`N${fboxSpace}`)}${fboxFrame}${fboxText('O')}<\\/menclose>`),
     new RegExp(`${fboxText(`P${fboxSpace}`)}${fboxFrame}(?:(?!<\\/menclose>)[^])*<mi>Q<\\/mi>`),
     new RegExp(`${fboxText(`R${fboxSpace}`)}${fboxFrame}${fboxText('S')}<\\/menclose>`),
-    new RegExp(`${fboxFrame}${fboxPad('0')}${fboxBox('5\\.6906em', 'left')}${fboxText('T')}<\\/mpadded>`),
-    new RegExp(`${fboxFrame}${fboxPad('-0\\.2')}${fboxBox('8\\.5358em', 'center')}${fboxText('U')}<\\/mpadded>`),
-    new RegExp(`${fboxFrame}${fboxFrame}${fboxPad('-0\\.4')}${fboxBox('7\\.227em', 'right')}${fboxText('V')}<\\/mpadded>`),
+    new RegExp(`${fboxFrame}${fboxPad('-0\\.067')}${fboxBox('5\\.6906em', 'left')}${fboxText('T')}<\\/mpadded>`),
+    new RegExp(`${fboxFrame}${fboxPad('-0\\.267')}${fboxBox('8\\.5358em', 'center')}${fboxText('U')}<\\/mpadded>`),
+    new RegExp(`${fboxFrame}${fboxFrame}${fboxPad('-0\\.467')}${fboxBox('7\\.227em', 'right')}${fboxText('V')}<\\/mpadded>`),
     new RegExp(`${fboxBox('2\\.8453em', 'center')}${fboxText('W')}<\\/mpadded>`),
     new RegExp(`${fboxText(`X${fboxSpace}`)}${fboxBox('5\\.6906em', 'left')}${fboxText('Y')}<\\/mpadded>`),
     new RegExp(`${fboxFrame}${fboxBox('5\\.6906em', 'right')}${fboxText('Z')}<\\/mpadded>`),
@@ -956,7 +957,7 @@ const typeset = {
     /<menclose notation='box'><mrow data-mjx-texclass='ORD'><mstyle displaystyle='true'>(?:<\/?mrow[^>]*>)*<mi mathvariant='italic'>𝑢𝑣<\/mi>/,
     new RegExp(`${fboxBox('0em', 'left')}${fboxText('ov')}<\\/mpadded>${fboxGap}${fboxText('lp')}`),
     /<math xmlns='[^']*'><mtext>nw<\/mtext><\/math>/,
-    new RegExp(`${fboxFrame}${fboxPad('-0\\.2')}${fboxBox('1\\.5\\\\width', 'center')}${fboxText('rel')}<\\/mpadded>`),
+    new RegExp(`${fboxFrame}${fboxPad('-0\\.267')}${fboxBox('1\\.5\\\\width', 'center')}${fboxText('rel')}<\\/mpadded>`),
     new RegExp(`<mpadded[^>]* width='8\\.5358em'[^>]*>${fboxGap}${fboxText(`sp${fboxSpace}rd`)}<\\/mpadded>`),
     new RegExp(`${fboxText(`sep${fboxSpace}`)}${fboxFrame}${fboxText('zero')}<\\/menclose>`),
     new RegExp(`${fboxText(`mac${fboxSpace}`)}${fboxFrame}${fboxText('ro')}<\\/menclose>`),
@@ -967,7 +968,7 @@ const typeset = {
     new RegExp(`<mlabeledtr>(?:(?!<\\/mlabeledtr>)[^])*${fboxText(`eq${fboxSpace}`)}${fboxFrame}${fboxText('nu')}<\\/menclose>`),
     new RegExp(`${fboxBox('17\\.25em', 'left')}${fboxText('4')}<\\/mpadded>`),
     new RegExp(`${fboxBox('8\\.625em', 'right')}${fboxText('5')}<\\/mpadded>`),
-    new RegExp(`${fboxFrame}${fboxPad('0')}${fboxBox('10\\.35em', 'left')}${fboxText('6')}<\\/mpadded>`),
+    new RegExp(`${fboxFrame}${fboxPad('-0\\.067')}${fboxBox('10\\.35em', 'left')}${fboxText('6')}<\\/mpadded>`),
     // (widths in units, in body ems of 10pt: with a space, a decimal
     // comma, and in bp, dd, cc, and sp, which MathJax would read as shares
     // of the text's width; with a +, which MathJax would add to the text's
@@ -991,7 +992,7 @@ const typeset = {
   // line and of the text's own width written with a decimal comma
   'test-textfboxsize': [
     new RegExp(`<mstyle mathsize='0\\.9'>${fboxGap}${fboxBox('3em', 'left')}${fboxText('T', '[^>]*')}<\\/mpadded>`),
-    new RegExp(`${fboxFrame}${fboxPad('-0\\.4')}<mstyle mathsize='0\\.8'>${fboxGap}${fboxBox('3em', 'right')}${fboxText('U', '[^>]*')}<\\/mpadded>`),
+    new RegExp(`${fboxFrame}${fboxPad('-0\\.467')}<mstyle mathsize='0\\.8'>${fboxGap}${fboxBox('3em', 'right')}${fboxText('U', '[^>]*')}<\\/mpadded>`),
     new RegExp(`${fboxBox('17\\.25em', 'right')}${fboxText('X')}<\\/mpadded>`),
     new RegExp(`${fboxBox('9\\.5\\\\width', 'right')}${fboxText('Y')}<\\/mpadded>`),
     /^(?![^]*<merror)/,
@@ -1000,8 +1001,8 @@ const typeset = {
   // no padding around its box of that width, which keeps the padding as
   // space above, below, and at the side of its text
   'test-textfboxlist': [
-    new RegExp(`<menclose data-padding='0' notation='box'>${fboxGap}${fboxInset('0\\.2')}${fboxBox('0em', 'left')}${fboxText('W')}<\\/mpadded>`),
-    new RegExp(`<menclose data-padding='0' notation='box'>${fboxGap}${fboxInset('-0\\.2')}${fboxBox('0\\.2em', 'right')}${fboxText('X')}<\\/mpadded>`),
+    new RegExp(`<menclose data-padding='0' notation='box'>${fboxGap}${fboxInset('0\\.133')}${fboxBox('0em', 'left')}${fboxText('W')}<\\/mpadded>`),
+    new RegExp(`<menclose data-padding='0' notation='box'>${fboxGap}${fboxInset('-0\\.267')}${fboxBox('0\\.2em', 'right')}${fboxText('X')}<\\/mpadded>`),
     /^(?![^]*<merror)/,
   ],
   // boxes of \linewidth in quotes and lists with \WebLikePDF, with no error

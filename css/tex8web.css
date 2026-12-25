@@ -1372,6 +1372,12 @@ dl.description { margin-block: var(--tex8web-list-sep); padding-left: var(--tex8
 dl.description > dt { float: left; clear: left; margin-right: var(--tex8web-list-labelsep);
     margin-left: calc(-1 * var(--tex8web-leftmargin)); }
 dl.description > dd { margin-left: 0; margin-bottom: var(--tex8web-item-sep); }
+/* a quote's and a quotation's margins, and the indent of a generic list's
+   and a trivlist's items, are the browser's 40px as rem lengths, which
+   tex8web.js and tex8web-text.tex take from the line for a box of a share
+   of \linewidth: 40px is another length at another default font size */
+blockquote.quote, blockquote.quotation { margin-inline: 2.5rem; }
+:is(dl.trivlist, dl.list1, dl.list2, dl.list3, dl.list4, dl.list5, dl.list6) > dd { margin-inline-start: 2.5rem; }
 
 /* a bibliography as LaTeX's list sets it: labels right-aligned in a
    column as wide as the widest, and entries spaced by the lengths on

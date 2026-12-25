@@ -1382,9 +1382,11 @@ const svgBoxes = {
 // as the share of the page's text width when one is given, or, with
 // exact true, as wide as the share given even when 0, the least a box of
 // a negative width is. In a \framebox
-// (framed true), the frame's inside is as wide as the width given, and
-// the frame's padding is between the character at a side and the frame,
-// as LaTeX puts \fboxsep inside the width. Then, when a frame's text is
+// (framed true), the frame with its rules is as wide as the width given,
+// and the frame's padding is between the character at a side and the
+// frame's outer edge, as LaTeX puts \fboxsep inside the width and sets
+// each rule over the edge of the box of that width
+// (\@frameb@x{\kern-\fboxrule}, latex.ltx). Then, when a frame's text is
 // given, each frame drawn with the padding, in its font
 // size, and the rule of the frame of \fbox in math, the first frame whose
 // text is the given one. Failures: [what, got, want]
@@ -1409,9 +1411,11 @@ const boxPlace = ([want, frame]) => `(() => {
       // or, narrower than twice it, has none and the box's space inside
       // gives it)
       const rule = parseFloat(style.borderLeftWidth), padding = 0.2 * parseFloat(style.fontSize);
-      const inside = rect.width - 2 * rule;
-      if (Math.abs(inside - of.width) / em > 0.02) {
-        wrong.push([\`the inside of the frame of \${want}\`, (inside / em).toFixed(3) + 'em wide', (of.width / em).toFixed(3) + 'em']);
+      // (a frame narrower than its two rules, as of 0pt, is the rules
+      // side by side, as the PDF draws them, though the box is 0 wide)
+      const outer = Math.max(of.width, 2 * rule);
+      if (Math.abs(rect.width - outer) / em > 0.02) {
+        wrong.push([\`the frame of \${want}\`, (rect.width / em).toFixed(3) + 'em wide', (outer / em).toFixed(3) + 'em']);
       }
       // (and the padding above and below the box, as \\@frameb@x has
       // \\fboxsep there)
@@ -1419,7 +1423,7 @@ const boxPlace = ([want, frame]) => `(() => {
       for (const [where, gap] of [['above', held.top - rect.top - rule], ['below', rect.bottom - rule - held.bottom]]) {
         if (Math.abs(gap - padding) / size > 0.02) wrong.push([\`the padding \${where} \${want}\`, (gap / size).toFixed(3) + 'em', '0.200em']);
       }
-      of = {left: rect.left + rule + padding, right: rect.right - rule - padding, width: inside - 2 * padding};
+      of = {left: rect.left + padding, right: rect.right - padding, width: rect.width - 2 * padding};
     }
     // (within: the element whose content box is the line, as an item for
     // \\linewidth in a list, a minipage, a p cell, or a multicols block,
@@ -1476,10 +1480,11 @@ const boxPlaces = {
   // decimal comma, .5 of the line and 9.5 times the text's width; and in
   // a description indented by \leftmargini, 1.5em, \linewidth 330pt and a
   // column of multicols (330pt - 10pt) / 2, measured in the PDF with
-  // pdftotext -bbox; in a quote, the page's line between its margins)
+  // pdftotext -bbox; in a quote, the page's line between its margins, and
+  // in a verse, the page's line right of its indent)
   'test-textfboxsize': [[['T', 'left', 0.0782609], ['U', 'right', 0.0695652, true], ['V', 'left', 0.5],
     ['W', 'right', 0.164943], ['X', 'right', 0.5], ['Y', 'right'], ['Z', 'right', 0.956522], ['0', 'right', 0.463768],
-    ['1', 'right', 1, false, 'blockquote.quote']]],
+    ['1', 'right', 1, false, 'blockquote.quote'], ['2', 'right', 1, false, 'div.verse']]],
   // (in a generic list and a trivlist, whose items the page indents, the
   // line is the item's width, and in a list made with \list, which the
   // page does not indent, the page's line; frames of 0pt,
@@ -1489,9 +1494,10 @@ const boxPlaces = {
     ['V', 'right', 0.5, false, 'dl > dd'], ['W', 'left', 0, true, null, true],
     ['X', 'right', 0.0057971, true, null, true], ['Y', 'center', 0.0057971, true, null, true]]],
   // (with \WebLikePDF, in a quote, a quotation, a generic list, and a
-  // trivlist, the line is the page's line between their margins in rem)
+  // trivlist, the line is the page's line between their margins in rem,
+  // and in a verse, right of its indent of 2em of the text)
   'test-textfboxlikepdf': [[['T', 'right', 1, false, 'blockquote.quote'], ['U', 'right', 1, false, 'blockquote.quotation'],
-    ['V', 'right', 1, false, 'dl > dd'], ['W', 'right', 1, false, 'dl > dd']]],
+    ['V', 'right', 1, false, 'dl > dd'], ['W', 'right', 1, false, 'dl > dd'], ['X', 'right', 1, false, 'div.verse']]],
   // (in two columns, a share of the column for \linewidth, \columnwidth,
   // and \hsize, .5 of 229.5pt of the 469pt text width, measured with
   // pdflatex, and .5 of the text width for \textwidth)

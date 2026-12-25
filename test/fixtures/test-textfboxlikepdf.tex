@@ -1,7 +1,8 @@
 % \makebox of \linewidth in the text of math with \WebLikePDF, whose text
 % is smaller than a rem: in a quote, a quotation, a generic list, and a
-% trivlist, which the page indents by lengths in rem, the box ends at the
-% right margin, as in the PDF.
+% trivlist, which the page indents by lengths in rem, and in a verse,
+% which the page indents by 2em of the text, the box ends at the right
+% margin, as in the PDF.
 \documentclass{article}
 \usepackage{amsmath}
 \begin{document}
@@ -17,4 +18,7 @@ A quotation, $\text{\makebox[\linewidth][r]{U}}$.
 \begin{trivlist}
 \item A trivlist, $\text{\makebox[\linewidth][r]{W}}$.
 \end{trivlist}
+\begin{verse}
+$\text{\makebox[\linewidth][r]{X}}$
+\end{verse}
 \end{document}

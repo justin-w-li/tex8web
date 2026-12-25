@@ -5,7 +5,8 @@
 % document sets \leftmargini to 1.5em, a description's indent, so a share
 % of \linewidth in a description, and of a column of multicols in one,
 % is narrower by that indent. In a quote, the line is narrower by the
-% quote's margins on both sides, as the page sets them. The text is in
+% quote's margins on both sides, as the page sets them, and in a verse
+% narrower by its indent at the left. The text is in
 % Times, whose em, the font's quad, is its size, as an em in MathJax is:
 % Computer Modern's quad at 9pt is 9.25pt.
 \documentclass{article}
@@ -26,4 +27,7 @@ in a description, $\text{\makebox[\linewidth][r]{0}}$.
 \begin{quote}
 A quote, $\text{\makebox[\linewidth][r]{1}}$.
 \end{quote}
+\begin{verse}
+$\text{\makebox[\linewidth][r]{2}}$
+\end{verse}
 \end{document}

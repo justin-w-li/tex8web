@@ -991,11 +991,13 @@ function tex8web(config, tex, sizes) {
     // (line is what the indents and right margins take from \linewidth
     // in body ems: a description's indent, on its dl, is descindent, and
     // a quote's and a quotation's blockquote have 2.5rem on each side, as
-    // LaTeX's quote has \rightmargin as wide as \leftmargin. A generic
-    // list's dl, class list<depth>, and a trivlist's have a <dd> indented
-    // by the browser's 40px, 2.5rem (html4.4ht; tex8web.css has no rule
-    // for it), so that a box of the line ends at the right margin, as in
-    // the PDF, where a trivlist has no indent. indent, for the room of
+    // LaTeX's quote has \rightmargin as wide as \leftmargin, and a verse's
+    // div is indented by 2em at the left (html4.4ht). A generic list's dl,
+    // class list<depth>, and a trivlist's have a <dd> indented by 2.5rem
+    // (tex8web.css sets these rem lengths, where the browser's 40px would
+    // be another length at another default font size), so that a box of
+    // the line ends at the right margin, as in the PDF, where a trivlist
+    // has no indent. indent, for the room of
     // wide math, counts 2.5em for each element of a description, quote,
     // quotation, or verse). A rem is tex.rem body ems, more than 1 with
     // \WebLikePDF in a document whose text is smaller than 12pt)
@@ -1033,7 +1035,7 @@ function tex8web(config, tex, sizes) {
         indent += 2.5;
         if (adaptor.kind(up) === 'dl') line += descIndent;
         else if (adaptor.kind(up) === 'blockquote') line += 5 * rem;
-        else if (hasClass(adaptor, up, 'verse')) line += 2.5 * rem;
+        else if (hasClass(adaptor, up, 'verse')) line += 2;
       } else if (adaptor.kind(up) === 'dl' && /(?:^|\s)(?:list\d+|trivlist)(?:\s|$)/.test(adaptor.getAttribute(up, 'class') || '')) {
         line += 2.5 * rem;
       }
@@ -1908,25 +1910,28 @@ function tex8web(config, tex, sizes) {
       }
       return boxShare.test(width) ? {width: width.replace(',', '.')} : length(width);
     };
-    // (\framebox[<w>] puts the frame's padding inside <w>, as latex.ltx's
-    // \@iframebox puts \fboxsep inside it, so that the frame is <w> wide
-    // plus its rules: the mpadded of width <w> goes in one narrower by the
-    // padding of MathJax's frame (CommonMenclose's PADDING) on both sides,
-    // moved left by that much for centered text and twice that at the right.
-    // A <w> less than the padding on both sides, as 0pt, gives a frame
-    // with no padding around the mpadded of width <w>, which the text sticks
-    // out of, as in LaTeX's frame of such a width, where the outer mpadded
-    // would be clamped at 0 and the frame widened by its padding. That
-    // mpadded goes in one taller and deeper by the padding, as
-    // \@frameb@x has \fboxsep above and below the text, and moved right by
-    // it for text at the left and left by it at the right, as \@iframebox
-    // has \kern\fboxsep at both ends of the box of width <w>. Whether
-    // <w> is less is judged in body ems for a share of the line and a
-    // length in TeX's units, which the mpadded's wrapper below divides by
-    // the size of its script level and of the formula's text; a <w> of a
-    // share of the text's own width is not less. sized gives the node and
-    // the padding of its frame)
-    const framePadding = 0.2;
+    // (\framebox[<w>] is <w> wide with its rules, as latex.ltx's
+    // \@iframebox puts \fboxsep inside <w> and \@frameb@x{\kern-\fboxrule}
+    // sets each rule over the box's edge, so that the text is \fboxsep in
+    // from the frame's outer edge: the mpadded of width <w> goes in one
+    // narrower by the padding and the rule of MathJax's frame
+    // (CommonMenclose's PADDING and THICKNESS) on both sides, moved left by
+    // the rule for text at the left, by the padding and the rule for
+    // centered text, and by twice the padding and the rule at the right.
+    // A <w> less than the padding and the rule on both sides, as 0pt, gives
+    // a frame with no padding around an mpadded narrower than <w> by the
+    // rules, which the text of the mpadded of width <w> sticks out of, as
+    // in LaTeX's frame of such a width, where the outer mpadded would be
+    // clamped at 0 and the frame widened by its padding. That mpadded goes
+    // in one taller and deeper by the padding, as \@frameb@x has \fboxsep
+    // above and below the text, and the text is \fboxsep in from the outer
+    // edge at its side, as \@iframebox has \kern\fboxsep at both ends of
+    // the box of width <w>. Whether <w> is less is judged in body ems for a
+    // share of the line and a length in TeX's units, which the mpadded's
+    // wrapper below divides by the size of its script level and of the
+    // formula's text; a <w> of a share of the text's own width is not less.
+    // sized gives the node and the padding of its frame)
+    const framePadding = 0.2, frameRule = 0.067;
     const sized = (parser, name, padding = 0) => {
       const {width, line, fixed, ems} = boxWidth(parser.GetBrackets(name, ''));
       const align = {l: 'left', s: 'left', r: 'right'}[parser.GetBrackets(name, 'c')] ?? 'center';
@@ -1938,13 +1943,15 @@ function tex8web(config, tex, sizes) {
       const size = parser.stack.env.mathsize;
       const box = size ? parser.create('node', 'mstyle', [padded], {mathsize: size}) : padded;
       if (!padding) return {node: box, padding};
-      if (ems !== undefined && ems * (line || fixed ? 1 : parseFloat(size) || 1) < 2 * padding) {
-        const inset = {left: padding, center: 0, right: -padding}[align];
+      const rule = frameRule;
+      if (ems !== undefined && ems * (line || fixed ? 1 : parseFloat(size) || 1) < 2 * (padding + rule)) {
+        const inset = {left: padding - rule, center: -rule, right: -padding - rule}[align];
         return {node: parser.create('node', 'mpadded', [box],
-          {height: `+${padding}em`, depth: `+${padding}em`, lspace: inset + 'em'}), padding: 0};
+          {width: -2 * rule + 'em', height: `+${padding}em`, depth: `+${padding}em`, lspace: inset + 'em'}), padding: 0};
       }
-      const lspace = {left: 0, center: -padding, right: -2 * padding}[align];
-      return {node: parser.create('node', 'mpadded', [box], {width: -2 * padding + 'em', lspace: lspace + 'em'}), padding};
+      const lspace = {left: -rule, center: -padding - rule, right: -2 * padding - rule}[align];
+      return {node: parser.create('node', 'mpadded', [box],
+        {width: -2 * (padding + rule) + 'em', lspace: lspace + 'em'}), padding};
     };
     new CommandMap('tex8web-text', {
       text: group, mbox: group, hbox: group,

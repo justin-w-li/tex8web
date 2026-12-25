@@ -2639,10 +2639,10 @@
 % label's text are kept. The web page indents a description by
 % --tex8web-leftmargin, the first level's \leftmargin unless a config sets
 % it (css/tex8web.css), at any level (\web@descs), a quote and a
-% quotation by a blockquote's margins in the browsers' stylesheets, 40px
-% on each side, or 2.5rem, and the items of a generic list and a trivlist
-% by a <dd>'s, 40px at the start (html4.4ht; tex8web.css has no rule for
-% them), at any level (\web@listindent).
+% quotation by 2.5rem on each side, and the items of a generic list and a
+% trivlist by 2.5rem at the start, at any level (\web@listindent). These
+% are the browsers' 40px for a blockquote and a <dd> as rem lengths, which
+% tex8web.css sets.
 \ConfigureList{description}
     {\EndP\HCode{<dl \a:LRdir class="description"
          style="--tex8web-list-labelsep: \web@bodyem\labelsep">}%
