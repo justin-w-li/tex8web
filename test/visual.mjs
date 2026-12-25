@@ -3737,6 +3737,52 @@ const sameBars = {
   // (a \genfrac's 1mm and an \above's 2px, in a script and in the text)
   'test-math-script-rule': [[21, 22], [24, 23]],
 };
+// Tall \rules in the cells of consecutive table rows, as the bars of a
+// Fitch proof, each [what, kind] for the next table in the main text that
+// holds a \rule. A rule taller than it is wide is a bar, and two bars in
+// consecutive rows, as far from the table's left within 0.5px, are a pair.
+// 'touch': the PDF's rule spans its row, as it is taller than the strut
+// above the baseline and below it, so each pair touches within 0.5px.
+// 'apart': the rules have no depth, so each pair is apart by the strut's
+// depth below the first, 0.3\baselineskip in the PDF, 0.36em at 10pt, at
+// least 0.25em on the page. 'even': each row with text is as tall as the
+// others within 0.5px, as in the PDF, where each row is the strut's
+// height, also beside a rule shorter than the text. Failures: [what, got,
+// want]
+const rowRules = want => `(() => {
+  const want = ${JSON.stringify(want)};
+  const tables = [...document.querySelectorAll('main table')].filter(t => t.querySelector('.tex8web-rule'));
+  if (tables.length !== want.length) return [['tables with rules', tables.length, want.length]];
+  return tables.flatMap((table, k) => {
+    const [what, kind] = want[k], rows = [...table.rows], left = table.getBoundingClientRect().left;
+    if (kind === 'even') {
+      const heights = rows.filter(row => row.textContent.trim() || row.querySelector('.tex8web-rule'))
+        .map(row => row.getBoundingClientRect().height);
+      const low = Math.min(...heights), high = Math.max(...heights);
+      return high - low > 0.5 ? [[\`\${what}: the rows' heights\`, \`\${low.toFixed(2)}px to \${high.toFixed(2)}px\`, 'one height']] : [];
+    }
+    const bars = [...table.querySelectorAll('.tex8web-rule')].map(el => ({ box: el.getBoundingClientRect(),
+      row: rows.indexOf(el.closest('tr')), em: parseFloat(getComputedStyle(el.closest('td')).fontSize) }))
+      .filter(({ box }) => box.height > box.width);
+    const pairs = bars.flatMap(a => bars.filter(b => b.row === a.row + 1 && Math.abs(b.box.left - a.box.left) < 0.5)
+      .map(b => [a, b]));
+    if (!pairs.length) return [[what, 'no bars in consecutive rows', 'a pair']];
+    return pairs.flatMap(([a, b]) => {
+      const space = b.box.top - a.box.bottom, at = \`\${what}: the bars of rows \${a.row + 1} and \${b.row + 1}, \${(a.box.left - left).toFixed(1)}px in\`;
+      if (kind === 'touch') return Math.abs(space) > 0.5 ? [[\`\${at}, apart by\`, space.toFixed(2) + 'px', '0px']] : [];
+      return space < 0.25 * a.em ? [[\`\${at}, apart by\`, (space / a.em).toFixed(3) + 'em', 'at least 0.25em']] : [];
+    });
+  });
+})()`;
+const rowRuleTables = {
+  'test-rule-rows': [['an l cell', 'touch'], ['two bars in a cell', 'touch'], ['beside math', 'touch'],
+    ['a c cell', 'touch'], ['an r cell', 'touch'], ['a p cell', 'touch'], ['an m cell', 'touch'], ['a b cell', 'touch'],
+    ['a parbox', 'touch'], ['a minipage', 'touch'], ['a colored rule', 'touch'], ['a multicolumn cell', 'touch'],
+    ['an X cell', 'touch'], ['italic', 'touch'], ['sans-serif', 'touch'], ['typewriter', 'touch'], ['small', 'touch'],
+    ['footnote size', 'touch'], ['a theorem', 'touch'], ['a fitch.sty proof', 'touch'], ['a short rule beside text', 'even'],
+    ['a short rule alone in its row', 'even'], ['rules with no depth', 'apart'], ['a longtable', 'touch']],
+  'test-rule-rows-hyperref': [['an l cell with a link', 'touch'], ['a fitch.sty proof', 'touch']],
+};
 // A delimiter built from pieces, drawn as tall as the PDF's with no gap
 // between its pieces: each [formula, selector, height], for the selector's
 // first match in the formula. The rows with ink in the element's columns
@@ -6882,6 +6928,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in rowRuleTables) {
+          for (const [what, got, want] of await page.evaluate(rowRules(rowRuleTables[doc.name]))) {
+            problems.push(`${name}: ${what}: ${got}, not ${want}`);
+          }
+        }
         if (doc.name in sameBars) {
           for (const [what, got, want] of await page.evaluate(sameBar(sameBars[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -7635,6 +7686,7 @@ stray.push(...strayKeys(filledRules).map(name => `no document ${name} for its ru
 stray.push(...strayKeys(filledRulesAt).map(name => `no document ${name} for its rules of \\hrulefill in other windows`));
 stray.push(...strayKeys(filledBoxes).map(name => `no document ${name} for its boxes of \\hrulefill`));
 stray.push(...strayKeys(leaderRows).map(name => `no document ${name} for its rows of leaders`));
+stray.push(...strayKeys(rowRuleTables).map(name => `no document ${name} for its rules in table rows`));
 stray.push(...strayKeys(sameBars).map(name => `no document ${name} for its bars as thick as each other`));
 stray.push(...strayKeys(builtDelimiters).map(name => `no document ${name} for its built delimiters`));
 stray.push(...strayKeys(hangs).map(name => `no document ${name} for its lowered pictures`));

@@ -1,0 +1,177 @@
+% Tall \rules in the cells of consecutive table rows, each 3ex above the
+% baseline and 1.5ex below, as the bars of a Fitch proof: in the PDF each
+% rule spans its row, taller than the strut above and below, so the rules
+% of one column touch from row to row. They touch on the page too, in l, c,
+% r, p, m, b, and X cells, several in a cell, beside math, in a \parbox, a
+% minipage, a color, and a \multicolumn cell, in a longtable, in italic,
+% sans-serif, typewriter, small, and footnote-size text, in a theorem, and
+% in fitch.sty's proofs with arrayenv=tabular. A row whose rule is shorter
+% than its text keeps the height of a text row, and rules with no depth
+% keep the gap of the strut's depth below them, as in the PDF.
+\documentclass{article}
+\usepackage{array,longtable,tabularx,xcolor}
+\usepackage[arrayenv=tabular]{fitch}
+\newcommand{\vbar}{\rule[-1.5ex]{.2mm}{4.5ex}}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+
+% an l cell: a rule, then text
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+3 & \vbar\hspace{.5em}M\\
+\end{tabular}
+
+% two rules in a cell, as nested bars
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}P\\
+2 & \vbar\hspace{.5em}\vbar\hspace{.5em}Q\\
+3 & \vbar\hspace{.5em}\vbar\hspace{.5em}R\\
+4 & \vbar\hspace{.5em}S\\
+\end{tabular}
+
+% inline math beside the rule
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}$P\to Q$\\
+2 & \vbar\hspace{.5em}$\forall x\,Fx$\\
+3 & \vbar\hspace{.5em}$\frac{a}{b}$\\
+\end{tabular}
+
+% a rule alone in a c column, and a rule after text in an r column
+\begin{tabular}{c}
+\vbar\\
+\vbar\\
+\vbar\\
+\end{tabular}
+\begin{tabular}{r}
+Ab\hspace{.5em}\vbar\\
+Cd\hspace{.5em}\vbar\\
+Ef\hspace{.5em}\vbar\\
+\end{tabular}
+
+% a p column
+\begin{tabular}{l@{\hspace{.7em}}p{3cm}}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+3 & \vbar\hspace{.5em}M\\
+\end{tabular}
+
+% m and b columns
+\begin{tabular}{l@{\hspace{.7em}}m{3cm}}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}
+\begin{tabular}{l@{\hspace{.7em}}b{3cm}}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}
+
+% a \parbox in an l cell
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \parbox{3cm}{\vbar\hspace{.5em}R}\\
+2 & \parbox{3cm}{\vbar\hspace{.5em}L}\\
+\end{tabular}
+
+% a minipage in an l cell
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \begin{minipage}{3cm}\vbar\hspace{.5em}R\end{minipage}\\
+2 & \begin{minipage}{3cm}\vbar\hspace{.5em}L\end{minipage}\\
+\end{tabular}
+
+% a rule in a color, beside one with none
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & {\color{red}\vbar}\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+3 & {\color{red}\vbar}\hspace{.5em}M\\
+\end{tabular}
+
+% a \multicolumn cell between plain cells
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \multicolumn{1}{@{}l}{\vbar\hspace{.5em}L}\\
+3 & \vbar\hspace{.5em}M\\
+\end{tabular}
+
+% a tabularx X column
+\begin{tabularx}{.5\textwidth}{l@{\hspace{.7em}}X}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+3 & \vbar\hspace{.5em}M\\
+\end{tabularx}
+
+% italic, sans-serif, typewriter, small, and footnote-size text, where ex
+% differs
+{\itshape
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}}
+{\sffamily
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}}
+{\ttfamily
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}}
+{\small
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}}
+{\footnotesize
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}}
+
+% in a theorem
+\begin{theorem}
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+\end{tabular}
+\end{theorem}
+
+% fitch.sty's proof in a tabular: a hypothesis, a subproof with the
+% shorter top bar, its lines, and the line after it
+\begin{nd}
+\hypo{1}{P\to Q}
+\open
+\hypo{2}{P}
+\have{3}{Q} \ie{1,2}
+\have{4}{P\land Q} \ai{2,3}
+\close
+\have{5}{P\to (P\land Q)} \ii{2-4}
+\end{nd}
+
+% a rule shorter than the text, in a row beside a text cell, and in the
+% only cell of a row between text rows: each row as tall as a text row
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & Text\\
+2 & \rule{.2mm}{1ex}\hspace{.5em}L\\
+3 & Text\\
+\end{tabular}
+\begin{tabular}{l}
+Text\\
+\rule{.2mm}{1ex}\hspace{.5em}L\\
+Text\\
+\end{tabular}
+
+% rules with no depth: the strut's depth below each, as in the PDF
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \rule{.2mm}{4ex}\hspace{.5em}R\\
+2 & \rule{.2mm}{4ex}\hspace{.5em}L\\
+3 & \rule{.2mm}{4ex}\hspace{.5em}M\\
+\end{tabular}
+
+% a longtable
+\begin{longtable}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \vbar\hspace{.5em}L\\
+3 & \vbar\hspace{.5em}M\\
+\end{longtable}
+
+\end{document}

@@ -1,0 +1,26 @@
+% Tall \rules in the cells of consecutive table rows touch, as in the PDF,
+% with hyperref and in Times (mathptmx), where ex is another share of the
+% em: in an l cell, in a link, and in fitch.sty's proof with
+% arrayenv=tabular, with labels on its lines.
+\documentclass{article}
+\usepackage{mathptmx,array}
+\usepackage[arrayenv=tabular]{fitch}
+\usepackage{hyperref}
+\newcommand{\vbar}{\rule[-1.5ex]{.2mm}{4.5ex}}
+\begin{document}
+
+\begin{tabular}{l@{\hspace{.7em}}l}
+1 & \vbar\hspace{.5em}R\\
+2 & \href{https://example.com}{\vbar\hspace{.5em}L}\\
+3 & \vbar\hspace{.5em}M\\
+\end{tabular}
+
+\begin{nd}
+\hypo{a}{P\to Q}
+\open
+\hypo{b}{P}
+\have{c}{Q} \ie{a,b}
+\close
+\have{d}{P\to Q} \ii{b-c}
+\end{nd}
+\end{document}
