@@ -945,7 +945,10 @@
 % hyperref has no link, as in the PDF. \web@xr@cref tells the number field
 % of another document's label that LaTeX wrote (tex8web-hooks.sty) that it
 % is in a \cref. Each end's link is in a group, so that such a field, which
-% voids the \EndLink after it, voids only its own end's.
+% voids the \EndLink after it, voids only its own end's. Once the link is
+% open, \rEfLiNK is restored, so that a \ref inside the label's text (an
+% enumitem item whose ref holds a \ref) prints its number, as \web@ref
+% calls the \rEfLiNK in force.
 \@ifpackageloaded{cleveref}{%
     \web@needs{@@@setcref}%
     \web@needs{@@@setcrefrange}%
@@ -977,7 +980,8 @@
     % (the start of a link to the target of label #1, from its number
     % field)
     \def\web@creflink#1{\bgroup
-        \def\rEfLiNK##1##2{\Link{##1}{}}%
+        \let\web@crefsaved\rEfLiNK
+        \def\rEfLiNK##1##2{\Link{##1}{}\let\rEfLiNK\web@crefsaved}%
         \let\web@xr@cref\@firstoftwo
         \def\XRrEfLiNK[##1]##2##3{\Link[##1]{##2}{}}%
         \expandafter\expandafter\expandafter\@firstoffive

@@ -1,0 +1,13 @@
+% A \cref of an enumitem item whose ref holds a \ref, without hyperref.
+% cleveref's label text then holds the inner \ref, read while the \cref's
+% link is open: the PDF prints "item 1.1".
+\documentclass{article}
+\usepackage{enumitem}
+\usepackage{cleveref}
+\begin{document}
+\section{One}\label{s1}
+\begin{enumerate}[ref=\ref{s1}.\arabic*]
+\item\label{i1} A
+\end{enumerate}
+See \cref{i1}. Plain \ref{i1}. Section \ref{s1}.
+\end{document}

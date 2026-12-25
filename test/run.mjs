@@ -3419,6 +3419,17 @@ const contents = {
     refLink('Auto after: <a [^>]*>x<\\/a> and ', 'section~1\\.1', '#inner'),
     refLink('Page after: ', 'x', 'Part text\\.'),
   ],
+  // (without hyperref, a \cref of an item whose ref holds a \ref reads
+  // "item 1.1" as in the PDF, and every link it opens is closed)
+  'test-cref-innerref': ['See item 1.1.', 'Plain 1.1.'].map(sentence => ({
+    source: `'${sentence}' with its links closed`,
+    test: html => {
+      const words = sentence.split(' ')[0];
+      const part = html.match(new RegExp(`${words} (?:(?!\\. )[^])*?\\.(?= )`))?.[0] ?? '';
+      const text = part.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ');
+      return text === sentence && part.split('<a ').length === part.split('</a>').length;
+    },
+  })),
   // (a \ref* without hyperref prints the number alone, as in the PDF,
   // and a \ref keeps its link)
   'test-refstar-plain': [
