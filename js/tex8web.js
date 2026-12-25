@@ -1021,11 +1021,23 @@ function tex8web(config, tex, sizes) {
       }
       const variant = body ? null : node.getProperty('tex8web-variant');
       const name = variant && ({'-tex-mathit': 'italic'}[variant] || variant);
-      const text = name && (sizes ? sizes[`font-${name}-units`] || ''
-        : getComputedStyle(document.documentElement).getPropertyValue(`--tex8web-font-${name}-units`)).trim();
-      const [m, x] = text ? text.split(/\s+/).map(Number) : font;
+      const units = name => {
+        const text = (sizes ? sizes[`font-${name}-units`] || ''
+          : getComputedStyle(document.documentElement).getPropertyValue(`--tex8web-font-${name}-units`)).trim();
+        return text ? text.split(/\s+/).map(Number) : null;
+      };
+      let [m, x] = name && units(name) || font;
+      // (in \text in a script, and in math there, TeX's em and ex are
+      // those of the text font that amstext sets at the script's size:
+      // --tex8web-font-script-units and -scriptscript-units. An mspace
+      // takes its mathsize itself.)
+      let text = node.getProperty('tex8web-text') ? node : node.parent;
+      while (text && text !== node && !text.getProperty('tex8web-text-math')) text = text.parent;
+      const level = text ? Math.min(text.attributes.get('scriptlevel'), 2) : 0;
+      const script = level && units(level === 1 ? 'script' : 'scriptscript');
+      if (script) [m, x] = [m * script[0], x * script[1]];
       const size = parsedSizes.levels[Math.min(node.attributes.get('scriptlevel'), 2)];
-      const other = width[2] / scale / sizeFactor(node.attributes.getInherited('mathsize'));
+      const other = width[2] / scale / sizeFactor(node.attributes.get('mathsize'));
       node.attributes.set('width', ((width[0] * m + width[1] * x + other) / size).toFixed(4) + 'em');
     });
   }
@@ -1817,6 +1829,7 @@ function tex8web(config, tex, sizes) {
       const pad = sizedNode(parser, name, text => !text.trim() ? []
         : math ? [new TexParser(text, parser.stack.env, parser.texParser.configuration).mml()]
         : [new parser.constructor(text, {...parser.stack.env}, parser.configuration).mml()]);
+      pad.setProperty('tex8web-text', true);
       parser.PushMath(pad);
     };
     Configuration.create('tex8web-raisebox', {handler: {macro: ['tex8web-raisebox', 'tex8web-sized']}});

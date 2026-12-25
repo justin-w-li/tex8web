@@ -924,17 +924,19 @@ const speech = {
   // (a blank of a set width read as no words, never as "t o" and a
   // length's name, with no error and no name in red, and in brackets
   // the blank alone, counted exactly. A box of a length set again in the
-  // text is left as it is in each of the six formulas, where the
-  // config's lengths are empty.)
+  // text is left as it is in the four formulas that use it through a
+  // macro, where the config's lengths are empty, and the box that spreads
+  // its text is not set at a side or centered.)
   'test-hbox-to': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
     /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
-    /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){31}(?:(?!aria-label='open bracket close bracket')[^])*$/],
+    /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){33}(?:(?!aria-label='open bracket close bracket')[^])*$/],
   'test-hbox-to-12pt': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
     /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
     /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){4}(?:(?!aria-label='open bracket close bracket')[^])*$/],
   'test-hbox-to-early': [/^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
     /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){2}(?:(?!aria-label='open bracket close bracket')[^])*$/],
-  'test-hbox-to-reset': [/^(?:(?:(?!aria-label='open bracket t o close bracket')[^])*aria-label='open bracket t o close bracket'){6}(?:(?!aria-label='open bracket t o close bracket')[^])*$/],
+  'test-hbox-to-reset': [/^(?:(?:(?!aria-label='open bracket t o close bracket')[^])*aria-label='open bracket t o close bracket'){4}(?:(?!aria-label='open bracket t o close bracket')[^])*$/,
+    /^(?![^]*data-align)/],
   'test-speech': [/aria-label='a divides b'/, /aria-label='3 divides 12'/,
     /aria-label='the set of all x such that x is greater than 0'/, /aria-label='the absolute value of x'/],
   // (the conditionals in each form, then the bars that are none)

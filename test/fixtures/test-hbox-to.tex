@@ -14,7 +14,9 @@
 % text, also in a formula's \textbf. Then a box of a length in \small text in
 % \text, which keeps its width, and a length set again in the text to
 % the value it has. Then a box of a length in math in \small text, also
-% in \large text in that, which keeps its width.
+% in \large text in that, which keeps its width. Then a negative space
+% in \small text in \text, and a box of 1em in \text in a superscript,
+% also in math there, as wide as the em of the script's text font.
 \documentclass{article}
 \usepackage{amsmath,mathtools}
 \usepackage{hyperref}
@@ -69,4 +71,7 @@ A box in small text, $[\text{\small\hbox to\lb{}}]$. A length set
 again to the value it has, \setlength{\lb}{1.5em}$[\hbox to\lb{}]$.
 A box in math in small text, $[\text{\small $\hbox to\lb{}$}]$, and in
 large text in that, $[\text{\small $\text{\large $\hbox to\lb{}$}$}]$.
+A negative space in small text, $[\text{\small\hspace{-\lb}x}]$. A box
+in text in a superscript, $[^{\text{\hbox to 1em{}}}]$, and in math
+there, $[^{\text{$\hbox to 1em{}$}}]$.
 \end{document}

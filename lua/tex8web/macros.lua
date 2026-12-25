@@ -372,6 +372,8 @@ local function box(text, i, name, lengths)
     local _, p, pos = text:find("^%s*%[%s*(%a?)%s*%]", e + 1)
     local _, g, content = text:find("^%s*(%b{})", (p or e) + 1)
     if not content then return end
+    -- (\makebox's s spreads the text's words over the box: left as it is)
+    if pos and pos ~= "" and pos ~= "l" and pos ~= "r" and pos ~= "c" then return end
     local align = (pos == "l" or pos == "r") and pos or "c"
     return "\\" .. (name == "makebox" and "webhbox" or "webmbox") .. width(m, x, b) .. "{" .. align .. "}{"
       .. sized(content:sub(2, -2), lengths) .. "}", g + 1
@@ -448,12 +450,29 @@ function M.define(document, context)
   until not found
 
   -- (no lengths in a page that tex8web-page.tex did not write: its boxes
-  -- stay as they are)
-  local lengths = context.lengths
+  -- stay as they are.) A formula takes the values its
+  -- data-tex8web-lengths gives, where they differ from the first ones, and
+  -- a macro's definition only the lengths with one value at every formula
+  -- (tex8web-hooks.sty): a box of another length in it is left as it is.
+  local lengths, fixed = context.lengths, nil
+  if lengths then
+    fixed = {units = lengths.units, registers = {}}
+    for name, value in pairs(lengths.registers) do
+      if not lengths.vary[name] then fixed.registers[name] = value end
+    end
+  end
   -- the macros the math uses, and those they use in turn
   local used, queue, texts = {}, {}, {}
   for _, el in ipairs(document:query_selector(".mathjax-inline, .mathjax-block, .mathjax-env")) do
-    source.each_text(el, function(node) dom.set_node_text(node, rewrite(node:get_text(), prims, lengths)) end)
+    local own, data = lengths, el:get_attribute("data-tex8web-lengths")
+    if data then
+      el:set_attribute("data-tex8web-lengths", nil)
+      if lengths then
+        own = {units = lengths.units, registers = setmetatable({}, {__index = lengths.registers})}
+        for name, value in data:gmatch("\\(%S+)%s+([-%d.]+);") do own.registers[name] = tonumber(value) end
+      end
+    end
+    source.each_text(el, function(node) dom.set_node_text(node, rewrite(node:get_text(), prims, own)) end)
     texts[#texts + 1] = el:get_text()
     -- (an empty inline formula, such as hologo's $\m@th$ between B and IB,
     -- sets nothing in the PDF, and is removed. Between two spaces, as in
@@ -485,8 +504,8 @@ function M.define(document, context)
       end
       -- (a definition with a problem, such as xparse's with an `o`
       -- argument, may have no def)
-      definition.def = definition.def and rewrite(definition.def, prims, lengths)
-      definition.body = rewrite(definition.body, prims, lengths)
+      definition.def = definition.def and rewrite(definition.def, prims, fixed)
+      definition.body = rewrite(definition.body, prims, fixed)
       used[name] = definition
       texts[#texts + 1] = definition.body
       for _, inner in ipairs(preamble.uses(definition.body)) do queue[#queue + 1] = inner end

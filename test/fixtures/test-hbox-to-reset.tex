@@ -1,8 +1,10 @@
-% Checks cases the fix must not break: a box of a length that the text
-% sets again, also in a group, is left as it is in each formula, and
-% never takes a value the length does not have there. Also a length set
-% in the text and set back to its first value, one assigned in a group,
-% and \setlength of a box's width.
+% A box of a length that the text sets again, also in a group, takes in
+% each formula the value the length has there, and through a macro, whose
+% definition serves every formula, is left as it is, so that it never
+% takes a value the length does not have there. Also a length set in the
+% text and set back to its first value, one assigned in a group, one set
+% in the text after the first formula, one made in the text, and a
+% \makebox that spreads its text, which is left as it is.
 \documentclass{article}
 \newlength{\rb}
 \setlength{\rb}{1.5em}
@@ -11,11 +13,13 @@
 \setlength{\rc}{1.5em}
 \newdimen\rd
 \rd=12pt
-\newsavebox\rbox
+\newlength{\re}
 \begin{document}
 First, $[\rgap]$. \setlength{\rb}{3em}Then $[\rgap]$, in a group
 {\setlength{\rb}{1em}$[\rgap]$}, and after it $[\rgap]$.
 \setlength{\rc}{3em}Set back after, $[\hbox to\rc{}]$.\setlength{\rc}{1.5em}
 Assigned in a group, {\rd=20pt $[\hbox to\rd{}]$}.
-\sbox\rbox{x}\setlength{\wd\rbox}{0pt}\setlength{ \rc}{1.5em}
+\setlength{\re}{2em}Set after the first formula, $[\hbox to\re{}]$.
+\newlength{\rf}\setlength{\rf}{1em}Made in the text, $[\hbox to\rf{}]$.
+Spread, $[\makebox[\rc][s]{a b}]$.
 \end{document}

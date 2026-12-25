@@ -738,40 +738,45 @@
 \ExplSyntaxOff
 
 % The dimen and skip registers made after this package, as \newlength
-% makes them, with their values at the first formula, for the lengths of
-% the math (tex8web-page.tex writes them). A register is dropped when a
-% later formula starts with another value in it (\web@lengthscheck, in
-% tex8web-math.tex's math hooks), as the formulas then see different
-% values. tex4ht writes a formula's source without running it
-% (mathjax-latex-4ht.4ht), so the value at its start is the one it uses.
+% makes them, each with its value at the first formula after it is made,
+% for the lengths of the math (tex8web-page.tex writes them). At each
+% formula, \web@lengthscheck (in tex8web-math.tex's math hooks) gives
+% the registers whose value there differs in \web@lengthsattr, the
+% formula's data-tex8web-lengths, and marks them in
+% \g__web_lengths_vary_prop, as a macro's definition, which serves every
+% formula, cannot take one value for them (macros.lua). tex4ht writes a
+% formula's source without running it (mathjax-latex-4ht.4ht), so the
+% value at its start is the one it uses.
 \ExplSyntaxOn
 \seq_new:N \g__web_lengths_seq
 \prop_new:N \g__web_lengths_prop
-\bool_new:N \g__web_lengths_bool
-\seq_new:N \l__web_lengths_seq
+\prop_new:N \g__web_lengths_vary_prop
+\tl_new:N \l__web_lengths_data_tl
 \dim_new:N \g__web_ex_dim
 \dim_new:N \g__web_em_dim
+\cs_new:Npn \web@lengthsattr {}
 \cs_new_eq:NN \__web_newdimen:N \newdimen
 \cs_new_eq:NN \__web_newskip:N \newskip
 \cs_gset_protected:Npn \newdimen #1 { \seq_gput_right:Nn \g__web_lengths_seq {#1} \__web_newdimen:N #1 }
 \cs_gset_protected:Npn \newskip #1 { \seq_gput_right:Nn \g__web_lengths_seq {#1} \__web_newskip:N #1 }
 \cs_new_protected:Npn \web@lengthscheck {
-    \bool_if:NTF \g__web_lengths_bool
-        {
-            \seq_clear:N \l__web_lengths_seq
-            \prop_map_inline:Nn \g__web_lengths_prop {
-                \dim_compare:nNnF { \cs:w \use_none:n ##1 \cs_end: } = {##2}
-                    { \seq_put_right:Nn \l__web_lengths_seq {##1} }
+    \seq_map_inline:Nn \g__web_lengths_seq {
+        \bool_lazy_or:nnT { \token_if_dim_register_p:N ##1 } { \token_if_skip_register_p:N ##1 }
+            { \prop_gput:Nee \g__web_lengths_prop { \token_to_str:N ##1 } { \the \dimexpr ##1 \relax } }
+    }
+    \seq_gclear:N \g__web_lengths_seq
+    \tl_clear:N \l__web_lengths_data_tl
+    \prop_map_inline:Nn \g__web_lengths_prop {
+        \dim_compare:nNnF { \cs:w \use_none:n ##1 \cs_end: } = {##2}
+            {
+                \tl_put_right:Ne \l__web_lengths_data_tl
+                    { ##1 ~ \web@over{ \cs:w \use_none:n ##1 \cs_end: }\web@bodysize ; }
+                \prop_gput:Nnn \g__web_lengths_vary_prop {##1} {}
             }
-            \seq_map_inline:Nn \l__web_lengths_seq { \prop_gremove:Nn \g__web_lengths_prop {##1} }
-        }
-        {
-            \bool_gset_true:N \g__web_lengths_bool
-            \seq_map_inline:Nn \g__web_lengths_seq {
-                \bool_lazy_or:nnT { \token_if_dim_register_p:N ##1 } { \token_if_skip_register_p:N ##1 }
-                    { \prop_gput:Nee \g__web_lengths_prop { \token_to_str:N ##1 } { \the \dimexpr ##1 \relax } }
-            }
-        }
+    }
+    \tl_if_empty:NTF \l__web_lengths_data_tl
+        { \cs_gset:Npn \web@lengthsattr {} }
+        { \cs_gset:Npe \web@lengthsattr { \c_space_tl data-tex8web-lengths=" \l__web_lengths_data_tl " } }
 }
 \AddToHook { begindocument/end } {
     \dim_gset:Nn \g__web_ex_dim { \fontdimen5 \font }

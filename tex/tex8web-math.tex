@@ -180,7 +180,7 @@
     \else\space style="--tex8web-math-size: \web@over{\f@size pt}\web@bodysize
         \ifx\web@mathstyle\@empty\else; \web@mathstyle\fi"\fi
     \ifweb@mathdata\space data-tex8web-math="\web@mathdata"\fi
-    \web@mathunits}
+    \web@mathunits\web@lengthsattr}
 % data-tex8web-font: the text font's quad and x-height, in ems of its
 % size, as ratios of the body font's, when either differs, as in bold or
 % italic: TeX's em and ex in math (tex8web.js, setWidths).
@@ -195,14 +195,18 @@
     g__web_em_dim\endcsname}\space\web@over{\web@mathunit5}{\csname g__web_ex_dim\endcsname}"}
 % --tex8web-font-<variant>-units: the same for the fonts that \textbf,
 % \textit, \texttt, and \textsf select at the body's size, for such a
-% box in the text of \text (tex8web.js, setWidths)
+% box in the text of \text, and -script-units and -scriptscript-units
+% for the body font at the sizes of scripts, which amstext's \text sets
+% there (tex8web.js, setWidths)
 \newcommand\web@textunits[2]{\begingroup#2%
     \web@Css{:root { --tex8web-font-#1-units: \web@over{\fontdimen6\font}\web@a\space
         \web@over{\fontdimen5\font}\web@b; }}\endgroup}
 \AddToHook{begindocument/end}{\begingroup\normalfont
     \edef\web@a{\the\fontdimen6\font}\edef\web@b{\the\fontdimen5\font}%
     \web@textunits{bold}\bfseries\web@textunits{italic}\itshape
-    \web@textunits{monospace}\ttfamily\web@textunits{sans-serif}\sffamily\endgroup}
+    \web@textunits{monospace}\ttfamily\web@textunits{sans-serif}\sffamily
+    \check@mathfonts\web@textunits{script}{\fontsize\sf@size\z@\selectfont}%
+    \web@textunits{scriptscript}{\fontsize\ssf@size\z@\selectfont}\endgroup}
 % a display gets amsmath's \minalignsep as it is there, when it is not
 % the preamble's (below): amsmath reads it at each align
 % (\calc@shift@align), so a setting in a group around a display, or after
