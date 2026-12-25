@@ -14,7 +14,8 @@
 % Shares of the line in a minipage, a p cell, and a column of multicols.
 % Widths with a space before the unit, a decimal comma, and in bp, dd,
 % cc, and sp. A share of the line in a column of multicols in a
-% description.
+% description. Widths of a length in TeX's units, which are those lengths
+% also in a script and a footnote, one with a +, and one negative.
 \documentclass{article}
 \usepackage{amsmath,amsthm}
 \usepackage{xcolor}
@@ -73,6 +74,7 @@ A cell, $\text{\makebox[\linewidth][r]{@}}$
 A column, $\text{\makebox[\columnwidth][r]{;}}$.
 \end{multicols}
 Units, $\text{\makebox[3 cm][l]{uc}}$, $\text{\makebox[2,5cm][l]{ud}}$, $\text{\makebox[100bp][l]{ub}}$, $\text{\makebox[10dd][l]{ue}}$, $\text{\makebox[1cc][l]{uf}}$, and $\text{\makebox[6553600sp][l]{ug}}$.
+Fixed widths, $\text{\makebox[2cm][l]{0}}$, $\text{\framebox[56.9pt][l]{.}}$, $\text{\makebox[+2cm][l]{*}}$, $\text{\makebox[-1em][l]{////}}$, and in a script, $x_{\text{\makebox[1in][r]{[}}}$.\footnote{A fixed width, $\text{\makebox[2cm][l]{]}}$.}
 \begin{description}
 \item[A] \begin{multicols}{2}
 A described column, $\text{\makebox[\linewidth][r]{:}}$.

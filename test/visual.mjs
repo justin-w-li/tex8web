@@ -1379,10 +1379,13 @@ const svgBoxes = {
 // [character, side, share, framed], the first character in the page's
 // math, set at the side of its box that the position gives, as LaTeX's
 // \hss sets it, in a box at least 1em wider than the character, and as wide
-// as the share of the page's text width when one is given. In a \framebox
+// as the share of the page's text width when one is given, or, with
+// exact true, as wide as the share given even when 0, the least a box of
+// a negative width is. In a \framebox
 // (framed true), the frame's inside is as wide as the width given, and
 // the frame's padding is between the character at a side and the frame,
-// as LaTeX puts \fboxsep inside the width. Then each frame drawn with the padding, in its font
+// as LaTeX puts \fboxsep inside the width. Then, when a frame's text is
+// given, each frame drawn with the padding, in its font
 // size, and the rule of the frame of \fbox in math, the first frame whose
 // text is the given one. Failures: [what, got, want]
 const boxPlace = ([want, frame]) => `(() => {
@@ -1394,7 +1397,7 @@ const boxPlace = ([want, frame]) => `(() => {
   probe.style.width = 'var(--tex8web-textwidth)';
   const line = probe.getBoundingClientRect().width;
   probe.remove();
-  for (const [want, side, share, framebox, within] of ${JSON.stringify(want)}) {
+  for (const [want, side, share, framebox, within, exact] of ${JSON.stringify(want)}) {
     const c = chars.find(c => char(c) === want), box = c?.closest('mjx-mpadded');
     if (!box) { wrong.push([want, 'no box', side]); continue; }
     const at = c.getBoundingClientRect(), em = parseFloat(getComputedStyle(c).fontSize);
@@ -1418,10 +1421,10 @@ const boxPlace = ([want, frame]) => `(() => {
     // (in columns, the line is one column)
     const count = inner ? parseInt(inside.columnCount) || 1 : 1;
     const full = inner ? (content - (count - 1) * (parseFloat(inside.columnGap) || 0)) / count : line;
-    if (share && Math.abs(box.getBoundingClientRect().width - share * full) / em > 0.05) {
+    if ((share || exact) && Math.abs(box.getBoundingClientRect().width - share * full) / em > 0.05) {
       wrong.push([\`the box of \${want}\`, (box.getBoundingClientRect().width / em).toFixed(3) + 'em wide', (share * full / em).toFixed(3) + 'em']);
     }
-    if (of.width - at.width < em) { wrong.push([\`the box of \${want}\`, (of.width / em).toFixed(3) + 'em wide', 'wider']); continue; }
+    if (!exact && of.width - at.width < em) { wrong.push([\`the box of \${want}\`, (of.width / em).toFixed(3) + 'em wide', 'wider']); continue; }
     const gap = { left: at.left - of.left, right: of.right - at.right, center: (at.left + at.right - of.left - of.right) / 2 }[side];
     if (Math.abs(gap / em) > 0.02) wrong.push([\`\${want} at the \${side} of its box\`, (gap / em).toFixed(3) + 'em off', 0]);
   }
@@ -1431,6 +1434,7 @@ const boxPlace = ([want, frame]) => `(() => {
     return [em(style.paddingLeft), em(style.paddingTop), style.borderLeftWidth, style.borderTopStyle].join(' ');
   };
   const model = frames.find(box => box.textContent === ${JSON.stringify(frame)});
+  if (${JSON.stringify(frame ?? null)} === null) return wrong;
   if (!model) wrong.push(['the frame of ' + ${JSON.stringify(frame)}, 'none', 'one']);
   else if (frames.length < 40) wrong.push(['frames', frames.length, 'at least 40']);
   else for (const box of frames) if (look(box) !== look(model)) wrong.push([\`the frame of \${box.textContent}\`, look(box), look(model)]);
@@ -1450,7 +1454,14 @@ const boxPlaces = {
     ['?', 'right', 1, false, '.tex8web-minipages > div'], ['!', 'left', 0.5, false, '.tex8web-minipages > div'],
     ['@', 'right', 0.3], [';', 'right', 1, false, '.tex8web-multicols'],
     // (a column of multicols in a description, narrower by its indent)
-    [':', 'right', 1, false, '.tex8web-multicols']], 'op'],
+    [':', 'right', 1, false, '.tex8web-multicols'],
+    // (lengths in units, as shares of the 345pt text width: 2cm, 56.9pt
+    // in a frame, +2cm, which is 2cm, 1in in a subscript, and 2cm in a
+    // footnote, and a negative width, 0)
+    ['0', 'left', 0.164943], ['.', 'left', 0.164928, true], ['*', 'left', 0.164943], ['[', 'right', 0.209478],
+    [']', 'left', 0.164943], ['/', 'left', 0, false, null, true]], 'op'],
+  // (at 12pt, 2cm and 100pt as shares of the 390pt text width)
+  'test-textfbox12': [[['T', 'left', 0.145912], ['U', 'right', 0.25641]]],
 };
 // (TeX's spaces: a thin space 0.167, a medium 0.222, and a thick 0.278)
 const mathGaps = {

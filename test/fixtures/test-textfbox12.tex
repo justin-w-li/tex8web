@@ -1,0 +1,7 @@
+% A \makebox of a length in the text of math in a document of 12pt:
+% the box is that length, as at 10pt, where the document's em is 12pt.
+\documentclass[12pt]{article}
+\usepackage{amsmath}
+\begin{document}
+Fixed widths, $\text{\makebox[2cm][l]{T}}$ and $\text{\makebox[100pt][r]{U}}$.
+\end{document}

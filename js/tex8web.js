@@ -1835,25 +1835,32 @@ function tex8web(config, tex, sizes) {
     // (a width of a share of the line, as .5\linewidth, is marked
     // tex8web-line with the share, for the mpadded's wrapper below, and
     // written in the MathML as that share of the page's text width in body
-    // ems. A width of a share of the
-    // text's own box, as 1.5\width, stays as written: the mpadded reads a
-    // value that names width, height, or depth as that share of its child's
-    // dimension (MathJax's CommonMpadded dimen). With any other register,
-    // as \parindent or \totalheight, which the mpadded would read as its
-    // child's width, the text keeps its own width. A length in units is
-    // written in those MathJax reads, em, ex, pt, pc, px, in, cm, and mm,
-    // as UnitUtil.matchDimen reads them, also with spaces and a decimal
-    // comma, and bp, dd, cc, and sp in pt; the mpadded would read any
-    // other value as a share of its child's width, so a width that is
-    // none of these is the text's own)
+    // ems. A width of a share of the text's own box, as 1.5\width, stays as
+    // written: the mpadded reads a value that names width, height, or depth
+    // as that share of its child's dimension (MathJax's CommonMpadded
+    // dimen). With any other register, as \parindent or \totalheight,
+    // which the mpadded would read as its child's width, the text keeps its
+    // own width. A length in em or ex stays in the font of the text. A
+    // length in TeX's other units, also with spaces and a decimal comma,
+    // is written in body ems, by the document's size (tex.pt), and marked
+    // tex8web-fixed with them, for the wrapper below: MathJax reads pt as a
+    // tenth of the local em and in, cm, mm, and px as CSS units, and would
+    // read bp, dd, cc, and sp as a share of the child's width. TeX's px is
+    // pdfTeX's \pdfpxdimen, 1bp. A width with a + is that width, where the
+    // mpadded reads a sign as a change to its child's width, and a negative
+    // width is 0, the least the mpadded draws)
     const share = '\\s*(\\d+\\.?\\d*|\\.\\d+)?\\s*\\\\';
-    const points = {bp: 72.27 / 72, dd: 1238 / 1157, cc: 12 * 1238 / 1157, sp: 1 / 65536};
-    const otherUnit = /^\s*([-+]?(?:[.,]\d+|\d+(?:[.,]\d*)?))\s*(bp|dd|cc|sp)\s*$/;
+    const points = {pt: 1, pc: 12, in: 72.27, cm: 72.27 / 2.54, mm: 72.27 / 25.4, bp: 72.27 / 72, px: 72.27 / 72,
+      dd: 1238 / 1157, cc: 12 * 1238 / 1157, sp: 1 / 65536};
+    const unitLength = /^\s*([-+]?(?:[.,]\d+|\d+(?:[.,]\d*)?))\s*(em|ex|pt|pc|in|cm|mm|bp|px|dd|cc|sp)\s*$/i;
     const length = width => {
-      const other = width.match(otherUnit);
-      if (other) return +(parseFloat(other[1].replace(',', '.')) * points[other[2]]).toFixed(4) + 'pt';
-      const [value, unit] = UnitUtil.matchDimen(width);
-      return value ? value.replace(',', '.') + unit : '';
+      const match = width.match(unitLength);
+      if (!match) return {width: ''};
+      const value = parseFloat(match[1].replace(',', '.')), unit = match[2].toLowerCase();
+      if (!(value > 0)) return {width: '0em'};
+      if (!points[unit]) return {width: value + unit};
+      const ems = value * points[unit] * (tex.pt ?? 0.1);
+      return {width: +ems.toFixed(4) + 'em', fixed: ems};
     };
     const lineShare = new RegExp(`^${share}(linewidth|textwidth|columnwidth|hsize)\\s*$`);
     const boxShare = new RegExp(`^${share}(?:width|height|depth)\\s*$`);
@@ -1864,7 +1871,7 @@ function tex8web(config, tex, sizes) {
         const part = +(line[1] ?? 1);
         return {width: +(part * tex.textwidth).toFixed(3) + 'em', line: {share: part, length: line[2]}};
       }
-      return {width: boxShare.test(width) ? width : length(width)};
+      return boxShare.test(width) ? {width} : length(width);
     };
     // (\framebox[<w>] puts the frame's padding inside <w>, as latex.ltx's
     // \@iframebox puts \fboxsep inside it, so that the frame is <w> wide
@@ -1873,12 +1880,13 @@ function tex8web(config, tex, sizes) {
     // moved left by that much for centered text and twice that at the right)
     const framePadding = 0.2;
     const sized = (parser, name, padding = 0) => {
-      const {width, line} = boxWidth(parser.GetBrackets(name, ''));
+      const {width, line, fixed} = boxWidth(parser.GetBrackets(name, ''));
       const align = {l: 'left', s: 'left', r: 'right'}[parser.GetBrackets(name, 'c')] ?? 'center';
       const text = parser.ParseTextArg(name, {});
       if (!width) return text;
       const box = parser.create('node', 'mpadded', [text], {width, 'data-align': align});
       if (line) box.setProperty('tex8web-line', line);
+      if (fixed) box.setProperty('tex8web-fixed', fixed);
       if (!padding) return box;
       const lspace = {left: 0, center: -padding, right: -2 * padding}[align];
       return parser.create('node', 'mpadded', [box], {width: -2 * padding + 'em', lspace: lspace + 'em'});
@@ -1905,9 +1913,10 @@ function tex8web(config, tex, sizes) {
       reflectbox: graphicxText, scalebox: graphicxText, rotatebox: graphicxText,
     });
     // (a box of a share of the line is that share of the page's text
-    // width wherever it is: its width in body ems is divided by the size of
-    // the mpadded, the scale of its script level and of the formula's text,
-    // as in a footnote or a heading. A share of \linewidth leaves out the
+    // width wherever it is, and a box of a length in TeX's units other
+    // than em and ex is that length: its width in body ems is divided by
+    // the size of the mpadded, the scale of its script level and of the
+    // formula's text, as in a footnote or a heading. A share of \linewidth leaves out the
     // indent of the lists and quotes around the formula, as LaTeX's
     // \linewidth leaves out \leftmargin. In a box that sets the length, as
     // \linewidth in a minipage, it is a share of the box's width, less the
@@ -1917,11 +1926,12 @@ function tex8web(config, tex, sizes) {
     const dimen = ChtmlMpadded.prototype.dimen;
     ChtmlMpadded.prototype.dimen = function (length, bbox, d = '', m = null) {
       const line = d === 'w' && this.node.getProperty('tex8web-line');
-      if (!line) return dimen.call(this, length, bbox, d, m);
+      const fixed = d === 'w' && this.node.getProperty('tex8web-fixed');
+      if (!line && !fixed) return dimen.call(this, length, bbox, d, m);
       const {indent, scale, box} = placeOf(this.jax.math, this.jax.adaptor);
-      const own = box?.sets.includes(line.length);
-      const width = line.share * ((own ? box.width : tex.textwidth)
-        - (line.length === 'linewidth' ? (own ? box.indent : indent) : 0)) / (scale * this.bbox.scale);
+      const own = line && box?.sets.includes(line.length);
+      const width = (fixed || line.share * ((own ? box.width : tex.textwidth)
+        - (line.length === 'linewidth' ? (own ? box.indent : indent) : 0))) / (scale * this.bbox.scale);
       return m === null ? width : Math.max(m, width);
     };
     new CharacterMap('tex8web-text-dash', parser => { parser.text += dashes(parser); }, {'-': '-'});
