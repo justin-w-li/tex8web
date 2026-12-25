@@ -1,0 +1,40 @@
+% Bold, italic, and small caps in T1 families whose tex4ht CSS gives no
+% weight or style for some faces, or which have no htf at all: Lato,
+% Fira Sans, Source Sans 3, Source Code Pro, Alegreya, Raleway, and
+% Playfair Display, each selected by its NFSS family. Each marker word is
+% in the face the PDF draws it in (test/visual.mjs, faces); Light and
+% Medium are drawn near regular weight.
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\newcommand\inface[4]{{\fontfamily{#1}\fontseries{#2}\fontshape{#3}\selectfont #4}}
+\begin{document}
+Lato: \inface{lato-TLF}{m}{n}{laplain}, \inface{lato-TLF}{b}{n}{labold},
+\inface{lato-TLF}{m}{it}{laitalic}, and \inface{lato-TLF}{b}{it}{labolditalic}.
+
+Fira Sans: \inface{FiraSans-TLF}{b}{n}{fibold},
+\inface{FiraSans-TLF}{m}{it}{fiitalic}, \inface{FiraSans-TLF}{sb}{n}{fisemibold},
+\inface{FiraSans-TLF}{sb}{it}{fisemibolditalic},
+\inface{FiraSans-TLF}{eb}{it}{fiextrabolditalic},
+\inface{FiraSans-TLF}{heavy}{n}{fiheavy}, and
+\inface{FiraSans-TLF}{l}{n}{filight}.
+
+Source Sans 3: \inface{SourceSansThree-TLF}{b}{it}{ssbolditalic},
+\inface{SourceSansThree-TLF}{sb}{n}{sssemibold},
+\inface{SourceSansThree-TLF}{sb}{it}{sssemibolditalic},
+\inface{SourceSansThree-TLF}{eb}{it}{ssblackitalic},
+\inface{SourceSansThree-TLF}{eb}{n}{ssblack},
+\inface{SourceSansThree-TLF}{m}{it}{ssitalic}, and
+\inface{SourceSansThree-TLF}{m}{sc}{sssmall}.
+
+Source Code Pro: \inface{SourceCodePro-TLF}{b}{n}{scbold} and
+\inface{SourceCodePro-TLF}{m}{it}{scitalic}.
+
+Alegreya: \inface{Alegreya-TLF}{ub}{it}{alblackitalic},
+\inface{Alegreya-TLF}{eb}{n}{alextrabold},
+\inface{Alegreya-TLF}{medium}{it}{almediumitalic},
+\inface{Alegreya-TLF}{m}{scit}{alitalicsmall}, and
+\inface{Alegreya-TLF}{b}{n}{albold}.
+
+Raleway: \inface{Raleway-LF}{b}{n}{rabold}. Playfair Display:
+\inface{PlyfrDisplay-LF}{b}{n}{plbold} and \inface{PlyfrDisplay-LF}{m}{it}{plitalic}.
+\end{document}

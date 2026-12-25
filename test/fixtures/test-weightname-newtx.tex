@@ -1,0 +1,20 @@
+% Bold, italic, and small caps under newtxtext, whose text fonts are
+% ntx-* and ntxth-*, with sans and typewriter in Berry names (rm-qhvb,
+% txbtt). tex4ht's CSS for these classes gives a family and no weight,
+% and it has no htf for the small-caps fonts. Each marker word is in the
+% face the PDF draws it in (test/visual.mjs, faces).
+\documentclass{book}
+\usepackage{newtxtext}
+\begin{document}
+Plain nxplain, \textbf{nxbold}, {\bfseries nxseries}, \textsc{nxsmall},
+\textit{nxitalic}, \textbf{\textit{nxbolditalic}}, \textsl{nxslanted},
+\textbf{\textsc{nxboldsmall}}, \textsc{\textit{nxitalicsmall}},
+\textsf{\textbf{nxsansbold}}, \textsf{nxsans}, \texttt{\textbf{nxttbold}},
+and \texttt{nxtt}.
+
+\textbf{Bold with \emph{nxboldemph} inside.}
+
+Text with a note.\footnote{A note with \textbf{nxnotebold} and \textsc{nxnotesmall}.}
+
+\section{Heading nxheading}
+\end{document}

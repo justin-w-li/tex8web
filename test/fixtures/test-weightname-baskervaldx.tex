@@ -1,0 +1,30 @@
+% Bold, italic, and small caps in Baskervaldx (T1), with amsthm and
+% hyperref. tex4ht's htf lines for Baskervaldx-Bol, -Ita, and -BolIta
+% give only `font-name', which is not CSS, so the face is only in the
+% class name. Each marker word is in the face the PDF draws it in
+% (test/visual.mjs, faces).
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{Baskervaldx}
+\usepackage{amsthm}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\begin{document}
+Plain bvplain, \textbf{bvbold}, \textit{bvitalic},
+\textbf{\textit{bvbolditalic}}, \textsl{bvslanted}, \textsc{bvsmall},
+\textsc{\textit{bvitalicsmall}}, \textbf{\textsc{bvboldsmall}}, and
+\emph{bvemph}.
+
+\textbf{Bold with \emph{bvboldemph} inside.}
+
+Text with a note.\footnote{A note with \textbf{bvnotebold},
+\textit{bvnoteitalic}, and \textbf{\textit{bvnotebolditalic}}.}
+
+\begin{theorem}[bvtheoremnote]
+Theorem body bvtheorembody with \textbf{bvtheorembold}.
+\end{theorem}
+
+\section{Heading bvheading}
+
+A link to \hyperref[bvtarget]{\textbf{bvlinkbold}}.\label{bvtarget}
+\end{document}

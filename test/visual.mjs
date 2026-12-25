@@ -534,6 +534,51 @@ const symbolFaces = `(() => {
     .map(([span, text]) => [span.className, face(span), face(text)]) };
 })()`;
 
+// The face of each marker word, as the PDF draws it: b for bold (a weight
+// of 600 or more), i for italic, o for oblique, and c for small caps, in
+// that order, and '' for regular upright. Every text node that holds the
+// word is checked. The faces are those of the fonts in the PDF, named in
+// the fixture's comment. Failures: [word, got, want]
+const markedFace = want => `(() => {
+  const want = ${JSON.stringify(want)}, wrong = [], nodes = [];
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  for (const [word, face] of Object.entries(want)) {
+    const holders = nodes.filter(node => new RegExp('\\\\b' + word + '\\\\b').test(node.data));
+    if (!holders.length) wrong.push([word, 'not found', face]);
+    for (const node of holders) {
+      const style = getComputedStyle(node.parentElement);
+      const got = (parseInt(style.fontWeight) >= 600 ? 'b' : '') + (style.fontStyle === 'italic' ? 'i' : '') +
+        (style.fontStyle.startsWith('oblique') ? 'o' : '') + (style.fontVariantCaps === 'small-caps' ? 'c' : '');
+      if (got !== face) wrong.push([word, got || 'regular', face || 'regular']);
+    }
+  }
+  return wrong;
+})()`;
+// test-weightname-newtx: newtxtext's ntx-*, ntxth-Italic for \\textsl,
+// and the Berry names rm-qhvb and txbtt for bold sans and typewriter.
+// test-weightname-baskervaldx: Baskervaldx-Bol, -Ita, -BolIta, and the
+// -sc faces, also in a note (x-x-80), a theorem, and a link. amsthm sets
+// a theorem's note in regular upright. test-weightname-families: the
+// faces each marker's font is named for. test-weightname-xcharter:
+// XCharter1TH-Italic and -BoldItalic in a theorem's body, and the small
+// caps XCharter1-Roman-tosf-sc and XCharter-Roman-lf-sc.
+const markedFaces = {
+  'test-weightname-newtx': { nxplain: '', nxbold: 'b', nxseries: 'b', nxsmall: 'c', nxitalic: 'i',
+    nxbolditalic: 'bi', nxslanted: 'i', nxboldsmall: 'bc', nxitalicsmall: 'ic', nxsansbold: 'b', nxsans: '',
+    nxttbold: 'b', nxtt: '', nxboldemph: 'bi', nxnotebold: 'b', nxnotesmall: 'c', nxheading: 'b' },
+  'test-weightname-baskervaldx': { bvplain: '', bvbold: 'b', bvitalic: 'i', bvbolditalic: 'bi', bvslanted: 'i',
+    bvsmall: 'c', bvitalicsmall: 'ic', bvboldsmall: 'bc', bvemph: 'i', bvboldemph: 'bi', bvnotebold: 'b',
+    bvnoteitalic: 'i', bvnotebolditalic: 'bi', bvtheoremnote: '', bvtheorembody: 'i', bvtheorembold: 'bi',
+    bvheading: 'b', bvlinkbold: 'b' },
+  'test-weightname-families': { laplain: '', labold: 'b', laitalic: 'i', labolditalic: 'bi', fibold: 'b',
+    fiitalic: 'i', fisemibold: 'b', fisemibolditalic: 'bi', fiextrabolditalic: 'bi', fiheavy: 'b', filight: '',
+    ssbolditalic: 'bi', sssemibold: 'b', sssemibolditalic: 'bi', ssblackitalic: 'bi', ssblack: 'b', ssitalic: 'i',
+    sssmall: 'c', scbold: 'b', scitalic: 'i', alblackitalic: 'bi', alextrabold: 'b', almediumitalic: 'i',
+    alitalicsmall: 'ic', albold: 'b', rabold: 'b', plbold: 'b', plitalic: 'i' },
+  'test-weightname-xcharter': { xcplain: '', xcsmall: 'c', xclfsmall: 'c', xctheorembody: 'i', xctheorembold: 'bi' },
+};
+
 // Each \lefteqn (MathJax's \rlap: an mjx-mpadded around a block of no
 // width) adds no width: its content is wider than its cell, or, outside an
 // alignment, what follows it starts at the box. Its content starts at the
@@ -6812,6 +6857,11 @@ async function compare(chrome, doc, ok) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
           }
         }
+        if (doc.name in markedFaces) {
+          for (const [word, got, want] of await page.evaluate(markedFace(markedFaces[doc.name]))) {
+            problems.push(`${name}: "${word}": ${got}, not ${want}`);
+          }
+        }
         if (doc.name in thankColors) {
           for (const [what, got, want] of await page.evaluate(thankColor(thankColors[doc.name]))) {
             problems.push(`${name}: ${what}: ${got}, not ${want}`);
@@ -7524,6 +7574,7 @@ stray.push(...strayKeys(dotRuns).map(name => `no document ${name} for its dots i
 stray.push(...strayKeys(mathInks).map(name => `no document ${name} for its glyphs' ink`));
 stray.push(...strayKeys(smallLeadings).map(name => `no document ${name} for its small text`));
 stray.push(...strayKeys(thankMarks).map(name => `no document ${name} for its \\thanks marks`));
+stray.push(...strayKeys(markedFaces).map(name => `no document ${name} for the faces of its marker words`));
 stray.push(...strayKeys(thankColors).map(name => `no document ${name} for the colors of its \\thanks marks`));
 stray.push(...strayKeys(ruleBars).map(name => `no document ${name} for its bars of radicals and fractions`));
 stray.push(...strayKeys(largeRuleBars).map(name => `no document ${name} for its bars at a large root size`));
