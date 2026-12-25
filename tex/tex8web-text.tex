@@ -1067,6 +1067,13 @@
 % hyperref names a section after \appendix "appendix", as in "Appendix
 % A.1" from \autoref. tex4ht writes the name of a label for \autoref from
 % \NR:Type (nameref.4ht), the name of its unit.
+% A heading without a number (a starred one, one below secnumdepth, or a
+% \chapter after \backmatter) gives its unit an empty label, and \l:bel
+% (latex.4ht) then gives a \label after it the anchor <heading>doc. That
+% holds only while \:@currentlabel is undefined: \refstepcounter defines
+% it outside any group, and \cur:lbl then replaces the empty label with
+% the counter's, which makes an address the page lacks. Such a heading
+% undefines it, as no counter has been stepped since the heading.
 \catcode58 11
 \web@needs{Get:SecAnchor}
 \let\web@getsecanchor\Get:SecAnchor
@@ -1074,7 +1081,7 @@
 \edef\web@appendixunit{\detokenize{appendix}}
 \edef\web@sectionunit{\detokenize{section}}
 \def\web@appendixchapter{-1}
-\def\Get:SecAnchor#1{%
+\def\Get:SecAnchor#1#2#3{%
     \edef\web@unit{\detokenize{#1}}%
     \ifx\web@unit\web@appendixunit
         \ifnum\c@chapter=\web@appendixchapter\else\def\web@unit{chapter}\fi
@@ -1083,7 +1090,8 @@
     \ifx\web@unit\web@sectionunit
         \ifnum\web@appendixchapter<0 \else\gdef\NR:Type{appendix}\fi
     \fi
-    \expandafter\web@getsecanchor\expandafter{\web@unit}}
+    \expandafter\web@getsecanchor\expandafter{\web@unit}{#2}{#3}%
+    \ifx\:currentlabel\empty\global\let\:@currentlabel\:UnDef\fi}
 \catcode58 12
 
 % KOMA-Script reads a heading's optional argument as keys (tocentry=,
