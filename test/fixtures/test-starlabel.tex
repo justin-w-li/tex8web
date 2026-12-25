@@ -5,11 +5,16 @@
 % links to an anchor in the heading's unit. A label after a starred
 % heading prints the number that the PDF prints, the last one stepped.
 % Labels on numbered headings,
-% items, equations, theorems, and captions, a label before the first
+% one with a prefix in its \ref after a step, items, equations, theorems, and captions, a label before the first
 % step, and a label on a counter stepped right after a starred heading
 % keep their targets.
 \documentclass{article}
 \newcounter{item}
+\newcounter{other}
+\makeatletter
+\renewcommand\p@subsection{\thesection}
+\makeatother
+\renewcommand\thesubsection{\alph{subsection}}
 \newtheorem{theorem}{Theorem}
 \begin{document}
 \section*{Before any step}\label{before}
@@ -62,6 +67,10 @@ Text of the starred part.
 \section*{Two labels}\label{two-a}\label{two-b}
 Text of the section with two labels.
 
+\refstepcounter{other}
+\subsection{Prefixed}\label{prefixed}
+Text of the prefixed subsection.
+
 \refstepcounter{item}
 \paragraph{Run-in}\label{runin} Text after a run-in heading below the
 depth of numbering.
@@ -91,4 +100,5 @@ To the first of two: \ref{two-a}.
 To the second of two: \ref{two-b}.
 To the run-in: \ref{runin}.
 To the depth: \ref{depth}.
+To the prefixed: \ref{prefixed}.
 \end{document}

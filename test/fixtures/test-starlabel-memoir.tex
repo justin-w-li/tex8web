@@ -1,38 +1,38 @@
-% memoir with hyperref and cleveref: practice exercises at the end of each
-% chapter as \section* and \addcontentsline, followed by a \label, whose
-% parts step a counter with \refstepcounter outside a group. The second
-% chapter's practice exercises come after a numbered section. Each
-% reference links to an anchor in the unit of its practice exercises, as
-% does a label right after \chapter*. The first chapter's practice
-% exercises, before any step, keep their target.
+% memoir with hyperref and cleveref: a drill at the end of each chapter
+% as \section* and \addcontentsline, followed by a \label, whose parts
+% step a counter with \refstepcounter outside a group. The second
+% chapter's drill comes after a numbered section. Each reference links
+% to an anchor in the unit of its drill, as does a label right after
+% \chapter*. The first chapter's drill, before any step, keeps its
+% target.
 \documentclass{memoir}
 \usepackage{hyperref}
 \usepackage{cleveref}
-\newcounter{ProbPart}
-\renewcommand{\theProbPart}{\Alph{ProbPart}}
-\newcommand{\practiceproblems}{\section*{Practice exercises}%
-  \addcontentsline{toc}{section}{Practice exercises}}
-\newcommand{\problempart}{\refstepcounter{ProbPart}\textbf{Part \theProbPart}\quad}
+\newcounter{step}
+\renewcommand{\thestep}{\Alph{step}}
+\newcommand{\drill}{\section*{Drill}%
+  \addcontentsline{toc}{section}{Drill}}
+\newcommand{\drillstep}{\refstepcounter{step}\textbf{Step \thestep}\quad}
 \begin{document}
 \chapter{First}\label{ch1}
 \section{Opening}
 Text of the opening.
-\practiceproblems\label{pr.first}
-\problempart An exercise of the first chapter.
+\drill\label{drill-first}
+\drillstep A step of the first chapter.
 
 \chapter{Second}\label{ch2}
-\section{Middle}\label{s:middle}
+\section{Middle}\label{sec-middle}
 Text of the middle.
-\practiceproblems\label{pr.second}
-\problempart An exercise of the second chapter.
+\drill\label{drill-second}
+\drillstep A step of the second chapter.
 
 \chapter*{Starred chapter}\label{starch}
 Text of the starred chapter.
 
 \section*{References}
-To the first practice: \hyperref[pr.first]{exercise~\ref*{ch1}A}.
-To the second practice: \hyperref[pr.second]{exercise~\ref*{ch2}A}.
-With ref: \ref{pr.second}.
-With cref: \cref{pr.second}.
+To the first drill: \hyperref[drill-first]{drill~\ref*{ch1}A}.
+To the second drill: \hyperref[drill-second]{drill~\ref*{ch2}A}.
+With ref: \ref{drill-second}.
+With cref: \cref{drill-second}.
 To the chapter: \ref{starch}.
 \end{document}

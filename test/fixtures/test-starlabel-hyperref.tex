@@ -1,7 +1,7 @@
 % A \label right after an unnumbered heading with hyperref and cleveref,
-% after a counter stepped with \refstepcounter outside a group: practice
-% exercises as \section* and \addcontentsline, whose parts step a counter,
-% a \phantomsection before the entry, a label in the title, and a plain
+% after a counter stepped with \refstepcounter outside a group: drills as
+% \section* and \addcontentsline, whose parts step a counter, a
+% \phantomsection before the entry, a label in the title, and a plain
 % \section*. Every kind of reference links to an anchor in the heading's
 % unit. A label on a counter stepped right after a starred heading, a
 % label on a numbered section, and a label before the first step keep
@@ -9,19 +9,19 @@
 \documentclass{article}
 \usepackage{hyperref}
 \usepackage{cleveref}
-\newcounter{ProbPart}
-\renewcommand{\theProbPart}{\Alph{ProbPart}}
-\newcommand{\practice}[1]{\section*{#1}\addcontentsline{toc}{section}{#1}}
+\newcounter{step}
+\renewcommand{\thestep}{\Alph{step}}
+\newcommand{\drill}[1]{\section*{#1}\addcontentsline{toc}{section}{#1}}
 \begin{document}
-\section{Truth tables}\label{s:tt}
+\section{First part}\label{sec-a}
 Text of the first section.
-\practice{Practice of tables}\label{pr.tt}
-\refstepcounter{ProbPart}\textbf{Part \theProbPart.} An exercise part.
+\drill{Drill of the first part}\label{drill-a}
+\refstepcounter{step}\textbf{Step \thestep.} A step of the drill.
 
-\section{Complete tables}\label{s:ct}
+\section{Second part}\label{sec-b}
 Text of the second section.
-\practice{Practice of complete tables}\label{pr.ct}
-Text of the second practice.
+\drill{Drill of the second part}\label{drill-b}
+Text of the second drill.
 
 \section*{Phantom section}\phantomsection
 \addcontentsline{toc}{section}{Phantom section}\label{phantom}
@@ -30,25 +30,25 @@ Text of the phantom section.
 \section*{Label in its title\label{intitle}}
 Text of the section with the label in its title.
 
-\section*{Counter after}\refstepcounter{ProbPart}\label{counter}
+\section*{Counter after}\refstepcounter{step}\label{counter}
 Text after a counter stepped right after the heading.
 
-\refstepcounter{ProbPart}
+\refstepcounter{step}
 \section*{Plain}\label{plain}
 Text of a plain starred section.
 
 \section*{References}
-With ref: \ref{pr.ct}.
-With ref star: \ref*{pr.ct}.
-With pageref: \pageref{pr.ct}.
-With hyperref: \hyperref[pr.ct]{exercise~\ref*{s:ct}A}.
-With autoref: \autoref{pr.ct}.
-With nameref: \nameref{pr.ct}.
-With cref: \cref{pr.ct}.
+With ref: \ref{drill-b}.
+With ref star: \ref*{drill-b}.
+With pageref: \pageref{drill-b}.
+With hyperref: \hyperref[drill-b]{drill~\ref*{sec-b}A}.
+With autoref: \autoref{drill-b}.
+With nameref: \nameref{drill-b}.
+With cref: \cref{drill-b}.
 To the phantom: \ref{phantom}.
 To the title: \ref{intitle}.
 To the counter: \ref{counter}.
-To the first practice: \ref{pr.tt}.
-To the numbered: \ref{s:ct}.
+To the first drill: \ref{drill-a}.
+To the numbered: \ref{sec-b}.
 To the plain: \ref{plain}.
 \end{document}

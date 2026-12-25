@@ -3630,23 +3630,24 @@ const contents = {
     unitTarget('To the second of two: ', 'Two labels', '3'),
     unitTarget('To the run-in: ', 'Run-in'),
     unitTarget('To the depth: ', 'By depth'),
+    keptTarget('To the prefixed: ', '1a', "<h[1-6] class='subsectionHead'", '</h[1-6]>', 'Prefixed'),
   ],
   // (the number that \autoref prints, and the number of a label after a
   // \phantomsection or in a title, are not checked: they differ from the
   // PDF for other causes)
   'test-starlabel-hyperref': [
-    unitTarget('With ref: ', 'Practice of complete tables', '2'),
+    unitTarget('With ref: ', 'Drill of the second part', '2'),
     /With ref star: 2\./,
-    unitTarget('With pageref: ', 'Practice of complete tables'),
-    unitTarget('With hyperref: ', 'Practice of complete tables', 'exercise'),
-    unitTarget('With autoref: ', 'Practice of complete tables'),
-    unitTarget('With nameref: ', 'Practice of complete tables', 'Practice of complete tables'),
-    unitTarget('With cref: section', 'Practice of complete tables', '2'),
+    unitTarget('With pageref: ', 'Drill of the second part'),
+    unitTarget('With hyperref: ', 'Drill of the second part', 'drill'),
+    unitTarget('With autoref: ', 'Drill of the second part'),
+    unitTarget('With nameref: ', 'Drill of the second part', 'Drill of the second part'),
+    unitTarget('With cref: section', 'Drill of the second part', '2'),
     unitTarget('To the phantom: ', 'Phantom section'),
     unitTarget('To the title: ', 'Label in its title'),
     keptTarget('To the counter: ', 'B', ...afterHeading('Counter after'), 'Text after a counter'),
-    unitTarget('To the first practice: ', 'Practice of tables', '1'),
-    keptTarget('To the numbered: ', '2', ...numberedHead, 'Complete tables'),
+    unitTarget('To the first drill: ', 'Drill of the first part', '1'),
+    keptTarget('To the numbered: ', '2', ...numberedHead, 'Second part'),
     unitTarget('To the plain: ', 'Plain', 'C'),
   ],
   'test-starlabel-book': [
@@ -3661,10 +3662,10 @@ const contents = {
     unitTarget('After the figure: ', 'Starred chapter', '1'),
   ],
   'test-starlabel-memoir': [
-    unitTarget('To the first practice: ', 'Practice exercises', 'exercise', "id='opening'"),
-    unitTarget('To the second practice: ', 'Practice exercises', 'exercise', "id='middle'"),
-    unitTarget('With ref: ', 'Practice exercises', '2\\.1', "id='middle'"),
-    unitTarget('With cref: section', 'Practice exercises', '2\\.1', "id='middle'"),
+    unitTarget('To the first drill: ', 'Drill', 'drill', "id='opening'"),
+    unitTarget('To the second drill: ', 'Drill', 'drill', "id='middle'"),
+    unitTarget('With ref: ', 'Drill', '2\\.1', "id='middle'"),
+    unitTarget('With cref: section', 'Drill', '2\\.1', "id='middle'"),
     unitTarget('To the chapter: ', 'Starred chapter', 'B'),
   ],
   'test-starlabel-koma': [
