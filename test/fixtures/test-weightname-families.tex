@@ -1,9 +1,9 @@
 % Bold, italic, and small caps in T1 families whose tex4ht CSS gives no
 % weight or style for some faces, or which have no htf at all: Lato,
-% Fira Sans, Source Sans 3, Source Code Pro, Alegreya, Raleway, and
-% Playfair Display, each selected by its NFSS family. Each marker word is
-% in the face the PDF draws it in (test/visual.mjs, faces); Light and
-% Medium are drawn near regular weight.
+% Fira Sans, Source Sans 3, Source Code Pro, Alegreya, Raleway, Playfair
+% Display, and Merriweather, each selected by its NFSS family. Each
+% marker word is in the face the PDF draws it in (test/visual.mjs,
+% faces); Light and Medium are drawn near regular weight.
 \documentclass{article}
 \usepackage[T1]{fontenc}
 \newcommand\inface[4]{{\fontfamily{#1}\fontseries{#2}\fontshape{#3}\selectfont #4}}
@@ -37,4 +37,7 @@ Alegreya: \inface{Alegreya-TLF}{ub}{it}{alblackitalic},
 
 Raleway: \inface{Raleway-LF}{b}{n}{rabold}. Playfair Display:
 \inface{PlyfrDisplay-LF}{b}{n}{plbold} and \inface{PlyfrDisplay-LF}{m}{it}{plitalic}.
+
+Merriweather: \inface{Merriwthr-OsF}{eb}{it}{mwblackitalic} and
+\inface{Merriwthr-OsF}{l}{it}{mwlightitalic}.
 \end{document}

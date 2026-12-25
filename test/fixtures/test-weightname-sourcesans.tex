@@ -1,0 +1,10 @@
+% Source Sans 3 as the text font, as its package sets it with [default],
+% in the figure style the package chooses. Each marker word is in the
+% face the PDF draws it in (test/visual.mjs, faces).
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[default]{sourcesans}
+\begin{document}
+Plain ssdefplain, \textbf{ssdefbold}, \textit{ssdefaultitalic}, and
+\textbf{\textit{ssdefbolditalic}}.
+\end{document}

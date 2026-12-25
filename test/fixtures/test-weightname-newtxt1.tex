@@ -1,0 +1,18 @@
+% newtxtext in T1 with its theorem font. tex4ht's htf files for
+% ntx-Bold and the -sc faces in T1 give their weight and small caps, and
+% there is no htf for ntxth-Italic, the slanted and theorem font, so its
+% face is only in the class name. Each marker word is in the face the PDF
+% draws it in (test/visual.mjs, faces).
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[theoremfont]{newtxtext}
+\usepackage{amsthm}
+\newtheorem{theorem}{Nxttheoremhead}
+\begin{document}
+Plain nxtplain, \textbf{nxtbold}, \textsc{nxtsmall}, \textit{nxtitalic},
+and \textsl{nxtslanted}.
+
+\begin{theorem}
+Theorem body nxtthbody with \textbf{nxtthbold}.
+\end{theorem}
+\end{document}
