@@ -3,7 +3,7 @@
 % what touches it start no new line. Each [ to the next ] spans what is
 % measured.
 \documentclass{article}
-\usepackage{xcolor,amsmath}
+\usepackage{xcolor,amsmath,tcolorbox}
 \newlength\ulen
 \newsavebox\zbox
 \begin{document}
@@ -77,7 +77,16 @@ Tall: x\makebox[0pt][l]{$\frac{a}{b}$}y and \makebox[0pt][r]{\Large\textbullet\ 
 
 \noindent\makebox[0pt][r]{\Large\textbullet\ }Text after a large bullet.
 
+\begin{tcolorbox}\noindent\makebox[0pt][r]{xxxx}Hung over a frame.\end{tcolorbox}
+
+\begin{tcolorbox}[title=A title, arc=4mm, colbacktitle=blue!20, coltitle=black]\noindent\makebox[0pt][r]{xxxx}Hung over a rounded frame.\end{tcolorbox}
+
+\noindent\makebox[\linewidth][l]{Gap in a blank:\makebox[0pt][l]{a\hfill b}\hrulefill}
+
+Gap: [\makebox[0pt][l]{a\hfill b}] end.
+
 \section{Heading [\makebox[0pt][l]{xx}] end}
 
 Footnote.\footnote{In a footnote: [\makebox[0pt][l]{xx}] end.}
+Long note.\footnote{A note long enough to be cut short beside the text: word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word.\par\noindent\makebox[0pt][r]{xxxx}Hung in a note, word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word.}
 \end{document}

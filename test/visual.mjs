@@ -2058,7 +2058,7 @@ const hspaceWidths = {
 // box of no width, then \hspace{.5em}. A ] that starts a line after a
 // box of no width is at the paragraph's left, 0.
 const boxWidths = {
-  'test-makebox-zero': [0, 0, 0, -0.139, -0.278, 0, 0, 0, 0.5, 0, 0, -0.139, 0, 0, 0, 0, 0, 0, 0, 0],
+  'test-makebox-zero': [0, 0, 0, -0.139, -0.278, 0, 0, 0, 0.5, 0, 0, -0.139, 0, 0, 0, 0, 0, 0, 0, 0, 0],
   'test-makebox-zero-hyperref': [0, 0.5, 0, 0, 0],
 };
 // The text or rule in a \makebox of no width, from the box's left, in
@@ -2066,11 +2066,16 @@ const boxWidths = {
 // left, right]. The text is on one line, shown, and not cut by a box
 // around it. Each value is pdflatex's: xxxxxxxx, 42.222pt, 4.222em, at
 // the left, center, or right of the box; a \rule of 2cm, 5.690em; and
-// "(1)\ ", 16.111pt, right of the box at a line's start, in the margin.
+// "(1)\ ", 16.111pt, right of the box at a line's start, in the margin;
+// xxxx, 2.111em, right of the box at a line's start in a tcolorbox, over
+// its frame; and a\hfill b, 10.556pt, 1.056em, as \hfill's glue takes no
+// width in a box of no width.
 const boxInks = {
   'test-makebox-zero': [['Zero left:', 0, 4.222], ['Zero center:', -2.111, 2.111], ['Zero right:', -4.222, 0],
     ['Zero rule:', 0, 5.690], [']Rule at the start', 0, 5.690], ['(1)', -1.611, 0], ['Zero mm:', 0, 4.222],
-    ['Zero spread:', 0, 4.222], ['Zero of width:', 0, 4.222], ['Saved:', 0, 4.222]],
+    ['Zero spread:', 0, 4.222], ['Zero of width:', 0, 4.222], ['Saved:', 0, 4.222],
+    ['xxxxHung over a frame', -2.111, 0], ['xxxxHung over a rounded', -2.111, 0], ['Gap in a blank:', 0, 1.056],
+    ['Gap:', 0, 1.056]],
   'test-makebox-zero-hyperref': [['Zero left:', 0, 4.222]],
 };
 const boxInk = labels => `((labels) => {

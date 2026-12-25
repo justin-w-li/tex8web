@@ -762,8 +762,9 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
    height, and the line is placed so that this baseline is the line's.
    (Whole pixels, as Safari rounds an em's padding apart from the top.)
    The text takes no clicks, except its links, so that the text under it
-   does. (A rule in it is at most the column's width) */
-.tex8web-makebox { position: relative; text-indent: 0; }
+   does. (A rule in it is at most the column's width. A gap of \hfill in
+   it has no width, as in the PDF, also inside a box with \hrulefill) */
+.tex8web-makebox { position: relative; text-indent: 0; --tex8web-fillgap: inline-block; --tex8web-fill: 0px; }
 .tex8web-makebox::after { content: "\2060"; }
 .tex8web-makebox > span { position: absolute; top: calc(50% - 0.5lh - 200px); left: 0;
     white-space: nowrap; pointer-events: none; }
@@ -776,6 +777,13 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
    the window is cut at its edge, so that the page does not scroll
    sideways. The root's auto keeps the body's clip on the body: a clip
    passed to the window would be hidden, which focus can still scroll) */
+/* (a tcolorbox or a cut footnote that holds such text shows it whole past
+   its edge, over the frame, as in the PDF. A title's top corners are
+   then rounded as the box's) */
+.tcolorbox:has(.tex8web-makebox) { overflow: visible; }
+.tcolorbox:has(.tex8web-makebox):not([class*="tex8web-tcb-boxed-"]) > .tcolorbox-title {
+    border-radius: inherit; border-end-start-radius: 0; border-end-end-radius: 0; }
+@media screen { .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped:has(.tex8web-makebox) { overflow: visible clip; } }
 @media screen and (--tex8web-phone) {
     :root:has(.tex8web-makebox) { overflow-x: auto; }
     html body:has(.tex8web-makebox) { overflow-x: clip; } }
