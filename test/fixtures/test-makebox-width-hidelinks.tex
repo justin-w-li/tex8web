@@ -1,0 +1,13 @@
+% A \makebox of fixed width in a link has no underline where the page
+% draws none under links: with hidelinks, and in the table of contents.
+\documentclass{article}
+\usepackage[hidelinks]{hyperref}
+\begin{document}
+\tableofcontents
+
+\section{Boxed \makebox[3cm][l]{Label:} end}
+
+Hidden: \href{https://example.com}{\makebox[3cm][l]{Label:}} end.
+
+Hidden fill: \href{https://example.com}{\makebox[5cm]{Left\hfill Right}} end.
+\end{document}

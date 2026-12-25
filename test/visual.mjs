@@ -2052,22 +2052,23 @@ const hspaceWidths = {
 };
 // The space from each [ to the next ] in the text, as bracketGaps
 // measures it, around a \makebox of fixed width with no \hrulefill or in
-// it: the box's width, the place of a ] in the box by its position, and
-// the text after a box of zero width, which starts at the box. Each value
-// is the width in pdflatex of the fixture's text from the [ to the ],
-// \wd of an \hbox of it, less the ]'s width where the ] is in the box,
-// over the font's size: 3cm, 85.358pt, is 8.536em of 10pt, 10.670em of
-// the footnote's 8pt, and 5.928em of the heading's 14.4pt. With a space
-// on each side, 92.025pt, 9.202em. A ] at the right of a box of 3cm,
-// 82.580pt, 8.258em, at its center 41.290pt, 4.129em, and "[ ]" spread
-// over it 79.803pt, 7.980em. A ] centered on a box of zero width,
-// -1.389pt, and at its right -2.778pt. \makebox[2\width][r]{Label:},
-// 54.167pt, 5.417em; \makebox[2cm]{}, 56.906pt, 5.690em; the overfull
-// \makebox[1cm], 28.453pt, 2.845em. The underline of a Fitch premise,
-// a box of zero width, then \hspace{.5em}, 5pt. A ] that starts a line
-// after a box of zero width is at the paragraph's left, 0. A ] in the
-// default position of 3cm, 4.129em; .3\linewidth, 103.5pt, 10.350em, and
-// in a list, where \linewidth is 320pt, 96pt, 9.600em. The ] after
+// it. It shows the box's width, the place of a ] in the box by its
+// position, and the text after a box of zero width, which starts at the
+// box. Each value is the width in pdflatex of the fixture's text from the
+// [ to the ], over the font's size. That width is \wd of an \hbox of the
+// text, less the ]'s width where the ] is in the box. 3cm, 85.358pt, is
+// 8.536em of 10pt, 10.670em of the footnote's 8pt, and 5.928em of the
+// heading's 14.4pt. With a space on each side, it is 92.025pt, 9.202em.
+// A ] at the right of a box of 3cm is at 82.580pt, 8.258em, and at its
+// center at 41.290pt, 4.129em. "[ ]" spread over the box is 79.803pt,
+// 7.980em. A ] centered on a box of zero width is at -1.389pt, and at
+// its right at -2.778pt. \makebox[2\width][r]{Label:} is 54.167pt,
+// 5.417em; \makebox[2cm]{} 56.906pt, 5.690em; the overfull \makebox[1cm]
+// 28.453pt, 2.845em. The underline of a Fitch premise is a box of zero
+// width, then \hspace{.5em}, 5pt. A ] that starts a line after a box of
+// zero width is at the paragraph's left, 0. A ] in the default position
+// of 3cm is at 4.129em. One of .3\linewidth is at 103.5pt, 10.350em, and
+// in a list, where \linewidth is 320pt, at 96pt, 9.600em. The ] after
 // "a\hfill" in a box of 3cm is at the box's right, 8.258em, as in the
 // PDF, which spreads the box's text to its width.
 const boxWidths = {
@@ -2089,7 +2090,58 @@ const boxInks = {
     ['Zero rule:', 0, 5.690], [']Rule at the start', 0, 5.690], ['(1)', -1.611, 0],
     ['Overfull:', 0, 6.614], ['Zero mm:', 0, 4.222]],
   'test-makebox-width-hyperref': [['Zero left:', 0, 4.222]],
+  // ("Student number:" in a box of its own width, \settowidth's 73.361pt,
+  // 7.336em, on one line)
+  'test-makebox-width-wrap': [['Exact:', 0, 7.336]],
 };
+// The line drawn under or through a \makebox of fixed width, also one
+// with \hfill, as the PDF draws it: each [text that starts the paragraph
+// or a selector of the boxes, which box in it, the line]. The line is a
+// border's style, "underline", "line-through", or "none".
+const boxLines = {
+  'test-makebox-width-wrap': [['Underlined', 0, 'solid'], ['Underlined', 1, 'solid'], ['Lines:', 0, 'double'],
+    ['Lines:', 1, 'dashed'], ['Lines:', 2, 'dotted'], ['Lines:', 3, 'line-through'], ['Filled under:', 0, 'solid'],
+    ['Fits:', 0, 'none']],
+  'test-makebox-width-hyperref': [['Linked around:', 0, 'underline'], ['Linked fill:', 0, 'underline'], ['Left:', 0, 'none']],
+  'test-makebox-width-hidelinks': [['Hidden:', 0, 'none'], ['Hidden fill:', 0, 'none'], ['.tex8web-toc', 0, 'none']],
+};
+const boxLine = want => `((want) => {
+  const blocks = [...document.querySelectorAll('main p, main td, main li')];
+  const line = ([where, index]) => {
+    const within = where.startsWith('.') ? document.querySelector(where)
+      : blocks.find(b => b.textContent.replace(/\\s+/g, ' ').trim().startsWith(where));
+    const box = within?.querySelectorAll('.tex8web-makebox, .tex8web-fillbox')[index];
+    if (!box) return 'no box of fixed width';
+    const style = getComputedStyle(box), r = box.getBoundingClientRect();
+    if (r.width <= 0) return 'no width';
+    if (style.borderBottomStyle !== 'none' && parseFloat(style.borderBottomWidth) >= 0.5) return style.borderBottomStyle;
+    for (const kind of ['underline', 'line-through']) if (style.textDecorationLine.includes(kind)) return kind;
+    return 'none';
+  };
+  return want.map(([where, index]) => {
+    // (a selector names the table of contents, a popover shown while it
+    // is measured)
+    const popover = where.startsWith('.') ? document.querySelector(where) : null;
+    try { popover?.showPopover?.(); } catch {}
+    const got = line([where, index]);
+    try { popover?.hidePopover?.(); } catch {}
+    return got;
+  });
+})(${JSON.stringify(want)})`;
+// At the default width and at 390px, the pages of boxes of fixed width
+// with nothing past the column or the window, as filledFit checks, and
+// no text of a box of positive width before the column's start, past
+// the 1px of slack a box gives text as wide as it (css/tex8web.css)
+const boxFits = new Set(['test-makebox-width-wrap', 'test-makebox-width-hyperref', 'test-makebox-width-hidelinks']);
+const boxStart = `(() => {
+  const main = document.querySelector('main').getBoundingClientRect(), range = document.createRange();
+  return [...document.querySelectorAll('main .tex8web-makebox:not(.tex8web-makebox-zero) > span')].flatMap(span => {
+    range.selectNodeContents(span);
+    const ink = range.getBoundingClientRect();
+    return ink.width && ink.left < main.left - 1.5
+      ? [\`"\${span.textContent.trim().slice(0, 20)}": starts \${(main.left - ink.left).toFixed(1)}px before the column\`] : [];
+  });
+})()`;
 const boxInk = labels => `((labels) => {
   const blocks = [...document.querySelectorAll('main p, main td, main li')];
   return labels.map(label => {
@@ -7096,6 +7148,19 @@ async function compare(chrome, doc, ok) {
             }
           });
         }
+        if (doc.name in boxLines) {
+          const want = boxLines[doc.name], lines = await page.evaluate(boxLine(want));
+          lines.forEach((got, i) => {
+            if (got !== want[i][2]) problems.push(`${name}: box ${want[i][1]} in "${want[i][0]}": ${got}, not ${want[i][2]}`);
+          });
+        }
+        if (boxFits.has(doc.name)) {
+          for (const what of await page.evaluate(filledFit)) problems.push(`${name}: ${what}`);
+          for (const what of await page.evaluate(boxStart)) problems.push(`${name}: ${what}`);
+          const wrong = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width: 390 },
+            async at => [...await at.evaluate(filledFit), ...await at.evaluate(boxStart)]);
+          for (const what of wrong) problems.push(`${name}: at 390px: ${what}`);
+        }
         if (doc.name in boxRules) {
           const want = boxRules[doc.name], rules = await page.evaluate(boxRule);
           if (rules.length !== want.length) problems.push(`${name}: ${rules.length} rules in boxes of no width, not ${want.length}`);
@@ -7904,6 +7969,8 @@ stray.push(...strayKeys(thinSpaceWidths).map(name => `no document ${name} for it
 stray.push(...strayKeys(hspaceWidths).map(name => `no document ${name} for its spaces between brackets`));
 stray.push(...strayKeys(boxWidths).map(name => `no document ${name} for its boxes of fixed width`));
 stray.push(...strayKeys(boxInks).map(name => `no document ${name} for the text in its boxes of fixed width`));
+stray.push(...strayKeys(boxLines).map(name => `no document ${name} for the lines of its boxes of fixed width`));
+stray.push(...strayKeys(Object.fromEntries([...boxFits].map(name => [name, 0]))).map(name => `no document ${name} for its boxes at 390px`));
 stray.push(...strayKeys(boxRules).map(name => `no document ${name} for the rules in its boxes of no width`));
 stray.push(...strayKeys(mathPitches).map(name => `no document ${name} for its pitches in math`));
 stray.push(...strayKeys(arrayRules).map(name => `no document ${name} for its rules in arrays`));

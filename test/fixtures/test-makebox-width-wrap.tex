@@ -1,8 +1,14 @@
 % A \makebox of fixed width whose text fits it wraps in a narrow column,
 % and only text wider than its box stays on one line. A box beside a
 % word does not start a new line. \hfill in a box spreads its text to
-% the box's width, as in the PDF.
+% the box's width, as in the PDF. Text wider than a box of positive
+% width starts no further left than the box. Text as wide as its box is
+% on one line. \underline, ulem's lines, and a strike are drawn across a
+% box, also one with \hfill.
 \documentclass{article}
+\usepackage[normalem]{ulem}
+\newlength\lw
+\settowidth\lw{Student number:}
 \newsavebox\mb
 \newsavebox\lab
 \sbox\lab{Name:}
@@ -31,4 +37,14 @@ Overlay A\makebox[0pt][l]{/}=B and C\makebox[0pt][r]{\rule{.1em}{.7em}}D.
 Underlined \underline{\makebox[4cm][l]{Answer}} and \underline{\makebox[3cm]{}} blank.
 
 \noindent\makebox[\linewidth][c]{\rule{\linewidth}{0.4pt}}
+
+\noindent\makebox[\linewidth][c]{\Large\bfseries Final examination in linear algebra and geometry, part two}
+
+\noindent\makebox[\linewidth][r]{\Large\bfseries Final examination in linear algebra and geometry, part two}
+
+Exact: \makebox[\lw][l]{Student number:} end.
+
+Lines: \uuline{\makebox[3cm][l]{Double}}, \dashuline{\makebox[3cm][l]{Dashed}}, \dotuline{\makebox[3cm][l]{Dotted}}, \sout{\makebox[3cm][l]{Struck}}.
+
+Filled under: \underline{\makebox[5cm][l]{Name\hfill}} end.
 \end{document}

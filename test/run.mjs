@@ -91,7 +91,7 @@ const switched = {
   'test-multicols-likepdf': 'tex8web-like-pdf', 'test-hrulefill-box-likepdf': 'tex8web-like-pdf',
   'test-textfboxlikepdf': 'tex8web-like-pdf',
   'test-pdftex': 'tex8web-plain-links', 'test-pdftex-class': 'tex8web-plain-links',
-  'test-pdftex-sty': 'tex8web-plain-links',
+  'test-pdftex-sty': 'tex8web-plain-links', 'test-makebox-width-hidelinks': 'tex8web-plain-links',
   'test-pdfoutput': 'tex8web-plain-links', 'test-pdfoutput-sty': 'tex8web-plain-links',
   'test-pdfprim-hyperref': 'tex8web-plain-links', 'test-thankcolor': 'tex8web-plain-links',
   'test-thankcolor-koma': 'tex8web-plain-links', 'test-thankcolor-titling': 'tex8web-plain-links',
@@ -764,6 +764,15 @@ const typeset = {
     /<span class='tex8web-fillbox' [^>]*>Name:<span class='tex8web-fillgap' [^>]*><span class='tex8web-nbsp'>[\s\u00a0]<\/span><\/span>Date:<\/span>/,
     /Overlay <span class='tex8web-makebox-join'>A<span class='tex8web-makebox [^>]*><span>\/<\/span><\/span>=<\/span>B and <span class='tex8web-makebox-join'>C<span /,
     /<\/span><\/span><\/span>D<\/span>\./,
+    // (text wider than the line, in a box as wide as the line, wraps in
+    // the column, as the page sets other overfull lines)
+    /<p class='noindent'><span class='tex8web-makebox tex8web-makebox-c' style='[^']*'><span><span class='cmbx-12x-x-120'>Final/,
+    /<p class='noindent'><span class='tex8web-makebox tex8web-makebox-r' style='[^']*'><span><span class='cmbx-12x-x-120'>Final/,
+  ],
+  // a box of a register in another box, with \hfill, has no span of
+  // its own, as the outer box measures it at its text's width
+  'test-makebox-width': [
+    /<p class='noindent'><span class='tex8web-fillbox' [^>]*><span class='tex8web-fillnone'>Nested:/,
   ],
   'test-hspace-width': [
     /<p class='noindent'>(?:<[^>]*>)*Fill(?:<[^>]*>)*\s(?:<[^>]*>)*box(?:<[^>]*>)*\./,

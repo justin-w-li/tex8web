@@ -1621,15 +1621,21 @@
     \else \unhbox\web@fill@box \fi}
 % (a \makebox with no \hrulefill, #1 its width and #2 its position, as a
 % span of its width on the page. Its text is placed by the position, as
-% in the PDF. A box whose text is wider than the box, and a box of no
-% width, are marked "over": the text stays on one line and may overlap
-% the text after it, as in the PDF. Other text wraps in a narrow column.
+% in the PDF. A box narrower than the line whose text is wider than the
+% box but not the line, and a box of no width, are marked "over": the
+% text stays on one line and may overlap the text after it, as in the
+% PDF. Text wider than the line, which the PDF sets past the margin, and
+% text wider than a box as wide as the line wrap in the column, as other
+% overfull lines do on the page. A box of no width is also marked
+% "zero", as only its text may go past the column's start, as in the
+% PDF's margin. Other text wraps in a narrow column.
 % A \vbox in the text, such as a \parbox, wraps too. A box that holds a
 % block has no span.)
 \def\web@fill@sized#1#2{\ifnum\web@fill@b=\@ne \web@fill@width{#1}%
-        \HCode{<span class="tex8web-makebox tex8web-makebox-#2\ifnum\web@fill@g>\z@\space tex8web-fillnone\fi%
+        \HCode{<span class="tex8web-makebox tex8web-makebox-#2%
             \ifdim\@tempdima>\z@ \ifnum\web@fill@v=\z@ \ifdim\wd\web@fill@box>\@tempdima
-            \space tex8web-makebox-over\fi\fi \else\space tex8web-makebox-over\fi"
+            \ifdim\@tempdima<\linewidth \ifdim\wd\web@fill@box<\linewidth \space tex8web-makebox-over\fi\fi
+            \fi\fi \else\space tex8web-makebox-over tex8web-makebox-zero\fi"
             style="--tex8web-box-width: \web@over\@tempdima\web@rem rem"><span>}%
         \unhbox\web@fill@box \HCode{</span></span>}%
     \else \web@fill@unsized \fi}
@@ -1702,7 +1708,7 @@
 \let\web@o@imakebox\o:@imakebox:
 \long\def\o:@imakebox:[#1][#2]#3{\begingroup \web@bm@silent \web@fill@register{#3}%
     \ifnum\web@fill@reg=\z@ \def\web@fill@this{\web@fill@sized{#1}{#2}}\def\web@fill@gapped{\web@fill@g}%
-    \else \let\web@fill@this\web@fill@unsized \fi
+    \else \let\web@fill@this\web@fill@unsized \def\web@fill@gapped{0}\fi
     \web@o@imakebox[#1][#2]{\web@bm@latex \web@fill@pos{#2}\let\web@fill@plain\web@fill@this
         \web@fill@set{\setlength\@tempdima{#1}}{#3}}\web@bm@close\endgroup}
 % (\web@fill@reg as 1 for a box whose text #1 starts with a box register,

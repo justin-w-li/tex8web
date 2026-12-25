@@ -7,6 +7,8 @@
 \usepackage{calc}
 \newlength\ulen
 \newsavebox\labelbox
+\newsavebox\labb
+\sbox\labb{Nested:}
 \begin{document}
 \noindent\makebox[\linewidth][l]{\makebox[3cm][l]{Name:}\hrulefill}
 
@@ -79,6 +81,8 @@ Share: [\makebox[.3\linewidth][l]{Name:}] end.
 Filled gap: [\makebox[3cm][l]{a\hfill]} end.
 
 Zero mm: [\makebox[0mm][l]{xxxxxxxx}] end.
+
+\noindent\makebox[.6\linewidth][l]{\makebox[3cm][l]{\usebox\labb\hfill}\hrulefill}
 
 \section{Heading [\makebox[3cm][l]{Label:}] end}
 

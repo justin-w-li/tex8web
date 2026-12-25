@@ -1711,7 +1711,6 @@ end
 function M.fill_first(document)
   fill_first(document, "tex8web-fillbox")
   fill_first(document, "tex8web-makebox")
-  M.makebox_join(document)
 end
 
 -- a \makebox of fixed width and the characters of words that touch it,
