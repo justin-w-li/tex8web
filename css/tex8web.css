@@ -764,11 +764,11 @@ p.indent .tex8web-fillbox-first { --tex8web-fill-max: calc(100% - var(--tex8web-
    has it, for any text less tall, and the line is placed so that this
    baseline is the line's. (Whole pixels, as Safari rounds an em's
    padding apart from the top.)
-   The text takes no clicks, except its links, so that the text under it
-   does. A gap of \hfill in it has no width, as in the PDF, also inside a
-   box with \hrulefill. A rule in it is at most the column's width, in
-   place of the text's, which a negative space before the rule makes
-   narrower than the rule. */
+   The text takes no clicks, except its links and a picture that opens,
+   so that the text under it does. A gap of \hfill in it has no width,
+   as in the PDF, also inside a box with \hrulefill. A rule in it is at
+   most the column's width, in place of the text's, which a negative
+   space before the rule makes narrower than the rule. */
 .tex8web-makebox { position: relative; text-indent: 0; --tex8web-fillgap: inline-block; --tex8web-fill: 0px; }
 .tex8web-makebox::after { content: "\2060"; }
 .tex8web-makebox > span { position: absolute; top: calc(50% - 0.5lh - 10000px); left: 0;
@@ -782,7 +782,7 @@ div.tex8web-multicols .tex8web-makebox > span::before { content: none; }
 @media print {
     .tex8web-makebox > span { top: calc(50% - 0.5lh); }
     .tex8web-makebox > span::before { content: none; } }
-.tex8web-makebox a { pointer-events: auto; }
+.tex8web-makebox :is(a, .tex8web-zoomable) { pointer-events: auto; }
 .tex8web-makebox-c > span { transform: translateX(-50%); }
 .tex8web-makebox-r > span { left: auto; right: 0; }
 .tex8web-makebox .tex8web-rule { max-width: var(--tex8web-column); }

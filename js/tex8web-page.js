@@ -2466,22 +2466,23 @@
       const [left, right] = column();
       card.style.maxWidth = `${right - left}px`;
       card.style.left = card.style.top = '0';
+      card.style.paddingLeft = card.style.paddingRight = '';
       card.showPopover();
-      // a copy has its original's fade marks, but the card may be wider
-      fade([...card.querySelectorAll(scrolling)]);
       // room in the padding for the text of a \makebox of no width that
       // passes the card's text, as a label hung in the margin, which the
-      // card's scroll would cut
-      card.style.paddingLeft = card.style.paddingRight = '';
-      const hung = [...card.querySelectorAll('.tex8web-makebox > span')].map(text => text.getBoundingClientRect());
+      // card's scroll would cut. Not text that a table or a display in the
+      // card clips
+      const hung = [...card.querySelectorAll('.tex8web-makebox > span')]
+        .filter(text => text.parentElement.closest(`${scrolling}, .tex8web-preview`) === card).map(text => text.getBoundingClientRect());
       if (hung.length) {
-        const box = card.getBoundingClientRect(), padded = getComputedStyle(card);
-        const start = box.left + parseFloat(padded.borderLeftWidth) + parseFloat(padded.paddingLeft);
-        const end = box.right - parseFloat(padded.borderRightWidth) - parseFloat(padded.paddingRight);
-        const before = start - Math.min(...hung.map(r => r.left)), after = Math.max(...hung.map(r => r.right)) - end;
+        const start = card.getBoundingClientRect().left + card.clientLeft, padded = getComputedStyle(card);
+        const before = start + parseFloat(padded.paddingLeft) - Math.min(...hung.map(r => r.left));
+        const after = Math.max(...hung.map(r => r.right)) - (start + card.clientWidth - parseFloat(padded.paddingRight));
         if (before > 0) card.style.paddingLeft = `${parseFloat(padded.paddingLeft) + before}px`;
         if (after > 0) card.style.paddingRight = `${parseFloat(padded.paddingRight) + after}px`;
       }
+      // a copy has its original's fade marks, but the card may be wider
+      fade([...card.querySelectorAll(scrolling)]);
       const lines = [...a.getClientRects()];
       const line = lines.find(box => y >= box.top && y <= box.bottom) || lines[0];
       const width = card.offsetWidth, height = card.offsetHeight, style = getComputedStyle(card);

@@ -1639,12 +1639,13 @@
         \def\depth{\dp\web@fill@box}\let\totalheight\@ovri \totalheight\height \advance\totalheight\depth
         \setlength\@tempdima{#1}%
     \expandafter\endgroup\expandafter\@tempdima\the\@tempdima\relax}
-% (LaTeX's \bm@l, \bm@c, \bm@r, and \bm@s, which in a box of no width
-% write the \hss before the text as no space. tex4ht writes the move
-% left as no space, and drops the space before the box. In a box that
-% \web@fill@sized writes as a span, the \hss after the text is hidden
-% too, with the DVI's move to the box's end, up to \web@bm@close.
-% Other boxes keep the space they make after the text.)
+% (\web@bm@silent redefines LaTeX's \bm@l, \bm@c, \bm@r, and \bm@s, so
+% that in a box of no width the \hss before the text is written as no
+% space. tex4ht writes the move left as no space, and drops the space
+% before the box. In a box that \web@fill@sized writes as a span, the
+% \hss after the text is hidden too, with the DVI's move to the box's
+% end, up to \web@bm@close. Other boxes keep the space they make after
+% the text.)
 \def\web@hss{\special{t4ht@[}\hss\special{t4ht@]}}
 \let\web@bm@l\bm@l \let\web@bm@c\bm@c \let\web@bm@r\bm@r \let\web@bm@s\bm@s
 \def\web@bm@zero#1#2#3#4{\def#1{\ifdim\@tempdima=\z@
