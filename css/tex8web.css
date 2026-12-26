@@ -2592,7 +2592,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
    the round corners above: the controls, the search, the "Link copied"
    callout, the preview cards, and the highlights. The document's boxes
    keep the PDF's round corners. Each rule repeats the corners of its rule
-   above, square ones too */
+   above, square ones too. A cut footnote keeps its round corners: Chrome
+   draws a dotted border thin and pale on a box with corner-shape */
 @supports (corner-shape: squircle) {
     .tex8web-control, .tex8web-search-results [role="option"] > a { corner-shape: squircle; border-radius: 0.675rem; }
     .tex8web-preview { corner-shape: squircle; border-radius: 0.9rem; }
@@ -2611,9 +2612,7 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     @media (--tex8web-wide) {
         .tex8web-controls { corner-shape: squircle; border-radius: 0.9rem; }
         @media screen {
-            .tex8web-sidenotes .tex8web-sidenote.tex8web-clipped { corner-shape: squircle;
-                border-radius: 0.36em 0.36em 0 0; }
-            .tex8web-sidenote:has(> .tex8web-note-toggle) { corner-shape: squircle; border-radius: 0.36em; }
+            .tex8web-sidenote:has(> .tex8web-note-toggle):not(.tex8web-clipped) { corner-shape: squircle; border-radius: 0.36em; }
         }
     }
     @media screen and not (--tex8web-wide) {
