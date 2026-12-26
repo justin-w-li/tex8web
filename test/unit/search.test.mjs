@@ -42,6 +42,9 @@ test('the TeX names a typed word stands for', () => {
   // (a word that names a symbol and no letter finds words only)
   assert.equal(S.symbolOf('in'), undefined);
   assert.equal(S.symbolOf('\\AA'), undefined);
+  // (a symbol drawn as one that folds to ASCII is still named)
+  assert.equal(S.symbolOf('\\mid'), '|');
+  assert.equal(folded('P(A\\mid B)'), 'p(a|b)');
 });
 
 test("a formula's line joins", () => {
@@ -53,8 +56,7 @@ test("a formula's line joins", () => {
     ['x^{a⊺}', 'x^{at}'],
     ['⊤', '⊤'],
     ['x_⊤', 'x_⊤'],
-  ]) assert.equal(S.joinLine(line, 't'), expected, line);
-  assert.equal(S.joinLine('X^⊤', 'T'), 'X^T');
+  ]) assert.equal(S.joinLine(line), expected, line);
 });
 
 // [TeX, the line mathText writes for MathJax's formula]
@@ -154,6 +156,19 @@ const spellings = [
   ['\\textcolor[HTML]{3366CC}{h}', 'h'],
   ['\\mathclap{x} + \\hfill y', 'x+y'],
   ['\\begin{array}{c} a \\\\[2pt] \\hline b \\end{array}', 'a; b'],
+  ['\\boxed{\\frac{a}{b}}', 'a/b'],
+  ['\\boxed{x=\\sqrt2}', 'x=√2'],
+  ['\\rlap{\\sqrt2}', '√2'],
+  ['A \\not\\subset B', 'A⊄B'],
+  ['x \\not\\le y', 'x≰y'],
+  ['a \\not\\equiv b', 'a≢b'],
+  ['a \\not\\mid b', 'a∤b'],
+  ['x \\not\\approx y', 'x≉y'],
+  ['a \\not< b', 'a≮b'],
+  ['x \\not\\in A', 'x∉A'],
+  ['\\text{$x$ is}', 'x is'],
+  ['\\fbox{$x^2$}', 'x^2'],
+  ['\\dddot x', 'x^{\u20DB}'],
 ];
 
 test('the reader of typed TeX', () => {

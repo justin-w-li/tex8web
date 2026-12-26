@@ -109,8 +109,8 @@ const tex8webSearch = (() => {
   const names = [];
   for (let i = 0; i < texNames.length; i += 2) {
     texSymbols.set(texNames[i], texNames[i + 1]);
-    const c = symbol(texNames[i + 1]);
-    if (/[^\x00-\x7f]/.test(fold(c))) names.push([texNames[i], c, /\p{L}/u.test(c)]);
+    const c = texNames[i + 1];
+    if (/[^\x00-\x7f]/.test(c.normalize('NFKD').replace(/\p{M}/gu, ''))) names.push([texNames[i], symbol(c), /\p{L}/u.test(c)]);
   }
   // the symbol a typed word names: after a backslash, the symbol of that
   // name; without one, the letter of that name, so that in, the, and
@@ -135,10 +135,10 @@ const tex8webSearch = (() => {
   // ^{mark}, and the accent is the mark on its base, before the base's own
   // scripts (\hat{\beta_1}); and X^\top and X^T, as ⊤ or ⊺ in a superscript
   // is t, the letter's case in the line.
-  const joinLine = (s, t) => s
+  const joinLine = s => s
     .replace(/(\P{M}\p{M}*)((?:[_^](?:\{[^{}]*\}|[^{]))*)\^\{([\u0302\u0303])\}/gu, '$1$3$2')
     .replace(/\^\{([\u0302\u0303])\}/g, '$1')
-    .replace(/\^(?:\{[^{}]*\}|[^{])/g, m => m.replace(/[⊤⊺]/g, t));
+    .replace(/\^(?:\{[^{}]*\}|[^{])/g, m => m.replace(/[⊤⊺]/g, 't'));
   // a formula's line folded as the text is, without spaces, but with the
   // case of a character outside ASCII, as symbol() keeps it, so that σ
   // and Σ differ; ∗ and primes as typed, * and '
@@ -149,7 +149,7 @@ const tex8webSearch = (() => {
       const f = c < '\x80' ? c.toLowerCase() : typed[c] ?? fold(c);
       if (f.trim()) out += f < '\x80' ? f : symbol(c);
     }
-    return joinLine(out, 't');
+    return joinLine(out);
   };
 
   // The text of a formula is made of atoms, { t: text, k: kind, post: the
@@ -319,7 +319,7 @@ const tex8webSearch = (() => {
   const MARKS = { hat: '\u0302', widehat: '\u0302', check: '\u030C', breve: '\u0306', tilde: '\u0303', widetilde: '\u0303',
     bar: '\u0304', dot: '\u0307', ddot: '\u0308', acute: '\u0301', grave: '\u0300', vec: '\u20D7', overrightarrow: '\u20D7',
     mathring: '\u030A', overline: '\u0305', underline: '\u0332' };
-  const STRETCHY = { overleftarrow: '←', overleftrightarrow: '↔' };
+  const STRETCHY = { overleftarrow: '←', overleftrightarrow: '↔', dddot: '\u20DB' };
   // commands of one argument, read as its atoms, or in a font
   const FONTS = new Set(('mathbf mathbb mathcal mathfrak mathscr mathsf mathtt mathit mathrm mathnormal boldsymbol bm '
     + 'mathbin mathrel mathord mathop mathpunct mathopen mathclose boxed cancel bcancel xcancel rm bf it sf tt cal').split(' '));
@@ -353,8 +353,10 @@ const tex8webSearch = (() => {
     return HOLES[style]?.[c] ?? String.fromCodePoint(LATIN[style] + (k >= 0x61 ? k - 0x61 + 26 : k - 0x41));
   });
   // commands whose argument is text
-  const TEXT = new Set(('text mbox hbox textnormal textup textmd emph textit textbf textrm textsf texttt fbox boxed '
-    + 'reflectbox llap rlap').split(' '));
+  const TEXT = new Set(('text mbox hbox textnormal textup textmd emph textit textbf textrm textsf texttt fbox '
+    + 'reflectbox').split(' '));
+  // boxes of math that hold text in text
+  const BOXES = new Set('boxed llap rlap'.split(' '));
   // text accents, as combining marks
   const TEXT_ACCENTS = { "'": '\u0301', '`': '\u0300', '^': '\u0302', '"': '\u0308', '~': '\u0303', '=': '\u0304', '.': '\u0307' };
   const DISCARDED = new Set('phantom vphantom hphantom hspace vspace mspace label tag'.split(' '));
@@ -365,9 +367,8 @@ const tex8webSearch = (() => {
   const MATRICES = { pmatrix: '()', matrix: '' };
   // the symbols of names that texNames leaves out or that MathJax draws
   // otherwise, as \lt, a delimiter there
-  const OWN = { lt: '<', gt: '>', vert: '|', lvert: '|', rvert: '|', mid: '∣', colon: ':', lbrace: '{', rbrace: '}', lbrack: '[',
-    rbrack: ']', dots: '…', implies: '⟹', impliedby: '⟸', iff: '⟺', '|': '‖', '{': '{', '}': '}', '%': '%', '&': '&',
-    $: '$', '#': '#', _: '_', S: '§', Re: 'ℜ', Im: 'ℑ', backslash: '\\', coloneqq: ':=', eqqcolon: '=:' };
+  const OWN = { lt: '<', gt: '>', dots: '…', implies: '⟹', impliedby: '⟸', iff: '⟺', '|': '‖', '{': '{', '}': '}', '%': '%',
+    '&': '&', $: '$', '#': '#', _: '_', S: '§', coloneqq: ':=', eqqcolon: '=:' };
   const symbolNamed = name => OWN[name] ?? texSymbols.get(name);
   const unreadable = new Error('unreadable');
 
@@ -420,12 +421,15 @@ const tex8webSearch = (() => {
         if (t === '{') {
           i--;
           s += `\0${raw()}\0`;
+        } else if (t === '$') {
+          s += write(seq(['$']));
+          if (peek() === '$') next();
         } else if (t[0] !== '\\' || /^\\[^A-Za-z,;:!>'`^"~=.]$/.test(t)) {
           s += t.replace(/^\\/, '') + mark;
           mark = '';
         } else if (TEXT_ACCENTS[name]) mark = TEXT_ACCENTS[name];
         else if (/^\\[,;:!>]$/.test(t) || SIZES.has(name)) continue;
-        else if (TEXT.has(name)) s += raw();
+        else if (TEXT.has(name) || BOXES.has(name)) s += raw();
         else if (name === 'ensuremath') s += write(arg());
         else if (name === 'textendash' || name === 'textemdash') s += name === 'textendash' ? '–' : '—';
         else if (name === 'color' || name === 'textcolor' || name === 'colorbox' || name === 'href') {
@@ -446,7 +450,7 @@ const tex8webSearch = (() => {
           skip();
           skip();
           s += raw();
-        } else if (symbolNamed(name)) s += name === 'dots' ? '…' : symbolNamed(name);
+        } else if (symbolNamed(name)) s += symbolNamed(name);
         else throw unreadable;
       }
       return s.replace(/---/g, '—').replace(/--/g, '–').replaceAll('\0', '');
@@ -594,7 +598,11 @@ const tex8webSearch = (() => {
       }
       if (name === 'bmod' || name === 'mod') return [atom('mod', 'i')];
       if (name === 'pmod') return [atom('(', 'L'), atom('mod', 'i'), ...arg(), atom(')', 'R')];
-      if (name === 'not' && (peek() === '\\in' || peek() === '=')) return [atom(next() === '=' ? '≠' : '∉')];
+      // (\not puts a slash through the relation after it, as ⊄)
+      if (name === 'not') {
+        const [x, ...rest] = peek() === undefined ? [] : one(next());
+        return x ? [atom((x.t + '\u0338').normalize('NFC')), ...rest] : [];
+      }
       if (TEXT.has(name)) return text(raw());
       if (name === 'operatorname') {
         if (peek() === '*') next();
