@@ -227,6 +227,8 @@ The page's folder works as it is at any address ([Building a page](#building-a-p
 - **Netlify Drop**: sign in to Netlify, open [Netlify Drop](https://app.netlify.com/drop), and drag the folder onto it. A folder dropped without signing in is behind a password until you claim it by signing in. If the new project is private, select **Make public**.
 - **A server with Apache or nginx**: copy the folder into a folder that the server publishes. Their default settings serve every file of the page.
 
+The host should compress the page as it sends it. A long document's page of 2.8 MB arrives as 207 KB with gzip, 13 times less for a phone on a slow connection. GitHub Pages and Netlify compress every page. On your own server, turn compression on for `.html`, `.css`, `.js`, and `.svg` files: with Apache, the `mod_deflate` module; with nginx, `gzip on;` and `gzip_types text/css application/javascript image/svg+xml;`, as nginx compresses only HTML by default. To check a page, run `curl -sI -H 'Accept-Encoding: gzip' <address>` and look for `content-encoding: gzip`.
+
 ### Previewing before publishing
 
 - Build the page on your computer ([Building a page](#building-a-page)), and open `build/html/<document>/index.html`.
