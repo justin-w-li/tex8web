@@ -1,0 +1,9 @@
+% Addresses with hyperref's bookmarks in PDFDocEncoding, which revtex4
+% also gives: a heading and a theorem's name with accents.
+\documentclass{article}
+\usepackage[pdfencoding=pdfdoc]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\begin{document}
+\section{Caf\'e na\"ive}
+\begin{theorem}[Fr\'echet bound]A named theorem.\end{theorem}
+\end{document}

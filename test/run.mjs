@@ -2423,7 +2423,7 @@ const contents = {
     komaDrawer([['1', 'First chapter'], ['1.1', 'tocentry=Literal'], ['A', 'Appendix chapter'], ['', 'List of Figures']]),
     komaContents, komaHead('h2', 'starred-chapter', null, 'Starred chapter'),
     komaHead('h2', 'first-chapter', '1', 'First chapter'),
-    komaHead('h3', 'tocentryliteral|literal-long', '1\\.1', 'Literal long'),
+    komaHead('h3', 'tocentry-literal|literal-long', '1\\.1', 'Literal long'),
     komaHead('h2', 'appendix-chapter', 'A', 'Appendix chapter'),
     komaHead('h2', 'list-of-figures', null, 'List of Figures')],
   // (tex4ht's \Configure{toToc} for starred headings, kept after numbered
@@ -2435,7 +2435,7 @@ const contents = {
   // \appendix)
   'test-komaopt-listnum': [
     komaDrawer([['1', 'First chapter'], ['2', 'List of Figures'], ['A', 'Appendix chapter'], ['B', 'List of Figures']]),
-    komaHead('h2', 'list-of-figures', '2', 'List of Figures'), komaHead('h2', 'list-of-figures1', 'B', 'List of Figures')],
+    komaHead('h2', 'list-of-figures', '2', 'List of Figures'), komaHead('h2', 'list-of-figures-2', 'B', 'List of Figures')],
   // (also test.cfg's \WebUp: the first control, with a # and an & in its URL)
   'test': [new RegExp(`<div class='tex8web-controls'><a aria-label='${labels.up}' class='tex8web-control tex8web-up' href='https://example\\.com/notes/\\?a=1&amp;b=2#top'`)],
   'test-russian': titled('Содержание'),
@@ -4996,6 +4996,9 @@ const addresses = {
     /<h3 class='sectionHead' id='lp-spaces'>/, /<h3 class='sectionHead' id='spaces'>(?:(?!<\/h3>)[^])*>Spaces<\/h3>/,
     /<h3 class='sectionHead' id='proof-of-lemma-lem-a'>/, /<h3 class='sectionHead' id='proof-of-lemma-lem-b'>/,
     /<h3 class='sectionHead' id='by-eq-a-and-lem-a'>/],
+  // (a theorem's name through beamer's wrapper of amsthm's \@begintheorem)
+  'test-beamer-article': [/<a id='theorem-gauss-sum'>/],
+  'test-address-pdfdoc': [/<h3 class='sectionHead' id='cafe-naive'>/, /<a id='theorem-frechet-bound'>/],
   'test-address-nohyperref': [/<h3 class='sectionHead' id='bounds-for-l2-and-levy'>/, /<a id='theorem-l2-bounds'>/,
     /<h3 class='sectionHead' id='case-x2-here'>/, /<h3 class='sectionHead' id='on-1x2-and-c-too'>/, /<h3 class='sectionHead' id='a-bold-word'>/,
     /<h3 class='sectionHead' id='proof-of-lemma-lem-a'>/],

@@ -1293,6 +1293,7 @@
   {
     \web@needs { pdfstringdefPreHook }
     \web@needs { HyPsd@Warning }
+    \web@needs { Hy@unicodetrue }
     \cs_new_eq:NN \__web_toc_text:nn \use_i:nn
     % (a reference's key, after a star as hyperref's \HyPsd@ref reads one)
     \cs_new:Npn \__web_ref:n #1 { \__web_ref:w #1 * \q_stop }
@@ -1307,12 +1308,15 @@
             \cs_set_eq:NN \autoref \__web_ref:n
           }
         \cs_set_eq:NN \HyPsd@Warning \use_none:n
+        % (UTF-16 after its byte order mark, \376\377, also where the PDF's
+        % bookmarks are in PDFDocEncoding, as with revtex4, which l3str
+        % cannot read; Latin-1 where hyperref has no Unicode)
+        \Hy@unicodetrue
         \exp_args:NNV \pdfstringdef \l__web_address_tl \l__web_address_tl
-        % (Unicode, the default: UTF-16 after its byte order mark, \376\377)
         \str_if_eq:eeTF { \str_range:Nnn \l__web_address_tl { 1 } { 8 } }
           { \c_backslash_str 376 \c_backslash_str 377 }
           { \__web_address_hex:Vn \l__web_address_tl { utf16 / string } }
-          { \__web_address_hex:Vn \l__web_address_tl { pdfdoc / string } }
+          { \__web_address_hex:Vn \l__web_address_tl { iso88591 / string } }
       }
   }
   % Without hyperref, the kernel's \text_purify:n makes the text plain,
@@ -1486,9 +1490,10 @@
   }
 % (amsthm.4ht keeps amsthm's \@begintheorem as \o:@begintheorem:. The AMS
 % classes define their own and load no amsthm.4ht, and nameref.4ht keeps
-% it as \o:NRorg@begintheorem)
+% it as \o:NRorg@begintheorem. beamerarticle wraps amsthm's in a command
+% without parameters, and keeps it as \beamer@origbegintheorem)
 \@ifpackageloaded { amsthm }
-  { \__web_name_hook:nnn { \o:@begintheorem:, \o:NRorg@begintheorem, \@begintheorem } { ?1?2[?3] } { \__web_name:n {#3} } }
+  { \__web_name_hook:nnn { \o:@begintheorem:, \o:NRorg@begintheorem, \beamer@origbegintheorem, \@begintheorem } { ?1?2[?3] } { \__web_name:n {#3} } }
   {
     \@ifpackageloaded { ntheorem }
       { \__web_name_hook:nnn { \@ythm } { ?1?2?3[?4] } { \__web_name:n {#4} } }

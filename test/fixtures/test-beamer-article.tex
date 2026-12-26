@@ -1,6 +1,6 @@
 % An article that prints beamer frames as notes, through beamerarticle and
-% with hyperref. tex8web builds it as any article, with no beamer error,
-% and test/run.mjs checks the page.
+% with hyperref, and a named theorem. tex8web builds it as any article,
+% with no beamer error, and test/run.mjs checks the page.
 \documentclass{article}
 \usepackage{beamerarticle}
 \usepackage{hyperref}
@@ -22,4 +22,5 @@ The sum $\sum_{i=1}^{n} i = n(n+1)/2$ holds for every $n$.
 \emph{Emphasis} and $a^2 + b^2 = c^2$.
 \end{frame}
 After the frames.
+\begin{theorem}[Gauss sum]A named theorem.\end{theorem}
 \end{document}
