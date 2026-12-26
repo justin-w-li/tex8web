@@ -1079,13 +1079,12 @@ local function luma(l, a, b)
 end
 
 -- the filters of a theme switch's cover on a page with a page color
--- (css/tex8web.css, .tex8web-cover), from light mode and from dark mode,
--- and their inverses for the pictures under it. invert(1) and
--- hue-rotate(180deg) turn a color's luma over and keep it, and contrast()
--- and brightness() then take the new mode's background and text to the
--- old mode's, as css/tex8web.css's rules give them for each mode. Each
--- step clips the channels to 0 to 1, so the one that shrinks them comes
--- first
+-- (css/tex8web.css, .tex8web-cover), from light mode and from dark mode.
+-- invert(1) and hue-rotate(180deg) turn a color's luma over and keep it,
+-- and contrast() and brightness() then take the new mode's background and
+-- text to the old mode's, as css/tex8web.css's rules give them for each
+-- mode. Each step clips the channels to 0 to 1, so the one that shrinks
+-- them comes first
 local function cover_filters(context)
   local page = context.page
   local pl, pa, pb = darksvg.oklab(darksvg.rgb(page.color))
@@ -1107,13 +1106,10 @@ local function cover_filters(context)
     local slope = (old[1] - old[2]) / (new[2] - new[1])
     local offset = old[1] - slope * (1 - new[1])
     local steps = {("contrast(%.3f)"):format(slope / (2 * offset + slope)), ("brightness(%.3f)"):format(2 * offset + slope)}
-    local inverse = {("contrast(%.3f)"):format((2 * offset + slope) / slope), ("brightness(%.3f)"):format(1 / (2 * offset + slope))}
     if slope / (2 * offset + slope) > 1 then
       steps = {("brightness(%.3f)"):format(slope / (1 - 2 * offset)), ("contrast(%.3f)"):format(1 - 2 * offset)}
-      inverse = {("brightness(%.3f)"):format((1 - 2 * offset) / slope), ("contrast(%.3f)"):format(1 / (1 - 2 * offset))}
     end
     properties[#properties + 1] = ("--tex8web-cover-from-%s: %s %s;"):format(from, steps[1], steps[2])
-    properties[#properties + 1] = ("--tex8web-uncover-from-%s: %s %s;"):format(from, inverse[2], inverse[1])
   end
   return table.concat(properties, " ")
 end

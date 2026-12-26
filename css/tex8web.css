@@ -2409,15 +2409,15 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-from-dark .tex8web-cover {
     backdrop-filter: invert(1) hue-rotate(180deg) var(--tex8web-cover-from-dark, brightness(1.5) contrast(0.753) brightness(1.016)); }
 .tex8web-cover.tex8web-fading { opacity: 0; }
-/* (pictures shown as they are in both themes, photos and pictures that
-   hold one, get the inverse of the cover's filter, so that they do not
-   show as negatives under it. A drawing shows the new theme's copy under
-   the cover, as text does, so tex8web-page.tex gives it no filter. Not a
-   custom property on the root, which would restyle every element) */
-.tex8web-from-light main img, .tex8web-from-light main img.tex8web-graphic {
-    filter: var(--tex8web-uncover-from-light, brightness(0.613) contrast(0.78)) hue-rotate(180deg) invert(1); }
-.tex8web-from-dark main img, .tex8web-from-dark main img.tex8web-graphic {
-    filter: var(--tex8web-uncover-from-dark, brightness(0.984) contrast(1.328) brightness(0.667)) hue-rotate(180deg) invert(1); }
+/* (a graphic, which looks the same in both themes, shows through a hole
+   in the cover, as the cover's filter would turn it over. Its background
+   moves with the fade from the color shown behind it at the click, which
+   tex8web-page.js reads, for its transparent parts. A picture with a dark
+   copy stays under the cover, as text does) */
+.tex8web-from-light main img:not([style*="--tex8web-light-picture"]),
+.tex8web-from-dark main img:not([style*="--tex8web-light-picture"]) {
+    --tex8web-x-background: var(--tex8web-shown-background);
+    animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 /* (the narrow bar takes its new colors at once, as their transition would
    show the reverse under the cover) */
 .tex8web-from-light .tex8web-controls, .tex8web-from-dark .tex8web-controls {
@@ -2455,6 +2455,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 @keyframes tex8web-recolor-color { from { color: var(--tex8web-x-color); } }
 @keyframes tex8web-recolor-background { from { background-color: var(--tex8web-x-background); } }
 @keyframes tex8web-recolor-border { from { border-bottom-color: var(--tex8web-x-border); } }
+/* (the controls under the cover: the narrow bar's, and the search's close
+   button) */
 .tex8web-from-light .tex8web-control, .tex8web-from-dark .tex8web-control {
     animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
         tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
@@ -2463,36 +2465,60 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
         --tex8web-x-border: #757575; animation: tex8web-recolor-border var(--tex8web-fade) ease-out backwards; }
     .tex8web-from-dark:not(.tex8web-top) .tex8web-controls {
         --tex8web-x-border: #F1EFEE; animation: tex8web-recolor-border var(--tex8web-fade) ease-out backwards; }
-    .tex8web-from-light .tex8web-control { --tex8web-x-color: #ABAAAA; --tex8web-x-background: transparent; }
-    .tex8web-from-dark .tex8web-control { --tex8web-x-color: #ACA5A1; --tex8web-x-background: transparent; }
-    .tex8web-from-light .tex8web-control:hover,
-    .tex8web-from-light .tex8web-control:focus-visible,
-    .tex8web-from-light .tex8web-control:has(:focus-visible) {
-        --tex8web-x-color: #E3E3E3; --tex8web-x-background: #717171; }
-    .tex8web-from-dark .tex8web-control:hover,
-    .tex8web-from-dark .tex8web-control:focus-visible,
-    .tex8web-from-dark .tex8web-control:has(:focus-visible) {
-        --tex8web-x-color: #000000; --tex8web-x-background: #EEEBE9; }
 }
-/* (on a wide screen the controls are above the cover, so each starts
-   from its colors as shown at the click, which tex8web-page.js reads:
-   a document may set the text's color, and a focus ring has the
+.tex8web-from-light .tex8web-control { --tex8web-x-color: #ABAAAA; --tex8web-x-background: transparent; }
+.tex8web-from-dark .tex8web-control { --tex8web-x-color: #ACA5A1; --tex8web-x-background: transparent; }
+.tex8web-from-light .tex8web-control:hover,
+.tex8web-from-light .tex8web-control:focus-visible,
+.tex8web-from-light .tex8web-control:has(:focus-visible) {
+    --tex8web-x-color: #E3E3E3; --tex8web-x-background: #717171; }
+.tex8web-from-dark .tex8web-control:hover,
+.tex8web-from-dark .tex8web-control:focus-visible,
+.tex8web-from-dark .tex8web-control:has(:focus-visible) {
+    --tex8web-x-color: #000000; --tex8web-x-background: #EEEBE9; }
+/* (on a wide screen the bar's controls are above the cover, so each
+   starts from its colors as shown at the click, which tex8web-page.js
+   reads: a document may set the text's color, and a focus ring has the
    browser's color) */
 @keyframes tex8web-recolor-outline { from { outline-color: var(--tex8web-x-outline); } }
 @media (--tex8web-wide) {
     /* (any control may keep the keyboard's focus ring through a click
        on the theme button, as Safari does not focus a clicked button) */
-    .tex8web-from-light .tex8web-control, .tex8web-from-dark .tex8web-control {
+    .tex8web-from-light .tex8web-controls .tex8web-control, .tex8web-from-dark .tex8web-controls .tex8web-control {
         --tex8web-x-color: var(--tex8web-shown-color); --tex8web-x-background: var(--tex8web-shown-background);
         --tex8web-x-outline: var(--tex8web-shown-outline);
         animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards,
             tex8web-recolor-background var(--tex8web-fade) ease-out backwards,
             tex8web-recolor-outline var(--tex8web-fade) ease-out backwards; }
 }
-/* (the search is in the top layer, above the cover, so its colors are
-   the new theme's at once, and its close button's too) */
-.tex8web-from-light .tex8web-search .tex8web-control, .tex8web-from-dark .tex8web-search .tex8web-control {
-    animation: none; }
+/* (the open search is in the top layer, above the page's cover, so
+   tex8web-page.js puts a cover in it too, which fades with the page's.
+   The search's grays show colors under it as the page's do. Its line,
+   which is outside that cover, moves from its color as shown at the
+   click. The field's placeholder changes on the first frame: a
+   ::placeholder rule under the root's class cost 90 ms in Chrome) */
+.tex8web-search > .tex8web-cover { position: absolute; }
+.tex8web-from-light .tex8web-search, .tex8web-from-dark .tex8web-search {
+    --tex8web-x-outline: var(--tex8web-shown-outline);
+    animation: tex8web-recolor-outline var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-light .tex8web-search-glass,
+.tex8web-from-light .tex8web-search-where,
+.tex8web-from-light .tex8web-search-note {
+    --tex8web-x-color: #ABAAAA; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-dark .tex8web-search-glass,
+.tex8web-from-dark .tex8web-search-where,
+.tex8web-from-dark .tex8web-search-note {
+    --tex8web-x-color: #ACA5A1; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-light .tex8web-search-results mark,
+.tex8web-from-light .tex8web-search-results .tex8web-search-hit {
+    --tex8web-x-background: #847950; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-dark .tex8web-search-results mark,
+.tex8web-from-dark .tex8web-search-results .tex8web-search-hit {
+    --tex8web-x-background: #DFD189; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-light .tex8web-search-results [aria-selected="true"] > a {
+    --tex8web-x-background: #717171; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
+.tex8web-from-dark .tex8web-search-results [aria-selected="true"] > a {
+    --tex8web-x-background: #EEEBE9; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 /* (a narrow screen's # is transparent. With a mouse, a # shows only on
    hover, and the mouse is on the theme button) */
 @media (--tex8web-wide) and (hover: none) {

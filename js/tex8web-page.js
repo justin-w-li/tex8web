@@ -242,40 +242,76 @@
     };
     const controls = document.querySelectorAll('.tex8web-controls .tex8web-control');
     const recolors = () => document.getAnimations().filter(move => move.animationName?.startsWith('tex8web-recolor'));
-    let cover, moves = [];
+    // graphics, which look the same in both themes, show through holes in
+    // the cover, as its filter would turn them over. A picture with a dark
+    // copy (its style names the copy: text.lua) stays under the cover, as
+    // text does. A hole leaves out the bar's box, which is above the
+    // graphic and under the cover
+    const graphics = document.querySelectorAll('main img:not([style*="--tex8web-light-picture"])');
+    const bar = document.querySelector('.tex8web-controls');
+    const outside = ([l, t, r, b], [L, T, R, B]) => r <= L || R <= l || b <= T || B <= t ? [[l, t, r, b]]
+      : [[l, t, r, T], [l, B, r, b], [l, Math.max(t, T), L, Math.min(b, B)], [R, Math.max(t, T), r, Math.min(b, B)]]
+        .filter(([l, t, r, b]) => l < r && t < b);
+    // (the open search is in the top layer, above the page's cover, so it
+    // gets a cover of its own: css/tex8web.css)
+    const search = document.getElementById('tex8web-search');
+    let covers = [], moves = [];
     button.addEventListener('click', () => {
       // (each control's colors as shown, from which it moves with the fade
-      // on a wide screen, above the cover: css/tex8web.css. All are read
-      // before any is written, for Safari's restyles)
-      if (motion.matches && layout() === 'wide') {
-        const shown = [...controls].map(control => getComputedStyle(control))
-          .map(({ color, backgroundColor, outlineColor }) => ({ color, background: backgroundColor, outline: outlineColor }));
-        controls.forEach((control, i) => {
-          for (const [name, value] of Object.entries(shown[i])) control.style.setProperty(`--tex8web-shown-${name}`, value);
-        });
+      // on a wide screen, above the cover: css/tex8web.css. Each graphic in
+      // the window, with the color shown behind its transparent parts,
+      // which moves to its new one with the fade, and the open search's
+      // line. All are read before any is written, for Safari's restyles)
+      const shown = motion.matches && layout() === 'wide' && [...controls].map(control => getComputedStyle(control))
+        .map(({ color, backgroundColor, outlineColor }) => ({ color, background: backgroundColor, outline: outlineColor }));
+      const searching = motion.matches && search?.matches(':popover-open'), line = searching && getComputedStyle(search).outlineColor;
+      const holes = [], behind = new Map();
+      if (motion.matches) {
+        // (around the cover's box, the window, or the page's width on a
+        // pinch-zoomed phone: a path of 99999px cut no holes in Chrome 159)
+        holes.push(`M0 0H${Math.max(innerWidth, root.clientWidth)}V${Math.max(innerHeight, root.clientHeight)}H0Z`);
+        const page = getComputedStyle(document.body).backgroundColor, { left, top, right, bottom } = bar.getBoundingClientRect();
+        for (const graphic of graphics) {
+          const box = graphic.getBoundingClientRect();
+          if (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) continue;
+          const own = getComputedStyle(graphic).backgroundColor;
+          behind.set(graphic, own === 'rgba(0, 0, 0, 0)' ? page : own);
+          for (const [l, t, r, b] of outside([box.left, box.top, box.right, box.bottom], [left, top, right, bottom])) {
+            holes.push(`M${l} ${t}H${r}V${b}H${l}Z`);
+          }
+        }
       }
-      cover?.remove();
+      if (shown) controls.forEach((control, i) => {
+        for (const [name, value] of Object.entries(shown[i])) control.style.setProperty(`--tex8web-shown-${name}`, value);
+      });
+      for (const [graphic, color] of behind) graphic.style.setProperty('--tex8web-shown-background', color);
+      if (searching) search.style.setProperty('--tex8web-shown-outline', line);
+      for (const cover of covers) cover.remove();
       root.classList.remove(...fromThemes);
       // (the moves of a switch still fading go on under the new class, as
       // their names stay: they start again from the new cover)
       hold(moves);
       if (motion.matches) {
-        const mine = cover = document.createElement('div');
-        cover.className = 'tex8web-cover';
+        const mine = covers = [document.body, ...searching ? [search] : []].map(parent => {
+          const cover = parent.appendChild(document.createElement('div'));
+          cover.className = 'tex8web-cover';
+          return cover;
+        });
+        mine[0].style.clipPath = `path(evenodd, '${holes.join('')}')`;
         root.classList.add(`tex8web-from-${current()}`);
-        document.body.append(cover);
-        cover.addEventListener('transitionend', () => {
-          mine.remove();
-          if (cover === mine) root.classList.remove(...fromThemes);
+        mine[0].addEventListener('transitionend', () => {
+          for (const cover of mine) cover.remove();
+          if (covers === mine) root.classList.remove(...fromThemes);
         });
         requestAnimationFrame(() => requestAnimationFrame(() => {
           const mineMoves = moves = recolors();
           hold(mineMoves);
-          mine.classList.add('tex8web-fading');
+          for (const cover of mine) cover.classList.add('tex8web-fading');
           // (a fade's start time can be a frame later than this frame's. A
-          // click before then removes the cover, and its fade never starts)
-          mine.getAnimations()[0]?.ready.then(fade => {
-            for (const move of mineMoves) if (move.playState !== 'idle') move.startTime = fade.startTime;
+          // click before then removes the covers, and their fades never start)
+          const [fade, ...fades] = mine.map(cover => cover.getAnimations()[0]);
+          fade?.ready.then(() => {
+            for (const move of [...mineMoves, ...fades]) if (move && move.playState !== 'idle') move.startTime = fade.startTime;
           }, () => {});
         }));
       }

@@ -3069,13 +3069,16 @@ async function reshaping(chrome, file) {
 // the raster and in the colors, under the 0.015 of the smallest jump to
 // the new colors. Each subject: a selector, its property, a
 // pseudo-element, the animation that moves it (on the element itself),
-// and the layout in which the fixture must have one that is not
-// transparent in one of the switches ('both' for each). Run in each
-// layout with a heading as the link's target: to dark mode and back,
-// then back again as dark mode fades in. The search is not a subject: it
-// is in the top layer, above the cover. A linked equation's highlight, a link's underline, and a
-// footnote's line are not subjects: they change on the first frame, for
-// their cost on a long page (css/tex8web.css).
+// the layout in which the fixture must have one that is not transparent
+// in one of the switches ('both' for each, '' for neither), and whether
+// it is above the covers, where it shows the old color as it is. Run in
+// each layout with a heading as the link's target, and on a wide screen
+// with the search open on a query, with a row chosen: to dark mode and
+// back, then back again as dark mode fades in. The search has a cover of
+// its own, as it is in the top layer, and its line is outside it. A
+// linked equation's highlight, a link's underline, and a footnote's line
+// are not subjects: they change on the first frame, for their cost on a
+// long page (css/tex8web.css).
 const recolorSubjects = [
   ['.tex8web-controls', 'border-bottom-color', '', 'border', 'narrow'],
   ['.tex8web-control', 'color', '', 'color', 'narrow'],
@@ -3084,6 +3087,13 @@ const recolorSubjects = [
   ['.tex8web-toc-more', 'color', '', 'color', 'wide'],
   ['.tex8web-toc a', 'background-color', '', 'background', 'wide'],
   ['main :target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target)', 'background-color', '', 'background', 'both'],
+  ['.tex8web-search', 'outline-color', '', 'outline', 'wide', true],
+  ['.tex8web-search-glass', 'color', '', 'color', 'wide'],
+  ['.tex8web-search-results [aria-selected="false"] .tex8web-search-where', 'color', '', 'color', 'wide'],
+  ['.tex8web-search-note', 'color', '', 'color', ''],
+  ['.tex8web-search-results mark', 'background-color', '', 'background', 'wide'],
+  ['.tex8web-search-results .tex8web-search-hit', 'background-color', '', 'background', ''],
+  ['.tex8web-search-results [aria-selected="true"] > a', 'background-color', '', 'background', 'wide'],
 ];
 // (the colors at the click after skip others, before which the old ones
 // are read, or are rest, the colors of the same subjects at rest)
@@ -3104,14 +3114,19 @@ const recolorSwitch = (skip = 0, rest = null) => `(() => {
   const read = () => ({ background: getComputedStyle(document.body).backgroundColor,
     values: subjects.map(([property, pseudo, els]) => els.map(el => getComputedStyle(el, pseudo).getPropertyValue(property))) });
   const old = ${JSON.stringify(rest)} ?? read();
-  let clicks = 0;
+  // (the colors as shown at each click, read before the page script's
+  // listener, for what is above the covers)
+  let clicks = 0, shown;
+  const atClick = () => { shown = read(); };
+  addEventListener('click', atClick, true);
   window.recolored = new Promise(done => button.addEventListener('click', async function switched() {
     if (clicks++ < ${skip}) return;
     button.removeEventListener('click', switched);
+    removeEventListener('click', atClick, true);
     // (an error here, such as a cancelled fade's ready, is reported as a
     // problem, as is a state not reached)
     try {
-      const cover = document.querySelector('.tex8web-cover');
+      const cover = document.querySelector('body > .tex8web-cover');
       const first = { ...read(), filter: cover && getComputedStyle(cover).backdropFilter,
         early: cover?.classList.contains('tex8web-fading') };
       if (!await until(() => !cover || cover.classList.contains('tex8web-fading'))) return done({ error: 'the cover not fading in 5 s' });
@@ -3121,7 +3136,7 @@ const recolorSwitch = (skip = 0, rest = null) => `(() => {
         .some(a => a.animationName === 'tex8web-recolor-' + ${JSON.stringify(recolorSubjects.map(s => s[3]))}[i]
           && Math.abs(a.startTime - fade) < 0.5)));
       if (!await until(() => !document.querySelector('.tex8web-cover'))) return done({ error: 'the cover still there after 5 s' });
-      done({ old, first, moving, last: read() });
+      done({ old, shown, first, moving, last: read() });
     } catch (error) { done({ error: String(error) }); }
   }));
 })()`;
@@ -3225,21 +3240,38 @@ async function recoloring(chrome, file) {
       // the bar slid in, it was above the button, which was then neither
       // hovered nor clicked)
       await finished(page);
+      if (layout === 'wide') {
+        const chosen = await page.evaluate(`(async () => {
+          const pop = document.getElementById('tex8web-search'), input = pop.querySelector('.tex8web-search-field');
+          input.value = 'the';
+          pop.showPopover();
+          input.dispatchEvent(new Event('input'));
+          for (const end = performance.now() + 5000; !pop.querySelector('[role="option"]'); await new Promise(requestAnimationFrame)) {
+            if (performance.now() > end) return false;
+          }
+          input.focus();
+          return true;
+        })()`);
+        if (!chosen) return problems.push(`${layout}: no search results in 5 s`);
+        await page.press('ArrowDown', 40);
+        await finished(page);
+      }
       const found = recolorSubjects.map(() => 0);
-      const judge = (where, { old, first, moving, last }) => {
+      const judge = (where, { old, shown: atClick, first, moving, last }) => {
         if (!first.filter || first.filter === 'none' || first.early) {
           return problems.push(`${where}: ${first.early ? 'the cover fading' : 'no filtered cover'} on the first frame`);
         }
-        recolorSubjects.forEach(([selector, property, pseudo], i) => old.values[i].forEach((was, j) => {
-          const now = first.values[i][j];
+        recolorSubjects.forEach(([selector, property, pseudo, , , above], i) => old.values[i].forEach((rest, j) => {
+          const was = above ? atClick.values[i][j] : rest, now = first.values[i][j];
           if (rgba(was)[3] === 0 && rgba(now)[3] === 0) return;
           found[i]++;
-          const before = over(was, old.background), shown = filtered(first.filter, over(now, first.background));
+          const before = over(was, old.background);
+          const shown = above ? over(now, old.background) : filtered(first.filter, over(now, first.background));
           const jump = oklabDistance(shown, before);
           if (jump >= 0.01) {
             problems.push(`${where}: ${selector}${pseudo} ${j + 1}'s ${property}, ${was} on ${old.background}, then ${now}`
-              + ` on ${first.background} under the cover: ${jump.toFixed(3)} in OKLab from ${hex(before)}; under the cover,`
-              + ` ${nearest(first.filter, before)} is nearest it`);
+              + ` on ${first.background} ${above ? 'above' : 'under'} the cover: ${jump.toFixed(3)} in OKLab from ${hex(before)}`
+              + (above ? '' : `; under the cover, ${nearest(first.filter, before)} is nearest it`));
           }
           if (now !== last.values[i][j] && !moving[i][j]) {
             problems.push(`${where}: ${selector}${pseudo} ${j + 1}'s ${property} not moving to ${last.values[i][j]} with the cover's fade`);
@@ -3283,7 +3315,7 @@ async function recoloring(chrome, file) {
       // the fade ends before then)
       const twice = () => page.evaluate(`(async () => {
         ${click};
-        const cover = document.querySelector('.tex8web-cover');
+        const cover = document.querySelector('body > .tex8web-cover');
         const fading = () => cover.isConnected && cover.getAnimations().some(a => a.startTime !== null);
         for (const end = performance.now() + 5000; cover.isConnected && !fading() && performance.now() < end;) {
           await new Promise(requestAnimationFrame);
@@ -3303,6 +3335,111 @@ async function recoloring(chrome, file) {
       recolorSubjects.forEach(([selector, property, pseudo, , need], i) => {
         if (!found[i] && [layout, 'both'].includes(need)) problems.push(`${layout}: no ${selector}${pseudo} with a ${property}`);
       });
+    });
+  }
+  return problems;
+}
+
+// The graphics that a theme switch shows as they are, at each step of the
+// cover's fade, to dark mode and back: each pixel of a graphic between its
+// colors before and after the switch, and as before on the first frame.
+// An opaque graphic stays as it is, and a transparent one shows the old
+// background fading to the new. On a narrow screen the graphics are half
+// under the bar, which hides them in each frame too. The limit allows for
+// the cover's fit of the bar's colors.
+const graphicSteps = [0, 0.25, 0.5, 0.75];
+async function pictureFading(chrome, file) {
+  const problems = [];
+  for (const [layout, width, height] of [['wide', 1400, 700], ['narrow', 390, 500]]) {
+    await chrome.withPage(pathToFileURL(file).href, { width, height, before: `localStorage.removeItem('tex8web-theme')` }, async page => {
+      // (the first graphic in the middle of the window, or with its top
+      // 20px below the window's, under the bar, scrolled to from below so
+      // that the bar shows)
+      const place = await page.evaluate(`(() => {
+        const img = document.querySelector('main img:not([style*="--tex8web-light-picture"])');
+        if (!img) return null;
+        const r = img.getBoundingClientRect();
+        scrollTo({ top: r.top + scrollY - ('${layout}' === 'wide' ? innerHeight / 2 - r.height / 2 : 20) + 100, behavior: 'instant' });
+        return [r.left + r.width / 2, innerHeight / 2];
+      })()`);
+      if (!place) return problems.push(`${layout}: no graphic without a dark copy`);
+      await page.frame();
+      await page.mouse('wheel', ...place, { deltaY: -100 });
+      await finished(page);
+      await page.evaluate('new Promise(done => setTimeout(done, 300))');
+      // (the boxes of the graphics in the window, inside their edges'
+      // antialiased pixels, in the page's coordinates)
+      // (and the bar's controls, whose icons the cover maps only roughly,
+      // as the recolor checks allow: their pixels are left out)
+      const { boxes, controls } = await page.evaluate(`({
+        boxes: [...document.querySelectorAll('main img:not([style*="--tex8web-light-picture"])')]
+          .map(img => img.getBoundingClientRect()).filter(r => r.bottom > 0 && r.top < innerHeight)
+          .map(r => ({ x: Math.ceil(r.left) + 1, y: Math.ceil(r.top + scrollY) + 1, w: Math.floor(r.right) - Math.ceil(r.left) - 2,
+            h: Math.floor(r.bottom) - Math.ceil(r.top) - 2, under: r.top < document.querySelector('.tex8web-controls').getBoundingClientRect().bottom })),
+        controls: [...document.querySelectorAll('.tex8web-controls .tex8web-control')].map(el => el.getBoundingClientRect())
+          .map(r => [r.left - 1, r.top + scrollY - 1, r.right + 1, r.bottom + scrollY + 1]) })`);
+      const control = (x, y) => controls.some(([l, t, r, b]) => l <= x && x < r && t <= y && y < b);
+      if (boxes.length < 2) return problems.push(`${layout}: ${boxes.length} graphics in the window, not two`);
+      if (layout === 'narrow' && !boxes.every(b => b.under)) return problems.push(`${layout}: the graphics not under the bar`);
+      // (one capture at a time: two at once gave one graphic the other's
+      // rows)
+      const shoot = async () => {
+        const shots = [];
+        for (const box of boxes) {
+          const { width, channels, rows } = decode(Buffer.from(await page.screenshot(box.y, box.h, false), 'base64'));
+          shots.push(Array.from({ length: box.h }, (_, y) => Array.from({ length: box.w }, (_, x) =>
+            [...rows.subarray((y * width + box.x + x) * channels, (y * width + box.x + x) * channels + 3)])));
+        }
+        return shots;
+      };
+      for (const theme of ['dark', 'light']) {
+        const where = `${layout}, to ${theme} mode`;
+        const before = await shoot();
+        // (the click, then the cover's fade and the moves that start with it
+        // held at its start, and the theme icon, which the captures of the
+        // bar's rows hold, at its end)
+        const held = await page.evaluate(`(async () => {
+          document.querySelector('.tex8web-theme').click();
+          const cover = document.querySelector('.tex8web-cover');
+          for (const end = performance.now() + 5000; !cover?.getAnimations().length; await new Promise(requestAnimationFrame)) {
+            if (performance.now() > end) return false;
+          }
+          await cover.getAnimations()[0].ready;
+          await null;
+          for (const a of document.getAnimations()) a.pause();
+          for (const end = performance.now() + 5000; document.querySelector('.tex8web-morphing'); await new Promise(requestAnimationFrame)) {
+            if (performance.now() > end) return false;
+          }
+          return true;
+        })()`);
+        if (!held) {
+          problems.push(`${where}: no fading cover, or the theme icon still reshaping, after 5 s`);
+          continue;
+        }
+        const frames = [];
+        for (const step of graphicSteps) {
+          await page.evaluate(`for (const a of document.getAnimations()) a.currentTime = ${step} * a.effect.getComputedTiming().duration`);
+          frames.push(await shoot());
+        }
+        await page.evaluate(`(async () => {
+          for (const a of document.getAnimations()) a.finish();
+          while (document.querySelector('.tex8web-cover')) await new Promise(requestAnimationFrame);
+        })()`);
+        await finished(page);
+        const after = await shoot();
+        boxes.forEach((box, i) => frames.forEach((frame, k) => {
+          let worst = 0, at;
+          frame[i].forEach((row, y) => row.forEach((pixel, x) => control(box.x + x, box.y + y) || pixel.forEach((v, c) => {
+            const was = before[i][y][x][c], now = after[i][y][x][c];
+            const off = k === 0 ? Math.abs(v - was) : Math.max(0, Math.min(was, now) - v, v - Math.max(was, now));
+            if (off > worst) [worst, at] = [off, [x, y, before[i][y][x], after[i][y][x], pixel]];
+          })));
+          if (worst > 12) {
+            problems.push(`${where}: graphic ${i + 1} at ${graphicSteps[k] * 100}% of the fade, at (${at[0]}, ${at[1]}) of its box,`
+              + ` ${at[4]}: ${worst} levels ${k === 0 ? `from ${at[2]} before the switch` : `outside ${at[2]} before and ${at[3]} after`}`);
+          }
+        }));
+      }
     });
   }
   return problems;
@@ -5945,6 +6082,7 @@ const checks = {
   reshape: [['test-generic'], each(reshaping)],
   recolor: [['test'], each(recoloring)],
   recolorControls: [['test'], each(controlRecoloring)],
+  pictureFade: [['test-dark-picture-graphic'], each(pictureFading)],
   target: [['test-generic', 'test-index'], each(targeting)],
   tint: [['test-lawreview'], each(tinting)],
   clip: [['test-sidenote-clip'], each(clipping)],

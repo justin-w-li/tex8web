@@ -638,10 +638,8 @@
 % Pictures tex4ht generates (TikZ, as \jobname0x.svg and so on) follow the
 % theme through their dark copies (css/tex8web.css). html5.4ht inverts every
 % image named after the job under a dark system setting, even when the
-% reader picks the light theme. The second selector outweighs the filter
-% that the theme switch's cover puts on pictures (css/tex8web.css), so a
-% drawing changes under the cover as text does
-\Css{img[src\string^="\jobname"], img[src\string^="\jobname"][src\string$="x.svg"] { filter: none; }}
+% reader picks the light theme
+\Css{img[src\string^="\jobname"] { filter: none; }}
 
 % --- layout -----------------------------------------------------------------
 
