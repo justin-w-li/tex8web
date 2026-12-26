@@ -297,6 +297,10 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
         touch = true;
         await page.send('Input.synthesizeScrollGesture', { x, y, yDistance: dy, speed: 1200, gestureSourceType: 'touch' });
       },
+      // a pinch that zooms the page by scale about x, y
+      async pinch(x, y, scale) {
+        await page.send('Input.synthesizePinchGesture', { x, y, scaleFactor: scale, gestureSourceType: 'touch' });
+      },
       // a new window size, as when a phone is turned
       async resize(w, h) {
         await page.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile });

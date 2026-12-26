@@ -441,7 +441,7 @@ The search button is at the top right of a wide screen, and at the right end of 
 
 A search matches the start of a word, and a number only as a whole: `3.2` does not find 13.2 or 3.21. When no word starts with it, the words that hold it are listed. Case, accents, and math styles are ignored. A Greek letter is found by its TeX name, as σ by `sigma` and Σ by `Sigma`, and any symbol or operator by its TeX command, as ∈ by `\in` and max by `\max`. Math is also found in the form it is [copied](#copying-text-with-math) in, as x² by `x^2`, ½ by `1/2`, and σ² by `sigma^2` or `\sigma^2`. Readers choose a result with the arrow keys or the pointer, and go to it with Enter or a click. Enter with no result chosen goes to the first. Escape, the close button, or a result followed closes the search. The query stays, and is selected when the search opens again. Text selected on the page, up to 64 characters on one line, is searched for when the search opens. A match in the text, and a word in a definition, stay marked on the page until the field changes or another link is followed.
 
-On a wide screen, the page beside the search can be read and clicked while the search is open. On a narrow screen, a tap outside the search closes it. The search and the table of contents drawer close each other.
+The page beside the search can be read, scrolled, and clicked while the search is open, so that readers can copy text from it into the field. On a phone, the page shows below the field while the query is empty. The search and the table of contents drawer close each other.
 
 ### Keys
 

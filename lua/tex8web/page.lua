@@ -394,8 +394,7 @@ end
 
 -- the search: a button at the end of the controls, and the popover it
 -- opens, with the field's row and the results under it. tex8web-page.js
--- does the searching and makes the popover auto on a narrow screen; without
--- it, the button is hidden (css/tex8web.css).
+-- does the searching; without it, the button is hidden (css/tex8web.css).
 local function search_popover(controls, body, context)
   local open, close = label(context, "openSearch"), label(context, "closeSearch")
   control(controls, "search", {class = "tex8web-control tex8web-search-button", type = "button",

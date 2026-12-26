@@ -1461,7 +1461,8 @@ async function searchForms(chrome, file) {
     else if (await page.evaluate(covered)) problems.push('the drawer closed: the text covered');
   });
   // On a phone, the open drawer: a swipe over it or beside it leaves the
-  // page where it is
+  // page where it is. Closing, its dim drops at once: Safari tints the
+  // strip under its toolbar from a fading dim, and kept that tint
   await chrome.withPage(url, { width: 390, height: 844 }, async page => {
     const from = await page.evaluate(`(() => {
       const top = Math.round((document.documentElement.scrollHeight - innerHeight) / 2);
@@ -1475,9 +1476,30 @@ async function searchForms(chrome, file) {
       const y = await page.evaluate('scrollY');
       if (Math.abs(y - from) > 0.5) problems.push(`the drawer open on a phone: a swipe ${where} it moved the page from ${from}px to ${Math.round(y)}px`);
     }
+    const dim = await page.evaluate(`(() => {
+      const toc = document.getElementById('tex8web-toc');
+      toc.hidePopover();
+      return getComputedStyle(toc).outlineColor;
+    })()`);
+    if (!/^rgba\(.*, 0\)$|transparent/.test(dim)) problems.push(`the drawer closing on a phone: its dim ${dim}, not gone at once`);
+  });
+  // At 1400px, a pinch that zooms the page in leaves the open search at
+  // the top of the layout viewport, with the controls
+  await chrome.withPage(url, { width: 1400, height: 900 }, async page => {
+    await page.evaluate(`document.getElementById('tex8web-search').showPopover()`);
+    await page.frame();
+    await page.pinch(700, 800, 2);
+    const [scale, shift, top] = await until(() => page.evaluate(`(async () => {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      return [visualViewport.scale, visualViewport.offsetTop, document.getElementById('tex8web-search').getBoundingClientRect().top];
+    })()`), ([s, o]) => s > 1.5 && o > 50, 3000) ?? [];
+    if (!(scale > 1.5)) problems.push('a pinch at 1400px did not zoom the page');
+    else if (Math.abs(top) > 0.5) problems.push(`zoomed in by a pinch with the visual viewport ${Math.round(shift)}px down, the search's top at ${Math.round(top)}px, not 0`);
   });
   // On a phone, the search open with no results: a swipe below the field's
-  // row scrolls the page and leaves the search open, and a tap there closes it
+  // row scrolls the page, and a tap there reaches the page, and both leave
+  // the search open
   await chrome.withPage(url, { width: 390, height: 844 }, async page => {
     const pop = `document.getElementById('tex8web-search')`;
     const from = await page.evaluate(`(() => {
@@ -1491,8 +1513,10 @@ async function searchForms(chrome, file) {
     const [y, open] = await page.evaluate(`[scrollY, ${pop}.matches(':popover-open')]`);
     if (y < from + 100) problems.push(`the empty search open on a phone: a swipe below it moved the page from ${from}px to ${Math.round(y)}px`);
     if (!open) problems.push('the empty search open on a phone: a swipe below it closed it');
+    await page.evaluate(`addEventListener('click', event => { window.tapped = event.target !== document.getElementById('tex8web-search'); }, { once: true, capture: true })`);
     await page.tap(195, 600);
-    if (!await until(() => page.evaluate(`!${pop}.matches(':popover-open')`))) problems.push('the empty search open on a phone: a tap below it left it open');
+    if (!await until(() => page.evaluate('window.tapped'), Boolean, 1000)) problems.push('the empty search open on a phone: a tap below it did not reach the page');
+    if (!await page.evaluate(`${pop}.matches(':popover-open')`)) problems.push('the empty search open on a phone: a tap below it closed it');
   });
   return problems;
 }
@@ -1602,7 +1626,7 @@ async function searchKeys(chrome, file) {
     const state = () => page.evaluate(`(() => {
       const pop = document.getElementById('tex8web-search'), input = pop.querySelector('.tex8web-search-field');
       const rows = [...pop.querySelectorAll('[role="option"]')];
-      return { open: pop.matches(':popover-open'), type: pop.popover, field: document.activeElement === input,
+      return { open: pop.matches(':popover-open'), field: document.activeElement === input,
         button: document.activeElement?.matches('.tex8web-search-button'), value: input.value,
         selected: [input.selectionStart, input.selectionEnd], lit: rows.findIndex(li => li.ariaSelected === 'true') };
     })()`);
@@ -1657,13 +1681,15 @@ async function searchKeys(chrome, file) {
     if (seeded?.value !== picked) problems.push(`a selection of "${picked}" opened the search with "${seeded?.value}"`);
     await page.evaluate(`document.querySelector('.tex8web-search-field').setSelectionRange(1, 3)`);
     await page.resize(700, 900);
-    const narrow = await until(state, s => s.type === 'auto');
+    await page.frame();
+    const narrow = await state();
     if (!narrow?.open || !narrow.field || narrow.selected.join() !== '1,3') {
       problems.push(`narrowed past 48rem, the search was ${JSON.stringify(narrow)}, not open with its field's focus and selection`);
     }
     await page.evaluate('document.activeElement.blur()');
     await page.resize(1400, 900);
-    const widened = await until(state, s => s.type === 'manual');
+    await page.frame();
+    const widened = await state();
     if (!widened?.open || widened.field) problems.push(`widened past 48rem without the field's focus, the search was ${JSON.stringify(widened)}, not open without it`);
     return problems;
   });
@@ -1864,7 +1890,7 @@ async function searching(chrome, file) {
   });
   // (a phone's keyboard shrinks only the visual viewport, which Chrome
   // shrinks only by a pinch, so the check sets one of its own)
-  const keyboard = `Object.defineProperty(window, 'visualViewport', { value: Object.assign(new EventTarget(), { offsetTop: 0, height: innerHeight }) })`;
+  const keyboard = `Object.defineProperty(window, 'visualViewport', { value: Object.assign(new EventTarget(), { offsetTop: 0, height: innerHeight, scale: 1 }) })`;
   await chrome.withPage(url, { width: 390, height: 844, before: keyboard }, async page => {
     await page.press('/', 191);
     const open = `document.getElementById('tex8web-search').matches(':popover-open') && document.activeElement === document.querySelector('.tex8web-search-field')`;

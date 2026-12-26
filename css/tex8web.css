@@ -1771,11 +1771,13 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     width: min(var(--tex8web-margin), 85vw - 2 * var(--tex8web-toc-pad)); height: auto;
     max-height: none; margin: 0; padding: var(--tex8web-toc-top) var(--tex8web-toc-pad) var(--tex8web-toc-end); border: 0;
     border-inline-end: 1px solid color-mix(in srgb, currentColor 15%, transparent);
-    color: var(--tex8web-text); background-color: var(--tex8web-bg); overflow-y: auto;
+    color: var(--tex8web-text); background-color: var(--tex8web-bg); overflow: hidden auto;
     scrollbar-width: none; outline: 100vmax solid transparent;
     scroll-padding-block: var(--tex8web-edge); overflow-anchor: none; }
 /* (scrolls without a scroll bar: ::-webkit-scrollbar for Safari before
-   18.2). An entry scrolled to stops short of the fades below. tex8web-page.js
+   18.2, and only up and down: with overflow-x auto, which overflow-y auto
+   implies, a trackpad moved the box a little sideways in Chrome and
+   Safari. The search's results scroll the same way). An entry scrolled to stops short of the fades below. tex8web-page.js
    scrolls the box as the rows above an entry open and close, which
    scroll anchoring would also do. */
 .tex8web-toc::-webkit-scrollbar { display: none; }
@@ -1819,15 +1821,17 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     .tex8web-toc-cover { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .tex8web-toc { translate: -100% 0; transition: translate var(--tex8web-fade) var(--tex8web-leave),
-        outline-color var(--tex8web-fade) var(--tex8web-leave); }
+    /* (the dim fades in as the drawer opens, and drops at once as it
+       closes: Safari on an iPhone tints the strip under its toolbar from
+       the fading outline, and kept a half-dimmed color there after it) */
+    .tex8web-toc { translate: -100% 0; transition: translate var(--tex8web-fade) var(--tex8web-leave); }
     /* (a closing drawer kept drawn until it has slid out, by
        tex8web-page.js's class. A transition of display would not do:
        Safari on iPhone ignores it, and it would also play as the column
        turns into the drawer when the window narrows) */
     .tex8web-toc.tex8web-closing { display: block; }
-    .tex8web-toc:popover-open { translate: 0; transition-duration: calc(1.5 * var(--tex8web-fade));
-        transition-timing-function: ease; }
+    .tex8web-toc:popover-open { translate: 0; transition: translate calc(1.5 * var(--tex8web-fade)) ease,
+        outline-color calc(1.5 * var(--tex8web-fade)) ease; }
     @starting-style { .tex8web-toc:popover-open { translate: -100% 0;
         outline-color: transparent; } }
 }
@@ -1960,7 +1964,9 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 .tex8web-search:popover-open { display: flex; }
 /* (from 48rem, the line on the left and below is an outline, clipped at
    the top and the right: Chrome fades a 1px border along a curved corner
-   between two sides that have one and two that have none) */
+   between two sides that have one and two that have none. Every line of
+   the search has one color, so that the line under the field looks the
+   same with results under it and without) */
 @media (min-width: 48rem) {
     .tex8web-search { --tex8web-search-room: max(var(--tex8web-gutter), 50% - var(--tex8web-textwidth) / 2);
         inset: var(--tex8web-visible-top, 0px) 0 auto auto; box-sizing: border-box;
@@ -1968,7 +1974,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
         border: 0; border-radius: 0 0 0 0.5rem;
         outline: 1px solid color-mix(in srgb, currentColor 15%, transparent); clip-path: inset(0 0 -1px -100vw); }
     .tex8web-search.tex8web-full { border-radius: 0; }
-    .tex8web-search-body { border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+    .tex8web-search-body { border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
 }
 /* (the field's row as high as the bar, its magnifier and its typed text
    on the icons' line. The text is 2px above center, where capitals look
@@ -1976,7 +1982,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 .tex8web-search-head { display: flex; flex: none; align-items: center;
     padding: calc(env(safe-area-inset-top, 0px) + 0.625rem) 0.875rem 0.625rem;
     font-size: 1rem; background-color: var(--tex8web-bg);
-    border-bottom: 0 solid color-mix(in srgb, currentColor 10%, transparent); }
+    border-bottom: 0 solid color-mix(in srgb, currentColor 15%, transparent); }
 .tex8web-search-glass { display: inline-flex; flex: none; margin-inline-start: -0.375rem;
     padding: 0.375rem 0.125rem 0.375rem 0.375rem; color: var(--tex8web-muted); }
 .tex8web-search-field { flex: auto; min-width: 0; height: 2rem; box-sizing: border-box; margin: 0;
@@ -1991,7 +1997,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
    a list that fits does not bounce in Safari, and the wheel over it
    moves the page). 6px more below the last row, as the rows' padding
    looks less than the panel's edge */
-.tex8web-search-body { flex: auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+.tex8web-search-body { flex: auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain;
     padding: 0.625rem 0.875rem calc(0.625rem + 6px); scroll-padding-block: 0.625rem; font-size: 1rem; }
 .tex8web-search:not(.tex8web-search-scrolls) .tex8web-search-body { overflow-y: hidden;
     overscroll-behavior: auto; }
@@ -2000,7 +2006,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
    band, as the drawer does. --tex8web-search-below: what the search
    reaches past the part of the window shown, above which its results
    end. With no results, the page shows below the field's row and
-   scrolls under it, and a tap on it closes the search) */
+   scrolls under it) */
 @media not (min-width: 48rem) {
     .tex8web-search { --tex8web-search-below: calc(50vh + var(--tex8web-keyboard, 0px) - var(--tex8web-visible-top, 0px));
         inset: var(--tex8web-visible-top, 0px) 0 -50vh; width: auto; height: auto; max-height: none; border: 0;

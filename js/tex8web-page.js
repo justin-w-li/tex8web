@@ -2453,45 +2453,22 @@
         && !(event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) CSS.highlights?.delete('tex8web-found');
     });
 
-    // A manual popover from 48rem with a mouse, which a click beside leaves
-    // open, and an auto one below or on a touch screen, which a tap beside
-    // closes. A shown popover whose type changes is hidden, without events
-    // (HTML, "popover attribute change steps"), so it is shown again, with
-    // its field's focus and selection.
-    const side = matchMedia('(min-width: 48rem) and (pointer: fine)'), fine = matchMedia('(pointer: fine)');
+    // (the popover is manual at every width: a click or tap beside it
+    // leaves it open, so that the reader can copy from the page into it)
+    const fine = matchMedia('(pointer: fine)'), full = matchMedia('not (min-width: 48rem)');
     const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-    let switching = false, opening = false, followed = false;
-    const kind = () => {
-      const type = side.matches ? 'manual' : 'auto';
-      if (pop.popover === type) return;
-      const shown = pop.matches(':popover-open'), focused = document.activeElement === input;
-      const { selectionStart, selectionEnd } = input;
-      pop.popover = type;
-      if (!shown) return;
-      // (the field's autofocus would take the focus from elsewhere)
-      const autofocus = input.autofocus;
-      input.autofocus = false;
-      switching = true;
-      pop.showPopover();
-      switching = false;
-      input.autofocus = autofocus;
-      if (!focused) return;
-      input.focus({ preventScroll: true });
-      input.setSelectionRange(selectionStart, selectionEnd);
-    };
-    kind();
-    side.addEventListener('change', kind);
-    beside(pop);
+    let opening = false, followed = false;
     // With a phone's keyboard up, only the visual viewport shrinks (Safari
     // on iPhone, and Chrome on Android by default). The open search is
     // told where the visual viewport starts and how tall the keyboard is
-    // (css/tex8web.css).
+    // (css/tex8web.css). A page zoomed in by a pinch keeps the search at
+    // the layout viewport's top, with the bar and the controls.
     let frame = 0;
     const visible = () => {
       frame = 0;
-      const { offsetTop, height } = visualViewport;
-      pop.style.setProperty('--tex8web-visible-top', `${offsetTop}px`);
-      pop.style.setProperty('--tex8web-keyboard', `${Math.max(0, root.clientHeight - height)}px`);
+      const { offsetTop, height, scale } = visualViewport;
+      pop.style.setProperty('--tex8web-visible-top', `${scale > 1.01 ? 0 : offsetTop}px`);
+      pop.style.setProperty('--tex8web-keyboard', `${Math.max(0, root.clientHeight - height * scale)}px`);
     };
     const viewed = () => { frame ||= requestAnimationFrame(visible); };
     // Opening, the search closes the drawer, and a short selection on the
@@ -2500,7 +2477,6 @@
     // goes back to the button, unless a result was followed.
     pop.addEventListener('beforetoggle', event => {
       const open = event.newState === 'open';
-      if (switching) return;
       const listen = open ? 'addEventListener' : 'removeEventListener';
       visualViewport[listen]('resize', viewed);
       visualViewport[listen]('scroll', viewed);
@@ -2586,10 +2562,11 @@
       input.focus();
       input.select();
     }, true);
-    // The page under an auto search does not scroll, and the field's text
-    // does when it is wider than the field. A swipe that moved the page on
-    // a phone also moved the search with the window's top.
-    keepStill([pop], () => pop.popover === 'auto', event => event.target === input && input.scrollWidth > input.clientWidth);
+    // Below 48rem, the page under the search's row and results does not
+    // scroll, and the field's text does when it is wider than the field. A
+    // swipe that moved the page on a phone also moved the search with the
+    // window's top.
+    keepStill([pop], () => full.matches, event => event.target === input && input.scrollWidth > input.clientWidth);
     // A list that fits does not scroll, so that Safari does not bounce it
     // and the wheel over it moves the page beside the sidebar. A sidebar as
     // tall as the window has square corners (css/tex8web.css). The math
