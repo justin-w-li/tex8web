@@ -1951,15 +1951,15 @@ function tex8web(config, tex, sizes) {
     // own box, as 1.5\width, stays as written, with a point for a comma:
     // the mpadded reads a value that names width, height, or depth
     // as that share of its child's dimension (MathJax's CommonMpadded
-    // dimen). With any other name, as \totalheight, which the mpadded would
-    // read as its child's width, the text keeps its own width (macros.lua
-    // writes a register's value). A length in em or ex stays in the font of
-    // the text, also of a size command before the box, as \small, which
-    // textmacros gives only to token nodes: the mpadded goes in an mstyle of
-    // that size. A length in TeX's other units, also with spaces and a
-    // decimal comma,
-    // is written in body ems, by the document's size (tex.pt), and marked
-    // tex8web-fixed with them, for the wrapper below: MathJax reads pt as a
+    // dimen). With any other name, as \totalheight, which the mpadded
+    // would read as its child's width, the text keeps its own width
+    // (macros.lua writes a register's value). A length in em or ex stays
+    // in the font of the text, also of a size command before the box, as
+    // \small, which textmacros gives only to token nodes: the mpadded goes
+    // in an mstyle of that size. A length in TeX's other units, also with
+    // spaces and a decimal comma, is written in body ems, by the document's
+    // size (tex.pt), and marked tex8web-fixed with them, for the wrapper
+    // below: MathJax reads pt as a
     // tenth of the local em and in, cm, mm, and px as CSS units, and would
     // read bp, dd, cc, and sp as a share of the child's width. TeX's px is
     // pdfTeX's \pdfpxdimen, 1bp. A width with a + is that width, where the

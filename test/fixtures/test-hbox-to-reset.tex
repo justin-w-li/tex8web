@@ -5,7 +5,7 @@
 % text and set back to its first value, one assigned in a group, one set
 % in the text after the first formula, one made in the text, a \makebox
 % that spreads its text, and a box with glue that stretches without end
-% in its text, which are left as they are.
+% in its text, also through a macro, which are left as they are.
 \documentclass{article}
 \newlength{\rb}
 \setlength{\rb}{1.5em}
@@ -17,6 +17,7 @@
 \newlength{\re}
 \newlength{\rg}
 \setlength{\rg}{1em plus 1fill}
+\newcommand{\rgm}{\rg}
 \begin{document}
 First, $[\rgap]$. \setlength{\rb}{3em}Then $[\rgap]$, in a group
 {\setlength{\rb}{1em}$[\rgap]$}, and after it $[\rgap]$.
@@ -25,5 +26,6 @@ Assigned in a group, {\rd=20pt $[\hbox to\rd{}]$}.
 \setlength{\re}{2em}Set after the first formula, $[\hbox to\re{}]$.
 \newlength{\rf}\setlength{\rf}{1em}Made in the text, $[\hbox to\rf{}]$.
 Spread, $[\makebox[\rc][s]{a b}]$. Glue in a box,
-$[\hbox to 3em{a\hspace{\rg}b}]$.
+$[\hbox to 3em{a\hspace{\rg}b}]$, and through a macro,
+$[\hbox to 3em{a\hspace{\rgm}b}]$.
 \end{document}

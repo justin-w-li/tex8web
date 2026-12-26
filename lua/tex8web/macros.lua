@@ -376,6 +376,18 @@ end
 -- is.
 local commands = {hbox = true, makebox = true, mathmakebox = true, hspace = true, hskip = true, kern = true}
 local sized
+-- whether the text names a length that stretches without end
+-- (lengths.fill), also through macros whose body is a length
+local function stretches(text, lengths)
+  for name in text:gmatch("\\([%a@]+)") do
+    for _ = 1, 10 do
+      if lengths.fill[name] then return true end
+      name = (lengths.macros[name] or ""):match("\\([%a@]+)")
+      if not name then break end
+    end
+  end
+  return false
+end
 local function box(text, i, name, lengths)
   local width = function(m, x, b) return string.format("{%.4f %.4f %.4f}", m, x, b) end
   if name == "hbox" then
@@ -389,10 +401,7 @@ local function box(text, i, name, lengths)
     local left, right
     left, content = fill(content)
     right, content = fill(content, true)
-    if content:find("\\hfil") or content:find("\\hss%f[^%a@]") then return end
-    for inner in content:gmatch("\\([%a@]+)") do
-      if lengths.fill[inner] then return end
-    end
+    if content:find("\\hfil") or content:find("\\hss%f[^%a@]") or stretches(content, lengths) then return end
     local align = left > right and "r" or left == right and left > 0 and "c" or "l"
     return "\\webhbox" .. width(m, x, b) .. "{" .. align .. "}{" .. sized(content, lengths) .. "}", g + 1
   elseif name == "makebox" or name == "mathmakebox" then

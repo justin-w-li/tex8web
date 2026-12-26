@@ -1086,7 +1086,8 @@ const speech = {
   'test-hbox-to-early': [/^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
     /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){2}(?:(?!aria-label='open bracket close bracket')[^])*$/],
   'test-hbox-to-reset': [/^(?:(?:(?!aria-label='open bracket t o close bracket')[^])*aria-label='open bracket t o close bracket'){4}(?:(?!aria-label='open bracket t o close bracket')[^])*$/,
-    /^(?![^]*data-align)/],
+    /^(?![^]*data-align)/,
+    /^(?:(?:(?!aria-label='open bracket t o 3 e m a b close bracket')[^])*aria-label='open bracket t o 3 e m a b close bracket'){2}(?:(?!aria-label='open bracket t o 3 e m a b close bracket')[^])*$/],
   // (a blank of a length given by a macro read as no words, never as
   // "t o" or a name, with no error and no name in red)
   'test-length-macro': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
