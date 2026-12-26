@@ -6,6 +6,8 @@
 // test/shots.mjs, while other documents build.
 //   node test/compare.mjs [--base <commit>] [--shard k/n] [--bases <dir>]
 //     [--out <dir>] [document names...]
+//   node test/compare.mjs --base-only [--base <commit>] [--shard k/n]
+//     [--bases <dir>] [document names...]
 //   node test/compare.mjs --sum <directory> [--out <dir>]
 // Names restrict the run to those documents. --base compares with that
 // commit in place of the merge base: CI's checks of a branch take the
@@ -15,6 +17,9 @@
 // shard: "k/n". --sum merges the compare.json and differing screens of
 // every shard, each in a directory of its own in <directory>, into <out>,
 // prints the lists as Markdown, and exits 1 if a shard is missing.
+// --base-only builds the documents at the base and compares nothing, so
+// that CI keeps the base pages of each commit of main for the branches
+// that leave main there.
 // A document on one side only is new or removed, and is not built. The
 // merge base, or the --base commit, is extracted with git
 // archive into <bases>/<commit>/tex8web, with this checkout's node_modules,
@@ -23,7 +28,10 @@
 // first removes each other base that no worktree's branch left main at,
 // unless another run holds its lock. Each page that looks different or
 // failed is compared once more after the other documents, one page at a
-// time (on CI, as many as builds), and its outcome is the second one. Its base page is first compared
+// time (on CI, as many as builds), and its outcome is the second one. When
+// more than AGAIN_ALL pages look different, only a SAMPLE of them is
+// compared again, and the others keep their first outcome. The base page
+// of a page compared again is first compared
 // with itself, so that the base's cached strip hashes are from a shot taken
 // then. A page that still looks different is unstable if its base page differs from itself in every screen that
 // differs from this checkout's. Exits 1 if a build or comparison failed, 3
@@ -49,11 +57,11 @@ import { parseArgs } from 'node:util';
 import * as branch from './lib/build.mjs';
 import { lock, noLockf } from './lib/slots.mjs';
 
-const { largestFirst, pool, root, run, workers } = branch;
+const { largestFirst, pool, root, run, sample, workers } = branch;
 // npm runs a script in tex8web's directory and sets INIT_CWD to where npm
 // was run
 const at = path => resolve(process.env.npm_lifecycle_event ? process.env.INIT_CWD ?? process.cwd() : process.cwd(), path);
-const usage = 'usage: node test/compare.mjs [--base <commit>] [--shard k/n] [--bases <dir>] [--out <dir>] [document names...], or --sum <directory> [--out <dir>]';
+const usage = 'usage: node test/compare.mjs [--base <commit>] [--shard k/n] [--bases <dir>] [--out <dir>] [--base-only] [document names...], or --sum <directory> [--out <dir>]';
 const refuse = message => {
   console.error(message);
   process.exit(2);
@@ -62,13 +70,13 @@ const refuse = message => {
 let parsed;
 try {
   parsed = parseArgs({ allowPositionals: true, options: {
-    base: { type: 'string' }, shard: { type: 'string' }, sum: { type: 'string' }, bases: { type: 'string' }, out: { type: 'string' } } });
+    base: { type: 'string' }, shard: { type: 'string' }, sum: { type: 'string' }, bases: { type: 'string' }, out: { type: 'string' }, 'base-only': { type: 'boolean' } } });
 } catch (error) {
   refuse(`${error.message}\n${usage}`);
 }
 const { values: options, positionals } = parsed;
 const [, shard, shards] = options.shard?.match(/^(\d+)\/(\d+)$/)?.map(Number) ?? [];
-if (options.shard !== undefined && !(shard >= 1 && shard <= shards) || options.sum !== undefined && (options.sum === '' || positionals.length)) {
+if (options.shard !== undefined && !(shard >= 1 && shard <= shards) || options.sum !== undefined && (options.sum === '' || positionals.length || options['base-only'])) {
   refuse(usage);
 }
 const bases = at(options.bases ?? join(root, 'build/base'));
@@ -160,8 +168,6 @@ const either = name => sides.branch.get(name) ?? sides.base.get(name);
 const names = shards ? largestFirst(asked.map(either)).filter((d, i) => i % shards === shard - 1).map(d => d.name).sort() : asked;
 
 mkdirSync(logs, { recursive: true });
-console.error(`building ${names.length} document(s) on this checkout and at ${commit}`);
-const started = Date.now();
 const safe = name => name.replace(/[^A-Za-z0-9]/g, '_');
 const where = { base: `at ${commit}`, branch: 'on this checkout' };
 
@@ -174,6 +180,16 @@ async function side(lib, key, name) {
   writeFileSync(log, result.log);
   return { html, failed: result.code !== 0 && `failed to build ${where[key]}, exit ${result.code} (log: ${log})` };
 }
+
+if (options['base-only']) {
+  const atBase = names.filter(name => sides.base.has(name));
+  console.error(`building ${atBase.length} document(s) at ${commit}`);
+  const built = await pool(largestFirst(atBase.map(name => sides.base.get(name))).map(doc => doc.name), workers, name => side(base, 'base', name));
+  console.log(`${built.filter(result => !result.failed).length} of ${atBase.length} document(s) built at ${commit} in ${join(tree, 'build/test')}`);
+  process.exit(0);
+}
+console.error(`building ${names.length} document(s) on this checkout and at ${commit}`);
+const started = Date.now();
 
 async function compare(name) {
   if (!sides.base.has(name)) return { name, kind: 'new', outcome: `new: no page at ${commit}` };
@@ -250,9 +266,15 @@ await Promise.all(results.map(result => result.shots));
 // reused. A page looks different only where its shot differs from the
 // base's cached strip hash and from a new shot of the base. The base is
 // compared with itself first, so that its cached hashes are not from a
-// shot taken under the load of the first comparisons
+// shot taken under the load of the first comparisons. When many pages look
+// different, as when a branch changes every page, a sample tells as much:
+// in two such runs on CI, of 666 and 822 pages, none was unstable. Every
+// page that failed is compared again
+const AGAIN_ALL = 50, SAMPLE = 20;
+const looked = results.filter(result => result.kind === 'looks');
+const twice = new Set(looked.length > AGAIN_ALL ? sample(looked, SAMPLE) : looked);
 const again = {};
-await pool(results.filter(result => result.kind === 'looks' || result.kind === 'failed'), process.env.CI ? workers : 1, async first => {
+await pool(results.filter(result => twice.has(result) || result.kind === 'failed'), process.env.CI ? workers : 1, async first => {
   console.error(`${first.name}: comparing again`);
   const screensDir = join(out, 'compare', safe(first.name)), kept = `${screensDir}.first`;
   rmSync(kept, { recursive: true, force: true });
@@ -281,7 +303,8 @@ const sorted = Object.fromEntries(Object.keys(again).sort().map(name => [name, a
 writeFileSync(join(out, 'compare.json'), `${JSON.stringify({ base: commit, ...shards && { shard: options.shard }, ...listed, again: sorted }, null, 2)}\n`);
 console.log(`${results.length} document(s): ${listed.unchanged.length} unchanged, ${listed.changed.length} changed, `
   + `${listed.looksDifferent.length} look different, ${listed.unstable.length} unstable, ${listed.new.length} new, `
-  + `${listed.removed.length} removed, ${listed.failed.length} failed; ${Object.keys(again).length} compared twice`);
+  + `${listed.removed.length} removed, ${listed.failed.length} failed; ${Object.keys(again).length} compared twice`
+  + (twice.size < looked.length ? ` (a sample of the ${looked.length} that looked different)` : ''));
 console.log(`pages at ${commit} in ${join(tree, 'build/test')}, on this checkout in ${join(root, 'build/test')}`);
 console.log(`differing screens in ${join(out, 'compare')}, logs in ${logs}, outcomes in ${join(out, 'compare.json')}`);
 console.log(`done in ${Math.round((Date.now() - started) / 1000)}s`);

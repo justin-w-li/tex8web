@@ -116,13 +116,17 @@ jobs:
       - if: ${{ !cancelled() }}
         run: node --test test/chrome.test.mjs test/shots.test.mjs
 
-  # test:compare in shards, each building both sides of its documents. Not
-  # on main, where the merge base is the commit itself. An intended change
-  # exits 3, which passes: compare-sum lists the pages for the person or
-  # gate that judges them. The base comes from the run's input, as a branch
-  # checked before its merge may build on merges not yet pushed to main
+  # test:compare in shards, each building both sides of its documents. An
+  # intended change exits 3, which passes: compare-sum lists the pages for
+  # the person or gate that judges them. The base comes from the run's
+  # input, as a branch checked before its merge may build on merges not yet
+  # pushed to main. Each shard's base pages are kept in a cache for each
+  # commit, so a later run with the same base and shard reuses them as
+  # npm test reuses a build: a page whose stamp differs is built again. A
+  # branch's run can read only caches its own branch or main saved, so a
+  # push to main builds main's base pages and saves them, and compares
+  # nothing, as its merge base is the commit itself
   compare:
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     container: *texlive
@@ -130,23 +134,49 @@ jobs:
       fail-fast: false
       matrix:
         shard: [1, 2, 3, 4]
+    env:
+      SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - *node
       - *install
-      - *chromium
-      - env:
+      - if: github.event_name != 'push'
+        run: apt-get update && apt-get install -y --no-install-recommends chromium
+      - id: base
+        env:
           BASE: ${{ inputs.base }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          commit=$(git rev-parse --verify "${BASE:-$(git merge-base origin/main HEAD)}^{commit}")
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "dir=build/base/$(echo "$commit" | cut -c1-12)" >> "$GITHUB_OUTPUT"
+      # (the image and the lockfile in the key, as the stamps of builds made
+      # with others never match)
+      - id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.base.outputs.dir }}
+          key: compare-base-${{ steps.base.outputs.commit }}-${{ matrix.shard }}-${{ strategy.job-total }}-${{ hashFiles('Dockerfile', 'package-lock.json') }}
+      - id: compare
+        env:
+          BASE: ${{ steps.base.outputs.commit }}
+          ONLY: ${{ github.event_name == 'push' && '--base-only' || '' }}
+        run: |
           set +e
-          node test/compare.mjs --base "${BASE:-$(git merge-base origin/main HEAD)}" --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+          node test/compare.mjs --base "$BASE" --shard "$SHARD" $ONLY
           code=$?
           [ $code = 3 ] && code=0
           exit $code
-      - if: ${{ !cancelled() }}
+      # (only when test:compare ran to its end, so that no half-built base
+      # is kept: a cache entry is never replaced)
+      - if: ${{ !cancelled() && steps.cache.outputs.cache-hit != 'true' && (steps.compare.outcome == 'success' || hashFiles('build/compare/compare.json') != '') }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.base.outputs.dir }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - if: ${{ !cancelled() && github.event_name != 'push' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: compare-${{ matrix.shard }}
@@ -159,7 +189,7 @@ jobs:
   # differing screens in one artifact
   compare-sum:
     needs: compare
-    if: ${{ !cancelled() && needs.compare.result != 'skipped' }}
+    if: ${{ !cancelled() && github.event_name != 'push' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

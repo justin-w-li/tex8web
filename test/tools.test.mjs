@@ -1,6 +1,6 @@
-// Tests of tex8web --version and --help, diff.mjs, png.mjs, the name checks of
-// the test scripts, and the copy of biber they run. Run by npm test, or
-// alone:
+// Tests of tex8web --version and --help, diff.mjs, png.mjs, the sample that
+// compare.mjs compares again, the name checks of the test scripts, and the
+// copy of biber they run. Run by npm test, or alone:
 //   node --test test/tools.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
-import { strayKeys } from './lib/build.mjs';
+import { sample, strayKeys } from './lib/build.mjs';
 import { decode, encode } from './lib/png.mjs';
 
 // every command has a deadline, as a hung one would hold up the other tests
@@ -148,6 +148,19 @@ for (const script of ['run', 'visual', 'page']) {
     assert.doesNotMatch(result.stdout, /all passed/);
   });
 }
+
+test('the sample compared again holds the largest pages and an even spread of the rest, each once', () => {
+  const pages = Array.from({ length: 205 }, (_, i) => i);
+  const chosen = sample(pages, 20);
+  assert.equal(chosen.length, 20);
+  assert.equal(new Set(chosen).size, 20);
+  assert.deepEqual(chosen.slice(0, 10), pages.slice(0, 10));
+  // (the rest: one of each tenth of the 195 smaller pages, the smallest included)
+  for (let k = 0; k < 10; k++) assert.ok(chosen.slice(10).some(i => i >= 10 + k * 19.5 && i < 10 + (k + 1) * 19.5), `tenth ${k}`);
+  assert.ok(chosen.at(-1) >= 195);
+  assert.deepEqual(sample(pages.slice(0, 20), 20), pages.slice(0, 20));
+  assert.equal(sample(pages.slice(0, 21), 20).length, 20);
+});
 
 test('a table keyed by a document that does not exist is found', () => {
   assert.deepEqual(strayKeys({ test: 1, 'test-generic (MathJax in the browser)': 1 }, { 'no-such-document': 1 }), ['no-such-document']);

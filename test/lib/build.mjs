@@ -126,6 +126,14 @@ export function strayKeys(...tables) {
 export const largestFirst = docs => docs.map(doc => [doc, statSync(join(doc.dir, doc.tex)).size])
   .sort((a, b) => b[1] - a[1]).map(([doc]) => doc);
 
+// n of the items, which are in order largest first: the largest half, and
+// the rest spread evenly over the others, so that small pages are in it too
+export function sample(items, n) {
+  if (items.length <= n) return items;
+  const top = Math.ceil(n / 2), rest = items.slice(top), m = n - top;
+  return [...items.slice(0, top), ...Array.from({ length: m }, (_, i) => rest[Math.floor((i + 0.5) * rest.length / m)])];
+}
+
 // builds at once from one tool: at most one per build slot, as the slots
 // limit all tools together, and at most one per core beyond four, or two
 // on six cores or fewer. A build runs mostly on one core, and four cores

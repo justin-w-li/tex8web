@@ -310,7 +310,7 @@ describe('compare.mjs', { concurrency: true }, () => {
     }
   });
 
-  test('compare.mjs compares with a --base commit, in shards, and --sum merges the shards', { skip: !hasGit }, async () => {
+  test('compare.mjs compares with a --base commit, in shards, --base-only builds only the base, and --sum merges the shards', { skip: !hasGit }, async () => {
     const { dir, tree } = repository();
     const git = (...args) => assert.equal(spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...args],
       { cwd: tree, timeout: 60000 }).status, 0, `git ${args.join(' ')}`);
@@ -327,15 +327,21 @@ describe('compare.mjs', { concurrency: true }, () => {
       result = await compare(tree, '--base', 'no-such-commit', ...names);
       assert.equal(result.status, 2, result.stderr + result.stdout);
       assert.match(result.stderr, /no commit no-such-commit/);
-      for (const args of [['--shard', '3/2'], ['--shard', '1'], ['--sum', 'shards', 'test-chapterstyle']]) {
+      for (const args of [['--shard', '3/2'], ['--shard', '1'], ['--sum', 'shards', 'test-chapterstyle'], ['--sum', 'shards', '--base-only']]) {
         result = await compare(tree, ...args);
         assert.equal(result.status, 2, `${args.join(' ')}: ${result.stderr}${result.stdout}`);
         assert.match(result.stderr, /usage/);
       }
+      // the base pages, as CI builds them on main, which the shards reuse
+      result = await compare(tree, '--base', 'HEAD', '--base-only', '--bases', bases, '--out', join(dir, 'only'), ...names);
+      assert.equal(result.status, 0, result.stderr + result.stdout);
+      assert.match(result.stdout, new RegExp(`^2 of 2 document\\(s\\) built at ${head}`, 'm'));
+      assert.equal(existsSync(join(dir, 'only', 'compare.json')), false, 'a base-only run compared pages');
       const shards = join(dir, 'shards'), found = [];
       for (const k of [1, 2]) {
         result = await compare(tree, '--base', 'HEAD', '--shard', `${k}/2`, '--bases', bases, '--out', join(shards, `compare-${k}`), ...names);
         assert.equal(result.status, 0, result.stderr + result.stdout);
+        assert.equal(result.stdout.match(/^reusing .*'s html build/gm)?.length, 1, result.stdout);
         found.push(JSON.parse(readFileSync(join(shards, `compare-${k}`, 'compare.json'), 'utf8')));
       }
       // each document in one shard, the largest first
