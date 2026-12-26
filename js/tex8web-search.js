@@ -1081,6 +1081,13 @@ const tex8webSearch = (() => {
     }
     return f.plain = { text, map };
   };
+  // each of a formula's lines, made ahead of a search (tex8web-page.js
+  // makes them while the page is idle)
+  const prepareFormula = (index, f) => {
+    exactOf(index, f);
+    fontsOf(index, f);
+    plainOf(index, f);
+  };
 
   // A query searched in the formulas, as a formula: by its words' folded
   // text in T and the labels, and as its line, matched in each formula's
@@ -1528,5 +1535,5 @@ const tex8webSearch = (() => {
 
   return { fold, folded, symbol, symbolOf, digit, begins, lineFolded, joinLine,
     kindOf, atom, part, scripts, withScripts, accented, root, write, line, styled, texLine,
-    typedQuery, parse, kinds, kindOfItem, ending, lineExact, lineFonts, search, MATH, UPPER, LOWER, ITALIC, SIGN, DISPLAY };
+    typedQuery, parse, kinds, kindOfItem, ending, lineExact, lineFonts, search, prepareFormula, MATH, UPPER, LOWER, ITALIC, SIGN, DISPLAY };
 })();

@@ -4243,6 +4243,71 @@ async function keying(chrome, file) {
   });
 }
 
+// The search on test-search-lazy.tex typeset by MathJax in the browser
+// (built with TEX8WEB_NO_PRERENDER), where ui/lazy typesets a formula only
+// once it is in view: formula queries typeset nothing, and find the
+// formulas below the first screen, the theorem by the math in its head,
+// and the numbered equation; and a second load, scrolled through before
+// the same queries, finds the same rows, with a formula in a label shown
+// typeset there and as its line before. The check makes its build, as no
+// other check uses it.
+async function searchLazy(chrome, [doc]) {
+  const dir = testDir(doc, 'pagesearchlazy');
+  const { code } = await build(doc, join(dir, 'html'), join(dir, 'aux'), { TEX8WEB_NO_PRERENDER: '1' });
+  if (code !== 0) return ['build failed'];
+  const url = pathToFileURL(join(dir, 'html', 'index.html')).href;
+  const queries = ['\\sigma^2', '\\mathbf{Y}', '\\frac{1}{n}', 'sigma', 'theta', '(1)', 'bound', '\\|x\\|'];
+  const lazy = `[...document.querySelectorAll('mjx-container > mjx-lazy')].filter(el => !el.closest('#tex8web-search')).length`;
+  // each query's rows, as their words, and their links
+  const search = page => page.evaluate(`(() => {
+    const input = document.querySelector('.tex8web-search-field');
+    return ${JSON.stringify(queries)}.map(query => {
+      input.value = query;
+      input.dispatchEvent(new Event('input'));
+      return [...document.querySelectorAll('.tex8web-search-results [role="option"]')]
+        .map(li => \`\${li.textContent.replace(/\\s+/g, ' ').trim()} \${li.querySelector('a').hash}\`);
+    });
+  })()`);
+  const loaded = page => until(() => page.evaluate(`!!window.MathJax?.startup?.promise`), Boolean, 30000);
+  const problems = [];
+  const first = await chrome.withPage(url, { width: 1400, height: 900 }, async page => {
+    if (!await loaded(page)) return null;
+    await page.evaluate('MathJax.startup.promise.then(() => MathJax.startup.document.lazyPromise)');
+    const before = await page.evaluate(lazy);
+    if (!before) problems.push('no formula left untypeset below the first screen');
+    await page.press('/', 191);
+    const rows = await search(page);
+    const after = await page.evaluate(lazy);
+    if (after !== before) problems.push(`the queries typeset ${before - after} formulas`);
+    return rows;
+  });
+  if (!first) return ["MathJax didn't load in 30s (offline?)"];
+  const [sigma, bold, fraction, word, theta, number, bound, norm] = first;
+  if (sigma.length !== 2) problems.push(`"\\sigma^2" found ${sigma.length} rows, not the alignment's and the text's: ${sigma.join(' | ')}`);
+  if (bold.length !== 1 || fraction.length < 1) problems.push(`"\\mathbf{Y}" found ${bold.length} rows, and "\\frac{1}{n}" ${fraction.length}`);
+  if (word.length !== sigma.length || !theta.length) problems.push(`"sigma" found ${word.length} rows, and "theta" ${theta.length}`);
+  if (!number.some(row => /^Equation \(1\)/.test(row))) problems.push(`"(1)" did not find the equation: ${number.join(' | ')}`);
+  if (!bound[0]?.startsWith('Theorem 2.1 (Bound on') || !norm.some(row => row.startsWith('Theorem 2.1'))) {
+    problems.push(`"bound" found ${bound[0]} first, and "\\|x\\|" ${norm.join(' | ')}: not Theorem 2.1`);
+  }
+  const second = await chrome.withPage(url, { width: 1400, height: 900 }, async page => {
+    if (!await loaded(page)) return null;
+    await page.evaluate(`MathJax.startup.promise.then(() => MathJax.startup.document.lazyTypesetAll?.())
+      .then(() => MathJax.startup.document.lazyPromise)`);
+    if (await page.evaluate(lazy)) problems.push('formulas left untypeset after the scroll through');
+    await page.press('/', 191);
+    return search(page);
+  });
+  // (a label's typeset formula reads as its line before)
+  const same = rows => rows.map(row => row.replace('∥𝑥∥', '‖x‖')).join(' | ');
+  queries.forEach((query, i) => {
+    if (second && same(second[i]) !== same(first[i])) {
+      problems.push(`"${query}" after the scroll through: ${second[i].join(' | ')}, not ${first[i].join(' | ')}`);
+    }
+  });
+  return problems;
+}
+
 // The page typeset by MathJax in the browser (built with
 // TEX8WEB_NO_PRERENDER) after the page script has run, as on a slow
 // network: the bar's copy of a heading with math is typeset while the table
@@ -6027,7 +6092,10 @@ async function siting(chrome, docs) {
 //   math; numbers that begin alike; σ, Σ, ∈, a minus sign, scripts, and a
 //   fraction in formulas; a phrase across an emphasis; a section not in
 //   the table of contents; a footnote's mark before a numbered equation;
-//   an index; and a glossary (test-search.tex)
+//   an index; a glossary; a matrix in each of two rows of an alignment;
+//   and a term split by a paragraph's last tie (test-search.tex)
+// - searchLazy: formulas below the first screen, a theorem with math in
+//   its head, and numbered equations (test-search-lazy.tex)
 // - transitions: a page with an up link, and the page above it
 // - band: a long page with a long table of contents, a section taller
 //   than the column, and cross-references (test-tocband.tex)
@@ -6136,6 +6204,7 @@ const checks = {
   brackets: [['test'], each(bracketing)],
   keyboard: [['test-photo'], each(keying)],
   lazy: [['test-tocsub'], lazily],
+  searchLazy: [['test-search-lazy'], searchLazy],
   contents: [['test-tocsub'], each(opening)],
   reach: [['test-tocsub'], each(reaching)],
   placing: [['test'], each(placing)],

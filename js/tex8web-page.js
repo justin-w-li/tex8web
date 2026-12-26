@@ -45,6 +45,9 @@
     }
     return copy;
   };
+  // the line of a formula that MathJax in the browser has not typeset yet,
+  // as ui/lazy leaves one out of view (the search reads its TeX)
+  let untypeset = () => '';
   // an element as one line of text with copies of its typeset math, without
   // the styles of the text around it, and without a final period (a
   // theorem's head has one)
@@ -55,7 +58,7 @@
         if (node.nodeType === Node.TEXT_NODE) line.append(node.textContent.replace(/\s+/g, ' '));
         // (skips comments, such as one a config writes with \HCode)
         else if (node.nodeType !== Node.ELEMENT_NODE) continue;
-        else if (node.matches('mjx-container')) line.append(settled(node.cloneNode(true)));
+        else if (node.matches('mjx-container')) line.append(node.querySelector(':scope > mjx-lazy') ? untypeset(node) : settled(node.cloneNode(true)));
         else if (!node.matches('.tex8web-permalink, mjx-assistive-mml')) add(node);
       }
     };
@@ -1667,29 +1670,33 @@
     const theorems = '.newtheorem, .tcolorbox';
     const theoremLinks = '.newtheorem .head > .tex8web-permalink, .tcolorbox > .tcolorbox-title > .tex8web-permalink';
     const heads = 'h1, h2, h3, h4, h5, h6, .partHead, .likepartHead, .head, .tcolorbox-title';
-    // The labels, collected on first use: by then, MathJax in the browser
-    // has typeset the math. A label's group is 0 for terms and definitions,
-    // 1 for headings, 2 for theorems and boxes, and 3 for equations. An
-    // item with a block lands on its region's text, as a match in the text.
-    function collect() {
+    // The labels. A label's group is 0 for terms and definitions, 1 for
+    // headings, 2 for theorems and boxes, and 3 for equations. An item with
+    // a block lands on its region's text, as a match in the text. (A
+    // generator, which yields between pieces of work: see indexing.)
+    function* collect() {
       const all = [];
+      const entryText = a => [a.parentElement.querySelector('.tocnumber')?.textContent.trim(), labelText(a)].filter(Boolean).join(' ');
       const term = (el, href, label, show, more) => all.push({ el, href, label, show, group: 0, ...more });
       // the headings: the table of contents' entries, or else each heading
       // with a # link (page.lua)
       if (list) {
         for (const a of list.querySelectorAll('a[href^="#"]')) {
           const el = target(a);
-          if (el) all.push({ el, href: a.hash, label: entryText(a), name: text(a), show: () => entryShown(a), group: 1 });
+          if (el) all.push({ el, href: a.hash, label: entryText(a), name: labelText(a), show: () => entryShown(a), group: 1 });
         }
+        yield;
       } else {
         for (const link of main.querySelectorAll(':is(h1.partHead, h1.likepartHead, h2, h3, h4, h5, h6) .tex8web-permalink')) {
           const el = link.closest('h1, h2, h3, h4, h5, h6'), title = el.cloneNode(true);
           title.querySelectorAll('.titlemark').forEach(mark => mark.remove());
-          all.push({ el, href: link.hash, label: text(el), name: text(title), show: () => shown(el), group: 1 });
+          all.push({ el, href: link.hash, label: labelText(el), name: labelText(title), show: () => shown(el), group: 1 });
         }
+        yield;
       }
       for (const link of document.querySelectorAll(theoremLinks)) {
-        const head = link.parentElement, box = head.closest(theorems), label = text(head).replace(/\.$/, '');
+        yield;
+        const head = link.parentElement, box = head.closest(theorems), label = labelText(head).replace(/\.$/, '');
         const group = /^definition\b/i.test(label) ? 0 : 2;
         all.push({ el: head, box, href: link.hash, label, name: /\(([^()]*)\)$/.exec(label)?.[1], show: () => shown(head), group });
         if (group) continue;
@@ -1722,7 +1729,7 @@
           let el = node;
           while (el.parentElement !== box && !plain.has(el.parentElement)) el = el.parentElement;
           last = el;
-          const word = (el === node ? node.data.replace(/\s+/g, ' ') : text(el)).replace(/^[\s-]+|[\s,.-]+$/g, '');
+          const word = (el === node ? node.data.replace(/\s+/g, ' ') : labelText(el)).replace(/^[\s-]+|[\s,.-]+$/g, '');
           // (a \WebTerm is found at its own anchor, below)
           const marked = el === node ? node.parentElement.closest('.tex8web-term[id]')
             : el.closest('.tex8web-term[id]') ?? el.querySelector('.tex8web-term[id]');
@@ -1752,7 +1759,7 @@
       // not a term in a heading or a theorem's head, which is found as that
       // heading or theorem
       for (const el of document.querySelectorAll('.tex8web-term[id]')) {
-        if (!el.closest(heads)) term(el, `#${el.id}`, text(el), () => shown(el), { region: el });
+        if (!el.closest(heads)) term(el, `#${el.id}`, labelText(el), () => shown(el), { region: el });
       }
       // a printed index's entries (makeidx), as "entry, subentry", each at
       // each of its links back to the text
@@ -1775,20 +1782,29 @@
         };
         for (const a of el.querySelectorAll('a[href^="#"]')) {
           const anchor = target(a);
-          if (anchor) term(anchor, a.hash, parts.map(text).join(', '), show);
+          if (anchor) term(anchor, a.hash, parts.map(labelText).join(', '), show);
         }
       }
       // a glossary's entries (glossaries), at the anchor before each name
       for (const a of main.querySelectorAll('a[id^="glo_"]')) {
         let name = a.nextSibling;
         while (name && (name.nodeType === Node.COMMENT_NODE || !name.textContent.trim())) name = name.nextSibling;
-        if (name?.nodeType === Node.ELEMENT_NODE) term(a, `#${a.id}`, text(name), () => shown(name), { region: name });
+        if (name?.nodeType === Node.ELEMENT_NODE) term(a, `#${a.id}`, labelText(name), () => shown(name), { region: name });
         else if (name) term(a, `#${a.id}`, name.data.trim(), () => document.createTextNode(name.data.trim()), { region: name });
       }
+      yield;
       // numbered equations: tex4ht's anchors before a display, one for each
-      // number, in its tags' order (page.lua marks them)
-      for (const tags of main.querySelectorAll('mjx-labels')) {
-        let display = tags.closest('mjx-container');
+      // number, in its tags' order (page.lua marks them). On a page typeset
+      // in the browser, the numbers are those of its TeX's \tag, which tex4ht
+      // writes for each.
+      const numbered = typesetHere
+        ? [...mathItems].filter(([el, math]) => math.display && main.contains(el))
+          .map(([el, math]) => [el, [...math.math.matchAll(/\\tag(\*?)\s*\{([^{}]*)\}/g)].map(([, star, n]) => star ? n : `(${n})`)])
+        : [...main.querySelectorAll('mjx-labels')].map(tags => [tags.closest('mjx-container'), [...tags.querySelectorAll('mjx-mtr')].map(text).filter(Boolean)]);
+      for (const [k, [container, numbers]] of numbered.entries()) {
+        if (k % 32 === 31) yield;
+        if (!numbers.length) continue;
+        let display = container;
         if (display.parentElement.matches('.mathjax-env, .mathjax-block')) display = display.parentElement;
         let anchors = [];
         for (let a = display.previousElementSibling; a?.matches('a[id]:empty'); a = a.previousElementSibling) {
@@ -1796,7 +1812,6 @@
         }
         if (!anchors.length) anchors = [...display.previousElementSibling?.querySelectorAll(':scope > a.tex8web-eq-anchor-end') ?? []];
         // (the last ones: a footnote's anchor before the display is marked too)
-        const numbers = [...tags.querySelectorAll('mjx-mtr')].map(text).filter(Boolean);
         anchors.slice(-numbers.length).forEach((a, i) => {
           const label = filled('equation', { n: numbers[i] });
           if (numbers[i]) {
@@ -1805,11 +1820,13 @@
           }
         });
       }
+      yield;
       all.sort((a, b) => a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
       // a term or equation is shown with the theorem or box it is in, or
       // else its section, and a term is listed once for each
       let heading, theorem;
       const seen = new Set();
+      yield;
       return all.filter((item, order) => {
         item.order = order;
         item.key = folded(item.label);
@@ -1857,6 +1874,84 @@
       return chars;
     };
     let items, index;
+    // A page typeset in the browser (no prerendering) is read from each
+    // formula's TeX, as ui/lazy typesets a formula only once it is in
+    // view, and replaces its placeholder then: what is found does not
+    // depend on what was typeset, and a search typesets nothing. Each
+    // formula is MathJax's math item, by the element it is drawn in when
+    // the index is made.
+    const typesetHere = !!document.getElementById('MathJax-script');
+    let mathItems = new Map();
+    const texLineOf = el => tex8webSearch.texLine(mathItems.get(el)?.math ?? '') ?? '';
+    // an element's text, with each formula read from its TeX
+    const plainText = el => {
+      const copy = el.cloneNode(true), formulas = el.querySelectorAll('mjx-container');
+      copy.querySelectorAll('mjx-container').forEach((math, i) => math.replaceWith(texLineOf(formulas[i])));
+      return text(copy);
+    };
+    const labelText = el => typesetHere ? plainText(el) : text(el);
+    untypeset = texLineOf;
+    // a formula's TeX without its equation numbers and labels, which are
+    // found as the equation
+    const bareTex = tex => tex.replace(/\\(?:tag\*?|label)\s*\{[^{}]*\}|\\no(?:number|tag)(?![a-zA-Z])/g, '');
+    // A formula read from its TeX: each character of its line, as texLine
+    // writes it, but the signs of scripts, ^, _, and their braces, and the
+    // spaces, which end a word. Each line of an aligned display is read
+    // apart. A run of two letters or more is one word, as a name (exp,
+    // Var), and a letter alone is italic. Its data is the lines, which a
+    // row shows, with each character's place there.
+    const texCharacters = (tex, display) => {
+      tex = bareTex(tex);
+      const env = display && /^\s*\\begin\{([a-z]+\*?)\}([^]*)\\end\{\1\}\s*$/.exec(tex), rows = [];
+      if (env) {
+        // (its rows, split at each \\ outside braces and inner
+        // environments, each read in the environment)
+        const body = env[2];
+        let depth = 0, from = 0;
+        for (let i = 0; i < body.length; i++) {
+          const c = body[i];
+          if (c === '{') depth++;
+          else if (c === '}') depth--;
+          else if (c === '\\') {
+            if (body[i + 1] === '\\' && !depth) {
+              rows.push(body.slice(from, i));
+              from = i + 2;
+            } else if (body.startsWith('begin{', i + 1)) depth++;
+            else if (body.startsWith('end{', i + 1)) depth--;
+            i++;
+          }
+        }
+        rows.push(body.slice(from));
+        rows.forEach((row, r) => { rows[r] = `\\begin{${env[1]}}${row}\\end{${env[1]}}`; });
+      } else rows.push(tex);
+      const chars = [];
+      let data = '';
+      rows.forEach((row, r) => {
+        const line = tex8webSearch.texLine(row) ?? '', braces = [];
+        let token = null, offset = 0, gap = false;
+        if (r) data += '; ';
+        const base = data.length;
+        data += line;
+        for (const c of line) {
+          const k = offset;
+          offset += c.length;
+          if (c === '{') braces.push(line[k - 1] === '^' || line[k - 1] === '_');
+          const brace = c === '{' ? braces.at(-1) : c === '}' ? braces.pop() : false;
+          if (c === '^' || c === '_' || brace || !c.trim()) {
+            token = null;
+            gap ||= !c.trim();
+            continue;
+          }
+          const name = /[A-Za-z]/.test(c) && (/[A-Za-z]/.test(line[k - 1] ?? '') || /[A-Za-z]/.test(line[k + 1] ?? ''));
+          if (!name || !token?.name) token = { name };
+          // (the T of a transpose, which texLine writes for ⊤, is a sign)
+          const sign = c === 'T' && (line[k - 1] === '^' || line.slice(k - 2, k) === '^{');
+          chars.push({ char: c, token, row: r, at: base + k, italic: !name && /\p{L}/u.test(c), gap, sign });
+          gap = false;
+        }
+      });
+      return { chars, data };
+    };
     // the kind of a theorem, box, or proof: its head's first word
     const kindOfBox = box => folded(/\p{L}+/u.exec(box.querySelector('.head, .tcolorbox-title')?.textContent ?? '')?.[0] ?? '');
     // a character's case, as the search's flags (tex8web-search.js)
@@ -1869,7 +1964,7 @@
       }
       return flag;
     };
-    function build() {
+    function* build() {
       const headings = new Map(), boxes = new Map();
       for (const item of items) {
         if (item.group === 1) headings.set(item.el, item);
@@ -1888,18 +1983,26 @@
       // the theorems, boxes, and proofs, by their kinds
       const kindIds = new Map(), kinds = [null];
       for (const el of main.querySelectorAll('.newtheorem, .tcolorbox, .proof')) kindIds.set(el, kinds.push(kindOfBox(el)) - 1);
+      yield;
       const breaks = new Set(main.querySelectorAll('.head, .tcolorbox-title'));
       // the parts, in order, with the block, place, region, and theorem
       // around each, tracked on the way down
       const parts = [], stack = [];
-      let block = main, heading = null, box = null, region = null, kind = 0;
+      let block = main, heading = null, box = null, region = null, kind = 0, walked = 0;
       for (let node = main.firstChild; node;) {
+        if (++walked % 64 === 0) yield;
         if (node.nodeType === Node.TEXT_NODE) {
           if (node.length) parts.push({ node, block, place: box ?? heading, region: region ?? (regions.has(node) ? node : null), kind });
         } else if (node.nodeType === Node.ELEMENT_NODE) {
           heading = headings.get(node) ?? heading;
           const name = node.localName;
-          if (name === 'mjx-container') {
+          const item = typesetHere && name === 'mjx-container' && mathItems.get(node);
+          if (item) {
+            // (a display's block is its parent, as typesetting replaces it)
+            const { chars, data } = texCharacters(item.math, item.display);
+            parts.push({ node, item, tex: true, block: item.display ? node.parentElement : block, place: box ?? heading, region, kind, chars, data,
+              line: tex8webSearch.texLine(bareTex(item.math)) ?? '' });
+          } else if (name === 'mjx-container') {
             parts.push({ node, block: node.hasAttribute('display') ? node : block, place: box ?? heading, region, kind, chars: characters(node) });
           } else if (node.firstChild && !skipped.has(name) && !node.hidden && !node.classList.contains('tex8web-permalink')) {
             stack.push(block, box, region, kind);
@@ -1964,15 +2067,40 @@
         if (id === undefined) lineIds.set(key, id = lines.push({ inline: !math.hasAttribute('display') }) - 1);
         return id;
       };
-      const formulas = [];
+      const formulas = [], texLines = new Map();
       block = null;
-      parts.forEach((part, p) => {
+      for (const [p, part] of parts.entries()) {
+        if (p % 32 === 31) yield;
         if (part.block !== block) {
           block = part.block;
           if (n && codes[n - 1] === 32) {
             codes[n - 1] = 10;
             partOf[n - 1] = -1;
           } else if (n && codes[n - 1] !== 10) push(10, -1, 0, null, 0, -1);
+        }
+        if (part.tex) {
+          // (each row of a display its own line; c.t and c.te are a
+          // character's places in T)
+          part.from = n;
+          const display = part.item.display ? DISPLAY : 0;
+          part.chars.forEach((c, k) => {
+            let id = texLines.get(`${p} ${c.row}`);
+            if (id === undefined) texLines.set(`${p} ${c.row}`, id = lines.push({ inline: !display }) - 1);
+            if (c.gap && k && codes[n - 1] !== 32) {
+              push(32, p, k, null, MATH | display, id);
+              last = null;
+            }
+            const code = c.char.codePointAt(0);
+            let flag = MATH | display | caseOf(c.char.normalize('NFKC')) | (c.sign ? SIGN : 0);
+            if (c.italic || (code >= 0x1D400 && code <= 0x1D7FF)) flag |= ITALIC;
+            const f = code < 128 ? c.char.toLowerCase() : fold(c.char);
+            c.t = n;
+            for (let j = 0; j < f.length; j++) push(f.charCodeAt(j), p, k, c.token, flag, id);
+            c.te = n;
+          });
+          part.to = n;
+          formulas.push({ from: part.from, to: n, part });
+          continue;
         }
         if (part.chars) {
           part.from = n;
@@ -2010,7 +2138,7 @@
           });
           part.to = n;
           formulas.push({ from: part.from, to: n, part });
-          return;
+          continue;
         }
         const s = part.node.data;
         for (let i = 0; i < s.length; i++) {
@@ -2025,54 +2153,80 @@
             if (code >= 0xd800 && code < 0xdc00) i++;
           }
         }
-      });
+      }
+      yield;
       let T = '';
-      for (let i = 0; i < n; i += 8192) T += String.fromCharCode(...codes.subarray(i, Math.min(n, i + 8192)));
+      for (let i = 0; i < n; i += 8192) {
+        T += String.fromCharCode(...codes.subarray(i, Math.min(n, i + 8192)));
+        if (i % 65536 === 57344) yield;
+      }
       // each character's region and theorem, by its part
       const regionOf = new Int32Array(n), boxOf = new Int32Array(n);
       for (let i = 0; i < n; i++) {
+        if (i % 16384 === 16383) yield;
         const part = parts[partOf[i]];
         if (!part) continue;
         regionOf[i] = regionIds.get(part.region) ?? 0;
         boxOf[i] = part.kind;
       }
       return { T, n, parts, partOf, offOf, starts, flags, lineOf, lines, region: regionOf, regions: regionItems, boxOf, boxes: kinds, formulas,
-        read: f => mathText(f.part.node), readFonts: f => mathText(f.part.node, false, true), owner: owners, inside: joined,
+        read: f => f.part.tex ? f.part.line : mathText(f.part.node), readFonts: f => f.part.tex ? f.part.line : mathText(f.part.node, false, true),
+        owner: (f, line) => f.part.tex ? texOwners(f, line) : owners(f, line), inside: joined,
         spell: (s, e) => text(rangeOf(s, e).cloneContents()) };
     }
     // the search's page (tex8web-search.js), with the number of proofs,
     // whose text a kind finds, and the characters of a row
     let context;
-    const ready = () => {
-      items ??= collect();
-      index ??= build();
-      if (context?.index !== index) {
-        context = { index, items, proofs: index.boxes.filter(kind => kind === 'proof').length, chars: 70 };
+    // The index is made while the page is idle, in slices of at most about
+    // 8 ms, once the fonts have loaded and a frame is drawn, and on a page
+    // typeset in the browser once MathJax has found the math; then each
+    // formula's lines, which a formula query reads. The pointer reaching
+    // the search button, a touch on it, or a search makes the rest of the
+    // index at once.
+    let jobs = null;
+    function* indexing() {
+      if (typesetHere && window.MathJax?.startup?.document) {
+        mathItems = new Map([...MathJax.startup.document.math].map(item => [item.typesetRoot, item]));
       }
+      items = yield* collect();
+      index = yield* build();
+      context = { index, items, proofs: index.boxes.filter(kind => kind === 'proof').length, chars: 70 };
+      yield;
+      for (const [k, f] of index.formulas.entries()) {
+        tex8webSearch.prepareFormula(index, f);
+        if (k % 8 === 7) yield;
+      }
+    }
+    const ready = () => {
+      jobs ??= indexing();
+      while (!context && !jobs.next().done);
     };
-    // The index is made once the pointer reaches the button, at a touch on
-    // it, or half a second after the field's focus, which leaves the
-    // opening's frames alone; at once on the first search before then. On
-    // the field's first focus, MathJax in the browser typesets all the
-    // math, as ui/lazy typesets it only in view, and the index is made
-    // again once it has.
-    let warmed = false, typeset = false;
-    const warm = delay => {
-      if (warmed) return;
-      warmed = true;
-      setTimeout(ready, delay);
+    const idle = window.requestIdleCallback ?? (go => setTimeout(go, 1));
+    const slice = () => {
+      const end = performance.now() + 7;
+      do if (jobs.next().done) return;
+      while (performance.now() < end);
+      idle(slice);
     };
-    button.addEventListener('pointerenter', () => warm(0));
-    button.addEventListener('pointerdown', () => warm(0));
-    input.addEventListener('focus', () => {
-      warm(500);
-      if (typeset) return;
-      typeset = true;
-      window.MathJax?.startup?.promise?.then(() => MathJax.startup.document.lazyTypesetAll?.()).then(() => {
-        items = index = null;
+    const found = typesetHere ? new Promise(go => {
+      const script = document.getElementById('MathJax-script'), wait = () => MathJax.startup.promise.then(go, go);
+      if (window.MathJax?.startup?.promise) wait();
+      else {
+        script.addEventListener('load', wait);
+        script.addEventListener('error', go);
+      }
+    }) : null;
+    document.fonts.ready.then(() => requestAnimationFrame(() => (found ?? Promise.resolve()).then(() => {
+      // (an index made before MathJax found the math is made again)
+      if (found && jobs) {
+        jobs = context = items = index = null;
         if (!results.hidden) render();
-      });
-    });
+      }
+      jobs ??= indexing();
+      idle(slice);
+    })));
+    button.addEventListener('pointerenter', ready);
+    button.addEventListener('pointerdown', ready);
     // the atom a formula's element is in: a child of the formula's row, of
     // a table's cell, or of a style's row, as \displaystyle makes in each
     // cell of an alignment
@@ -2155,6 +2309,23 @@
       for (const atom of atoms) if (atom[4] > atom[3]) refine(atom[0], atom[3], atom[4], atom[1], atom[2]);
       return owner.map(([, s, e]) => [s, e]);
     };
+    // For a formula read from its TeX, the range of T each place of its
+    // line is drawn by: its characters found in order in the line, where a
+    // sign of a script, a brace, or a space goes with the place before
+    const texOwners = ({ part }, line) => {
+      const owner = new Array(line.length).fill(null), { chars } = part;
+      for (let i = 0, k = 0; i < line.length;) {
+        let j = k, t = '';
+        for (; j < Math.min(chars.length, k + 4); j++) if ((t = lineFolded(chars[j].char)) && line.startsWith(t, i)) break;
+        if (j < Math.min(chars.length, k + 4)) {
+          owner.fill([chars[j].t, chars[j].te], i, i + t.length);
+          k = j + 1;
+          i += t.length;
+        } else i++;
+      }
+      for (let i = 0; i < line.length; i++) owner[i] ??= owner[i - 1] ?? [part.from, part.to];
+      return owner;
+    };
     // the places in a formula's line inside a word of a token, as the a and
     // x of max, made on its first match at a word's start. A word may be
     // found inside another token too, as max in m, a, and x.
@@ -2191,6 +2362,22 @@
       for (let p = a, q; p < b; p = q) {
         const part = parts[partOf[p]];
         for (q = p; q < b && partOf[q] === partOf[p];) q++;
+        // (a formula read from its TeX is shown as its line)
+        if (part.tex) {
+          const { data, chars } = part, start = x => chars[offOf[x]].at, stop = y => chars[offOf[y - 1]].at + chars[offOf[y - 1]].char.length;
+          let at = start(p);
+          for (const [x, y] of marks) {
+            if (y <= p || x >= q) continue;
+            const from = start(Math.max(x, p)), to = stop(Math.min(y, q));
+            if (from > at) line.append(data.slice(at, from));
+            const mark = document.createElement('mark');
+            mark.append(data.slice(Math.max(from, at), to));
+            line.append(mark);
+            at = Math.max(at, to);
+          }
+          if (at < stop(q)) line.append(data.slice(at, stop(q)));
+          continue;
+        }
         if (!part.chars) {
           const data = part.node.data;
           const piece = (x, y) => data.slice(offOf[x], offOf[y - 1] + (data.codePointAt(offOf[y - 1]) > 0xffff ? 2 : 1))
@@ -2237,6 +2424,7 @@
       const { parts, partOf, offOf } = index, range = document.createRange();
       const set = (i, end) => {
         const part = parts[partOf[i]];
+        if (part.tex) return end ? range.setEndAfter(part.item.typesetRoot) : range.setStartBefore(part.item.typesetRoot);
         if (!part.chars) {
           const at = offOf[i], wide = part.node.data.codePointAt(at) > 0xffff;
           return end ? range.setEnd(part.node, at + (wide ? 2 : 1)) : range.setStart(part.node, at);

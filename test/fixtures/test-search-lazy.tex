@@ -1,0 +1,37 @@
+% The search on a page typeset in the browser, where MathJax typesets
+% only the math in view: formulas far below the first screen, a theorem
+% with math in its head, and numbered equations, which a formula query
+% finds from their TeX without typesetting them.
+\documentclass{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\begin{document}
+\section{Opening}
+The first screen holds $a + b$ and little else.
+
+\newcount\n \n=0
+\loop
+\advance\n by 1
+Filler paragraph \the\n{} with words to push the math below the first
+screen, so that it stays a placeholder until the reader scrolls to it.
+More words follow here, and more after them, to fill a few lines.
+
+\ifnum\n<40 \repeat
+
+\section{Far below}
+\begin{theorem}[Bound on $\|x\|$]
+For each vector $x$, the norm $\|x\|^2 \le \frac{1}{2} n$ holds.
+\end{theorem}
+The estimate
+\begin{equation}
+  \hat\theta_n = \frac{1}{n} \sum_{i=1}^n Y_i
+  \label{eq:mean}
+\end{equation}
+and the bound
+\begin{align}
+  \sigma^2 &\le \mathbb{E}[X^2], \\
+  \mathbf{Y} &= \mathbf{X} \beta
+\end{align}
+end the page, with $\sigma^2$ once more in the text.
+\end{document}
