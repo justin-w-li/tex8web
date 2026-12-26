@@ -46,11 +46,14 @@ function M.parts(dir, aux)
 end
 
 -- The checksums of the files that the last LaTeX run wrote in the build
--- directory, by name, for M.changed after the next run.
+-- directory, by name, for M.changed after the next run, which follows
+-- this call. The run's record is removed, so that a run that stops
+-- before it writes its own is not read as the last run.
 function M.snapshot(par)
   local dir = (par.builddir ~= "" and par.builddir) or "."
   local result = {}
   for name in pairs(files.recorded(dir, par.input).written) do result[name] = md5.sumhexa(files.read(dir .. "/" .. name) or "") end
+  os.remove(dir .. "/" .. par.input .. ".fls")
   return result
 end
 

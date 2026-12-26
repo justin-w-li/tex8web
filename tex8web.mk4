@@ -364,8 +364,8 @@ else
     -- document and the build directory lacks one, so that LaTeX's first
     -- run does not read the one beside, as web2c's open_input looks there
     -- for a file missing in the build directory. LaTeX reads the .aux at
-    -- \begin{document} before it writes its own, and a run that its errors
-    -- stop there, as at LaTeX's limit of 100, leaves no record that it
+    -- \begin{document} before it writes its own. When errors stop the run
+    -- there, as at TeX's limit of 100, the run leaves no record that it
     -- writes the file (htlatex_first below). Not in draft mode, whose one
     -- LaTeX run takes its references from a current .aux beside the
     -- document, as pdflatex does)
@@ -460,17 +460,22 @@ else
   -- lacks, as web2c's open_input looks beside the document then. Such a
   -- file may hold a macro that this build no longer defines, and give
   -- errors, as pdflatex fails once on it too. TeX's record of the run
-  -- (-recorder, files.recorded) names the files that the run read and
-  -- also wrote: the .aux files, the lists, and tex4ht's files, whatever
-  -- their names. When the run gives errors and it read such a file with
-  -- text from before the run, its errors are not shown: the next LaTeX
-  -- run reads the files that the first one wrote, and shows its own
-  -- errors. Draft mode's one run, and a run that ends in a fatal error,
-  -- after which make4ht stops, are made again in place of that next run.
-  -- Without errors nothing is done: the later runs read those files too. (A file of the document's, such as a .sty or a .txt
-  -- read with \verbatiminput, is read and not written. So is a .bbl, a
-  -- sorted index or glossary, and minitoc's lists, which the step
-  -- "folders" hides, as it hides an .aux beside the document.)
+  -- (-recorder, files.recorded) names the files that the run read before
+  -- it wrote them: the .aux files, the lists, and tex4ht's files,
+  -- whatever their names. When the run gives errors and changed such a
+  -- file with text, its errors are not shown: the next LaTeX run reads
+  -- the files that the first one wrote, and shows its own errors. Draft
+  -- mode's one run, and a run that ends in a fatal error, after which
+  -- make4ht stops, are made again in place of that next run. A file that
+  -- the run left as it was is current. Without errors nothing is done:
+  -- the later runs read the files that the first one wrote too. A run
+  -- that its errors stop before it writes such a file leaves no record of
+  -- the write. So such a file in the build directory, which the earlier
+  -- build's record names, is emptied for the run made again. (A file of
+  -- the document's, such as a .sty or a .txt read with \verbatiminput,
+  -- is read and not written. So are a .bbl, a sorted index or glossary,
+  -- which are handled below, and minitoc's lists, which the step
+  -- "folders" hides.)
   -- The first run reads the .bbl beside the document when the build
   -- directory has none, as pdflatex does there. That .bbl may come from an
   -- earlier build with another backend or style. When the run gives
@@ -527,23 +532,9 @@ else
     local draft = mode == "draft"
     local beside = not draft and separate and lfs.attributes(par.input .. ".bbl") and not lfs.attributes(base .. ".bbl")
     local earlier_bbl = files.read(base .. ".bbl")
-    -- (the size of each file in the build directory before the run, by
-    -- its name there. lfs.dir raises an error on a folder that cannot be
-    -- read.)
-    local sizes = {}
-    local function walk(path, prefix)
-      local ok, names, state = pcall(lfs.dir, path)
-      if not ok then return end
-      for name in names, state do
-        local attributes = not name:find("^%.") and lfs.symlinkattributes(path .. "/" .. name)
-        if attributes and attributes.mode == "file" then
-          sizes[prefix .. name] = attributes.size
-        elseif attributes and attributes.mode == "directory" then
-          walk(path .. "/" .. name, prefix .. name .. "/")
-        end
-      end
-    end
-    walk(dir, "")
+    -- (the checksums of the files that the earlier build's last LaTeX run
+    -- wrote, from its record)
+    local earlier = bibliography.snapshot(par)
     -- (htlatex.htlatex calls Make.testlogfile, which prints the log's
     -- errors, after the run)
     local testlogfile, errors, refused, first_log = Make.testlogfile, 0, false, ""
@@ -563,14 +554,32 @@ else
     -- change)
     if refused then return testlogfile(par) end
     local run = files.recorded(dir, par.input)
-    -- (the files of an earlier build with text that the run read and wrote)
-    local generated = {}
-    for name in pairs(run.written) do
-      if run.pre[name] and (sizes[name] or 0) > 0 or run.beside[name] and (lfs.attributes(name, "size") or 0) > 0 then
+    -- (the files of an earlier build with text that the run read before
+    -- writing them, and changed: from the build directory, with their
+    -- checksums from the earlier build's record, unknown when it has none,
+    -- and from beside the document. A file that the run left as it was is
+    -- current, and no cause of its errors. unwritten holds the build
+    -- directory's files of the earlier build's record that a run stopped
+    -- by its errors read and did not write, as LaTeX reads the .aux, and
+    -- \@starttoc a list, before it writes them)
+    local stopped = first_log:find("No pages of output", 1, true) or first_log:find("TeX capacity exceeded, sorry", 1, true)
+      or first_log:find("That makes 100 errors", 1, true) or first_log:find("Emergency stop", 1, true)
+    local empty = md5.sumhexa("")
+    local generated, unwritten = {}, {}
+    for name in pairs(run.pre) do
+      local now = run.written[name] and md5.sumhexa(files.read(dir .. "/" .. name) or "")
+      if earlier[name] ~= empty and now and now ~= earlier[name] then
         generated[#generated + 1] = name
+      elseif stopped and earlier[name] and earlier[name] ~= empty and not now then
+        unwritten[#unwritten + 1] = name
       end
     end
+    for name in pairs(run.beside) do
+      local text = run.written[name] and files.read(name) or ""
+      if text ~= "" and text ~= files.read(dir .. "/" .. name) then generated[#generated + 1] = name end
+    end
     table.sort(generated)
+    table.sort(unwritten)
     -- natbib writes \NAT@force@numbers to the .aux when the .bbl has an
     -- item without author-year data, and the next run raises an error for
     -- an author-year style (natbib.sty, \NAT@stdbsttrue). A .bbl that
@@ -638,11 +647,11 @@ else
         seen[name] = true
       end
     end
-    local generated_list = table.concat(generated, ", ")
-    if not (beside or bbl or natbib or #sorted > 0 or #resorted > 0) then
+    local restore = beside or bbl or natbib
+    if not (restore or #sorted > 0 or #resorted > 0 or #unwritten > 0) then
       if #generated == 0 then return testlogfile(par) end
-      if not (draft or fatal) then
-        log:status("the first LaTeX run gave errors and read files of an earlier build that it also writes, so its errors are not shown, and the next run reads the files it wrote: " .. generated_list)
+      if not (draft or stopped) then
+        log:status("the first LaTeX run gave errors and read files of an earlier build that it also writes, so its errors are not shown, and the next run reads the files it wrote: " .. table.concat(generated, ", "))
         return 0
       end
     end
@@ -653,8 +662,11 @@ else
     elseif bbl then
       log:status("the first LaTeX run gave errors and the build directory has a .bbl of a build with another bibliography backend, so it runs again without it")
     end
-    if #generated > 0 then
-      log:status("the first LaTeX run gave errors and read files of an earlier build that it also writes, so it runs again, and reads the files it wrote: " .. generated_list)
+    if #generated > 0 and not restore then
+      log:status("the first LaTeX run gave errors and read files of an earlier build that it also writes, so it runs again, and reads the files it wrote: " .. table.concat(generated, ", "))
+    end
+    if #unwritten > 0 then
+      log:status("the first LaTeX run stopped at its errors in files of an earlier build that it read and did not write, so it runs again with them empty: " .. table.concat(unwritten, ", "))
     end
     if #shipped > 0 then
       log:status("the first LaTeX run gave errors and sorted index or glossary files are beside the document, so it runs again without them: " .. table.concat(shipped, ", "))
@@ -669,18 +681,20 @@ else
       index.run(par)
       index.glossaries(par)
     end
-    -- (the files that the run wrote may hold what it read from the .bbl
-    -- or a sorted file, as natbib's \bibcite lines in the .aux. So each is
-    -- put back as it was before the run, but empty: removed when the build
-    -- directory lacked it. One that the run read from beside the document
-    -- is kept as the run wrote it, in place of the one beside.)
-    if beside or bbl or natbib or #sorted > 0 or #resorted > 0 then
-      for name in pairs(run.written) do
+    -- (the files that the run wrote may hold what it read from the .bbl,
+    -- as natbib's \bibcite lines in the .aux. So each file that the run
+    -- read in the build directory and wrote is emptied, or removed when
+    -- the run wrote it before reading it, as the build directory lacked
+    -- it then. One that the run read from beside the document is kept as
+    -- the run wrote it, in place of the one beside.)
+    if restore then
+      for name in pairs(run.read) do
         local path = dir .. "/" .. name
-        if sizes[name] then io.open(path, "w"):close() elseif not run.beside[name] then os.remove(path) end
+        if run.pre[name] and run.written[name] then io.open(path, "w"):close() elseif run.written[name] then os.remove(path) end
       end
+      io.open(base .. ".bbl", "w"):close()
     end
-    if beside or bbl or natbib then io.open(base .. ".bbl", "w"):close() end
+    for _, name in ipairs(unwritten) do io.open(dir .. "/" .. name, "w"):close() end
     for _, name in ipairs(sorted) do
       local path = dir .. "/" .. name
       io.open(path, "w"):close()

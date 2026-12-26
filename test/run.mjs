@@ -8400,6 +8400,10 @@ const staleFirstCases = [
   { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
   { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', draft: true, patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
   { fixture: 'test-staleaux-toc', first: 'list-include-color', second: 'list-include', patterns: [/Examples<\/span>/, /Text of the included section\./] },
+  // (a list whose errors stop the second build's first LaTeX run before
+  // it writes the list, which the first build's .fls names)
+  { fixture: 'test-staleaux-toc', first: 'list-fatal', second: 'list', patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
+  { fixture: 'test-staleaux-toc', first: 'list-fatal', second: 'list', here: true, patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
   { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', here: true, kept: 'doc.rmk', patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
   { fixture: 'test-staleaux-toc', first: 'list-color', second: 'list', here: true, kept: 'doc.rmk', draft: true, patterns: [/Examples<\/span>/, /Example<span class='tex8web-nbsp'> <\/span>1: A new example/] },
   { fixture: 'test-staleaux-toc', first: 'list-include-color', second: 'list-include', here: true, patterns: [/Examples<\/span>/, /Text of the included section\./] },
@@ -8417,7 +8421,7 @@ const staleFirstCases = [
 for (const { fixture, first, shipped, second, here, kept, draft, error, fatal, patterns } of staleFirstCases) {
   const doc = docs.find(d => d.name === fixture);
   if (doc) jobs.push(async () => {
-    const source = join(doc.dir, 'test-stalefirst'), dir = join(testDir(doc), 'stalefirst', `${second}${here ? '-here' : ''}${draft ? '-draft' : ''}`);
+    const source = join(doc.dir, 'test-stalefirst'), dir = join(testDir(doc), 'stalefirst', `${first ?? shipped}-${second}${here ? '-here' : ''}${draft ? '-draft' : ''}`);
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
     for (const name of readdirSync(source)) writeFileSync(join(dir, name), readFileSync(join(source, name)));

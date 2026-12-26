@@ -170,4 +170,29 @@ return {
       check(read:find("\\bibitem{one}", 1, true), read)
     end
   end,
+  -- a LaTeX run changed a file that it read before writing it, from TeX's
+  -- record of the run: not a file it wrote before reading it, as tex4ht's
+  -- .4ct, nor one it only wrote
+  ["changed: files read before written"] = function()
+    local dir = os.tmpname()
+    os.remove(dir)
+    lfs.mkdir(dir)
+    local par = {builddir = dir, input = "x"}
+    local function run(aux, ct, dvi)
+      write(dir .. "/x.fls", "INPUT " .. dir .. "/x.aux\nOUTPUT " .. dir .. "/x.aux\nOUTPUT " .. dir .. "/x.4ct\nINPUT "
+        .. dir .. "/x.4ct\nOUTPUT " .. dir .. "/x.dvi\n")
+      write(dir .. "/x.aux", aux)
+      write(dir .. "/x.4ct", ct)
+      write(dir .. "/x.dvi", dvi)
+    end
+    run("a", "c", "d")
+    local before = bibliography.snapshot(par)
+    check(not lfs.attributes(dir .. "/x.fls"), "the record is kept")
+    run("a", "other", "other")
+    check(not bibliography.changed(par, before), "an unchanged .aux counts as changed")
+    before = bibliography.snapshot(par)
+    run("b", "other", "other")
+    check(bibliography.changed(par, before), "a changed .aux does not count")
+    remove(dir)
+  end,
 }

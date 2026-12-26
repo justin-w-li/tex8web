@@ -200,7 +200,8 @@ end
 -- makeglossaries run then), and a glossary that first has entries then adds
 -- a heading to the table of contents. Returns LaTeX's status.
 function M.glossaries_again(par)
-  -- (the checksums before the last LaTeX run here, after its first)
+  -- (the checksums before this loop's last LaTeX run, nil before it
+  -- runs LaTeX)
   local before
   for _ = 1, bibliography.runs do
     local glossaries, indexes = makeglossaries(par), M.again(par)

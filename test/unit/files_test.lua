@@ -26,6 +26,18 @@ tests["recorded: build directory and files beside the document"] = function()
   lfs.rmdir(dir)
 end
 
+-- a record with the document's directory as the build directory (-B .),
+-- where each file's name is relative to it
+tests["recorded: the document's directory as the build directory"] = function()
+  local f = assert(io.open("x-recorded-test.fls", "w"))
+  f:write("INPUT ./x.aux\n", "OUTPUT ./x.aux\n", "INPUT x.toc\n", "OUTPUT ./x.toc\n", "INPUT /usr/share/texmf/article.cls\n")
+  f:close()
+  local run = files.recorded(".", "x-recorded-test")
+  os.remove("x-recorded-test.fls")
+  equal(run, {read = {["x.aux"] = true, ["x.toc"] = true}, written = {["x.aux"] = true, ["x.toc"] = true},
+    beside = {}, pre = {["x.aux"] = true, ["x.toc"] = true}})
+end
+
 -- without a record, as after a run that stopped before it started one
 tests["recorded: no record"] = function()
   equal(files.recorded("/nonexistent-tex8web-dir", "x"), {read = {}, written = {}, beside = {}, pre = {}})

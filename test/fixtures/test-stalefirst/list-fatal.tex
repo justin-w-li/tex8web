@@ -1,0 +1,17 @@
+% The first build of list.tex: xcolor, and 120 lines of the list of
+% examples with \textcolor, which the second build does not define. The
+% list holds no paragraph's end, so its errors reach TeX's limit of 100,
+% and the second build's first LaTeX run stops before it writes the list.
+\documentclass{article}
+\usepackage{xcolor,tocloft}
+\newlistof{example}{exp}{Examples}
+\newcommand{\example}[1]{\refstepcounter{example}\par\noindent Example~\theexample: #1%
+  \addcontentsline{exp}{example}{\protect\numberline{\theexample}#1}\par}
+\newcount\notes
+\begin{document}
+\listofexample
+\section{First}
+Text of the first section.
+\example{An old example}
+\loop\addtocontents{exp}{\protect\textcolor{red}{Old note}}\advance\notes 1 \ifnum\notes<120 \repeat
+\end{document}
