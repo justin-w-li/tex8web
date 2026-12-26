@@ -92,36 +92,6 @@ if (settings.builddir or ""):find("[^%w/._]") then
   end
   settings.builddir = link
 end
--- The folders on TEXINPUTS outside TeX's trees, as kpathsea expands them
--- (//, $VAR, ~, and braces), hold files of the document's, as a
--- .latexmkrc's ensure_path adds them. tex8web-hooks.sty reads them from a
--- file that the step "texinputs" below writes.
-local owndirs = {}
-do
-  local here = lfs.currentdir()
-  local function absolute(path)
-    local parts = {}
-    for part in (path:sub(1, 1) == "/" and path or here .. "/" .. path):gmatch("[^/]+") do
-      if part == ".." then parts[#parts] = nil elseif part ~= "." then parts[#parts + 1] = part end
-    end
-    return "/" .. table.concat(parts, "/")
-  end
-  local trees, seen = {absolute(root .. "/tex")}, {}
-  for tree in kpse.expand_braces("$TEXMF"):gmatch("[^:]+") do trees[#trees + 1] = absolute((tree:gsub("^!!", ""))) end
-  for dir in kpse.expand_path(os.getenv("TEXINPUTS") or ""):gmatch("[^:]+") do
-    dir = absolute(dir)
-    -- (bin/tex8web adds a folder through a link when its path has a
-    -- character of kpathsea's syntax)
-    local inside = seen[dir] or seen[lfs.symlinkattributes(dir, "target") or ""]
-    for _, tree in ipairs(trees) do
-      if dir == tree or dir:sub(1, #tree + 1) == tree .. "/" then inside = true end
-    end
-    if not inside then
-      seen[dir] = true
-      owndirs[#owndirs + 1] = dir
-    end
-  end
-end
 -- (tex/, or a link to it, as files.searchable says)
 do
   local dir = ((settings.builddir or ""):gsub("/+$", ""))
@@ -139,8 +109,8 @@ end
 -- counts as a copy, unless the tree has a file of that name with the
 -- other extension: tex4ht configures publishers' classes that TeX Live
 -- lacks, such as aa.cls, and authors put them beside their documents.
--- tex8web-hooks.sty reads the writer's files' names from a file that the
--- step "ownpkgs" below writes, and skips their .4ht files.
+-- ownfiles.probe marks the writer's files' names, so that tex4ht skips
+-- their .4ht files.
 local ownpkgs = {}
 do
   local function read(path)
@@ -279,6 +249,7 @@ local files = require "tex8web.files"
 local htf = require "tex8web.htf"
 local index = require "tex8web.index"
 local macros = require "tex8web.macros"
+local ownfiles = require "tex8web.ownfiles"
 local page = require "tex8web.page"
 local prerender = require "tex8web.prerender"
 local source = require "tex8web.source"
@@ -419,38 +390,6 @@ else
     return 0
   end)
   Make:folders {}
-  -- The folders above, one a line, in <document>.texinputs in the build
-  -- directory, where web2c's open_input looks first. (Not on LaTeX's
-  -- command line, where a folder name with %, #, or ' stops the build.
-  -- Without -B, nothing is written beside the document, and those folders
-  -- count as TeX's.)
-  Make:add("texinputs", function(par)
-    if par.builddir == "" then return 0 end
-    local name = par.builddir .. "/" .. par.input .. ".texinputs"
-    if #owndirs == 0 then
-      os.remove(name)
-      return 0
-    end
-    local file = assert(io.open(name, "w"))
-    file:write(table.concat(owndirs, "\n"), "\n")
-    file:close()
-    return 0
-  end)
-  Make:texinputs {}
-  -- The writer's packages and classes above, in <document>.ownpkgs.
-  Make:add("ownpkgs", function(par)
-    if par.builddir == "" then return 0 end
-    local name = par.builddir .. "/" .. par.input .. ".ownpkgs"
-    if #ownpkgs == 0 then
-      os.remove(name)
-      return 0
-    end
-    local file = assert(io.open(name, "w"))
-    file:write(table.concat(ownpkgs, "\n"), "\n")
-    file:close()
-    return 0
-  end)
-  Make:ownpkgs {}
   if save then
     Make:add("latex_begin", function() mark("begin") return 0 end)
     Make:latex_begin {}
@@ -535,6 +474,9 @@ else
     -- (the checksums of the files that the earlier build's last LaTeX run
     -- wrote, from its record)
     local earlier = bibliography.snapshot(par)
+    -- (after the snapshot, which reads the earlier build's record of its
+    -- last run, as this run writes a record too)
+    ownfiles.probe(par, ownpkgs, root)
     -- (htlatex.htlatex calls Make.testlogfile, which prints the log's
     -- errors, after the run)
     local testlogfile, errors, refused, first_log = Make.testlogfile, 0, false, ""

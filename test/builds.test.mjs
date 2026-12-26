@@ -55,8 +55,8 @@ test('what LaTeX reads of tex8web, and only that, is in the stamp of its LaTeX r
   }
 });
 
-test('the Lua that runs between LaTeX runs, and what it requires, is in the stamp of LaTeX\'s run', () => {
-  // tex8web.mk4 runs these two between LaTeX runs
+test('the Lua that runs before and between LaTeX runs, and what it requires, is in the stamp of LaTeX\'s run', () => {
+  // tex8web.mk4 runs these three between LaTeX runs
   const files = new Set();
   const add = file => {
     if (files.has(file)) return;
@@ -65,6 +65,7 @@ test('the Lua that runs between LaTeX runs, and what it requires, is in the stam
   };
   add('lua/tex8web/bibliography.lua');
   add('lua/tex8web/index.lua');
+  add('lua/tex8web/ownfiles.lua');
   assert.ok(files.has('lua/tex8web/files.lua'));
   for (const file of files) assert.ok(latexSources.includes(file), file);
 });

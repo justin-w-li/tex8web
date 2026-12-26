@@ -8465,6 +8465,26 @@ for (const { fixture, first, shipped, second, here, kept, draft, error, fatal, p
   });
 }
 
+// test-inputname-class built again with -B ., where the build directory
+// is the document's folder and its files there are the writer's: the page
+// matches the same patterns
+const inputClass = docs.find(d => d.name === 'test-inputname-class');
+if (inputClass) jobs.push(async () => {
+  const dir = join(testDir(inputClass), 'here');
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  for (const name of [`${inputClass.name}.tex`, 'report.ltx', 'dvipsnam.ltx', 'latin1.ltx']) {
+    writeFileSync(join(dir, name), readFileSync(join(inputClass.dir, name)));
+  }
+  const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', '-B', '.', '-a', 'info', `${inputClass.name}.tex`],
+    { cwd: dir, slot: true, env: process.env });
+  const problems = result.code === 0 ? [] : [`exited with ${result.code}`];
+  const flat = readPage(join(dir, `build/html/${inputClass.name}/index.html`));
+  if (!flat) problems.push('no page');
+  else for (const pattern of contents['test-inputname-class']) if (!pattern.test(flat)) problems.push(`the page does not match ${pattern}`);
+  report(`${inputClass.name} (with -B .)`, problems);
+});
+
 // test-mathescape built twice, without prerendering: with tex8web-math.tex's
 // escaping of each formula's source, and with tex4ht's slower escaping. The
 // two pages must be the same.

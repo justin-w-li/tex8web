@@ -1679,275 +1679,65 @@
     \fi
 }
 
-% tex4ht reads <name>.4ht for each file in \@filelist, once per name,
-% at the first file of that name (\h:input and \no:dupl, html4.4ht). A
-% file of the document named like a .4ht, such as glossary.tex, would get
-% a package's configuration, and LaTeX would stop with errors. Such a
-% file, read from the document's folder and not a file of a package or
-% class (.sty, .cls, .def, .clo, .cfg, .ldf, or .fd, kept, because the
-% file can be a copy of a package's file), marks its name as done for
-% tex4ht, unless a file of that name was read before from outside the
-% document's folder, or as a package's or class's file. The names listed
-% below are kept too, because the document's file of that name can be a
-% copy of a plain TeX macro file that a .4ht configures, such as the
-% epsf.tex that old documents ship: epsf.4ht makes \epsfbox a picture.
-% They are the names of the .4ht files for which kpsewhich finds a
-% <name>.tex in TeX Live 2026, and of those for plain TeX macro files that
-% TeX Live does not ship as .tex: psfig, diagrams, fig4tex, dratex, and
-% DraTex. A file of that name read later from outside the document's
-% folder, or as a package's or class's file, such as the package, or a
-% .def file that a package reads, clears the mark and moves the
-% document's file to the end of \@filelist: the .4ht is read where that
-% file is listed, after the .4ht files it needs, as dvipsnam.4ht needs
-% color.4ht. The class and its packages are read after this file, so each
-% of them passes through this hook. A file read with a folder in its
-% name, or found through \input@path, is listed with its folder: it
-% matches no .4ht, and neither marks nor clears. A name with a comma stays in braces in
-% \@filelist, as LaTeX's \@addtofilelist writes it.
+% tex4ht reads <name>.4ht for each name in \@filelist, at the first file
+% of that name (\h:input and \no:dupl, html4.4ht). A file of the writer's
+% named like a .4ht, such as glossary.tex, would get a package's
+% configuration. tex8web.mk4 first runs LaTeX with \web@filelistprobe
+% defined, which writes \@filelist to <jobname>.filelist and stops, and
+% decides from TeX's record of that run which names are the writer's
+% (ownfiles.lua). The run then reads <jobname>.own4ht: a line "m<name>"
+% marks the name as done for tex4ht, and a line "l<entry>" moves that
+% entry of \@filelist to its end, after a file of TeX's of its name, so
+% that the .4ht file is read after the ones it needs, as dvipsnam.4ht
+% needs color.4ht. Both run once, after the hook's other code, and before
+% tex4ht.sty's \document reads the .4ht files. To stop, the page that the
+% preamble may hold is thrown away, or \end would wait for LaTeX's output
+% routine to ship it. A name with a comma stays in braces in \@filelist,
+% as LaTeX's \@addtofilelist writes it.
 \ExplSyntaxOn
+\ior_new:N \g__web_ownfiles_ior
+\iow_new:N \g__web_ownfiles_iow
 \clist_new:N \l__web_filelist_clist
-\clist_new:N \g__web_ownnames_clist
-\bool_new:N \l__web_tree_bool
-\clist_map_inline:nn { sty, cls, def, clo, cfg, ldf, fd }
-    { \cs_new_eq:cN { web@keepext@ #1 } \c_empty_tl }
-\clist_map_inline:nn
+\cs_if_exist:NTF \web@filelistprobe
     {
-        2up, amstex, chemfig, color, eplain, epsf, gloss, graphicx, hebtex,
-        luavlna, manmac, mex, mfpic, pgf, pictex, plain, pst-jtree, pstricks,
-        standalone, syntax, tabto, texinfo, xy,
-        psfig, diagrams, fig4tex, dratex, DraTex
-    }
-    { \cs_new_eq:cN { web@keep@ #1 } \c_empty_tl }
-% A file found in a folder on TEXINPUTS outside TeX's trees, which
-% tex8web.mk4 lists in <jobname>.texinputs, counts as one from the
-% document's folder, here and in \@providesfile below. The lines are read
-% as strings, as a folder name can have %, #, or a brace.
-\seq_new:N \g__web_owndirs_seq
-\ior_new:N \g__web_owndirs_ior
-\ior_open:NnT \g__web_owndirs_ior { \c_sys_jobname_str .texinputs }
-    {
-        \ior_str_map_inline:Nn \g__web_owndirs_ior
-            { \seq_gput_right:Nn \g__web_owndirs_seq {#1} }
-        \ior_close:N \g__web_owndirs_ior
-    }
-% A package or class beside the document that tex8web.mk4 lists in
-% <jobname>.ownpkgs is the writer's, not a copy of the tree's file, and
-% is marked as the files above are.
-\ior_open:NnT \g__web_owndirs_ior { \c_sys_jobname_str .ownpkgs }
-    {
-        \ior_str_map_inline:Nn \g__web_owndirs_ior
-            { \cs_gset_eq:cN { web@ownpkg@ #1 } \c_empty_tl }
-        \ior_close:N \g__web_owndirs_ior
-    }
-\prg_new_conditional:Npnn \__web_if_owndir:n #1 { p }
-    {
-        \seq_map_tokens:Nn \g__web_owndirs_seq { \__web_owndir:nn {#1} }
-        \prg_return_false:
-    }
-\cs_new:Npn \__web_owndir:nn #1#2
-    {
-        \file_if_exist:nT { #2 / #1 }
-            { \seq_map_break:n { \use_i:nn \prg_return_true: } }
-    }
-\AddToHook { file/before }
-    { \exp_last_unbraced:No \web@ownfile \CurrentFileUsed .. \q_stop }
-\cs_new_protected:Npn \web@ownfile #1 . #2 . #3 \q_stop
-    {
-        \tl_if_empty:NT \CurrentFilePathUsed
+        \AddToHookNext { env/document/before }
             {
-                \bool_lazy_any:nTF
-                    {
-                        {
-                            \bool_lazy_and_p:nn
-                                { \cs_if_exist_p:c { web@keepext@ #2 } }
-                                { ! \cs_if_exist_p:c { web@ownpkg@ \CurrentFileUsed } }
-                        }
-                        { \cs_if_exist_p:c { web@keep@ #1 } }
-                        {
-                            ! \bool_lazy_or_p:nn
-                                { \file_if_exist_p:n { ./ \CurrentFileUsed } }
-                                { \__web_if_owndir_p:n { \CurrentFileUsed } }
-                        }
-                    }
-                    {
-                        \cs_gset_eq:cN { web@keep@ #1 } \c_empty_tl
-                        \web@ownfile@clear {#1}
-                    }
-                    {
-                        \cs_gset_eq:cN { #1 :4ht } \c_empty_tl
-                        \clist_if_exist:cF { web@own@ #1 }
-                            {
-                                \clist_new:c { web@own@ #1 }
-                                \clist_gput_right:Nn \g__web_ownnames_clist {#1}
-                            }
-                        \clist_gput_right:cx { web@own@ #1 }
-                            { { \exp_not:V \CurrentFileUsed } }
-                    }
+                \iow_open:Nn \g__web_ownfiles_iow { \c_sys_jobname_str .filelist }
+                \clist_map_inline:Nn \@filelist
+                    { \iow_now:Ne \g__web_ownfiles_iow { \tl_to_str:n {#1} } }
+                \iow_close:N \g__web_ownfiles_iow
+                \tex_output:D { \tex_setbox:D \c_zero_int \tex_box:D 255 \tex_deadcycles:D \c_zero_int }
+                \tex_deadcycles:D \c_zero_int
+                \tex_end:D
             }
     }
-\cs_new_protected:Npn \web@ownfile@clear #1
     {
-        \cs_if_exist:cT { web@own@ #1 }
+        \AddToHookNext { env/document/before }
             {
-                \cs_undefine:c { #1 :4ht }
-                \clist_map_inline:cn { web@own@ #1 }
+                \ior_open:NnT \g__web_ownfiles_ior { \c_sys_jobname_str .own4ht }
                     {
-                        \clist_clear:N \l__web_filelist_clist
-                        \clist_map_inline:Nn \@filelist
+                        \ior_str_map_inline:Nn \g__web_ownfiles_ior
                             {
-                                \str_if_eq:nnF {####1} {##1}
-                                    { \clist_put_right:Nn \l__web_filelist_clist { {####1} } }
-                            }
-                        \clist_put_right:Nn \l__web_filelist_clist { {##1} }
-                        \clist_gset_eq:NN \@filelist \l__web_filelist_clist
-                    }
-                \cs_undefine:c { web@own@ #1 }
-            }
-    }
-% biblatex reads its style files (reading.bbx) and its other files with
-% \@@input and lists them with \@addtofilelist, outside the file hooks.
-% Before tex4ht reads the .4ht files, a name still marked whose
-% \@filelist has a file of that name not read as the document's clears
-% its mark, as the hook above would have. The names are compared as
-% strings: \CurrentFileUsed is one, and \@filelist's names are not. This
-% runs once: the second \begin{document} comes after the .4ht files,
-% which tex4ht adds to \@filelist.
-\tl_new:N \l__web_basename_tl
-\tl_new:N \l__web_ext_tl
-\cs_new_protected:Npn \__web_basename:w #1 . #2 . #3 \q_stop
-    {
-        \tl_set:Nn \l__web_basename_tl {#1}
-        \tl_set:Nn \l__web_ext_tl {#2}
-    }
-\AddToHook { env/document/before }
-    {
-        \clist_map_inline:Nn \g__web_ownnames_clist
-            {
-                \cs_if_exist:cT { web@own@ #1 }
-                    {
-                        \bool_set_false:N \l__web_tree_bool
-                        \clist_map_inline:Nn \@filelist
-                            {
-                                \__web_basename:w ##1 .. \q_stop
-                                \bool_lazy_and:nnT
-                                    { \str_if_eq_p:Vn \l__web_basename_tl {#1} }
-                                    { ! \str_if_eq_p:Vn \l__web_ext_tl { 4ht } }
+                                \str_case:en { \str_head:n {#1} }
                                     {
-                                        \bool_set_true:N \l__web_tree_bool
-                                        \clist_map_inline:cn { web@own@ #1 }
-                                            {
-                                                \str_if_eq:nnT {####1} {##1}
-                                                    { \bool_set_false:N \l__web_tree_bool }
-                                            }
-                                        \bool_if:NT \l__web_tree_bool
-                                            { \clist_map_break: }
+                                        { m } { \cs_gset_eq:cN { \str_tail:n {#1} :4ht } \c_empty_tl }
+                                        { l } { \__web_filelist_last:e { \str_tail:n {#1} } }
                                     }
                             }
-                        \bool_if:NT \l__web_tree_bool
-                            {
-                                \cs_gset_eq:cN { web@keep@ #1 } \c_empty_tl
-                                \web@ownfile@clear {#1}
-                            }
+                        \ior_close:N \g__web_ownfiles_ior
                     }
             }
-        \clist_gclear:N \g__web_ownnames_clist
     }
-% tex4ht.sty's \@providesfile adds the name a file gives in \ProvidesFile
-% to \@filelist, so tex4ht reads the .4ht of that name. A file of the
-% document can give the name of a .4ht, such as glossary.tex: its own name
-% from a subfolder, its name without its extension, or another file's
-% name. The document's file marked by the hook above lists the name it
-% gives as its own, so that the check above does not count the name as
-% another file. Any other name is the document's when a file of that name
-% is beside the document or in a folder of TEXINPUTS listed above, or when
-% no file has the name, as for a file read from a subfolder or a file that
-% gives another file's name. This holds whatever the current file is. The
-% primitive \input runs no file hook and leaves the reading file current,
-% such as a package of the writer's in TEXMFHOME, TEXMFLOCAL, or another
-% tree, which kpathsea finds with an empty path, as it finds the tree's
-% packages. A file of the tree gives its own name, which the tree has, so
-% the name stays a package's. biblatex's styles and localization files
-% (.bbx, .cbx, and .lbx, named like .4ht files such as debug.4ht and
-% english.4ht) are read with the primitive \input by biblatex.sty,
-% wherever its copy is, and keep their .4ht. Their name
-% is the document's only when the document reads the file: from the
-% document, the primitive \input leaves the current file empty, also in a
-% file that such a file reads, and LaTeX's \input by a path to a folder of
-% the document, or by an absolute path, leaves the file current with that
-% path. (Before the class, tex4ht.sty has not yet wrapped \@providesfile,
-% and LaTeX's \@providesfile lists no name.) A name in the keep list
-% or with a kept extension is tested first, as the folder tests read the
-% disk once for each listed folder.
-\bool_new:N \l__web_ownprov_bool
-\bool_new:N \l__web_provkeep_bool
-\tl_new:N \l__web_provext_tl
-\clist_map_inline:nn { bbx, cbx, lbx }
-    { \cs_new_eq:cN { web@bibext@ #1 } \c_empty_tl }
-\cs_new_eq:NN \__web_providesfile:w \@providesfile
-\cs_gset_protected:Npn \@providesfile #1
+\cs_new_protected:Npn \__web_filelist_last:n #1
     {
-        \__web_basename:w #1 .. \q_stop
-        \tl_set_eq:NN \l__web_provext_tl \l__web_ext_tl
-        \bool_set:Nn \l__web_provkeep_bool
+        \clist_clear:N \l__web_filelist_clist
+        \clist_map_inline:Nn \@filelist
             {
-                \cs_if_exist_p:c { web@keepext@ \l__web_ext_tl }
-                || \cs_if_exist_p:c { web@keep@ \l__web_basename_tl }
+                \str_if_eq:nnF {##1} {#1}
+                    { \clist_put_right:Nn \l__web_filelist_clist { {##1} } }
             }
-        \bool_set:Nn \l__web_ownprov_bool
-            { ! \cs_if_exist_p:c { web@bibext@ \l__web_provext_tl } }
-        \exp_last_unbraced:No \__web_basename:w \CurrentFileUsed .. \q_stop
-        \tl_if_empty:NTF \CurrentFilePathUsed
-            {
-                \cs_if_exist:cT { web@own@ \l__web_basename_tl }
-                    {
-                        \clist_if_in:cVT { web@own@ \l__web_basename_tl } \CurrentFileUsed
-                            {
-                                \clist_gput_right:cn { web@own@ \l__web_basename_tl } { {#1} }
-                                \bool_set_true:N \l__web_ownprov_bool
-                            }
-                    }
-                \tl_if_empty:NT \CurrentFileUsed
-                    { \bool_set_true:N \l__web_ownprov_bool }
-            }
-            {
-                \bool_lazy_and:nnT
-                    { ! \l__web_ownprov_bool }
-                    {
-                        \bool_lazy_or_p:nn
-                            {
-                                \file_if_exist_p:n
-                                    {
-                                        \str_if_eq:eeF { \str_head:N \CurrentFilePathUsed } { / } { ./ }
-                                        \CurrentFilePathUsed / \CurrentFileUsed
-                                    }
-                            }
-                            { \__web_if_owndir_p:n { \CurrentFilePathUsed / \CurrentFileUsed } }
-                    }
-                    { \bool_set_true:N \l__web_ownprov_bool }
-            }
-        \__web_basename:w #1 .. \q_stop
-        \bool_lazy_all:nT
-            {
-                { \l__web_ownprov_bool }
-                { ! \l__web_provkeep_bool }
-                {
-                    \bool_lazy_any_p:n
-                        {
-                            { \file_if_exist_p:n { ./ #1 } }
-                            { \__web_if_owndir_p:n {#1} }
-                            { ! \file_if_exist_p:n {#1} }
-                        }
-                }
-            }
-            {
-                \cs_gset_eq:cN { \l__web_basename_tl :4ht } \c_empty_tl
-                \clist_if_exist:cF { web@own@ \l__web_basename_tl }
-                    {
-                        \clist_new:c { web@own@ \l__web_basename_tl }
-                        \clist_gput_right:NV \g__web_ownnames_clist \l__web_basename_tl
-                    }
-                \clist_gput_right:cn { web@own@ \l__web_basename_tl } { {#1} }
-            }
-        \__web_providesfile:w {#1}
+        \clist_put_right:Nn \l__web_filelist_clist { {#1} }
+        \clist_gset_eq:NN \@filelist \l__web_filelist_clist
     }
+\cs_generate_variant:Nn \__web_filelist_last:n { e }
 \ExplSyntaxOff

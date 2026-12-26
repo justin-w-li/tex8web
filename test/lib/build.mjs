@@ -282,9 +282,10 @@ export function special(dir, { outputs = true } = {}) {
 const sources = ['bin', 'css', 'fonts', 'js', 'lua', 'tex', 'tex8web.mk4', 'package.json', 'package-lock.json'];
 export const sourceHash = base => hashFiles(base, sources);
 // the tex8web files the LaTeX runs read, with the Lua run between them,
-// which makes the bibliography and index for LaTeX (tex8web.mk4)
+// which makes the bibliography and index for LaTeX and the names that
+// tex4ht skips (tex8web.mk4)
 export const latexSources = ['bin', 'tex', 'tex8web.mk4', 'lua/tex8web/bibliography.lua',
-  'lua/tex8web/files.lua', 'lua/tex8web/index.lua'];
+  'lua/tex8web/files.lua', 'lua/tex8web/index.lua', 'lua/tex8web/ownfiles.lua'];
 export const latexSourceHash = base => hashFiles(base, latexSources);
 
 // the inputs of a build other than the document: tex8web's sources, the
