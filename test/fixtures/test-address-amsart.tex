@@ -1,0 +1,13 @@
+% Addresses in an AMS class, whose theorems are its own, with hyperref: a
+% theorem's name, a heading with amsmath's \sum, and a heading whose old
+% address, "spaces" from its TeX text, is the new address of the heading
+% after it.
+\documentclass{amsart}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\begin{document}
+\section{Bounds on $\sum_i a_i$}
+\begin{theorem}[$L^2$ bounds]A named theorem.\end{theorem}
+\section{\texorpdfstring{Spaces}{Lp spaces}}
+\section{Spaces}
+\end{document}

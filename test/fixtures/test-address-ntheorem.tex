@@ -1,0 +1,12 @@
+% A theorem's name with math in its address, from ntheorem's theorems.
+\documentclass{article}
+\usepackage{ntheorem}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\theoremstyle{break}
+\newtheorem{lemma}[theorem]{Lemma}
+\begin{document}
+\section{Norms}
+\begin{theorem}[$L^2$ bounds]A named theorem.\end{theorem}
+\begin{lemma}[$L^2$ limits]A named lemma in another style.\end{lemma}
+\end{document}

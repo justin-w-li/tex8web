@@ -1201,8 +1201,8 @@ const speech = {
   // and alignat, which the rows inside a matrix do not end; in a heading
   // and its entry in the table of contents, a footnote, and a theorem)
   'test-envmacro': [
-    /<h3 class='sectionHead' id='rotations-by-c-s-'>(?:(?!<\/h3>)[^])*Rotations by <mjx-container aria-label='the 1 by 2 row matrix c s'/,
-    /<a href='#rotations-by-c-s-' id='[^']*'>Rotations by <mjx-container aria-label='the 1 by 2 row matrix c s'/,
+    /<h3 class='sectionHead' id='rotations-by-c-s'>(?:(?!<\/h3>)[^])*Rotations by <mjx-container aria-label='the 1 by 2 row matrix c s'/,
+    /<a href='#rotations-by-c-s' id='[^']*'>Rotations by <mjx-container aria-label='the 1 by 2 row matrix c s'/,
     /aria-label='v equals the 1 by 2 row matrix 1 0 Label 1'/,
     /aria-label='p equals the 2 by 2 matrix Row 1: a b Row 2: c d times the determinant of the 2 by 2 matrix Row 1: e f Row 2: g h times the determinant of the 2 by 2 matrix Row 1: i j Row 2: k l times 2 lines Line 1: m n Line 2: o q Label 2'/,
     /aria-label='B equals the 2 by 2 matrix Row 1: 1 2 Row 2: 3 4 times the 2 by 1 column matrix 5 6 times the 1 by 1 column matrix 7 times the 1 by 1 column matrix 8 times 1 lines Line 1: 9 0'/,
@@ -2413,8 +2413,8 @@ const contents = {
     komaHead('h3', 'starred-added-section', null, 'Starred added section'),
     komaHead('h3', 'toc-short|toc-long-section', '4', 'Toc long section'),
     // (a title with an = and no optional argument: not keys)
-    komaHead('h3', 'case-x1', '3', "Case <mjx-container aria-label='x equals 1'(?:(?!</h3>)[^])*"),
-    komaHead('h4', 'sub-case-y2', '4\\.1', "Sub case <mjx-container aria-label='y equals 2'(?:(?!</h4>)[^])*"),
+    komaHead('h3', 'case', '3', "Case <mjx-container aria-label='x equals 1'(?:(?!</h3>)[^])*"),
+    komaHead('h4', 'sub-case', '4\\.1', "Sub case <mjx-container aria-label='y equals 2'(?:(?!</h4>)[^])*"),
     komaHead('h3', 'app-sec|appendix-section', 'A', 'Appendix section'),
     /after section<span class='tex8web-nbsp'> <\/span><a href='#(?:keyed-short|keyed-long-section)'>2<\/a>/],
   // (default headings: keys are the contents' text, and the starred forms
@@ -2756,13 +2756,13 @@ const contents = {
   // contents, which is not checked; in scrreprt, run-in subsections, and a
   // run-in list of figures in the text, with a link to each figure)
   'test-runintoc': [runinToc([['chapter', '1', 'opening-chapter', 'Opening chapter'],
-    ['section', '1.1', 'first-section', 'First section'], ['subsection', '1.1.1', 'first-runin', 'First run-in'],
-    ['subsection', '1.1.2', 'second-runin-with-italic-and-x2', "Second run-in with\\s<span class='cmti-10'>italic </span>and <mjx-container aria-label='x squared'"],
+    ['section', '1.1', 'first-section', 'First section'], ['subsection', '1.1.1', 'first-run-in', 'First run-in'],
+    ['subsection', '1.1.2', 'second-run-in-with-italic-and', "Second run-in with\\s<span class='cmti-10'>italic </span>and <mjx-container aria-label='x squared'"],
     ['section', '1.2', 'second-section', 'Second section'], ['chapter', '2', 'closing-chapter', 'Closing chapter'],
     ['section', '2.1', 'last-section', 'Last section']]),
-    runinHead('h4', 'subsection', 'first-runin', '1.1.1', 'First run-in', 'Text of the first run-in\\.'),
+    runinHead('h4', 'subsection', 'first-run-in', '1.1.1', 'First run-in', 'Text of the first run-in\\.'),
     /<h5 class='subsubsectionHead' id='deep-one'>(?:(?!<\/h5>|titlemark)[^])*Deep one<\/h5>\s*<p class='noindent'>Text of deep one\./,
-    runinHead('h4', 'subsection', 'second-runin-with-italic-and-x2', '1.1.2', 'Second run-in', 'Text of the second run-in\\.'),
+    runinHead('h4', 'subsection', 'second-run-in-with-italic-and', '1.1.2', 'Second run-in', 'Text of the second run-in\\.'),
     runinHead('h3', 'section', 'last-section', '2.1', 'Last section', 'Text of the last section\\.')],
   'test-runintoc-article': [runinToc([['section', '1', 'alpha', 'Alpha'], ['subsection', '1.1', 'alpha-one', 'Alpha one'],
     ['subsubsection', '1.1.1', 'alpha-deep', 'Alpha deep'], ['subsection', '1.2', 'alpha-two', 'Alpha two'],
@@ -4122,9 +4122,9 @@ const drivers = {
     // (xcolor's dvipsnames, with pdftex from \PassOptionsToPackage, in a heading)
     new RegExp(`Colors in <span style='color:${lightDark('#00E000', 'color')};'>green</span></h3>`),
     pdftexText('#FF0000', 'red'),
-    ...pdftexLinks('colors-in-forestgreengreen'),
+    ...pdftexLinks('colors-in-green'),
     // (a reference in a footnote)
-    /A note with a link to section<span class='tex8web-nbsp'> <\/span><\/span><a href='#colors-in-forestgreengreen'><span class='cmr-8'>1<\/span>/,
+    /A note with a link to section<span class='tex8web-nbsp'> <\/span><\/span><a href='#colors-in-green'><span class='cmr-8'>1<\/span>/,
     // (graphicx and epsfig, as wide as in the PDF with geometry's text width)
     /<img alt='wide picture' src='test-picture\.png' style='width:calc\(var\(--tex8web-textwidth\) \* 0\.1323\)' \/>\. After the picture\./,
     /<img alt='' src='test-picture\.png' style='width:calc\(var\(--tex8web-textwidth\) \* 0\.0662\)' \/>\. After epsfig\./,
@@ -4212,8 +4212,8 @@ const drivers = {
     pdftexText('#FF0000', 'red'),
     // (in italic, sans-serif, and typewriter text)
     ...[['cmti-10', 'italic'], ['cmss-10', 'sans'], ['cmtt-10', 'typewriter']].map(([font, text]) => new RegExp(`<span style='color:${lightDark('#FF0000', 'color')};'><span class='${font}'>${text}`)),
-    ...pdftexLinks('colors-in-blueblue'),
-    /A note with a link to section<span class='tex8web-nbsp'> <\/span><\/span><a href='#colors-in-blueblue'><span class='cmr-8'>1<\/span>/,
+    ...pdftexLinks('colors-in-blue'),
+    /A note with a link to section<span class='tex8web-nbsp'> <\/span><\/span><a href='#colors-in-blue'><span class='cmr-8'>1<\/span>/,
     /<img alt='wide picture' src='test-picture\.png' style='width:calc\(var\(--tex8web-textwidth\) \* 0\.1649\)' \/>\. After the picture\./,
     // (a PDF named without its extension, and a TikZ picture, whose path
     // is checked below)
@@ -4222,7 +4222,7 @@ const drivers = {
     /Math: <span class='tex8web-nowrap'><mjx-container/,
     // (in a theorem)
     new RegExp(`Theorem 1\\.</span> </span><span class='cmti-10'>A theorem in </span><span style='color:${lightDark('#FF0000', 'color')};'>`),
-    /with a link to section<span class='tex8web-nbsp'> <\/span><\/span><a href='#colors-in-blueblue'><span class='cmti-10'>1<\/span>/,
+    /with a link to section<span class='tex8web-nbsp'> <\/span><\/span><a href='#colors-in-blue'><span class='cmti-10'>1<\/span>/,
     /Preamble: DVI branch\. Body: DVI branch\./,
     // (\ifnum\pdfoutput>0, in the preamble and in the body)
     /Raw: DVI, DVI\./,
@@ -4983,6 +4983,19 @@ const terms = {
 // Links at the heads of numbered theorems and the titles of numbered or
 // labelled boxes, to the anchor that a \ref to them leads to. Unnumbered
 // theorems and boxes have none.
+// addresses from a theorem's name as the PDF's bookmarks give it, through
+// the hooks of each theorem package (tex8web-text.tex): $L^2$ as L2, where
+// the page's text would give no L2. Without hyperref, the math is dropped.
+const addresses = {
+  'test-address-latex': [/<a id='theorem-l2-bounds'>/, /<a id='norms-theorem-1'>/],
+  'test-address-ntheorem': [/<a id='theorem-l2-bounds'>/, /<a id='lemma-l2-limits'>/],
+  'test-address-thmtools': [/<a id='theorem-l2-bounds'>/, /<a id='lemma-l2-limits'>/],
+  // (a \newtcbtheorem's title, whose plain text has no space after its number)
+  'test-tcolorbox': [/class='tex8web-permalink' href='#theorem-unlabelled'>/],
+  'test-address-amsart': [/<h3 class='sectionHead' id='bounds-on-i-ai'>/, /<a id='theorem-l2-bounds'>/,
+    /<h3 class='sectionHead' id='lp-spaces'>/, /<h3 class='sectionHead' id='spaces'>(?:(?!<\/h3>)[^])*>Spaces<\/h3>/],
+  'test-address-nohyperref': [/<h3 class='sectionHead' id='bounds-for-and-levy'>/, /<a id='theorem-bounds'>/],
+};
 const permalinks = {
   // (a part's heading, an h1 as the title is: the # starts the label's
   // line, or the title's for an unnumbered part)
@@ -5005,7 +5018,7 @@ const permalinks = {
     /<a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*Inner box[^]*<a href='#\1'>1<\/a>/,
     // (a \tcbox on line inside its paragraph's line, also with a title and
     // inside a box; one with tcolorbox's space around it is a separate block)
-    /A word <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-content'>boxed<\/span><\/span> in its line, <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-title'>T\s*<\/span><span class='tcolorbox-content'>titled<\/span><\/span> one too, and <\/p><div class='tcolorbox [^']*' id='[^']+'>\s*<div class='tcolorbox-content'>alone/,
+    /A word <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-content'>boxed<\/span><\/span> in its line, <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-title'>T\s*<\/span>\s*<span class='tcolorbox-content'>titled<\/span><\/span> one too, and <\/p><div class='tcolorbox [^']*' id='[^']+'>\s*<div class='tcolorbox-content'>alone/,
     /<p[^>]*>And <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-content'>one<\/span><\/span> in a box\./,
     // (and on a boxed title)
     /<div class='tcolorbox tcolorbox tex8web-tcb-boxed-center' id='[^']+'><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>/,
@@ -6564,7 +6577,7 @@ const patterns = [
   [titles, "as the page's title"], [dates, 'as the date'], [minipages, 'among the minipages'], [index, 'in the index'],
   [contents, 'in the page'], [fonts, "in the text's own font"], [colors, 'among the colors', true], [qed, 'around the QED boxes'],
   [lists, 'among the lists'], [hfill, 'after an \\hfill'], [rules, 'among the rules'], [breaks, 'at the line breaks'], [thin, 'at the thin spaces'], [ties, 'at the no-break spaces'], [verbatim, 'in the verbatim text'], [terms, 'among the terms'],
-  [permalinks, 'among the links'], [loose, 'in a paragraph'], [algorithms, 'in the algorithms'], [tables, 'among the tables'],
+  [permalinks, 'among the links'], [addresses, 'among the addresses'], [loose, 'in a paragraph'], [algorithms, 'in the algorithms'], [tables, 'among the tables'],
   [mdframed, "in mdframed's boxes", true], [sizes, 'in the resized text', true], [captions, 'around the captions'],
   [bibliographies, 'in the bibliography'],
   [urls, 'among the URLs', true], [numbers, 'in the equation numbers'],
@@ -6909,9 +6922,9 @@ const thechapter = {
     chapterHead('start', word('Chapter', 'A'), 'Start'), chapterHead('second', word('Chapter', 'B'), 'Second'),
     sectionHead('basics', 'A\\.1'), sectionHead('more', 'B\\.1'),
     // (a \ref in a heading, which tex4ht may write without its link)
-    /<h3 class='sectionHead' id='about-ref-start'>(?:(?!<\/h3>)[^])*<span class='titlemark'>A\.2<\/span>(?:(?!<\/h3>)[^])*About (?:<a href='#start'>)?A(?:<\/a>)?<\/h3>/,
+    /<h3 class='sectionHead' id='about'>(?:(?!<\/h3>)[^])*<span class='titlemark'>A\.2<\/span>(?:(?!<\/h3>)[^])*About (?:<a href='#start'>)?A(?:<\/a>)?<\/h3>/,
     tocEntry('chapter', '', 'preface'), tocEntry('chapter', 'A', 'start'), tocEntry('section', 'A\\.1', 'basics'),
-    tocEntry('section', 'A\\.2', 'about-ref-start'), tocEntry('chapter', 'B', 'second'), tocEntry('section', 'B\\.1', 'more'),
+    tocEntry('section', 'A\\.2', 'about'), tocEntry('chapter', 'B', 'second'), tocEntry('section', 'B\\.1', 'more'),
     tocEntry('chapter', '', 'afterword'),
     eqTag('A.1'), eqTag('A.3'),
     // (captions: tex4ht may put the label and its colon in their own spans)
@@ -7054,6 +7067,14 @@ function check(doc, result, out, aux) {
   // tex4ht wrote)
   const built = (existsSync(page) ? readFileSync(page, 'utf8') : '').replace(/<a class='(?:[^']* )?tex8web-old-id' id='[^']+'><\/a>/g, '');
   const html = withoutLastWords(built);
+  // (the second heading's old id, spaces, is the third's new one, which
+  // keeps its own old id)
+  if (doc.name === 'test-address-amsart') {
+    const raw = readFileSync(page, 'utf8');
+    if (raw.split("id='spaces'").length !== 2 || !raw.includes("id='spaces'><a class='tex8web-old-id' id='spaces1'></a>")) {
+      problems.push('not one id spaces, on the heading Spaces with spaces1 first in it');
+    }
+  }
   if (hypcap[doc.name]) problems.push(...hypcapProblems(html, hypcap[doc.name]));
   if (capfoot[doc.name]) problems.push(...capfootProblems(html, capfoot[doc.name]));
   if (appendixRefs[doc.name]) problems.push(...appendixRefProblems(html, appendixRefs[doc.name]));

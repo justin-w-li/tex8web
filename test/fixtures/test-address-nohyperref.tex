@@ -1,0 +1,10 @@
+% Addresses without hyperref, from the kernel's \text_purify:n: the math
+% is dropped, and a heading's accent typed as a command is kept as a
+% letter without it.
+\documentclass{article}
+\usepackage{amsthm}
+\newtheorem{theorem}{Theorem}[section]
+\begin{document}
+\section{Bounds for $L^2$ and L\'evy}
+\begin{theorem}[$L^2$ bounds]A named theorem.\end{theorem}
+\end{document}

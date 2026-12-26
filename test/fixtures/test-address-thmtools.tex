@@ -1,0 +1,16 @@
+% A theorem's name with math in its address, from thmtools over amsthm,
+% with a head format of its own, and from a \newtheoremstyle with a head
+% of its own: each replaces amsthm's \thmhead in its theorems.
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\usepackage{hyperref}
+\declaretheoremstyle[headformat={\NAME\ \NUMBER\NOTE}]{framed}
+\declaretheorem[style=framed]{theorem}
+\newtheoremstyle{noted}{}{}{}{}{\bfseries}{.}{ }{\thmname{#1} \thmnumber{#2}\thmnote{: #3}}
+\theoremstyle{noted}
+\newtheorem{lemma}{Lemma}
+\begin{document}
+\section{Norms}
+\begin{theorem}[$L^2$ bounds]A named theorem.\end{theorem}
+\begin{lemma}[$L^2$ limits]A named lemma.\end{lemma}
+\end{document}

@@ -1262,28 +1262,28 @@
 
 % The plain text of a heading, or of a theorem's or box's name, for
 % lua/tex8web/addresses.lua, which makes the address from it: the text of
-% the PDF's bookmarks, from hyperref's \pdfstringdef, or else the kernel's
-% \text_purify:n without the math, which it leaves between $ signs. tex4ht
-% makes ^ and _ other characters for MathJax, so the text is read again
-% with TeX's catcodes for them first, and $L^2$ gives L2, as in the
-% bookmarks. A reference gives no text, as its number changes with edits:
-% hyperref's \ref in a PDF string reads the label's value, which tex4ht
-% writes as \rEfLiNK{anchor}{number} (latex.4ht). The text is kept as the
-% hex of its UTF-8, which the .aux and the page carry unchanged. A
-% theorem's or box's name gets no bookmark in the PDF, so hyperref's
-% warnings for it are left out (quiet).
+% the PDF's bookmarks, from hyperref's \pdfstringdef, or without hyperref
+% as below. tex4ht makes ^ and _ other characters for MathJax, so they get
+% TeX's catcodes back first, and $L^2$ gives L2, as in the bookmarks. Only
+% their tokens change: reading the text again would also turn the @ of a
+% class's commands in a title, such as \f@rtoc, into an other character.
+% A reference gives no text, as its number changes with edits: hyperref's
+% \ref in a PDF string reads the label's value, which tex4ht writes as
+% \rEfLiNK{anchor}{number} (latex.4ht). The text is kept as the hex of its
+% UTF-8, which the .aux and the page carry unchanged. hyperref's warnings
+% are left out: the PDF's build gives those of the bookmarks, and a
+% theorem's or box's name gets no bookmark.
 \ExplSyntaxOn
 \tl_new:N \l__web_address_tl
 \str_new:N \l__web_address_str
-\bool_new:N \l__web_address_quiet_bool
+\regex_const:Nn \c__web_superscript_regex { \cO\^ }
+\regex_const:Nn \c__web_subscript_regex { \cO\_ }
 \cs_new_protected:Npn \__web_address:nN #1#2
   {
     \group_begin:
-      % (tex4ht's \protected:edef, as in a heading's entry, leaves \protect
-      % undefined: tex4ht.sty restores it from \orig:protect)
-      \cs_set_eq:NN \protect \@typeset@protect
-      \tl_set_rescan:Nnn \l__web_address_tl
-        { \char_set_catcode_math_superscript:N \^ \char_set_catcode_math_subscript:N \_ } {#1}
+      \tl_set:Nn \l__web_address_tl {#1}
+      \regex_replace_all:NnN \c__web_superscript_regex { \cU\^ } \l__web_address_tl
+      \regex_replace_all:NnN \c__web_subscript_regex { \cD\_ } \l__web_address_tl
       \__web_address_text:
     \exp_args:NNNV \group_end:
     \str_gset:Nn #2 \l__web_address_str
@@ -1295,13 +1295,11 @@
   {
     \web@needs { pdfstringdefPreHook }
     \web@needs { HyPsd@Warning }
-    % (a heading's entry in the .4tc has \texorpdfstring's TeX argument)
-    \cs_set_eq:NN \__web_texorpdfstring:nn \texorpdfstring
+    \cs_new_eq:NN \__web_toc_text:nn \use_i:nn
     \cs_new_protected:Npn \__web_address_text:
       {
-        \cs_set_eq:NN \texorpdfstring \__web_texorpdfstring:nn
         \tl_put_right:Nn \pdfstringdefPreHook { \cs_set_eq:NN \rEfLiNK \use_none:nn }
-        \bool_if:NT \l__web_address_quiet_bool { \cs_set_eq:NN \HyPsd@Warning \use_none:n }
+        \cs_set_eq:NN \HyPsd@Warning \use_none:n
         \exp_args:NNV \pdfstringdef \l__web_address_tl \l__web_address_tl
         % (Unicode, the default: UTF-16 after its byte order mark, \376\377)
         \str_if_eq:eeTF { \str_range:Nnn \l__web_address_tl { 1 } { 8 } }
@@ -1310,11 +1308,42 @@
           { \__web_address_hex:Vn \l__web_address_tl { pdfdoc / string } }
       }
   }
+  % Without hyperref, the kernel's \text_purify:n makes the text plain,
+  % after the math and every command that expands are removed. A command's
+  % argument stays as text. \text_purify:n would expand the commands, which
+  % a fragile command, such as one with \@ifstar, a box's title may hold
+  % (the PDF expands it only to typeset it), or fvextra's \UseVerb, do not
+  % allow. A heading's text is its entry in the table of contents, as
+  % tex4ht expands it, without its \footnote or \label.
   {
+    \cs_new_eq:NN \__web_toc_text:nn \use_ii:nn
+    % (math with groups one level deep, as $a\rotatebox{180}{$a$}$, a
+    % group's own math included)
+    \regex_const:Nn \c__web_math_regex
+      {
+        (?: \cM\$ | \c{\(} ) (?: \c[^BE]. | \cB. (?: \c[^BE]. )* \cE. )*? (?: \cM\$ | \c{\)} )
+      }
+    \seq_new:N \l__web_address_seq
+    \tl_new:N \l__web_address_cs_tl
     \cs_new_protected:Npn \__web_address_text:
       {
+        \regex_replace_all:NnN \c__web_math_regex { } \l__web_address_tl
+        \regex_extract_all:nVN { \cC. } \l__web_address_tl \l__web_address_seq
+        \seq_map_inline:Nn \l__web_address_seq
+          {
+            \bool_lazy_any:nT
+              {
+                { \token_if_expandable_p:N ##1 }
+                { \token_if_eq_meaning_p:NN ##1 \protect }
+                { \token_if_chardef_p:N ##1 }
+                { \token_if_mathchardef_p:N ##1 }
+              }
+              {
+                \tl_set:Nn \l__web_address_cs_tl {##1}
+                \regex_replace_all:nnN { \u{l__web_address_cs_tl} } { } \l__web_address_tl
+              }
+          }
         \tl_set:Ne \l__web_address_tl { \text_purify:V \l__web_address_tl }
-        \regex_replace_all:nnN { \cM\$ .*? \cM\$ } { } \l__web_address_tl
         \__web_address_hex:Vn \l__web_address_tl { utf8 }
       }
   }
@@ -1369,43 +1398,62 @@
       { \__web_toc_title:w #2 }
   }
 \cs_new_protected:Npn \__web_toc_title:w \web@tocmark #1 #2 # { \__web_toc_title:nnnnn {#1} }
+% (after the group of the entry, whose config gives commands definitions
+% for the entry's \edef, as \texorpdfstring's above and amsmath.4ht's
+% \def\sum{\protect\sum}. \:tokwrite is in the braces of \if:toc, inside
+% the group of \:Ttle: tex4ht.sty)
 \cs_new_protected:Npn \__web_toc_title:nnnnn #1#2#3#4#5
   {
-    \__web_address:nN {#1} \g__web_address_str
+    \tl_gset:No \g__web_toc_title_tl { \__web_toc_text:nn {#1} {#5} }
+    \tl_gset:Nn \g__web_toc_anchor_tl {#3}
+    \group_insert_after:N \__web_toc_after:
+  }
+\cs_new_protected:Npn \__web_toc_after: { \group_insert_after:N \__web_toc_address: }
+% (tex4ht's \protected:edef of a heading's entry leaves \protect undefined:
+% it restores it from \orig:protect, a misspelled name, in tex4ht.sty.
+% \PictureOff, as for the entry, stops tex4ht's \frac and others from
+% drawing a picture, which ends with \EndPicture)
+\web@needs { PictureOff }
+\cs_new_protected:Npn \__web_toc_address:
+  {
+    \group_begin:
+      \cs_set_eq:NN \protect \@typeset@protect
+      \PictureOff
+      \exp_args:NV \__web_address:nN \g__web_toc_title_tl \g__web_address_str
+    \group_end:
     \if@filesw
       \iow_shipout:Ne \@auxout
-        { \token_to_str:N \web@address { \tl_to_str:n {#3} } { \g__web_address_str } }
+        { \token_to_str:N \web@address { \tl_to_str:N \g__web_toc_anchor_tl } { \g__web_address_str } }
     \fi
   }
+\tl_new:N \g__web_toc_title_tl
+\tl_new:N \g__web_toc_anchor_tl
 \str_new:N \g__web_address_str
 
-% A theorem's name, from the hooks of LaTeX's theorems, amsthm's, and
-% ntheorem's where the name is given (thmtools and mdframed build on
-% these), as a comment <!--tex8web-name text--> at the end of its head,
-% which tex4ht closes in the second part of \Configure{newtheorem} below.
-% addresses.lua reads and removes it. LaTeX's \@opargbegintheorem has the
-% name as #3. amsthm's \@begintheorem has it as #3, which it passes to
-% \thmhead; a style made with \newtheoremstyle replaces \thmhead in each
-% theorem, so the hook is on \@begintheorem. ntheorem's \@ythm has it as
-% #4, as ntheorem replaces \@opargbegintheorem in each theorem.
+% A theorem's name, from a hook where the name is given, of LaTeX's
+% theorems, amsthm's, or ntheorem's (thmtools and mdframed build on these),
+% as a comment <!--tex8web-name text--> at the end of its head, which tex4ht
+% closes in the second part of \Configure{newtheorem} below. addresses.lua
+% reads and removes it. LaTeX's \@opargbegintheorem has the name as #3.
+% amsthm's \@begintheorem has it as #3, which it passes to \thmhead: a
+% style made with \newtheoremstyle, as thmtools' head formats are, replaces
+% \thmhead in each theorem, and so would drop a hook on it. ntheorem's
+% \@ythm has it as #4, as ntheorem replaces \@opargbegintheorem in each
+% theorem.
 \bool_new:N \g__web_named_bool
 \str_new:N \g__web_name_str
 \cs_new_protected:Npn \__web_name:n #1
   {
     \tl_if_blank:nF {#1}
       {
-        \bool_set_true:N \l__web_address_quiet_bool
         \__web_address:nN {#1} \g__web_name_str
-        \bool_set_false:N \l__web_address_quiet_bool
         \bool_gset_true:N \g__web_named_bool
       }
   }
 % (a box's whole title, for tex8web-boxes.tex)
 \cs_new_protected:Npn \web@titlemark #1
   {
-    \bool_set_true:N \l__web_address_quiet_bool
     \__web_address:nN {#1} \g__web_name_str
-    \bool_set_false:N \l__web_address_quiet_bool
     \use:e { \exp_not:N \HCode { <!--tex8web-title~ \g__web_name_str --> } }
   }
 \cs_new_protected:Npn \web@name@clear { \bool_gset_false:N \g__web_named_bool }
@@ -1434,14 +1482,16 @@
       { \web@outdated { \exp_args:Ne \tl_to_str:n { \clist_item:nn {#1} { 1 } } } }
       { \AddToHookWithArguments { cmd / \exp_after:wN \cs_to_str:N \l_tmpa_tl / before } {#3} }
   }
-\__web_name_hook:nnn { \@opargbegintheorem } { ?1?2?3 } { \__web_name:n {#3} }
-% (amsthm.4ht keeps amsthm's \@begintheorem as \o:@begintheorem:)
+% (amsthm.4ht keeps amsthm's \@begintheorem as \o:@begintheorem:. The AMS
+% classes define their own and load no amsthm.4ht, and nameref.4ht keeps
+% it as \o:NRorg@begintheorem)
 \@ifpackageloaded { amsthm }
-  { \__web_name_hook:nnn { \o:@begintheorem: } { ?1?2[?3] } { \__web_name:n {#3} } }
-  { }
-\@ifpackageloaded { ntheorem }
-  { \__web_name_hook:nnn { \@ythm } { ?1?2?3[?4] } { \__web_name:n {#4} } }
-  { }
+  { \__web_name_hook:nnn { \o:@begintheorem:, \o:NRorg@begintheorem, \@begintheorem } { ?1?2[?3] } { \__web_name:n {#3} } }
+  {
+    \@ifpackageloaded { ntheorem }
+      { \__web_name_hook:nnn { \@ythm } { ?1?2?3[?4] } { \__web_name:n {#4} } }
+      { \__web_name_hook:nnn { \@opargbegintheorem } { ?1?2?3 } { \__web_name:n {#3} } }
+  }
 \ExplSyntaxOff
 
 % --- theorems ---------------------------------------------------------------

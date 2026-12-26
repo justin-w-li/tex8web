@@ -1607,7 +1607,9 @@ blockquote.quote, blockquote.quotation { margin-inline: 2.5rem; }
 :root { --tex8web-text-em: calc(var(--tex8web-pdf-scale, 1) * 1rem); }
 :target { scroll-margin-top: var(--tex8web-text-em); }
 h1:target, h2:target, h3:target, h4:target, h5:target, h6:target,
-    .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target {
+    .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
+    :is(h1, h2, h3, h4, h5, h6, .paragraphHead, .likeparagraphHead, .subparagraphHead, .likesubparagraphHead)
+        > a.tex8web-old-id:target {
     scroll-margin-top: min(var(--tex8web-head-before, var(--tex8web-text-em)), var(--tex8web-text-em)); }
 .partHead:target, .likepartHead:target, h2:target, h3:target, h4:target, h5:target, h6:target,
     .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,

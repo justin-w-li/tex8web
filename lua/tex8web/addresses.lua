@@ -1,13 +1,17 @@
 -- Addresses that keep their target when text is added before it. tex4ht
 -- numbers its anchors in order (x1-3004r1), so a link that a reader shared
 -- lands on another target after such an edit. An anchor that a \label names
--- gets an id from the label's key. A theorem or box without a label gets
--- one from its kind and name, or else from its section, its kind, and its
--- count among the unnamed ones of that kind in the section. Headings, and
--- figures and tables with a caption, keep the ids that make4ht's sectionid
--- gives them from their titles. Each old id
--- stays on an empty anchor before the new one, with the class
--- tex8web-old-id, so that a link shared before still lands.
+-- gets an id from the label's key. A heading gets one from its title as
+-- plain text, which tex8web-text.tex writes to the .aux file as
+-- \web@address{<anchor>}{<hex>}. A theorem or box without a label gets one
+-- from its kind and name, or else from its section, its kind, and its
+-- count among the unnamed ones of that kind in the section. Its name as
+-- plain text comes in a comment that tex8web-text.tex puts in its head,
+-- tex8web-name or tex8web-title, which is removed here. Figures and tables
+-- with a caption keep the ids that make4ht's sectionid gives them. Each
+-- old id stays on an empty anchor with the class tex8web-old-id, before
+-- the target or as a heading's first child, so that a link shared before
+-- still lands.
 local dom = require "tex8web.dom"
 
 local M = {}
@@ -185,7 +189,7 @@ end
 -- tex8web-boxes.tex in a box's title: <!--tex8web-name text in hex--> for
 -- the name, or <!--tex8web-title text in hex--> for the whole title
 local function mark(node)
-  return (dom.comment_text(node) or ""):match("^%s*tex8web%-(%a+) (%x*)%s*$")
+  return (dom.comment_text(node) or ""):match("^%s*tex8web%-(%a+)%s+(%x*)%s*$")
 end
 
 -- the kind and text of the first mark in el
@@ -207,7 +211,7 @@ function M.run(document, par)
     by_id[el:get_attribute("id")] = el
     used[el:get_attribute("id")] = true
   end
-  local renamed = {}
+  local renamed, assigned, aliases = {}, {}, {}
   local function rename(old, base)
     local el = old and by_id[old]
     if not el or renamed[old] or base == "" or base == old then return end
@@ -216,8 +220,13 @@ function M.run(document, par)
       n = n + 1
       id = base .. "-" .. n
     end
-    used[id], renamed[old] = true, id
+    used[id], renamed[old], assigned[id] = true, id, true
     el:set_attribute("id", id)
+    aliases[#aliases + 1] = {el, old}
+  end
+  -- the old id on an empty anchor, unless an element took it as its new id
+  local function alias(el, old)
+    if assigned[old] then return end
     -- (first in an element other than an anchor, such as a heading, so
     -- that the rules for an element after another still apply)
     if el:get_element_name() ~= "a" then
@@ -227,11 +236,11 @@ function M.run(document, par)
     -- (before an anchor, with its classes, as the preview card of an
     -- equation's link reads the display after it: tex8web-page.js)
     local class = ((el:get_attribute("class") or "") .. " tex8web-old-id"):gsub("^ ", "")
-    local alias = el:create_element("a", {id = old, class = class})
+    local anchor = el:create_element("a", {id = old, class = class})
     local parent = el:get_parent()
     for i, child in ipairs(parent:get_children()) do
       if child == el then
-        parent:add_child_node(alias, i)
+        parent:add_child_node(anchor, i)
         break
       end
     end
@@ -239,6 +248,13 @@ function M.run(document, par)
 
   local skip = titled(par)
   local keys, headings = labels(par)
+  -- (a heading's old id is free for another heading's new one: sectionid
+  -- gives "spaces" to a heading "$L^2$ spaces" added before "Spaces")
+  for _, el in ipairs(with_ids) do
+    local title = headings[el:get_attribute("id")]
+    local old = title and el:get_parent():get_attribute("id")
+    if old and slug(title) ~= "" and slug(title) ~= old then used[old] = nil end
+  end
   -- (labels first, in the order of the page, as the writer chose them)
   for _, el in ipairs(with_ids) do
     local key = keys[el:get_attribute("id")]
@@ -263,7 +279,11 @@ function M.run(document, par)
     elseif name == "a" and dom.has_class(el, "tex8web-permalink") and not dom.closest(el, is_heading) then
       local old = (el:get_attribute("href") or ""):match("^#(.+)")
       local which, given = marked(el:get_parent())
-      local kind, title = M.kind_name(which == "title" and given or text(el:get_parent()))
+      local kind, title
+      if which == "title" then kind, title = M.kind_name(given) end
+      -- (or from the head, where the title gives no name: in plain text, a
+      -- \newtcbtheorem's title has no space or colon around its number)
+      if not title then kind, title = M.kind_name(text(el:get_parent())) end
       if which == "name" then title = given end
       kind, title = slug(kind), slug(title or "")
       if title ~= "" then
@@ -279,16 +299,17 @@ function M.run(document, par)
   end
   for _, main in ipairs(document:query_selector("main")) do walk(main) end
 
+  for _, pair in ipairs(aliases) do alias(pair[1], pair[2]) end
   for _, a in ipairs(document:query_selector("[href]")) do
     local new = renamed[(a:get_attribute("href")):match("^#(.+)") or ""]
     if new then a:set_attribute("href", "#" .. new) end
   end
   document:traverse_elements(function(el)
-    local kept = {}
+    local kept, removed = {}, false
     for _, node in ipairs(el:get_children()) do
-      if not mark(node) then kept[#kept + 1] = node end
+      if mark(node) then removed = true else kept[#kept + 1] = node end
     end
-    dom.set_children(el, kept)
+    if removed then dom.set_children(el, kept) end
   end)
   return document
 end

@@ -1,0 +1,10 @@
+% A theorem's name with math in its address, from LaTeX's \newtheorem
+% without amsthm, as the PDF's bookmarks would give it: $L^2$ as L2.
+\documentclass{article}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\begin{document}
+\section{Norms}
+\begin{theorem}[$L^2$ bounds]A named theorem.\end{theorem}
+\begin{theorem}An unnamed theorem.\end{theorem}
+\end{document}
