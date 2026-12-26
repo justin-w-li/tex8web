@@ -1771,6 +1771,7 @@ async function searchCard(chrome, file) {
 // definition in the plain style, its upright word
 // a term, and its italic text not; in a definition with more letters in
 // its term than around its math, the term, and not the words around; a
+// term split by the tie of its paragraph's last two words, whole; a
 // heading not in the table of contents found in the text; each equation at
 // its own anchor; a glossary entry; the count of results in the status;
 // and, on a phone, / opening the search at its field, and with the
@@ -1829,9 +1830,11 @@ async function searching(chrome, file) {
     // (the marks' letters plain and sorted: a script's comes before its
     // base's in the page. The matches of one paragraph share a row, which
     // marks each: x_i beside \max_i and in a fraction, without the
-    // fraction's other parts)
+    // fraction's other parts; a matrix in the second row of an alignment
+    // whose first row holds one too)
     for (const [query, atoms] of [['x_i^2', '2ix'], ['x_i', '2ix,iixx'], ['xi', 'iixx'], ['1/2', '12'], ['(1/2)n', '12n'], ['a_{ij}', 'aij'],
-      ['\\sigma^2', '2σ'], ['sigma^2', '2σ'], ['Sigma^2', ''], ['\\lambda^*', 'λ∗'], ['\\max', 'amx'], ['c^2', '2c'], ['\\in a', ''], ['g\\in G', 'Gg∈']]) {
+      ['\\sigma^2', '2σ'], ['sigma^2', '2σ'], ['Sigma^2', ''], ['\\lambda^*', 'λ∗'], ['\\max', 'amx'], ['c^2', '2c'], ['\\in a', ''], ['g\\in G', 'Gg∈'],
+      ['\\begin{pmatrix} b \\\\ 0 \\end{pmatrix}', '()0b']]) {
       const found = (await rows(page, query)).filter(row => row.text).map(row => [...row.marked.normalize('NFKC')].sort().join(''));
       if (found.join() !== atoms) problems.push(`"${query}" found ${found.join(', ') || 'nothing'} marked in the text, not ${atoms || 'nothing'}`);
     }
@@ -1916,6 +1919,8 @@ async function searching(chrome, file) {
     if (!measure[0]?.land || !/^Lebesgue outer measure Definition 2\.3/.test(measure[0].words)) {
       problems.push(`"outer measure": "${measure[0]?.words}" first, not the term of Definition 2.3`);
     }
+    const normed = await rows(page, 'vector space');
+    if (!/^normed vector-space Definition 3\.1/.test(normed[0]?.words)) problems.push(`"vector space": "${normed[0]?.words}" first, not the term of Definition 3.1`);
     const around = (await rows(page, 'is')).filter(row => !row.text);
     if (around.length) problems.push(`"is": the words around Definition 2.3's math terms: ${around.map(row => row.words).join(', ')}`);
     const unlisted = (await rows(page, 'notation')).filter(row => row.text);

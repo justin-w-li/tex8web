@@ -8,7 +8,9 @@
 % heading; a phrase split by emphasis; numbers inside others (3.2 in 13.2
 % and 3.21); numbered equations, one after a footnote's mark and two
 % in an alignment; and formulas that other spellings find: \hat and
-% \widehat, ^\top and ^T, and \mid and |.
+% \widehat, ^\top and ^T, and \mid and |; a matrix in an alignment's
+% row after a row with another; and a term that the tie of a paragraph's
+% last two words splits.
 \documentclass{article}
 \usepackage{amsmath,amsthm}
 \usepackage{makeidx}
@@ -77,9 +79,16 @@ is both, for a normal sample, and the sample median is consistent but
 less efficient.
 \section{The $L^p$ norms}
 Each norm measures the size of a function.
+\begin{definition}
+A space with a norm is a \emph{normed vector-space}.
+\end{definition}
 \section*{Notation}
 Vectors are set in bold. An estimate $\hat{\theta}$ of $\theta$ is
 found from $X^\top X$, and $P(A \mid B)$ is a conditional probability.
+\begin{align*}
+u &= \begin{pmatrix} a \\ 0 \end{pmatrix} + w, \\
+v &= \begin{pmatrix} b \\ 0 \end{pmatrix} + z.
+\end{align*}
 \printindex
 \printglossaries
 \end{document}

@@ -1716,7 +1716,7 @@
           if (font !== body) continue;
           for (let el = node.parentElement; el !== box && !plain.has(el); el = el.parentElement) plain.add(el);
         }
-        let last;
+        let last, prior;
         for (const [node, font] of texts) {
           if (font === body || last?.contains(node)) continue;
           let el = node;
@@ -1726,9 +1726,27 @@
           // (a \WebTerm is found at its own anchor, below)
           const marked = el === node ? node.parentElement.closest('.tex8web-term[id]')
             : el.closest('.tex8web-term[id]') ?? el.querySelector('.tex8web-term[id]');
-          if (/\p{L}/u.test(word) && !marked) {
-            term(el, link.hash, word, el === node ? () => document.createTextNode(word) : () => shown(el), { region: el, block: box });
+          if (!/\p{L}/u.test(word) || marked) continue;
+          // (a term that the nowrap span of a paragraph's last two words
+          // splits, as "spatial" and "Poisson-process", is one term)
+          const between = document.createRange();
+          if (prior?.font === font) {
+            between.setStartAfter(prior.item.rest ?? prior.item.el);
+            between.setEndBefore(el);
           }
+          if (prior?.font === font && !between.toString().trim()) {
+            const { item } = prior, show = item.show;
+            item.label += ` ${word}`;
+            item.rest = el;
+            item.show = () => {
+              const line = document.createDocumentFragment();
+              line.append(show(), ' ', el === node ? word : shown(el));
+              return line;
+            };
+            continue;
+          }
+          term(el, link.hash, word, el === node ? () => document.createTextNode(word) : () => shown(el), { region: el, block: box });
+          prior = { item: all.at(-1), font };
         }
       }
       // not a term in a heading or a theorem's head, which is found as that
@@ -1863,7 +1881,7 @@
       const regions = new Map([...main.querySelectorAll('.theindex')].map(el => [el, []]));
       for (const item of items) {
         const region = item.region ?? (item.group === 1 || item.box ? item.el : null);
-        if (region) regions.set(region, [...regions.get(region) ?? [], item]);
+        for (const el of [region, item.rest]) if (el) regions.set(el, [...regions.get(el) ?? [], item]);
       }
       const regionIds = new Map(), regionItems = [[]];
       for (const [el, list] of regions) regionIds.set(el, regionItems.push(list) - 1);
@@ -2076,8 +2094,10 @@
     const owners = ({ part }, line) => {
       const atoms = [];
       for (let i = part.from; i < part.to; i++) {
-        const atom = atomOf(part.chars[index.offOf[i]].el, part.node);
-        if (atoms.at(-1)?.[0] === atom) atoms.at(-1)[2] = i + 1;
+        const atom = atomOf(part.chars[index.offOf[i]].el, part.node), last = atoms.at(-1);
+        // (a cell of a matrix in a cell is part of the matrix's atom)
+        if (last?.[0].contains(atom)) last[2] = i + 1;
+        else if (atom.contains(last?.[0])) [last[0], last[2]] = [atom, i + 1];
         else atoms.push([atom, i, i + 1]);
       }
       const owner = new Array(line.length).fill(null);
@@ -2333,13 +2353,12 @@
       for (const item of found) {
         option(item.where ? [item.show(), ' ', where(item.where)] : [item.show()], item.href, item.block && {
           href: item.href, block: item.block, range: () => {
-            const range = document.createRange(), region = item.region;
+            const range = document.createRange(), region = item.region, rest = item.rest ?? region;
             range.selectNodeContents(region);
+            range.setEnd(rest, rest.nodeType === Node.TEXT_NODE ? rest.length : rest.childNodes.length);
             // (a bare word, without the spaces around it)
-            if (region.nodeType === Node.TEXT_NODE) {
-              range.setStart(region, region.data.search(/\S/));
-              range.setEnd(region, region.data.trimEnd().length);
-            }
+            if (region.nodeType === Node.TEXT_NODE) range.setStart(region, region.data.search(/\S/));
+            if (rest.nodeType === Node.TEXT_NODE) range.setEnd(rest, rest.data.trimEnd().length);
             return range;
           },
         }, item.group);
