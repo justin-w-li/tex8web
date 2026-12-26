@@ -2311,7 +2311,7 @@
       const show = rows => {
         results.replaceChildren(...rows);
         body.hidden = results.hidden = !rows.length;
-        input.setAttribute('aria-expanded', String(rows.some(li => li.getAttribute('role') === 'option')));
+        input.setAttribute('aria-expanded', String(choices().length > 0));
         modal();
       };
       if (empty) {
@@ -2602,8 +2602,9 @@
     // Below 48rem, the search with results covers the page, which is then
     // left out for screen readers (aria-modal), and Tab goes around the
     // search instead of onto the page under it. The page is not made inert,
-    // which restyles all of it (viewer()), at every keystroke here. With
-    // the query empty, the page shows below the field and stays usable.
+    // which restyles all of it (viewer()), at the first character typed and
+    // again when the field is emptied. With the query empty, the page shows
+    // below the field and stays usable.
     function modal() {
       if (full.matches && !body.hidden) pop.setAttribute('aria-modal', 'true');
       else pop.removeAttribute('aria-modal');

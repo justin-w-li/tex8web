@@ -1772,7 +1772,11 @@ async function searchCard(chrome, file) {
 // its own anchor; a glossary entry; the count of results in the status;
 // and, on a phone, / opening the search at its field, and with the
 // keyboard up, the search from the top of the part of the window seen to
-// the keyboard, its last result above the keyboard when scrolled to
+// the keyboard, its last result above the keyboard when scrolled to, and
+// its top kept within the keyboard's height and at 0 under a pinch; while
+// results cover the page, aria-modal, aria-expanded, a named list, and Tab
+// going around the search; and a result tapped with the keyboard up
+// scrolled to only once the keyboard is down
 async function searching(chrome, file) {
   const url = pathToFileURL(file).href;
   const problems = [];
@@ -1946,6 +1950,10 @@ async function searching(chrome, file) {
     await page.frame();
     const zoomed = await page.evaluate(`document.getElementById('tex8web-search').getBoundingClientRect().top`);
     if (Math.abs(zoomed) > 0.5) problems.push(`390px, zoomed in by a pinch, the visual viewport 400px down: the search's top at ${zoomed}px, not 0`);
+    await page.evaluate(`Object.assign(visualViewport, { height: (innerHeight - 300) / 2 }).dispatchEvent(new Event('resize'))`);
+    await page.frame();
+    const both = await page.evaluate(`document.getElementById('tex8web-search').getBoundingClientRect().top`);
+    if (Math.abs(both) > 0.5) problems.push(`390px, zoomed in by a pinch with a keyboard 300px tall, the visual viewport 400px down: the search's top at ${both}px, not 0`);
     await page.evaluate(`Object.assign(visualViewport, { scale: 1 })`);
     // (Safari's visual viewport is left off the window's top by a fast
     // swipe that bounces at the page's top, with no keyboard up; the

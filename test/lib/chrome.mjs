@@ -291,8 +291,9 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
         await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       },
       // a finger's swipe from x, y by dy pixels (negative: up, which moves
-      // the page on), in 10 moves 16 ms apart, about 1200px a second
-      // (Input.synthesizeScrollGesture and synthesizePinchGesture do
+      // the page on), in 10 moves 16 ms apart, then held still for 100 ms
+      // so that the release starts no fling, which would swallow the next
+      // tap (Input.synthesizeScrollGesture and synthesizePinchGesture do
       // nothing in headless Chromium on Linux)
       async swipe(x, y, dy) {
         if (!touch) await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
@@ -302,6 +303,8 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
           await page.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy * i / 10 }] });
           await new Promise(resolve => setTimeout(resolve, 16));
         }
+        await new Promise(resolve => setTimeout(resolve, 100));
+        await page.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy }] });
         await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       },
       // a new window size, as when a phone is turned
