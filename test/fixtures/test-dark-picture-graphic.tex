@@ -1,17 +1,19 @@
 % Graphics outside a picture, which a theme switch shows as they are: an
-% opaque PNG, and a PNG of black lines on a transparent background. Then
-% graphics in TikZ pictures, for dark mode: the black lines in a node,
-% with a label beside them, so that the graphic covers much less of the
-% picture than all of it; and the opaque PNG turned by 45 degrees, alone,
-% and with a label in a corner of its box, which the graphic does not
-% cover.
+% opaque PNG, and a PNG of black lines on a transparent background, on
+% the page and in a colored box. Then graphics in TikZ pictures, for dark
+% mode: the black lines in a node, with a label beside them, so that the
+% graphic covers much less of the picture than all of it; and the opaque
+% PNG turned by 45 degrees, alone, and with a label in a corner of its
+% box, which the graphic does not cover.
 \documentclass{article}
 \usepackage{tikz}
 \begin{document}
-Graphics outside a picture, opaque and with a transparent background:
+Graphics outside a picture, opaque and with a transparent background,
+on the page and in a colored box:
 \begin{center}
-\includegraphics[width=3cm]{test-picture.png}\quad
-\includegraphics[width=3cm]{test-dark-picture-lines.png}
+\includegraphics[width=2.5cm]{test-picture.png}\quad
+\includegraphics[width=2.5cm]{test-dark-picture-lines.png}\quad
+\colorbox{yellow!40}{\includegraphics[width=2cm]{test-dark-picture-lines.png}}
 \end{center}
 
 Black lines on a transparent background, with a label beside them:

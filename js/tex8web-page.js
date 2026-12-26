@@ -245,8 +245,8 @@
     // graphics, which look the same in both themes, show through holes in
     // the cover, as its filter would turn them over. A picture with a dark
     // copy (its style names the copy: text.lua) stays under the cover, as
-    // text does. A hole leaves out the bar's box, which is above the
-    // graphic and under the cover
+    // text does. On a narrow screen a hole leaves out the bar's box, which
+    // is above the graphic and under the cover
     const graphics = document.querySelectorAll('main img:not([style*="--tex8web-light-picture"])');
     const bar = document.querySelector('.tex8web-controls');
     const outside = ([l, t, r, b], [L, T, R, B]) => r <= L || R <= l || b <= T || B <= t ? [[l, t, r, b]]
@@ -255,11 +255,12 @@
     // (the open search is in the top layer, above the page's cover, so it
     // gets a cover of its own: css/tex8web.css)
     const search = document.getElementById('tex8web-search');
-    let covers = [], moves = [];
+    let covers = [], moves = [], marked = [];
     button.addEventListener('click', () => {
       // (each control's colors as shown, from which it moves with the fade
       // on a wide screen, above the cover: css/tex8web.css. Each graphic in
-      // the window, with the color shown behind its transparent parts,
+      // the window, with the color shown behind its transparent parts, its
+      // own or an ancestor's,
       // which moves to its new one with the fade, and the open search's
       // line. All are read before any is written, for Safari's restyles)
       const shown = motion.matches && layout() === 'wide' && [...controls].map(control => getComputedStyle(control))
@@ -270,13 +271,15 @@
         // (around the cover's box, the window, or the page's width on a
         // pinch-zoomed phone: a path of 99999px cut no holes in Chrome 159)
         holes.push(`M0 0H${Math.max(innerWidth, root.clientWidth)}V${Math.max(innerHeight, root.clientHeight)}H0Z`);
-        const page = getComputedStyle(document.body).backgroundColor, { left, top, right, bottom } = bar.getBoundingClientRect();
+        const { left, top, right, bottom } = bar.getBoundingClientRect(), wide = layout() === 'wide';
         for (const graphic of graphics) {
           const box = graphic.getBoundingClientRect();
           if (box.bottom <= 0 || box.top >= innerHeight || box.right <= 0 || box.left >= innerWidth) continue;
-          const own = getComputedStyle(graphic).backgroundColor;
-          behind.set(graphic, own === 'rgba(0, 0, 0, 0)' ? page : own);
-          for (const [l, t, r, b] of outside([box.left, box.top, box.right, box.bottom], [left, top, right, bottom])) {
+          let color = 'rgba(0, 0, 0, 0)';
+          for (let el = graphic; el && color === 'rgba(0, 0, 0, 0)'; el = el.parentElement) color = getComputedStyle(el).backgroundColor;
+          behind.set(graphic, color);
+          const rect = [box.left, box.top, box.right, box.bottom];
+          for (const [l, t, r, b] of wide ? [rect] : outside(rect, [left, top, right, bottom])) {
             holes.push(`M${l} ${t}H${r}V${b}H${l}Z`);
           }
         }
@@ -284,6 +287,8 @@
       if (shown) controls.forEach((control, i) => {
         for (const [name, value] of Object.entries(shown[i])) control.style.setProperty(`--tex8web-shown-${name}`, value);
       });
+      for (const graphic of marked) graphic.style.removeProperty('--tex8web-shown-background');
+      marked = [...behind.keys()];
       for (const [graphic, color] of behind) graphic.style.setProperty('--tex8web-shown-background', color);
       if (searching) search.style.setProperty('--tex8web-shown-outline', line);
       for (const cover of covers) cover.remove();
@@ -301,7 +306,10 @@
         root.classList.add(`tex8web-from-${current()}`);
         mine[0].addEventListener('transitionend', () => {
           for (const cover of mine) cover.remove();
-          if (covers === mine) root.classList.remove(...fromThemes);
+          if (covers !== mine) return;
+          root.classList.remove(...fromThemes);
+          for (const graphic of marked) graphic.style.removeProperty('--tex8web-shown-background');
+          marked = [];
         });
         requestAnimationFrame(() => requestAnimationFrame(() => {
           const mineMoves = moves = recolors();

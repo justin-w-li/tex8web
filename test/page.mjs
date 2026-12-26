@@ -3060,7 +3060,7 @@ async function reshaping(chrome, file) {
 }
 
 // The page's grays and tints on the first frame of a theme switch, under
-// the cover: each, drawn over the page's background and put through the
+// the cover: each, drawn over the backgrounds behind it and put through the
 // cover's backdrop filter, shows the old theme's color. Each that changes
 // moves to its new color in an animation that starts with the cover's
 // fade. The filter is modeled as Filter Effects defines it, in sRGB,
@@ -3090,6 +3090,7 @@ const recolorSubjects = [
   ['.tex8web-search', 'outline-color', '', 'outline', 'wide', true],
   ['.tex8web-search-glass', 'color', '', 'color', 'wide'],
   ['.tex8web-search-results [aria-selected="false"] .tex8web-search-where', 'color', '', 'color', 'wide'],
+  ['.tex8web-search-results [aria-selected="true"] .tex8web-search-where', 'color', '', 'color', 'wide'],
   ['.tex8web-search-note', 'color', '', 'color', ''],
   ['.tex8web-search-results mark', 'background-color', '', 'background', 'wide'],
   ['.tex8web-search-results .tex8web-search-hit', 'background-color', '', 'background', ''],
@@ -3111,8 +3112,19 @@ const recolorSwitch = (skip = 0, rest = null) => `(() => {
   const subjects = ${JSON.stringify(recolorSubjects)}.map(([selector, property, pseudo]) => [property, pseudo || null,
     [...document.querySelectorAll(selector)]
       .filter(el => el.checkVisibility({ opacityProperty: true }) && !(wide && el.closest('.tex8web-controls')))]);
+  // (with the backgrounds between each and the page's, as a search row's,
+  // over which a color that is not opaque shows: its own too for a color)
+  const layers = (el, property) => {
+    const out = [];
+    for (let up = property === 'color' ? el : el.parentElement; up && up !== document.body; up = up.parentElement) {
+      const color = getComputedStyle(up).backgroundColor;
+      if (color !== 'rgba(0, 0, 0, 0)') out.unshift(color);
+    }
+    return out;
+  };
   const read = () => ({ background: getComputedStyle(document.body).backgroundColor,
-    values: subjects.map(([property, pseudo, els]) => els.map(el => getComputedStyle(el, pseudo).getPropertyValue(property))) });
+    values: subjects.map(([property, pseudo, els]) => els.map(el => getComputedStyle(el, pseudo).getPropertyValue(property))),
+    layers: subjects.map(([property, , els]) => els.map(el => layers(el, property))) });
   const old = ${JSON.stringify(rest)} ?? read();
   // (the colors as shown at each click, read before the page script's
   // listener, for what is above the covers)
@@ -3253,7 +3265,8 @@ async function recoloring(chrome, file) {
           return true;
         })()`);
         if (!chosen) return problems.push(`${layout}: no search results in 5 s`);
-        await page.press('ArrowDown', 40);
+        // (the third row, the first with its place on a line of its own)
+        for (let i = 0; i < 3; i++) await page.press('ArrowDown', 40);
         await finished(page);
       }
       const found = recolorSubjects.map(() => 0);
@@ -3265,12 +3278,14 @@ async function recoloring(chrome, file) {
           const was = above ? atClick.values[i][j] : rest, now = first.values[i][j];
           if (rgba(was)[3] === 0 && rgba(now)[3] === 0) return;
           found[i]++;
-          const before = over(was, old.background);
-          const shown = above ? over(now, old.background) : filtered(first.filter, over(now, first.background));
+          const ground = ({ background, layers }) => layers[i][j].reduce((under, layer) => `rgb(${over(layer, under).join(' ')})`, background);
+          const [under, then] = [ground(above ? atClick : old), ground(first)];
+          const before = over(was, under);
+          const shown = above ? over(now, under) : filtered(first.filter, over(now, then));
           const jump = oklabDistance(shown, before);
           if (jump >= 0.01) {
-            problems.push(`${where}: ${selector}${pseudo} ${j + 1}'s ${property}, ${was} on ${old.background}, then ${now}`
-              + ` on ${first.background} ${above ? 'above' : 'under'} the cover: ${jump.toFixed(3)} in OKLab from ${hex(before)}`
+            problems.push(`${where}: ${selector}${pseudo} ${j + 1}'s ${property}, ${was} on ${under}, then ${now}`
+              + ` on ${then} ${above ? 'above' : 'under'} the cover: ${jump.toFixed(3)} in OKLab from ${hex(before)}`
               + (above ? '' : `; under the cover, ${nearest(first.filter, before)} is nearest it`));
           }
           if (now !== last.values[i][j] && !moving[i][j]) {
@@ -3344,7 +3359,7 @@ async function recoloring(chrome, file) {
 // cover's fade, to dark mode and back: each pixel of a graphic between its
 // colors before and after the switch, and as before on the first frame.
 // An opaque graphic stays as it is, and a transparent one shows the old
-// background fading to the new. On a narrow screen the graphics are half
+// background fading to the new, the page's or a box's. On a narrow screen the graphics are half
 // under the bar, which hides them in each frame too. The limit allows for
 // the cover's fit of the bar's colors.
 const graphicSteps = [0, 0.25, 0.5, 0.75];
@@ -3368,9 +3383,9 @@ async function pictureFading(chrome, file) {
       await finished(page);
       await page.evaluate('new Promise(done => setTimeout(done, 300))');
       // (the boxes of the graphics in the window, inside their edges'
-      // antialiased pixels, in the page's coordinates)
-      // (and the bar's controls, whose icons the cover maps only roughly,
-      // as the recolor checks allow: their pixels are left out)
+      // antialiased pixels, in the page's coordinates, and the bar's
+      // controls, whose icons the cover maps only roughly, as the recolor
+      // checks allow: their pixels are left out)
       const { boxes, controls } = await page.evaluate(`({
         boxes: [...document.querySelectorAll('main img:not([style*="--tex8web-light-picture"])')]
           .map(img => img.getBoundingClientRect()).filter(r => r.bottom > 0 && r.top < innerHeight)

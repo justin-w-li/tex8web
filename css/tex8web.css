@@ -2409,13 +2409,14 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-from-dark .tex8web-cover {
     backdrop-filter: invert(1) hue-rotate(180deg) var(--tex8web-cover-from-dark, brightness(1.5) contrast(0.753) brightness(1.016)); }
 .tex8web-cover.tex8web-fading { opacity: 0; }
-/* (a graphic, which looks the same in both themes, shows through a hole
-   in the cover, as the cover's filter would turn it over. Its background
-   moves with the fade from the color shown behind it at the click, which
-   tex8web-page.js reads, for its transparent parts. A picture with a dark
-   copy stays under the cover, as text does) */
-.tex8web-from-light main img:not([style*="--tex8web-light-picture"]),
-.tex8web-from-dark main img:not([style*="--tex8web-light-picture"]) {
+/* (a graphic in the window, which looks the same in both themes, shows
+   through a hole in the cover, as the cover's filter would turn it over.
+   Its background moves with the fade from the color shown behind it at
+   the click, for its transparent parts. tex8web-page.js reads that color
+   and sets it on the graphic. A picture with a dark copy stays under the
+   cover, as text does) */
+.tex8web-from-light main img[style*="--tex8web-shown-background"],
+.tex8web-from-dark main img[style*="--tex8web-shown-background"] {
     --tex8web-x-background: var(--tex8web-shown-background);
     animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 /* (the narrow bar takes its new colors at once, as their transition would
@@ -2502,11 +2503,11 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     --tex8web-x-outline: var(--tex8web-shown-outline);
     animation: tex8web-recolor-outline var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-light .tex8web-search-glass,
-.tex8web-from-light .tex8web-search-where,
+.tex8web-from-light .tex8web-search-results [aria-selected="false"] .tex8web-search-where,
 .tex8web-from-light .tex8web-search-note {
     --tex8web-x-color: #ABAAAA; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-dark .tex8web-search-glass,
-.tex8web-from-dark .tex8web-search-where,
+.tex8web-from-dark .tex8web-search-results [aria-selected="false"] .tex8web-search-where,
 .tex8web-from-dark .tex8web-search-note {
     --tex8web-x-color: #ACA5A1; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-light .tex8web-search-results mark,
@@ -2519,6 +2520,11 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     --tex8web-x-background: #717171; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-dark .tex8web-search-results [aria-selected="true"] > a {
     --tex8web-x-background: #EEEBE9; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
+/* (the chosen row's place mixes the row's text color with its
+   background. The cover maps that mix from light mode, but from dark mode
+   its filter clamps the black text's image) */
+.tex8web-from-dark .tex8web-search-results [aria-selected="true"] .tex8web-search-where {
+    --tex8web-x-color: #7B7A7A; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
 /* (a narrow screen's # is transparent. With a mouse, a # shows only on
    hover, and the mouse is on the theme button) */
 @media (--tex8web-wide) and (hover: none) {
