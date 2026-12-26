@@ -401,7 +401,7 @@ local function search_popover(controls, body, context)
     popovertarget = "tex8web-search", title = open, ["aria-label"] = open,
     ["aria-keyshortcuts"] = "/ Control+K Meta+K"})
   local pop = body:create_element("div", {id = "tex8web-search", class = "tex8web-search",
-    popover = "manual", role = "dialog", ["aria-label"] = label(context, "search")})
+    popover = "manual", role = "dialog", tabindex = "-1", ["aria-label"] = label(context, "search")})
   local head = pop:create_element("div", {class = "tex8web-search-head"})
   local glass = head:create_element("span", {class = "tex8web-search-glass"})
   dom.set_children(glass, glass:create_template(icon("search")):get_children())
@@ -418,7 +418,7 @@ local function search_popover(controls, body, context)
   -- (without a child, LuaXML writes <ol/>, which HTML parses as an open
   -- tag)
   local list = results:create_element("ol", {id = "tex8web-search-results", class = "tex8web-search-results",
-    role = "listbox", hidden = "hidden"})
+    role = "listbox", ["aria-label"] = label(context, "searchResults"), hidden = "hidden"})
   list:add_child_node(list:create_text_node(""))
   results:add_child_node(list)
   local status = results:create_element("p", {class = "tex8web-search-status", role = "status"})

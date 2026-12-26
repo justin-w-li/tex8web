@@ -1502,7 +1502,8 @@ async function searchForms(chrome, file) {
   // On a phone, the search open with no results: a swipe below the field's
   // row scrolls the page and puts the keyboard away, and a tap there
   // reaches the page, and both leave the search open; the back gesture
-  // closes it
+  // closes it; reopened by a tap with a query kept, the search has the
+  // focus
   // (a phone's keyboard shrinks only the visual viewport, which Chrome
   // shrinks only by a pinch, so the check sets one of its own. Escape is
   // a close request, as the back gesture of Android is; the page's own
@@ -1533,6 +1534,18 @@ async function searchForms(chrome, file) {
     if (!await page.evaluate(`${pop}.matches(':popover-open')`)) problems.push('the empty search open on a phone: a tap below it closed it');
     await page.press('Escape', 27);
     if (!await until(() => page.evaluate(`!${pop}.matches(':popover-open')`))) problems.push('the search open on a phone: a close request, as the back gesture, left it open');
+    // (reopened by a tap with a query kept: no keyboard, so the field is
+    // not focused, and the search itself is, for a screen reader)
+    const [bx, by] = await page.evaluate(`(() => {
+      const input = document.querySelector('.tex8web-search-field');
+      input.value = 'monoid';
+      input.dispatchEvent(new Event('input'));
+      const box = document.querySelector('.tex8web-search-button').getBoundingClientRect();
+      return [box.x + box.width / 2, box.y + box.height / 2];
+    })()`);
+    await page.tap(bx, by);
+    const focus = await until(() => page.evaluate(`${pop}.matches(':popover-open') && document.activeElement.id`));
+    if (focus !== 'tex8web-search') problems.push(`the search reopened by a tap with a query kept: the focus on "${focus ?? await page.evaluate('document.activeElement.className')}", not the search`);
   });
   return problems;
 }
@@ -1948,6 +1961,27 @@ async function searching(chrome, file) {
     await page.frame();
     const stray = await page.evaluate(`document.getElementById('tex8web-search').getBoundingClientRect().top`);
     if (Math.abs(stray) > 0.5) problems.push(`390px, no keyboard, the visual viewport 300px down: the search's top at ${stray}px, not 0`);
+    // (the full-screen search with results: modal for screen readers, and
+    // Tab going around it, from its last stop to the field; with "No
+    // matches" alone, still covering the page, but not expanded)
+    const modal = await page.evaluate(`(() => {
+      const pop = document.getElementById('tex8web-search'), input = pop.querySelector('.tex8web-search-field');
+      const stops = [...pop.querySelectorAll('input, button, a[href]')].filter(el => el.checkVisibility());
+      stops.at(-1).focus();
+      return { modal: pop.getAttribute('aria-modal'), name: pop.querySelector('[role="listbox"]').getAttribute('aria-label'),
+        expanded: input.getAttribute('aria-expanded') };
+    })()`);
+    await page.press('Tab', 9);
+    const wrapped = await page.evaluate(`document.activeElement.className`);
+    if (modal.modal !== 'true' || modal.expanded !== 'true' || modal.name !== labels.searchResults) problems.push(`390px, results: ${JSON.stringify(modal)}, not modal and expanded, with the list named "${labels.searchResults}"`);
+    if (wrapped !== 'tex8web-search-field') problems.push(`390px, results: Tab from the search's last stop went to "${wrapped}", not the field`);
+    await rows(page, 'zzzqqq');
+    const none = await page.evaluate(`[document.getElementById('tex8web-search').getAttribute('aria-modal'), document.querySelector('.tex8web-search-field').getAttribute('aria-expanded')]`);
+    if (none[0] !== 'true' || none[1] !== 'false') problems.push(`390px, "No matches": aria-modal ${none[0]} and aria-expanded ${none[1]}, not true and false`);
+    await rows(page, '');
+    const blank = await page.evaluate(`document.getElementById('tex8web-search').getAttribute('aria-modal')`);
+    if (blank !== null) problems.push(`390px, the query emptied: aria-modal ${blank}, with the page usable below the field`);
+    await rows(page, 'monoid');
     // (a result tapped with the keyboard up: Safari on iOS blurs the
     // field before the click, and teleported to a result whose scroll
     // began while the keyboard was leaving)

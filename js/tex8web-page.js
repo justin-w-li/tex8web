@@ -2307,10 +2307,12 @@
     function render() {
       const value = input.value, empty = !value.replaceAll('\\', '').trim();
       forget();
+      // (expanded only with results to choose: "No matches" is a note)
       const show = rows => {
         results.replaceChildren(...rows);
         body.hidden = results.hidden = !rows.length;
-        input.setAttribute('aria-expanded', String(rows.length > 0));
+        input.setAttribute('aria-expanded', String(rows.some(li => li.getAttribute('role') === 'option')));
+        modal();
       };
       if (empty) {
         show([]);
@@ -2517,6 +2519,9 @@
           render();
         }
         input.autofocus = !input.value || fine.matches;
+        // (without the field's focus, the search's own: a screen reader is
+        // then inside it, and no keyboard comes up)
+        pop.autofocus = !input.autofocus;
         opening = true;
         // (the start of the opening's motion: css/tex8web.css)
         pop.classList.add('tex8web-opening');
@@ -2594,6 +2599,24 @@
     // swipe that moved the page on a phone also moved the search with the
     // window's top.
     keepStill([pop], () => full.matches, event => event.target === input && input.scrollWidth > input.clientWidth);
+    // Below 48rem, the search with results covers the page, which is then
+    // left out for screen readers (aria-modal), and Tab goes around the
+    // search instead of onto the page under it. The page is not made inert,
+    // which restyles all of it (viewer()), at every keystroke here. With
+    // the query empty, the page shows below the field and stays usable.
+    function modal() {
+      if (full.matches && !body.hidden) pop.setAttribute('aria-modal', 'true');
+      else pop.removeAttribute('aria-modal');
+    }
+    full.addEventListener('change', modal);
+    pop.addEventListener('keydown', event => {
+      if (event.key !== 'Tab' || !pop.hasAttribute('aria-modal')) return;
+      const stops = [...pop.querySelectorAll('input, button, a[href]')].filter(el => el.checkVisibility());
+      const at = stops.indexOf(document.activeElement), last = stops.length - 1;
+      if (event.shiftKey ? at > 0 : at > -1 && at < last) return;
+      event.preventDefault();
+      stops[event.shiftKey ? last : 0]?.focus();
+    });
     // A list that fits does not scroll, so that Safari does not bounce it
     // and the wheel over it moves the page beside the sidebar. A sidebar as
     // tall as the window has square corners (css/tex8web.css). The math
