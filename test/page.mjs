@@ -1711,21 +1711,27 @@ async function hiding(chrome, file) {
     const shown = swipe.filter(([y, away]) => y >= 16 && !away);
     if (shown.length) problems.push(`the bar in view at ${shown.map(([y]) => y).join(', ')}px of a swipe from the top`);
     if (!swipe.some(([, away, opacity, transform]) => away && opacity < 1 && /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(transform))) problems.push('the bar not fading in place as a swipe from the top hides it');
-    // back at the top from far down: the bar fading in in place
+    // back at the top from far down: the bar fading in in place, clear
     await page.evaluate('scrollTo(0, 600)');
     await page.frame();
     const back = await page.evaluate(`(async () => {
       const controls = document.querySelector('.tex8web-controls');
+      // (once the hidden bar's line is drawn, after the scroll stops)
+      await new Promise(done => setTimeout(done, 500));
       for (const a of document.getAnimations().filter(a => a.effect.target === controls)) a.finish();
       scrollTo(0, 0);
       await new Promise(done => requestAnimationFrame(done));
       const moves = document.getAnimations().filter(a => a.effect.target === controls);
       for (const a of moves) a.currentTime = 100;
       const style = getComputedStyle(controls);
-      return [controls.classList.contains('tex8web-away'), moves.length, +style.opacity, style.transform];
+      return [controls.classList.contains('tex8web-away'), moves.length, +style.opacity, style.transform,
+        style.borderBottomColor, style.backgroundColor];
     })()`);
     if (back[0] || !back[1] || !(back[2] > 0 && back[2] < 1) || !/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(back[3])) {
       problems.push(`the bar not fading in in place back at the top: away ${back[0]}, opacity ${back[2]}, transform ${back[3]}`);
+    }
+    if (back.slice(4).some(color => !/^rgba\(0, 0, 0, 0\)$|\/ 0\)$/.test(color))) {
+      problems.push(`the bar's line or background ${back.slice(4).join(', ')} as it fades in back at the top`);
     }
     // back at the top with the bar in view: only its line and background fade
     await look(8);

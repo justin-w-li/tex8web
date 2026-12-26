@@ -1712,10 +1712,11 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
         .tex8web-top .tex8web-controls { transition: transform 0s, opacity var(--tex8web-fade),
             border-color var(--tex8web-fade), background-color var(--tex8web-fade); }
         /* (a bar that hides from the top, clear, fades out in place, as the
-           text passes under it) */
+           text passes under it; a hidden bar at the top loses its line and
+           background at once) */
         .tex8web-top .tex8web-controls.tex8web-away:not(:has(:focus-visible)) {
             transition: transform 0s var(--tex8web-fade), opacity var(--tex8web-fade),
-                border-color 0s var(--tex8web-fade), background-color 0s var(--tex8web-fade); }
+                border-color 0s, background-color 0s; }
     }
 }
 

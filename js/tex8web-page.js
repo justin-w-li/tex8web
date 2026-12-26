@@ -358,6 +358,12 @@
     // and tex8web-away: the bar's line would then fade in as the bar leaves
     // the top, with the transition of a bar in view.
     addEventListener('scroll', () => {
+      // (back at the top, tex8web-top comes first, restyled, so a hidden bar
+      // loses its line and background at once and comes back without them)
+      if (scrollY <= 0 && !root.classList.contains('tex8web-top')) {
+        atTop();
+        getComputedStyle(controls).borderBottomColor;
+      }
       const end = document.documentElement.scrollHeight - innerHeight;
       const ours = scrollY === kept;
       kept = undefined;
