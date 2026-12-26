@@ -2405,12 +2405,15 @@
     // the keyboard has left (its resize of the visual viewport, about 25 ms
     // after the blur on an iPhone): Safari on iPhone dropped a smooth
     // scroll begun while the keyboard was leaving.
+    // (a phone's keyboard, as the room it takes from the window: pinch zoom
+    // also shrinks the visual viewport, by its scale)
+    const keyboard = () => Math.max(0, root.clientHeight - visualViewport.height * visualViewport.scale);
     results.addEventListener('click', event => {
       const a = event.target.closest('a');
       if (!a || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       followed = true;
-      const keyboard = visualViewport.height < root.clientHeight - 100 && document.activeElement === input;
+      const typing = keyboard() > 100 && document.activeElement === input;
       pop.classList.toggle('tex8web-leaving', layout() !== 'wide');
       pop.hidePopover();
       CSS.highlights?.delete('tex8web-found');
@@ -2420,7 +2423,7 @@
         done = true;
         follow(a);
       };
-      if (!keyboard) return go();
+      if (!typing) return go();
       visualViewport.addEventListener('resize', go, { once: true });
       setTimeout(go, 500);
     });
@@ -2466,24 +2469,27 @@
     // and the controls: a fast swipe that bounced at the page's top left
     // Safari's visual viewport off the top, and the search part way down.
     // With the keyboard up, the visual viewport's top is at most the
-    // keyboard's height down: during a fast swipe Safari on iPhone 27
+    // keyboard's height down: during a fast swipe Safari on iOS 27
     // reported tops up to three times as far, and the search followed them
     // off the screen.
     let frame = 0;
     const visible = () => {
       frame = 0;
-      const { offsetTop, height, scale } = visualViewport, keyboard = Math.max(0, root.clientHeight - height * scale);
-      const top = keyboard > 100 && scale < 1.01 ? Math.min(Math.max(offsetTop, 0), keyboard) : 0;
+      const { offsetTop, scale } = visualViewport, room = keyboard();
+      const top = room > 100 && scale < 1.01 ? Math.min(Math.max(offsetTop, 0), room) : 0;
       pop.style.setProperty('--tex8web-visible-top', `${top}px`);
-      pop.style.setProperty('--tex8web-keyboard', `${keyboard}px`);
+      pop.style.setProperty('--tex8web-keyboard', `${room}px`);
     };
-    // A finger that moves the page under the search puts the keyboard
-    // away, as a phone's own search fields do: with the keyboard up, Safari
-    // on iPhone moved the window's fixed parts, the bar and the search,
-    // down the screen while the page scrolled.
+    // A finger that moves the page under the search puts a phone's
+    // keyboard away, as a phone's own search fields do: with the keyboard
+    // up, Safari on iOS 27 moved the window's fixed parts, the bar and the
+    // search, down the screen while the page scrolled.
     const dismiss = event => {
-      if (document.activeElement === input && !pop.contains(event.target)) input.blur();
+      if (document.activeElement === input && keyboard() > 100 && !pop.contains(event.target)) input.blur();
     };
+    // The back gesture of Android closes the search, as it closes an auto
+    // popover: a manual popover has no close watcher of its own.
+    let watcher = null;
     const viewed = () => { frame ||= requestAnimationFrame(visible); };
     // Opening, the search closes the drawer, and a short selection on the
     // page is searched for. On a touch screen a kept query opens without
@@ -2495,7 +2501,10 @@
       visualViewport[listen]('resize', viewed);
       visualViewport[listen]('scroll', viewed);
       document[listen]('touchmove', dismiss, { passive: true });
+      watcher?.destroy();
+      watcher = null;
       if (open) {
+        if (window.CloseWatcher) (watcher = new CloseWatcher()).onclose = () => pop.hidePopover();
         visible();
         followed = false;
         pop.classList.remove('tex8web-leaving', 'tex8web-closing');
@@ -2559,9 +2568,10 @@
       const shown = pop.matches(':popover-open');
       if (event.key === 'Escape') {
         if (!shown) return;
-        // (the card closes; the field's Escape would clear the query)
+        // (the card closes; the field's Escape would clear the query, and
+        // the search's close watcher would close the search too)
         if (document.querySelector('.tex8web-preview:popover-open')) {
-          if (event.target === input) event.preventDefault();
+          event.preventDefault();
           return;
         }
         event.preventDefault();

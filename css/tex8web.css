@@ -1774,12 +1774,13 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     color: var(--tex8web-text); background-color: var(--tex8web-bg); overflow: hidden auto;
     scrollbar-width: none; outline: 100vmax solid transparent;
     scroll-padding-block: var(--tex8web-edge); overflow-anchor: none; }
-/* (scrolls without a scroll bar: ::-webkit-scrollbar for Safari before
-   18.2, and only up and down: with overflow-x auto, which overflow-y auto
-   implies, a trackpad moved the box a little sideways in Chrome and
-   Safari. The search's results scroll the same way). An entry scrolled to stops short of the fades below. tex8web-page.js
-   scrolls the box as the rows above an entry open and close, which
-   scroll anchoring would also do. */
+/* (scrolls without a scroll bar, by ::-webkit-scrollbar for Safari
+   before 18.2) The box scrolls only up and down, as the search's results
+   do. With overflow-x auto, which overflow-y auto implies, a trackpad
+   moved the box a little sideways in Chrome and Safari. An entry
+   scrolled to stops short of the fades below. tex8web-page.js scrolls
+   the box as the rows above an entry open and close, which scroll
+   anchoring would also do. */
 .tex8web-toc::-webkit-scrollbar { display: none; }
 /* The wheel over a box with entries hidden past its end moves only the
    box, also at its ends. Over a box whose entries fit, the wheel moves the

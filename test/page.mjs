@@ -1479,6 +1479,7 @@ async function searchForms(chrome, file) {
     }
     const dim = await page.evaluate(`(() => {
       const toc = document.getElementById('tex8web-toc');
+      if (!toc.matches(':popover-open')) return 'none: the drawer was closed by the swipes';
       toc.hidePopover();
       return getComputedStyle(toc).outlineColor;
     })()`);
@@ -1500,8 +1501,15 @@ async function searchForms(chrome, file) {
   });
   // On a phone, the search open with no results: a swipe below the field's
   // row scrolls the page and puts the keyboard away, and a tap there
-  // reaches the page, and both leave the search open
-  await chrome.withPage(url, { width: 390, height: 844 }, async page => {
+  // reaches the page, and both leave the search open; the back gesture
+  // closes it
+  // (a phone's keyboard shrinks only the visual viewport, which Chrome
+  // shrinks only by a pinch, so the check sets one of its own. Escape is
+  // a close request, as the back gesture of Android is; the page's own
+  // Escape handler is stopped here, before it runs.)
+  const keyboard = `Object.defineProperty(window, 'visualViewport', { value: Object.assign(new EventTarget(), { offsetTop: 0, height: 400, scale: 1 }) })`;
+  const back = `addEventListener('keydown', event => { if (event.key === 'Escape') event.stopImmediatePropagation(); }, true)`;
+  await chrome.withPage(url, { width: 390, height: 844, before: `${keyboard}; ${back}` }, async page => {
     const pop = `document.getElementById('tex8web-search')`;
     const from = await page.evaluate(`(() => {
       const top = Math.round((document.documentElement.scrollHeight - innerHeight) / 2);
@@ -1518,10 +1526,13 @@ async function searchForms(chrome, file) {
     }
     if (y < from + 100) problems.push(`the empty search open on a phone: a swipe below it moved the page from ${from}px to ${Math.round(y)}px`);
     if (!open) problems.push('the empty search open on a phone: a swipe below it closed it');
+
     await page.evaluate(`addEventListener('click', event => { window.tapped = event.target !== document.getElementById('tex8web-search'); }, { once: true, capture: true })`);
     await page.tap(195, 600);
     if (!await until(() => page.evaluate('window.tapped'), Boolean, 1000)) problems.push('the empty search open on a phone: a tap below it did not reach the page');
     if (!await page.evaluate(`${pop}.matches(':popover-open')`)) problems.push('the empty search open on a phone: a tap below it closed it');
+    await page.press('Escape', 27);
+    if (!await until(() => page.evaluate(`!${pop}.matches(':popover-open')`))) problems.push('the search open on a phone: a close request, as the back gesture, left it open');
   });
   return problems;
 }
@@ -1597,7 +1608,7 @@ async function searchMotion(chrome, file) {
     });
   }
   // (the window narrowed and widened past 48rem with the search open:
-  // the search shown again in its new form, with no motion)
+  // the search kept open in each form, with no motion)
   await chrome.withPage(url, { width: 1400, height: 900 }, async page => {
     await page.evaluate(`document.getElementById('tex8web-search').showPopover()`);
     await finished(page);
@@ -1702,7 +1713,8 @@ async function searchKeys(chrome, file) {
 
 // The search open at 1400px, and a preview card opened by the mouse
 // beside it: Escape in the search's field closes the card, and keeps the
-// search open with its query; Escape again closes the search
+// search open with its query, as it does with the focus on the page;
+// Escape again closes the search
 async function searchCard(chrome, file) {
   return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
     const problems = [];
@@ -1727,6 +1739,17 @@ async function searchCard(chrome, file) {
     await page.press('Escape', 27);
     const first = await until(() => page.evaluate(state), s => !s.card);
     if (!first || !first.open || first.value !== 'theorem') problems.push(`Escape with the card open: ${JSON.stringify(first ?? await page.evaluate(state))}, not the card closed and the search open with its query`);
+    // (the focus on the page: the search's close watcher must not close
+    // the search with the card)
+    await page.evaluate(`document.activeElement.blur()`);
+    await page.mouse('moved', 5, 5, { button: 'none', buttons: 0 });
+    await until(() => page.evaluate(state), s => !s.card);
+    await page.mouse('moved', (line[0] + line[2]) / 2, (line[1] + line[3]) / 2, { button: 'none', buttons: 0 });
+    if (await until(() => page.evaluate(state), s => s.card)) {
+      await page.press('Escape', 27);
+      const page2 = await until(() => page.evaluate(state), s => !s.card);
+      if (!page2 || !page2.open) problems.push(`Escape with the card open and the focus on the page: ${JSON.stringify(page2 ?? await page.evaluate(state))}, not the card closed and the search open`);
+    } else problems.push('the theorem\'s link pointed at again, with the focus on the page: no card');
     await page.press('Escape', 27);
     if (!await until(() => page.evaluate(state), s => !s.open)) problems.push('Escape again: the search still open');
     return problems;
