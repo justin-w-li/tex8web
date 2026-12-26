@@ -107,6 +107,28 @@
     }, true);
   };
 
+  // The page under an open sheet (the narrow drawer and its cover, the
+  // search on a phone) stays still: the wheel and a swipe over the sheet
+  // move only what scrolls under the pointer inside it, and nothing when
+  // that is at its end (overscroll-behavior), unless free(event). A swipe
+  // that moved the page on a phone also moved Safari's address bar.
+  const keepStill = (sheets, active, free = () => false) => {
+    const hold = event => {
+      if (!active() || free(event)) return;
+      for (let el = event.target; el; el = el.parentElement) {
+        const style = getComputedStyle(el);
+        if ((el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(style.overflowY))
+          || (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(style.overflowX))) return;
+        if (sheets.includes(el)) break;
+      }
+      event.preventDefault();
+    };
+    for (const sheet of sheets) {
+      sheet.addEventListener('wheel', hold, { passive: false });
+      sheet.addEventListener('touchmove', hold, { passive: false });
+    }
+  };
+
   // the scroll position set by restore() or anchor(), which is not the
   // reader's scrolling. bar() reads it at the next scroll event only.
   let kept;
@@ -1216,6 +1238,7 @@
     cover.hidden = true;
     toc.after(cover);
     toc.addEventListener('beforetoggle', event => { cover.hidden = event.newState !== 'open'; });
+    keepStill([toc, cover], () => !wide && toc.matches(':popover-open'));
     // an entry's row, and its section's: for subsections before the first
     // section, the first entry
     const rowOf = a => a.closest('.tableofcontents > span');
@@ -2563,22 +2586,10 @@
       input.focus();
       input.select();
     }, true);
-    // The page under an auto search does not scroll: the wheel and a swipe
-    // over the search move only what scrolls under the pointer, or the
-    // field's text when it is wider than the field. A swipe that moved the
-    // page on a phone also moved Safari's address bar, and the search with
-    // the window's top.
-    const still = event => {
-      if (pop.popover !== 'auto' || (event.target === input && input.scrollWidth > input.clientWidth)) return;
-      for (let el = event.target; el && el !== pop; el = el.parentElement) {
-        const style = getComputedStyle(el);
-        if ((el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(style.overflowY))
-          || (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(style.overflowX))) return;
-      }
-      event.preventDefault();
-    };
-    pop.addEventListener('wheel', still, { passive: false });
-    pop.addEventListener('touchmove', still, { passive: false });
+    // The page under an auto search does not scroll, and the field's text
+    // does when it is wider than the field. A swipe that moved the page on
+    // a phone also moved the search with the window's top.
+    keepStill([pop], () => pop.popover === 'auto', event => event.target === input && input.scrollWidth > input.clientWidth);
     // A list that fits does not scroll, so that Safari does not bounce it
     // and the wheel over it moves the page beside the sidebar. A sidebar as
     // tall as the window has square corners (css/tex8web.css). The math
