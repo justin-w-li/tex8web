@@ -1,0 +1,11 @@
+% References with xr to labels of a document that tex8web built, from the
+% files of test-label-ids' build, with its page named as in test-xr: a
+% theorem and a heading. Each link leads to the id that tex8web gave its
+% target on that page, read from the .ids beside the document's .aux.
+\documentclass{article}
+\usepackage{hyperref}
+\usepackage{xr}
+\externaldocument[T-]{test-xr-built/other}
+\begin{document}
+Built by tex8web: \ref{T-thm:schur}, \ref{T-app:a}.
+\end{document}

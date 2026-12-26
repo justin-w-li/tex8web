@@ -5003,16 +5003,6 @@ const addresses = {
     /<h3 class='sectionHead' id='case-x2-here'>/, /<h3 class='sectionHead' id='on-1x2-and-c-too'>/, /<h3 class='sectionHead' id='a-bold-word'>/,
     /<h3 class='sectionHead' id='proof-of-lemma-lem-a'>/],
 };
-// headings' ids and old ids in the page as built, which the patterns
-// read without the old ids: each id once, on the heading that keeps the
-// old id first in it. In test-address-amsart, the second heading's old id,
-// spaces, is the third's new one, which keeps its own old id.
-const oldIds = {
-  'test-address-amsart': [['spaces', 'spaces1']],
-};
-const oldIdProblems = (html, pairs) => pairs.flatMap(([id, old]) =>
-  html.split(`id='${id}'`).length !== 2 || !html.includes(`id='${id}'><a class='tex8web-old-id' id='${old}'></a>`)
-    ? [`not one id ${id}, on a heading with ${old} first in it`] : []);
 const permalinks = {
   // (a part's heading, an h1 as the title is: the # starts the label's
   // line, or the title's for an unnumbered part)
@@ -5356,6 +5346,9 @@ const external = {
     /<h4 class='subsectionHead'[^>]*>(?:(?!<\/h4>)[^])*>Heading 1\.1<\/h4>/,
     /Written by tex4ht under hyperref: <a href='test-xr\/\.\.\/index\.html#x1-90001\.1'>1\.1<\/a>, <a href='test-xr\/\.\.\/index\.html#x1-90001\.1'>Two<\/a>\./,
     autoTex4ht, local(2)],
+  // (labels of a document that tex8web built: links to the ids it gave)
+  'test-xr-built': [/Built by tex8web: <a href='test-xr-built\/\.\.\/index\.html#thm-schur'>1\.2<\/a>,/,
+    /<a href='test-xr-built\/\.\.\/index\.html#an-appendix'>A<\/a>\./],
   // (without hyperref, from an .aux written without hyperref and from one
   // written under it; a label of an .aux that tex4ht wrote, with its .xref)
   'test-xr-plain': [said('Section @, subsection @, page @, item @, bold @, empty [@].', '1', '1\\.1', 'iv', '\\(a\\)', bold, ''),
@@ -7079,12 +7072,8 @@ function check(doc, result, out, aux) {
   // packages need, for example paralist)
   if (styles && !/^li p:last-child/m.test(styles)) problems.push("no html4.4ht's rules for <li>");
   const page = join(out, 'index.html');
-  // (without the empty anchors that keep the old ids of renamed targets,
-  // which test-label-ids checks, so that the patterns read the anchors that
-  // tex4ht wrote)
-  const built = (existsSync(page) ? readFileSync(page, 'utf8') : '').replace(/<a class='(?:[^']* )?tex8web-old-id' id='[^']+'><\/a>/g, '');
+  const built = existsSync(page) ? readFileSync(page, 'utf8') : '';
   const html = withoutLastWords(built);
-  if (oldIds[doc.name]) problems.push(...oldIdProblems(readFileSync(page, 'utf8'), oldIds[doc.name]));
   if (hypcap[doc.name]) problems.push(...hypcapProblems(html, hypcap[doc.name]));
   if (capfoot[doc.name]) problems.push(...capfootProblems(html, capfoot[doc.name]));
   if (appendixRefs[doc.name]) problems.push(...appendixRefProblems(html, appendixRefs[doc.name]));
@@ -8541,10 +8530,8 @@ if (escaping) jobs.push(async () => {
 // test-label-ids built twice, the second time with a theorem added before
 // the others (test-label-ids-added.cfg). Each address from a label, a
 // name, a section and count, or a heading's text is the same in both
-// pages, links lead to it, and each of tex4ht's positional ids is on an
-// empty anchor right before the address that took its place. A heading
-// whose address differs from make4ht's sectionid's keeps that one on an
-// empty anchor first in it.
+// pages, links lead to it, and the .ids beside the .aux gives it for
+// tex4ht's anchor of a theorem and of a heading.
 const labelled = docs.find(d => d.name === 'test-label-ids');
 if (labelled) jobs.push(async () => {
   const problems = [], pages = [];
@@ -8554,6 +8541,12 @@ if (labelled) jobs.push(async () => {
     if (result.code !== 0) problems.push(`make4ht exited with ${result.code}${kind && ' with a theorem added'}`);
     const page = join(out, 'index.html');
     pages.push(existsSync(page) ? readFileSync(page, 'utf8') : '');
+    // (the ids that other documents' xr links lead to, beside the .aux)
+    const ids = join(aux, 'test-label-ids.ids');
+    const written = existsSync(ids) ? readFileSync(ids, 'utf8') : '';
+    for (const id of ['thm-schur', 'linear-models']) {
+      if (!new RegExp(`^x\\S+ ${id}$`, 'm').test(written)) problems.push(`no id ${id} in the .ids${kind && ' with a theorem added'}`);
+    }
   }
   const linked = ['thm-schur', 'eq-mle', 'eq-second', 'box-one', 'a-b', 'a-b-2', 'a-caption', 'thm-included',
     'thm-定理', 'thm-हिन्दी'];
@@ -8579,17 +8572,11 @@ if (labelled) jobs.push(async () => {
       if (!html.includes(`<a href='#${id}'>`)) problems.push(`no link to ${id}${which}`);
     }
     for (const [id, old] of headings) {
-      const start = `<h3 class='sectionHead' id='${id}'>${old ? `<a class='tex8web-old-id' id='${old}'></a>` : '<a '}`;
-      if (!html.includes(start)) problems.push(`no heading ${id}${old ? ` with ${old} first in it` : ''}${which}`);
+      if (!html.includes(`<h3 class='sectionHead' id='${id}'>`)) problems.push(`no heading ${id}${which}`);
       if (!html.includes(`href='#${id}'`) || old && html.includes(`href='#${old}'`)) problems.push(`the links to ${id} are not to it${which}`);
     }
     const main = html.slice(html.indexOf('<main'));
     if (/href='#x\d/.test(main)) problems.push(`a link to a positional id${which}`);
-    const moved = [...main.matchAll(/<a class='(?:[^']* )?tex8web-old-id' id='(x[^']+)'><\/a><a (?:class='[^']*' )?id='([^']+)'>/g)];
-    // (each target of the lists above but the caption, which sectionid names)
-    if (moved.length !== linked.length + unlinked.length - 1 + i) {
-      problems.push(`${moved.length} positional ids before the new ones${which}`);
-    }
   });
   for (const id of [...linked, ...unlinked, ...headings.map(([id]) => id)]) {
     if (after(pages[0], id) !== after(pages[1], id)) problems.push(`${id} at ${JSON.stringify(after(pages[1], id))} with a theorem added`);

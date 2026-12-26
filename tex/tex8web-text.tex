@@ -1364,7 +1364,7 @@
 % argument (\Configure{writetoc} in links, above). That argument, as given,
 % goes before the entry as \web@tocmark, which writes nothing, and the
 % entry's \:tokwrite reads it from there. The .4tc stays as it was, so
-% sectionid's ids, which addresses.lua keeps as old ids, do not change.
+% sectionid's ids, which addresses.lua renames, do not change.
 % Only the sectioning commands write through \html:tocsec: the entries of
 % captions and of \addcontentsline keep sectionid's ids.
 \cs_new:Npn \web@tocmark #1 { }

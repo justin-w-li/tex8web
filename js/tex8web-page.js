@@ -1435,11 +1435,10 @@
       update();
     };
     // the heading in the address, where a hash typed by the reader may not
-    // decode, also by its old address, an anchor first in it (addresses.lua)
+    // decode
     const hashed = () => {
       try {
-        const el = target(location);
-        return el?.matches(':is(h1, h2, h3, h4, h5, h6, .paragraphHead, .likeparagraphHead, .subparagraphHead, .likesubparagraphHead) > .tex8web-old-id') ? el.parentElement : el;
+        return target(location);
       } catch { return null; }
     };
     update();
@@ -1844,16 +1843,15 @@
         else if (name) term(a, `#${a.id}`, name.data.trim(), () => document.createTextNode(name.data.trim()), { region: name });
       }
       // numbered equations: tex4ht's anchors before a display, one for each
-      // number, in its tags' order (page.lua marks them), without the old
-      // ids that addresses.lua keeps beside them
+      // number, in its tags' order (page.lua marks them)
       for (const tags of main.querySelectorAll('mjx-labels')) {
         let display = tags.closest('mjx-container');
         if (display.parentElement.matches('.mathjax-env, .mathjax-block')) display = display.parentElement;
         let anchors = [];
         for (let a = display.previousElementSibling; a?.matches('a[id]:empty'); a = a.previousElementSibling) {
-          if (a.matches('.tex8web-eq-anchor:not(.tex8web-old-id)')) anchors.unshift(a);
+          if (a.matches('.tex8web-eq-anchor')) anchors.unshift(a);
         }
-        if (!anchors.length) anchors = [...display.previousElementSibling?.querySelectorAll(':scope > a.tex8web-eq-anchor-end:not(.tex8web-old-id)') ?? []];
+        if (!anchors.length) anchors = [...display.previousElementSibling?.querySelectorAll(':scope > a.tex8web-eq-anchor-end') ?? []];
         // (the last ones: a footnote's anchor before the display is marked too)
         const numbers = [...tags.querySelectorAll('mjx-mtr')].map(text).filter(Boolean);
         anchors.slice(-numbers.length).forEach((a, i) => {

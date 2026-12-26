@@ -8,10 +8,7 @@
 -- count among the unnamed ones of that kind in the section. Its name as
 -- plain text comes in a comment that tex8web-text.tex puts in its head,
 -- tex8web.name or tex8web.title, which is removed here. Figures and tables
--- with a caption keep the ids that make4ht's sectionid gives them. Each
--- old id stays on an empty anchor with the class tex8web-old-id, before
--- the target or as a heading's first child, so that a link shared before
--- still lands.
+-- with a caption keep the ids that make4ht's sectionid gives them.
 local dom = require "tex8web.dom"
 
 local M = {}
@@ -123,6 +120,50 @@ local function titled(par)
   return found
 end
 
+-- each other document whose labels xr read, by its .xref in the .fls: the
+-- ids that its tex8web build gave its anchors, from the .ids that M.run
+-- writes beside its .aux, and the names of its pages in its .xref.
+-- xr-hooks.4ht links to the folder of \externaldocument's file followed by
+-- such a name. TeX records the .xref under the name it opened, which ends
+-- with that folder and the file's name.
+local function external(par)
+  local others = {}
+  local mine = lfs.attributes(path(par, par.input .. ".xref")) or {}
+  local fls = io.open(path(par, par.input .. ".fls"))
+  if not fls then return others end
+  local seen = {}
+  for recorded in fls:read("a"):gmatch("INPUT ([^\n]-)%.xref\n") do
+    local name = recorded:gsub("^%./", "")
+    local ids, at = not seen[name] and io.open(name .. ".ids"), lfs.attributes(name .. ".xref") or {}
+    seen[name] = true
+    if ids and not (at.ino == mine.ino and at.dev == mine.dev) then
+      local other = {name = name, pages = {}, ids = {}}
+      for line in ids:lines() do
+        local old, id = line:match("^(%S+) (%S+)$")
+        if old then other.ids[old] = id end
+      end
+      for line in io.lines(name .. ".xref") do
+        other.pages[#other.pages + 1] = line:match("^\\:CrossWord{%)F%d+F%-}{([^}]*)}")
+      end
+      others[#others + 1] = other
+    end
+    if ids then ids:close() end
+  end
+  fls:close()
+  return others
+end
+
+-- the other document that a link to page leads to
+local function linked(others, page)
+  for _, other in ipairs(others) do
+    local base = other.name:match("[^/]*$")
+    for _, name in ipairs(other.pages) do
+      local folder = page:sub(-#name) == name and page:sub(1, -#name - 1)
+      if folder and other.name:sub(-#folder - #base) == folder .. base then return other end
+    end
+  end
+end
+
 -- el's text, without the # link and the math
 local function text(el)
   local parts = {}
@@ -214,7 +255,7 @@ function M.run(document, par)
     by_id[el:get_attribute("id")] = el
     used[el:get_attribute("id")] = true
   end
-  local renamed, assigned, aliases = {}, {}, {}
+  local renamed = {}
   local function rename(old, base)
     local el = old and by_id[old]
     if not el or renamed[old] or base == "" or base == old then return end
@@ -223,36 +264,16 @@ function M.run(document, par)
       n = n + 1
       id = base .. "-" .. n
     end
-    used[id], renamed[old], assigned[id] = true, id, true
+    used[id], renamed[old] = true, id
     el:set_attribute("id", id)
-    aliases[#aliases + 1] = {el, old}
-  end
-  -- the old id on an empty anchor, unless an element took it as its new id
-  local function alias(el, old)
-    if assigned[old] then return end
-    -- (first in an element other than an anchor, such as a heading, so
-    -- that the rules for an element after another still apply)
-    if el:get_element_name() ~= "a" then
-      el:add_child_node(el:create_element("a", {id = old, class = "tex8web-old-id"}), 1)
-      return
-    end
-    -- (before an anchor, with its classes, as the preview card of an
-    -- equation's link reads the display after it: tex8web-page.js)
-    local class = ((el:get_attribute("class") or "") .. " tex8web-old-id"):gsub("^ ", "")
-    local anchor = el:create_element("a", {id = old, class = class})
-    local parent = el:get_parent()
-    for i, child in ipairs(parent:get_children()) do
-      if child == el then
-        parent:add_child_node(anchor, i)
-        break
-      end
-    end
   end
 
   local skip = titled(par)
   local keys, headings = labels(par)
-  -- (a heading's old id is free for another heading's new one: sectionid
-  -- gives "spaces" to a heading "$L^2$ spaces" added before "Spaces")
+  -- (a heading that is renamed below gives up its id before the renames,
+  -- so that another heading may take it: sectionid gives "spaces" to a
+  -- heading "$L^2$ spaces" added before "Spaces". The condition is the
+  -- one that rename tests, so the id is never left on two elements.)
   for _, el in ipairs(with_ids) do
     local title = headings[el:get_attribute("id")]
     local old = title and el:get_parent():get_attribute("id")
@@ -265,9 +286,13 @@ function M.run(document, par)
   end
   -- headings by their text, in the order of the page: sectionid gives the
   -- id to the element around tex4ht's anchor, which it keeps
+  local sections = {}
   for _, el in ipairs(with_ids) do
     local title = headings[el:get_attribute("id")]
-    if title then rename(el:get_parent():get_attribute("id"), slug(title)) end
+    if title then
+      sections[el] = el:get_parent():get_attribute("id")
+      rename(sections[el], slug(title))
+    end
   end
 
   -- theorems and boxes by their # links, which page.permalinks puts in
@@ -302,10 +327,30 @@ function M.run(document, par)
   end
   for _, main in ipairs(document:query_selector("main")) do walk(main) end
 
-  for _, pair in ipairs(aliases) do alias(pair[1], pair[2]) end
+  -- tex4ht's anchors and their ids, for other documents' xr links: a
+  -- heading's anchor stays in it, so its id is the heading's. (Written
+  -- under another name first, so that a build of another document never
+  -- reads a part of the file.)
+  local lines, sectionid = {}, {}
+  for el, old in pairs(sections) do
+    sectionid[old] = true
+    lines[#lines + 1] = el:get_attribute("id") .. " " .. el:get_parent():get_attribute("id")
+  end
+  for old, id in pairs(renamed) do
+    if not sectionid[old] then lines[#lines + 1] = old .. " " .. id end
+  end
+  table.sort(lines)
+  local ids = path(par, par.input .. ".ids")
+  local file = assert(io.open(ids .. ".tmp", "w"))
+  for _, line in ipairs(lines) do file:write(line, "\n") end
+  file:close()
+  assert(os.rename(ids .. ".tmp", ids))
+  local others = external(par)
   for _, a in ipairs(document:query_selector("[href]")) do
-    local new = renamed[(a:get_attribute("href")):match("^#(.+)") or ""]
-    if new then a:set_attribute("href", "#" .. new) end
+    local page, anchor = a:get_attribute("href"):match("^([^#]*)#(.+)")
+    local other = page and page ~= "" and linked(others, page)
+    local new = page == "" and renamed[anchor] or other and other.ids[anchor]
+    if new then a:set_attribute("href", page .. "#" .. new) end
   end
   document:traverse_elements(function(el)
     local kept, removed = {}, false

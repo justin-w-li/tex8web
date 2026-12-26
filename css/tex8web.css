@@ -1607,20 +1607,11 @@ blockquote.quote, blockquote.quotation { margin-inline: 2.5rem; }
 :root { --tex8web-text-em: calc(var(--tex8web-pdf-scale, 1) * 1rem); }
 :target { scroll-margin-top: var(--tex8web-text-em); }
 h1:target, h2:target, h3:target, h4:target, h5:target, h6:target,
-    .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
-    :is(h1, h2, h3, h4, h5, h6, .paragraphHead, .likeparagraphHead, .subparagraphHead, .likesubparagraphHead)
-        > a.tex8web-old-id:target {
+    .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target {
     scroll-margin-top: min(var(--tex8web-head-before, var(--tex8web-text-em)), var(--tex8web-text-em)); }
-/* (the last ones: a heading by its old address, which addresses.lua keeps
-   on an anchor first in it) */
 .partHead:target, .likepartHead:target, h2:target, h3:target, h4:target, h5:target, h6:target,
     .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
-    .tex8web-term:target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target),
-    .partHead:has(> a.tex8web-old-id:target), .likepartHead:has(> a.tex8web-old-id:target),
-    h2:has(> a.tex8web-old-id:target), h3:has(> a.tex8web-old-id:target), h4:has(> a.tex8web-old-id:target),
-    h5:has(> a.tex8web-old-id:target), h6:has(> a.tex8web-old-id:target),
-    .paragraphHead:has(> a.tex8web-old-id:target), .likeparagraphHead:has(> a.tex8web-old-id:target),
-    .subparagraphHead:has(> a.tex8web-old-id:target), .likesubparagraphHead:has(> a.tex8web-old-id:target) {
+    .tex8web-term:target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target) {
     background-color: var(--tex8web-highlight); }
 /* a footnote or \thanks note, by its mark's link back (tex8web-text.tex)
    or a \label in it; a mark in the text on the way back, a footnote's by
@@ -2528,17 +2519,6 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-from-light .tex8web-term:target,
 .tex8web-from-light .newtheorem:has(.head > a:target),
 .tex8web-from-light .tcolorbox:has(> a:target),
-.tex8web-from-light .partHead:has(> a.tex8web-old-id:target),
-.tex8web-from-light .likepartHead:has(> a.tex8web-old-id:target),
-.tex8web-from-light h2:has(> a.tex8web-old-id:target),
-.tex8web-from-light h3:has(> a.tex8web-old-id:target),
-.tex8web-from-light h4:has(> a.tex8web-old-id:target),
-.tex8web-from-light h5:has(> a.tex8web-old-id:target),
-.tex8web-from-light h6:has(> a.tex8web-old-id:target),
-.tex8web-from-light .paragraphHead:has(> a.tex8web-old-id:target),
-.tex8web-from-light .likeparagraphHead:has(> a.tex8web-old-id:target),
-.tex8web-from-light .subparagraphHead:has(> a.tex8web-old-id:target),
-.tex8web-from-light .likesubparagraphHead:has(> a.tex8web-old-id:target),
 .tex8web-from-light .footnotetext:has(a:target),
 .tex8web-from-light .footnote-mark > a:target:not(.footnotetext *) > sup,
 .tex8web-from-light a:target:has(> .thank-mark),
@@ -2566,17 +2546,6 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-from-dark .tex8web-term:target,
 .tex8web-from-dark .newtheorem:has(.head > a:target),
 .tex8web-from-dark .tcolorbox:has(> a:target),
-.tex8web-from-dark .partHead:has(> a.tex8web-old-id:target),
-.tex8web-from-dark .likepartHead:has(> a.tex8web-old-id:target),
-.tex8web-from-dark h2:has(> a.tex8web-old-id:target),
-.tex8web-from-dark h3:has(> a.tex8web-old-id:target),
-.tex8web-from-dark h4:has(> a.tex8web-old-id:target),
-.tex8web-from-dark h5:has(> a.tex8web-old-id:target),
-.tex8web-from-dark h6:has(> a.tex8web-old-id:target),
-.tex8web-from-dark .paragraphHead:has(> a.tex8web-old-id:target),
-.tex8web-from-dark .likeparagraphHead:has(> a.tex8web-old-id:target),
-.tex8web-from-dark .subparagraphHead:has(> a.tex8web-old-id:target),
-.tex8web-from-dark .likesubparagraphHead:has(> a.tex8web-old-id:target),
 .tex8web-from-dark .footnotetext:has(a:target),
 .tex8web-from-dark .footnote-mark > a:target:not(.footnotetext *) > sup,
 .tex8web-from-dark a:target:has(> .thank-mark),
