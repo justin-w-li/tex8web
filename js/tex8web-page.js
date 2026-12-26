@@ -1802,15 +1802,16 @@
         else if (name) term(a, `#${a.id}`, name.data.trim(), () => document.createTextNode(name.data.trim()), { region: name });
       }
       // numbered equations: tex4ht's anchors before a display, one for each
-      // number, in its tags' order (page.lua marks them)
+      // number, in its tags' order (page.lua marks them), without the old
+      // ids that addresses.lua keeps beside them
       for (const tags of main.querySelectorAll('mjx-labels')) {
         let display = tags.closest('mjx-container');
         if (display.parentElement.matches('.mathjax-env, .mathjax-block')) display = display.parentElement;
         let anchors = [];
         for (let a = display.previousElementSibling; a?.matches('a[id]:empty'); a = a.previousElementSibling) {
-          if (a.classList.contains('tex8web-eq-anchor')) anchors.unshift(a);
+          if (a.matches('.tex8web-eq-anchor:not(.tex8web-old-id)')) anchors.unshift(a);
         }
-        if (!anchors.length) anchors = [...display.previousElementSibling?.querySelectorAll(':scope > a.tex8web-eq-anchor-end') ?? []];
+        if (!anchors.length) anchors = [...display.previousElementSibling?.querySelectorAll(':scope > a.tex8web-eq-anchor-end:not(.tex8web-old-id)') ?? []];
         // (the last ones: a footnote's anchor before the display is marked too)
         const numbers = [...tags.querySelectorAll('mjx-mtr')].map(text).filter(Boolean);
         anchors.slice(-numbers.length).forEach((a, i) => {

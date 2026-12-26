@@ -1048,7 +1048,7 @@ async function mathCopying(chrome, file, doc) {
     await page.evaluate(`addEventListener('copy', event => { window.copiedHTML = event.clipboardData.getData('text/html'); })`);
     await copies(page, '');
     const html = await page.evaluate('window.copiedHTML');
-    const href = new URL('#x1-2r1', pathToFileURL(file)).href;
+    const href = new URL('#t', pathToFileURL(file)).href;
     const marked = await page.evaluate(`(() => {
       const box = document.createElement('div');
       box.innerHTML = window.copiedHTML;
@@ -3445,21 +3445,22 @@ async function targeting(chrome, file, doc) {
   const tinted = `[...${displays}].map(el => getComputedStyle(el.querySelector('mjx-container')).backgroundColor !== 'rgba(0, 0, 0, 0)')`;
   // (for each display, the anchors with only space and comments between them
   // and the display, or else those ending the paragraph before it; and all
-  // other anchors)
+  // other anchors. An old id that addresses.lua keeps is left out: it has
+  // the classes of the anchor after it, and so the same tint)
   const anchors = `(() => {
     const skip = n => n && (n.nodeType === 8 || (n.nodeType === 3 && !n.textContent.trim()));
     const before = n => { n = n.previousSibling; while (skip(n)) n = n.previousSibling; return n; };
     const last = el => { let n = el.lastChild; while (skip(n)) n = n.previousSibling; return n; };
     const run = n => {
       const ids = [];
-      for (; n?.nodeType === 1 && n.matches('a[id]:empty'); n = before(n)) if (!n.id.startsWith('dx')) ids.unshift(n.id);
+      for (; n?.nodeType === 1 && n.matches('a[id]:empty'); n = before(n)) if (!n.matches('[id^="dx"], .tex8web-old-id')) ids.unshift(n.id);
       return [ids, n];
     };
     const belong = [...${displays}].map(display => {
       const [ids, stop] = run(before(display));
       return ids.length || !stop?.matches?.('p') ? ids : run(last(stop))[0];
     });
-    const others = [...document.querySelectorAll('main a[id]:empty')].map(a => a.id).filter(id => !belong.flat().includes(id));
+    const others = [...document.querySelectorAll('main a[id]:empty:not(.tex8web-old-id)')].map(a => a.id).filter(id => !belong.flat().includes(id));
     return { belong, others };
   })()`;
   return chrome.withPage(pathToFileURL(file).href, {}, async page => {

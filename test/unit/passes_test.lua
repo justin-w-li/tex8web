@@ -1159,4 +1159,15 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     equal({dom.is_blank(ps[1]), dom.is_blank(ps[2]), dom.is_blank(ps[3]), dom.is_blank(ps[4])},
       {true, true, false, false})
   end,
+
+  ["addresses.kind_name: a head's kind, and its name if it has one"] = function()
+    local addresses = require "tex8web.addresses"
+    local function pair(head) return {addresses.kind_name(head)} end
+    equal(pair("Theorem 1.2 (Schur\u{2019}s lemma)."), {"Theorem", "Schur\u{2019}s lemma"})
+    equal(pair("Proposition\u{a0}1.4.  "), {"Proposition"})
+    equal(pair("Note 1: A box"), {"Note", "A box"})
+    equal(pair("Theorem (Bound for 2 sets)."), {"Theorem", "Bound for 2 sets"})
+    equal(pair("Lemma A.3 (Two (nested) notes)"), {"Lemma", "Two (nested) notes"})
+    equal(pair("Summary"), {"Summary"})
+  end,
 }

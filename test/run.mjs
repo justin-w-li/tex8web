@@ -2320,9 +2320,9 @@ const contents = {
   // (\eqref and \ref of rows with \displaybreak read their numbers and
   // link to their rows' anchors; a text tabular's cell with \hidewidth on
   // both sides holds its word)
-  'test-displaybreak': [/id='(x1-\d+r3)'[^]*See \(<a href='#\1'>3<\/a>\) and <a href='#\1'>3<\/a>/,
-    /id='(x1-\d+r12)'[^]*id='(x1-\d+r14)'[^]*Rows \(<a href='#\1'>12<\/a>\) and \(<a href='#\2'>14<\/a>/,
-    /id='(x1-\d+r18)'[^]*Row \(<a href='#\1'>18<\/a>/,
+  'test-displaybreak': [/tex8web-old-id' id='x1-\d+r3'><\/a><a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'[^]*See \(<a href='#\1'>3<\/a>\) and <a href='#\1'>3<\/a>/,
+    /tex8web-old-id' id='x1-\d+r12'><\/a><a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'[^]*tex8web-old-id' id='x1-\d+r14'><\/a><a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'[^]*Rows \(<a href='#\1'>12<\/a>\) and \(<a href='#\2'>14<\/a>/,
+    /tex8web-old-id' id='x1-\d+r18'><\/a><a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'[^]*Row \(<a href='#\1'>18<\/a>/,
     /<td [^>]*>wide\s*<\/td><\/tr><tr [^>]*><td [^>]*>\s*s<\/td>/],
   'test-builddirspace': builddirspacePage('test-builddirspace'),
   'test-sectpart': sectpartParts, 'test-sectpart-hyperref': sectpartParts, 'test-sectpart-ulem': sectpartParts,
@@ -4977,30 +4977,30 @@ const permalinks = {
     /A word <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-content'>boxed<\/span><\/span> in its line, <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-title'>T\s*<\/span><span class='tcolorbox-content'>titled<\/span><\/span> one too, and <\/p><div class='tcolorbox [^']*' id='[^']+'>\s*<div class='tcolorbox-content'>alone/,
     /<p[^>]*>And <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-content'>one<\/span><\/span> in a box\./,
     // (and on a boxed title)
-    /<div class='tcolorbox tcolorbox tex8web-tcb-boxed-center' id='[^']+'><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>/,
+    /<div class='tcolorbox tcolorbox tex8web-tcb-boxed-center' id='[^']+'><a class='tex8web-old-id' id='[^']+'><\/a><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>/,
   ],
   'test-tcolorbox-breakable': [
-    /<div class='tcolorbox theorem' id='[^']+'><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>/,
+    /<div class='tcolorbox theorem' id='[^']+'><a class='tex8web-old-id' id='[^']+'><\/a><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>/,
     /<div class='tcolorbox proof' id='[^']+'>\s*<div class='tcolorbox-title'>\s*<p/,
   ],
   'test-complex': [
-    /<div class='tcolorbox definition' id='[^']+'><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*<span[^>]*>Definition<span class='tex8web-nbsp'>.<\/span>1\.2[^]*Note that <a href='#\1'><span style='color:[^']*;'>Definition/,
+    /<div class='tcolorbox definition' id='[^']+'><a class='tex8web-old-id' id='[^']+'><\/a><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*<span[^>]*>Definition<span class='tex8web-nbsp'>.<\/span>1\.2[^]*Note that <a href='#\1'><span style='color:[^']*;'>Definition/,
   ],
   'test-ntheorem': [
-    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1\.1<\/span>[^]*<a href='#\1'>1\.1</,
-    /<span class='head'><a [^>]*class='tex8web-permalink'[^>]*>#<\/a><a id='[^']+'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1\.2/,
+    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1\.1<\/span>[^]*<a href='#\1'>1\.1</,
+    /<span class='head'><a [^>]*class='tex8web-permalink'[^>]*>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='[^']+'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1\.2/,
     /<span class='head'>\s*<span class='cmbx-10'>Remark</,
   ],
   // (LaTeX's \newtheorem: one with a note, one sharing a counter, one
   // numbered within sections; and with hyperref, which adds a second anchor)
   'test-newtheorem': [
-    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1<\/span>[^]*<a href='#\1'>1</,
-    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>2<span class='tex8web-nbsp'>.<\/span>\(A note\)<\/span>[^]*<a href='#\1'>2</,
-    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Lemma<span class='tex8web-nbsp'>.<\/span>3<\/span>[^]*<a href='#\1'>3</,
-    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Remark<span class='tex8web-nbsp'>.<\/span>1\.1<\/span>[^]*<a href='#\1'>1\.1</,
+    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1<\/span>[^]*<a href='#\1'>1</,
+    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>2<span class='tex8web-nbsp'>.<\/span>\(A note\)<\/span>[^]*<a href='#\1'>2</,
+    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Lemma<span class='tex8web-nbsp'>.<\/span>3<\/span>[^]*<a href='#\1'>3</,
+    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Remark<span class='tex8web-nbsp'>.<\/span>1\.1<\/span>[^]*<a href='#\1'>1\.1</,
   ],
   'test-newtheorem-hyperref': [
-    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a id='\1'><\/a>\s*<a id='theorem\.1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1<\/span>[^]*<a href='#\1'>1</,
+    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='\1'><\/a>\s*<a id='theorem\.1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1<\/span>[^]*<a href='#\1'>1</,
   ],
 };
 
@@ -8418,6 +8418,44 @@ if (escaping) jobs.push(async () => {
   }
   if (pages[0] !== pages[1]) problems.push("the page differs from the one with tex4ht's escaping of math");
   report(`${escaping.name} (escaping as tex4ht's)`, problems);
+});
+
+// test-label-ids built twice, the second time with a theorem added before
+// the others (test-label-ids-added.cfg). Each address from a label, a
+// name, or a section and count is the same in both pages, links lead to
+// it, and each of tex4ht's positional ids is on an empty anchor right
+// before the address that took its place.
+const labelled = docs.find(d => d.name === 'test-label-ids');
+if (labelled) jobs.push(async () => {
+  const problems = [], pages = [];
+  for (const [kind, cfg] of [['', labelled.cfg], ['added', join(labelled.dir, 'test-label-ids-added.cfg')]]) {
+    const out = join(testDir(labelled), `ids${kind}`), aux = join(testDir(labelled), `ids${kind}aux`);
+    const result = await build({ ...labelled, cfg }, out, aux);
+    if (result.code !== 0) problems.push(`make4ht exited with ${result.code}${kind && ' with a theorem added'}`);
+    const page = join(out, 'index.html');
+    pages.push(existsSync(page) ? readFileSync(page, 'utf8') : '');
+  }
+  const linked = ['thm-schur', 'eq-mle', 'eq-second', 'box-one', 'a-b', 'a-b-2', 'a-caption'];
+  const unlinked = ['definition-rank-nullity', 'linear-models-proposition-1', 'linear-models-proposition-2',
+    'eq-first', 'note-another-box', 'generalized-models-proposition-1'];
+  pages.forEach((html, i) => {
+    const which = i ? ' with a theorem added' : '';
+    for (const id of [...linked, ...unlinked]) {
+      if (!html.includes(`id='${id}'`)) problems.push(`no id ${id}${which}`);
+    }
+    for (const id of linked) {
+      if (!html.includes(`<a href='#${id}'>`)) problems.push(`no link to ${id}${which}`);
+    }
+    const main = html.slice(html.indexOf('<main'));
+    if (/href='#x\d/.test(main)) problems.push(`a link to a positional id${which}`);
+    const moved = [...main.matchAll(/<a class='(?:[^']* )?tex8web-old-id' id='(x[^']+)'><\/a><a (?:class='[^']*' )?id='([^']+)'>/g)];
+    // (each target of the lists above but the caption, which sectionid names)
+    if (moved.length !== linked.length + unlinked.length - 1 + i) {
+      problems.push(`${moved.length} positional ids before the new ones${which}`);
+    }
+  });
+  if (!pages[1].includes("id='linear-models-theorem-1'")) problems.push('no id linear-models-theorem-1 for the added theorem');
+  report(`${labelled.name} (a theorem added)`, problems);
 });
 
 // test-gencontents built again with --no-contents: the page has no table

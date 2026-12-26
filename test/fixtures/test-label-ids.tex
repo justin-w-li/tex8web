@@ -1,0 +1,35 @@
+% Addresses from \label, from a theorem's name, and from its section and
+% count. test/run.mjs builds this document a second time with a theorem
+% added first, and every address but the positional ones stays the same.
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\usepackage[most]{tcolorbox}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtcolorbox[auto counter]{note}[2][]{title={Note~\thetcbcounter: #2},#1}
+\begin{document}
+\section{Linear models}
+\csname labelidsadded\endcsname
+\begin{proposition}An unnamed proposition.\end{proposition}
+\begin{theorem}[Schur's lemma]\label{thm:schur}A labelled theorem.\end{theorem}
+\begin{definition}[Rank--nullity]A named definition.\end{definition}
+\begin{proposition}Another unnamed proposition.\end{proposition}
+\begin{equation}\label{eq:mle}a=b\end{equation}
+\begin{align}
+c&=d\label{eq:first}\\
+e&=f\label{eq:second}
+\end{align}
+\begin{figure}\centering A figure.\caption{A caption.}\label{fig:one}\end{figure}
+\begin{note}[label=box:one]{A box}Text in a box.\end{note}
+\begin{note}{Another box}Text in another box.\end{note}
+\begin{theorem}\label{a:b}One key.\end{theorem}
+\begin{theorem}\label{a-b}A key with the same address.\end{theorem}
+\section{Generalized models}
+\begin{proposition}An unnamed proposition in another section.\end{proposition}
+See \cref{thm:schur}, \eqref{eq:mle}, \autoref{fig:one}, \ref{box:one},
+\ref{eq:second}, \ref{a:b}, \ref{a-b}, and page~\pageref{thm:schur}.
+\end{document}

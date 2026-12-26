@@ -270,6 +270,8 @@ end
 local errorlogparser = require "make4ht-errorlogparser"
 local fixinlines = require "make4ht-fixinlines"
 local htlatex = require "make4ht-htlatex"
+local mkutils = require "mkutils"
+local addresses = require "tex8web.addresses"
 local assets = require "tex8web.assets"
 local bibliography = require "tex8web.bibliography"
 local dvi = require "tex8web.dvi"
@@ -942,6 +944,18 @@ Make:match("html$", function(filename, par)
   end
   return status
 end)
+
+-- addresses.run reads the ids that make4ht's sectionid gives headings, so it
+-- runs after sectionid, in the sequence of filters that common_domfilters
+-- adds after this file runs, on the same parse of the page. make4ht-domfilter.lua
+-- adds the filters of each call with a sequence's name to that sequence, so
+-- a build step, which runs after the extensions are set up, adds it.
+Make:add("addresses", function()
+  assert((mkutils.get_filter_settings("commondomfilters") or {}).sequence, "make4ht's common_domfilters is not set up")
+  domfilter({addresses.run}, "commondomfilters")
+  return 0
+end)
+Make:addresses {}
 
 -- the page is index.html in the output folder, so that a server gives it at
 -- the folder's address. make4ht copies each file to the output folder in a
