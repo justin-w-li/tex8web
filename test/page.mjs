@@ -1485,6 +1485,19 @@ async function searchForms(chrome, file) {
     })()`);
     if (!/^rgba\(.*, 0\)$|transparent/.test(dim)) problems.push(`the drawer closing on a phone: its dim ${dim}, not gone at once`);
   });
+  // On a phone, the drawer closed while it opens slides out from where it
+  // was
+  await chrome.withPage(url, { width: 390, height: 844 }, async page => {
+    const shown = await page.evaluate(`(async () => {
+      const toc = document.getElementById('tex8web-toc');
+      toc.showPopover();
+      await new Promise(go => setTimeout(go, 100));
+      toc.hidePopover();
+      await new Promise(go => setTimeout(go, 100));
+      return toc.checkVisibility() && toc.getBoundingClientRect().right > 0;
+    })()`);
+    if (!shown) problems.push('the drawer closed while it opened: gone at once, not sliding out');
+  });
   // On a phone, the search open with no results: a swipe below the field's
   // row scrolls the page and puts the keyboard away, and a tap there
   // reaches the page, and both leave the search open and the bar in view;

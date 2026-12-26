@@ -1873,13 +1873,16 @@
     // them all, and the ResizeObserver measures the open drawer only after
     // the frame's callbacks.
     // A class keeps a closing drawer drawn until it has slid out
-    // (css/tex8web.css says why a transition of display does not).
+    // (css/tex8web.css says why a transition of display does not). The
+    // drawer closed while it opens cancels the opening's transition as
+    // the closing's starts, so the class stays while a transition runs.
     toc.addEventListener('beforetoggle', event => {
       if (event.newState === 'open') requestAnimationFrame(() => { fit(); place(true); });
       else if (getComputedStyle(toc).transitionDuration !== '0s') toc.classList.add('tex8web-closing');
     });
     const closed = event => {
-      if (event.target === toc && event.propertyName === 'translate') toc.classList.remove('tex8web-closing');
+      if (event.target === toc && event.propertyName === 'translate'
+        && !toc.getAnimations().some(animation => animation.transitionProperty === 'translate')) toc.classList.remove('tex8web-closing');
     };
     toc.addEventListener('transitionend', closed);
     toc.addEventListener('transitioncancel', closed);
