@@ -2005,7 +2005,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     .tex8web-search { --tex8web-search-below: calc(50vh + var(--tex8web-keyboard, 0px) - var(--tex8web-visible-top, 0px));
         inset: var(--tex8web-visible-top, 0px) 0 -50vh; width: auto; height: auto; max-height: none; border: 0;
         background-color: transparent; pointer-events: none; }
-    .tex8web-search:popover-open :is(.tex8web-search-head, .tex8web-search-body) { pointer-events: auto; }
+    .tex8web-search:popover-open .tex8web-search-head, .tex8web-search:popover-open .tex8web-search-body { pointer-events: auto; }
     .tex8web-search-head { border-bottom-width: 1px; }
     .tex8web-search-body { background-color: var(--tex8web-bg);
         padding-block-end: calc(0.625rem + 6px + var(--tex8web-search-below));
