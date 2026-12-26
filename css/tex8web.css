@@ -1701,12 +1701,21 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
     @media not (--tex8web-wide) {
         .tex8web-js .tex8web-controls { transition: transform var(--tex8web-fade), opacity var(--tex8web-fade),
             border-color var(--tex8web-fade), background-color var(--tex8web-fade); }
-        /* (the line changes only once the bar is gone: a bar that leaves
-           the top, where it has no line, shows none as it slides) */
+        /* (the line and background change only once the bar is gone: a
+           bar that leaves the top, where it has neither, shows neither as
+           it slides) */
         .tex8web-controls.tex8web-away:not(:has(:focus-visible)) {
             transition: transform var(--tex8web-fade) var(--tex8web-leave),
                 opacity 0s var(--tex8web-fade),
-                border-color 0s var(--tex8web-fade), background-color var(--tex8web-fade); }
+                border-color 0s var(--tex8web-fade), background-color 0s var(--tex8web-fade); }
+        /* (a bar that comes back at the top, clear, fades in in place) */
+        .tex8web-top .tex8web-controls { transition: transform 0s, opacity var(--tex8web-fade),
+            border-color var(--tex8web-fade), background-color var(--tex8web-fade); }
+        /* (a bar that hides from the top, clear, fades out in place, as the
+           text passes under it) */
+        .tex8web-top .tex8web-controls.tex8web-away:not(:has(:focus-visible)) {
+            transition: transform 0s var(--tex8web-fade), opacity var(--tex8web-fade),
+                border-color 0s var(--tex8web-fade), background-color 0s var(--tex8web-fade); }
     }
 }
 

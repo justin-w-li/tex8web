@@ -301,7 +301,17 @@
     if (!controls) return;
     const top = () => scrollY <= controls.offsetHeight;
     let was = layout(), width = innerWidth, last = scrollY;
-    const atTop = () => root.classList.toggle('tex8web-top', scrollY <= 0);
+    // A bar still clear stays clear while the page scrolls down from the
+    // top, until the scroll stops for 100ms. A swipe from the top then hides
+    // the bar, after 10px, before its line and background fade in.
+    let previous = scrollY, drawing;
+    const atTop = () => {
+      clearTimeout(drawing);
+      const swiping = settled && was === 'narrow' && root.classList.contains('tex8web-top') && scrollY > previous;
+      previous = scrollY;
+      root.classList.toggle('tex8web-top', scrollY <= 0 || swiping);
+      if (swiping) drawing = setTimeout(atTop, 100);
+    };
     let jumped = false;
     const away = () => controls.classList.toggle('tex8web-away', was === 'narrow' && scrollY > 0);
     const jump = () => {
@@ -357,9 +367,15 @@
       } else if (jumped) {
         away();
         last = scrollY;
-      } else if (scrollY >= 0 && scrollY <= end && (Math.abs(scrollY - last) >= 10 || top())) {
-        controls.classList.toggle('tex8web-away', was === 'narrow' && scrollY > last && !top());
-        last = scrollY;
+      } else {
+        // (near the top, a bar in view follows every pixel; a hidden bar
+        // stays hidden while the page scrolls down)
+        const hidden = controls.classList.contains('tex8web-away');
+        if (scrollY >= 0 && scrollY <= end && (Math.abs(scrollY - last) >= 10 || top() && !hidden)) {
+          controls.classList.toggle('tex8web-away', was === 'narrow' && scrollY > last
+            && (!top() || hidden || root.classList.contains('tex8web-top') && scrollY >= 10));
+          last = scrollY;
+        }
       }
       atTop();
     }, { passive: true });

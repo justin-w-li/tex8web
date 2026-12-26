@@ -1660,16 +1660,18 @@ async function hiding(chrome, file) {
       await page.frame();
       return page.evaluate(`new Promise(done => setTimeout(() => {
         const style = getComputedStyle(document.querySelector('.tex8web-controls'));
-        done([style.borderBottomColor, style.backgroundColor]);
+        done([style.borderBottomColor, style.backgroundColor, style.opacity]);
       }, 400))`);
     };
-    const [top, down] = [await look(0), await look(20)];
+    // (8px: a scroll from the top that stops short of 10px leaves the bar in view)
+    const [top, down] = [await look(0), await look(8)];
     if (top[0] !== clear) problems.push(`the bar's line ${top[0]} at the top`);
     if (top[1] !== clear) problems.push(`the bar's background ${top[1]} at the top`);
-    if (down[0] === clear) problems.push("the bar's line clear 20px down");
-    if (down[1] === clear) problems.push("the bar's background clear 20px down");
-    // a fast scroll from the top: no line on the bar as it slides away, and
-    // the line there once it is gone, for its return
+    if (down[0] === clear) problems.push("the bar's line clear 8px down");
+    if (down[1] === clear) problems.push("the bar's background clear 8px down");
+    if (down[2] !== '1') problems.push(`the bar's opacity ${down[2]} 8px down`);
+    // a fast scroll from the top: no line on the bar as it hides, and the
+    // line there once it is gone and the scroll has stopped, for its return
     await look(0);
     await page.evaluate('scrollTo(0, 600)');
     await page.frame();
@@ -1681,12 +1683,57 @@ async function hiding(chrome, file) {
       for (const a of moves) a.currentTime = 100;
       const sliding = [...line(), moves.length];
       for (const a of moves) a.finish();
+      await new Promise(done => setTimeout(done, 500));
+      for (const a of document.getAnimations().filter(a => a.effect.target === controls)) a.finish();
       return [sliding, line()];
     })()`);
-    if (!sliding[0] || !sliding[2]) problems.push('the bar not sliding away after a fast scroll from the top');
+    if (!sliding[0] || !sliding[2]) problems.push('the bar not hiding after a fast scroll from the top');
     // (a transition in progress gives the color in oklab)
-    else if (!/^rgba\(0, 0, 0, 0\)$|\/ 0\)$/.test(sliding[1])) problems.push(`the bar's line ${sliding[1]} as it slides away from the top`);
-    if (gone[1] === clear) problems.push("the bar's line clear once it slid away from the top");
+    else if (!/^rgba\(0, 0, 0, 0\)$|\/ 0\)$/.test(sliding[1])) problems.push(`the bar's line ${sliding[1]} as it hides from the top`);
+    if (gone[1] === clear) problems.push("the bar's line clear once it hid from the top");
+    // a swipe from the top, a few pixels a frame, as on a phone: no line or
+    // background on the bar while it is in view or hiding, the bar hidden
+    // by 16px, and fading in place
+    await look(0);
+    const swipe = await page.evaluate(`(async () => {
+      const controls = document.querySelector('.tex8web-controls'), frames = [];
+      for (let y = 8; y <= 160; y += 8) {
+        scrollTo(0, y);
+        await new Promise(done => requestAnimationFrame(done));
+        const style = getComputedStyle(controls);
+        if (style.opacity !== '0') frames.push([y, controls.classList.contains('tex8web-away'), +style.opacity,
+          style.transform, style.borderBottomColor, style.backgroundColor]);
+      }
+      return frames;
+    })()`);
+    const drawn = swipe.filter(([, , , , ...colors]) => colors.some(color => !/^rgba\(0, 0, 0, 0\)$|\/ 0\)$/.test(color)));
+    if (drawn.length) problems.push(`the bar's line or background drawn at ${drawn.map(([y]) => y).join(', ')}px of a swipe from the top`);
+    const shown = swipe.filter(([y, away]) => y >= 16 && !away);
+    if (shown.length) problems.push(`the bar in view at ${shown.map(([y]) => y).join(', ')}px of a swipe from the top`);
+    if (!swipe.some(([, away, opacity, transform]) => away && opacity < 1 && /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(transform))) problems.push('the bar not fading in place as a swipe from the top hides it');
+    // back at the top from far down: the bar fading in in place
+    await page.evaluate('scrollTo(0, 600)');
+    await page.frame();
+    const back = await page.evaluate(`(async () => {
+      const controls = document.querySelector('.tex8web-controls');
+      for (const a of document.getAnimations().filter(a => a.effect.target === controls)) a.finish();
+      scrollTo(0, 0);
+      await new Promise(done => requestAnimationFrame(done));
+      const moves = document.getAnimations().filter(a => a.effect.target === controls);
+      for (const a of moves) a.currentTime = 100;
+      const style = getComputedStyle(controls);
+      return [controls.classList.contains('tex8web-away'), moves.length, +style.opacity, style.transform];
+    })()`);
+    if (back[0] || !back[1] || !(back[2] > 0 && back[2] < 1) || !/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(back[3])) {
+      problems.push(`the bar not fading in in place back at the top: away ${back[0]}, opacity ${back[2]}, transform ${back[3]}`);
+    }
+    // back at the top with the bar in view: only its line and background fade
+    await look(8);
+    await page.evaluate('scrollTo(0, 0)');
+    await page.frame();
+    const still = await page.evaluate(`document.getAnimations()
+      .filter(a => a.effect.target === document.querySelector('.tex8web-controls')).map(a => a.transitionProperty).sort().join()`);
+    if (still !== 'background-color,border-bottom-color') problems.push(`the bar in view moving (${still}) back at the top`);
     // a wide window, scrolled down, narrowed: the bar away at once, and no
     // transition then or on widening
     await page.resize(1600, 900);
