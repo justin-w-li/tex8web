@@ -1801,6 +1801,31 @@ async function searchRows(chrome, file) {
       if (added.value !== 'lemma: ' || !added.focused || added.rows !== 1 || added.after !== '') say(`a click on Lemma: ${JSON.stringify(added)}, not "lemma: " with one row, which Backspace took out`);
     });
   }
+  // (the highlighted row's "N uses" drawn over its highlight; the drawer
+  // opening over the search, which stays open, and Escape closing the
+  // drawer first)
+  await chrome.withPage(url, { width: 900, height: 900 }, async page => {
+    const say = message => problems.push(`900px: ${message}`);
+    await rows(page, 'positive');
+    await page.press('ArrowDown', 40);
+    const top = await page.evaluate(`(() => {
+      const uses = document.querySelector('[aria-selected="true"] .tex8web-search-uses');
+      if (!uses) return 'no highlighted row with uses';
+      uses.style.pointerEvents = 'auto';
+      const box = uses.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      uses.style.pointerEvents = '';
+      return hit === uses ? '' : hit?.outerHTML.slice(0, 80);
+    })()`);
+    if (top) say(`"positive": the highlighted row's uses under ${top}`);
+    const open = `[document.getElementById('tex8web-toc'), document.getElementById('tex8web-search')].map(el => el.matches(':popover-open')).join()`;
+    if (await page.evaluate(`getComputedStyle(document.documentElement).getPropertyValue('--tex8web-layout').trim()`) !== 'narrow') say('not the narrow layout');
+    await page.evaluate(`document.getElementById('tex8web-toc').showPopover()`);
+    const both = await page.evaluate(open);
+    await page.press('Escape', 27);
+    const escaped = await page.evaluate(open);
+    if (both !== 'true,true' || escaped !== 'false,true') say(`the drawer opened over the search left the drawer and the search ${both}, and Escape ${escaped}`);
+  });
   // (on a touch screen, a kept query reopens without the keyboard, and the
   // first tap on the field selects it, so that typing replaces it; a
   // second tap puts the caret at its end)

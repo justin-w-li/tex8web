@@ -2068,8 +2068,9 @@ p:has(> a.tex8web-eq-anchor-end:target:not(.tex8web-seen)) + :is(.mathjax-env, .
 .tex8web-search-results .tex8web-search-counted > a {
     padding-inline-end: calc(0.5rem + var(--tex8web-search-inset) + var(--tex8web-search-uses)); }
 /* "N uses" at the end of a term's first line, over its row's link, which
-   a click on it follows */
-.tex8web-search-uses { grid-area: 1 / 1; justify-self: end; align-self: start; margin-inline-end: -0.5rem;
+   a click on it follows. (Positioned, as the link is: a grid item that is
+   not is drawn under it, and the highlight hid it) */
+.tex8web-search-uses { position: relative; grid-area: 1 / 1; justify-self: end; align-self: start; margin-inline-end: -0.5rem;
     padding: calc(0.25rem - 2px) calc(0.5rem + var(--tex8web-search-inset)) 0; font-size: 0.75rem; color: var(--tex8web-muted);
     text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
     text-underline-offset: 0.2em; white-space: nowrap; pointer-events: none; }

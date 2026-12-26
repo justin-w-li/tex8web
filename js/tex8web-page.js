@@ -3613,7 +3613,8 @@
     // popover: a manual popover has no close watcher of its own.
     let watcher = null;
     const viewed = () => { frame ||= requestAnimationFrame(visible); };
-    // Opening, the search closes the drawer, and a short selection on the
+    // Opening, the search closes the drawer (the drawer opens over an open
+    // search, which stays open under its dim), and a short selection on the
     // page is searched for. On a touch screen a kept query opens without
     // the keyboard. Closing forgets the highlighted row, and the focus
     // goes back to the button, unless a result was followed.
@@ -3683,13 +3684,11 @@
       else input.select();
       tapped = true;
     });
-    toc?.addEventListener('beforetoggle', event => {
-      if (event.newState === 'open' && pop.matches(':popover-open')) pop.hidePopover();
-    });
     // / and Command- or Control-K open the search at its field, and / goes
-    // back to the field of an open search; Command- or Control-K closes
-    // it. None of these keys acts while the picture viewer is open. Escape
-    // closes the search, unless a card is open, which Escape closes first.
+    // back to the field of an open search, closing the drawer over it;
+    // Command- or Control-K closes it. None of these keys acts while the
+    // picture viewer is open. Escape closes the search, unless a card or
+    // the drawer is open, which Escape closes first.
     // Escape keeps the query, which a search field's Escape would clear.
     // (In the capture phase: a card's Escape closes it before the bubble
     // phase.)
@@ -3704,6 +3703,13 @@
           event.preventDefault();
           return;
         }
+        // (the drawer over the search, which the field's Escape, with the
+        // focus left in it, does not close)
+        if (toc?.matches(':popover-open')) {
+          event.preventDefault();
+          toc.hidePopover();
+          return;
+        }
         event.preventDefault();
         pop.hidePopover();
         return;
@@ -3714,6 +3720,7 @@
       if (k && event.repeat) return;
       if (k && shown) return pop.hidePopover();
       if (!shown) pop.showPopover();
+      else if (toc?.matches(':popover-open')) toc.hidePopover();
       input.focus();
       input.select();
     }, true);
