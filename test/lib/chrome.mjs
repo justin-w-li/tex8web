@@ -4,9 +4,9 @@
 //   const page = await chrome.open('file:///…/page.html', { javascript: false });
 //   await page.evaluate('document.title'); await page.screenshot(y, height);
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readlinkSync, realpathSync, rmdirSync, rmSync, writeFileSync } from 'node:fs';
 import { constants, tmpdir } from 'node:os';
-import { join, sep } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { takeSlot } from './slots.mjs';
 
@@ -63,19 +63,25 @@ async function connect(url) {
 
 // Waits while Chrome, its process group's leader, runs. If the Node process
 // that launched Chrome is gone first, kills the group, and removes the
-// profile once no process of the group runs (up to 5 s): a helper may
-// still be writing into the profile. A zombie counts as gone: where PID 1
-// does not reap orphans, as tail in GitHub's containers, the killed
-// processes stay zombies, and kill 0 counts them
+// profile and Chrome's lock folder once no process of the group runs (up
+// to 5 s): a helper may still be writing into the profile. A zombie
+// counts as gone: where PID 1 does not reap orphans, as tail in GitHub's
+// containers, the killed processes stay zombies, and kill 0 counts them
 const watch = `
   my ($parent, $chrome, $profile) = @ARGV;
   while (kill 0 => $chrome) {
     if (getppid != $parent) {
+      my $lock = readlink "$profile/SingletonSocket";
       kill KILL => -$chrome;
       my $end = time + 5;
       select undef, undef, undef, 0.1 while grep(/^\\s*$chrome\\s+[^Z]/, \`ps -A -o pgid=,stat=\`) && time < $end;
       rmtree($profile);
       unlink "$profile.log";
+      if ($lock) {
+        (my $dir = $lock) =~ s{/[^/]*$}{};
+        unlink $lock, "$dir/SingletonCookie";
+        rmdir $dir;
+      }
       exit;
     }
     select undef, undef, undef, 0.1;
@@ -127,6 +133,10 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
     // rules map IP addresses too, loopback included, in Chrome 157)
     ...offline ? ['--host-resolver-rules=MAP * ~NOTFOUND'] : [],
     ...netLog ? [`--log-net-log=${netLog}`] : [],
+    // (no downloads into the temp folder, which Chrome leaves there: the
+    // packages of the default apps, which each new profile downloads, and
+    // the components)
+    '--disable-default-apps', '--disable-component-update',
     '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
     { stdio: ['ignore', 'ignore', openSync(`${profile}.log`, 'w')], detached: true });
   // Chrome has a separate process group, so it outlives this process when
@@ -140,6 +150,10 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
     if (cleaned) return;
     cleaned = true;
     try { watcher.kill('SIGKILL'); } catch {}
+    // (Chrome's lock folder in the temp folder, which a killed Chrome
+    // leaves: the profile's SingletonSocket links to the socket in it)
+    let lock;
+    try { lock = readlinkSync(join(profile, 'SingletonSocket')); } catch {}
     // (the whole group: on Linux, Chrome's helpers otherwise outlive Chrome
     // and keep writing into the profile)
     try { process.kill(-proc.pid, 'SIGKILL'); } catch {}
@@ -148,6 +162,10 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
       rmSync(profile, { recursive: true, force: true, maxRetries: 10 });
     } catch (e) {
       console.error(`tex8web: Chrome's profile ${profile} is left behind (${e.code})`);
+    }
+    if (lock) {
+      for (const file of [lock, join(dirname(lock), 'SingletonCookie')]) rmSync(file, { force: true });
+      try { rmdirSync(dirname(lock)); } catch {}
     }
     release();
   };

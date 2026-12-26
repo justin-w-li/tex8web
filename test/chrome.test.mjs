@@ -60,21 +60,43 @@ test('a screen that keeps changing is an error, a still one is a picture', async
   await moving.close();
 });
 
-test('a signal ends the process with 128 plus its number, and the profile is removed', () => {
-  const temp = mkdtempSync(join(tmpdir(), 'tex8webchromesignal'));
+// an environment whose temp folder is temp. Chrome on macOS ignores
+// TMPDIR and reads MAC_CHROMIUM_TMPDIR, in Chrome 159
+const tempEnv = temp => ({ ...process.env, TMPDIR: temp, MAC_CHROMIUM_TMPDIR: temp });
+// what a Chrome left in its temp folder: its profile, and Chrome's files,
+// such as its lock folder and the default apps it downloads. The build
+// slots are in the temp folder too, and stay
+const leftIn = temp => readdirSync(temp).filter(name => name !== 'tex8web-slots');
+
+test('a closed Chrome leaves nothing in the temp folder', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'tex8webchromeclose'));
   try {
     const result = spawnSync(process.execPath, ['--input-type=module', '-e',
-      `import { launch } from './test/lib/chrome.mjs'; await launch(); process.kill(process.pid, 'SIGTERM'); await new Promise(() => {});`],
-    { cwd: join(here, '..'), env: { ...process.env, TMPDIR: temp }, encoding: 'utf8' });
-    assert.equal(result.status, 143);
-    // filtered, as the build slots are in TMPDIR too
-    assert.deepEqual(readdirSync(temp).filter(name => name.startsWith('tex8webchrome')), []);
+      `import { launch } from './test/lib/chrome.mjs'; const chrome = await launch(); await (await chrome.open('about:blank')).close();
+        // (the time Chrome took to download what it downloads, in Chrome 159)
+        await new Promise(done => setTimeout(done, 3000)); chrome.close();`],
+    { cwd: join(here, '..'), env: tempEnv(temp), encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(leftIn(temp), []);
   } finally {
     rmSync(temp, { recursive: true });
   }
 });
 
-test('Chrome and its profile go with the process that started it, however it ends', async () => {
+test('a signal ends the process with 128 plus its number, and Chrome leaves nothing in the temp folder', () => {
+  const temp = mkdtempSync(join(tmpdir(), 'tex8webchromesignal'));
+  try {
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e',
+      `import { launch } from './test/lib/chrome.mjs'; await launch(); process.kill(process.pid, 'SIGTERM'); await new Promise(() => {});`],
+    { cwd: join(here, '..'), env: tempEnv(temp), encoding: 'utf8' });
+    assert.equal(result.status, 143);
+    assert.deepEqual(leftIn(temp), []);
+  } finally {
+    rmSync(temp, { recursive: true });
+  }
+});
+
+test('Chrome goes with the process that started it, however it ends, and leaves nothing in the temp folder', async () => {
   const temp = mkdtempSync(join(tmpdir(), 'tex8webchromekill'));
   // the processes whose command line names the profile, by pid
   const left = () => spawnSync('ps', ['-axo', 'pid=,command='], { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout
@@ -83,7 +105,7 @@ test('Chrome and its profile go with the process that started it, however it end
   // kills a command that hangs
   const child = spawn(process.execPath, ['--input-type=module', '-e',
     `import { launch } from './test/lib/chrome.mjs'; await launch(); console.log('up'); await new Promise(() => {});`],
-  { cwd: join(here, '..'), env: { ...process.env, TMPDIR: temp }, stdio: ['ignore', 'pipe', 'inherit'], detached: true });
+  { cwd: join(here, '..'), env: tempEnv(temp), stdio: ['ignore', 'pipe', 'inherit'], detached: true });
   try {
     const up = await Promise.race([once(child.stdout, 'data').then(() => true), once(child, 'exit').then(() => false)]);
     assert.ok(up, 'the launcher exited before Chrome was up');
@@ -92,8 +114,7 @@ test('Chrome and its profile go with the process that started it, however it end
     // (under the watcher's 4 s minimum wait. The watcher names the profile
     // too, so a watcher that waits for unreaped zombies fails here)
     assert.deepEqual(await until(left, lines => !lines.length, 3000) ?? left(), []);
-    const profiles = () => readdirSync(temp).filter(name => name.startsWith('tex8webchrome'));
-    assert.deepEqual(await until(profiles, names => !names.length) ?? profiles(), []);
+    assert.deepEqual(await until(() => leftIn(temp), names => !names.length) ?? leftIn(temp), []);
   } finally {
     for (const pid of [-child.pid, ...left()]) try { process.kill(pid, 'SIGKILL'); } catch {}
     rmSync(temp, { recursive: true, force: true, maxRetries: 10 });
