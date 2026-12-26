@@ -3510,10 +3510,11 @@ const recolorSwitch = (skip = 0, rest = null) => `(() => {
     [...document.querySelectorAll(selector)]
       .filter(el => el.checkVisibility({ opacityProperty: true }) && !(wide && el.closest('.tex8web-controls')))]);
   // (with the backgrounds between each and the page's, as a search row's,
-  // over which a color that is not opaque shows: its own too for a color)
-  const layers = (el, property) => {
+  // over which a color that is not opaque shows: its own too for a color
+  // or a pseudo-element)
+  const layers = (el, property, pseudo) => {
     const out = [];
-    for (let up = property === 'color' ? el : el.parentElement; up && up !== document.body; up = up.parentElement) {
+    for (let up = property === 'color' || pseudo ? el : el.parentElement; up && up !== document.body; up = up.parentElement) {
       const color = getComputedStyle(up).backgroundColor;
       if (color !== 'rgba(0, 0, 0, 0)') out.unshift(color);
     }
@@ -3521,7 +3522,7 @@ const recolorSwitch = (skip = 0, rest = null) => `(() => {
   };
   const read = () => ({ background: getComputedStyle(document.body).backgroundColor,
     values: subjects.map(([property, pseudo, els]) => els.map(el => getComputedStyle(el, pseudo).getPropertyValue(property))),
-    layers: subjects.map(([property, , els]) => els.map(el => layers(el, property))) });
+    layers: subjects.map(([property, pseudo, els]) => els.map(el => layers(el, property, pseudo))) });
   const old = ${JSON.stringify(rest)} ?? read();
   // (the colors as shown at each click, read before the page script's
   // listener, for what is above the covers)
