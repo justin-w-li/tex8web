@@ -2461,14 +2461,16 @@
     // With a phone's keyboard up, only the visual viewport shrinks (Safari
     // on iPhone, and Chrome on Android by default). The open search is
     // told where the visual viewport starts and how tall the keyboard is
-    // (css/tex8web.css). A page zoomed in by a pinch keeps the search at
-    // the layout viewport's top, with the bar and the controls.
+    // (css/tex8web.css). Without the keyboard, or on a page zoomed in by a
+    // pinch, the search stays at the layout viewport's top, with the bar
+    // and the controls: a fast swipe that bounced at the page's top left
+    // Safari's visual viewport off the top, and the search part way down.
     let frame = 0;
     const visible = () => {
       frame = 0;
-      const { offsetTop, height, scale } = visualViewport;
-      pop.style.setProperty('--tex8web-visible-top', `${scale > 1.01 ? 0 : offsetTop}px`);
-      pop.style.setProperty('--tex8web-keyboard', `${Math.max(0, root.clientHeight - height * scale)}px`);
+      const { offsetTop, height, scale } = visualViewport, keyboard = Math.max(0, root.clientHeight - height * scale);
+      pop.style.setProperty('--tex8web-visible-top', `${keyboard > 100 && scale < 1.01 ? offsetTop : 0}px`);
+      pop.style.setProperty('--tex8web-keyboard', `${keyboard}px`);
     };
     const viewed = () => { frame ||= requestAnimationFrame(visible); };
     // Opening, the search closes the drawer, and a short selection on the

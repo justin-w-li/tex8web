@@ -1930,6 +1930,13 @@ async function searching(chrome, file) {
     })()`);
     if (Math.abs(top - 40) > 0.5 || bottom < 844) problems.push(`390px: the search from ${top} to ${bottom}px, not from 40px to past the window's end`);
     if (!(last <= 200.5)) problems.push(`390px: the last result ends at ${last}px, under a keyboard from 200px`);
+    // (Safari's visual viewport is left off the window's top by a fast
+    // swipe that bounces at the page's top, with no keyboard up; the
+    // search then stuck there, part way down the screen)
+    await page.evaluate(`Object.assign(visualViewport, { offsetTop: 300, height: innerHeight }).dispatchEvent(new Event('scroll'))`);
+    await page.frame();
+    const stray = await page.evaluate(`document.getElementById('tex8web-search').getBoundingClientRect().top`);
+    if (Math.abs(stray) > 0.5) problems.push(`390px, no keyboard, the visual viewport 300px down: the search's top at ${stray}px, not 0`);
   });
   return problems;
 }

@@ -1959,20 +1959,20 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
    (below) */
 .tex8web-search { max-width: none; max-height: calc(100dvh - var(--tex8web-keyboard, 0px)); margin: 0;
     padding: 0; overflow: hidden; flex-direction: column; container-type: inline-size;
-    border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+    border: 1px solid color-mix(in srgb, currentColor 10%, transparent);
     color: var(--tex8web-text); background-color: var(--tex8web-bg); }
 .tex8web-search:popover-open { display: flex; }
 /* (from 48rem, the line on the left and below is an outline, clipped at
    the top and the right: Chrome fades a 1px border along a curved corner
    between two sides that have one and two that have none. Every line of
-   the search has one color, so that the line under the field looks the
-   same with results under it and without) */
+   the search has the bar's color, so that the line under the field looks
+   the same with results under it and without, and continues the bar's) */
 @media (min-width: 48rem) {
     .tex8web-search { --tex8web-search-room: max(var(--tex8web-gutter), 50% - var(--tex8web-textwidth) / 2);
         inset: var(--tex8web-visible-top, 0px) 0 auto auto; box-sizing: border-box;
         width: max(24rem, var(--tex8web-search-room) - clamp(1rem, (var(--tex8web-search-room) - 24rem) / 4, 3rem));
         --tex8web-search-round: 0.5rem; border: 0; border-radius: 0 0 0 var(--tex8web-search-round);
-        outline: 1px solid color-mix(in srgb, currentColor 15%, transparent); clip-path: inset(0 0 -1px -100vw); }
+        outline: 1px solid color-mix(in srgb, currentColor 10%, transparent); clip-path: inset(0 0 -1px -100vw); }
     .tex8web-search.tex8web-full { border-radius: 0; }
     /* (below the wide layout, the corner is square while the bar is drawn
        beside the field's row, and round while the bar is away or, at the
@@ -1983,7 +1983,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
         .tex8web-controls.tex8web-away:not(:has(:focus-visible)) + .tex8web-search:not(.tex8web-full) {
             border-bottom-left-radius: var(--tex8web-search-round); }
     }
-    .tex8web-search-body { border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+    .tex8web-search-body { border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
 }
 /* (the field's row as high as the bar, its magnifier and its typed text
    on the icons' line. The text is 2px above center, where capitals look
@@ -1991,7 +1991,7 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 .tex8web-search-head { display: flex; flex: none; align-items: center;
     padding: calc(env(safe-area-inset-top, 0px) + 0.625rem) 0.875rem 0.625rem;
     font-size: 1rem; background-color: var(--tex8web-bg);
-    border-bottom: 0 solid color-mix(in srgb, currentColor 15%, transparent); }
+    border-bottom: 0 solid color-mix(in srgb, currentColor 10%, transparent); }
 .tex8web-search-glass { display: inline-flex; flex: none; margin-inline-start: -0.375rem;
     padding: 0.375rem 0.125rem 0.375rem 0.375rem; color: var(--tex8web-muted); }
 .tex8web-search-field { flex: auto; min-width: 0; height: 2rem; box-sizing: border-box; margin: 0;
