@@ -10,6 +10,36 @@ function M.read(path)
   return s
 end
 
+-- The files that the last LaTeX run read and wrote, from TeX's record of
+-- them, <job>.fls in the build directory dir (-recorder): read and
+-- written, by their names in dir, and beside, the names of the files read
+-- from the document's directory when dir is another directory. pre holds
+-- the files of dir that the run read before it wrote them, which were
+-- there before the run. TeX records a file under the name it opened: one
+-- in dir with dir's path, and one beside the document relative to it, as
+-- ./name or name.
+function M.recorded(dir, job)
+  local out, here = lfs.attributes(dir), lfs.attributes(".")
+  local separate = out and not (out.ino == here.ino and out.dev == here.dev)
+  local function clean(path) return (path:gsub("/%./", "/"):gsub("//+", "/"):gsub("^%./", "")) end
+  local prefix = clean(dir .. "/")
+  local read, written, beside, pre = {}, {}, {}, {}
+  for kind, path in (M.read(dir .. "/" .. job .. ".fls") or ""):gmatch("(%u+) ([^\n]+)") do
+    path = clean(path)
+    local name = prefix ~= "" and path:sub(1, #prefix) == prefix and path:sub(#prefix + 1)
+      or not separate and not path:find("^/") and path or nil
+    if kind == "INPUT" and name then
+      read[name] = true
+      if not written[name] then pre[name] = true end
+    elseif kind == "INPUT" and not path:find("^/") then
+      beside[path] = true
+    elseif kind == "OUTPUT" and name then
+      written[name] = true
+    end
+  end
+  return {read = read, written = written, beside = beside, pre = pre}
+end
+
 -- s quoted for a POSIX shell
 function M.quote(s)
   return "'" .. s:gsub("'", "'\\''") .. "'"

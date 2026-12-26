@@ -4592,7 +4592,7 @@ const logs = {
   ...Object.fromEntries(['toc', 'toc-koma', 'toc-memoir', 'toc-color', 'toc-amsart', 'toc-report'].map(name =>
     [`test-staleaux-${name}`, [/LaTeX call/, /^(?![^]*Undefined control sequence)/, /^(?![^]*File ended while scanning)/,
       /^(?![^]*\[ERROR\])/, ...name === 'toc' ? [/^(?![^]*Package etoolbox Error)/, /^(?![^]*No counter 'refsection')/,
-        /^(?![^]*No multilingual package)/, /^(?![^]*test-staleaux-toc\.(?:exp|rmk|loe|box|tdo|loa)\b)/] : []]])),
+        /^(?![^]*No multilingual package)/, /^(?![^]*\n(?!\[STATUS\] +tex8web: )[^\n]*test-staleaux-toc\.(?:exp|rmk|loe|box|tdo|loa)\b)/] : []]])),
   // (no LaTeX error from stale lists with no entry line, only
   // \addtocontents writes of a macro this document does not define)
   ...Object.fromEntries(staleListCases.map(name =>
@@ -9279,7 +9279,10 @@ if (staleBcf) for (const name of ['natbib-inclstyle', 'natbib-inclbib']) jobs.pu
 // Draft builds of the test-staleaux-toc fixtures beside their stale lists,
 // and of the documents of test/fixtures/test-staletoc-draft/ beside theirs
 // (a document missing there is test-staletoc-draft.tex), each compared
-// with the page built without the lists.
+// with the page built without the lists. A stale list gives errors, and
+// the one LaTeX run is made again, reading the files that the first run
+// wrote, as a second draft build does: so the page is compared with the
+// second of two draft builds without the lists.
 const staleTocDraft = docs.find(d => d.name === 'test-staletoc-draft');
 const staleTocDraftOwn = { hyperref: ['hyperref.exp', 'hyperref.toc'], koma: ['koma.lox'] };
 const staleTocDraftCases = [...['toc', 'toc-koma', 'toc-memoir', 'toc-color', 'toc-amsart', 'toc-report'].map(n => `test-staleaux-${n}`),
@@ -9289,13 +9292,20 @@ const staleTocDraftCases = [...['toc', 'toc-koma', 'toc-memoir', 'toc-color', 't
 // each fixture's text from the other files, in staleListDraft.
 const staleListDraft = {
   'test-staleaux-ptc-own': contents['test-staleaux-ptc-own'].filter(pattern => /^Text/.test(pattern.source)),
-  // (the draft build's reference and index entry are not links: the
-  // .aux and .ind of the PDF build have no anchors of tex4ht's)
-  'test-staleaux-ptc-draft': [/See section<span class='tex8web-nbsp'> <\/span>1\./, /<span class='cite'>\[<a href='#Xable'>1<\/a>\]<\/span>/,
+  // (the reference is a link, from the .aux that the first LaTeX run
+  // wrote; the index entry is not, as the .ind of the PDF build has no
+  // anchors of tex4ht's)
+  'test-staleaux-ptc-draft': [/See section<span class='tex8web-nbsp'> <\/span><a href='#first'>1<\/a>\./, /<span class='cite'>\[<a href='#Xable'>1<\/a>\]<\/span>/,
     /A Book Read from the Current File/, /Apple, 1 /, /the seed-bearing part of a plant/],
-  // (the back reference from the current .brf, in the one LaTeX run)
-  'test-staleaux-ptc-backref': [/Back References\. pages<span class='tex8web-nbsp'> <\/span>1/],
+  // (the back reference from the .brf that the first LaTeX run wrote)
+  'test-staleaux-ptc-backref': [/Back References\. pages<span class='tex8web-nbsp'> <\/span><a href='#x1-2001'>1<\/a>/],
+  // (a list beside the document that gives no error is read by the one
+  // LaTeX run, as pdflatex reads it, so its entries show)
+  koma: [/List of Examples<\/h2>[^]*1\.1Old example/],
+  hyperref: [/A new example/],
 };
+// (the documents whose lists beside them give no error)
+const staleDraftRead = new Set(['koma', 'hyperref']);
 const staleDraftCases = [...(staleTocDraft ? staleTocDraftCases.map(name => ({ doc: staleTocDraft, name })) : []),
   ...docs.filter(d => staleListCases.includes(d.name)).map(d => ({ doc: d, name: d.name }))];
 for (const { doc, name } of staleDraftCases) jobs.push(async () => {
@@ -9305,11 +9315,13 @@ for (const { doc, name } of staleDraftCases) jobs.push(async () => {
   // (with a folder of the document's name, which holds an \include'd file)
   const files = readdirSync(source).filter(f => f.startsWith(`${name}.`) || f === name);
   const problems = [];
-  const build = async variant => {
+  const build = async (variant, again) => {
     const dir = join(testDir(doc), doc === staleTocDraft ? name : 'draft', variant);
-    rmSync(dir, { recursive: true, force: true });
-    mkdirSync(dir, { recursive: true });
-    for (const f of files) if (variant === 'beside' || !lists.includes(f)) cpSync(join(source, f), join(dir, f), { recursive: true });
+    if (!again) {
+      rmSync(dir, { recursive: true, force: true });
+      mkdirSync(dir, { recursive: true });
+      for (const f of files) if (variant === 'beside' || !lists.includes(f)) cpSync(join(source, f), join(dir, f), { recursive: true });
+    }
     if (!existsSync(join(dir, `${name}.tex`))) writeFileSync(join(dir, `${name}.tex`), readFileSync(join(staleTocDraft.dir, 'test-staletoc-draft.tex')));
     const state = () => readdirSync(dir, { recursive: true }).filter(f => f !== 'build' && !f.startsWith(`build/`)
       && statSync(join(dir, f)).isFile()).sort()
@@ -9326,16 +9338,23 @@ for (const { doc, name } of staleDraftCases) jobs.push(async () => {
       'No multilingual package']) if (log.includes(error)) problems.push(`the log of the build ${what} has ${JSON.stringify(error)}`);
     const page = join(dir, 'build/html', name, 'index.html');
     if (!existsSync(page)) problems.push(`no page from the build ${what}`);
-    return { dir, html: readPage(page) };
+    return { dir, html: readPage(page), log };
   };
-  const [beside, alone] = await Promise.all([build('beside'), build('alone')]);
+  const [beside, once] = await Promise.all([build('beside'), build('alone')]);
+  const again = /so it runs again, and reads the files it wrote/.test(beside.log);
+  // (lists that give no error, and minitoc's lists, which the build hides
+  // before the run, take no second run)
+  if (again !== !(staleDraftRead.has(name) || name.startsWith('test-staleaux-mtc'))) {
+    problems.push(again ? 'the one LaTeX run was made again' : 'the one LaTeX run was not made again');
+  }
+  const alone = again ? await build('alone', true) : once;
   if (!/Text of the first (?:section|chapter)\./.test(beside.html)) problems.push("the page does not have the first section's text");
-  if (/Old (?:other |third )?(?:example|remark|box|algorithm|section|subsection|figure|table|listing|program|theorem|note|words|coffee)|Alte[rn]? /.test(beside.html)) problems.push('the page has an old entry');
+  if (!staleDraftRead.has(name) && /Old (?:other |third )?(?:example|remark|box|algorithm|section|subsection|figure|table|listing|program|theorem|note|words|coffee)|Alte[rn]? /.test(beside.html)) problems.push('the page has an old entry');
   for (const pattern of staleListDraft[name] ?? []) if (!pattern.test(beside.html)) problems.push(`the page does not match ${pattern}`);
   if (name === 'hyperref' && !/See Example<span class='tex8web-nbsp'> <\/span>(?:<a [^>]*>)?1(?:<\/a>)?\./.test(beside.html)) {
     problems.push("the reference does not show the number from the .aux beside the document");
   }
-  if (beside.html && alone.html && beside.html !== alone.html) {
+  if (!staleDraftRead.has(name) && beside.html && alone.html && beside.html !== alone.html) {
     const a = beside.html.split('\n'), b = alone.html.split('\n');
     const line = a.findIndex((l, i) => l !== b[i]);
     problems.push(`the page differs from the page without the lists at line ${line + 1}: ${JSON.stringify(a[line]?.slice(0, 160))}`);

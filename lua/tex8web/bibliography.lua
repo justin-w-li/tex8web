@@ -45,40 +45,47 @@ function M.parts(dir, aux)
   return found, absent
 end
 
--- the files whose change needs another LaTeX run: the cross-references,
--- the table of contents (make4ht's autohtlatex checks these three), and
--- the .aux of each file read by \include, where a bibliography there
--- writes its \bibcite lines
-function M.checksum(par)
+-- The checksums of the files that the last LaTeX run wrote in the build
+-- directory, by name, for M.changed after the next run.
+function M.snapshot(par)
   local dir = (par.builddir ~= "" and par.builddir) or "."
-  local sum = ""
-  for _, ext in ipairs {"aux", "4tc", "xref"} do
-    sum = md5.sumhexa(sum .. (files.read(dir .. "/" .. par.input .. "." .. ext) or ""))
+  local result = {}
+  for name in pairs(files.recorded(dir, par.input).written) do result[name] = md5.sumhexa(files.read(dir .. "/" .. name) or "") end
+  return result
+end
+
+-- Whether the last LaTeX run changed a file that it read before writing
+-- it, from the checksums of M.snapshot before the run: a change to such a
+-- file may change the next run. TeX's record of the run (files.recorded)
+-- names these files: the .aux files, of the document and of each file
+-- read by \include, the lists, and tex4ht's .4tc and .xref. (tex4ht
+-- writes its .4ct and .tmp before it reads them.)
+function M.changed(par, before)
+  local dir = (par.builddir ~= "" and par.builddir) or "."
+  local run = files.recorded(dir, par.input)
+  for name in pairs(run.pre) do
+    if run.written[name] and before[name] ~= md5.sumhexa(files.read(dir .. "/" .. name) or "") then return true end
   end
-  for _, part in ipairs(M.parts(dir, files.read(dir .. "/" .. par.input .. ".aux") or "")) do
-    sum = md5.sumhexa(sum .. part.text)
-  end
-  return sum
+  return false
 end
 
 -- the most LaTeX runs M.settle makes after its first (make4ht's default)
 M.runs = 5
 
--- LaTeX until the files of M.checksum stop changing and again(par) returns
--- false, at most M.runs times after the first run, in place of make4ht's
--- autohtlatex. again runs before each LaTeX run after the first. Returns
--- LaTeX's status.
+-- LaTeX until M.changed is false and again(par) returns false, at most
+-- M.runs times after the first run, in place of make4ht's autohtlatex.
+-- again runs before each LaTeX run after the first. Returns LaTeX's
+-- status.
 function M.settle(par, again)
   -- (required here, as it needs make4ht's Make, which the unit tests lack)
   local htlatex = require("make4ht-htlatex").htlatex
-  local before = M.checksum(par)
+  local before = M.snapshot(par)
   local status = htlatex(par)
   for _ = 1, M.runs do
     if status ~= 0 then return status end
-    local now = M.checksum(par)
-    local more = again(par)
-    if now == before and not more then return status end
-    before = now
+    local changed, more = M.changed(par, before), again(par)
+    if not changed and not more then return status end
+    before = M.snapshot(par)
     status = htlatex(par)
   end
   return status

@@ -294,7 +294,7 @@ local log = logging.new("tex8web")
 -- again before each run while those change, and makeglossaries, makeindex,
 -- and LaTeX while the glossaries or indexes change. (The parameters extend
 -- settings, because Make.params is still empty here.)
-local latex = {packages = settings.packages .. "\\RequirePackage{tex8web-hooks}",
+local latex = {packages = settings.packages .. "\\RequirePackage{tex8web-hooks}", latex_par = settings.latex_par .. " -recorder",
   tex4ht_sty_par = settings.tex4ht_sty_par .. ",fn-in"}
 -- The tests' builds (test/lib/build.mjs) copy LaTeX's build directory into
 -- TEX8WEB_LATEX_SAVE, an empty directory that they make, so that a runner
@@ -329,8 +329,8 @@ else
   -- made inside them. A build directory holds tex4ht's X.4tc, written in
   -- LaTeX's first run, and no X.tex, which a document built in place has
   -- beside its X.4tc. (A build stopped in the preamble may leave no .4tc.)
-  -- A page directory holds tex8web-head.js. Then the document's .aux,
-  -- .xref, .4tc, and lists of an earlier build beside it are hidden, as
+  -- A page directory holds tex8web-head.js. Then the .aux and minitoc's
+  -- mini tables of an earlier build beside the document are hidden, as
   -- described below.
   Make:add("folders", function(par)
     if par.builddir == "" then return 0 end
@@ -360,130 +360,57 @@ else
       for _, path in ipairs(folders) do walk(path) end
     end
     walk(".")
-    -- (an empty .aux, .xref, and .4tc in the build directory, for each
-    -- such file beside the document that the build directory lacks, so
-    -- that the first LaTeX run does not read the one beside the document,
-    -- as web2c's open_input looks there for a file missing in the build
-    -- directory. Only for such a file: tex4ht.sty builds the table of
-    -- contents from an empty .4tc and warns on an empty .xref, where a
-    -- missing one gives neither. Not in draft mode, whose one LaTeX run
-    -- takes its references from a current .aux beside the document, as
-    -- pdflatex does)
+    -- (an empty .aux in the build directory, when one is beside the
+    -- document and the build directory lacks one, so that LaTeX's first
+    -- run does not read the one beside, as web2c's open_input looks there
+    -- for a file missing in the build directory. LaTeX reads the .aux at
+    -- \begin{document} before it writes its own, and a run that its errors
+    -- stop there, as at LaTeX's limit of 100, leaves no record that it
+    -- writes the file (htlatex_first below). Not in draft mode, whose one
+    -- LaTeX run takes its references from a current .aux beside the
+    -- document, as pdflatex does)
+    -- (and minitoc's numbered lists of an earlier build beside the
+    -- document, each hidden by an empty file of its name in the build
+    -- directory, also in draft mode. Under tex4ht, minitoc writes none of
+    -- them, as it splits the .toc and the .4ct holds the table of contents.
+    -- So LaTeX reads such a file and does not write it, and TeX's record
+    -- of the run cannot tell it from a file of the document's. Such a file
+    -- has the name of a numbered list, a name of the long or the shortext
+    -- form followed by digits, such as .mtc1 or .M1, when a file under a
+    -- name of the same form has a line that holds \mtc@string, which
+    -- minitoc writes in each entry and coffee line. A list may hold only
+    -- \addtocontents writes. The name alone would also hide a file of the
+    -- document such as a .F90 source. A status line says that the mini
+    -- tables are empty, and names each such file, also when the build
+    -- directory has its empty file from an earlier build, which LaTeX
+    -- reads in its place)
     local here = lfs.attributes(".")
     if not (here.ino == out.ino and here.dev == out.dev) then
-      if mode ~= "draft" then
-        for _, extension in ipairs {"aux", "xref", "4tc"} do
-          local name = par.input .. "." .. extension
-          local file = par.builddir .. "/" .. name
-          if lfs.attributes(name) and not lfs.attributes(file) then io.open(file, "w"):close() end
-        end
+      local aux = par.input .. ".aux"
+      if mode ~= "draft" and lfs.attributes(aux) and not lfs.attributes(par.builddir .. "/" .. aux) then
+        io.open(par.builddir .. "/" .. aux, "w"):close()
       end
-      -- (and for each list of an earlier build beside the document: a
-      -- file named for the document whose extension is a list's, and not
-      -- a file the document or a tool reads as its source, one that the
-      -- other steps handle, or backref's .brf, whose current entries a
-      -- draft build shows from its one LaTeX run, as pdflatex does. The
-      -- \@starttoc of article.4ht reads each list other than the
-      -- standard ones, which go through the .4ct, amsart's reads every
-      -- list, and titletoc reads its partial lists with \@input, so a
-      -- list under an extension the document chose, as with tocloft's
-      -- \newlistof, is read from beside the document. A list may hold
-      -- only \addtocontents writes, such as babel's \babel@toc, with a
-      -- macro that this build does not define. The extension is a
-      -- list's when:
-      -- - it is one of the lists of LaTeX, titletoc, listings, and
-      --   algorithm, or the .aux beside the document, or an .aux of an
-      --   \include that it reads with \@input, names it in \@writefile;
-      -- - it has the name of one of minitoc's numbered lists, a name of
-      --   the long or the shortext form followed by digits, such as .mtc1
-      --   or .M1, and a line of the file holds \mtc@string, which minitoc
-      --   writes in each entry and coffee line. Such a line need not have
-      --   \contentsline, and no .aux names these lists. The name alone
-      --   would also hide a file of the document such as a .F90 source.
-      --   Under tex4ht, minitoc writes no numbered list of its own, as it
-      --   splits the .toc, and the .4ct holds the table of contents. So
-      --   minitoc's mini tables are empty, and a status line says so;
-      -- - the file has a line that starts with "\contentsline {", which
-      --   LaTeX's \addcontentsline writes with a space after the
-      --   command. Any line counts, as biblatex writes other lines
-      --   before the entries;
-      -- - or each of its lines starts with a command and a space, as
-      --   \write gives them: a list of an extension the document chose,
-      --   with no .aux beside. A file written by hand usually has no such
-      --   space, as in "\newcommand{".
-      -- Also in draft mode, as such a list may come from a build with
-      -- other packages and stop its one LaTeX run. Its entries then show
-      -- from the second draft build on, from the list that the first one
-      -- wrote)
       local prefix = par.input .. "."
-      local function set(words)
-        local result = {}
-        for word in words:gmatch("%S+") do result[word] = true end
-        return result
-      end
-      local source = set("aux bbl ind gls brf ltx sty cls clo def fd cfg 4ht bbx cbx txt")
-      local named = set("toc lof lot ptc plf plt lol loa")
-      local numbered = set("mtc mlf mlt ptc plf plt stc slf slt M F T P G U S H V")
-      local read = {}
-      local function scan(name)
-        if read[name] then return end
-        read[name] = true
-        local auxfile = io.open(name, "rb")
-        if not auxfile then return end
-        local text = auxfile:read("a")
-        auxfile:close()
-        for extension in text:gmatch("\\@writefile%s*{([^}]*)}") do named[extension] = true end
-        for included in text:gmatch("\\@input%s*{([^}]*)}") do scan(included) end
-      end
-      scan(prefix .. "aux")
-      local function minitoc(name)
-        return numbered[name:sub(#prefix + 1):match("^(%a+)%d+$")]
-      end
-      -- (the second result is true when the rule of \mtc@string matched)
-      local function list(name)
-        local extension = name:sub(#prefix + 1)
-        if source[extension] then return false end
-        if named[extension] then return true end
-        local file = io.open(name, "rb")
-        if not file then return false end
-        local written, lines = true, 0
-        for line in file:lines() do
-          if minitoc(name) and line:find("\\mtc@string") then
-            file:close()
-            return true, true
-          end
-          if line:find("^\\contentsline {") then
-            file:close()
-            return true
-          end
-          if line:find("%S") then
-            lines = lines + 1
-            if not line:find("^\\[%a@]+ ") then written = false end
-          end
-        end
-        file:close()
-        return written and lines > 0
-      end
-      -- (when a file under a name of minitoc's holds \mtc@string, the
-      -- status line names each list under such a name, hidden by any of
-      -- the rules, also when the build directory has its empty file from
-      -- an earlier build, which LaTeX reads in its place. Other files are
-      -- read only when the build directory lacks them)
-      local minitocs, mtc = {}, false
+      local forms = {}
+      for word in ("mtc mlf mlt ptc plf plt stc slf slt"):gmatch("%S+") do forms[word] = "long" end
+      for word in ("M F T P G U S H V"):gmatch("%S+") do forms[word] = "shortext" end
+      local names, written = {long = {}, shortext = {}}, {}
       for name in lfs.dir(".") do
-        local file = par.builddir .. "/" .. name
-        if name:sub(1, #prefix) == prefix and name ~= par.tex_file and not name:find("%.tex$")
-          and lfs.attributes(name, "mode") == "file" then
-          local missing = not lfs.attributes(file)
-          if missing or minitoc(name) then
-            local hidden, entries = list(name)
-            if hidden and missing then io.open(file, "w"):close() end
-            if hidden and minitoc(name) then table.insert(minitocs, name) end
-            mtc = mtc or entries
-          end
+        local form = name:sub(1, #prefix) == prefix and forms[name:sub(#prefix + 1):match("^(%a+)%d+$") or ""]
+        if form then
+          table.insert(names[form], name)
+          if (files.read(name) or ""):find("\\mtc@string", 1, true) then written[form] = true end
         end
       end
-      if mtc then
+      local minitocs = {}
+      for form in pairs(written) do
+        for _, name in ipairs(names[form]) do
+          minitocs[#minitocs + 1] = name
+          local file = par.builddir .. "/" .. name
+          if not lfs.attributes(file) then io.open(file, "w"):close() end
+        end
+      end
+      if #minitocs > 0 then
         table.sort(minitocs)
         log:status("minitoc's mini tables are empty: tex4ht gives minitoc no table of contents to split, "
           .. "and these files of an earlier build beside the document are not read: " .. table.concat(minitocs, ", "))
@@ -528,18 +455,30 @@ else
     Make:add("latex_begin", function() mark("begin") return 0 end)
     Make:latex_begin {}
   end
-  -- LaTeX's first run reads the .bbl beside the document when the build
+  -- LaTeX's first run may read files of an earlier build: the build
+  -- directory's, and those beside the document that the build directory
+  -- lacks, as web2c's open_input looks beside the document then. Such a
+  -- file may hold a macro that this build no longer defines, and give
+  -- errors, as pdflatex fails once on it too. TeX's record of the run
+  -- (-recorder, files.recorded) names the files that the run read and
+  -- also wrote: the .aux files, the lists, and tex4ht's files, whatever
+  -- their names. When the run gives errors and it read such a file with
+  -- text from before the run, its errors are not shown: the next LaTeX
+  -- run reads the files that the first one wrote, and shows its own
+  -- errors. Draft mode's one run, and a run that ends in a fatal error,
+  -- after which make4ht stops, are made again in place of that next run.
+  -- Without errors nothing is done: the later runs read those files too. (A file of the document's, such as a .sty or a .txt
+  -- read with \verbatiminput, is read and not written. So is a .bbl, a
+  -- sorted index or glossary, and minitoc's lists, which the step
+  -- "folders" hides, as it hides an .aux beside the document.)
+  -- The first run reads the .bbl beside the document when the build
   -- directory has none, as pdflatex does there. That .bbl may come from an
-  -- earlier build with another backend or style, and give LaTeX errors.
-  -- Then the run is made again with an empty .bbl in the build directory,
-  -- from the .aux, .xref, and .4tc it started with, as the first run's
-  -- .aux may hold \bibcite lines that natbib rejects. Only the second
-  -- run's errors are shown. bibtex or biber then write the right .bbl.
-  -- The build directory's own .aux and .bbl may come from an earlier build
-  -- that used biblatex when this one does not, or the other way, and give
-  -- errors too. Then the run is made again with that .aux or .bbl empty.
-  -- (The main .aux names the .aux of each \include'd file, which is read
-  -- through it.)
+  -- earlier build with another backend or style. When the run gives
+  -- errors, it is made again with an empty .bbl in the build directory, as
+  -- it is when the build directory's own .bbl is of the other backend:
+  -- biblatex writes \abx@aux@ lines to the .aux with any backend, and a
+  -- line at the top of its .bbl. bibtex or biber then write the right
+  -- .bbl.
   -- (An empty .bbl from the start would cost a current .bbl, which latexmk
   -- leaves after a PDF build, one more LaTeX run: its \bibcite lines would
   -- first reach the .aux in the second run. The error's file cannot tell
@@ -564,58 +503,47 @@ else
   -- and the next build, read the file beside the document, as the PDF
   -- build does. (The empty file is dated 1970, and a write dates it now.
   -- makeindex writes an empty .ind for an index without entries.)
-  -- The build directory's own sorted files of those names, and the lists
-  -- there that the earlier build filled, may hold a macro that this build
-  -- no longer defines, and pdflatex fails once on them too. When the run
-  -- gives errors, it is made again with those files empty, also in draft
-  -- mode. "unsorted" removes such a sorted file when its tool did not
-  -- write it again. (So a document with other errors and such files also
-  -- runs twice here. A draft build runs no makeindex or makeglossaries,
-  -- so its page then has those indexes and glossaries empty.) When the
-  -- build directory is the document's directory, only the lists that the
-  -- run opened for writing are emptied, as its log's \openout lines name
-  -- them: \@starttoc rewrites each list it reads. The sorted files there,
-  -- which the run does not write, are written by makeindex and
-  -- makeglossaries after it. So they are sorted from the run's input
-  -- files before it is made again, in place of being emptied. A draft
-  -- build sorts no index or glossary, so it leaves them, and so does a
-  -- run that ends in a fatal error, after which make4ht stops.
+  -- The build directory's own sorted files of those names are emptied the
+  -- same way, also in draft mode, and "unsorted" removes such a file when
+  -- its tool did not write it again. (A draft build runs no makeindex or
+  -- makeglossaries, so its page then has those indexes and glossaries
+  -- empty.) When the build directory is the document's directory, the
+  -- sorted files there are written by makeindex and makeglossaries after
+  -- the run. So they are sorted from the run's input files before it is
+  -- made again, in place of being emptied. A draft build sorts no index or
+  -- glossary, so it leaves them, and so does a run that ends in a fatal
+  -- error, after which make4ht stops.
   local placeholders = {}
   Make:add("htlatex_first", function(par)
-    local base = par.builddir .. "/" .. par.input
+    local dir = par.builddir ~= "" and par.builddir or "."
+    local base = dir .. "/" .. par.input
     -- (biblatex writes the .bcf in each run with biber. bibliography.lua
     -- runs biber for any .bcf, so one of an earlier build would have biber
     -- run for a document that no longer uses it.)
     os.remove(base .. ".bcf")
-    local out, here = lfs.attributes(par.builddir), lfs.attributes(".")
+    local out, here = lfs.attributes(dir), lfs.attributes(".")
     local separate = out and not (here.ino == out.ino and here.dev == out.dev)
     if separate then os.remove(base .. ".idx") end
-    -- (draft mode makes the run again only for the build directory's
-    -- lists and sorted files of an earlier build)
     local draft = mode == "draft"
     local beside = not draft and separate and lfs.attributes(par.input .. ".bbl") and not lfs.attributes(base .. ".bbl")
-    local saved = {}
-    for _, extension in ipairs {"aux", "xref", "4tc", "bbl"} do
-      saved[extension] = files.read(base .. "." .. extension) or false
-    end
-    if draft and not (separate or saved.aux or saved.bbl) then return htlatex.htlatex(par) end
-    -- (the lists in the build directory that the earlier build filled, as
-    -- the \@writefile lines of its .aux files name them. Read before the
-    -- run, as \@starttoc rewrites each list it reads, and the run rewrites
-    -- the .aux files of \include)
-    local lists = {}
-    if saved.aux then
-      local old = saved.aux
-      for _, part in ipairs(bibliography.parts(par.builddir, saved.aux)) do old = old .. part.text end
-      local seen = {}
-      for extension in old:gmatch("\\@writefile%s*{([^}]*)}") do
-        local name = par.input .. "." .. extension
-        if not seen[name] and (lfs.attributes(par.builddir .. "/" .. name, "size") or 0) > 0 then
-          lists[#lists + 1] = name
+    local earlier_bbl = files.read(base .. ".bbl")
+    -- (the size of each file in the build directory before the run, by
+    -- its name there. lfs.dir raises an error on a folder that cannot be
+    -- read.)
+    local sizes = {}
+    local function walk(path, prefix)
+      local ok, names, state = pcall(lfs.dir, path)
+      if not ok then return end
+      for name in names, state do
+        local attributes = not name:find("^%.") and lfs.symlinkattributes(path .. "/" .. name)
+        if attributes and attributes.mode == "file" then
+          sizes[prefix .. name] = attributes.size
+        elseif attributes and attributes.mode == "directory" then
+          walk(path .. "/" .. name, prefix .. name .. "/")
         end
-        seen[name] = true
       end
     end
+    walk(dir, "")
     -- (htlatex.htlatex calls Make.testlogfile, which prints the log's
     -- errors, after the run)
     local testlogfile, errors, refused, first_log = Make.testlogfile, 0, false, ""
@@ -634,19 +562,15 @@ else
     -- (a refused document stops at this run, which a run again cannot
     -- change)
     if refused then return testlogfile(par) end
-    if not separate then
-      -- (a long name is broken over lines of the log, and a name with a
-      -- space is in quotes)
-      local opened = {}
-      for name in first_log:gmatch("\\openout%d+ = `([^']*)'") do
-        opened[(name:gsub("\n", ""):gsub('^"(.*)"$', "%1"))] = true
+    local run = files.recorded(dir, par.input)
+    -- (the files of an earlier build with text that the run read and wrote)
+    local generated = {}
+    for name in pairs(run.written) do
+      if run.pre[name] and (sizes[name] or 0) > 0 or run.beside[name] and (lfs.attributes(name, "size") or 0) > 0 then
+        generated[#generated + 1] = name
       end
-      local kept = {}
-      for _, name in ipairs(lists) do
-        if opened[name] then kept[#kept + 1] = name end
-      end
-      lists = kept
     end
+    table.sort(generated)
     -- natbib writes \NAT@force@numbers to the .aux when the .bbl has an
     -- item without author-year data, and the next run raises an error for
     -- an author-year style (natbib.sty, \NAT@stdbsttrue). A .bbl that
@@ -662,15 +586,15 @@ else
     -- \include, with an .aux of its own.)
     local written = files.read(base .. ".aux") or ""
     local bib = written
-    for _, part in ipairs(bibliography.parts(par.builddir, written)) do bib = bib .. part.text end
+    for _, part in ipairs(bibliography.parts(dir, written)) do bib = bib .. part.text end
     local now = bib:match("\\bibstyle{([^}]*)}")
     local blg_style = (files.read(base .. ".blg") or ""):match("The style file: ([^\r\n]*)%.bst")
-    local natbib = not draft and bib:find("\\NAT@force@numbers", 1, true) and saved.bbl and now and blg_style
+    local natbib = not draft and bib:find("\\NAT@force@numbers", 1, true) and earlier_bbl and now and blg_style
       and blg_style ~= now and blg_style ~= bibliography.docdir(par.builddir) .. "/" .. now
     -- (When the build directory is the document's directory, its .bbl is
     -- the one beside the document. bibliography.lua skips bibtex when a
     -- .bib is missing, and LaTeX then reads that .bbl, as for the PDF.)
-    if natbib and not beside and out and here.ino == out.ino and here.dev == out.dev then
+    if natbib and not beside and not separate then
       local names = {}
       for list in bib:gmatch("\\bibdata{([^}]*)}") do
         for name in list:gmatch("[^,]+") do
@@ -680,18 +604,11 @@ else
       if bibliography.missing(names, par.builddir) then natbib = false end
     end
     if errors == 0 and not natbib then return testlogfile(par) end
-    -- (biblatex writes \abx@aux@ lines to the .aux with any backend, and
-    -- this line at the top of its .bbl)
     local biblatex = written:find("\\abx@aux@", 1, true) ~= nil
-    local function stale(content, mark)
-      return content and content ~= "" and (content:find(mark, 1, true) ~= nil) ~= biblatex
-    end
-    local aux = not draft and stale(saved.aux, "\\abx@aux@")
-    local bbl = not draft and stale(saved.bbl, "% $ biblatex auxiliary file $")
+    local bbl = not draft and earlier_bbl and earlier_bbl ~= ""
+      and (earlier_bbl:find("% $ biblatex auxiliary file $", 1, true) ~= nil) ~= biblatex
+    if errors == 0 then generated = {} end
     local sorted, shipped, earlier, resorted = {}, {}, {}, {}
-    if errors > 0 then
-      for _, name in ipairs(lists) do earlier[#earlier + 1] = name end
-    end
     -- (make4ht-htlatex.lua's fatal errors, but for 100 errors, which a
     -- stale sorted file can give)
     local fatal = first_log:find("Emergency stop", 1, true) or first_log:find("No pages of output", 1, true)
@@ -708,7 +625,7 @@ else
       end
       local seen = {}
       for _, name in ipairs(names) do
-        local size = not seen[name] and lfs.attributes(par.builddir .. "/" .. name, "size")
+        local size = not seen[name] and lfs.attributes(dir .. "/" .. name, "size")
         if size and size > 0 and not separate then
           resorted[#resorted + 1] = name
         elseif size and size > 0 then
@@ -721,59 +638,54 @@ else
         seen[name] = true
       end
     end
-    if not (beside or aux or bbl or natbib or #sorted > 0 or #earlier > 0 or #resorted > 0) then return testlogfile(par) end
+    local generated_list = table.concat(generated, ", ")
+    if not (beside or bbl or natbib or #sorted > 0 or #resorted > 0) then
+      if #generated == 0 then return testlogfile(par) end
+      if not (draft or fatal) then
+        log:status("the first LaTeX run gave errors and read files of an earlier build that it also writes, so its errors are not shown, and the next run reads the files it wrote: " .. generated_list)
+        return 0
+      end
+    end
     if beside then
       log:status("the first LaTeX run gave errors and a .bbl is beside the document, so it runs again without that .bbl")
     elseif natbib then
       log:status("the first LaTeX run read a .bbl of another bibliography style, with items that have no author-year data for natbib, so it runs again without that .bbl")
-    elseif aux or bbl then
-      log:status("the first LaTeX run gave errors and the build directory has files of a build with another bibliography backend, so it runs again without them")
+    elseif bbl then
+      log:status("the first LaTeX run gave errors and the build directory has a .bbl of a build with another bibliography backend, so it runs again without it")
+    end
+    if #generated > 0 then
+      log:status("the first LaTeX run gave errors and read files of an earlier build that it also writes, so it runs again, and reads the files it wrote: " .. generated_list)
     end
     if #shipped > 0 then
       log:status("the first LaTeX run gave errors and sorted index or glossary files are beside the document, so it runs again without them: " .. table.concat(shipped, ", "))
     end
     if #earlier > 0 then
-      log:status("the first LaTeX run gave errors and the build directory has lists or sorted index or glossary files of an earlier build, so it runs again with them empty: " .. table.concat(earlier, ", "))
+      log:status("the first LaTeX run gave errors and the build directory has sorted index or glossary files of an earlier build, so it runs again with them empty: " .. table.concat(earlier, ", "))
     end
     if #resorted > 0 then
       log:status("the first LaTeX run gave errors and sorted index or glossary files are beside the document, so they are sorted again before it runs again: " .. table.concat(resorted, ", "))
-      -- (before the earlier .aux is put back: both read the run's .aux)
+      -- (before the files that the run wrote are put back: both read the
+      -- run's .aux)
       index.run(par)
       index.glossaries(par)
     end
-    saved.bbl = nil
-    if aux then
-      saved.aux = ""
-    elseif natbib and saved.aux then
-      local force = "\\providecommand\\NAT@force@numbers{}\\NAT@force@numbers\n?"
-      saved.aux = saved.aux:gsub(force, "")
-      -- (the .aux files of the files read by \include, which the run
-      -- reads through saved.aux)
-      for _, part in ipairs(bibliography.parts(par.builddir, saved.aux)) do
-        local f = io.open(part.path, "w")
-        f:write((part.text:gsub(force, "")))
-        f:close()
-      end
-    end
-    for extension, content in pairs(saved) do
-      local path = base .. "." .. extension
-      if content then
-        local f = io.open(path, "w")
-        f:write(content)
-        f:close()
-      else
-        os.remove(path)
+    -- (the files that the run wrote may hold what it read from the .bbl
+    -- or a sorted file, as natbib's \bibcite lines in the .aux. So each is
+    -- put back as it was before the run, but empty: removed when the build
+    -- directory lacked it. One that the run read from beside the document
+    -- is kept as the run wrote it, in place of the one beside.)
+    if beside or bbl or natbib or #sorted > 0 or #resorted > 0 then
+      for name in pairs(run.written) do
+        local path = dir .. "/" .. name
+        if sizes[name] then io.open(path, "w"):close() elseif not run.beside[name] then os.remove(path) end
       end
     end
     if beside or bbl or natbib then io.open(base .. ".bbl", "w"):close() end
     for _, name in ipairs(sorted) do
-      local path = par.builddir .. "/" .. name
+      local path = dir .. "/" .. name
       io.open(path, "w"):close()
       lfs.touch(path, 0, 0)
       placeholders[#placeholders + 1] = path
-    end
-    if errors > 0 then
-      for _, name in ipairs(lists) do io.open(par.builddir .. "/" .. name, "w"):close() end
     end
     return htlatex.htlatex(par)
   end, {correct_exit = 0})

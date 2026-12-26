@@ -200,11 +200,12 @@ end
 -- makeglossaries run then), and a glossary that first has entries then adds
 -- a heading to the table of contents. Returns LaTeX's status.
 function M.glossaries_again(par)
-  local before = bibliography.checksum(par)
+  -- (the checksums before the last LaTeX run here, after its first)
+  local before
   for _ = 1, bibliography.runs do
     local glossaries, indexes = makeglossaries(par), M.again(par)
-    if not (glossaries or indexes) and bibliography.checksum(par) == before then return 0 end
-    before = bibliography.checksum(par)
+    if not (glossaries or indexes or before and bibliography.changed(par, before)) then return 0 end
+    before = bibliography.snapshot(par)
     -- (required here, as it needs make4ht's Make, which the unit tests lack)
     local status = require("make4ht-htlatex").htlatex(par)
     if status ~= 0 then return status end
@@ -216,7 +217,7 @@ function M.glossaries_again(par)
   if #stale > 0 then
     log:warning("the index " .. table.concat(stale, ", ") .. more .. ", so its links may name missing places")
   end
-  if text ~= sorted or (#stale == 0 and bibliography.checksum(par) ~= before) then
+  if text ~= sorted or (#stale == 0 and bibliography.changed(par, before)) then
     log:warning("the glossaries" .. more)
   end
   return 0
