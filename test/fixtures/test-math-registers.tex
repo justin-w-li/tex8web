@@ -3,16 +3,34 @@
 % the formula, as the page must, never as a red name: \hbox to\z@ in a
 % macro, as a local package writes \llap, a \raisebox by \baselineskip,
 % a \makebox of \parindent, a \framebox of a length the document sets,
-% and a \rule of \parindent.
+% and a \rule of \parindent. Then a macro of \parindent, \parindent in a
+% list, where it is 0pt, a register made in the text after the config
+% names it, a macro empty at first and then set to a register, and in a
+% display, \hspace of a negative \arraycolsep.
 \documentclass{article}
 \makeatletter
 \def\lap#1{\hbox to\z@{\hss#1}}
 \makeatother
 \newlength{\lb}
 \setlength{\lb}{3em}
+\newcommand{\ind}{\parindent}
+\newcommand{\gapc}{\hspace{\mylen}}
+\newcommand{\gapr}{}
+\newcommand{\skr}{\hspace{\gapr}}
+\newlength{\lc}
+\setlength{\lc}{2.5em}
 \begin{document}
 A box of no width in a macro, $[a\lap{b}]$. A raise by the distance of
 lines, $[\raisebox{\baselineskip}{x}\text{x}]$. A box of the paragraph
 indent, $[\makebox[\parindent]{}]$, a frame of a length,
 $[\framebox[\lb]{x}]$, and a rule, $[\rule{\parindent}{1pt}]$.
+
+A macro of the indent, $[\hspace{\ind}]$.
+\begin{itemize}
+\item The indent in a list, $[\makebox[\parindent]{}]$.
+\end{itemize}
+\newlength{\mylen}\setlength{\mylen}{2em}A length made in the text,
+$[\gapc]$. \renewcommand{\gapr}{\lc}A macro set to a register,
+$[\skr]$. A display:
+\[ [\hspace{-\arraycolsep}x] \]
 \end{document}

@@ -454,8 +454,8 @@ end
 -- macro whose body is a length, becomes its value there. A \framebox of
 -- such a width in math becomes the one of \text (tex8web.js), which is
 -- that wide with its rules, as in LaTeX, where MathJax's own adds its
--- padding outside the width; the text of a \framebox is text in LaTeX. The width of a box
--- of text keeps its unit (literal).
+-- padding outside the width; the text of a \framebox is text in LaTeX.
+-- The width of a box of text keeps its unit (literal).
 local literal_commands = {rule = "omm", raisebox = "moo", framebox = "opt", mspace = "m",
   makebox = "op", mathmakebox = "op", mkern = "u", mskip = "u"}
 local text_boxes = {framebox = true, makebox = true, mathmakebox = true}

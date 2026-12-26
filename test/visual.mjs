@@ -1956,10 +1956,13 @@ const everyFormulaGaps = {
     [4, '[', 1.825, ']'], [5, '[', 1.417, ']']],
   'test-hbox-to-early': [[0, '[', 0.878, ']'], [1, '[', 0.878, ']']],
   // (in test-math-registers, the text b of a box of \z@ ends where the a
-  // ends, \parindent is 15pt, also as a rule's width, and \lb with the
-  // frame's rules 30pt)
+  // ends, \parindent is 15pt, also as a rule's width and through a macro,
+  // and 0pt in a list, \lb with the frame's rules 30pt, the length made in
+  // the text 20pt, the register the macro is set to 25pt, and
+  // -\arraycolsep -5pt)
   'test-math-registers': [[0, '𝑎', 0, ']'], [0, 'b', 0, ']'], [2, '[', 1.5, ']'], [3, '[', 3, ']'],
-    [4, '[', 1.5, ']']],
+    [4, '[', 1.5, ']'], [5, '[', 1.5, ']'], [6, '[', 0, ']'], [7, '[', 2, ']'], [8, '[', 2.5, ']'],
+    [9, '[', -0.5, '𝑥']],
   // (a blank or a box whose width is a macro of a length, from [ to ], or
   // to and from the box's character. The fixture's PDF from pdflatex,
   // measured with pdftotext -bbox, in bp over 9.9626bp, the em of 10pt:

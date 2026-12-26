@@ -775,13 +775,16 @@
 \dim_new:N \g__web_ex_dim
 \dim_new:N \g__web_em_dim
 \cs_new:Npn \web@lengthsattr {}
-% (\__web_lengths_name:n {<name>}: the length with that name, kept at
-% its first formula. pdfTeX cannot test a primitive's kind without an
+% (\__web_lengths_kind:n {<name>}: whether the name is a length, in
+% \l__web_lengths_bool. pdfTeX cannot test a primitive's kind without an
 % error, so TeX's parameters are known by their meanings, from TeX: The
-% Program, sections 224 and 247, without the muglue ones. The lines
-% \linewidth, \textwidth, \columnwidth, and \hsize are left out: the
-% page's lines differ from the PDF's, as a quote's indent or one column
-% for two, and tex8web.js gives these the page's value)
+% Program, sections 224 and 247, without the muglue ones.
+% \__web_lengths_name:n {<name>}: the length kept with its value at this
+% formula. The lines \linewidth, \textwidth, \columnwidth, and \hsize
+% are left out: the page's lines differ from the PDF's, as a quote's
+% indent or one column for two, and tex8web.js gives these the page's
+% value. So is glue that stretches or shrinks without end, as \fill: a
+% box with it inside its text is left as it is)
 \cs_new:Npn \__web_lengths_param:n #1 { \c_backslash_str #1 \c_space_tl }
 \str_const:Ne \c__web_lengths_params_str
     {
@@ -805,18 +808,24 @@
     }
 \str_new:N \l__web_lengths_meaning_str
 \bool_new:N \l__web_lengths_bool
-\prg_generate_conditional_variant:Nnn \str_if_in:Nn { NV } { T }
-\cs_new_protected:Npn \__web_lengths_name:n #1 {
+\prg_generate_conditional_variant:Nnn \str_if_in:Nn { NV } { T , F }
+\cs_new_protected:Npn \__web_lengths_kind:n #1 {
+    \bool_set_false:N \l__web_lengths_bool
     \cs_if_exist:cT {#1} {
         \str_set:Ne \l__web_lengths_meaning_str { ~ \exp_args:Nc \token_to_meaning:N {#1} ~ }
         \bool_set:Nn \l__web_lengths_bool
             { \exp_args:Nc \token_if_dim_register_p:N {#1} || \exp_args:Nc \token_if_skip_register_p:N {#1} }
         \str_if_in:NVT \c__web_lengths_params_str \l__web_lengths_meaning_str
             { \bool_set_true:N \l__web_lengths_bool }
-        \str_if_in:NVT \c__web_lengths_lines_str \l__web_lengths_meaning_str
-            { \bool_set_false:N \l__web_lengths_bool }
-        \bool_if:NT \l__web_lengths_bool
-            { \prop_gput:Nee \g__web_lengths_prop { \c_backslash_str #1 } { \the \dimexpr \use:c {#1} \relax } }
+    }
+}
+\cs_new_protected:Npn \__web_lengths_name:n #1 {
+    \__web_lengths_kind:n {#1}
+    \bool_if:NT \l__web_lengths_bool {
+        \str_if_in:NVF \c__web_lengths_lines_str \l__web_lengths_meaning_str {
+            \skip_if_finite:nT { \use:c {#1} }
+                { \prop_gput:Nee \g__web_lengths_prop { \c_backslash_str #1 } { \the \dimexpr \use:c {#1} \relax } }
+        }
     }
 }
 \cs_new_protected:Npn \web@lengthscheck {
@@ -838,6 +847,7 @@
                 \str_if_eq:eeF { \cs_meaning:c {##1} } { \tl_use:c { g__web_lengthmacro_last_ ##1 _tl } }
                     {
                         \tl_gset:ce { g__web_lengthmacro_last_ ##1 _tl } { \cs_meaning:c {##1} }
+                        \__web_lengths_name:n {##1}
                         \__web_lengthmacro:n {##1}
                         \tl_gclear:c { g__web_lengthmacro_data_ ##1 _tl }
                         % (an entry only for a body other than the first
@@ -850,6 +860,13 @@
                                 \tl_gset:ce { g__web_lengthmacro_data_ ##1 _tl }
                                     { \c_backslash_str ##1 = \bool_if:NT \l__web_lengthmacro_bool { \l__web_lengthmacro_tl } ; }
                             }
+                        % (the lengths a new body names, as a register that
+                        % an option is set to in the text)
+                        \bool_if:NT \l__web_lengthmacro_bool {
+                            \group_begin:
+                            \exp_args:NV \__web_lengthmacros:n \l__web_lengthmacro_tl
+                            \group_end:
+                        }
                     }
                 \tl_if_empty:cF { g__web_lengthmacro_data_ ##1 _tl }
                     {
@@ -893,8 +910,8 @@
 % (\l__web_lengthmacro_bool: whether the macro named #1 is one, with its
 % body in \l__web_lengthmacro_tl, and \l__web_lengthmacro_empty_bool:
 % whether it is a macro with no parameters and an empty body. A body
-% with a name is one when the name is a dimen or skip register or such a
-% macro, to ten levels, and one without a name has a digit: \def\a{\relax}
+% with a name is one when the name is a length (\__web_lengths_kind:n)
+% or such a macro, to ten levels, and one without a name has a digit: \def\a{\relax}
 % or \def\b{em} is none)
 \regex_const:Nn \c__web_lengthmacro_name_regex { \\([A-Za-z@]+) }
 \regex_const:Nn \c__web_lengthmacro_digit_regex { [0-9] }
@@ -950,21 +967,18 @@
         {
             % (\cs:w would make an undefined name \relax)
             \cs_if_exist:cT { \seq_item:Nn \l__web_lengthmacro_seq {2} } {
-                \exp_args:Nc \token_if_dim_register:NTF { \seq_item:Nn \l__web_lengthmacro_seq {2} }
+                \exp_args:Ne \__web_lengths_kind:n { \seq_item:Nn \l__web_lengthmacro_seq {2} }
+                \bool_if:NTF \l__web_lengths_bool
                     { \bool_set_true:N \l__web_lengthmacro_bool }
                     {
-                        \exp_args:Nc \token_if_skip_register:NTF { \seq_item:Nn \l__web_lengthmacro_seq {2} }
-                            { \bool_set_true:N \l__web_lengthmacro_bool }
-                            {
-                                \int_incr:N \l__web_lengthmacro_int
-                                \int_compare:nNnT \l__web_lengthmacro_int < { 10 } {
-                                    \group_begin:
-                                    \exp_args:Ne \__web_lengthmacro_aux:n { \seq_item:Nn \l__web_lengthmacro_seq {2} }
-                                    \bool_if:NTF \l__web_lengthmacro_bool
-                                        { \group_end: \bool_set_true:N \l__web_lengthmacro_bool }
-                                        { \group_end: }
-                                }
-                            }
+                        \int_incr:N \l__web_lengthmacro_int
+                        \int_compare:nNnT \l__web_lengthmacro_int < { 10 } {
+                            \group_begin:
+                            \exp_args:Ne \__web_lengthmacro_aux:n { \seq_item:Nn \l__web_lengthmacro_seq {2} }
+                            \bool_if:NTF \l__web_lengthmacro_bool
+                                { \group_end: \bool_set_true:N \l__web_lengthmacro_bool }
+                                { \group_end: }
+                        }
                     }
             }
         }
