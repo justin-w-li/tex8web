@@ -71,10 +71,10 @@ const watch = `
   my ($parent, $chrome, $profile) = @ARGV;
   while (kill 0 => $chrome) {
     if (getppid != $parent) {
-      my $lock = readlink "$profile/SingletonSocket";
       kill KILL => -$chrome;
       my $end = time + 5;
       select undef, undef, undef, 0.1 while grep(/^\\s*$chrome\\s+[^Z]/, \`ps -A -o pgid=,stat=\`) && time < $end;
+      my $lock = readlink "$profile/SingletonSocket";
       rmtree($profile);
       unlink "$profile.log";
       if ($lock) {
@@ -150,13 +150,13 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
     if (cleaned) return;
     cleaned = true;
     try { watcher.kill('SIGKILL'); } catch {}
+    // (the whole group: on Linux, Chrome's helpers otherwise outlive Chrome
+    // and keep writing into the profile)
+    try { process.kill(-proc.pid, 'SIGKILL'); } catch {}
     // (Chrome's lock folder in the temp folder, which a killed Chrome
     // leaves: the profile's SingletonSocket links to the socket in it)
     let lock;
     try { lock = readlinkSync(join(profile, 'SingletonSocket')); } catch {}
-    // (the whole group: on Linux, Chrome's helpers otherwise outlive Chrome
-    // and keep writing into the profile)
-    try { process.kill(-proc.pid, 'SIGKILL'); } catch {}
     try {
       rmSync(`${profile}.log`, { force: true });
       rmSync(profile, { recursive: true, force: true, maxRetries: 10 });
@@ -164,8 +164,10 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
       console.error(`tex8web: Chrome's profile ${profile} is left behind (${e.code})`);
     }
     if (lock) {
-      for (const file of [lock, join(dirname(lock), 'SingletonCookie')]) rmSync(file, { force: true });
-      try { rmdirSync(dirname(lock)); } catch {}
+      try {
+        for (const file of [lock, join(dirname(lock), 'SingletonCookie')]) rmSync(file, { force: true });
+        rmdirSync(dirname(lock));
+      } catch {}
     }
     release();
   };

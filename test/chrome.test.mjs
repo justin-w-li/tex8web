@@ -73,7 +73,7 @@ test('a closed Chrome leaves nothing in the temp folder', () => {
   try {
     const result = spawnSync(process.execPath, ['--input-type=module', '-e',
       `import { launch } from './test/lib/chrome.mjs'; const chrome = await launch(); await (await chrome.open('about:blank')).close();
-        // (the time Chrome took to download what it downloads, in Chrome 159)
+        // (Chrome's downloads into the temp folder start within 3 s, in Chrome 159)
         await new Promise(done => setTimeout(done, 3000)); chrome.close();`],
     { cwd: join(here, '..'), env: tempEnv(temp), encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
