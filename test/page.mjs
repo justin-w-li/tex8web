@@ -1771,7 +1771,8 @@ async function searchCard(chrome, file) {
 // definition in the plain style, its upright word
 // a term, and its italic text not; in a definition with more letters in
 // its term than around its math, the term, and not the words around; a
-// term split by the tie of its paragraph's last two words, whole; a
+// term split by the tie of its paragraph's last two words, whole, and
+// two terms in two paragraphs apart; a
 // heading not in the table of contents found in the text; each equation at
 // its own anchor; a glossary entry; the count of results in the status;
 // and, on a phone, / opening the search at its field, and with the
@@ -1921,6 +1922,8 @@ async function searching(chrome, file) {
     }
     const normed = await rows(page, 'vector space');
     if (!/^normed vector-space Definition 3\.1/.test(normed[0]?.words)) problems.push(`"vector space": "${normed[0]?.words}" first, not the term of Definition 3.1`);
+    const ellipse = (await rows(page, 'ellipse')).filter(row => !row.text);
+    if (!/^ ?ellipse Definition 3\.1/.test(ellipse[0]?.words)) problems.push(`"ellipse": "${ellipse[0]?.words}" first, not the term of its paragraph alone`);
     const around = (await rows(page, 'is')).filter(row => !row.text);
     if (around.length) problems.push(`"is": the words around Definition 2.3's math terms: ${around.map(row => row.words).join(', ')}`);
     const unlisted = (await rows(page, 'notation')).filter(row => row.text);
@@ -4256,7 +4259,7 @@ async function searchLazy(chrome, [doc]) {
   const { code } = await build(doc, join(dir, 'html'), join(dir, 'aux'), { TEX8WEB_NO_PRERENDER: '1' });
   if (code !== 0) return ['build failed'];
   const url = pathToFileURL(join(dir, 'html', 'index.html')).href;
-  const queries = ['\\sigma^2', '\\mathbf{Y}', '\\frac{1}{n}', 'sigma', 'theta', '(1)', 'bound', '\\|x\\|'];
+  const queries = ['\\sigma^2', '\\mathbf{Y}', '\\frac{1}{n}', 'sigma', 'theta', '(1)', 'bound', '\\|x\\|', 'y'];
   const lazy = `[...document.querySelectorAll('mjx-container > mjx-lazy')].filter(el => !el.closest('#tex8web-search')).length`;
   // each query's rows, as their words, and their links
   const search = page => page.evaluate(`(() => {
@@ -4279,10 +4282,28 @@ async function searchLazy(chrome, [doc]) {
     const rows = await search(page);
     const after = await page.evaluate(lazy);
     if (after !== before) problems.push(`the queries typeset ${before - after} formulas`);
+    // (a followed match in a formula not yet typeset keeps its mark once
+    // the formula is typeset in its place, as it comes into view)
+    await page.evaluate(`(() => {
+      const input = document.querySelector('.tex8web-search-field');
+      input.value = ${JSON.stringify('\\mathbf{Y}')};
+      input.dispatchEvent(new Event('input'));
+      document.querySelector('.tex8web-search-results [role="option"] a').click();
+    })()`);
+    const marked = await until(() => page.evaluate(`(() => {
+      const range = [...CSS.highlights.get('tex8web-found') ?? []][0];
+      const node = range && range.endOffset === range.startOffset + 1 && range.startContainer.childNodes[range.startOffset];
+      return node?.localName === 'mjx-container' && !node.querySelector('mjx-lazy');
+    })()`), Boolean, 5000);
+    if (!marked) problems.push('a followed match in a formula not yet typeset: no mark around it once typeset');
     return rows;
   });
   if (!first) return ["MathJax didn't load in 30s (offline?)"];
-  const [sigma, bold, fraction, word, theta, number, bound, norm] = first;
+  const [sigma, bold, fraction, word, theta, number, bound, norm, letter] = first;
+  // (a display's row shows its row alone, without the space after its \\)
+  const crossed = first.flat().filter(row => /4pt|; /.test(row));
+  if (crossed.length) problems.push(`rows with another row of their display, or its \\'s space: ${crossed.join(' | ')}`);
+  if (!letter.some(row => row.includes('xy'))) problems.push(`"y" did not find the y of xy: ${letter.join(' | ')}`);
   if (sigma.length !== 2) problems.push(`"\\sigma^2" found ${sigma.length} rows, not the alignment's and the text's: ${sigma.join(' | ')}`);
   if (bold.length !== 1 || fraction.length < 1) problems.push(`"\\mathbf{Y}" found ${bold.length} rows, and "\\frac{1}{n}" ${fraction.length}`);
   if (word.length !== sigma.length || !theta.length) problems.push(`"sigma" found ${word.length} rows, and "theta" ${theta.length}`);
@@ -6095,7 +6116,8 @@ async function siting(chrome, docs) {
 //   an index; a glossary; a matrix in each of two rows of an alignment;
 //   and a term split by a paragraph's last tie (test-search.tex)
 // - searchLazy: formulas below the first screen, a theorem with math in
-//   its head, and numbered equations (test-search-lazy.tex)
+//   its head, numbered equations, a row's \\ with a space, and a product
+//   of letters, found and followed untypeset (test-search-lazy.tex)
 // - transitions: a page with an up link, and the page above it
 // - band: a long page with a long table of contents, a section taller
 //   than the column, and cross-references (test-tocband.tex)

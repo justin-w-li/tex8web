@@ -740,7 +740,8 @@ const tex8webSearch = (() => {
   const withoutFonts = value => value
     .replace(new RegExp(`\\\\(?:${FONT_COMMANDS})(?![a-zA-Z])\\s*\\{([^{}]*)\\}`, 'g'), '$1')
     .replace(new RegExp(`\\\\(?:${FONT_COMMANDS})(?![a-zA-Z])\\s*(\\\\[a-zA-Z]+|[^\\s\\\\])`, 'g'), '$1')
-    .replace(new RegExp(`\\\\(?:${FONT_COMMANDS})(?![a-zA-Z])\\s*`, 'g'), '');
+    .replace(new RegExp(`\\\\(?:${FONT_COMMANDS})(?![a-zA-Z])\\s*`, 'g'), '')
+    .replace(/[^\x00-\u20ff]/gu, c => styledLetter(c) ? c.normalize('NFKC') : c);
 
   // A formula typed between $ and $, $$ and $$, \( and \), or \[ and \]:
   // the closing one may be still untyped. Dollar signs pair as in Pandoc:
@@ -760,7 +761,7 @@ const tex8webSearch = (() => {
     if (/^[\s\\]*$/.test(value)) return false;
     const found = pieces(value);
     if (found.length) return found.length === 1 && !value.replace(PIECE, ' ').trim();
-    return /\\[^\s\\]|[\^_]/.test(value);
+    return /\\[^\s\\]|[\^_]/.test(value) || [...value].some(styledLetter);
   };
   const symbolic = value => !pieces(value).length && /[^\p{L}\p{N}\s".,:;?!]/u.test(value);
   const loose = value => symbolic(value) && !/^\(\d[\d.]*\)?$/.test(value) && value.split(/[^\p{L}\p{N}]+/u).every(piece => [...piece].length < 2);
@@ -1042,6 +1043,8 @@ const tex8webSearch = (() => {
     const k = c.codePointAt(0);
     return k < 0x2100 ? '.' : LETTERLIKE[c] ?? FONT_RANGES.find(r => k >= r[0] && k <= r[1])?.[2] ?? '.';
   };
+  // (a letter typed in a font of its own, as ℝ or 𝐗, which a formula has)
+  const styledLetter = c => c >= '\u2100' && fontClass(c) !== '.';
   const lineFonts = s => {
     let out = '';
     for (const c of s) {
@@ -1089,6 +1092,85 @@ const tex8webSearch = (() => {
     plainOf(index, f);
   };
 
+  // A formula of a page typeset in the browser, read from its TeX, as
+  // ui/lazy typesets a formula only once it is in view. Its equation
+  // numbers and labels are left out, as they are found as the equation.
+  const bareTex = tex => tex.replace(/\\(?:tag\*?|label)\s*\{[^{}]*\}|\\no(?:number|tag)(?![a-zA-Z])/g, '');
+  // the rows of an aligned display, each read in its environment: split
+  // at each \\ outside braces and inner environments, without the \\'s
+  // star or its space, as \\[4pt]
+  const texRows = tex => {
+    const env = /^\s*\\begin\{([a-z]+\*?)\}([^]*)\\end\{\1\}\s*$/.exec(tex);
+    if (!env) return [tex];
+    const body = env[2], rows = [];
+    let depth = 0, from = 0;
+    for (let i = 0; i < body.length; i++) {
+      const c = body[i];
+      if (c === '{') depth++;
+      else if (c === '}') depth--;
+      else if (c === '\\') {
+        if (body[i + 1] === '\\' && !depth) {
+          rows.push(body.slice(from, i));
+          from = i + 2 + (/^\*?(?:\[[^\]]*\])?/.exec(body.slice(i + 2))[0].length);
+        } else if (body.startsWith('begin{', i + 1)) depth++;
+        else if (body.startsWith('end{', i + 1)) depth--;
+        i++;
+      }
+    }
+    rows.push(body.slice(from));
+    return rows.map(row => `\\begin{${env[1]}}${row}\\end{${env[1]}}`);
+  };
+  // (commands whose name is not drawn: the reader's structure and fonts)
+  const UNDRAWN = /^(?:begin|end|left|right|middle|frac|dfrac|tfrac|sqrt|big+[lr]?|Big+[lr]?|operatorname|mathop)$/;
+  // The formula's line, and data, its rows' lines joined by "; ", which a
+  // row shows. chars are the characters of data but the signs of scripts,
+  // ^, _, and their braces, and the spaces, which end a word; each with its
+  // token, its row, and its place in data. A letter is a token of its own,
+  // as an mi of MathJax's, but in a name of two letters or more that a
+  // command writes (\max, \operatorname{Var}, \text{for all}), which is
+  // one token and upright.
+  const texChars = (tex, display) => {
+    tex = bareTex(tex);
+    const names = new Set();
+    for (const [, command, arg] of tex.matchAll(/\\([a-zA-Z]+)\*?\s*(?:\{([^{}]*)\})?/g)) {
+      if (TEXT.has(command) || FONTS.has(command) || command === 'operatorname') {
+        for (const word of arg?.match(/[A-Za-z]{2,}/g) ?? []) names.add(word);
+      } else if (command.length > 1 && !UNDRAWN.test(command) && !symbolOf(`\\${command}`)) names.add(command);
+    }
+    const chars = [];
+    let data = '';
+    (display ? texRows(tex) : [tex]).forEach((row, r) => {
+      const line = texLine(row) ?? '', braces = [];
+      let token = null, offset = 0, gap = false, nameEnd = 0;
+      if (r) data += '; ';
+      const base = data.length;
+      data += line;
+      for (const c of line) {
+        const k = offset;
+        offset += c.length;
+        if (c === '{') braces.push(line[k - 1] === '^' || line[k - 1] === '_');
+        const brace = c === '{' ? braces.at(-1) : c === '}' ? braces.pop() : false;
+        if (c === '^' || c === '_' || brace || !c.trim()) {
+          token = null;
+          gap ||= !c.trim();
+          continue;
+        }
+        const letter = /[A-Za-z]/.test(c);
+        if (!(letter && k < nameEnd)) {
+          let name = '';
+          if (letter) for (const n of names) if (n.length > name.length && line.startsWith(n, k)) name = n;
+          nameEnd = k + name.length;
+          token = { name: !!name };
+        }
+        // (the T of a transpose, which texLine writes for ⊤, is a sign)
+        const sign = c === 'T' && (line[k - 1] === '^' || line.slice(k - 2, k) === '^{');
+        chars.push({ char: c, token, row: r, at: base + k, italic: !token.name && /\p{L}/u.test(c), gap, sign });
+        gap = false;
+      }
+    });
+    return { chars, data, line: texLine(tex) ?? '' };
+  };
+
   // A query searched in the formulas, as a formula: by its words' folded
   // text in T and the labels, and as its line, matched in each formula's
   // line (texLine reads a typed formula). Without a mode the query is
@@ -1123,6 +1205,8 @@ const tex8webSearch = (() => {
     const words = (mode === 'literal' ? [value] : value.trim().split(/\s+/)).filter(word => word.replaceAll('\\', ''));
     const keys = words.map(word => folded(word.replaceAll('\\', ''))), q = keys.join(' ');
     const symbols = words.map(symbolOf), command = words.some(word => word.includes('\\'));
+    // (a letter typed in its font, as ℝ, is a formula's letter, as \mathbb{R})
+    const lettered = [...value].some(styledLetter);
     let math = mode === 'literal' ? value.replace(/\\\$/g, '$')
       : words.map(word => word.replace(/\\?[a-z]+/gi, name => symbolOf(name) ?? name.replace('\\', ''))).join('').replaceAll('\\', '');
     // (TeX is read over the whole query, with a Greek letter's name as the
@@ -1142,9 +1226,9 @@ const tex8webSearch = (() => {
         || item.symbols.has(symbols[i])));
       // (one letter or digit is looked for in the text, as a variable;
       // one symbol, or a command of one, is searched here)
-      if (!mode && q.length < 2 && q < '\x80' && !(flat && (q || command) && !/^[\p{L}\p{N}]$/u.test(flat))) return [found, []];
+      if (!mode && !lettered && q.length < 2 && q < '\x80' && !(flat && (q || command) && !/^[\p{L}\p{N}]$/u.test(flat))) return [found, []];
       const hits = [];
-      for (let i = command || mode ? -1 : T.indexOf(q); i >= 0; i = T.indexOf(q, i + 1)) {
+      for (let i = command || mode || lettered ? -1 : T.indexOf(q); i >= 0; i = T.indexOf(q, i + 1)) {
         const e = i + q.length;
         if (start && (!index.starts[i] || (digit(q.charCodeAt(q.length - 1)) && digit(T.charCodeAt(e))))) continue;
         if (listed(index, i, e)) hits.push([i, e]);
@@ -1155,7 +1239,7 @@ const tex8webSearch = (() => {
           if (sameCase(index, i, c) && listed(index, i, i + f.length)) hits.push([i, i + f.length]);
         }
       }
-      if (command || mode || /[\^_/'*]/.test(flat)) {
+      if (command || mode || lettered || /[\^_/'*]/.test(flat)) {
         const end = flat.charCodeAt(flat.length - 1);
         // (each character a hit covers, so that a formula's match is
         // tested in its own length, not against every hit)
@@ -1535,5 +1619,5 @@ const tex8webSearch = (() => {
 
   return { fold, folded, symbol, symbolOf, digit, begins, lineFolded, joinLine,
     kindOf, atom, part, scripts, withScripts, accented, root, write, line, styled, texLine,
-    typedQuery, parse, kinds, kindOfItem, ending, lineExact, lineFonts, search, prepareFormula, MATH, UPPER, LOWER, ITALIC, SIGN, DISPLAY };
+    typedQuery, parse, kinds, kindOfItem, ending, lineExact, lineFonts, search, prepareFormula, texRows, texChars, MATH, UPPER, LOWER, ITALIC, SIGN, DISPLAY };
 })();

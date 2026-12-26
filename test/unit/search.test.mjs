@@ -561,6 +561,26 @@ test('letter case, one letter, and formulas', () => {
   const means = search('\\mathbb{E}[X]');
   assert.equal(means.notes.shownFor, 'E[X]');
   assert.deepEqual(means.rows, ['E[X]']);
+  // (a letter typed in its font, as a formula with that font)
+  assert.deepEqual(search('ℝ').rows, ['ℝ']);
+  assert.deepEqual(search('ℒ').rows, ['ℒ']);
+  const styled = search('𝔼[X]');
+  assert.equal(styled.notes.shownFor, 'E[X]');
+  assert.deepEqual(styled.rows, ['E[X]']);
+});
+
+test('a formula read from its TeX', () => {
+  // (rows without the space or star of their \\)
+  assert.deepEqual(Array.from(S.texRows('\\begin{aligned} a &= b \\\\[4pt] c &= d \\\\* e &= f \\end{aligned}'), S.texLine),
+    ['a =b', 'c =d', 'e =f']);
+  const { chars, data } = S.texChars('\\begin{align} xy &= \\max_i y_i \\label{e} \\\\[2pt] \\operatorname{Var} x &= 1 \\tag{3} \\end{align}', true);
+  assert.equal(data, 'xy =max_i y_i; Var x =1');
+  // (a letter its own token, a name one token, and each row its own)
+  const tokens = [];
+  chars.forEach((c, k) => { if (!k || c.token !== chars[k - 1].token) tokens.push(''); tokens[tokens.length - 1] += c.char; });
+  assert.deepEqual(tokens, ['x', 'y', '=', 'max', 'i', 'y', 'i', 'Var', 'x', '=', '1']);
+  assert.deepEqual([...new Set(chars.map(c => c.row))], [0, 1]);
+  assert.deepEqual(chars.filter(c => c.italic).map(c => c.char).join(''), 'xyiyix');
 });
 
 test('rows: a line of a display, and a paragraph', () => {

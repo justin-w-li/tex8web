@@ -1,7 +1,8 @@
 % The search on a page typeset in the browser, where MathJax typesets
 % only the math in view: formulas far below the first screen, a theorem
-% with math in its head, and numbered equations, which a formula query
-% finds from their TeX without typesetting them.
+% with math in its head, numbered equations, a space after a row's \\,
+% and a product of two letters, which a formula query finds from their
+% TeX without typesetting them.
 \documentclass{article}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{hyperref}
@@ -30,8 +31,10 @@ The estimate
 \end{equation}
 and the bound
 \begin{align}
-  \sigma^2 &\le \mathbb{E}[X^2], \\
+  \sigma^2 &\le \mathbb{E}[X^2], \\[4pt]
   \mathbf{Y} &= \mathbf{X} \beta
 \end{align}
 end the page, with $\sigma^2$ once more in the text.
+
+The product $xy + 1$ is odd.
 \end{document}
