@@ -1456,7 +1456,7 @@
 
 % A theorem's name, from a hook where the name is given, of LaTeX's
 % theorems, amsthm's, or ntheorem's (thmtools and mdframed build on these),
-% as a comment <!--tex8web-name text--> at the end of its head, which tex4ht
+% as a comment <!--tex8web.name text--> at the end of its head, which tex4ht
 % closes in the second part of \Configure{newtheorem} below. addresses.lua
 % reads and removes it. LaTeX's \@opargbegintheorem has the name as #3.
 % amsthm's \@begintheorem has it as #3, which it passes to \thmhead: a
@@ -1478,13 +1478,13 @@
 \cs_new_protected:Npn \web@titlemark #1
   {
     \__web_address:nN {#1} \g__web_name_str
-    \use:e { \exp_not:N \HCode { <!--tex8web-title~ \g__web_name_str --> } }
+    \use:e { \exp_not:N \HCode { <!--tex8web.title~ \g__web_name_str --> } }
   }
 \cs_new_protected:Npn \web@name@clear { \bool_gset_false:N \g__web_named_bool }
 \cs_new_protected:Npn \web@name@mark
   {
     \bool_if:NT \g__web_named_bool
-      { \use:e { \exp_not:N \HCode { <!--tex8web-name~ \g__web_name_str --> } } }
+      { \use:e { \exp_not:N \HCode { <!--tex8web.name~ \g__web_name_str --> } } }
     \web@name@clear
   }
 % (a hook on the first of the commands that has these parameters, with ?

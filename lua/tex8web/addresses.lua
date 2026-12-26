@@ -7,7 +7,7 @@
 -- from its kind and name, or else from its section, its kind, and its
 -- count among the unnamed ones of that kind in the section. Its name as
 -- plain text comes in a comment that tex8web-text.tex puts in its head,
--- tex8web-name or tex8web-title, which is removed here. Figures and tables
+-- tex8web.name or tex8web.title, which is removed here. Figures and tables
 -- with a caption keep the ids that make4ht's sectionid gives them. Each
 -- old id stays on an empty anchor with the class tex8web-old-id, before
 -- the target or as a heading's first child, so that a link shared before
@@ -186,10 +186,12 @@ local function is_heading(el)
 end
 
 -- the mark that tex8web-text.tex writes in a theorem's head, or
--- tex8web-boxes.tex in a box's title: <!--tex8web-name text in hex--> for
--- the name, or <!--tex8web-title text in hex--> for the whole title
+-- tex8web-boxes.tex in a box's title: <!--tex8web.name text in hex--> for
+-- the name, or <!--tex8web.title text in hex--> for the whole title. (No
+-- hyphen: luaxml's HTML parser, which reads a page that is not XML, drops
+-- a single hyphen in a comment and doubles the character after it.)
 local function mark(node)
-  return (dom.comment_text(node) or ""):match("^%s*tex8web%-(%a+)%s+(%x*)%s*$")
+  return (dom.comment_text(node) or ""):match("^%s*tex8web%.(%a+)%s+(%x*)%s*$")
 end
 
 -- the kind and text of the first mark in el
@@ -307,7 +309,14 @@ function M.run(document, par)
   document:traverse_elements(function(el)
     local kept, removed = {}, false
     for _, node in ipairs(el:get_children()) do
-      if mark(node) then removed = true else kept[#kept + 1] = node end
+      local text = dom.comment_text(node)
+      if mark(node) then
+        removed = true
+      elseif text and text:find("tex8web") and (text:find("name") or text:find("title")) then
+        error("tex8web: a name or title mark that addresses.lua cannot read: <!--" .. text .. "-->")
+      else
+        kept[#kept + 1] = node
+      end
     end
     if removed then dom.set_children(el, kept) end
   end)
