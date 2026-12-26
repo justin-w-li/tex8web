@@ -558,7 +558,8 @@ if (image) {
   }, (r, check) => {
     check(r.status === 0, `exit ${r.status}`);
     check(/<title>my_course<\/title>/.test(page(r)), 'the root page is not titled my_course');
-    check(/<a href='a\/index\.html'>First &amp; one<\/a>[^]*<a href='b\/index\.html'>Second<\/a>/.test(page(r)), 'the root page does not link to the pages in order');
+    // (with the tie that text.last_words puts between a list item's last two words)
+    check(/<a href='a\/index\.html'>First &amp;<span class='tex8web-nbsp tex8web-last'> <\/span>one<\/a>[^]*<a href='b\/index\.html'>Second<\/a>/.test(page(r)), 'the root page does not link to the pages in order');
     check(existsSync(join(r.site, 'tex8web-shared')) && !existsSync(join(r.site, 'b/fonts')), 'the pages share no files');
     check(readFileSync(join(r.site, 'b/index.html'), 'utf8').includes("tex8web-up' href='../index.html'"), 'no up link to the root page');
   });
