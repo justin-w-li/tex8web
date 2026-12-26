@@ -608,6 +608,212 @@
       }));
   }
 
+  // A jump: the page's scroll to a place in it, from a followed link, a
+  // search result, or the way back (back()). It runs until no scroll event
+  // came for 150 ms, or for 400 ms after its start, as a phone's smooth
+  // scroll starts up to 180 ms after the tap. A scroll by the reader during
+  // a jump ends it where the page is: Chrome's smooth scroll goes on under
+  // the wheel and a swipe, and PageDown landed it elsewhere. Its target
+  // then leaves the address, so that a reload opens where the reader is.
+  // A jump whose scroll has stopped, in the 150 ms before it ends, keeps
+  // its target.
+  // Back and Forward, which land at once (restore()), are no jump.
+  // A jump's marks, its target's highlight (css/tex8web.css) and a followed
+  // result's (search()), go at the first click on the page after the jump:
+  // the target gets tex8web-seen, which a later jump to it takes away. A
+  // followed link also takes away a result's mark.
+  function jumps() {
+    // moved: the time of the jump's last scroll event
+    let jumping = false, timer, moved = null;
+    const land = ms => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { jumping = false; }, ms);
+    };
+    const jump = () => {
+      jumping = true;
+      moved = null;
+      land(400);
+    };
+    addEventListener('scroll', () => {
+      if (!jumping) return;
+      moved = performance.now();
+      land(150);
+    }, { passive: true });
+    // (a link to the target already in the address changes no hash)
+    document.addEventListener('click', event => {
+      const a = event.target.closest?.('a[href*="#"]');
+      if (!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+        || !(here(a) || a.getAttribute('href') === '#')) return;
+      if (a.hash && a.hash === location.hash) here(a).classList.remove('tex8web-seen');
+      CSS.highlights?.delete('tex8web-found');
+      jump();
+    });
+    // (the search's hashchange comes after replaceState, which leaves
+    // :target where it was: the target left is seen)
+    addEventListener('hashchange', event => {
+      if (returned) return;
+      document.querySelector(':target')?.classList[event.isTrusted ? 'remove' : 'add']('tex8web-seen');
+      jump();
+    });
+    addEventListener('tex8web-jump', jump);
+    scrolled(() => {
+      if (!jumping) return;
+      clearTimeout(timer);
+      jumping = false;
+      if (moved !== null && performance.now() - moved > 50) return;
+      scrollTo({ top: scrollY, behavior: 'instant' });
+      if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+    });
+    // (not a click on the controls, in the search, or on a heading's #,
+    // which leave the reading where it is)
+    document.addEventListener('click', event => {
+      if (jumping || event.target.closest?.('.tex8web-controls, #tex8web-search, .tex8web-permalink')) return;
+      document.querySelector(':target')?.classList.add('tex8web-seen');
+      CSS.highlights?.delete('tex8web-found');
+    }, true);
+  }
+
+  // The way back: an arrow beside the search button that scrolls back to
+  // the place a jump left (jumps()), once. It shows once the jump's scroll
+  // has stopped, and only when the jump moved the page more than half a
+  // window; a jump to where the reader is offers nothing and keeps the way
+  // back already offered. Jumps in a run, each starting within a second of
+  // the last one's end, as ] pressed several times, are one jump: the place
+  // kept is the one the first left. The arrow goes when its place is in
+  // view again. A place is the block on the reading line, a quarter down
+  // the window, and its top in the window, so that the way back lands
+  // there after a change of width.
+  //
+  // The return visit takes the same button, with a bookmark. The place
+  // where the reader left the page is kept in localStorage when the page is
+  // hidden, by the page's address, with the start of its block's text. A
+  // reload and Back or Forward keep the place themselves (restore()), so
+  // only another visit offers it: if it is more than half a window away,
+  // and its block still starts with that text. A visit in which the reader
+  // neither scrolled nor jumped keeps the place left before it. A jump
+  // away replaces the offer.
+  function back() {
+    const search = document.querySelector('.tex8web-search-button');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'tex8web-control tex8web-back';
+    button.hidden = true;
+    const icons = {
+      back: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 14 4.5 9.5 9 5M4.5 9.5h10a4.75 4.75 0 0 1 0 9.5H11"/></svg>',
+      left: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 4.5h8a2 2 0 0 1 2 2V20l-6-4.25L6 20V6.5a2 2 0 0 1 2-2Z"/></svg>'
+    };
+    button.innerHTML = icons.back;
+    search.before(button);
+    // (the blocks' tops grow in the document's order, but for notes beside
+    // the text, so the first block below the line is found by halving)
+    let blocks;
+    const all = () => blocks ??= document.querySelectorAll('main :is(h1, h2, h3, h4, h5, h6, p, pre, tr)');
+    const spot = () => {
+      const list = all(), line = innerHeight / 4;
+      let low = 0, high = list.length;
+      while (low < high) {
+        const mid = (low + high) >> 1;
+        if (list[mid].getBoundingClientRect().bottom > line) high = mid;
+        else low = mid + 1;
+      }
+      const el = list[low];
+      return { y: scrollY, el, top: el?.getBoundingClientRect().top };
+    };
+    const yOf = at => at.el ? scrollY + at.el.getBoundingClientRect().top - at.top : at.y;
+    const far = at => Math.abs(scrollY - yOf(at)) >= innerHeight / 2;
+    // the section of a place: the last heading above its reading line
+    const name = (y, left) => {
+      let heading = null;
+      for (const h of document.querySelectorAll('main :is(h1, h2, h3, h4, h5, h6)')) {
+        if (h.getBoundingClientRect().top + scrollY > y + innerHeight / 4) break;
+        heading = h;
+      }
+      if (!heading) return left ? labels.returnToPlace : labels.backToTop;
+      return filled(left ? 'returnTo' : 'backTo', { name: text(heading) });
+    };
+    // offered: the place, pending until the jump's scroll stops, with the
+    // way back offered before it. run: the place the run of jumps left,
+    // until a second after its last scroll stopped.
+    let offered = null, run = null, quiet;
+    const show = () => {
+      button.hidden = !offered || offered.pending;
+      if (button.hidden) return;
+      const left = offered.left === true;
+      if (button.classList.contains('tex8web-return') !== left) {
+        button.classList.toggle('tex8web-return', left);
+        button.innerHTML = left ? icons.left : icons.back;
+      }
+      button.title = name(yOf(offered.at), left);
+      button.setAttribute('aria-label', button.title);
+    };
+    const settle = () => {
+      if (run?.until === Infinity) run.until = performance.now() + 1000;
+      if (offered?.pending) offered = far(offered.at) ? { at: offered.at } : offered.before;
+      if (offered && !far(offered.at)) offered = null;
+      show();
+    };
+    let moved = false;
+    const offer = at => {
+      moved = true;
+      if (offered?.pending) at = offered.at;
+      else if (run && performance.now() < run.until) at = run.at;
+      run = { at, until: Infinity };
+      offered = { at, pending: true, before: offered?.pending ? offered.before : offered };
+      show();
+      clearTimeout(quiet);
+      quiet = setTimeout(settle, 400);
+    };
+    addEventListener('scroll', () => {
+      clearTimeout(quiet);
+      quiet = setTimeout(settle, 150);
+    }, { passive: true });
+    // (in the capture phase, before the link moves the page: a link in the
+    // text or the table of contents, or a search result. A heading's #
+    // copies its address and does not move the page.)
+    document.addEventListener('click', event => {
+      const a = event.target.closest?.('a[href]');
+      if (!a || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+        || a.matches('.tex8web-permalink') || !(a.closest('#tex8web-search') || here(a) || a.getAttribute('href') === '#')) return;
+      const at = spot();
+      setTimeout(() => offer(at));
+    }, true);
+    button.addEventListener('click', () => {
+      const y = yOf(offered.at);
+      offered = run = null;
+      moved = true;
+      show();
+      if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
+      root.classList.add('tex8web-smooth');
+      dispatchEvent(new Event('tex8web-jump'));
+      scrollTo({ top: y });
+    });
+
+    // the return visit (visibilitychange comes before pagehide, also as
+    // the page is left, in Chrome and Safari)
+    const key = `tex8web-left ${page(location.href)}`;
+    const start = el => el.textContent.trim().slice(0, 40);
+    scrolled(() => { moved = true; });
+    document.addEventListener('visibilitychange', () => {
+      const at = moved && document.hidden && spot();
+      if (!at?.el) return;
+      try {
+        localStorage.setItem(key, JSON.stringify({ i: Array.prototype.indexOf.call(all(), at.el), text: start(at.el), top: at.top }));
+      } catch {}
+    });
+    if (performance.getEntriesByType('navigation')[0]?.type !== 'navigate') return;
+    let kept = null;
+    try { kept = JSON.parse(localStorage.getItem(key)); } catch {}
+    if (!kept) return;
+    // (once the fonts have given the page its height)
+    document.fonts.ready.then(() => requestAnimationFrame(() => {
+      const el = all()[kept.i];
+      const at = { el, top: kept.top };
+      if (!el || start(el) !== kept.text || offered || !far(at)) return;
+      offered = { at, left: true };
+      show();
+    }));
+  }
+
   // The line a quarter down the window, read once the scrolling stops, is
   // put back where it was when the width changes. Scroll anchoring in Chrome
   // and Firefox keeps the top of the block that crosses the window's top,
@@ -1212,6 +1418,11 @@
     // A section's subsections shown or hidden at once. The function returned
     // slides them from their former state, so that the layout at its end
     // can be measured first.
+    // (shutRows: the rows last closed, whose closing slide hides them at its
+    // end. A slide's finish event is queued, and cancelling the slide does
+    // not take it back: [ and ] in a burst opened a section again before
+    // its closing slide's event, which then hid its rows.)
+    const shutRows = new WeakSet();
     const show = (section, open) => {
       const rows = under(section);
       section.querySelector('.tex8web-toc-more')?.setAttribute('aria-expanded', open);
@@ -1220,6 +1431,7 @@
       if (!isSection(section)) section.classList.toggle('tex8web-open', open);
       for (const row of rows) {
         row.getAnimations().forEach(animation => animation.cancel());
+        shutRows[open ? 'delete' : 'add'](row);
         row.classList.toggle('tex8web-open', open);
       }
       return duration => slide(rows, open, duration);
@@ -1233,7 +1445,7 @@
         const full = { height: `${row.getBoundingClientRect().height - parseFloat(top)}px`, paddingTop: top, clipPath: 'inset(0)' };
         const animation = row.animate(open ? [shut, full] : [full, shut], { duration, easing: 'ease', fill: 'forwards' });
         animation.onfinish = () => {
-          if (!open) row.classList.remove('tex8web-open');
+          if (shutRows.has(row)) row.classList.remove('tex8web-open');
           animation.cancel();
         };
       }
@@ -1450,17 +1662,36 @@
     };
     // A followed link: the entries track the page as it scrolls there, and
     // the link's entry is marked once the scrolling stops, as a heading on
-    // the last screen may never reach the line
-    let pending = false, timer;
+    // the last screen may never reach the line. Links followed faster than
+    // their scrolls, as [ and ] pressed in a burst, may leave the page short
+    // of the last one's target: the page then goes on to a heading of the
+    // table of contents, or to the top (retry), twice at most. Chrome may
+    // skip the scroll to the top for a # that comes as a smooth scroll
+    // ends. A target the page did not reach is not marked.
+    let pending = false, timer, tries = 0, retry = null;
     const wait = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        follow(aimed);
+        if (aimed && aimed === retry) {
+          const top = aimed.getBoundingClientRect().top, room = parseFloat(getComputedStyle(aimed).scrollMarginTop) || 0;
+          const end = scrollY >= root.scrollHeight - innerHeight - 1;
+          if (Math.abs(top - room) > 4 && !(end && top > room) && tries < 2) {
+            tries++;
+            dispatchEvent(new Event('tex8web-jump'));
+            aimed.scrollIntoView({ block: 'start' });
+            wait();
+            return;
+          }
+        }
+        const box = aimed !== root && aimed?.getBoundingClientRect();
+        if (!box || (box.bottom > 0 && box.top < innerHeight)) follow(aimed);
+        else update();
         aimed = null;
         place();
       }, 150);
     };
     const aim = heading => {
+      tries = 0;
       followed = null;
       aimed = heading;
       down = heading?.getBoundingClientRect().top > 0;
@@ -1510,9 +1741,11 @@
     // as a search result does (search()), so that Back leaves the page.
     document.addEventListener('click', event => {
       const a = event.target.closest?.('a[href*="#"]');
+      retry = null;
       if (!a || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const heading = a.getAttribute('href') === '#' ? root : here(a);
       if (!heading) return;
+      if (toc.contains(a)) retry = heading;
       // the box held where the reader clicked in it (place())
       const entry = toc.contains(a) && entries.find(entry => entry.heading === heading);
       browsed = entry ? sectionOf(entry.a) : null;
@@ -1531,6 +1764,15 @@
       let at = !aimed ? entries.indexOf(current) : entries.findLastIndex(entry => entry.heading === aimed
         || entry.heading.compareDocumentPosition(aimed) & Node.DOCUMENT_POSITION_FOLLOWING);
       if (step < 0 && !aimed && current?.heading.getBoundingClientRect().top < 0) at++;
+      // [ at the first heading or above it goes to the page's top, as the
+      // document's title in the table of contents does
+      if (at + step < 0 && aimed !== root && scrollY > 0) {
+        const top = Object.assign(document.createElement('a'), { href: '#', hidden: true });
+        toc.append(top);
+        top.click();
+        top.remove();
+        return;
+      }
       entries[at + step]?.a.click();
     });
     const release = () => {
@@ -1541,6 +1783,13 @@
       place();
     };
     scrolled(release);
+    // a change of width during a link's scroll ends it where the page is,
+    // as the reader's scrolling does
+    let width = innerWidth;
+    addEventListener('resize', () => {
+      if (innerWidth !== width && aimed) release();
+      width = innerWidth;
+    });
     // MathJax in the browser typesets an entry's math after the bar's copy
     // is made, and an entry in the closed drawer only when the drawer opens
     if (where) {
@@ -2580,9 +2829,9 @@
     // leaves with the bar (bar()). A result that lands on text is scrolled
     // to as a link's target is, an em below the window's top; to its
     // block's start instead when that is less than a third of the window
-    // above it. The text stays marked until the field changes or another
-    // link is followed. With a phone's keyboard up, the scroll waits until
-    // the keyboard has left (its resize of the visual viewport, about 25 ms
+    // above it. The text stays marked until the field changes or the first
+    // click after the jump (jumps()). With a phone's keyboard up, the scroll
+    // waits until the keyboard has left (its resize of the visual viewport, about 25 ms
     // after the blur on an iPhone): Safari on iPhone dropped a smooth
     // scroll begun while the keyboard was leaving, and the page jumped.
     // The keyboard is told by its size, not by the field's focus, which
@@ -2623,7 +2872,7 @@
         const old = location.href;
         history.replaceState(history.state, '', href);
         dispatchEvent(new HashChangeEvent('hashchange', { oldURL: old, newURL: location.href }));
-      }
+      } else dispatchEvent(new Event('tex8web-jump'));
       const top = text.getBoundingClientRect().top, start = block.getBoundingClientRect().top;
       // (css/tex8web.css's --tex8web-text-em)
       const em = parseFloat(getComputedStyle(root).fontSize) * (parseFloat(getComputedStyle(root).getPropertyValue('--tex8web-pdf-scale')) || 1);
@@ -2636,13 +2885,6 @@
       const mark = whole ? new StaticRange({ startContainer, startOffset, endContainer, endOffset }) : text;
       if (window.Highlight) CSS.highlights.set('tex8web-found', new Highlight(mark));
     };
-    // (a link followed: registered before contents() and near(), which
-    // prevent the click's default; a preview card's first tap and a #
-    // prevent it in the capture phase, as they follow no link)
-    document.addEventListener('click', event => {
-      if (event.target.closest?.('a[href]') && !event.defaultPrevented
-        && !(event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) CSS.highlights?.delete('tex8web-found');
-    });
 
     // (the popover is manual at every width: a click or tap beside it
     // leaves it open, so that the reader can copy from the page into it)
@@ -3769,7 +4011,7 @@
   // each feature separately: tex8web-head.js has already marked the page as
   // scripted, so one failed feature would leave the other features'
   // controls dead and the table of contents collapsed
-  for (const feature of [up, theme, column, bar, restore, anchor, smooth, sidenotes, edges, search, contents, near, previews, permalinks, copying, viewer]) {
+  for (const feature of [up, theme, column, bar, restore, jumps, back, anchor, smooth, sidenotes, edges, search, contents, near, previews, permalinks, copying, viewer]) {
     try {
       feature();
     } catch (error) {

@@ -28,7 +28,8 @@ if (performance.getEntriesByType('navigation')[0]?.type === 'reload' && location
 // the reader's own scrolling, told apart from a followed link's smooth
 // scroll, which fires only scroll events: a tex8web-scrolled event on the
 // window, which tex8web-page.js listens to. A tap, as on the bar, and
-// scrolling the table of contents leave the page where the link led. The
+// scrolling a table of contents with entries out of view leave the page
+// where the link led. The
 // listeners are added here, before the page is styled: WebKit restyles
 // every element when the window's first wheel listener is added, as its
 // event regions are part of each element's style.
@@ -37,7 +38,7 @@ if (performance.getEntriesByType('navigation')[0]?.type === 'reload' && location
   for (const type of ['wheel', 'touchmove', 'keydown']) {
     addEventListener(type, event => {
       if (type === 'keydown' ? !keys.includes(event.key) || event.target.closest?.('input, textarea')
-        : event.target.closest?.('#tex8web-toc')) return;
+        : event.target.closest?.('#tex8web-toc.tex8web-toc-scrolls')) return;
       dispatchEvent(new Event('tex8web-scrolled'));
     }, { passive: true });
   }

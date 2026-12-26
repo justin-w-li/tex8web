@@ -1601,7 +1601,8 @@ blockquote.quote, blockquote.quotation { margin-inline: 2.5rem; }
     .tex8web-tcb-inline > .tcolorbox-title > .tex8web-permalink {
         margin-inline-start: calc(-1 * (var(--tcb-padding-left) + var(--tcb-rule-left))); }
 }
-/* a link's target: the highlight, and one em of the body text as space
+/* a link's target: the highlight, until the first click after the jump
+   (tex8web-seen, tex8web-page.js), and one em of the body text as space
    above it. Above a heading, its space before if that is less, so that
    nothing above the heading shows (--tex8web-head-before, above) */
 :root { --tex8web-text-em: calc(var(--tex8web-pdf-scale, 1) * 1rem); }
@@ -1609,9 +1610,9 @@ blockquote.quote, blockquote.quotation { margin-inline: 2.5rem; }
 h1:target, h2:target, h3:target, h4:target, h5:target, h6:target,
     .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target {
     scroll-margin-top: min(var(--tex8web-head-before, var(--tex8web-text-em)), var(--tex8web-text-em)); }
-.partHead:target, .likepartHead:target, h2:target, h3:target, h4:target, h5:target, h6:target,
-    .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
-    .tex8web-term:target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target) {
+.partHead:target:not(.tex8web-seen), .likepartHead:target:not(.tex8web-seen), h2:target:not(.tex8web-seen), h3:target:not(.tex8web-seen), h4:target:not(.tex8web-seen), h5:target:not(.tex8web-seen), h6:target:not(.tex8web-seen),
+    .paragraphHead:target:not(.tex8web-seen), .likeparagraphHead:target:not(.tex8web-seen), .subparagraphHead:target:not(.tex8web-seen), .likesubparagraphHead:target:not(.tex8web-seen),
+    .tex8web-term:target:not(.tex8web-seen), .newtheorem:has(.head > a:target:not(.tex8web-seen)), .tcolorbox:has(> a:target:not(.tex8web-seen)) {
     background-color: var(--tex8web-highlight); }
 /* a footnote or \thanks note, by its mark's link back (tex8web-text.tex)
    or a \label in it; a mark in the text on the way back, a footnote's by
@@ -1619,21 +1620,21 @@ h1:target, h2:target, h3:target, h4:target, h5:target, h6:target,
    bibliography entry, its label and text. An entry's anchor is its label
    in biblatex's list, the start of its text in tex4ht's <section>, and,
    where natbib writes it twice without hyperref, its label's first child */
-.footnotetext:has(a:target),
-    .footnote-mark > a:target:not(.footnotetext *) > sup, a:target:has(> .thank-mark),
-    dl.thebibliography > dt:target, dl.thebibliography > dt:target + dd,
-    .thebibliography > dl > dt:has(+ dd > a:target), .thebibliography > dl > dd:has(> a:target),
-    .thebibliography > dl > dt:has(> a:target), .thebibliography > dl > dt:has(> a:target) + dd {
+.footnotetext:has(a:target:not(.tex8web-seen)),
+    .footnote-mark > a:target:not(.tex8web-seen):not(.footnotetext *) > sup, a:target:not(.tex8web-seen):has(> .thank-mark),
+    dl.thebibliography > dt:target:not(.tex8web-seen), dl.thebibliography > dt:target:not(.tex8web-seen) + dd,
+    .thebibliography > dl > dt:has(+ dd > a:target:not(.tex8web-seen)), .thebibliography > dl > dd:has(> a:target:not(.tex8web-seen)),
+    .thebibliography > dl > dt:has(> a:target:not(.tex8web-seen)), .thebibliography > dl > dt:has(> a:target:not(.tex8web-seen)) + dd {
     background-color: var(--tex8web-highlight); }
 /* an equation's anchors (marked in page.lua) come right before it, or for
    a gather and for a numbered picture after a blank line at the end of the
    paragraph before. The highlight goes on the first display after them,
    and for a picture on the display (tex8web-math.tex), whose number may
    be an empty \tag*{} */
-a.tex8web-eq-anchor:target ~ :is(.mathjax-env, .mathjax-block):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *) > mjx-container,
-a.tex8web-eq-anchor:target ~ .mathjax-block:has(> img):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *),
-p:has(> a.tex8web-eq-anchor-end:target) + .mathjax-block:has(> img),
-p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mjx-container {
+a.tex8web-eq-anchor:target:not(.tex8web-seen) ~ :is(.mathjax-env, .mathjax-block):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *) > mjx-container,
+a.tex8web-eq-anchor:target:not(.tex8web-seen) ~ .mathjax-block:has(> img):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *),
+p:has(> a.tex8web-eq-anchor-end:target:not(.tex8web-seen)) + .mathjax-block:has(> img),
+p:has(> a.tex8web-eq-anchor-end:target:not(.tex8web-seen)) + :is(.mathjax-env, .mathjax-block) > mjx-container {
     background-color: var(--tex8web-highlight); }
 
 /* --- controls and the table of contents (page.lua) -------------------- */
@@ -1843,35 +1844,46 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 .tex8web-toc .tableofcontents { margin-top: 0; font-size: 0.875em; line-height: 1.25; }
 .tex8web-toc .tableofcontents > span { padding-top: 0.3em; }
 /* (tex4ht hyphenates links. An entry's link fills its line to the
-   chevron, so that the highlight and the area to click are as wide for a
-   short entry as for one that wraps. Its lines are balanced, as a
-   heading's, which shortens the lines and not the link) */
+   chevron, and its lines are balanced, as a heading's, which shortens
+   the lines and not the link) */
 .tex8web-toc a { color: inherit; hyphens: manual; }
 .tex8web-toc .tableofcontents > span > a { flex: auto; text-wrap-style: balance; }
 /* (a link may be narrower than a formula in it too wide for the table
    of contents, which scrolls there. Any other link is as wide as its
    widest part that does not break, as a formula) */
 .tex8web-toc .tableofcontents > span > a:has(mjx-container[tex8web-wide], mjx-wide-part) { min-width: 0; }
-.tex8web-toc a[aria-current] { border-radius: 0.2em;
+/* (an entry is one target from its number to the column's edge: its
+   link covers the whole entry, and its chevron is a second target above
+   it. The highlight is drawn under the entry, from the 0.3em above it,
+   0.25em out on each side) */
+.tex8web-toc .tableofcontents > span { position: relative; isolation: isolate; }
+.tex8web-toc .tableofcontents > span::after { content: ""; position: absolute; z-index: -1;
+    inset: 0.3em -0.25em 0; border-radius: 0.2em; pointer-events: none; }
+.tex8web-toc .tableofcontents > span > a::before { content: ""; position: absolute; inset: 0; }
+.tex8web-toc .tableofcontents > span:has(> a[aria-current])::after {
     background-color: var(--tex8web-highlight); }
 /* (hover tint, as on the controls) */
 @media (hover: hover) {
-    .tex8web-toc a:not([aria-current]):hover { border-radius: 0.2em;
+    .tex8web-toc .tableofcontents > span:hover:not(:has(> a[aria-current]))::after {
         background-color: var(--tex8web-hover); }
+    .tex8web-toc-doctitle:hover { border-radius: 0.2em; background-color: var(--tex8web-hover); }
 }
 /* the chevron after a section with subsections (tex8web-page.js), which
    shows or hides them. Its width is in rem, as the column's, not in the
    text's em, so that in any document it is as far from the right edge as
    the text is from the left */
-.tex8web-toc-more { position: relative; flex: none; align-self: flex-start; width: 1rem;
+.tex8web-toc-more { position: relative; z-index: 1; display: flex; flex: none; align-self: flex-start;
+    align-items: center; justify-content: flex-end; width: 1rem; height: 1lh;
     margin-inline-start: auto; padding: 0; border: 0; font: inherit; line-height: inherit;
-    text-align: end; color: var(--tex8web-faint); background: none; cursor: pointer; opacity: 0; }
-/* (two sides of a rotated square, its middle moved to the math axis, a
-   quarter em above the baseline, as a parenthesis's middle is) */
+    color: var(--tex8web-faint); background: none; cursor: pointer; opacity: 0; }
+/* (two sides of a rotated square, its ink centered on the entry's first
+   line, and so in the middle of a one-line entry's highlight: a closed
+   chevron's ink is even about its middle, an open one's lies below it by
+   a quarter of the square's diagonal) */
 .tex8web-toc-more::before { content: ""; display: inline-block; box-sizing: border-box;
     width: 0.45em; height: 0.45em; margin-inline-end: 0.15em; border: solid currentColor;
-    border-width: 0 1.5px 1.5px 0; rotate: -45deg; translate: 0 -0.025em; }
-.tex8web-toc-more[aria-expanded="true"]::before { rotate: 45deg; translate: 0 -0.185em; }
+    border-width: 0 1.5px 1.5px 0; rotate: -45deg; }
+.tex8web-toc-more[aria-expanded="true"]::before { rotate: 45deg; translate: 0 calc(-0.45em * 0.3536); }
 .tex8web-toc-more[aria-expanded="true"], .tableofcontents > span:hover > .tex8web-toc-more { opacity: 1; }
 .tex8web-toc-more:focus-visible, .tableofcontents > span > .tex8web-toc-more:hover { opacity: 1;
     color: var(--tex8web-text); }
@@ -1886,8 +1898,8 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 }
 /* (the section being read is highlighted when its subsections, which
    would hold the mark, are hidden) */
-.tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a {
-    border-radius: 0.2em; background-color: var(--tex8web-highlight); }
+.tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"])::after {
+    background-color: var(--tex8web-highlight); }
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .subsectionToc:not(.tex8web-open),
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .likesubsectionToc:not(.tex8web-open),
 .tex8web-js .tex8web-toc:not(.tex8web-toc-all) .tableofcontents > .subsubsectionToc:not(.tex8web-open),
@@ -1938,6 +1950,16 @@ p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mj
 @media (--tex8web-wide) {
     .tex8web-search-button { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 0.625rem);
         right: 0.875rem; background-color: var(--tex8web-bg);
+        box-shadow: 0 0 0 0.125rem var(--tex8web-bg); }
+}
+/* the way back (tex8web-page.js): left of the search button, as the
+   controls are spaced */
+.tex8web-back[hidden] { display: none; }
+.tex8web-back { margin-inline-start: auto; }
+.tex8web-back:not([hidden]) + .tex8web-search-button { margin-inline-start: 0; }
+@media (--tex8web-wide) {
+    .tex8web-back { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 0.625rem);
+        right: calc(0.875rem + 2.125rem); background-color: var(--tex8web-bg);
         box-shadow: 0 0 0 0.125rem var(--tex8web-bg); }
 }
 /* the search: from 48rem a sidebar in the window's top right corner, as
@@ -2365,6 +2387,7 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     :root:active-view-transition .tex8web-repository { view-transition-name: tex8web-repository; }
     :root:active-view-transition .tex8web-where { view-transition-name: tex8web-where; }
     :root:active-view-transition .tex8web-search-button { view-transition-name: tex8web-search-button; }
+    :root:active-view-transition .tex8web-back { view-transition-name: tex8web-back; }
     :root:active-view-transition .tex8web-toc { view-transition-name: tex8web-toc; }
     /* the transition ends with its longest animation. The groups'
        defaults (0.25 s) move the controls */
@@ -2426,15 +2449,15 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 /* (on a wide screen the controls stay above the cover, where the filter
    would turn their grays far lighter or darker, and move to their new
    colors with the fade (below). Their box shows the cover through it
-   until the fade ends, and the search button has no ring until then. A
+   until the fade ends, and the search button and the way back have no ring until then. A
    narrow bar stays under the cover, as it spans
    the page and its colors are the page's) */
 @media (--tex8web-wide) {
     .tex8web-cover { z-index: 9; }
     .tex8web-from-light .tex8web-controls, .tex8web-from-dark .tex8web-controls {
         background-color: transparent; }
-    .tex8web-from-light .tex8web-search-button, .tex8web-from-dark .tex8web-search-button {
-        box-shadow: none; }
+    .tex8web-from-light .tex8web-search-button, .tex8web-from-dark .tex8web-search-button,
+    .tex8web-from-light .tex8web-back, .tex8web-from-dark .tex8web-back { box-shadow: none; }
 }
 /* the page's grays and tints under the cover: from the switch until the
    cover fades, each shows the color that the cover's filter turns into
@@ -2537,64 +2560,66 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     --tex8web-x-color: #9C9C9C; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
 .tex8web-from-dark .tex8web-toc-more {
     --tex8web-x-color: #C6BFBB; animation: tex8web-recolor-color var(--tex8web-fade) ease-out backwards; }
-.tex8web-from-light .partHead:target,
-.tex8web-from-light .likepartHead:target,
-.tex8web-from-light h2:target,
-.tex8web-from-light h3:target,
-.tex8web-from-light h4:target,
-.tex8web-from-light h5:target,
-.tex8web-from-light h6:target,
-.tex8web-from-light .paragraphHead:target,
-.tex8web-from-light .likeparagraphHead:target,
-.tex8web-from-light .subparagraphHead:target,
-.tex8web-from-light .likesubparagraphHead:target,
-.tex8web-from-light .tex8web-term:target,
-.tex8web-from-light .newtheorem:has(.head > a:target),
-.tex8web-from-light .tcolorbox:has(> a:target),
-.tex8web-from-light .footnotetext:has(a:target),
-.tex8web-from-light .footnote-mark > a:target:not(.footnotetext *) > sup,
-.tex8web-from-light a:target:has(> .thank-mark),
-.tex8web-from-light dl.thebibliography > dt:target,
-.tex8web-from-light dl.thebibliography > dt:target + dd,
-.tex8web-from-light .thebibliography > dl > dt:has(+ dd > a:target),
-.tex8web-from-light .thebibliography > dl > dd:has(> a:target),
-.tex8web-from-light .thebibliography > dl > dt:has(> a:target),
-.tex8web-from-light .thebibliography > dl > dt:has(> a:target) + dd,
-.tex8web-from-light .tex8web-toc a[aria-current],
-.tex8web-from-light .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
+.tex8web-from-light .partHead:target:not(.tex8web-seen),
+.tex8web-from-light .likepartHead:target:not(.tex8web-seen),
+.tex8web-from-light h2:target:not(.tex8web-seen),
+.tex8web-from-light h3:target:not(.tex8web-seen),
+.tex8web-from-light h4:target:not(.tex8web-seen),
+.tex8web-from-light h5:target:not(.tex8web-seen),
+.tex8web-from-light h6:target:not(.tex8web-seen),
+.tex8web-from-light .paragraphHead:target:not(.tex8web-seen),
+.tex8web-from-light .likeparagraphHead:target:not(.tex8web-seen),
+.tex8web-from-light .subparagraphHead:target:not(.tex8web-seen),
+.tex8web-from-light .likesubparagraphHead:target:not(.tex8web-seen),
+.tex8web-from-light .tex8web-term:target:not(.tex8web-seen),
+.tex8web-from-light .newtheorem:has(.head > a:target:not(.tex8web-seen)),
+.tex8web-from-light .tcolorbox:has(> a:target:not(.tex8web-seen)),
+.tex8web-from-light .footnotetext:has(a:target:not(.tex8web-seen)),
+.tex8web-from-light .footnote-mark > a:target:not(.tex8web-seen):not(.footnotetext *) > sup,
+.tex8web-from-light a:target:not(.tex8web-seen):has(> .thank-mark),
+.tex8web-from-light dl.thebibliography > dt:target:not(.tex8web-seen),
+.tex8web-from-light dl.thebibliography > dt:target:not(.tex8web-seen) + dd,
+.tex8web-from-light .thebibliography > dl > dt:has(+ dd > a:target:not(.tex8web-seen)),
+.tex8web-from-light .thebibliography > dl > dd:has(> a:target:not(.tex8web-seen)),
+.tex8web-from-light .thebibliography > dl > dt:has(> a:target:not(.tex8web-seen)),
+.tex8web-from-light .thebibliography > dl > dt:has(> a:target:not(.tex8web-seen)) + dd,
+.tex8web-from-light .tex8web-toc .tableofcontents > span:has(> a[aria-current])::after,
+.tex8web-from-light .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"])::after,
 .tex8web-from-light .tex8web-tinted {
     --tex8web-x-background: #73747B; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
-.tex8web-from-dark .partHead:target,
-.tex8web-from-dark .likepartHead:target,
-.tex8web-from-dark h2:target,
-.tex8web-from-dark h3:target,
-.tex8web-from-dark h4:target,
-.tex8web-from-dark h5:target,
-.tex8web-from-dark h6:target,
-.tex8web-from-dark .paragraphHead:target,
-.tex8web-from-dark .likeparagraphHead:target,
-.tex8web-from-dark .subparagraphHead:target,
-.tex8web-from-dark .likesubparagraphHead:target,
-.tex8web-from-dark .tex8web-term:target,
-.tex8web-from-dark .newtheorem:has(.head > a:target),
-.tex8web-from-dark .tcolorbox:has(> a:target),
-.tex8web-from-dark .footnotetext:has(a:target),
-.tex8web-from-dark .footnote-mark > a:target:not(.footnotetext *) > sup,
-.tex8web-from-dark a:target:has(> .thank-mark),
-.tex8web-from-dark dl.thebibliography > dt:target,
-.tex8web-from-dark dl.thebibliography > dt:target + dd,
-.tex8web-from-dark .thebibliography > dl > dt:has(+ dd > a:target),
-.tex8web-from-dark .thebibliography > dl > dd:has(> a:target),
-.tex8web-from-dark .thebibliography > dl > dt:has(> a:target),
-.tex8web-from-dark .thebibliography > dl > dt:has(> a:target) + dd,
-.tex8web-from-dark .tex8web-toc a[aria-current],
-.tex8web-from-dark .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
+.tex8web-from-dark .partHead:target:not(.tex8web-seen),
+.tex8web-from-dark .likepartHead:target:not(.tex8web-seen),
+.tex8web-from-dark h2:target:not(.tex8web-seen),
+.tex8web-from-dark h3:target:not(.tex8web-seen),
+.tex8web-from-dark h4:target:not(.tex8web-seen),
+.tex8web-from-dark h5:target:not(.tex8web-seen),
+.tex8web-from-dark h6:target:not(.tex8web-seen),
+.tex8web-from-dark .paragraphHead:target:not(.tex8web-seen),
+.tex8web-from-dark .likeparagraphHead:target:not(.tex8web-seen),
+.tex8web-from-dark .subparagraphHead:target:not(.tex8web-seen),
+.tex8web-from-dark .likesubparagraphHead:target:not(.tex8web-seen),
+.tex8web-from-dark .tex8web-term:target:not(.tex8web-seen),
+.tex8web-from-dark .newtheorem:has(.head > a:target:not(.tex8web-seen)),
+.tex8web-from-dark .tcolorbox:has(> a:target:not(.tex8web-seen)),
+.tex8web-from-dark .footnotetext:has(a:target:not(.tex8web-seen)),
+.tex8web-from-dark .footnote-mark > a:target:not(.tex8web-seen):not(.footnotetext *) > sup,
+.tex8web-from-dark a:target:not(.tex8web-seen):has(> .thank-mark),
+.tex8web-from-dark dl.thebibliography > dt:target:not(.tex8web-seen),
+.tex8web-from-dark dl.thebibliography > dt:target:not(.tex8web-seen) + dd,
+.tex8web-from-dark .thebibliography > dl > dt:has(+ dd > a:target:not(.tex8web-seen)),
+.tex8web-from-dark .thebibliography > dl > dd:has(> a:target:not(.tex8web-seen)),
+.tex8web-from-dark .thebibliography > dl > dt:has(> a:target:not(.tex8web-seen)),
+.tex8web-from-dark .thebibliography > dl > dt:has(> a:target:not(.tex8web-seen)) + dd,
+.tex8web-from-dark .tex8web-toc .tableofcontents > span:has(> a[aria-current])::after,
+.tex8web-from-dark .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"])::after,
 .tex8web-from-dark .tex8web-tinted {
     --tex8web-x-background: #E8E1E3; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 @media (hover: hover) {
-    .tex8web-from-light .tex8web-toc a:not([aria-current]):hover {
+    .tex8web-from-light .tex8web-toc .tableofcontents > span:hover:not(:has(> a[aria-current]))::after,
+    .tex8web-from-light .tex8web-toc-doctitle:hover {
         --tex8web-x-background: #717171; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
-    .tex8web-from-dark .tex8web-toc a:not([aria-current]):hover {
+    .tex8web-from-dark .tex8web-toc .tableofcontents > span:hover:not(:has(> a[aria-current]))::after,
+    .tex8web-from-dark .tex8web-toc-doctitle:hover {
         --tex8web-x-background: #EEEBE9; animation: tex8web-recolor-background var(--tex8web-fade) ease-out backwards; }
 }
 /* the old page is gone by 45% of the transition, and the new one starts
@@ -2625,13 +2650,12 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     .tex8web-control, .tex8web-search-results [role="option"] > a { corner-shape: squircle; border-radius: 0.675rem; }
     .tex8web-preview { corner-shape: squircle; border-radius: 0.9rem; }
     .tex8web-copied { corner-shape: squircle; border-radius: 10.8px; }
-    .tex8web-toc a[aria-current],
-    .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
+    .tex8web-toc .tableofcontents > span::after,
     .tex8web-sidenote.tex8web-pointed { corner-shape: squircle; border-radius: 0.36em; }
     .tex8web-search-results mark { corner-shape: squircle; border-radius: 0.27em; }
     .tex8web-search-results .tex8web-search-hit { corner-shape: squircle; border-radius: 0.18em; }
     @media (hover: hover) {
-        .tex8web-toc a:not([aria-current]):hover { corner-shape: squircle; border-radius: 0.36em; }
+        .tex8web-toc-doctitle:hover { corner-shape: squircle; border-radius: 0.36em; }
     }
     @media (min-width: 48rem) {
         .tex8web-search { corner-shape: squircle; border-radius: 0 0 0 0.9rem; }
@@ -2660,14 +2684,18 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
        search's highlighted result, in the system's highlight colors. Not
        adjusted: Chrome draws a backplate in the background's color behind
        adjusted text, which would hide text in the highlight's text color */
-    .tex8web-toc a[aria-current],
-    .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
+    .tex8web-toc .tableofcontents > span:has(> a[aria-current]),
+    .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]),
     .tex8web-search-results [aria-selected="true"] > a {
-        forced-color-adjust: none; color: HighlightText; background-color: Highlight; }
+        forced-color-adjust: none; color: HighlightText; }
+    .tex8web-toc .tableofcontents > span:has(> a[aria-current])::after,
+    .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"])::after,
+    .tex8web-search-results [aria-selected="true"] > a {
+        forced-color-adjust: none; background-color: Highlight; }
     /* (as is colored text in them, but for a search's marks; !important,
        to outweigh style attributes) */
-    :is(.tex8web-toc a[aria-current],
-        .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]) > a,
+    :is(.tex8web-toc .tableofcontents > span:has(> a[aria-current]),
+        .tex8web-toc:not(.tex8web-toc-all) .tex8web-reading:has(> .tex8web-toc-more[aria-expanded="false"]),
         .tex8web-search-results [aria-selected="true"] > a) *:not(mark, .tex8web-search-hit) {
         color: inherit !important; }
     /* the words a search matched, in the system's mark colors */
@@ -2677,18 +2705,18 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
     /* a link's target, outlined, as its highlight is dropped (the
        selectors of its rules above). A formula that scrolls sideways
        drops its fades, whose mask would hide the outline */
-    .partHead:target, .likepartHead:target, h2:target, h3:target, h4:target, h5:target, h6:target,
-        .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
-        .tex8web-term:target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target),
-    .footnotetext:has(a:target),
-        .footnote-mark > a:target:not(.footnotetext *) > sup, a:target:has(> .thank-mark),
-        dl.thebibliography > dt:target, dl.thebibliography > dt:target + dd,
-        .thebibliography > dl > dt:has(+ dd > a:target), .thebibliography > dl > dd:has(> a:target),
-        .thebibliography > dl > dt:has(> a:target), .thebibliography > dl > dt:has(> a:target) + dd,
-    a.tex8web-eq-anchor:target ~ :is(.mathjax-env, .mathjax-block):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *) > mjx-container,
-    a.tex8web-eq-anchor:target ~ .mathjax-block:has(> img):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *),
-    p:has(> a.tex8web-eq-anchor-end:target) + .mathjax-block:has(> img),
-    p:has(> a.tex8web-eq-anchor-end:target) + :is(.mathjax-env, .mathjax-block) > mjx-container {
+    .partHead:target:not(.tex8web-seen), .likepartHead:target:not(.tex8web-seen), h2:target:not(.tex8web-seen), h3:target:not(.tex8web-seen), h4:target:not(.tex8web-seen), h5:target:not(.tex8web-seen), h6:target:not(.tex8web-seen),
+        .paragraphHead:target:not(.tex8web-seen), .likeparagraphHead:target:not(.tex8web-seen), .subparagraphHead:target:not(.tex8web-seen), .likesubparagraphHead:target:not(.tex8web-seen),
+        .tex8web-term:target:not(.tex8web-seen), .newtheorem:has(.head > a:target:not(.tex8web-seen)), .tcolorbox:has(> a:target:not(.tex8web-seen)),
+    .footnotetext:has(a:target:not(.tex8web-seen)),
+        .footnote-mark > a:target:not(.tex8web-seen):not(.footnotetext *) > sup, a:target:not(.tex8web-seen):has(> .thank-mark),
+        dl.thebibliography > dt:target:not(.tex8web-seen), dl.thebibliography > dt:target:not(.tex8web-seen) + dd,
+        .thebibliography > dl > dt:has(+ dd > a:target:not(.tex8web-seen)), .thebibliography > dl > dd:has(> a:target:not(.tex8web-seen)),
+        .thebibliography > dl > dt:has(> a:target:not(.tex8web-seen)), .thebibliography > dl > dt:has(> a:target:not(.tex8web-seen)) + dd,
+    a.tex8web-eq-anchor:target:not(.tex8web-seen) ~ :is(.mathjax-env, .mathjax-block):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *) > mjx-container,
+    a.tex8web-eq-anchor:target:not(.tex8web-seen) ~ .mathjax-block:has(> img):not(a.tex8web-eq-anchor:target ~ :not(a.tex8web-eq-anchor) ~ *),
+    p:has(> a.tex8web-eq-anchor-end:target:not(.tex8web-seen)) + .mathjax-block:has(> img),
+    p:has(> a.tex8web-eq-anchor-end:target:not(.tex8web-seen)) + :is(.mathjax-env, .mathjax-block) > mjx-container {
         outline: 2px solid Highlight; mask-image: none; }
     /* (a footnote's tint in place of a card, dropped as the highlight is) */
     .tex8web-sidenote.tex8web-pointed { outline: 2px solid Highlight; }

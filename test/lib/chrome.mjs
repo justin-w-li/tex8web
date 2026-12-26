@@ -207,6 +207,14 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
 
   async function attach(targetId, url, { javascript = true, width = 1000, height = 900, colorScheme = 'light', reducedMotion = false, forcedColors = false, moreContrast = false, before, touch = false, fontSize, mobile = false }) {
     const page = await connect(`ws://127.0.0.1:${port}/devtools/page/${targetId}`);
+    // (each tab starts with its page's localStorage empty, as on a first
+    // visit: an earlier tab's return visit, tex8web-page.js, showed its
+    // bookmark in a later check of the same page. Chrome takes file:///
+    // for the origin of every file, and refuses file://)
+    const { protocol, origin } = new URL(url);
+    if (protocol === 'file:' || protocol.startsWith('http')) {
+      await page.send('Storage.clearDataForOrigin', { origin: protocol === 'file:' ? 'file:///' : origin, storageTypes: 'local_storage' });
+    }
     // (mobile: a phone in Chrome's device mode, which reads the page's
     // viewport meta tag)
     await page.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile });

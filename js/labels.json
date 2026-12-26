@@ -27,5 +27,9 @@
   "caseIgnored": "Showing results with letter case ignored.",
   "noSuch": "No {name} {n}.",
   "result": "{n} result",
-  "results": "{n} results"
+  "results": "{n} results",
+  "backTo": "Back to {name}",
+  "backToTop": "Back to the top",
+  "returnTo": "Return to {name}",
+  "returnToPlace": "Return to where you left off"
 }

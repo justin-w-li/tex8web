@@ -443,7 +443,7 @@ Each word of a search matches the start of a word, and a number matches only as 
 
 A kind of theorem or box before the words lists only that kind, as `thm 4.2`, `def: independence`, or `def:` alone. When no theorem 4.2 exists, `thm 4.2` lists what has 4.2, and a line over the results says so. A kind is written as its name, the start of its name, or some of its letters in order. A term counts as the kind of the theorem it is defined in.
 
-Accents are ignored. Letter case is ignored in the text. In math, a capital finds only a capital, unless no capital matches, which a line over the results says. A search between dollar signs, as `$X$`, matches the math's letter case. A Greek letter is found by its TeX name, as σ by `sigma` and Σ by `Sigma`, and any symbol or operator by its TeX command, as ∈ by `\in` and max by `\max`. Math is also found in the form it is [copied](#copying-text-with-math) in, as x² by `x^2`, ½ by `1/2`, and σ² by `sigma^2` or `\sigma^2`, and as TeX, as `\frac{1}{2}`, `\hat\theta`, and `X^\top X`. Two spellings that draw the same sign find each other, as `|` and `\mid`, `\hat` and `\widehat`, and `X^T` and `X^\top`. A math font typed, as in `\mathbf{Y}`, or a letter in its font, as ℝ, finds only letters in that font, unless none matches. Macros of your own are not read in a search: a formula that uses one is found by what the macro stands for. Readers choose a result with the arrow keys or the pointer, and go to it with Enter or a click. Enter with no result chosen goes to the first. Escape, the close button, or a result followed closes the search. The query stays, and is selected when the search opens again. Text selected on the page, up to 64 characters on one line, is searched for when the search opens. A match in the text, and a word in a definition, stay marked on the page until the field changes or another link is followed.
+Accents are ignored. Letter case is ignored in the text. In math, a capital finds only a capital, unless no capital matches, which a line over the results says. A search between dollar signs, as `$X$`, matches the math's letter case. A Greek letter is found by its TeX name, as σ by `sigma` and Σ by `Sigma`, and any symbol or operator by its TeX command, as ∈ by `\in` and max by `\max`. Math is also found in the form it is [copied](#copying-text-with-math) in, as x² by `x^2`, ½ by `1/2`, and σ² by `sigma^2` or `\sigma^2`, and as TeX, as `\frac{1}{2}`, `\hat\theta`, and `X^\top X`. Two spellings that draw the same sign find each other, as `|` and `\mid`, `\hat` and `\widehat`, and `X^T` and `X^\top`. A math font typed, as in `\mathbf{Y}`, or a letter in its font, as ℝ, finds only letters in that font, unless none matches. Macros of your own are not read in a search: a formula that uses one is found by what the macro stands for. Readers choose a result with the arrow keys or the pointer, and go to it with Enter or a click. Enter with no result chosen goes to the first. Escape, the close button, or a result followed closes the search. The query stays, and is selected when the search opens again. Text selected on the page, up to 64 characters on one line, is searched for when the search opens. A match in the text, and a word in a definition, stay marked on the page until the field changes or until readers click on the page once it has stopped moving.
 
 The page beside the search can be read, scrolled, and clicked while the search is open, so that readers can copy text from it into the field. On a phone, the page shows below the field while the query is empty, and scrolling it puts the keyboard away. The search and the table of contents drawer close each other.
 
@@ -451,7 +451,7 @@ The page beside the search can be read, scrolled, and clicked while the search i
 
 - **`/`**: Open the search, or go to its field.
 - **Command-K or Control-K**: Open or close the search.
-- **`[` and `]`**: Go to the entry before or after the one being read in the table of contents, as a click on it does. In the middle of a section, `[` goes to the section's start.
+- **`[` and `]`**: Go to the entry before or after the one being read in the table of contents, as a click on it does. In the middle of a section, `[` goes to the section's start, and at the first heading or above it, to the top of the page.
 
 `/`, `[`, and `]` do nothing while a text field has focus, or with Command or Control held.
 
@@ -526,7 +526,13 @@ When a reader points at a reference, a citation, a footnote mark, or a link to a
 
 ### Following a link
 
-A link's target is highlighted when readers follow the link: a heading, a theorem, a box, an equation, a term, a footnote, a `\thanks` note, a bibliography entry, or the mark in the text on the way back from a note. The highlight stays until readers follow another link. After a reload, no target is highlighted.
+A link's target is highlighted when readers follow the link: a heading, a theorem, a box, an equation, a term, a footnote, a `\thanks` note, a bibliography entry, or the mark in the text on the way back from a note. The highlight stays until readers click on the page once it has stopped moving. After a reload, no target is highlighted.
+
+When readers scroll while the page moves to a link's target, with the wheel, a finger, or a key, the page stops where it is, and the target leaves the address after the `#`.
+
+When a link in the text, an entry of the table of contents, a search result, or `[` and `]` move the page far, an arrow appears beside the search button once the page stops. The arrow takes readers back to where they were, and goes once they are there again. Several such moves in quick succession count as one, so the arrow goes back to where the first one started. Going back with the arrow takes the target out of the address.
+
+When readers open a page again, from a link, the browser's bookmarks, or the address bar, a bookmark icon beside the search button takes them back to where they left off. It appears once, when that place is far from where the page opened, and goes once they are there or follow a link far away. The place is saved in the browser, for each page, and is never sent.
 
 A link to a footnote, a `\thanks` note, a mark on the way back, or a bibliography entry scrolls the page only as far as it takes to show the whole target, clear of the window's edge. A target already on the screen is highlighted without a scroll.
 

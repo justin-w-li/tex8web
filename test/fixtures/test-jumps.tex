@@ -1,0 +1,48 @@
+% Jumps within a long page and the way back: sections with subsections,
+% each several windows tall, so that a jump moves the page more than half
+% a window; a reference, an equation's reference, and a citation from the
+% first section to the last; a theorem the text refers to; and a section
+% with no subsections between two that have them.
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newcommand\filler{Each part of this page is long enough that a jump from
+one part to another moves the page by more than half a window, so that
+the way back to the place left is offered once the jump has ended. The
+words are the same in every paragraph, and only the headings and the
+references differ from one part to the next.\par}
+\newcommand\block[1]{\filler\filler\filler\filler\filler\filler#1\filler\filler\filler\filler\filler\filler}
+\begin{document}
+\tableofcontents
+\section{Start}\label{sec:start}
+\block{See Theorem~\ref{thm:end}, equation~\eqref{eq:end}, and
+\cite{far} for what the last section proves.}
+\subsection{Start one}
+\block{}
+\subsection{Start two}
+\block{}
+\section{Middle}
+\block{}
+\subsection{Middle one}
+\block{}
+\subsection{Middle two}
+\block{}
+\section{Plain}
+\block{}
+\section{End}
+\subsection{End one}
+\block{}
+\begin{theorem}\label{thm:end}
+The last theorem of the page.
+\end{theorem}
+\begin{equation}\label{eq:end}
+a + b = c.
+\end{equation}
+\block{Back to Section~\ref{sec:start}.}
+\subsection{End two}
+\block{}
+\begin{thebibliography}{1}
+\bibitem{far} A far reference.
+\end{thebibliography}
+\end{document}

@@ -4514,11 +4514,13 @@ const systemColor = `(name => {
 const forcedToc = `(async () => {
   const frames = () => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
   const want = ${systemColor}('HighlightText') + ' on ' + ${systemColor}('Highlight');
-  const colors = a => {
+  // (an entry's highlight is its row's ::after, css/tex8web.css)
+  const colors = (a, entry = true) => {
     if (!a) return null;
     const style = getComputedStyle(a);
     const odd = [...a.querySelectorAll('*')].filter(el => getComputedStyle(el).color !== style.color).length;
-    return style.color + ' on ' + style.backgroundColor + (odd ? ', ' + odd + ' parts in other colors' : '');
+    return style.color + ' on ' + (entry ? getComputedStyle(a.parentElement, '::after') : style).backgroundColor
+      + (odd ? ', ' + odd + ' parts in other colors' : '');
   };
   const seen = {};
   [...document.querySelectorAll('h4')].find(h => h.textContent.includes('red'))?.scrollIntoView();
@@ -4536,7 +4538,7 @@ const forcedToc = `(async () => {
   input.dispatchEvent(new Event('input'));
   input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' }));
   await frames();
-  seen.selected = colors(document.querySelector('.tex8web-search-results [aria-selected="true"] > a'));
+  seen.selected = colors(document.querySelector('.tex8web-search-results [aria-selected="true"] > a'), false);
   return { want, ...seen };
 })()`;
 async function forcedColored(chrome, file, doc) {

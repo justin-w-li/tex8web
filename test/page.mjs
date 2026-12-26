@@ -2103,6 +2103,376 @@ async function bracketing(chrome, file) {
   });
 }
 
+// Jumps on test-jumps.tex: the page still for 10 frames, then 500 ms more,
+// in which the way back's place is settled
+const jumpSettled = `new Promise(done => {
+  let y = NaN, same = 0;
+  const frame = () => {
+    same = scrollY === y ? same + 1 : 0;
+    y = scrollY;
+    if (same < 10) requestAnimationFrame(frame);
+    else setTimeout(done, 500);
+  };
+  requestAnimationFrame(frame);
+})`;
+// the way back's title while it is shown, the page's place, and its hash
+const jumpState = `(async () => {
+  await ${jumpSettled};
+  const button = document.querySelector('.tex8web-back');
+  return { back: button && !button.hidden ? button.title : null, y: Math.round(scrollY), hash: location.hash };
+})()`;
+// a click with the mouse at the middle of the first element that a
+// selector names, scrolled into view first if out of it
+const clickOn = async (page, selector) => {
+  const at = await page.evaluate(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    let box = el.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > innerHeight) {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      box = el.getBoundingClientRect();
+    }
+    return [box.left + Math.min(box.width / 2, 20), box.top + box.height / 2];
+  })()`);
+  await page.mouse('moved', ...at, { button: 'none', buttons: 0 });
+  await page.mouse('pressed', ...at);
+  await page.mouse('released', ...at);
+};
+const jumpTop = page => page.evaluate(`(async () => {
+  dispatchEvent(new WheelEvent('wheel'));
+  scrollTo({ top: 0, behavior: 'instant' });
+  history.replaceState(history.state, '', location.pathname);
+  await ${jumpSettled};
+})()`);
+
+// The way back after a link in the text, a table of contents entry, a
+// search result, and a run of ] presses, offered only past half a window
+// and kept by a jump to where the reader is; its use, which lands on the
+// place left and drops the hash from the address; and on a phone, in the
+// bar beside the search button
+async function wayingBack(chrome, file) {
+  const problems = [];
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const state = () => page.evaluate(jumpState);
+    const use = async (what, y) => {
+      await clickOn(page, '.tex8web-back');
+      const after = await state();
+      if (after.back || Math.abs(after.y - y) > 2 || after.hash) {
+        problems.push(`${what}, the way back used: at ${after.y}px, not ${y}px, ${after.back ? 'still shown' : 'hidden'}, address ${after.hash || 'without #'}`);
+      }
+    };
+    // a link in the text, from the middle of the first section
+    await page.evaluate(`document.querySelector('main a[href="#thm-end"]').scrollIntoView({ block: 'center', behavior: 'instant' })`);
+    const from = await state();
+    await clickOn(page, 'main a[href="#thm-end"]');
+    let at = await state();
+    if (at.back !== 'Back to 1 Start') problems.push(`a reference followed: the way back ${at.back ? `titled "${at.back}"` : 'not shown'}`);
+    else await use('a reference followed', from.y);
+
+    // an entry of the table of contents, and the same entry again, which
+    // keeps the way back already shown
+    await jumpTop(page);
+    await clickOn(page, '#tex8web-toc a[href="#end"]');
+    at = await state();
+    if (!at.back?.startsWith('Back to ')) problems.push(`an entry followed: the way back ${at.back ? `titled "${at.back}"` : 'not shown'}`);
+    await clickOn(page, '#tex8web-toc a[href="#end"]');
+    const again = await state();
+    if (again.back !== at.back || again.y !== at.y) problems.push(`the entry followed again: the way back ${again.back ? `titled "${again.back}"` : 'not shown'}, at ${again.y}px, not ${at.y}px`);
+    else await use('an entry followed', 0);
+
+    // a jump of less than half a window offers nothing
+    await page.evaluate(`document.getElementById('middle-one').scrollIntoView({ behavior: 'instant' }); scrollBy({ top: -100, behavior: 'instant' })`);
+    await state();
+    await clickOn(page, '#tex8web-toc a[href="#middle-one"]');
+    at = await state();
+    if (at.back) problems.push(`a jump of 100px: the way back shown, titled "${at.back}"`);
+
+    // ] three times, each within a second of the last one's end: one way
+    // back, to the first one's place. After a pause, a new run.
+    await jumpTop(page);
+    for (let i = 0; i < 3; i++) {
+      await page.press(']', 221);
+      at = await state();
+    }
+    if (!at.back) problems.push(`] three times: at ${at.hash || 'no #'}, the way back not shown`);
+    else {
+      await use('] three times', 0);
+      await page.press(']', 221);
+      await state();
+      await new Promise(done => setTimeout(done, 1200));
+      const place = (await state()).y;
+      await page.press(']', 221);
+      await page.press(']', 221);
+      at = await state();
+      if (at.back) await use('] after a pause', place);
+      else problems.push('] after a pause: the way back not shown');
+    }
+
+    // a search result
+    await jumpTop(page);
+    await clickOn(page, '.tex8web-search-button');
+    await page.evaluate(`(() => {
+      const input = document.querySelector('.tex8web-search-field');
+      input.value = 'last theorem';
+      input.dispatchEvent(new Event('input'));
+    })()`);
+    await page.evaluate(`document.querySelector('.tex8web-search-results [role="option"] a').click()`);
+    at = await state();
+    if (!at.back?.startsWith('Back to ')) problems.push(`a search result followed: the way back ${at.back ? `titled "${at.back}"` : 'not shown'}`);
+    else await use('a search result followed', 0);
+  });
+
+  // a phone: in the bar, right before the search button, once the bar
+  // returns on a scroll up
+  await chrome.withPage(pathToFileURL(file).href, { width: 400, height: 800 }, async page => {
+    await page.evaluate(`document.querySelector('#tex8web-toc a[href="#end"]').click()`);
+    await page.evaluate(jumpState);
+    await page.mouse('wheel', 200, 400, { deltaY: -100 });
+    const placed = await until(() => page.evaluate(`(() => {
+      const back = document.querySelector('.tex8web-back'), search = document.querySelector('.tex8web-search-button');
+      if (back.hidden || document.querySelector('.tex8web-controls').classList.contains('tex8web-away')) return null;
+      const a = back.getBoundingClientRect(), b = search.getBoundingClientRect();
+      return [Math.round(b.left - a.right), Math.round(a.top - b.top)];
+    })()`));
+    if (!placed) problems.push('400px: the way back not shown in the bar after a scroll up');
+    else if (placed[0] !== 2 || placed[1] !== 0) problems.push(`400px: the way back ${placed[0]}px left of the search button and ${placed[1]}px lower, not 2px and 0px`);
+  });
+  return problems;
+}
+
+// The return visit: the page left with Middle two at its top, then opened
+// again, offers its place with a bookmark; so does the visit after a visit
+// with no scrolling, but no reload; the bookmark goes back to the place
+// and goes; a place whose block's text changed is not offered, nor one
+// near the top
+async function returnVisiting(chrome, file) {
+  const problems = [];
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const again = async how => {
+      await page.evaluate(`window.tex8webOld = true; setTimeout(() => ${how === 'reload' ? 'location.reload()' : "location.assign(location.href.split('#')[0])"})`);
+      if (!await until(() => page.evaluate(`!window.tex8webOld && document.readyState === 'complete'`).catch(() => false))) {
+        problems.push(`${how}: not loaded`);
+        return {};
+      }
+      return page.evaluate(`(async () => {
+        await document.fonts.ready;
+        await ${jumpSettled};
+        const button = document.querySelector('.tex8web-back');
+        return { shown: !button.hidden, bookmark: button.classList.contains('tex8web-return'), title: button.title };
+      })()`);
+    };
+    const offered = (how, at) => {
+      if (!at.shown || !at.bookmark || !at.title.includes('Middle two')) {
+        problems.push(`${how}: ${at.shown ? `${at.bookmark ? 'the bookmark' : 'the way back'} "${at.title}"` : 'nothing'} offered, not the bookmark to Middle two`);
+      }
+    };
+    const none = (how, at) => at.shown && problems.push(`${how}: "${at.title}" offered`);
+    // (a wheel: the reader's scrolling, which the place is kept after)
+    const scroll = y => page.evaluate(`(async () => {
+      dispatchEvent(new WheelEvent('wheel'));
+      scrollTo({ top: ${y}, behavior: 'instant' });
+      await ${jumpSettled};
+      return Math.round(scrollY);
+    })()`);
+    const left = await scroll(`scrollY + document.getElementById('middle-two').getBoundingClientRect().top`);
+    offered('opened again', await again('a visit'));
+    offered('opened again after a visit with no scrolling', await again('a visit'));
+    none('reloaded', await again('reload'));
+    offered('opened again after the reload', await again('a visit'));
+    await clickOn(page, '.tex8web-back');
+    const back = await page.evaluate(`(async () => {
+      await ${jumpSettled};
+      return { y: Math.round(scrollY), shown: !document.querySelector('.tex8web-back').hidden };
+    })()`);
+    if (Math.abs(back.y - left) > 2 || back.shown) problems.push(`the bookmark followed: at ${back.y}px, not ${left}px${back.shown ? ', still shown' : ''}`);
+    offered('opened again after the bookmark was followed', await again('a visit'));
+    await page.evaluate(`(() => {
+      const key = Object.keys(localStorage).find(key => key.startsWith('tex8web-left '));
+      localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), text: 'Other text' }));
+    })()`);
+    none('opened again after its text changed', await again('a visit'));
+    await scroll(100);
+    none('opened again after leaving near the top', await again('a visit'));
+  });
+  return problems;
+}
+
+// The reader's scrolling during a jump: a wheel or a swipe over the text,
+// or over a table of contents that fits its column and so scrolls the
+// page, stops the page where it is, drops the hash, and leaves the
+// target's entry unmarked; over a table of contents that scrolls, the
+// jump lands
+async function jumpStopping(chrome, file) {
+  const problems = [];
+  for (const touch of [false, true]) {
+    for (const [over, height] of [['text', 900], ['fitted contents', 900], ['contents', 200]]) {
+      await chrome.withPage(pathToFileURL(file).href, { width: 1400, height }, async page => {
+        const how = touch ? 'a swipe' : 'a wheel';
+        const scrolls = await page.evaluate(`document.getElementById('tex8web-toc').classList.contains('tex8web-toc-scrolls')`);
+        if (scrolls !== (over === 'contents')) {
+          problems.push(`${height}px: the table of contents ${scrolls ? 'scrolls' : 'fits'}`);
+          return;
+        }
+        await jumpTop(page);
+        await page.evaluate(`document.querySelector('#tex8web-toc a[href="#end-two"]').click()`);
+        if (!await until(() => page.evaluate('scrollY > 200'))) {
+          problems.push(`${how} over the ${over}: the jump did not start`);
+          return;
+        }
+        const [x, y] = await page.evaluate(over === 'text' ? `(() => {
+          const box = document.querySelector('main').getBoundingClientRect();
+          return [(box.left + box.right) / 2, innerHeight / 2];
+        })()` : `(() => {
+          const box = document.getElementById('tex8web-toc').getBoundingClientRect();
+          return [(box.left + box.right) / 2, innerHeight / 2];
+        })()`);
+        if (touch) await page.swipe(x, y, -30);
+        else await page.mouse('wheel', x, y, { deltaY: 30 });
+        const end = await page.evaluate(`(async () => {
+          await ${jumpSettled};
+          const top = document.getElementById('end-two').getBoundingClientRect().top;
+          return { top: Math.round(top), hash: location.hash,
+            marked: document.querySelector('#tex8web-toc a[aria-current]')?.hash ?? null };
+        })()`);
+        const landed = Math.abs(end.top) < 40;
+        if (over !== 'contents' && (landed || end.hash || end.marked === '#end-two')) {
+          problems.push(`${how} over the ${over} during a jump: the heading at ${end.top}px, the address ${end.hash || 'without #'}, ${end.marked ?? 'no entry'} marked`);
+        }
+        if (over === 'contents' && (!landed || end.hash !== '#end-two')) {
+          problems.push(`${how} over the table of contents during a jump: the heading at ${end.top}px, the address ${end.hash || 'without #'}`);
+        }
+      });
+    }
+  }
+  return problems;
+}
+
+// A jump's marks, its target's highlight and a followed result's, kept
+// while the page scrolls and cleared by the first click after the jump; the
+// entry already in the address marks its target again; and in forced
+// colors, the marked entry and the target's outline
+async function jumpMarking(chrome, file) {
+  const problems = [];
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const marks = () => page.evaluate(`(async () => {
+      await ${jumpSettled};
+      return [getComputedStyle(document.getElementById('middle')).backgroundColor !== 'rgba(0, 0, 0, 0)',
+        CSS.highlights.has('tex8web-found')];
+    })()`);
+    // (a click on the words of a paragraph in view, which is no link)
+    const text = `(() => {
+      const p = [...document.querySelectorAll('main p')].find(p => {
+        const box = p.getBoundingClientRect();
+        return box.top > 100 && box.bottom < innerHeight && !p.querySelector('a');
+      });
+      const box = p.getBoundingClientRect();
+      return [box.left + 20, box.top + 10];
+    })()`;
+    const click = async () => {
+      const at = await page.evaluate(text);
+      await page.mouse('pressed', ...at);
+      await page.mouse('released', ...at);
+    };
+    await clickOn(page, '#tex8web-toc a[href="#middle"]');
+    let [target] = await marks();
+    if (!target) problems.push('an entry followed: its heading not highlighted');
+    await page.mouse('wheel', 700, 450, { deltaY: 200 });
+    [target] = await marks();
+    if (!target) problems.push('an entry followed: its heading no longer highlighted after the reader scrolled');
+    await click();
+    [target] = await marks();
+    if (target) problems.push('an entry followed: its heading still highlighted after a click');
+    await clickOn(page, '#tex8web-toc a[href="#middle"]');
+    [target] = await marks();
+    if (!target) problems.push('the entry followed again: its heading not highlighted');
+
+    await clickOn(page, '.tex8web-search-button');
+    await page.evaluate(`(() => {
+      const input = document.querySelector('.tex8web-search-field');
+      input.value = 'same in every';
+      input.dispatchEvent(new Event('input'));
+      document.querySelectorAll('.tex8web-search-text a')[3].click();
+    })()`);
+    let [, found] = await marks();
+    if (!found) problems.push('a result followed: its text not marked');
+    await click();
+    [target, found] = await marks();
+    if (found || target) problems.push(`a result followed: ${found ? 'its text' : 'the heading'} still marked after a click`);
+  });
+  // in forced colors: the marked entry in the highlight's colors over its
+  // whole row, and the target outlined until the click
+  await chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900, forcedColors: true }, async page => {
+    await clickOn(page, '#tex8web-toc a[href="#middle"]');
+    const forced = () => page.evaluate(`(async () => {
+      await ${jumpSettled};
+      const probe = document.createElement('div');
+      probe.style.cssText = 'forced-color-adjust: none; color: HighlightText; background-color: Highlight';
+      document.body.append(probe);
+      const want = [getComputedStyle(probe).backgroundColor, getComputedStyle(probe).color];
+      probe.remove();
+      const a = document.querySelector('#tex8web-toc a[aria-current]');
+      return { want, row: a && getComputedStyle(a.parentElement, '::after').backgroundColor, text: a && getComputedStyle(a).color,
+        number: a && getComputedStyle(a.parentElement.querySelector('.tocnumber') ?? a).color,
+        outline: getComputedStyle(document.getElementById('middle')).outlineStyle };
+    })()`);
+    let at = await forced();
+    if (at.row !== at.want[0] || at.text !== at.want[1] || at.number !== at.want[1]) {
+      problems.push(`forced colors: the marked entry's row ${at.row}, its text ${at.text} and number ${at.number}, not ${at.want.join(' on ')}`);
+    }
+    if (at.outline === 'none') problems.push('forced colors: the entry followed, its heading not outlined');
+    const p = await page.evaluate(`(() => {
+      const box = [...document.querySelectorAll('main p')].find(p => p.getBoundingClientRect().top > 100 && !p.querySelector('a')).getBoundingClientRect();
+      return [box.left + 20, box.top + 10];
+    })()`);
+    await page.mouse('pressed', ...p);
+    await page.mouse('released', ...p);
+    at = await forced();
+    if (at.outline !== 'none') problems.push('forced colors: the heading still outlined after a click');
+  });
+  return problems;
+}
+
+// [ and ] pressed in bursts, from a few places: once the page is still,
+// the address's heading is at the top, or the page at its end, and its
+// entry is marked and shown, or the page is at its top without a hash, with
+// no entry marked but the first one's when its heading is near the top
+async function bursting(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const problems = [];
+    const first = await page.evaluate(`document.querySelector('#tex8web-toc .tableofcontents a').hash`);
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let burst = 0; burst < 8; burst++) {
+      await page.evaluate(`(async () => {
+        dispatchEvent(new WheelEvent('wheel'));
+        scrollTo({ top: ${random()} * (document.documentElement.scrollHeight - innerHeight), behavior: 'instant' });
+        await ${jumpSettled};
+      })()`);
+      const keys = [];
+      for (let n = 10 + Math.floor(random() * 20); n > 0; n--) {
+        const key = random() < 0.5 ? '[' : ']';
+        keys.push(key);
+        await page.press(key, key === '[' ? 219 : 221);
+        await new Promise(done => setTimeout(done, random() * 120));
+      }
+      const end = await page.evaluate(`(async () => {
+        await ${jumpSettled};
+        await new Promise(done => setTimeout(done, 500));
+        const heading = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+        const marked = document.querySelector('#tex8web-toc a[aria-current]');
+        const top = heading && heading.getBoundingClientRect().top - parseFloat(getComputedStyle(heading).scrollMarginTop);
+        return { hash: location.hash, y: scrollY, top: top && Math.round(top), atEnd: scrollY >= document.documentElement.scrollHeight - innerHeight - 1,
+          marked: marked?.hash ?? null, shown: Boolean(marked?.getClientRects().length) };
+      })()`);
+      const agree = end.hash ? (Math.abs(end.top) <= 4 || (end.atEnd && end.top > 0)) && end.marked === end.hash && end.shown
+        : end.y === 0 && (!end.marked || end.marked === first);
+      if (!agree) {
+        problems.push(`burst ${burst + 1} (${keys.join('')}): address ${end.hash || 'without #'} with its heading at ${end.top}px, the page at ${end.y}px, ${end.marked ?? 'no entry'} marked${end.marked && !end.shown ? ' but hidden' : ''}`);
+      }
+    }
+    return problems;
+  });
+}
+
 // On a phone screen, the bar naming the section being read: empty before
 // the first heading; unchanged while the page scrolls down and the bar is
 // hidden; a section halfway down named once the page scrolls back up and
@@ -3112,7 +3482,7 @@ const recolorSubjects = [
   ['.tex8web-control', 'background-color', '', 'background', 'narrow'],
   ['.tex8web-permalink', 'color', '', 'color', 'wide'],
   ['.tex8web-toc-more', 'color', '', 'color', 'wide'],
-  ['.tex8web-toc a', 'background-color', '', 'background', 'wide'],
+  ['.tex8web-toc .tableofcontents > span', 'background-color', '::after', 'background', 'wide'],
   ['main :target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target)', 'background-color', '', 'background', 'both'],
   ['.tex8web-search', 'outline-color', '', 'outline', 'wide', true],
   ['.tex8web-search-glass', 'color', '', 'color', 'wide'],
@@ -3171,8 +3541,8 @@ const recolorSwitch = (skip = 0, rest = null) => `(() => {
       if (!await until(() => !cover || cover.classList.contains('tex8web-fading'))) return done({ error: 'the cover not fading in 5 s' });
       // (once the fade has its start time, before a frame that could end it)
       const fade = (await cover?.getAnimations().find(a => a.transitionProperty === 'opacity')?.ready)?.startTime;
-      const moving = subjects.map(([, , els], i) => els.map(el => el.getAnimations()
-        .some(a => a.animationName === 'tex8web-recolor-' + ${JSON.stringify(recolorSubjects.map(s => s[3]))}[i]
+      const moving = subjects.map(([, pseudo, els], i) => els.map(el => el.getAnimations({ subtree: Boolean(pseudo) })
+        .some(a => (a.effect.pseudoElement ?? null) === pseudo && a.animationName === 'tex8web-recolor-' + ${JSON.stringify(recolorSubjects.map(s => s[3]))}[i]
           && Math.abs(a.startTime - fade) < 0.5)));
       if (!await until(() => !document.querySelector('.tex8web-cover'))) return done({ error: 'the cover still there after 5 s' });
       done({ old, shown, first, moving, last: read() });
@@ -5109,7 +5479,7 @@ async function browsing(chrome, file) {
     if (now[2] !== 0) problems.push(`closed, the third section shows ${now[2]} subsections`);
     const [section, reading] = await page.evaluate(`[document.querySelectorAll('#tex8web-toc .tex8web-toc-more')[2]
       .parentElement.querySelector('a'), document.querySelector('#tex8web-toc [aria-current]')]
-      .map(a => getComputedStyle(a).backgroundColor)`);
+      .map(a => getComputedStyle(a.parentElement, '::after').backgroundColor)`);
     if (section !== reading) problems.push(`closed, the third section's entry in ${section}, not ${reading} as the one read`);
     const [x, y] = await page.evaluate(`(() => {
       const box = document.querySelector('#tex8web-toc .tex8web-toc-more').parentElement.querySelector('a').getBoundingClientRect();
@@ -6138,6 +6508,10 @@ async function siting(chrome, docs) {
 //   (test-lawreview.tex)
 // - jumps: a long page with sections, subsections, and subsubsections
 //   (test-complex.tex)
+// - wayBack, jumpStop, jumpMarks, bursts, and returnVisit: sections with
+//   subsections, several screens apart, with links in the text to a
+//   theorem, an equation, a citation, and a section, and a table of
+//   contents that fits a wide window 900px tall (test-jumps.tex)
 // - settle: a short page with two headings above a quarter of a phone's
 //   window at the top
 // - ending: two pages, each with a heading that stays below the window's
@@ -6225,6 +6599,11 @@ const checks = {
   searchMotion: [['test-search'], each(searchMotion)],
   searchCard: [['test-previewcards'], each(searchCard)],
   brackets: [['test'], each(bracketing)],
+  wayBack: [['test-jumps'], each(wayingBack)],
+  jumpStop: [['test-jumps'], each(jumpStopping)],
+  returnVisit: [['test-jumps'], each(returnVisiting)],
+  jumpMarks: [['test-jumps'], each(jumpMarking)],
+  bursts: [['test-jumps'], each(bursting)],
   keyboard: [['test-photo'], each(keying)],
   lazy: [['test-tocsub'], lazily],
   searchLazy: [['test-search-lazy'], searchLazy],
