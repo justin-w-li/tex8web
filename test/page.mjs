@@ -1486,8 +1486,8 @@ async function searchForms(chrome, file) {
   });
   // On a phone, the search open with no results: a swipe below the field's
   // row scrolls the page and puts the keyboard away, and a tap there
-  // reaches the page, and both leave the search open; the back gesture
-  // closes it; reopened by a tap with a query kept, the search has the
+  // reaches the page, and both leave the search open and the bar in view;
+  // the back gesture closes it and leaves the bar in view; reopened by a tap with a query kept, the search has the
   // focus
   // (a phone's keyboard shrinks only the visual viewport, which Chrome
   // shrinks only by a pinch, so the check sets one of its own. Escape is
@@ -1512,6 +1512,8 @@ async function searchForms(chrome, file) {
     }
     if (y < from + 100) problems.push(`the empty search open on a phone: a swipe below it moved the page from ${from}px to ${Math.round(y)}px`);
     if (!open) problems.push('the empty search open on a phone: a swipe below it closed it');
+    const bar = `document.querySelector('.tex8web-controls').classList.contains('tex8web-away')`;
+    if (await page.evaluate(bar)) problems.push('the empty search open on a phone: a swipe below it hid the bar');
 
     await page.evaluate(`addEventListener('click', event => { window.tapped = event.target !== document.getElementById('tex8web-search'); }, { once: true, capture: true })`);
     await page.tap(195, 600);
@@ -1519,6 +1521,7 @@ async function searchForms(chrome, file) {
     if (!await page.evaluate(`${pop}.matches(':popover-open')`)) problems.push('the empty search open on a phone: a tap below it closed it');
     await page.press('Escape', 27);
     if (!await until(() => page.evaluate(`!${pop}.matches(':popover-open')`))) problems.push('the search open on a phone: a close request, as the back gesture, left it open');
+    if (await page.evaluate(bar)) problems.push('the search closed on a phone after the page scrolled under it: the bar hidden');
     // (reopened by a tap with a query kept: no keyboard, so the field is
     // not focused, and the search itself is, for a screen reader)
     const [bx, by] = await page.evaluate(`(() => {

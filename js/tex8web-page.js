@@ -421,10 +421,11 @@
         last = scrollY;
       } else {
         // (near the top, a bar in view follows every pixel; a hidden bar
-        // stays hidden while the page scrolls down)
+        // stays hidden while the page scrolls down; the bar stays while the
+        // search is open, as the page under an empty search scrolls)
         const hidden = controls.classList.contains('tex8web-away');
         if (scrollY >= 0 && scrollY <= end && (Math.abs(scrollY - last) >= 10 || top() && !hidden)) {
-          controls.classList.toggle('tex8web-away', was === 'narrow' && scrollY > last
+          controls.classList.toggle('tex8web-away', was === 'narrow' && scrollY > last && !pop?.matches(':popover-open')
             && (!top() || hidden || root.classList.contains('tex8web-top') && scrollY >= 10));
           last = scrollY;
         }
