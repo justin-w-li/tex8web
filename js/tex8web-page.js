@@ -1439,7 +1439,7 @@
     const hashed = () => {
       try {
         const el = target(location);
-        return el?.matches(':is(h1, h2, h3, h4, h5, h6) > .tex8web-old-id') ? el.parentElement : el;
+        return el?.matches(':is(h1, h2, h3, h4, h5, h6, .paragraphHead, .likeparagraphHead, .subparagraphHead, .likesubparagraphHead) > .tex8web-old-id') ? el.parentElement : el;
       } catch { return null; }
     };
     update();

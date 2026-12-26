@@ -1317,17 +1317,44 @@
   % tex4ht expands it, without its \footnote or \label.
   {
     \cs_new_eq:NN \__web_toc_text:nn \use_ii:nn
-    % (math with groups one level deep, as $a\rotatebox{180}{$a$}$, a
-    % group's own math included)
-    \regex_const:Nn \c__web_math_regex
-      {
-        (?: \cM\$ | \c{\(} ) (?: \c[^BE]. | \cB. (?: \c[^BE]. )* \cE. )*? (?: \cM\$ | \c{\)} )
-      }
+    % (\( and \) as math shifts, also as characters, which they are in a
+    % heading's entry: mathjax-latex-4ht.4ht's \fixmathjaxtoc)
+    \regex_const:Nn \c__web_math_shift_regex { \c{\(} | \c{\)} | \cO\\ \cO[()] }
     \seq_new:N \l__web_address_seq
     \tl_new:N \l__web_address_cs_tl
+    \tl_new:N \l__web_address_text_tl
+    \int_new:N \l__web_address_depth_int
+    \int_new:N \l__web_address_math_int
+    % the text without its math: the tokens from a math shift to the next
+    % one in the same group, which a group in the math, as in
+    % $a\rotatebox{180}{$a$}$, does not end
+    \cs_new_protected:Npn \__web_address_nomath:
+      {
+        \regex_replace_all:NnN \c__web_math_shift_regex { \cM\$ } \l__web_address_tl
+        \tl_clear:N \l__web_address_text_tl
+        \int_zero:N \l__web_address_depth_int
+        \int_set:Nn \l__web_address_math_int { -1 }
+        \tl_analysis_map_inline:Nn \l__web_address_tl
+          {
+            \bool_lazy_and:nnT
+              { \str_if_eq_p:nn {##3} { 3 } }
+              { \int_compare_p:nNn \l__web_address_math_int < { 0 } || \int_compare_p:nNn \l__web_address_math_int = \l__web_address_depth_int }
+              {
+                \int_set:Nn \l__web_address_math_int
+                  { \int_compare:nNnTF \l__web_address_math_int < { 0 } { \l__web_address_depth_int } { -1 } }
+              }
+            \str_if_eq:nnT {##3} { 2 } { \int_decr:N \l__web_address_depth_int }
+            \bool_lazy_and:nnT
+              { \int_compare_p:nNn \l__web_address_math_int < { 0 } }
+              { ! \str_if_eq_p:nn {##3} { 3 } }
+              { \tl_put_right:Nn \l__web_address_text_tl {##1} }
+            \str_if_eq:nnT {##3} { 1 } { \int_incr:N \l__web_address_depth_int }
+          }
+        \tl_set:Ne \l__web_address_tl { \l__web_address_text_tl }
+      }
     \cs_new_protected:Npn \__web_address_text:
       {
-        \regex_replace_all:NnN \c__web_math_regex { } \l__web_address_tl
+        \__web_address_nomath:
         \regex_extract_all:nVN { \cC. } \l__web_address_tl \l__web_address_seq
         \seq_map_inline:Nn \l__web_address_seq
           {
@@ -1409,15 +1436,12 @@
     \group_insert_after:N \__web_toc_after:
   }
 \cs_new_protected:Npn \__web_toc_after: { \group_insert_after:N \__web_toc_address: }
-% (tex4ht's \protected:edef of a heading's entry leaves \protect undefined:
-% it restores it from \orig:protect, a misspelled name, in tex4ht.sty.
-% \PictureOff, as for the entry, stops tex4ht's \frac and others from
+% (\PictureOff, as for the entry, stops tex4ht's \frac and others from
 % drawing a picture, which ends with \EndPicture)
 \web@needs { PictureOff }
 \cs_new_protected:Npn \__web_toc_address:
   {
     \group_begin:
-      \cs_set_eq:NN \protect \@typeset@protect
       \PictureOff
       \exp_args:NV \__web_address:nN \g__web_toc_title_tl \g__web_address_str
     \group_end:

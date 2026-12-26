@@ -4994,7 +4994,8 @@ const addresses = {
   'test-tcolorbox': [/class='tex8web-permalink' href='#theorem-unlabelled'>/],
   'test-address-amsart': [/<h3 class='sectionHead' id='bounds-on-i-ai'>/, /<a id='theorem-l2-bounds'>/,
     /<h3 class='sectionHead' id='lp-spaces'>/, /<h3 class='sectionHead' id='spaces'>(?:(?!<\/h3>)[^])*>Spaces<\/h3>/],
-  'test-address-nohyperref': [/<h3 class='sectionHead' id='bounds-for-and-levy'>/, /<a id='theorem-bounds'>/],
+  'test-address-nohyperref': [/<h3 class='sectionHead' id='bounds-for-and-levy'>/, /<a id='theorem-bounds'>/,
+    /<h3 class='sectionHead' id='case-here'>/, /<h3 class='sectionHead' id='on-and-too'>/, /<h3 class='sectionHead' id='a-bold-word'>/],
 };
 const permalinks = {
   // (a part's heading, an h1 as the title is: the # starts the label's
