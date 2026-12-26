@@ -109,9 +109,6 @@ while [ "$count" -gt 0 ]; do
       esac ;;
     --no-contents) TEX8WEB_NO_CONTENTS=1; export TEX8WEB_NO_CONTENTS ;;
     --no-pdf) pdf= nopdf=1 ;;
-    # (the short forms of --pdf and --up before 0.1.0. make4ht would take
-    # -u as its obsolete --utf8 and the value after it as the document)
-    -p|-u) echo "$usage" >&2; exit 2 ;;
     *)
       # the last argument is the document; the others go to make4ht
       if [ "$count" -eq 0 ]; then document=$arg; else set -- "$@" "$arg"; fi

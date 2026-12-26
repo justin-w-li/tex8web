@@ -26,11 +26,8 @@ const data = JSON.parse(html.match(/<script[^>]*id=["']tex8web-config["'][^>]*>(
 runInThisContext(readFileSync(new URL('tex8web.js', import.meta.url), 'utf8'));
 // the page's font sizes, as --tex8web-section-size, for the room of wide
 // inline math (tex8web.js, room), and the text fonts' em and ex, as
-// --tex8web-font-bold-units (tex8web.js, setWidths). A page without its
-// stylesheet, built by an older tex8web or copied alone, gets
-// tex8web.css's defaults.
-const pageCss = file.replace(/\.html$/, '.css');
-const styles = existsSync(pageCss) ? readFileSync(pageCss, 'utf8') : '';
+// --tex8web-font-bold-units (tex8web.js, setWidths)
+const styles = readFileSync(file.replace(/\.html$/, '.css'), 'utf8');
 const sizes = Object.fromEntries([...styles.matchAll(/--tex8web-([a-zA-Z-]+-units|[a-z-]+(?=-size:))(?:-size)?:\s*([^;}]+)/g)]
   .map(([, name, value]) => [name, value]));
 const config = globalThis.tex8web(data.mathjax, data.tex, sizes);

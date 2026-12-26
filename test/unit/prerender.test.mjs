@@ -72,6 +72,7 @@ test('the speech kept from a build gives the same page, and only what changed is
   const prerender = (html, cache, mathml = false) => {
     const file = join(dir, 'page.html');
     writeFileSync(file, html);
+    writeFileSync(join(dir, 'page.css'), '');
     const env = { ...process.env, TEX8WEB_SPEECH_CACHE: join(dir, cache) };
     delete env.TEX8WEB_MATHML;
     if (mathml) env.TEX8WEB_MATHML = '1';
@@ -119,6 +120,7 @@ const typeset = body => {
   try {
     const file = join(dir, 'page.html');
     writeFileSync(file, page(body));
+    writeFileSync(join(dir, 'page.css'), '');
     const env = { ...process.env, TEX8WEB_SPEECH_CACHE: join(dir, 'speech.json') };
     const result = spawnSync(process.execPath, [new URL('../../js/prerender.mjs', import.meta.url).pathname, file], { env, encoding: 'utf8', timeout: 60000 });
     assert.equal(result.status, 0, result.stderr);

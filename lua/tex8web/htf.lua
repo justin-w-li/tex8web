@@ -62,8 +62,7 @@ end
 function M.write(par)
   local dir
   -- the families whose file this build has written. Each build writes them
-  -- again, over a file an earlier build left from an older table or
-  -- lm-ec.htf.
+  -- again, over a file an earlier build wrote from another lm-ec.htf.
   local written = {}
   for _, name in ipairs(dvi_fonts((par.builddir ~= "" and par.builddir .. "/" or "") .. par.input .. "." .. par.dvi)) do
     for _, order in ipairs(orders) do

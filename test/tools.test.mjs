@@ -29,14 +29,6 @@ test('tex8web --help and -h print each option and exit 0', () => {
   }
 });
 
-test('tex8web refuses -p and -u, the short forms of --pdf and --up before 0.1.0', () => {
-  for (const option of ['-p', '-u']) {
-    const result = spawnSync(join(here, '../bin/tex8web'), [option, 'x', join(here, 'fixtures/test.tex')], { encoding: 'utf8', timeout: deadline });
-    assert.equal(result.status, 2, option);
-    assert.match(result.stderr, /^usage: tex8web .*--up url.*--pdf file/, option);
-  }
-});
-
 test('tex8web --version prints the version, and the commit in a git checkout only', () => {
   const root = join(here, '..');
   const version = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
