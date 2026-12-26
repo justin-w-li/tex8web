@@ -1264,13 +1264,11 @@
 % lua/tex8web/addresses.lua, which makes the address from it: the text of
 % the PDF's bookmarks, from hyperref's \pdfstringdef, or without hyperref
 % as below. tex4ht makes ^ and _ other characters for MathJax, so they get
-% TeX's catcodes back first, and $L^2$ gives L2, as in the bookmarks. Only
-% their tokens change: reading the text again would also turn the @ of a
-% class's commands in a title, such as \f@rtoc, into an other character.
-% A reference gives no text, as its number changes with edits: hyperref's
-% \ref in a PDF string reads the label's value, which tex4ht writes as
-% \rEfLiNK{anchor}{number} (latex.4ht). The text is kept as the hex of its
-% UTF-8, which the .aux and the page carry unchanged. hyperref's warnings
+% TeX's catcodes back first, and $L^2$ gives L2, as in the bookmarks. A
+% reference gives its label's key, which does not change with edits as
+% its number does, and keeps apart headings that differ only in it. The
+% text is kept as the hex of its UTF-8, which the .aux and the page carry
+% unchanged. hyperref's warnings
 % are left out: the PDF's build gives those of the bookmarks, and a
 % theorem's or box's name gets no bookmark.
 \ExplSyntaxOn
@@ -1296,9 +1294,18 @@
     \web@needs { pdfstringdefPreHook }
     \web@needs { HyPsd@Warning }
     \cs_new_eq:NN \__web_toc_text:nn \use_i:nn
+    % (a reference's key, after a star as hyperref's \HyPsd@ref reads one)
+    \cs_new:Npn \__web_ref:n #1 { \__web_ref:w #1 * \q_stop }
+    \cs_new:Npn \__web_ref:w #1 * #2 \q_stop { \tl_if_empty:nTF {#2} {#1} { \use:n } }
     \cs_new_protected:Npn \__web_address_text:
       {
-        \tl_put_right:Nn \pdfstringdefPreHook { \cs_set_eq:NN \rEfLiNK \use_none:nn }
+        \tl_put_right:Nn \pdfstringdefPreHook
+          {
+            \cs_set_eq:NN \ref \__web_ref:n
+            \cs_set_eq:NN \pageref \__web_ref:n
+            \cs_set_eq:NN \nameref \__web_ref:n
+            \cs_set_eq:NN \autoref \__web_ref:n
+          }
         \cs_set_eq:NN \HyPsd@Warning \use_none:n
         \exp_args:NNV \pdfstringdef \l__web_address_tl \l__web_address_tl
         % (Unicode, the default: UTF-16 after its byte order mark, \376\377)
@@ -1309,52 +1316,23 @@
       }
   }
   % Without hyperref, the kernel's \text_purify:n makes the text plain,
-  % after the math and every command that expands are removed. A command's
-  % argument stays as text. \text_purify:n would expand the commands, which
-  % a fragile command, such as one with \@ifstar, a box's title may hold
-  % (the PDF expands it only to typeset it), or fvextra's \UseVerb, do not
-  % allow. A heading's text is its entry in the table of contents, as
-  % tex4ht expands it, without its \footnote or \label.
+  % after every command that expands is removed, and the math shifts, ^,
+  % and _, as \pdfstringdef removes them. A command's argument stays as
+  % text, as a reference's key does. \text_purify:n would expand the
+  % commands, which a fragile command, such as one with \@ifstar, a box's
+  % title may hold (the PDF expands it only to typeset it), or fvextra's
+  % \UseVerb, do not allow. A heading's text is its entry in the table of
+  % contents, as tex4ht expands it, without its \footnote or \label.
   {
     \cs_new_eq:NN \__web_toc_text:nn \use_ii:nn
-    % (\( and \) as math shifts, also as characters, which they are in a
-    % heading's entry: mathjax-latex-4ht.4ht's \fixmathjaxtoc)
-    \regex_const:Nn \c__web_math_shift_regex { \c{\(} | \c{\)} | \cO\\ \cO[()] }
+    % (\( and \) also as characters, which they are in a heading's entry:
+    % mathjax-latex-4ht.4ht's \fixmathjaxtoc)
+    \regex_const:Nn \c__web_math_regex { \c{\(} | \c{\)} | \cO\\ \cO[()] | \cM. | \cU. | \cD. }
     \seq_new:N \l__web_address_seq
     \tl_new:N \l__web_address_cs_tl
-    \tl_new:N \l__web_address_text_tl
-    \int_new:N \l__web_address_depth_int
-    \int_new:N \l__web_address_math_int
-    % the text without its math: the tokens from a math shift to the next
-    % one in the same group, which a group in the math, as in
-    % $a\rotatebox{180}{$a$}$, does not end
-    \cs_new_protected:Npn \__web_address_nomath:
-      {
-        \regex_replace_all:NnN \c__web_math_shift_regex { \cM\$ } \l__web_address_tl
-        \tl_clear:N \l__web_address_text_tl
-        \int_zero:N \l__web_address_depth_int
-        \int_set:Nn \l__web_address_math_int { -1 }
-        \tl_analysis_map_inline:Nn \l__web_address_tl
-          {
-            \bool_lazy_and:nnT
-              { \str_if_eq_p:nn {##3} { 3 } }
-              { \int_compare_p:nNn \l__web_address_math_int < { 0 } || \int_compare_p:nNn \l__web_address_math_int = \l__web_address_depth_int }
-              {
-                \int_set:Nn \l__web_address_math_int
-                  { \int_compare:nNnTF \l__web_address_math_int < { 0 } { \l__web_address_depth_int } { -1 } }
-              }
-            \str_if_eq:nnT {##3} { 2 } { \int_decr:N \l__web_address_depth_int }
-            \bool_lazy_and:nnT
-              { \int_compare_p:nNn \l__web_address_math_int < { 0 } }
-              { ! \str_if_eq_p:nn {##3} { 3 } }
-              { \tl_put_right:Nn \l__web_address_text_tl {##1} }
-            \str_if_eq:nnT {##3} { 1 } { \int_incr:N \l__web_address_depth_int }
-          }
-        \tl_set:Ne \l__web_address_tl { \l__web_address_text_tl }
-      }
     \cs_new_protected:Npn \__web_address_text:
       {
-        \__web_address_nomath:
+        \regex_replace_all:NnN \c__web_math_regex { } \l__web_address_tl
         \regex_extract_all:nVN { \cC. } \l__web_address_tl \l__web_address_seq
         \seq_map_inline:Nn \l__web_address_seq
           {

@@ -26,7 +26,8 @@ local categories
 local function category(code)
   if not categories then
     categories = {}
-    for line in io.lines(kpse.find_file("UnicodeData.txt")) do
+    local file = assert(kpse.find_file("UnicodeData.txt"), "tex8web: no UnicodeData.txt in TeX Live")
+    for line in io.lines(file) do
       local point, kind = line:match("^(%x+);[^;]*;([MPSZC])")
       if point and (kind ~= "C" or line:find("^%x+;[^;]*;Cc")) then categories[tonumber(point, 16)] = kind end
     end

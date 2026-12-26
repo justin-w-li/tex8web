@@ -1,7 +1,7 @@
 % Addresses without hyperref, from the kernel's \text_purify:n: the math
-% is dropped, also between \( and \) and with groups in groups, a
-% heading's accent typed as a command is kept as a letter without it, and
-% a robust command's argument is kept.
+% keeps its characters without its commands, also between \( and \), a
+% heading's accent typed as a command is kept as a letter without it, a
+% robust command's argument is kept, and a reference gives its key.
 \documentclass{article}
 \usepackage{amsthm}
 \newtheorem{theorem}{Theorem}[section]
@@ -11,4 +11,6 @@
 \section{Case \(x^2\) here}
 \section{On $\frac{1}{x^{2}}$ and $c$ too}
 \section{A \textbf{bold} word}
+\begin{theorem}\label{lem:a}A.\end{theorem}
+\section{Proof of Lemma \ref{lem:a}}
 \end{document}

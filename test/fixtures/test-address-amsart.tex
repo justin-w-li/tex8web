@@ -1,7 +1,8 @@
 % Addresses in an AMS class, whose theorems are its own, with hyperref: a
 % theorem's name, a heading with amsmath's \sum, and a heading whose old
 % address, "spaces" from its TeX text, is the new address of the heading
-% after it.
+% after it, and headings that differ only in a reference, which gives its
+% key.
 \documentclass{amsart}
 \usepackage{hyperref}
 \newtheorem{theorem}{Theorem}[section]
@@ -10,4 +11,10 @@
 \begin{theorem}[$L^2$ bounds]A named theorem.\end{theorem}
 \section{\texorpdfstring{Spaces}{Lp spaces}}
 \section{Spaces}
+\begin{theorem}\label{lem:a}A.\end{theorem}
+\begin{theorem}\label{lem:b}B.\end{theorem}
+\begin{equation}\label{eq:a}x=1\end{equation}
+\section{Proof of Lemma \ref{lem:a}}
+\section{Proof of Lemma \ref{lem:b}}
+\section{By \eqref{eq:a} and \pageref*{lem:a}}
 \end{document}

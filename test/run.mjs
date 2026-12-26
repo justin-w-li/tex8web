@@ -2413,8 +2413,8 @@ const contents = {
     komaHead('h3', 'starred-added-section', null, 'Starred added section'),
     komaHead('h3', 'toc-short|toc-long-section', '4', 'Toc long section'),
     // (a title with an = and no optional argument: not keys)
-    komaHead('h3', 'case', '3', "Case <mjx-container aria-label='x equals 1'(?:(?!</h3>)[^])*"),
-    komaHead('h4', 'sub-case', '4\\.1', "Sub case <mjx-container aria-label='y equals 2'(?:(?!</h4>)[^])*"),
+    komaHead('h3', 'case-x-1', '3', "Case <mjx-container aria-label='x equals 1'(?:(?!</h3>)[^])*"),
+    komaHead('h4', 'sub-case-y-2', '4\\.1', "Sub case <mjx-container aria-label='y equals 2'(?:(?!</h4>)[^])*"),
     komaHead('h3', 'app-sec|appendix-section', 'A', 'Appendix section'),
     /after section<span class='tex8web-nbsp'> <\/span><a href='#(?:keyed-short|keyed-long-section)'>2<\/a>/],
   // (default headings: keys are the contents' text, and the starred forms
@@ -2757,12 +2757,12 @@ const contents = {
   // run-in list of figures in the text, with a link to each figure)
   'test-runintoc': [runinToc([['chapter', '1', 'opening-chapter', 'Opening chapter'],
     ['section', '1.1', 'first-section', 'First section'], ['subsection', '1.1.1', 'first-run-in', 'First run-in'],
-    ['subsection', '1.1.2', 'second-run-in-with-italic-and', "Second run-in with\\s<span class='cmti-10'>italic </span>and <mjx-container aria-label='x squared'"],
+    ['subsection', '1.1.2', 'second-run-in-with-italic-and-x2', "Second run-in with\\s<span class='cmti-10'>italic </span>and <mjx-container aria-label='x squared'"],
     ['section', '1.2', 'second-section', 'Second section'], ['chapter', '2', 'closing-chapter', 'Closing chapter'],
     ['section', '2.1', 'last-section', 'Last section']]),
     runinHead('h4', 'subsection', 'first-run-in', '1.1.1', 'First run-in', 'Text of the first run-in\\.'),
     /<h5 class='subsubsectionHead' id='deep-one'>(?:(?!<\/h5>|titlemark)[^])*Deep one<\/h5>\s*<p class='noindent'>Text of deep one\./,
-    runinHead('h4', 'subsection', 'second-run-in-with-italic-and', '1.1.2', 'Second run-in', 'Text of the second run-in\\.'),
+    runinHead('h4', 'subsection', 'second-run-in-with-italic-and-x2', '1.1.2', 'Second run-in', 'Text of the second run-in\\.'),
     runinHead('h3', 'section', 'last-section', '2.1', 'Last section', 'Text of the last section\\.')],
   'test-runintoc-article': [runinToc([['section', '1', 'alpha', 'Alpha'], ['subsection', '1.1', 'alpha-one', 'Alpha one'],
     ['subsubsection', '1.1.1', 'alpha-deep', 'Alpha deep'], ['subsection', '1.2', 'alpha-two', 'Alpha two'],
@@ -4993,10 +4993,23 @@ const addresses = {
   // (a \newtcbtheorem's title, whose plain text has no space after its number)
   'test-tcolorbox': [/class='tex8web-permalink' href='#theorem-unlabelled'>/],
   'test-address-amsart': [/<h3 class='sectionHead' id='bounds-on-i-ai'>/, /<a id='theorem-l2-bounds'>/,
-    /<h3 class='sectionHead' id='lp-spaces'>/, /<h3 class='sectionHead' id='spaces'>(?:(?!<\/h3>)[^])*>Spaces<\/h3>/],
-  'test-address-nohyperref': [/<h3 class='sectionHead' id='bounds-for-and-levy'>/, /<a id='theorem-bounds'>/,
-    /<h3 class='sectionHead' id='case-here'>/, /<h3 class='sectionHead' id='on-and-too'>/, /<h3 class='sectionHead' id='a-bold-word'>/],
+    /<h3 class='sectionHead' id='lp-spaces'>/, /<h3 class='sectionHead' id='spaces'>(?:(?!<\/h3>)[^])*>Spaces<\/h3>/,
+    /<h3 class='sectionHead' id='proof-of-lemma-lem-a'>/, /<h3 class='sectionHead' id='proof-of-lemma-lem-b'>/,
+    /<h3 class='sectionHead' id='by-eq-a-and-lem-a'>/],
+  'test-address-nohyperref': [/<h3 class='sectionHead' id='bounds-for-l2-and-levy'>/, /<a id='theorem-l2-bounds'>/,
+    /<h3 class='sectionHead' id='case-x2-here'>/, /<h3 class='sectionHead' id='on-1x2-and-c-too'>/, /<h3 class='sectionHead' id='a-bold-word'>/,
+    /<h3 class='sectionHead' id='proof-of-lemma-lem-a'>/],
 };
+// headings' ids and old ids in the page as built, which the patterns
+// read without the old ids: each id once, on the heading that keeps the
+// old id first in it. In test-address-amsart, the second heading's old id,
+// spaces, is the third's new one, which keeps its own old id.
+const oldIds = {
+  'test-address-amsart': [['spaces', 'spaces1']],
+};
+const oldIdProblems = (html, pairs) => pairs.flatMap(([id, old]) =>
+  html.split(`id='${id}'`).length !== 2 || !html.includes(`id='${id}'><a class='tex8web-old-id' id='${old}'></a>`)
+    ? [`not one id ${id}, on a heading with ${old} first in it`] : []);
 const permalinks = {
   // (a part's heading, an h1 as the title is: the # starts the label's
   // line, or the title's for an unnumbered part)
@@ -6923,9 +6936,9 @@ const thechapter = {
     chapterHead('start', word('Chapter', 'A'), 'Start'), chapterHead('second', word('Chapter', 'B'), 'Second'),
     sectionHead('basics', 'A\\.1'), sectionHead('more', 'B\\.1'),
     // (a \ref in a heading, which tex4ht may write without its link)
-    /<h3 class='sectionHead' id='about'>(?:(?!<\/h3>)[^])*<span class='titlemark'>A\.2<\/span>(?:(?!<\/h3>)[^])*About (?:<a href='#start'>)?A(?:<\/a>)?<\/h3>/,
+    /<h3 class='sectionHead' id='about-start'>(?:(?!<\/h3>)[^])*<span class='titlemark'>A\.2<\/span>(?:(?!<\/h3>)[^])*About (?:<a href='#start'>)?A(?:<\/a>)?<\/h3>/,
     tocEntry('chapter', '', 'preface'), tocEntry('chapter', 'A', 'start'), tocEntry('section', 'A\\.1', 'basics'),
-    tocEntry('section', 'A\\.2', 'about'), tocEntry('chapter', 'B', 'second'), tocEntry('section', 'B\\.1', 'more'),
+    tocEntry('section', 'A\\.2', 'about-start'), tocEntry('chapter', 'B', 'second'), tocEntry('section', 'B\\.1', 'more'),
     tocEntry('chapter', '', 'afterword'),
     eqTag('A.1'), eqTag('A.3'),
     // (captions: tex4ht may put the label and its colon in their own spans)
@@ -7068,14 +7081,7 @@ function check(doc, result, out, aux) {
   // tex4ht wrote)
   const built = (existsSync(page) ? readFileSync(page, 'utf8') : '').replace(/<a class='(?:[^']* )?tex8web-old-id' id='[^']+'><\/a>/g, '');
   const html = withoutLastWords(built);
-  // (the second heading's old id, spaces, is the third's new one, which
-  // keeps its own old id)
-  if (doc.name === 'test-address-amsart') {
-    const raw = readFileSync(page, 'utf8');
-    if (raw.split("id='spaces'").length !== 2 || !raw.includes("id='spaces'><a class='tex8web-old-id' id='spaces1'></a>")) {
-      problems.push('not one id spaces, on the heading Spaces with spaces1 first in it');
-    }
-  }
+  if (oldIds[doc.name]) problems.push(...oldIdProblems(readFileSync(page, 'utf8'), oldIds[doc.name]));
   if (hypcap[doc.name]) problems.push(...hypcapProblems(html, hypcap[doc.name]));
   if (capfoot[doc.name]) problems.push(...capfootProblems(html, capfoot[doc.name]));
   if (appendixRefs[doc.name]) problems.push(...appendixRefProblems(html, appendixRefs[doc.name]));
@@ -8554,10 +8560,10 @@ if (labelled) jobs.push(async () => {
     'eq-first', 'note-another-box', 'generalized-models-proposition-1', 'included-models-theorem-1',
     'theorem-l2-convergence', 'proposition-l2-convergence', 'definition-levy', 'note-l2-box'];
   // each heading's address, and sectionid's where it differs: from
-  // \texorpdfstring's plain argument, without a reference's number or
-  // key, with a citation's key, and without a color's name
+  // \texorpdfstring's plain argument, with a reference's key and a
+  // citation's, and without a color's name
   const headings = [['confidence-regions-for-beta', 'confidence-regions-for-'], ['linearity-of-e-and-convergence-theorems'],
-    ['about-appendix', 'about-appendix-ref-appa'], ['parts-after-baker'], ['some-here-words', 'some-redhere-words']];
+    ['about-appendix-app-a', 'about-appendix-ref-appa'], ['parts-after-baker'], ['some-here-words', 'some-redhere-words']];
   // the text after an id, without numbers, which the added theorem changes
   const after = (html, id) => html.slice(html.indexOf(`id='${id}'`)).replace(/<mjx-container[^]*?<\/mjx-container>|<[^>]+>|\d/g, '')
     .replace(/\s+/g, ' ').slice(0, 40);
