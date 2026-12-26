@@ -1665,9 +1665,11 @@
     // the last screen may never reach the line. Links followed faster than
     // their scrolls, as [ and ] pressed in a burst, may leave the page short
     // of the last one's target: the page then goes on to a heading of the
-    // table of contents, or to the top (retry), twice at most. Chrome may
-    // skip the scroll to the top for a # that comes as a smooth scroll
-    // ends. A target the page did not reach is not marked.
+    // table of contents, or to the top (retry), twice at most, with an
+    // instant scroll. Chrome may skip the scroll to the top for a # that
+    // comes as a smooth scroll ends, and a smooth scroll begun during
+    // another may end off its target by the distance between two earlier
+    // targets. A target the page did not reach is not marked.
     let pending = false, timer, tries = 0, retry = null;
     const wait = () => {
       clearTimeout(timer);
@@ -1678,7 +1680,7 @@
           if (Math.abs(top - room) > 4 && !(end && top > room) && tries < 2) {
             tries++;
             dispatchEvent(new Event('tex8web-jump'));
-            aimed.scrollIntoView({ block: 'start' });
+            aimed.scrollIntoView({ block: 'start', behavior: 'instant' });
             wait();
             return;
           }
