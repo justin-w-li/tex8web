@@ -1393,8 +1393,9 @@ async function untabled(chrome, file) {
 // shown while the search is open, also after the window narrows from wide
 // and after the search closes; and on a phone, the open drawer making the
 // bar and the text inert, which a resize to wide undoes and a resize back
-// does again; and on a phone, the page still under the open drawer, and
-// scrolling under an empty search
+// does again; on a phone, the page still under the open drawer, and
+// scrolling under an empty search; the corner at 1000px with the bar; and
+// the search kept at the top under a pinch zoom
 async function searchForms(chrome, file) {
   const url = pathToFileURL(file).href, problems = [];
   const rem = 16;
@@ -1482,6 +1483,28 @@ async function searchForms(chrome, file) {
       return getComputedStyle(toc).outlineColor;
     })()`);
     if (!/^rgba\(.*, 0\)$|transparent/.test(dim)) problems.push(`the drawer closing on a phone: its dim ${dim}, not gone at once`);
+  });
+  // At 1000px, between a phone and the wide layout, the search's corner is
+  // square while the bar is drawn beside it, and round while the bar is
+  // away or at the page's top, where it has no line
+  await chrome.withPage(url, { width: 1000, height: 800 }, async page => {
+    const corner = `(async () => {
+      await new Promise(done => setTimeout(done, 400));
+      return parseFloat(getComputedStyle(document.getElementById('tex8web-search')).borderBottomLeftRadius);
+    })()`;
+    const at = async (y, open) => {
+      await page.evaluate(`scrollTo({ top: ${y}, behavior: 'instant' })`);
+      if (open) await page.evaluate(`document.getElementById('tex8web-search').showPopover()`);
+      return page.evaluate(corner);
+    };
+    const middle = await page.evaluate('Math.round((document.documentElement.scrollHeight - innerHeight) / 2)');
+    await at(middle + 300);
+    const shown = await at(middle, true);
+    if (shown !== 0) problems.push(`1000px, the bar drawn: the search's corner ${shown}px round, not square`);
+    const away = await at(middle + 300);
+    if (!(away > 0)) problems.push('1000px, the bar away: the search\'s corner square, not round');
+    const top = await at(0);
+    if (!(top > 0)) problems.push('1000px, at the top: the search\'s corner square, not round');
   });
   // At 1400px, a pinch that zooms the page in leaves the open search at
   // the top of the layout viewport, with the controls
