@@ -1740,6 +1740,31 @@ async function hiding(chrome, file) {
     const still = await page.evaluate(`document.getAnimations()
       .filter(a => a.effect.target === document.querySelector('.tex8web-controls')).map(a => a.transitionProperty).sort().join()`);
     if (still !== 'background-color,border-bottom-color') problems.push(`the bar in view moving (${still}) back at the top`);
+    // Safari's bounce past the top, with the bar hidden: the bar back at once,
+    // clear, and not hidden again as the page settles at 0 (scrollY faked, as
+    // Chrome does not scroll past the top)
+    await page.evaluate('scrollTo(0, 600)');
+    await page.frame();
+    const bounce = await page.evaluate(`(async () => {
+      const controls = document.querySelector('.tex8web-controls');
+      await new Promise(done => setTimeout(done, 500));
+      const own = Object.getOwnPropertyDescriptor(window, 'scrollY');
+      const states = [];
+      for (const y of [-30, -10, 0]) {
+        Object.defineProperty(window, 'scrollY', { get: () => y, configurable: true });
+        dispatchEvent(new Event('scroll'));
+        await new Promise(done => requestAnimationFrame(done));
+        const style = getComputedStyle(controls);
+        states.push([y, controls.classList.contains('tex8web-away'), style.borderBottomColor]);
+      }
+      Object.defineProperty(window, 'scrollY', own);
+      scrollTo(0, 0);
+      return states;
+    })()`);
+    for (const [y, away, line] of bounce) {
+      if (away) problems.push(`the bar hidden at ${y}px in a bounce past the top`);
+      else if (!/^rgba\(0, 0, 0, 0\)$|\/ 0\)$/.test(line)) problems.push(`the bar's line ${line} at ${y}px in a bounce past the top`);
+    }
     // a wide window, scrolled down, narrowed: the bar away at once, and no
     // transition then or on widening
     await page.resize(1600, 900);

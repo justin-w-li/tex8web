@@ -373,6 +373,11 @@
       } else if (jumped) {
         away();
         last = scrollY;
+      } else if (scrollY < 0) {
+        // (Safari's bounce past the top: the bar comes back at once, and
+        // the bounce back down does not hide it)
+        controls.classList.remove('tex8web-away');
+        last = scrollY;
       } else {
         // (near the top, a bar in view follows every pixel; a hidden bar
         // stays hidden while the page scrolls down)
