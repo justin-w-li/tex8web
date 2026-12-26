@@ -1948,6 +1948,21 @@ async function searching(chrome, file) {
     await page.frame();
     const stray = await page.evaluate(`document.getElementById('tex8web-search').getBoundingClientRect().top`);
     if (Math.abs(stray) > 0.5) problems.push(`390px, no keyboard, the visual viewport 300px down: the search's top at ${stray}px, not 0`);
+    // (a result tapped with the keyboard up: Safari on iOS blurs the
+    // field before the click, and teleported to a result whose scroll
+    // began while the keyboard was leaving)
+    await page.evaluate(`Object.assign(visualViewport, { offsetTop: 0, height: 160 }).dispatchEvent(new Event('resize'))`);
+    const start = await page.evaluate(`(() => {
+      document.activeElement.blur();
+      document.querySelector('.tex8web-search-results a').click();
+      return scrollY;
+    })()`);
+    await page.frame();
+    await page.frame();
+    const early = await page.evaluate('scrollY');
+    if (early !== start) problems.push(`390px, a result tapped with the keyboard up: the page moved from ${start}px to ${early}px before the keyboard left`);
+    await page.evaluate(`Object.assign(visualViewport, { height: innerHeight }).dispatchEvent(new Event('resize'))`);
+    if (!await until(() => page.evaluate('scrollY'), y => Math.abs(y - start) > 50)) problems.push('390px, a result tapped with the keyboard up: no scroll after the keyboard left');
   });
   return problems;
 }

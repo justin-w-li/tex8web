@@ -2404,7 +2404,9 @@
     // link is followed. With a phone's keyboard up, the scroll waits until
     // the keyboard has left (its resize of the visual viewport, about 25 ms
     // after the blur on an iPhone): Safari on iPhone dropped a smooth
-    // scroll begun while the keyboard was leaving.
+    // scroll begun while the keyboard was leaving, and the page jumped.
+    // The keyboard is told by its size, not by the field's focus, which
+    // Safari takes from the field before a tapped result's click.
     // (a phone's keyboard, as the room it takes from the window: pinch zoom
     // also shrinks the visual viewport, by its scale)
     const keyboard = () => Math.max(0, root.clientHeight - visualViewport.height * visualViewport.scale);
@@ -2413,7 +2415,7 @@
       if (!a || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       followed = true;
-      const typing = keyboard() > 100 && document.activeElement === input;
+      const up = keyboard() > 100;
       pop.classList.toggle('tex8web-leaving', layout() !== 'wide');
       pop.hidePopover();
       CSS.highlights?.delete('tex8web-found');
@@ -2423,7 +2425,7 @@
         done = true;
         follow(a);
       };
-      if (!typing) return go();
+      if (!up) return go();
       visualViewport.addEventListener('resize', go, { once: true });
       setTimeout(go, 500);
     });
