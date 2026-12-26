@@ -935,7 +935,8 @@ const typeset = {
   // macros written with \ensuremath, both rows set; in a footnote and a
   // theorem. \fbox in \operatorname and in math, \colorbox, \fcolorbox,
   // and \boxed as before. \makebox of width 0pt and of no width, a width
-  // in \width, the [s] position at its width, other \fboxsep and
+  // in \width, a register's value, one in \totalheight as wide as its
+  // text, the [s] position at its width, other \fboxsep and
   // \fboxrule, \fbox through a macro, in color, in \emph, under a brace,
   // and in an equation; in \intertext as before. No formula an error, and
   // no command left in red as unknown.
@@ -1003,7 +1004,7 @@ const typeset = {
     new RegExp(`${fboxBox('10em', 'left')}${fboxText('ug')}<\\/mpadded>`),
     new RegExp(`${fboxBox('5\\.6906em', 'left')}${fboxText('\\*')}<\\/mpadded>`),
     new RegExp(`${fboxBox('0em', 'left')}${fboxText('////')}<\\/mpadded>`),
-    /<math xmlns='[^']*'><mtext>pi<\/mtext><\/math>/,
+    new RegExp(`${fboxBox('3\\.0000em', 'center')}${fboxText('pi')}<\\/mpadded>`),
     /<math xmlns='[^']*'><mtext>th<\/mtext><\/math>/,
     /class='tex8web-intertext'>it <span class='fbox'[^>]*><mjx-container aria-label='q'/,
     /^(?![^]*<merror)/,
@@ -1088,6 +1089,10 @@ const speech = {
   // (a blank of a length given by a macro read as no words, never as
   // "t o" or a name, with no error and no name in red)
   'test-length-macro': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
+    /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/],
+  // (lengths of the kernel's registers and TeX's parameters read as no
+  // words, with no error and no name in red)
+  'test-math-registers': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
     /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/],
   'test-speech': [/aria-label='a divides b'/, /aria-label='3 divides 12'/,
     /aria-label='the set of all x such that x is greater than 0'/, /aria-label='the absolute value of x'/],

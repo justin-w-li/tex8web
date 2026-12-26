@@ -1409,6 +1409,8 @@ const mathRaises = {
   // (\raisebox by a macro of 1em, of an x before an x in \text, 9.963bp at
   // 10pt in the fixture's PDF by pdftotext -bbox)
   'test-length-macro': [[14, 'x', 1]],
+  // (\raisebox by \baselineskip, 12pt at 10pt)
+  'test-math-registers': [[1, 'x', 1.2]],
 };
 // A box turned, mirrored, or scaled by graphicx in a formula (\rotatebox,
 // \reflectbox, \scalebox): each [formula, character, nth, ref, want], for
@@ -1953,6 +1955,11 @@ const everyFormulaGaps = {
   'test-hbox-to-12pt': [[0, '[', 0.856, ']'], [1, '[', 1.958, ']'], [2, '[', 2.371, ']'], [3, '[', 1.469, ']'],
     [4, '[', 1.825, ']'], [5, '[', 1.417, ']']],
   'test-hbox-to-early': [[0, '[', 0.878, ']'], [1, '[', 0.878, ']']],
+  // (in test-math-registers, the text b of a box of \z@ ends where the a
+  // ends, \parindent is 15pt, also as a rule's width, and \lb with the
+  // frame's rules 30pt)
+  'test-math-registers': [[0, '𝑎', 0, ']'], [0, 'b', 0, ']'], [2, '[', 1.5, ']'], [3, '[', 3, ']'],
+    [4, '[', 1.5, ']']],
   // (a blank or a box whose width is a macro of a length, from [ to ], or
   // to and from the box's character. The fixture's PDF from pdflatex,
   // measured with pdftotext -bbox, in bp over 9.9626bp, the em of 10pt:

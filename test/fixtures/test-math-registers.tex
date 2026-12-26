@@ -1,0 +1,18 @@
+% Lengths in math named by registers that LaTeX makes before tex8web
+% loads, and by TeX's parameters, which the PDF sets at their value at
+% the formula, as the page must, never as a red name: \hbox to\z@ in a
+% macro, as a local package writes \llap, a \raisebox by \baselineskip,
+% a \makebox of \parindent, a \framebox of a length the document sets,
+% and a \rule of \parindent.
+\documentclass{article}
+\makeatletter
+\def\lap#1{\hbox to\z@{\hss#1}}
+\makeatother
+\newlength{\lb}
+\setlength{\lb}{3em}
+\begin{document}
+A box of no width in a macro, $[a\lap{b}]$. A raise by the distance of
+lines, $[\raisebox{\baselineskip}{x}\text{x}]$. A box of the paragraph
+indent, $[\makebox[\parindent]{}]$, a frame of a length,
+$[\framebox[\lb]{x}]$, and a rule, $[\rule{\parindent}{1pt}]$.
+\end{document}

@@ -757,34 +757,69 @@
     }
 \ExplSyntaxOff
 
-% The dimen and skip registers made after this package, as \newlength
-% makes them, each with its value at the first formula after it is made,
-% for the lengths of the math (tex8web-page.tex writes them). At each
-% formula, \web@lengthscheck (in tex8web-math.tex's math hooks) gives
-% the registers whose value there differs in \web@lengthsattr, the
-% formula's data-tex8web-lengths, and marks them in
-% \g__web_lengths_vary_prop, as a macro's definition, which serves every
-% formula, cannot take one value for them (macros.lua). tex4ht writes a
-% formula's source without running it (mathjax-latex-4ht.4ht), so the
-% value at its start is the one it uses.
+% The lengths the math names, each with its value at the first formula
+% that names it, for the lengths of the math (tex8web-page.tex writes
+% them): the dimen and skip registers, the kernel's too, and TeX's dimen
+% and glue parameters (\__web_lengths_name:n). At each formula,
+% \web@lengthscheck (in tex8web-math.tex's math hooks) gives the lengths
+% whose value there differs in \web@lengthsattr, the formula's
+% data-tex8web-lengths, and marks them in \g__web_lengths_vary_prop, as
+% a macro's definition, which serves every formula, cannot take one
+% value for them (macros.lua). tex4ht writes a formula's source without
+% running it (mathjax-latex-4ht.4ht), so the value at its start is the
+% one it uses.
 \ExplSyntaxOn
-\seq_new:N \g__web_lengths_seq
 \prop_new:N \g__web_lengths_prop
 \prop_new:N \g__web_lengths_vary_prop
 \tl_new:N \l__web_lengths_data_tl
 \dim_new:N \g__web_ex_dim
 \dim_new:N \g__web_em_dim
 \cs_new:Npn \web@lengthsattr {}
-\cs_new_eq:NN \__web_newdimen:N \newdimen
-\cs_new_eq:NN \__web_newskip:N \newskip
-\cs_gset_protected:Npn \newdimen #1 { \seq_gput_right:Nn \g__web_lengths_seq {#1} \__web_newdimen:N #1 }
-\cs_gset_protected:Npn \newskip #1 { \seq_gput_right:Nn \g__web_lengths_seq {#1} \__web_newskip:N #1 }
-\cs_new_protected:Npn \web@lengthscheck {
-    \seq_map_inline:Nn \g__web_lengths_seq {
-        \bool_lazy_or:nnT { \token_if_dim_register_p:N ##1 } { \token_if_skip_register_p:N ##1 }
-            { \prop_gput:Nee \g__web_lengths_prop { \token_to_str:N ##1 } { \the \dimexpr ##1 \relax } }
+% (\__web_lengths_name:n {<name>}: the length with that name, kept at
+% its first formula. pdfTeX cannot test a primitive's kind without an
+% error, so TeX's parameters are known by their meanings, from TeX: The
+% Program, sections 224 and 247, without the muglue ones. The lines
+% \linewidth, \textwidth, \columnwidth, and \hsize are left out: the
+% page's lines differ from the PDF's, as a quote's indent or one column
+% for two, and tex8web.js gives these the page's value)
+\cs_new:Npn \__web_lengths_param:n #1 { \c_backslash_str #1 \c_space_tl }
+\str_const:Ne \c__web_lengths_params_str
+    {
+        \c_space_tl \clist_map_function:nN
+            {
+                lineskip, baselineskip, parskip, abovedisplayskip,
+                belowdisplayskip, abovedisplayshortskip, belowdisplayshortskip,
+                leftskip, rightskip, topskip, splittopskip, tabskip, spaceskip,
+                xspaceskip, parfillskip, parindent, mathsurround,
+                lineskiplimit, vsize, maxdepth, splitmaxdepth, boxmaxdepth,
+                hfuzz, vfuzz, delimitershortfall, nulldelimiterspace,
+                scriptspace, predisplaysize, displaywidth, displayindent,
+                overfullrule, hangindent, hoffset, voffset, emergencystretch
+            }
+            \__web_lengths_param:n
     }
-    \seq_gclear:N \g__web_lengths_seq
+\str_const:Ne \c__web_lengths_lines_str
+    {
+        \c_space_tl \token_to_meaning:N \linewidth \c_space_tl \token_to_meaning:N \textwidth
+        \c_space_tl \token_to_meaning:N \columnwidth \c_space_tl
+    }
+\str_new:N \l__web_lengths_meaning_str
+\bool_new:N \l__web_lengths_bool
+\prg_generate_conditional_variant:Nnn \str_if_in:Nn { NV } { T }
+\cs_new_protected:Npn \__web_lengths_name:n #1 {
+    \cs_if_exist:cT {#1} {
+        \str_set:Ne \l__web_lengths_meaning_str { ~ \exp_args:Nc \token_to_meaning:N {#1} ~ }
+        \bool_set:Nn \l__web_lengths_bool
+            { \exp_args:Nc \token_if_dim_register_p:N {#1} || \exp_args:Nc \token_if_skip_register_p:N {#1} }
+        \str_if_in:NVT \c__web_lengths_params_str \l__web_lengths_meaning_str
+            { \bool_set_true:N \l__web_lengths_bool }
+        \str_if_in:NVT \c__web_lengths_lines_str \l__web_lengths_meaning_str
+            { \bool_set_false:N \l__web_lengths_bool }
+        \bool_if:NT \l__web_lengths_bool
+            { \prop_gput:Nee \g__web_lengths_prop { \c_backslash_str #1 } { \the \dimexpr \use:c {#1} \relax } }
+    }
+}
+\cs_new_protected:Npn \web@lengthscheck {
     \tl_clear:N \l__web_lengths_data_tl
     \prop_map_inline:Nn \g__web_lengths_prop {
         \dim_compare:nNnF { \cs:w \use_none:n ##1 \cs_end: } = {##2}
@@ -1018,6 +1053,7 @@
 \cs_new_protected:Npn \__web_lengthmacros_name:n #1 {
     \cs_if_exist:cF { __web_lengthmacro_checked_ #1 : } {
         \cs_gset:cpn { __web_lengthmacro_checked_ #1 : } {}
+        \__web_lengths_name:n {#1}
         \__web_lengthmacro:n {#1}
         \bool_lazy_or:nnT
             { \bool_lazy_or_p:nn { \l__web_lengthmacro_bool } { \l__web_lengthmacro_empty_bool } }

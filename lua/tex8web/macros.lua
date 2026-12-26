@@ -417,7 +417,7 @@ local function box(text, i, name, lengths)
   end
 end
 -- the length in text, all of it, as a literal for MathJax, when it is a
--- macro whose body is a length, through other such macros
+-- register, or a macro whose body is a length, through other such macros
 -- (lengths.macros): nil for any other text. A length in em, ex, or mu
 -- stays in its unit. One in another unit, or of a register, is in ems
 -- of the body, as MathJax's conversion of pt and the other units to its
@@ -427,7 +427,7 @@ end
 local function literal(text, lengths, absolute)
   local _, e = text:find("^[-+%s]*%d*[.,]?%d*%s*")
   local name, f = length_name(text, e + 1, lengths)
-  if not (name and lengths.macros[name]) or text:find("%S", f + 1) then return end
+  if not (name and (lengths.macros[name] or lengths.registers[name])) or text:find("%S", f + 1) then return end
   local expanded = text
   for _ = 1, 10 do
     local _, p = expanded:find("^[-+%s]*%d*[.,]?%d*%s*")
@@ -450,11 +450,11 @@ end
 -- The lengths of commands MathJax reads with a literal length, but not
 -- with a macro: each argument, o in brackets and m in braces, that is a
 -- length, p one in brackets that is not, t the text in braces, and u a
--- length with no braces, which ends at the macro. A macro whose body is
--- a length becomes its value there. A \framebox of such a width in math
--- becomes the one of \text (tex8web.js), which is that wide with its
--- rules, as in LaTeX, where MathJax's own adds its padding outside the
--- width; the text of a \framebox is text in LaTeX. The width of a box
+-- length with no braces, which ends at the macro. A register, or a
+-- macro whose body is a length, becomes its value there. A \framebox of
+-- such a width in math becomes the one of \text (tex8web.js), which is
+-- that wide with its rules, as in LaTeX, where MathJax's own adds its
+-- padding outside the width; the text of a \framebox is text in LaTeX. The width of a box
 -- of text keeps its unit (literal).
 local literal_commands = {rule = "omm", raisebox = "moo", framebox = "opt", mspace = "m",
   makebox = "op", mathmakebox = "op", mkern = "u", mskip = "u"}
