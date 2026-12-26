@@ -1613,6 +1613,11 @@ h1:target, h2:target, h3:target, h4:target, h5:target, h6:target,
     .paragraphHead:target, .likeparagraphHead:target, .subparagraphHead:target, .likesubparagraphHead:target,
     .tex8web-term:target, .newtheorem:has(.head > a:target), .tcolorbox:has(> a:target) {
     background-color: var(--tex8web-highlight); }
+/* (a heading by its old address, which addresses.lua keeps on an anchor
+   first in it) */
+:is(.partHead, .likepartHead, h2, h3, h4, h5, h6, .paragraphHead, .likeparagraphHead, .subparagraphHead,
+    .likesubparagraphHead):has(> a.tex8web-old-id:target) {
+    background-color: var(--tex8web-highlight); }
 /* a footnote or \thanks note, by its mark's link back (tex8web-text.tex)
    or a \label in it; a mark in the text on the way back, a footnote's by
    its raised number, which sits higher than its link's box; and a
@@ -2516,6 +2521,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-from-light .likeparagraphHead:target,
 .tex8web-from-light .subparagraphHead:target,
 .tex8web-from-light .likesubparagraphHead:target,
+.tex8web-from-light :is(.partHead, .likepartHead, h2, h3, h4, h5, h6, .paragraphHead, .likeparagraphHead,
+    .subparagraphHead, .likesubparagraphHead):has(> a.tex8web-old-id:target),
 .tex8web-from-light .tex8web-term:target,
 .tex8web-from-light .newtheorem:has(.head > a:target),
 .tex8web-from-light .tcolorbox:has(> a:target),
@@ -2543,6 +2550,8 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 .tex8web-from-dark .likeparagraphHead:target,
 .tex8web-from-dark .subparagraphHead:target,
 .tex8web-from-dark .likesubparagraphHead:target,
+.tex8web-from-dark :is(.partHead, .likepartHead, h2, h3, h4, h5, h6, .paragraphHead, .likeparagraphHead,
+    .subparagraphHead, .likesubparagraphHead):has(> a.tex8web-old-id:target),
 .tex8web-from-dark .tex8web-term:target,
 .tex8web-from-dark .newtheorem:has(.head > a:target),
 .tex8web-from-dark .tcolorbox:has(> a:target),

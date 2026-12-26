@@ -1273,5 +1273,16 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     equal(pair("1.3 Main Theorem."), {"Main Theorem"})
     equal(pair("Theorem A."), {"Theorem"})
     equal(pair("Theorem (-)."), {"Theorem", "-"})
+    equal(pair("定理1.2 (名前)"), {"定理", "名前"})
+  end,
+
+  ["addresses.id_text: letters, digits, and marks in any script, other runs a hyphen"] = function()
+    local id_text = require("tex8web.addresses").id_text
+    equal(id_text("thm:定理", "._"), "thm-定理")
+    equal(id_text("thm:हिन्दी", "._"), "thm-हिन्दी")
+    equal(id_text("Le\u{301}vy", "", true), "levy")
+    equal(id_text("Rank\u{2013}nullity, L\u{e9}vy", "", true), "rank-nullity-levy")
+    equal(id_text("A\u{a0}b \u{3001}c\u{ff0c}d", "", true), "a-b-c-d")
+    equal(id_text("eq:a.b_c", "._"), "eq-a.b_c")
   end,
 }

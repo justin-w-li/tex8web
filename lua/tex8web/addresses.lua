@@ -12,20 +12,51 @@ local dom = require "tex8web.dom"
 
 local M = {}
 
--- Unicode's categories, shipped with make4ht for its sectionid filter
+-- letters' lower case and base letter, shipped with make4ht for its
+-- sectionid filter, which lists no other categories
 local chardata
+-- Unicode's general category of each mark, punctuation, symbol, space, and
+-- control character (TeX Live's UnicodeData.txt), by its first letter
+local categories
 
--- text as an id: its letters and digits, the ASCII characters of keep, and
--- a hyphen for each run of other characters. If lower, the letters are in
--- lower case and without accents, as in sectionid's ids.
-local function id_text(text, keep, lower)
+local function category(code)
+  if not categories then
+    categories = {}
+    for line in io.lines(kpse.find_file("UnicodeData.txt")) do
+      local point, kind = line:match("^(%x+);[^;]*;([MPSZC])")
+      if point and (kind ~= "C" or line:find("^%x+;[^;]*;Cc")) then categories[tonumber(point, 16)] = kind end
+    end
+  end
+  return categories[code]
+end
+
+local function separator(code)
+  local kind = category(code)
+  return kind ~= nil and kind ~= "M"
+end
+
+-- text as an id: its letters, digits, and combining marks, the ASCII
+-- characters of keep, and a hyphen for each run of other characters, which
+-- are punctuation, symbols, spaces, and controls. If lower, the letters are
+-- in lower case and without accents, as in sectionid's ids. An accent typed
+-- as a combining mark is first composed with its letter (NFC), so that it
+-- is dropped as well.
+function M.id_text(text, keep, lower)
   chardata = chardata or require "make4ht-char-def"
+  if text:find("[\128-\255]") then
+    for _, code in utf8.codes(text) do
+      if category(code) == "M" then
+        text = require("lua-uni-normalize").NFC(text)
+        break
+      end
+    end
+  end
   local out = {}
   for _, code in utf8.codes(text) do
-    local char, info = utf8.char(code), chardata[code] or {}
-    if char:find("^[%w" .. keep .. "]$") or code > 127 and (info.category or ""):find("^[ln]") then
+    local char = utf8.char(code)
+    if char:find("^[%w" .. keep .. "]$") or code > 127 and not separator(code) then
       if lower then
-        local lc = info.lccode or code
+        local lc = (chardata[code] or {}).lccode or code
         local base = (chardata[lc] or {}).shcode or lc
         for _, c in ipairs(type(base) == "table" and base or {base}) do out[#out + 1] = utf8.char(c) end
       else
@@ -37,23 +68,32 @@ local function id_text(text, keep, lower)
   end
   return (table.concat(out):gsub(" +", "-"):gsub("^%-", ""):gsub("%-$", ""))
 end
+local id_text = M.id_text
 
 local function path(par, name)
   return require("mkutils").file_in_builddir(name, par)
 end
 
--- the first label of each anchor, from the .aux of the document and of
--- each file it includes, where latex.4ht writes \newlabel{key}{{\rEfLiNK
--- {anchor}...
+local function unhex(hex)
+  return (hex:gsub("%x%x", function(byte) return string.char(tonumber(byte, 16)) end))
+end
+
+-- the first label of each anchor, and the text of each heading's anchor,
+-- from the .aux of the document and of each file it includes, where
+-- latex.4ht writes \newlabel{key}{{\rEfLiNK{anchor}..., and
+-- tex8web-text.tex \web@address{anchor}{text in hex}
 local function labels(par)
-  local found = {}
+  local keys, headings = {}, {}
   local function read(name)
     local file = io.open(path(par, name))
     if not file then return end
     for line in file:lines() do
       local key, anchor = line:match("^\\newlabel{([^}]*)}{{\\rEfLiNK{([^}]*)}")
+      local heading, hex = line:match("^\\web@address{([^}]*)}{(%x*)}")
       if key then
-        found[anchor] = found[anchor] or key
+        keys[anchor] = keys[anchor] or key
+      elseif heading then
+        headings[heading] = unhex(hex)
       else
         local included = line:match("^\\@input{([^}]*)}")
         if included then read(included) end
@@ -62,7 +102,7 @@ local function labels(par)
     file:close()
   end
   read(par.input .. ".aux")
-  return found
+  return keys, headings
 end
 
 -- the anchors that sectionid names from the .4tc (make4ht-sectionid.lua)
@@ -96,9 +136,12 @@ end
 -- a theorem's or box's head as its kind and name: "Theorem 1.2 (Schur's
 -- lemma).", "1.2 Theorem (Schur's lemma)." under amsthm's \swapnumbers,
 -- and a box's "Note 1: A box" have names, "Proposition 1.4." has none. The
--- number has a digit, or is a capital letter alone, as in "Theorem A".
+-- number has a digit, or is a capital letter alone, as in "Theorem A". A
+-- kind in a script without spaces may have its number right after it, as
+-- in "定理1.2".
 function M.kind_name(head)
   head = head:gsub("\194\160", " "):gsub("%s+", " "):gsub("^ ", ""):gsub("[ .]+$", "")
+    :gsub("^(%S-[\128-\255])(%d)", "%1 %2")
   local words, number = {}, nil
   for word in head:gmatch("%S+") do words[#words + 1] = word end
   for i, word in ipairs(words) do
@@ -138,6 +181,25 @@ local function is_heading(el)
   return el:get_element_name():match("^h[1-6]$") ~= nil
 end
 
+-- the mark that tex8web-text.tex writes in a theorem's head, or
+-- tex8web-boxes.tex in a box's title: <!--tex8web-name text in hex--> for
+-- the name, or <!--tex8web-title text in hex--> for the whole title
+local function mark(node)
+  return (dom.comment_text(node) or ""):match("^%s*tex8web%-(%a+) (%x*)%s*$")
+end
+
+-- the kind and text of the first mark in el
+local function marked(el)
+  for _, node in ipairs(el:get_children()) do
+    local kind, hex = mark(node)
+    if kind then return kind, unhex(hex) end
+    if node:is_element() then
+      kind, hex = marked(node)
+      if kind then return kind, hex end
+    end
+  end
+end
+
 function M.run(document, par)
   local by_id, used = {}, {}
   local with_ids = document:query_selector("[id]")
@@ -148,7 +210,7 @@ function M.run(document, par)
   local renamed = {}
   local function rename(old, base)
     local el = old and by_id[old]
-    if not el or renamed[old] or base == "" then return end
+    if not el or renamed[old] or base == "" or base == old then return end
     local id, n = base, 1
     while used[id] do
       n = n + 1
@@ -156,15 +218,16 @@ function M.run(document, par)
     end
     used[id], renamed[old] = true, id
     el:set_attribute("id", id)
-    local class = ((el:get_attribute("class") or "") .. " tex8web-old-id"):gsub("^ ", "")
-    local alias = el:create_element("a", {id = old, class = class})
-    -- (before an anchor, as the preview card of an equation's link reads
-    -- the display after it: tex8web-page.js; first in any other element,
-    -- so that the rules for an element after another still apply)
+    -- (first in an element other than an anchor, such as a heading, so
+    -- that the rules for an element after another still apply)
     if el:get_element_name() ~= "a" then
-      el:add_child_node(alias, 1)
+      el:add_child_node(el:create_element("a", {id = old, class = "tex8web-old-id"}), 1)
       return
     end
+    -- (before an anchor, with its classes, as the preview card of an
+    -- equation's link reads the display after it: tex8web-page.js)
+    local class = ((el:get_attribute("class") or "") .. " tex8web-old-id"):gsub("^ ", "")
+    local alias = el:create_element("a", {id = old, class = class})
     local parent = el:get_parent()
     for i, child in ipairs(parent:get_children()) do
       if child == el then
@@ -175,15 +238,23 @@ function M.run(document, par)
   end
 
   local skip = titled(par)
-  local keys = labels(par)
+  local keys, headings = labels(par)
   -- (labels first, in the order of the page, as the writer chose them)
   for _, el in ipairs(with_ids) do
     local key = keys[el:get_attribute("id")]
     if key and not skip[el:get_attribute("id")] then rename(el:get_attribute("id"), id_text(key, "._")) end
   end
+  -- headings by their text, in the order of the page: sectionid gives the
+  -- id to the element around tex4ht's anchor, which it keeps
+  for _, el in ipairs(with_ids) do
+    local title = headings[el:get_attribute("id")]
+    if title then rename(el:get_parent():get_attribute("id"), slug(title)) end
+  end
 
   -- theorems and boxes by their # links, which page.permalinks puts in
-  -- their heads, in the order of the page, with the heading of each
+  -- their heads, in the order of the page, with the heading of each. The
+  -- kind is read from the head, and the name from its mark, or from the
+  -- head where no hook wrote one.
   local section, counts = nil, {}
   local function walk(el)
     local name = el:get_element_name()
@@ -191,7 +262,9 @@ function M.run(document, par)
       section, counts = el:get_attribute("id"), {}
     elseif name == "a" and dom.has_class(el, "tex8web-permalink") and not dom.closest(el, is_heading) then
       local old = (el:get_attribute("href") or ""):match("^#(.+)")
-      local kind, title = M.kind_name(text(el:get_parent()))
+      local which, given = marked(el:get_parent())
+      local kind, title = M.kind_name(which == "title" and given or text(el:get_parent()))
+      if which == "name" then title = given end
       kind, title = slug(kind), slug(title or "")
       if title ~= "" then
         rename(old, kind ~= "" and kind .. "-" .. title or title)
@@ -210,6 +283,13 @@ function M.run(document, par)
     local new = renamed[(a:get_attribute("href")):match("^#(.+)") or ""]
     if new then a:set_attribute("href", "#" .. new) end
   end
+  document:traverse_elements(function(el)
+    local kept = {}
+    for _, node in ipairs(el:get_children()) do
+      if not mark(node) then kept[#kept + 1] = node end
+    end
+    dom.set_children(el, kept)
+  end)
   return document
 end
 

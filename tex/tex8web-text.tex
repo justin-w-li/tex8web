@@ -1258,6 +1258,192 @@
 \catcode58 12
 \web@komaend
 
+% --- addresses --------------------------------------------------------------
+
+% The plain text of a heading, or of a theorem's or box's name, for
+% lua/tex8web/addresses.lua, which makes the address from it: the text of
+% the PDF's bookmarks, from hyperref's \pdfstringdef, or else the kernel's
+% \text_purify:n without the math, which it leaves between $ signs. tex4ht
+% makes ^ and _ other characters for MathJax, so the text is read again
+% with TeX's catcodes for them first, and $L^2$ gives L2, as in the
+% bookmarks. A reference gives no text, as its number changes with edits:
+% hyperref's \ref in a PDF string reads the label's value, which tex4ht
+% writes as \rEfLiNK{anchor}{number} (latex.4ht). The text is kept as the
+% hex of its UTF-8, which the .aux and the page carry unchanged. A
+% theorem's or box's name gets no bookmark in the PDF, so hyperref's
+% warnings for it are left out (quiet).
+\ExplSyntaxOn
+\tl_new:N \l__web_address_tl
+\str_new:N \l__web_address_str
+\bool_new:N \l__web_address_quiet_bool
+\cs_new_protected:Npn \__web_address:nN #1#2
+  {
+    \group_begin:
+      % (tex4ht's \protected:edef, as in a heading's entry, leaves \protect
+      % undefined: tex4ht.sty restores it from \orig:protect)
+      \cs_set_eq:NN \protect \@typeset@protect
+      \tl_set_rescan:Nnn \l__web_address_tl
+        { \char_set_catcode_math_superscript:N \^ \char_set_catcode_math_subscript:N \_ } {#1}
+      \__web_address_text:
+    \exp_args:NNNV \group_end:
+    \str_gset:Nn #2 \l__web_address_str
+  }
+\cs_new_protected:Npn \__web_address_hex:nn #1#2
+  { \str_set_convert:NnnnF \l__web_address_str {#1} {#2} { utf8 / hex } { \str_clear:N \l__web_address_str } }
+\cs_generate_variant:Nn \__web_address_hex:nn { V }
+\@ifpackageloaded { hyperref }
+  {
+    \web@needs { pdfstringdefPreHook }
+    \web@needs { HyPsd@Warning }
+    % (a heading's entry in the .4tc has \texorpdfstring's TeX argument)
+    \cs_set_eq:NN \__web_texorpdfstring:nn \texorpdfstring
+    \cs_new_protected:Npn \__web_address_text:
+      {
+        \cs_set_eq:NN \texorpdfstring \__web_texorpdfstring:nn
+        \tl_put_right:Nn \pdfstringdefPreHook { \cs_set_eq:NN \rEfLiNK \use_none:nn }
+        \bool_if:NT \l__web_address_quiet_bool { \cs_set_eq:NN \HyPsd@Warning \use_none:n }
+        \exp_args:NNV \pdfstringdef \l__web_address_tl \l__web_address_tl
+        % (Unicode, the default: UTF-16 after its byte order mark, \376\377)
+        \str_if_eq:eeTF { \str_range:Nnn \l__web_address_tl { 1 } { 8 } }
+          { \c_backslash_str 376 \c_backslash_str 377 }
+          { \__web_address_hex:Vn \l__web_address_tl { utf16 / string } }
+          { \__web_address_hex:Vn \l__web_address_tl { pdfdoc / string } }
+      }
+  }
+  {
+    \cs_new_protected:Npn \__web_address_text:
+      {
+        \tl_set:Ne \l__web_address_tl { \text_purify:V \l__web_address_tl }
+        \regex_replace_all:nnN { \cM\$ .*? \cM\$ } { } \l__web_address_tl
+        \__web_address_hex:Vn \l__web_address_tl { utf8 }
+      }
+  }
+
+% A heading's text, in the .aux as \web@address{anchor}{text}, for its
+% anchor in the .4tc (make4ht's sectionid reads the same lines). tex4ht
+% writes the entry from \html:tocsec's argument, \TocTitle if set (a short
+% title) or else the title, both expanded with \texorpdfstring's TeX
+% argument (\Configure{writetoc} in links, above). That argument, as given,
+% goes before the entry as \web@tocmark, which writes nothing, and the
+% entry's \:tokwrite reads it from there. The .4tc stays as it was, so
+% sectionid's ids, which addresses.lua keeps as old ids, do not change.
+% Only the sectioning commands write through \html:tocsec: the entries of
+% captions and of \addcontentsline keep sectionid's ids.
+\cs_new:Npn \web@tocmark #1 { }
+\newtoks \web@tokwrite
+\web@needs { html:tocsec }
+\web@needs { :tokwrite }
+\cs_set_eq:NN \__web_tocsec:n \html:tocsec
+\Configure { writetoc }
+  {
+    \cs_set:Npn \html:tocsec ##1 { \__web_toc_mark:w ##1 \__web_tocsec:n {##1} }
+    \web@tokwrite \:tokwrite
+    \:tokwrite { \__web_toc_write:n }
+  }
+% (in the \edef of the entry; the title is \csname section:ttl\endcsname
+% {title}, which tex4ht.sty's \:Ttle passes, expanded twice)
+\cs_new:Npn \__web_toc_mark:w \ifx \TocTitle \:UnDef #1 \else \TocTitle \fi
+  {
+    \exp_not:N \web@tocmark
+      {
+        \ifx \TocTitle \:UnDef
+          \tl_if_head_eq_meaning:nNTF {#1} \csname
+            { \exp_args:No \exp_not:o {#1} }
+            { \exp_not:n {#1} }
+        \else
+          \exp_not:o \TocTitle
+        \fi
+      }
+  }
+\cs_new_protected:Npn \__web_toc_write:n #1
+  {
+    \tex_the:D \web@tokwrite {#1}
+    \__web_toc_entry:w #1 \q_stop
+  }
+% (\doTocEntry\toc<level>{<number>}{<entry>}{<page>}\relax, the first two
+% as characters; the entry \csname a:TocLink\endcsname{<file>}{<anchor>}...)
+\cs_new_protected:Npn \__web_toc_entry:w #1 # { \__web_toc_entry:nnw }
+\cs_new_protected:Npn \__web_toc_entry:nnw #1#2#3 \q_stop
+  {
+    \tl_if_head_eq_meaning:nNT {#2} \web@tocmark
+      { \__web_toc_title:w #2 }
+  }
+\cs_new_protected:Npn \__web_toc_title:w \web@tocmark #1 #2 # { \__web_toc_title:nnnnn {#1} }
+\cs_new_protected:Npn \__web_toc_title:nnnnn #1#2#3#4#5
+  {
+    \__web_address:nN {#1} \g__web_address_str
+    \if@filesw
+      \iow_shipout:Ne \@auxout
+        { \token_to_str:N \web@address { \tl_to_str:n {#3} } { \g__web_address_str } }
+    \fi
+  }
+\str_new:N \g__web_address_str
+
+% A theorem's name, from the hooks of LaTeX's theorems, amsthm's, and
+% ntheorem's where the name is given (thmtools and mdframed build on
+% these), as a comment <!--tex8web-name text--> at the end of its head,
+% which tex4ht closes in the second part of \Configure{newtheorem} below.
+% addresses.lua reads and removes it. LaTeX's \@opargbegintheorem has the
+% name as #3. amsthm's \@begintheorem has it as #3, which it passes to
+% \thmhead; a style made with \newtheoremstyle replaces \thmhead in each
+% theorem, so the hook is on \@begintheorem. ntheorem's \@ythm has it as
+% #4, as ntheorem replaces \@opargbegintheorem in each theorem.
+\bool_new:N \g__web_named_bool
+\str_new:N \g__web_name_str
+\cs_new_protected:Npn \__web_name:n #1
+  {
+    \tl_if_blank:nF {#1}
+      {
+        \bool_set_true:N \l__web_address_quiet_bool
+        \__web_address:nN {#1} \g__web_name_str
+        \bool_set_false:N \l__web_address_quiet_bool
+        \bool_gset_true:N \g__web_named_bool
+      }
+  }
+% (a box's whole title, for tex8web-boxes.tex)
+\cs_new_protected:Npn \web@titlemark #1
+  {
+    \bool_set_true:N \l__web_address_quiet_bool
+    \__web_address:nN {#1} \g__web_name_str
+    \bool_set_false:N \l__web_address_quiet_bool
+    \use:e { \exp_not:N \HCode { <!--tex8web-title~ \g__web_name_str --> } }
+  }
+\cs_new_protected:Npn \web@name@clear { \bool_gset_false:N \g__web_named_bool }
+\cs_new_protected:Npn \web@name@mark
+  {
+    \bool_if:NT \g__web_named_bool
+      { \use:e { \exp_not:N \HCode { <!--tex8web-name~ \g__web_name_str --> } } }
+    \web@name@clear
+  }
+% (a hook on the first of the commands that has these parameters, with ?
+% for #, else \web@outdated)
+\cs_new_protected:Npn \__web_name_hook:nnn #1#2#3
+  {
+    \tl_clear:N \l_tmpa_tl
+    \clist_map_inline:nn {#1}
+      {
+        \str_set:Ne \l_tmpa_str { \cs_parameter_spec:N ##1 }
+        \exp_args:NNV \str_replace_all:Nnn \l_tmpa_str \c_hash_str { ? }
+        \str_if_eq:VnT \l_tmpa_str {#2}
+          {
+            \tl_set:Nn \l_tmpa_tl {##1}
+            \clist_map_break:
+          }
+      }
+    \tl_if_empty:NTF \l_tmpa_tl
+      { \web@outdated { \exp_args:Ne \tl_to_str:n { \clist_item:nn {#1} { 1 } } } }
+      { \AddToHookWithArguments { cmd / \exp_after:wN \cs_to_str:N \l_tmpa_tl / before } {#3} }
+  }
+\__web_name_hook:nnn { \@opargbegintheorem } { ?1?2?3 } { \__web_name:n {#3} }
+% (amsthm.4ht keeps amsthm's \@begintheorem as \o:@begintheorem:)
+\@ifpackageloaded { amsthm }
+  { \__web_name_hook:nnn { \o:@begintheorem: } { ?1?2[?3] } { \__web_name:n {#3} } }
+  { }
+\@ifpackageloaded { ntheorem }
+  { \__web_name_hook:nnn { \@ythm } { ?1?2?3[?4] } { \__web_name:n {#4} } }
+  { }
+\ExplSyntaxOff
+
 % --- theorems ---------------------------------------------------------------
 
 % theorems spaced as in the PDF, in place of tex4ht's 2em: the space above
@@ -1273,9 +1459,9 @@
     \let\web@thmpostskip\web@thmskip
 \fi
 \Configure{newtheorem}
-    {\ifvmode\IgnorePar\fi\EndP
+    {\ifvmode\IgnorePar\fi\EndP\web@name@clear
      \HCode{<div class="newtheorem">}\par\noindent\HCode{<span class="head">}}
-    {\edef\web@mark{\noexpand\HCode{<span class="tex8web-thmskip"
+    {\web@name@mark\edef\web@mark{\noexpand\HCode{<span class="tex8web-thmskip"
          data-before="\web@thmskip" data-after="\web@thmpostskip"></span>}}%
      \web@mark\HCode{</span>}}
     {\ifvmode\IgnorePar\fi\EndP\HCode{</div>}\par\indent\ShowPar}

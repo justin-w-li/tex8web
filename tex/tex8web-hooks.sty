@@ -719,6 +719,11 @@
 % compares \@title with it to tell whether the document has a title.
 \let\web@notitle\@title
 
+% a heading's text for its address, which tex8web-text.tex writes in the
+% .aux for lua/tex8web/addresses.lua, and which LaTeX reads at
+% \begin{document}, before tex8web-text.tex
+\def\web@address#1#2{}
+
 % \web@needs{name}: a warning unless \<name>, which tex8web patches or
 % calls, is defined. npm test fails on the warning, so a tex4ht or package
 % release that drops the command shows in the tests instead of as a wrong

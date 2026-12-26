@@ -1,8 +1,10 @@
 % Addresses from \label, from a theorem's name, and from its section and
-% count, also in an included file. test/run.mjs builds this document a second time with a theorem
-% added first, and every address but the positional ones stays the same.
+% count, also in an included file, and headings' addresses from their text
+% as the PDF's bookmarks give it. test/run.mjs builds this document a second
+% time with a theorem added first, and every address but the positional
+% ones stays the same. A name below has a combining accent after its e.
 \documentclass{article}
-\usepackage{amsmath,amsthm}
+\usepackage{amsmath,amssymb,amsthm}
 \usepackage[most]{tcolorbox}
 \usepackage{hyperref}
 \usepackage{cleveref}
@@ -11,6 +13,8 @@
 \theoremstyle{definition}
 \newtheorem{definition}[theorem]{Definition}
 \newtcolorbox[auto counter]{note}[2][]{title={Note~\thetcbcounter: #2},#1}
+\newcommand\E{\mathbb{E}}
+\DeclareUnicodeCharacter{0301}{}
 \begin{document}
 \section{Linear models}
 \csname labelidsadded\endcsname
@@ -33,4 +37,21 @@ e&=f\label{eq:second}
 \include{test-label-ids/part}
 See \cref{thm:schur}, \ref{thm:included}, \eqref{eq:mle}, \autoref{fig:one}, \ref{box:one},
 \ref{eq:second}, \ref{a:b}, \ref{a-b}, and page~\pageref{thm:schur}.
+\section{Confidence regions for \texorpdfstring{$\hat\beta$}{beta}}
+\begin{theorem}[\texorpdfstring{$L^2$}{L2} convergence]A name with a plain form.\end{theorem}
+\begin{proposition}[$L^2$ convergence]A name with math.\end{proposition}
+\begin{definition}[Lévy]A name with a combining accent.\end{definition}
+\begin{note}{$L^2$ box}A title with math.\end{note}
+\begin{theorem}\label{thm:定理}A key in Chinese.\end{theorem}
+\begin{theorem}\label{thm:हिन्दी}A key in Hindi.\end{theorem}
+See \ref{thm:定理} and \ref{thm:हिन्दी}.
+\section{Linearity of \texorpdfstring{$\E$}{E} and convergence theorems}
+\section{About appendix \ref{app:a}}
+\section{Parts after~\cite{baker}}
+\section{Some \textcolor{red}{here} words}
+\appendix
+\section{An appendix}\label{app:a}
+\begin{thebibliography}{1}
+\bibitem{baker} A. Baker. A book.
+\end{thebibliography}
 \end{document}

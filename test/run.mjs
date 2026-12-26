@@ -8509,9 +8509,11 @@ if (escaping) jobs.push(async () => {
 
 // test-label-ids built twice, the second time with a theorem added before
 // the others (test-label-ids-added.cfg). Each address from a label, a
-// name, or a section and count is the same in both pages, links lead to
-// it, and each of tex4ht's positional ids is on an empty anchor right
-// before the address that took its place.
+// name, a section and count, or a heading's text is the same in both
+// pages, links lead to it, and each of tex4ht's positional ids is on an
+// empty anchor right before the address that took its place. A heading
+// whose address differs from make4ht's sectionid's keeps that one on an
+// empty anchor first in it.
 const labelled = docs.find(d => d.name === 'test-label-ids');
 if (labelled) jobs.push(async () => {
   const problems = [], pages = [];
@@ -8522,10 +8524,18 @@ if (labelled) jobs.push(async () => {
     const page = join(out, 'index.html');
     pages.push(existsSync(page) ? readFileSync(page, 'utf8') : '');
   }
-  const linked = ['thm-schur', 'eq-mle', 'eq-second', 'box-one', 'a-b', 'a-b-2', 'a-caption', 'thm-included'];
-  // (a name of math alone counts as no name)
+  const linked = ['thm-schur', 'eq-mle', 'eq-second', 'box-one', 'a-b', 'a-b-2', 'a-caption', 'thm-included',
+    'thm-定理', 'thm-हिन्दी'];
+  // (a name of math alone counts as no name; $L^2$ gives L2, as in the
+  // PDF's bookmarks, and an accent typed as a combining mark is dropped)
   const unlinked = ['definition-rank-nullity', 'linear-models-proposition-1', 'linear-models-proposition-2',
-    'eq-first', 'note-another-box', 'generalized-models-proposition-1', 'included-models-theorem-1'];
+    'eq-first', 'note-another-box', 'generalized-models-proposition-1', 'included-models-theorem-1',
+    'theorem-l2-convergence', 'proposition-l2-convergence', 'definition-levy', 'note-l2-box'];
+  // each heading's address, and sectionid's where it differs: from
+  // \texorpdfstring's plain argument, without a reference's number or
+  // key, with a citation's key, and without a color's name
+  const headings = [['confidence-regions-for-beta', 'confidence-regions-for-'], ['linearity-of-e-and-convergence-theorems'],
+    ['about-appendix', 'about-appendix-ref-appa'], ['parts-after-baker'], ['some-here-words', 'some-redhere-words']];
   // the text after an id, without numbers, which the added theorem changes
   const after = (html, id) => html.slice(html.indexOf(`id='${id}'`)).replace(/<mjx-container[^]*?<\/mjx-container>|<[^>]+>|\d/g, '')
     .replace(/\s+/g, ' ').slice(0, 40);
@@ -8537,6 +8547,11 @@ if (labelled) jobs.push(async () => {
     for (const id of linked) {
       if (!html.includes(`<a href='#${id}'>`)) problems.push(`no link to ${id}${which}`);
     }
+    for (const [id, old] of headings) {
+      const start = `<h3 class='sectionHead' id='${id}'>${old ? `<a class='tex8web-old-id' id='${old}'></a>` : '<a '}`;
+      if (!html.includes(start)) problems.push(`no heading ${id}${old ? ` with ${old} first in it` : ''}${which}`);
+      if (!html.includes(`href='#${id}'`) || old && html.includes(`href='#${old}'`)) problems.push(`the links to ${id} are not to it${which}`);
+    }
     const main = html.slice(html.indexOf('<main'));
     if (/href='#x\d/.test(main)) problems.push(`a link to a positional id${which}`);
     const moved = [...main.matchAll(/<a class='(?:[^']* )?tex8web-old-id' id='(x[^']+)'><\/a><a (?:class='[^']*' )?id='([^']+)'>/g)];
@@ -8545,7 +8560,7 @@ if (labelled) jobs.push(async () => {
       problems.push(`${moved.length} positional ids before the new ones${which}`);
     }
   });
-  for (const id of [...linked, ...unlinked]) {
+  for (const id of [...linked, ...unlinked, ...headings.map(([id]) => id)]) {
     if (after(pages[0], id) !== after(pages[1], id)) problems.push(`${id} at ${JSON.stringify(after(pages[1], id))} with a theorem added`);
   }
   if (!pages[1].includes("id='linear-models-theorem-1'")) problems.push('no id linear-models-theorem-1 for the added theorem');

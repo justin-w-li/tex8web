@@ -1435,9 +1435,12 @@
       update();
     };
     // the heading in the address, where a hash typed by the reader may not
-    // decode
+    // decode, also by its old address, an anchor first in it (addresses.lua)
     const hashed = () => {
-      try { return target(location); } catch { return null; }
+      try {
+        const el = target(location);
+        return el?.matches(':is(h1, h2, h3, h4, h5, h6) > .tex8web-old-id') ? el.parentElement : el;
+      } catch { return null; }
     };
     update();
     // A page loaded with a hash: its heading, if it is on screen once the

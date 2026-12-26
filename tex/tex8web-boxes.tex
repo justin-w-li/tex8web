@@ -329,7 +329,9 @@
          \ifx\web@tcb@label\relax\AnchorLabel\fi
      \fi}
     {\ifx\kvtcb@title\@empty\else
-         \HCode{\Hnewline<\web@tcb@tag\space class="tcolorbox-title">}\ifweb@tcb@hbox\else\par\fi
+         \HCode{\Hnewline<\web@tcb@tag\space class="tcolorbox-title">}%
+         \expandafter\web@titlemark\expandafter{\kvtcb@title}%
+         \ifweb@tcb@hbox\else\par\fi
      \fi}
     {\ifx\kvtcb@title\@empty\else
          \ifweb@tcb@hbox\else\ifvmode\IgnorePar\fi\EndP\fi\HCode{</\web@tcb@tag>}%
