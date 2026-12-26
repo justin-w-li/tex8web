@@ -936,16 +936,18 @@ const tex8webSearch = (() => {
     }
     return found;
   };
+  // whether a label's key i to e is at a word's start, and a number in it
+  // whole (open: a number typed with a last ".", as in "2.")
+  const wordIn = (key, i, e, open) => {
+    if (i && letter(key.charCodeAt(i - 1)) && !(digit(key.charCodeAt(i)) && !digit(key.charCodeAt(i - 1)))) return false;
+    if (i && digit(key.charCodeAt(i)) && (digit(key.charCodeAt(i - 1)) || key[i - 1] === '.')) return false;
+    return !(digit(key.charCodeAt(e - 1)) && (digit(key.charCodeAt(e)) || (key[e] === '.' && !open && digit(key.charCodeAt(e + 1)))));
+  };
   // a term in a label, at a word's start, and a number as a whole
   const inLabel = (key, text, open = false, ends = null) => {
-    const last = text.charCodeAt(text.length - 1);
     for (let i = key.indexOf(text); i >= 0; i = key.indexOf(text, i + 1)) {
       const e = i + text.length;
-      if (ends && !stemEnds(key, e, ends)) continue;
-      if (i && letter(key.charCodeAt(i - 1)) && !(digit(key.charCodeAt(i)) && !digit(key.charCodeAt(i - 1)))) continue;
-      if (i && digit(key.charCodeAt(i)) && (digit(key.charCodeAt(i - 1)) || key[i - 1] === '.')) continue;
-      if (digit(last) && (digit(key.charCodeAt(e)) || (key[e] === '.' && !open && digit(key.charCodeAt(e + 1))))) continue;
-      return true;
+      if ((!ends || stemEnds(key, e, ends)) && wordIn(key, i, e, open)) return true;
     }
     return false;
   };
@@ -1334,6 +1336,8 @@ const tex8webSearch = (() => {
   };
   const textHits = (ctx, terms, start, anyCase = false) => {
     const { index } = ctx, { T, flags } = index;
+    // (the last search of the words' matches inside labels)
+    ctx.termed = [];
     // (a digit typed alone, as a letter is)
     const alone = (term, e) => term.text.length > 1 || !/[\p{L}\p{N}]/u.test(term.text) || aloneAt(index, e - 1);
     // A last term of one letter after another term is being typed, and
@@ -1379,7 +1383,13 @@ const tex8webSearch = (() => {
       found.sort((a, b) => a[0] - b[0]);
       return cased ? found.filter(([s, e]) => caseOk(term, s, e)) : found;
     };
-    const lists = terms.map((term, k) => find(term).filter(([s, e]) => listed(index, s, e) && ((typing && k === last) || alone(term, e))));
+    // (a match inside a listed label is kept apart, for the rows that show
+    // its words: termed)
+    const lists = terms.map((term, k) => find(term).filter(([s, e]) => {
+      if (listed(index, s, e)) return (typing && k === last) || alone(term, e);
+      if (alone(term, e)) ctx.termed.push([s, e]);
+      return false;
+    }));
     if (typing) {
       const term = terms[last], length = term.text.length, after = [];
       for (const [, e] of lists[last - 1]) {
@@ -1438,10 +1448,12 @@ const tex8webSearch = (() => {
   };
 
   // Hits on one line of a display, or in one formula, share a row. Then a
-  // hit joins an earlier row of its paragraph when both fit in chars
-  // characters; a display's rows stay apart, as does a formula's row that
-  // is not in the text. (Both change the hits, which each search makes
-  // anew.)
+  // hit joins an earlier row of its paragraph when both fit one row
+  // (fits); a display's rows stay apart, as does a formula's row that is
+  // not in the text. Each row of the text then has also: the other rows'
+  // matches in its paragraph, and the matches inside a listed label there
+  // (termed), which it marks where its words reach them. (Both change the
+  // hits, which each search makes anew.)
   const byLine = (index, hits) => {
     const out = [], at = new Map();
     for (const hit of hits) {
@@ -1462,12 +1474,12 @@ const tex8webSearch = (() => {
     for (const hit of out) if (hit.line) hit.parts.sort((x, y) => x[0] - y[0]);
     return out;
   };
-  const together = (index, list, chars) => {
+  const together = (index, list, fits, termed) => {
     const out = [], open = new Map(), { breaks } = prepare(index);
     for (const hit of list) {
       const para = below(breaks, hit.s);
       const free = !(index.flags[hit.s] & DISPLAY) && (!hit.line || hit.inline);
-      const group = free && open.get(para)?.find(g => Math.max(g.e, hit.e) - Math.min(g.s, hit.s) <= chars);
+      const group = free && open.get(para)?.find(g => fits(Math.min(g.s, hit.s), Math.max(g.e, hit.e)));
       if (group) {
         group.parts.push(...hit.parts);
         group.parts.sort((a, b) => a[0] - b[0]);
@@ -1479,15 +1491,21 @@ const tex8webSearch = (() => {
       out.push(hit);
       if (free) open.has(para) ? open.get(para).push(hit) : open.set(para, [hit]);
     }
+    for (const [para, rows] of open) {
+      const inTerms = termed.filter(([s]) => below(breaks, s) === para);
+      for (const row of rows) row.also = [...rows.filter(other => other !== row).flatMap(other => other.parts), ...inTerms];
+    }
     return out;
   };
 
-  // The search: search({ index, items, proofs, chars }, value) returns the
+  // The search: search({ index, items, proofs, fits }, value) returns the
   // results that are not text (found: the items, as the page lists
   // them, each with key, group, order, name, whole, symbols, and box, and
   // a term with within, the kind of the theorem it is in), the rows of
-  // text (rows: hits grouped, as { s, e, parts, count } in T), inside
-  // when only matches inside words were found, and notes for the reader:
+  // text (rows: hits grouped, as { s, e, parts, count, also } in T, where
+  // fits(s, e) says whether T's s to e fits one row), the query's kind and
+  // terms, inside when only matches inside words were found, and notes
+  // for the reader:
   // corrected, the query with a typo corrected; anyCase, when a capital
   // found nothing and case was ignored; shownFor, the query without the
   // font it types, which found nothing; and missing, { kind, number },
@@ -1511,6 +1529,7 @@ const tex8webSearch = (() => {
     const { index, items } = ctx;
     ctx.cache = new Map();
     ctx.said = { shownFor: null, anyCase: false };
+    ctx.termed = [];
     const notes = { corrected: null, anyCase: false, shownFor: null, missing };
     // (a term counts as the kind of the theorem it is in)
     const ofKind = item => kindOfItem(item) === kind || (kindOfItem(item) === 'term' && item.within === kind);
@@ -1614,10 +1633,225 @@ const tex8webSearch = (() => {
       if (ctx.said.shownFor && hits.length) notes.shownFor = ctx.said.shownFor;
       else if (ctx.said.anyCase && hits.length) notes.anyCase = true;
     }
-    return { found, rows: together(index, byLine(index, hits), ctx.chars ?? 70), inside, notes };
+    return { found, rows: together(index, byLine(index, hits), ctx.fits, ctx.termed), kind, terms, inside, notes };
+  };
+
+  // the end of a mark in s that ends at e, with a folded plural or
+  // possessive after it ("squares" for square)
+  const markEnd = (s, e) => e + (/^(?:['’]s|es|s)(?![\p{L}\p{N}])/u.exec(s.slice(e, e + 3))?.[0].length ?? 0);
+  // The marks in a label's folded text key: each term where inLabel finds
+  // it, with its markEnd. One letter is not
+  // marked in the kind word the label starts with, when it is the item's
+  // ("p" in "Proposition 8.1 (Poisson)").
+  const labelMarks = (key, terms, item = null) => {
+    const marked = new Set(), kindWord = item ? item.key.slice(0, kindEnd(item)) : '', at = key.search(/\S/);
+    const afterKind = kindWord && key.startsWith(kindWord, at) ? at + kindWord.length : 0;
+    for (const term of terms) {
+      if (term.formula) continue;
+      for (const text of new Set([term.text, term.typed, term.letter].filter(Boolean))) {
+        for (let i = key.indexOf(text); i >= 0; i = key.indexOf(text, i + 1)) {
+          const e = i + text.length;
+          if ((text.length === 1 && i < afterKind) || !wordIn(key, i, e, term.open)) continue;
+          for (let k = i, end = markEnd(key, e); k < end; k++) if (key[k] !== ' ') marked.add(k);
+        }
+      }
+    }
+    return marked;
+  };
+
+  // How often a defined term is used: its places outside the listed
+  // labels, as a search for it finds them, and those of an abbreviation
+  // given right after it (as a word, or with a plural s), but the one in
+  // T's part given
+  const uses = (index, label, abbreviation = null, given = -1) => {
+    const typed = folded(label), text = ending(typed), end = typed.slice(text.length);
+    const own = occurrences(index, text, true, false, end ? (end === 'ies' ? ['y', end] : [end]) : null);
+    const short = abbreviation ? occurrences(index, folded(abbreviation), true, false, ['s']).filter(([s]) => index.partOf[s] !== given) : [];
+    return [...own, ...short].filter(([s, e]) => listed(index, s, e)).length;
+  };
+
+  // A row of the text: the pieces of its paragraph, T's from to to, that it
+  // shows, each [a, b), joined by "…", with "…" before the first when a >
+  // from and after the last when b < to or more is set (the statement goes
+  // on past its paragraph, into a display). width(x, y) is the drawn width
+  // of T's x to y, dots that of "…", joint that of " … ", room the row's,
+  // and marks the stretches marked, in order. A row starts and ends only at
+  // a space outside a formula. Tried in turn, until one fits: the words up
+  // to `ahead` characters before the first mark (fewer as the marks
+  // spread), then 10, 3, and none, with the words after the last mark
+  // filling the row; then a piece for each mark, or for the marks of one
+  // formula, with fewer words around it; then the first marks alone. A
+  // row whose paragraph ends with room left starts at a sentence's start,
+  // when one of the four earliest words that fit starts one, or else at
+  // the earliest.
+  const excerptOf = (index, marks, { from, to, room, width, dots, joint, more = false }) => {
+    const { T, flags, partOf } = index;
+    const cut = i => T.charCodeAt(i) === 32 && !(flags[i] & MATH);
+    const words = [];
+    for (let i = from; i < to;) {
+      while (i < to && cut(i)) i++;
+      let j = i;
+      while (j < to && !cut(j)) j++;
+      if (j > i) words.push([i, j]);
+      i = j;
+    }
+    const s0 = marks[0][0], e0 = marks.at(-1)[1];
+    const wordOf = i => {
+      const k = words.findIndex(([, e]) => e > i);
+      return k < 0 ? words.length - 1 : k;
+    };
+    const first = wordOf(s0), last = wordOf(e0 - 1);
+    const span = (x, y) => [words[x][0], words[y][1]];
+    const fits = pieces => pieces.reduce((w, [a, b]) => w + width(a, b), 0) + joint * (pieces.length - 1)
+      + (pieces[0][0] > from ? dots : 0) + (pieces.at(-1)[1] < to || more ? dots : 0) <= room;
+    const ahead = Math.max(8, Math.min(30, 50 - (e0 - s0)));
+    for (const most of [ahead, Math.min(ahead, 10), 3, 0]) {
+      let a = first;
+      while (a > 0 && s0 - words[a - 1][0] <= most) a--;
+      if (!fits([span(a, last)])) continue;
+      let b = last;
+      while (b + 1 < words.length && fits([span(a, b + 1)])) b++;
+      if (b === words.length - 1 && !more && a > 0) {
+        const starts = [];
+        for (let c = 0; c <= a; c++) if (fits([span(c, b)])) starts.push(c);
+        const sentence = c => !c || /[.!?]$/.test(T.slice(words[c - 1][0], words[c - 1][1]));
+        a = starts.slice(0, 4).find(sentence) ?? starts[0];
+      }
+      return [span(a, b)];
+    }
+    const groups = [];
+    for (const [s, e] of marks) {
+      const g = groups.at(-1);
+      if (g && flags[s] & MATH && partOf[s] === partOf[g[1] - 1]) g[1] = Math.max(g[1], e);
+      else groups.push([s, e]);
+    }
+    if (groups.length > 1) {
+      for (const [before, after] of [[1, 2], [0, 1], [0, 0]]) {
+        const pieces = [];
+        for (const [s, e] of groups) {
+          const x = Math.max(0, wordOf(s) - before), y = Math.min(words.length - 1, wordOf(e - 1) + after), prior = pieces.at(-1);
+          if (prior && x <= prior[1] + 1) prior[1] = y;
+          else pieces.push([x, y]);
+        }
+        const spans = pieces.map(([x, y]) => span(x, y));
+        if (fits(spans)) return spans;
+        if (before + after) continue;
+        while (spans.length > 1 && !fits(spans)) spans.pop();
+        return spans;
+      }
+    }
+    return [span(first, last)];
+  };
+
+  // The width of a piece of a formula's atoms, [x, y), in a row, as the
+  // sum of each line's part: a long formula is broken into lines. atoms:
+  // each with l and r, its edges on the page scaled to the row; line, the
+  // line it is on; and the flags blank (draws nothing), script (raised or
+  // lowered), and glyph (its character, if it is one).
+  const atomWidth = (atoms, x, y) => {
+    let w = 0, run = x;
+    for (let k = x + 1; k <= y; k++) {
+      if (k < y && atoms[k].line === atoms[k - 1].line) continue;
+      w += atoms[k - 1].r - atoms[run].l;
+      run = k;
+    }
+    return w;
+  };
+  // The piece of a long formula in the text with matches hits (sorted) in
+  // room: the four atoms around them, fewer at the end and then the start
+  // while it is too wide. Without a match, the four atoms at the side
+  // toward the row's match (end: the formula's end).
+  const formulaPiece = (atoms, hits, room, end = false) => {
+    const i = hits[0] ?? (end ? atoms.length - 1 : 0), last = hits.at(-1) ?? i;
+    let from = Math.max(0, i - 4), to = Math.min(atoms.length, last + 5);
+    while (to - 1 > last && atomWidth(atoms, from, to) > room) to--;
+    while (from < i && atomWidth(atoms, from, to) > room) from++;
+    return trimPiece(atoms, [from, to], i);
+  };
+  // The pieces of a display's line alone in a row: from the first match to
+  // the last, grown while it fits room, on both sides in turn, or to the
+  // left first in a line of a table (leftFirst), so that the row starts
+  // where its line does. Matches too far apart for one piece get a piece
+  // each, joined by gap (" … "), and two less than three gaps apart share
+  // one.
+  const displayPieces = (atoms, hits, room, gap, leftFirst) => {
+    const width = (x, y) => atomWidth(atoms, x, y);
+    const i = hits[0], last = hits.at(-1);
+    if (width(i, last + 1) <= room) {
+      let from = i, to = last + 1;
+      const left = () => from > 0 && width(from - 1, to) <= room && !!from--;
+      const right = () => to < atoms.length && width(from, to + 1) <= room && !!++to;
+      if (leftFirst) while (left() || right());
+      else for (let grew = true; grew;) grew = right() | left();
+      return [trimPiece(atoms, [from, to], i)];
+    }
+    let segments = [...new Set(hits)].map(n => [n, n + 1]);
+    const join = slack => {
+      for (let n = segments.length - 1; n > 0; n--) {
+        if (width(segments[n - 1][0], segments[n][1]) <= width(...segments[n - 1]) + width(...segments[n]) + slack) {
+          segments.splice(n - 1, 2, [segments[n - 1][0], segments[n][1]]);
+        }
+      }
+    };
+    join(3 * gap);
+    const total = () => segments.reduce((w, [x, y]) => w + width(x, y), 0) + gap * (segments.length - 1);
+    while (segments.length > 1 && total() > room) segments.pop();
+    while (segments[0][1] - 1 > segments[0][0] && total() > room) segments[0][1]--;
+    // (each piece grows to the right, then to the left, in turn, while the
+    // row has room; two pieces that meet are one)
+    for (let grew = true; grew;) {
+      grew = false;
+      for (let n = 0; n < segments.length; n++) {
+        const seg = segments[n];
+        for (const [side, step] of [[1, 1], [0, -1]]) {
+          const limit = side ? segments[n + 1]?.[0] ?? atoms.length : segments[n - 1]?.[1] ?? 0;
+          if (seg[side] === limit) continue;
+          seg[side] += step;
+          if (total() > room) seg[side] -= step;
+          else grew = true;
+        }
+        if (segments[n + 1] && seg[1] === segments[n + 1][0]) {
+          seg[1] = segments[n + 1][1];
+          segments.splice(n + 1, 1);
+        }
+      }
+      const count = segments.length;
+      join(gap);
+      if (segments.length < count) grew = true;
+    }
+    return segments.map(seg => trimPiece(atoms, seg, hits.find(n => n >= seg[0] && n < seg[1]) ?? seg[0]));
+  };
+  // A piece starts where an expression can: not on blank atoms, a script
+  // whose base is left out, or after a closing bracket whose opening one
+  // is left out; and it ends on no blank atom. first: its first match.
+  const trimPiece = (atoms, [x, y], first) => {
+    while (x < first && atoms[x].blank) x++;
+    while (y - 1 > first && atoms[y - 1].blank) y--;
+    for (let j = x, depth = 0; j < first; j++) {
+      if (OPEN.has(atoms[j].glyph)) depth++;
+      else if (CLOSE.has(atoms[j].glyph) && --depth < 0) {
+        x = j + 1;
+        depth = 0;
+      }
+    }
+    while (x < first && (atoms[x].script || atoms[x].blank)) x++;
+    return [x, y];
+  };
+
+  // Math in a row taller than its 20 px line allows: more than 28 px in
+  // all, or reaching more than the line's 4 px of room above or below,
+  // from its height above and below the baseline, scaled to the row (base:
+  // the baseline's place in the line). Math over 64 px is drawn smaller,
+  // by zoom.
+  const LINE = 20, ROOM = 4, CAP = 64;
+  const tallness = (above, below, base) => {
+    const h = above + below;
+    if (h <= LINE + 2 * ROOM && above <= base + ROOM && Math.max(above, base) + below <= LINE + ROOM) return null;
+    return { zoom: h > CAP ? CAP / h : 1 };
   };
 
   return { fold, folded, symbol, symbolOf, digit, begins, lineFolded, joinLine,
     kindOf, atom, part, scripts, withScripts, accented, root, write, line, styled, texLine,
-    typedQuery, parse, kinds, kindOfItem, ending, lineExact, lineFonts, search, prepareFormula, texRows, texChars, MATH, UPPER, LOWER, ITALIC, SIGN, DISPLAY };
+    typedQuery, parse, kinds, kindOfItem, ending, lineExact, lineFonts, search, prepareFormula, texRows, texChars,
+    labelMarks, markEnd, uses, excerptOf, atomWidth, formulaPiece, displayPieces, tallness, MATH, UPPER, LOWER, ITALIC, SIGN, DISPLAY };
 })();

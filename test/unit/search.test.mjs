@@ -402,7 +402,7 @@ const pageOf = (blocks, labels = []) => {
   const read = f => f.rows.join('; ');
   const index = {
     T, n: T.length, starts: Uint8Array.from(starts), flags: Uint8Array.from(flags), lineOf: Int32Array.from(lineOf),
-    lines, region: new Int32Array(T.length), regions: [[]], boxOf: Int32Array.from(boxOf), boxes, formulas,
+    lines, region: new Int32Array(T.length), regions: [[]], boxOf: Int32Array.from(boxOf), boxes, formulas, partOf: new Int32Array(T.length),
     read, readFonts: read, spell: (s, e) => source.slice(s, e).join(''),
     // (each place of the line is drawn by the next character that is not
     // a sign of a script, ^ _ { }, or a space)
@@ -422,14 +422,15 @@ const pageOf = (blocks, labels = []) => {
     whole: new Set([S.folded(label), S.folded(name ?? label)]), symbols: new Set([...label].filter(c => c >= '\x80').map(S.symbol)),
   }));
   const proofs = boxes.filter(kind => kind === 'proof').length;
-  return value => {
-    const result = S.search({ index, items, proofs }, value);
+  return Object.assign(value => {
+    // (a row of 70 characters)
+    const result = S.search({ index, items, proofs, fits: (s, e) => e - s <= 70 }, value);
     if (!result) return null;
     // (in this file's arrays and objects, not the vm context's)
     const text = (s, e) => source.slice(s, e).join('');
     return JSON.parse(JSON.stringify({ ...result, found: result.found.map(item => item.label),
       rows: result.rows.map(row => row.parts.map(([s, e]) => text(s, e)).join(' | ')), at: result.rows.map(row => row.s) }));
-  };
+  }, { index });
 };
 
 test('words at word starts, in one block, ranked by their window', () => {
@@ -591,4 +592,92 @@ test('rows: a line of a display, and a paragraph', () => {
   ]);
   assert.deepEqual(search('b').rows, ['b', 'b']);
   assert.deepEqual(search('word').rows, ['word | word', 'word', 'word']);
+});
+
+// A row's layout from widths, as tex8web-page.js measures them: here each
+// character is 1 wide, "…" too, and " … " 3
+const rowOf = (text, marked, { room, more = false } = {}) => {
+  const T = text.toLowerCase(), index = { T, flags: new Uint8Array(T.length), partOf: new Int32Array(T.length) };
+  const marks = marked.map(word => {
+    const s = T.indexOf(word);
+    return [s, s + word.length];
+  });
+  const pieces = S.excerptOf(index, marks, { from: 0, to: T.length, room, width: (x, y) => y - x, dots: 1, joint: 3, more });
+  return pieces.map(([a, b]) => text.slice(a, b)).join(' … ');
+};
+
+test('a row: words around its marks, to fill its width', () => {
+  const text = 'One two three four five six seven eight nine ten. Eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen.';
+  // (the words up to 30 characters before the mark, and after it to the
+  // row's end, cut at a word)
+  assert.equal(rowOf(text, ['thirteen'], { room: 50 }), 'eight nine ten. Eleven twelve thirteen fourteen');
+  // (fewer words before it when its row is narrow)
+  assert.equal(rowOf(text, ['thirteen'], { room: 30 }), 'twelve thirteen fourteen');
+  // (a row whose paragraph ends with room left starts at a sentence's
+  // start, when that costs three words at most)
+  assert.equal(rowOf(text, ['sixteen'], { room: 70 }), 'Eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen.');
+  // (a whole paragraph that fits)
+  assert.equal(rowOf('A short one.', ['short'], { room: 70 }), 'A short one.');
+});
+
+test('a row: marks far apart, each with a few words', () => {
+  const text = `Here the first word, ${'filler '.repeat(20)}and then the second word.`;
+  assert.equal(rowOf(text, ['first', 'second'], { room: 40 }), 'first word, … second word.');
+  // (the marks alone, and then the first only, when the row is narrower)
+  assert.equal(rowOf(text, ['first', 'second'], { room: 18 }), 'first … second');
+  assert.equal(rowOf(text, ['first', 'second'], { room: 10 }), 'first');
+});
+
+// atoms of a formula, each 10 wide: blank (b), a script (s), a glyph, or
+// another atom (x), on line 0 unless a number follows
+const atomsOf = spec => spec.split(' ').map((a, i) => ({
+  l: i * 10, r: i * 10 + 10, line: Number(a.slice(1)) || 0, blank: a[0] === 'b', script: a[0] === 's', glyph: /^[()]/.test(a) ? a[0] : '',
+}));
+
+test("a piece of a formula's atoms", () => {
+  // (the width of a formula the page broke into two lines: each line's)
+  const two = atomsOf('x x x1 x1').map((atom, i) => i > 1 ? { ...atom, l: atom.l - 20, r: atom.r - 20 } : atom);
+  assert.equal(S.atomWidth(two, 0, 4), 40);
+  const atoms = atomsOf('x x x x x x x x x x x x');
+  // (four atoms each side of the match, fewer at the end when too wide)
+  assert.deepEqual([...S.formulaPiece(atoms, [6], 1000)], [2, 11]);
+  assert.deepEqual([...S.formulaPiece(atoms, [6], 60)], [2, 8]);
+  // (without a match, the atoms at the side toward the row's match)
+  assert.deepEqual([...S.formulaPiece(atoms, [], 50, true)], [7, 12]);
+  // (a piece starts on no blank atom, script, or closing bracket whose
+  // opening one is left out)
+  assert.deepEqual([...S.formulaPiece(atomsOf('x x x ) s b x x x'), [6], 1000)], [6, 9]);
+});
+
+test("a display's line alone in a row", () => {
+  const atoms = atomsOf('x x x x x x x x x x x x x x x x x x x x');
+  // (grown from the match to the right, then the left, while it fits)
+  const pieces = (...args) => JSON.parse(JSON.stringify(S.displayPieces(atoms, ...args)));
+  assert.deepEqual(pieces([10], 50, 30, false), [[8, 13]]);
+  // (in a table's row, to the left first, so that it starts with its line)
+  assert.deepEqual(pieces([3], 50, 30, true), [[0, 5]]);
+  // (matches too far apart for one piece each get one)
+  assert.deepEqual(pieces([1, 18], 80, 30, false), [[0, 3], [18, 20]]);
+});
+
+test('math too tall for a row', () => {
+  // (a 20px line, its baseline 15px down, with 4px of room above and below)
+  assert.equal(S.tallness(14, 5, 15), null);
+  assert.equal(S.tallness(19, 5, 15), null);
+  assert.deepEqual({ ...S.tallness(20, 5, 15) }, { zoom: 1 });
+  assert.deepEqual({ ...S.tallness(15, 10, 15) }, { zoom: 1 });
+  // (over 64px, drawn smaller)
+  assert.deepEqual({ ...S.tallness(64, 64, 15) }, { zoom: 0.5 });
+});
+
+test("a label's marks, and a term's uses", () => {
+  const marks = (key, typed, item) => [...S.labelMarks(key, typed.map(text => ({ text })), item)].sort((a, b) => a - b);
+  assert.deepEqual(marks('least squares', ['square']), [6, 7, 8, 9, 10, 11, 12]);
+  // (one letter is not marked in a statement's kind word)
+  const item = { key: 'proposition 8.1 (poisson)', box: true };
+  assert.deepEqual(marks(item.key, ['p'], item), [17]);
+  const search = pageOf([['A matrix is positive semi-definite (PSD) when it is so.'], ['Every PSD matrix, and two PSDs, but not psdx.'],
+    ['A positive semi-definite one.']]);
+  assert.equal(S.uses(search.index, 'positive semi-definite'), 2);
+  assert.equal(S.uses(search.index, 'positive semi-definite', 'PSD'), 5);
 });

@@ -435,9 +435,11 @@ Entry indents, number widths, and fonts are as set by tocloft or the class. With
 
 The search button is at the top right of a wide screen, and at the right end of the bar at the top of a narrow screen. It opens the search over the page: at the window's right edge on a wide screen, and over the whole window on a narrow screen. As the reader types in its field, these are listed:
 
-1. terms: the words emphasized in a definition, the entries of an index or a glossary, and terms marked with [`\WebTerm`](#your-own-config)
+1. terms: the words emphasized in a definition, the entries of an index or a glossary, and terms marked with [`\WebTerm`](#your-own-config), each with the number of times it is used
 2. headings, numbered theorems and boxes, and numbered equations
-3. matches in the text and the math, each with the words around it
+3. matches in the text and the math, each on one line with the words around it, and under it the place it is in: its section, theorem, or footnote, or what its proof proves
+
+A theorem or definition is listed on two lines: its terms, its name, or its first words, and under them its head. An abbreviation in parentheses right after a `\WebTerm` term, as in `\WebTerm{positive semi-definite} (PSD)`, counts as a use of the term. With the field empty, the search lists the page's kinds of results with their counts, and a click on one puts it in the field, to search that kind only.
 
 Each word of a search matches the start of a word, and a number matches only as a whole: `3.2` does not find 13.2 or 3.21. One letter finds that letter where it stands alone, as a variable. The words are found in one paragraph, in any order, and the closest come first. Words in quotes are found as one phrase. A word also finds its plural, as `space` finds spaces. When no word starts with a search, the words that hold it are listed. When nothing holds it, a word of four letters or more is read with one letter wrong, missing, added, or swapped after the first, as `eigenvlaues` finds eigenvalues, and a line over the results names the word found. Statements are listed before proofs.
 

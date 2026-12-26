@@ -2093,7 +2093,10 @@
         item.whole = new Set([item.key, folded(item.name ?? item.label)]);
         item.symbols = new Set([...item.label].filter(c => c >= '\x80').map(symbol));
         if (item.group === 1) heading = item;
-        else if (item.box) theorem = item;
+        else if (item.box) {
+          theorem = item;
+          item.section = heading;
+        }
         else if (theorem?.box.contains(item.el)) item.where = theorem;
         else item.where = heading;
         // (a term counts as the kind of the theorem it is in)
@@ -2115,6 +2118,9 @@
     const blockTags = new Set(['p', 'li', 'dt', 'dd', 'td', 'th', 'figcaption', 'caption', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
       'div', 'section', 'figure', 'table', 'tr', 'ul', 'ol', 'dl', 'aside', 'blockquote', 'pre']);
     const skipped = new Set(['script', 'style']);
+    // (links and marks that are not the text: a # link, a footnote's mark,
+    // and the end of a proof)
+    const notText = '.tex8web-permalink, .footnote-mark, .tex8web-qed';
     // a formula's characters as shown, each with its token: the letters of
     // an mi, mn, mo, or mtext (as Var, 12, max, or a text's words), or else
     // the character alone. Not those of a phantom, which is not shown, nor an
@@ -2229,7 +2235,7 @@
           const name = node.localName;
           if (name === 'mjx-container') {
             parts.push({ node, math: true, block: node.hasAttribute('display') ? node : block, place: box ?? heading, region, kind });
-          } else if (node.firstChild && !skipped.has(name) && !node.hidden && !node.classList.contains('tex8web-permalink')) {
+          } else if (node.firstChild && !skipped.has(name) && !node.hidden && !node.matches(notText)) {
             stack.push(block, box, region, kind);
             if (blockTags.has(name) || breaks.has(node)) block = node;
             box = boxes.get(node) ?? box;
@@ -2367,6 +2373,7 @@
           formulas.push({ from: part.from, to: n, part });
           continue;
         }
+        part.from = n;
         const s = part.node.data;
         for (let i = 0; i < s.length; i++) {
           const code = s.charCodeAt(i);
@@ -2401,7 +2408,7 @@
         spell: (s, e) => text(rangeOf(s, e).cloneContents()) };
     }
     // the search's page (tex8web-search.js), with the number of proofs,
-    // whose text a kind finds, and the characters of a row
+    // whose text a kind finds, and whether matches fit one row (fits)
     let context;
     // The index is made while the page is idle, once the fonts have loaded
     // and a frame is drawn, and on a page typeset in the browser once
@@ -2418,7 +2425,7 @@
       if (typesetHere) mapItems();
       items = yield* collect();
       index = yield* build();
-      context = { index, items, proofs: index.proofs, chars: 70 };
+      context = { index, items, proofs: index.proofs };
       yield;
       for (const f of index.formulas) {
         tex8webSearch.prepareFormula(index, f);
@@ -2448,7 +2455,7 @@
       // (an index begun before MathJax found the math is made again)
       if (jobs && early) {
         jobs = context = items = index = null;
-        if (!results.hidden) render();
+        if (!results.hidden || !kindsBox.hidden) render();
       }
     });
     document.fonts.ready.then(() => requestAnimationFrame(() => found.then(() => {
@@ -2574,86 +2581,334 @@
       for (const word of words) for (let i = line.indexOf(word); i >= 0; i = line.indexOf(word, i + 1)) inside.fill(1, i + 1, i + word.length);
       return inside;
     };
-    // A match's line: the words around it in its block, cut at a word, with
-    // the match marked. A formula is shown as typeset: whole when it is in
-    // the text and short, else the atoms of its row (atomOf) around the
-    // match, or nearest it.
-    const excerpt = (s, e, marks = [[s, e]]) => {
-      const { T, n, parts, partOf, offOf } = index;
-      let a = s, b = e;
-      while (a > 0 && T[a - 1] !== '\n' && s - a < 30) a--;
-      while (b < n && T[b] !== '\n' && b - e < 54) b++;
-      const before = a > 0 && T[a - 1] !== '\n', after = b < n && T[b] !== '\n';
-      const first = T.indexOf(' ', a), last = T.lastIndexOf(' ', b);
-      if (before && first >= 0 && first < s) a = first + 1;
-      if (after && last > e) b = last;
-      const line = document.createDocumentFragment();
-      if (before) line.append('…');
-      for (let p = a, q; p < b; p = q) {
-        const part = parts[partOf[p]];
-        for (q = p; q < b && partOf[q] === partOf[p];) q++;
-        // (a formula read from its TeX is shown as its line; in a display,
-        // only the row of the match)
-        if (part.tex) {
-          const { data, chars } = part, start = x => chars[offOf[x]].at, stop = y => chars[offOf[y - 1]].at + chars[offOf[y - 1]].char.length;
-          let lo = p, hi = q;
-          if (part.item.display) {
-            const row = chars[offOf[Math.min(Math.max(s, p), q - 1)]].row;
-            while (chars[offOf[lo]].row < row) lo++;
-            while (chars[offOf[hi - 1]].row > row) hi--;
-          }
-          let at = start(lo);
-          for (const [x, y] of marks) {
-            if (y <= lo || x >= hi) continue;
-            const from = start(Math.max(x, lo)), to = stop(Math.min(y, hi));
-            if (from > at) line.append(data.slice(at, from));
-            const mark = document.createElement('mark');
-            mark.append(data.slice(Math.max(from, at), to));
-            line.append(mark);
-            at = Math.max(at, to);
-          }
-          if (at < stop(hi)) line.append(data.slice(at, stop(hi)));
-          continue;
-        }
-        if (!part.chars) {
-          const data = part.node.data;
-          const piece = (x, y) => data.slice(offOf[x], offOf[y - 1] + (data.codePointAt(offOf[y - 1]) > 0xffff ? 2 : 1))
-            .replace(/\s+/g, ' ');
-          let at = p;
-          for (const [x, y] of marks) {
-            if (y <= at || x >= q) continue;
-            if (x > at) line.append(piece(at, x));
-            const mark = document.createElement('mark');
-            mark.append(piece(Math.max(x, at), Math.min(y, q)));
-            line.append(mark);
-            at = Math.min(y, q);
-          }
-          if (at < q) line.append(piece(at, q));
-          continue;
-        }
-        const math = part.node, hit = [];
-        for (const [x, y] of marks) for (let k = Math.max(p, x); k < Math.min(q, y); k++) hit.push(part.chars[offOf[k]].el);
-        // (marked in the formula for its copy only)
-        hit.forEach(el => el.classList.add('tex8web-search-hit'));
-        if (!math.hasAttribute('display') && part.chars.length <= 24) {
-          const copy = settled(math.cloneNode(true));
-          copy.querySelector('mjx-assistive-mml')?.remove();
-          line.append(copy);
-        }
-        else {
-          const atom = atomOf(hit[0] ?? part.chars[offOf[q <= s ? q - 1 : p]].el, math), atoms = [...atom.parentElement.children];
-          const i = atoms.indexOf(atom), from = Math.max(0, i - 4), to = Math.min(atoms.length, i + 5);
-          const copy = document.createElement('mjx-container'), inner = document.createElement('mjx-math');
-          copy.className = 'MathJax';
-          copy.setAttribute('jax', 'CHTML');
-          inner.className = math.querySelector('mjx-math').className;
-          inner.append(...atoms.slice(from, to).map(atom => atom.cloneNode(true)));
-          copy.append(inner);
-          line.append(from ? '…' : '', settled(copy), to < atoms.length ? '…' : '');
-        }
-        hit.forEach(el => el.classList.remove('tex8web-search-hit'));
+    // A row's text is laid out before it is drawn, from widths: the words
+    // of the text in the rows' font, and the atoms of a formula as the page
+    // lays them out, scaled to the rows' size. Each width is measured once
+    // and kept. (rowFont: the rows' font, size, and line, read at each
+    // drawing of the results.)
+    let rowFont = null, canvas = null;
+    const wordWidths = new Map();
+    const textWidth = s => {
+      const words = s.split(' ');
+      let w = wordWidths.get(' ') * (words.length - 1);
+      for (const word of words) {
+        let ww = wordWidths.get(word);
+        if (ww === undefined) wordWidths.set(word, ww = canvas.measureText(word).width);
+        w += ww;
       }
-      if (after) line.append('…');
+      return w;
+    };
+    const readFont = () => {
+      const style = getComputedStyle(results), font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      if (rowFont?.font === font) return;
+      canvas ??= document.createElement('canvas').getContext('2d');
+      canvas.font = font;
+      wordWidths.clear();
+      wordWidths.set(' ', canvas.measureText(' ').width);
+      const size = parseFloat(style.fontSize), line = parseFloat(style.lineHeight), x = canvas.measureText('x');
+      // (the baseline's place in a row's line, from the font's ascent and
+      // descent, as the line box centers them)
+      const base = (line - x.fontBoundingBoxAscent - x.fontBoundingBoxDescent) / 2 + x.fontBoundingBoxAscent;
+      rowFont = { font, size, base, dots: canvas.measureText('…').width, joint: textWidth(' … ') };
+      // (the atoms' widths are scaled to the rows' font)
+      edges = new WeakMap();
+      scales = new WeakMap();
+      widths = new WeakMap();
+    };
+    // a formula's atoms, through the lines a long one is broken into
+    const atomsOf = inner => [...inner.children].flatMap(c => c.localName === 'mjx-linebox' ? [...c.children] : [c])
+      .filter(c => c.localName !== 'mjx-break');
+    // An atom's baseline on the page, from a glyph on it: a glyph's box is
+    // its padding, TeX's height over its depth, on a zero line. Not a glyph
+    // raised, lowered, or in a fraction, a root, or a table.
+    const level = 'mjx-script, mjx-under, mjx-over, mjx-num, mjx-den, mjx-row, mjx-itable, mjx-table, mjx-mtable, mjx-mtr, '
+      + 'mjx-mtd, mjx-mfrac, mjx-msqrt, mjx-mroot, mjx-sqrt, mjx-root, [style*="vertical-align"]';
+    const baseOf = atom => {
+      for (const c of atom.localName === 'mjx-c' ? [atom] : atom.querySelectorAll('mjx-c')) {
+        const off = c.closest(level);
+        if (off && (off === atom || atom.contains(off))) continue;
+        const r = c.getBoundingClientRect();
+        if (r.height) return r.top + parseFloat(getComputedStyle(c).paddingTop);
+      }
+      return null;
+    };
+    // The atoms' edges and heights, from their formula's mjx-math, and
+    // scaled to the rows: l and r, their edges; line, the number of the
+    // line a long formula is broken into; top and bottom, and above and below the
+    // baseline (null when no glyph is on it); and blank, script, and glyph
+    // for tex8webSearch's trimPiece.
+    let edges = new WeakMap(), scales = new WeakMap(), widths = new WeakMap();
+    const scaleOf = math => {
+      let k = scales.get(math);
+      if (k === undefined) scales.set(math, k = rowFont.size / parseFloat(getComputedStyle(math.parentElement).fontSize));
+      return k;
+    };
+    // a formula's whole width, scaled to the rows: the sum of its lines',
+    // as the page may wrap it
+    const widthIn = math => {
+      let w = widths.get(math);
+      if (w === undefined) widths.set(math, w = [...math.getClientRects()].reduce((sum, r) => sum + r.width, 0) * scaleOf(math));
+      return w;
+    };
+    const edgesOf = (atoms, math) => {
+      const fresh = atoms.filter(atom => !edges.has(atom));
+      if (fresh.length) {
+        const k = scaleOf(math);
+        const at = math.querySelector('mjx-math').getBoundingClientRect().left;
+        for (const atom of fresh) {
+          const r = atom.getBoundingClientRect(), base = baseOf(atom);
+          edges.set(atom, { l: (r.left - at) * k, r: (r.right - at) * k, box: atom.parentElement.localName === 'mjx-linebox' ? atom.parentElement : null,
+            top: r.top * k, bottom: r.bottom * k, above: base === null ? null : (base - r.top) * k, below: base === null ? null : (r.bottom - base) * k,
+            blank: atom.localName !== 'mjx-c' && !atom.querySelector('mjx-c, mjx-stretchy-v, mjx-stretchy-h'),
+            script: atom.localName === 'mjx-c' && (atom.hasAttribute('size') || /vertical-align/.test(atom.getAttribute('style') ?? '')),
+            glyph: atom.localName === 'mjx-c' ? atom.textContent : '' });
+        }
+      }
+      // (a formula the page wrapped at an mjx-break goes on at the left: a
+      // new line starts where an atom starts left of the one before)
+      const list = atoms.map(atom => edges.get(atom));
+      list.forEach((edge, i) => {
+        const prior = list[i - 1];
+        edge.line = !prior ? 0 : prior.line + (edge.box !== prior.box || edge.l < prior.r - 1 ? 1 : 0);
+      });
+      return list;
+    };
+    // Whether atoms shown in a row are taller than its line allows
+    // (tex8webSearch.tallness): an atom with no glyph on the baseline, as a
+    // fraction, takes its neighbor's baseline; with none, the math's whole
+    // height decides
+    const tallOf = list => {
+      let above = 0, below = 0, known = false, top = Infinity, bottom = -Infinity;
+      list.forEach((edge, i) => {
+        if (edge.bottom <= edge.top) return;
+        top = Math.min(top, edge.top);
+        bottom = Math.max(bottom, edge.bottom);
+        const near = edge.above === null ? list.slice(0, i).reverse().concat(list.slice(i + 1)).find(other => other.above !== null) : edge;
+        if (!near) return;
+        // (a neighbor's baseline, moved to this atom's place on the page)
+        const base = edge.above === null ? near.top + near.above : edge.top + edge.above;
+        above = Math.max(above, base - edge.top);
+        below = Math.max(below, edge.bottom - base);
+        known = true;
+      });
+      if (!known) return bottom - top > 28 ? tex8webSearch.tallness(bottom - top, 0, Infinity) : null;
+      return tex8webSearch.tallness(above, below, rowFont.base);
+    };
+    // The atoms a match in a display shows: those of the first match's row
+    // of a table, across its cells (the cells' atoms may sit in an
+    // mjx-mstyle, as an aligned display's right-hand ones do), or else
+    // those of the row of the level that holds every match. across: the
+    // table's row.
+    const lineAtoms = (math, hit) => {
+      const td = hit[0].closest('mjx-mtd'), across = td && math.contains(td) ? td.parentElement : null;
+      if (across) {
+        const flat = c => c.localName === 'mjx-mstyle' ? [...c.children] : [c];
+        return { atoms: [...across.children].filter(c => c.localName === 'mjx-mtd').flatMap(c => [...c.children].flatMap(flat)), across };
+      }
+      let atom = atomOf(hit[0], math);
+      const end = atomOf(hit.at(-1), math);
+      while (!atom.parentElement.contains(end)) atom = atom.parentElement;
+      const cell = atom.parentElement;
+      return { atoms: cell.localName === 'mjx-math' ? atomsOf(cell) : [...cell.children], across };
+    };
+    // The piece of a formula a row shows, for its matches (marks): the
+    // formula whole, when it is in the text and has 24 glyphs at most, or
+    // else pieces of the atoms of its line. side: where the row's match is
+    // when none is in the formula (1 after it, -1 before). Kept on the row.
+    const formulaShown = (row, part, marks, side, room) => {
+      if (row.shown.has(part)) return row.shown.get(part);
+      const { offOf } = index, math = part.node, display = math.hasAttribute('display');
+      const hit = [];
+      for (const [s, e] of marks) for (let k = Math.max(part.from, s); k < Math.min(part.to, e); k++) hit.push(part.chars[offOf[k]].el);
+      let shown;
+      if (!display && part.chars.length <= 24) {
+        const atoms = atomsOf(math.querySelector('mjx-math')), list = edgesOf(atoms, math);
+        shown = { whole: true, width: tex8webSearch.atomWidth(list, 0, list.length), tall: tallOf(list) };
+      } else {
+        const near = hit.length ? hit : [part.chars[side > 0 ? part.chars.length - 1 : 0].el];
+        const { atoms, across } = lineAtoms(math, near), list = edgesOf(atoms, math);
+        const at = [...new Set(hit.map(el => atoms.findIndex(atom => atom === el || atom.contains(el))))].filter(n => n >= 0).sort((x, y) => x - y);
+        const { dots, joint } = rowFont;
+        const pieces = display && row.alone
+          ? tex8webSearch.displayPieces(list, at.length ? at : [0], room - 2 * dots, joint, !!across)
+          : [tex8webSearch.formulaPiece(list, at, room - 2 * dots, side > 0)];
+        const more = (x, y) => list.slice(x, y).some(edge => !edge.blank);
+        const width = pieces.reduce((w, [x, y]) => w + tex8webSearch.atomWidth(list, x, y), 0) + joint * (pieces.length - 1)
+          + (more(0, pieces[0][0]) ? dots : 0) + (more(pieces.at(-1)[1], list.length) ? dots : 0);
+        // (the math's em in the rows, for the gaps between cells)
+        const em = parseFloat(getComputedStyle(math.querySelector('mjx-math')).fontSize) * scaleOf(math);
+        shown = { atoms, list, pieces, more, width, display, em, tall: tallOf(pieces.flatMap(([x, y]) => list.slice(x, y))) };
+      }
+      row.shown.set(part, shown);
+      return shown;
+    };
+    // the text of T's x to y in a text node's part, with its spaces as one
+    const pieceOf = (part, x, y) => {
+      const { offOf } = index, data = part.node.data;
+      return data.slice(offOf[x], offOf[y - 1] + (data.codePointAt(offOf[y - 1]) > 0xffff ? 2 : 1)).replace(/\s+/g, ' ');
+    };
+    // a formula read from its TeX: the text of its characters x to y
+    const texOf = (part, x, y) => {
+      const { offOf } = index, { data, chars } = part, last = chars[offOf[y - 1]];
+      return data.slice(chars[offOf[x]].at, last.at + last.char.length);
+    };
+    // the drawn width of T's x to y in a row
+    const widthOf = (row, x, y) => {
+      const { parts, partOf } = index;
+      let w = 0;
+      for (let p = x, q; p < y; p = q) {
+        const part = parts[partOf[p]];
+        for (q = p; q < y && partOf[q] === partOf[p];) q++;
+        if (!part) continue;
+        if (part.tex) w += textWidth(texOf(part, p, q));
+        else if (part.chars) w += formulaShown(row, part, row.marks, p < row.marks[0][0] ? 1 : -1, row.room).width;
+        else w += textWidth(pieceOf(part, p, q));
+      }
+      return w;
+    };
+    // A row of the text: its marks (the matches, each with a folded ending,
+    // and a phrase's words as one), the other rows' matches it shows
+    // (also), and its pieces, laid out by tex8webSearch.excerptOf, or, for
+    // a line of a display alone in its block, by the atoms. A row of first
+    // words (first) marks nothing.
+    const rowLayout = (hit, room, { first = false, more = false } = {}) => {
+      const { T, n, parts, partOf } = index, marks = [];
+      for (const [s, e] of hit.parts) {
+        const end = tex8webSearch.markEnd(T, e), prior = marks.at(-1);
+        if (prior && !T.slice(prior[1], s).trim()) prior[1] = Math.max(prior[1], end);
+        else marks.push([s, end]);
+      }
+      let from = first ? hit.s : T.lastIndexOf('\n', hit.s - 1) + 1, next = T.indexOf('\n', hit.s), to = next < 0 ? n : next;
+      const part = parts[partOf[hit.s]];
+      // (a display's rows are one block: a row shows its own)
+      if (index.flags[hit.s] & DISPLAY) {
+        const { lineOf } = index, line = lineOf[hit.s];
+        while (lineOf[from] !== line) from++;
+        while (lineOf[to - 1] !== line) to--;
+      }
+      const row = { marks, also: first ? [] : (hit.also ?? []).filter(([s]) => !marks.some(([ms, me]) => s >= ms && s < me)),
+        room, shown: new Map(), from, to, first, more, alone: !!part?.chars && partOf[from] === partOf[to - 1] };
+      if (row.alone && !part.tex && part.node.hasAttribute('display')) {
+        row.pieces = [[from, to]];
+        formulaShown(row, part, marks, 1, room);
+        return row;
+      }
+      const { dots, joint } = rowFont;
+      row.pieces = tex8webSearch.excerptOf(index, marks, { from, to, room, dots, joint, more, width: (x, y) => widthOf(row, x, y) });
+      return row;
+    };
+    // An aria-hidden "…", which a screen reader would read as a word
+    const ellipsis = (text = '…') => {
+      const span = document.createElement('span');
+      span.setAttribute('aria-hidden', 'true');
+      span.textContent = text;
+      return span;
+    };
+    // A deep copy of a node, its nodes in the set hits marked as matched,
+    // so that a row's marks never change the page
+    const cloneWith = (node, hits) => {
+      const copy = node.cloneNode(false);
+      if (hits.has(node)) copy.classList.add('tex8web-search-hit');
+      for (const child of node.childNodes) copy.append(cloneWith(child, hits));
+      return copy;
+    };
+    // A copy of a formula's atoms x to y, with the page's gap between two
+    // cells; a display's piece is marked, as its line grows to fit it
+    const copyOf = (math, atoms, x, y, shown, hits) => {
+      const copy = document.createElement('mjx-container'), inner = document.createElement('mjx-math');
+      copy.className = 'MathJax';
+      copy.setAttribute('jax', 'CHTML');
+      if (shown.display) copy.classList.add('tex8web-search-display');
+      inner.className = math.querySelector('mjx-math').className;
+      for (let k = x; k < y; k++) {
+        if (k > x && atoms[k].parentElement !== atoms[k - 1].parentElement) {
+          const gap = shown.list[k].l - shown.list[k - 1].r;
+          if (gap > 0.5) inner.append(Object.assign(document.createElement('mjx-mspace'), { style: `width: ${(gap / shown.em).toFixed(3)}em` }));
+        }
+        inner.append(cloneWith(atoms[k], hits));
+      }
+      copy.append(inner);
+      return settled(copy);
+    };
+    // A row's words drawn from its layout: each piece's text, with its
+    // marks and the other rows' matches, its formulas copied with their
+    // matched glyphs marked, and "…" where the text goes on. A last period or comma before a "…" is left out.
+    const draw = row => {
+      const { T, parts, partOf, offOf } = index;
+      const line = document.createElement('span');
+      line.className = 'tex8web-search-line';
+      const marks = row.first ? [] : [...row.marks.map(([s, e]) => [s, e, false]), ...row.also.map(([s, e]) => [s, e, true])].sort((x, y) => x[0] - y[0]);
+      const { from, to } = row;
+      if (row.pieces[0][0] > from) line.append(ellipsis());
+      row.pieces.forEach(([a, b], number) => {
+        if (number) line.append(' ', ellipsis(), ' ');
+        for (let p = a, q; p < b; p = q) {
+          const part = parts[partOf[p]];
+          for (q = p; q < b && partOf[q] === partOf[p];) q++;
+          if (!part) continue;
+          if (!part.chars || part.tex) {
+            const piece = part.tex ? (x, y) => texOf(part, x, y) : (x, y) => pieceOf(part, x, y);
+            let at = p;
+            for (const [ms, me, other] of marks) {
+              const x = Math.max(at, ms), y = Math.min(q, me);
+              if (y <= x) continue;
+              if (x > at) line.append(piece(at, x));
+              const mark = document.createElement('mark');
+              mark.append(piece(x, y));
+              line.append(mark);
+              at = y;
+            }
+            if (at < q) line.append(piece(at, q));
+            continue;
+          }
+          const math = part.node, shown = formulaShown(row, part, row.marks, p < row.marks[0][0] ? 1 : -1, row.room);
+          // (another row's match is marked in a formula of the text, not in
+          // a display's piece, which this row's matches choose)
+          const hit = new Set();
+          for (const [ms, me, other] of marks) {
+            if (other && shown.display) continue;
+            for (let k = Math.max(p, ms); k < Math.min(q, me); k++) hit.add(part.chars[offOf[k]].el);
+          }
+          const copies = [];
+          if (shown.whole) {
+            const copy = settled(cloneWith(math, hit));
+            copy.querySelector('mjx-assistive-mml')?.remove();
+            copies.push(copy);
+            line.append(copy);
+          } else {
+            const { atoms, pieces, more } = shown;
+            if (more(0, pieces[0][0])) line.append(ellipsis());
+            pieces.forEach(([x, y], k) => {
+              if (k) line.append(' ', ...more(pieces[k - 1][1], x) ? [ellipsis(), ' '] : []);
+              const copy = copyOf(math, atoms, x, y, shown, hit);
+              copies.push(copy);
+              line.append(copy);
+            });
+            if (more(pieces.at(-1)[1], atoms.length)) line.append(ellipsis());
+          }
+          if (shown.tall) {
+            for (const copy of copies) {
+              copy.classList.add('tex8web-search-tall');
+              if (shown.tall.zoom < 1) copy.style.zoom = shown.tall.zoom.toFixed(3);
+            }
+          }
+        }
+      });
+      const end = row.pieces.at(-1)[1];
+      if (end < to || row.more) {
+        const texts = document.createTreeWalker(line, NodeFilter.SHOW_TEXT,
+          { acceptNode: t => t.parentElement.closest('mjx-container, [aria-hidden]') || !t.data.trim() ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+        let last = null;
+        while (texts.nextNode()) last = texts.currentNode;
+        if (last && last.parentNode === line && last === line.lastChild) last.data = last.data.replace(/[.,;:]\s*$/u, '');
+        line.append(ellipsis());
+      }
+      // (merged: two "…" that meet)
+      for (const dot of line.querySelectorAll(':scope > [aria-hidden]')) {
+        let prior = dot.previousSibling;
+        while (prior?.nodeType === Node.TEXT_NODE && !prior.data.trim()) prior = prior.previousSibling;
+        if (prior?.nodeType === Node.ELEMENT_NODE && prior.matches('[aria-hidden]') && prior.textContent === '…') dot.remove();
+      }
       return line;
     };
     // the range of T's characters s to e on the page
@@ -2676,12 +2931,308 @@
       return range;
     };
 
-    const where = place => {
+    // A label's text with nodes for its places, as filled() fills strings
+    const nodes = (key, values) => {
+      const fragment = document.createDocumentFragment();
+      for (const piece of labels[key].split(/(\{\w+\})/)) fragment.append(/^\{\w+\}$/.test(piece) ? values[piece.slice(1, -1)] : piece);
+      return fragment;
+    };
+    // a row's line under it: its place, read as "in" its place, or the
+    // head of a statement
+    const under = (content, place = true) => {
       const span = document.createElement('span');
       span.className = 'tex8web-search-where';
-      span.append(place.show());
+      if (place) span.append(Object.assign(document.createElement('span'), { className: 'tex8web-search-hidden', textContent: `${labels.placeIn} ` }));
+      span.append(content);
       return span;
     };
+    const elementOf = part => {
+      const node = part.tex ? part.item.start.node : part.node;
+      return node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+    };
+    // The parts by their nodes, and where each statement's or proof's text
+    // starts: its first letter or digit after its head, out of a list's
+    // label, with the brackets before it; and the proofs' places. Made on
+    // first use and kept with the index.
+    let partFor = null, firsts = null, proofPlaces = null;
+    const partsByNode = () => {
+      if (partFor?.index === index) return;
+      partFor = new Map(index.parts.map((part, p) => [part.node, p]));
+      partFor.index = index;
+      firsts = new Map();
+      proofPlaces = new Map();
+    };
+    const firstOf = box => {
+      partsByNode();
+      if (firsts.has(box)) return firsts.get(box);
+      const { T, n, parts, partOf } = index;
+      const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+        acceptNode: node => node.nodeType === Node.ELEMENT_NODE && (node.matches('.head, .tcolorbox-title, dt, .tex8web-label, .tex8web-permalink, .footnote-mark')
+          || (node.localName.startsWith('mjx-') && node.localName !== 'mjx-container')) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+      });
+      let at = -1;
+      for (let node; at < 0 && (node = walker.nextNode());) {
+        const p = partFor.get(node);
+        if (p === undefined) continue;
+        for (let i = parts[p].from; i < n && partOf[i] === p; i++) {
+          if (/[\p{L}\p{N}]/u.test(T[i])) {
+            // (with an opening bracket or quote before it, as "(c) is true")
+            at = i;
+            while (at > 0 && partOf[at - 1] === p && /[([{“‘"']/u.test(T[at - 1])) at--;
+            break;
+          }
+        }
+      }
+      firsts.set(box, at);
+      return at;
+    };
+    // A row of a statement's or a proof's first words: up to the end of its
+    // paragraph, with "…" when its text goes on (into a display)
+    const firstWords = (box, room) => {
+      const at = firstOf(box);
+      if (at < 0) return null;
+      const { T, n, parts, partOf } = index;
+      let e = at;
+      while (e < n && /[\p{L}\p{N}]/u.test(T[e])) e++;
+      const end = T.indexOf('\n', at), next = end < 0 ? null : parts[partOf[end + 1]];
+      return draw(rowLayout({ s: at, e, parts: [[at, e]] }, room, { first: true, more: !!next && box.contains(elementOf(next)) }));
+    };
+    // A proof's box, and its place: its own heading ("Proof of the main
+    // lemma"); for a proof named as a statement before it ("Proof
+    // (Gauss–Markov)", maybe after a remark), that statement; a name no
+    // statement has; for an unnamed proof, the statement just before it
+    // (past empty paragraphs), or else its section (section)
+    const proofBox = el => {
+      const box = el.closest('.newtheorem, .tcolorbox, .proof');
+      return box && (box.parentElement.closest('.proof') ?? box);
+    };
+    const proofPlace = (box, section) => {
+      partsByNode();
+      if (proofPlaces.has(box)) return proofPlaces.get(box);
+      const said = labelText(box.querySelector('.head, .tcolorbox-title') ?? box).replace(/[\s.:]+$/, '');
+      const kind = /^\p{L}+/u.exec(said)?.[0] ?? said, name = new RegExp(`^${kind}\\s*\\((.*)\\)$`, 'u').exec(said)?.[1].trim();
+      const of = item => ({ show: () => nodes('proofOf', { proof: kind, name: item.show() }), href: section?.href });
+      let item = null;
+      if (name) item = items.filter(item => item.box && item.name?.trim() === name && item.box.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).at(-1);
+      else if (said === kind) {
+        let prior = box.previousElementSibling;
+        while (prior && !prior.matches('.newtheorem, .tcolorbox') && !prior.textContent.trim()) prior = prior.previousElementSibling;
+        item = prior && items.find(item => item.box === prior);
+      }
+      const place = item ? of(item) : said !== kind ? { show: () => document.createTextNode(said), href: section?.href }
+        : section && { show: () => nodes('proofIn', { proof: kind, name: section.show() }), href: section.href };
+      proofPlaces.set(box, place);
+      return place;
+    };
+    // A match's place: its footnote, what its proof proves, or the theorem,
+    // box, or section it is in
+    const placeOf = s => {
+      const part = index.parts[index.partOf[s]], el = elementOf(part), note = el.closest('.footnotetext');
+      if (note) {
+        const at = note.querySelector('a[id]');
+        return { show: () => document.createTextNode(filled('footnote', { n: text(note.querySelector('.footnote-mark')) })), href: at && `#${at.id}` };
+      }
+      return index.boxes[index.boxOf[s]] === 'proof' ? proofPlace(proofBox(el), part.place) ?? part.place : part.place;
+    };
+
+    // What a statement's row shows on top: the terms a definition marks
+    // (\WebTerm), or else the words it sets in another font, each once
+    const termsOf = item => {
+      if (!item.box || item.group !== 0) return [];
+      const inside = items.filter(term => term.where === item && !term.box && term.group === 0);
+      const marked = inside.filter(term => term.el.classList?.contains('tex8web-term')), seen = new Set();
+      return (marked.length ? marked : inside).filter(term => !seen.has(term.key) && seen.add(term.key));
+    };
+    // a statement's head split into its kind and number, and its name
+    const split = item => {
+      const line = item.show(), name = document.createDocumentFragment(), number = document.createDocumentFragment();
+      let into = number;
+      for (const node of [...line.childNodes]) {
+        if (into === number && node.nodeType === Node.TEXT_NODE && node.data.includes('(')) {
+          const at = node.data.indexOf('(');
+          number.append(node.data.slice(0, at).trimEnd());
+          into = name;
+          name.append(node.data.slice(at + 1));
+          continue;
+        }
+        into.append(node);
+      }
+      const last = name.lastChild;
+      if (last?.nodeType === Node.TEXT_NODE) last.data = last.data.replace(/\)\s*$/, '');
+      return { name, number };
+    };
+    // The labels that name two statements, as one restated in an appendix:
+    // each shows its section
+    let twice = null;
+    const restated = item => {
+      if (twice?.items !== items) {
+        const seen = new Set();
+        twice = new Set(items.filter(item => item.box && (seen.has(item.key) || !seen.add(item.key))).map(item => item.key));
+        twice.items = items;
+      }
+      return twice.has(item.key);
+    };
+    // A statement's two lines: on top its terms, its name, or its first
+    // words; under them its head, without the name on top, and its section
+    // when its label is not its own
+    const said = (item, room) => {
+      const top = document.createElement('span');
+      top.className = 'tex8web-search-line';
+      let head = item.show();
+      const terms = termsOf(item);
+      if (terms.length) terms.forEach((term, i) => top.append(i ? ', ' : '', term.show()));
+      else if (item.name) {
+        const { name, number } = split(item);
+        top.append(name);
+        head = number;
+      } else {
+        const words = firstWords(item.box, room);
+        if (!words) return null;
+        top.append(...words.childNodes);
+        top.first = true;
+      }
+      if (restated(item) && item.section) head = nodes('statementIn', { name: head, place: item.section.show() });
+      return [top, head];
+    };
+    // How often a defined term is used (tex8webSearch.uses), with an
+    // abbreviation given in parentheses right after a marked term, as
+    // "positive semi-definite (PSD)". Counted once for each word and kept.
+    let usesFor = null;
+    const usesOf = term => {
+      if (usesFor?.index !== index) {
+        usesFor = new Map();
+        usesFor.index = index;
+      }
+      let n = usesFor.get(term.key);
+      if (n === undefined) {
+        partsByNode();
+        const after = term.el.nodeType === Node.ELEMENT_NODE && term.el.classList.contains('tex8web-term') ? term.el.nextSibling : null;
+        const abbreviation = after?.nodeType === Node.TEXT_NODE ? /^\s*\(([A-Z][A-Za-z]{1,6})\)/.exec(after.data)?.[1] ?? null : null;
+        usesFor.set(term.key, n = tex8webSearch.uses(index, term.label, abbreviation, partFor.get(after) ?? -1));
+      }
+      return n;
+    };
+    // The words a query typed, marked in a label's copy (node), as in a
+    // row of text (tex8webSearch.labelMarks); a formula's glyph by its class
+    const markLabel = (node, terms, item) => {
+      const units = [], key = [];
+      const walk = n => {
+        if (n.nodeType === Node.TEXT_NODE) {
+          let k = 0;
+          for (const c of n.data) {
+            const f = /\s/.test(c) ? ' ' : folded(c);
+            for (let j = 0; j < f.length; j++) {
+              key.push(f[j]);
+              units.push({ text: n, at: k, size: c.length });
+            }
+            k += c.length;
+          }
+        } else if (n.localName === 'mjx-c') {
+          const f = folded(n.textContent.normalize('NFKC'));
+          for (let j = 0; j < f.length; j++) {
+            key.push(f[j]);
+            units.push({ el: n });
+          }
+        } else if (n.localName !== 'mjx-assistive-mml') n.childNodes.forEach(walk);
+      };
+      walk(node);
+      const runs = [];
+      for (const k of [...tex8webSearch.labelMarks(key.join(''), terms, item)].sort((x, y) => x - y)) {
+        const unit = units[k];
+        if (unit.el) {
+          unit.el.classList.add('tex8web-search-hit');
+          continue;
+        }
+        const run = runs.at(-1);
+        if (run && run.text === unit.text && run.end >= unit.at) run.end = Math.max(run.end, unit.at + unit.size);
+        else runs.push({ text: unit.text, start: unit.at, end: unit.at + unit.size });
+      }
+      // (from the end, so that the places before stay good)
+      for (const { text, start, end } of runs.reverse()) {
+        const range = document.createRange();
+        range.setStart(text, start);
+        range.setEnd(text, end);
+        range.surroundContents(document.createElement('mark'));
+      }
+    };
+
+    // The empty search: the page's kinds of results, each with its count,
+    // sections and terms on a line of their own and then the theorems' and
+    // boxes' kinds by name. A click puts the kind before the query, keeps
+    // the focus in the field, and one Backspace then takes it away again.
+    const kindsBox = document.createElement('div');
+    kindsBox.id = 'tex8web-search-kinds';
+    kindsBox.className = 'tex8web-search-kinds';
+    kindsBox.setAttribute('role', 'group');
+    kindsBox.setAttribute('aria-label', labels.searchKinds);
+    kindsBox.hidden = true;
+    body.prepend(kindsBox);
+    let kindsOf = null, added = null;
+    const drawKinds = () => {
+      if (kindsOf === items) return;
+      kindsOf = items;
+      const printed = new Map([['section', labels.kindSection], ['term', labels.kindTerm], ['equation', labels.kindEquation]]);
+      for (const item of items) {
+        const kind = tex8webSearch.kindOfItem(item);
+        if (!printed.has(kind)) printed.set(kind, /\p{L}+/u.exec(item.label)?.[0] ?? kind);
+      }
+      if (index.proofs) {
+        const box = [...main.querySelectorAll('.newtheorem, .tcolorbox, .proof')].find(box => kindOfBox(box) === 'proof');
+        printed.set('proof', /\p{L}+/u.exec(labelText(box.querySelector('.head, .tcolorbox-title')))?.[0] ?? 'proof');
+      }
+      const first = kind => ['section', 'term'].includes(kind) ? ['section', 'term'].indexOf(kind) : 2;
+      const list = [...tex8webSearch.kinds(items, index.proofs)]
+        .sort((a, b) => first(a[0]) - first(b[0]) || printed.get(a[0]).localeCompare(printed.get(b[0])));
+      kindsBox.replaceChildren(...list.flatMap(([kind, n], i) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'tex8web-search-kind';
+        chip.dataset.kind = `${kind}: `;
+        chip.setAttribute('aria-description', chip.dataset.kind.trim());
+        const count = Object.assign(document.createElement('span'), { textContent: ` ${n.toLocaleString('en')}` });
+        chip.append(printed.get(kind), count);
+        // (a line of its own for sections and terms: a break as wide as
+        // the list)
+        const breaks = i && first(kind) === 2 && first(list[i - 1][0]) < 2;
+        return breaks ? [Object.assign(document.createElement('span'), { className: 'tex8web-search-break' }), chip] : [chip];
+      }));
+    };
+    // (the field keeps the focus)
+    kindsBox.addEventListener('pointerdown', event => event.preventDefault());
+    kindsBox.addEventListener('click', event => {
+      const chip = event.target.closest('.tex8web-search-kind');
+      if (!chip) return;
+      input.value = added = chip.dataset.kind;
+      input.focus();
+      render();
+      say(filled('kindAdded', { kind: added.trim() }));
+    });
+    input.addEventListener('keydown', event => {
+      if (event.key === 'Backspace' && added && input.value === added && input.selectionStart === input.value.length) {
+        event.preventDefault();
+        input.value = '';
+        render();
+      }
+      added = null;
+    });
+    input.addEventListener('blur', () => { added = null; });
+    input.addEventListener('input', () => { added = null; });
+
+    // The rows' room: the width of a row's text, inside the rows' inset
+    // from the list's sides, and that of a row with "N uses" at its end
+    // (css/tex8web.css, in rem)
+    let roomFor = 0;
+    const rooms = () => {
+      const style = getComputedStyle(results), width = results.clientWidth, rem = parseFloat(getComputedStyle(root).fontSize);
+      const inset = parseFloat(style.getPropertyValue('--tex8web-search-inset')) * rem;
+      const uses = parseFloat(style.getPropertyValue('--tex8web-search-uses')) * rem;
+      roomFor = width;
+      // (closed, the list has no width: the rows are laid out again as it
+      // opens, by the list's ResizeObserver)
+      const room = (width || 24 * rem) - 2 * inset;
+      return { room, uses: room - uses };
+    };
+
     const count = (k, one, many) => filled(k === 1 ? one : many, { n: k.toLocaleString('en') });
     // the targets of the results that land on text: a text match, or a word
     // in a definition
@@ -2724,59 +3275,175 @@
     pop.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') away(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
     addEventListener('blur', away);
-    // at most 100 text matches are listed. A line parts each group from the
-    // one before.
-    function render() {
+    // A row: an option with a link that holds its line and, under it, its
+    // place or a statement's head, and "N uses" after the link. A
+    // statement's row is named by its top line and described by the rest.
+    // kind: the row's group of results, with a line before each new one.
+    let options = 0, group;
+    const option = (rows, { line, below, href, land, kind, uses = 0, statement = false }) => {
+      const li = document.createElement('li');
+      li.id = `tex8web-search-result-${options++}`;
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', 'false');
+      // (the text's matches, which the page checks read)
+      li.classList.toggle('tex8web-search-split', group !== undefined && kind !== group);
+      li.classList.toggle('tex8web-search-text', kind === 'text');
+      group = kind;
+      const a = document.createElement('a');
+      a.href = href ?? '#';
+      if (land) a.dataset.target = targets.push(land) - 1;
+      a.append(line);
+      if (below) a.append(' ', below);
+      li.append(a);
+      const described = [];
+      if (statement) {
+        line.id = `${li.id}-name`;
+        li.setAttribute('aria-labelledby', line.id);
+        below.id = `${li.id}-under`;
+        described.push(below.id);
+      }
+      if (uses) {
+        const span = document.createElement('span');
+        span.className = 'tex8web-search-uses';
+        span.id = `${li.id}-uses`;
+        span.setAttribute('aria-hidden', 'true');
+        span.textContent = count(uses, 'use', 'uses');
+        li.append(span);
+        li.classList.add('tex8web-search-counted');
+        described.push(span.id);
+      }
+      if (described.length) li.setAttribute('aria-describedby', described.join(' '));
+      rows.push(li);
+      return li;
+    };
+    // The rows after the first 24 that show math are drawn after the
+    // first paint, in slices of 4 ms: copying a formula costs about 0.1 ms.
+    // (a timer set in a frame's callback runs after that frame is painted)
+    let later = [], laterTimer = 0;
+    const drawLater = () => {
+      laterTimer = 0;
+      const t0 = performance.now(), batch = [];
+      // (every row of a slice laid out, which reads the page's layout,
+      // before any is drawn)
+      while (later.length && performance.now() - t0 < 4) {
+        const [span, hit, room] = later.shift();
+        if (span.isConnected) batch.push([span, rowLayout(hit, room)]);
+      }
+      for (const [span, row] of batch) span.replaceWith(draw(row));
+      if (later.length) laterTimer = setTimeout(drawLater, 0);
+    };
+    const rowOf = (hit, room, number) => {
+      const { T, flags } = index, from = T.lastIndexOf('\n', hit.s - 1) + 1, to = T.indexOf('\n', hit.s);
+      let math = false;
+      for (let i = from; i < (to < 0 ? index.n : to) && !math; i++) math = (flags[i] & tex8webSearch.MATH) > 0;
+      if (number < 24 || !math) return draw(rowLayout(hit, room));
+      const span = document.createElement('span');
+      span.className = 'tex8web-search-line';
+      later.push([span, hit, room]);
+      laterTimer ||= requestAnimationFrame(() => { laterTimer = setTimeout(drawLater, 0); });
+      return span;
+    };
+    // At most 60 results that are not text and 100 rows of the text. A
+    // render for a new width (quiet) does not say the count again.
+    function render(quiet = false) {
       const value = input.value, empty = !value.replaceAll('\\', '').trim();
       forget();
-      // (expanded only with results to choose: "No matches" is a note)
+      later = [];
       const show = rows => {
         results.replaceChildren(...rows);
-        body.hidden = results.hidden = !rows.length;
+        results.hidden = !rows.length;
+        kindsBox.hidden = !empty;
+        body.hidden = results.hidden && kindsBox.hidden;
+        // (the kinds alone leave the page below them, on a phone)
+        body.classList.toggle('tex8web-search-start', !kindsBox.hidden);
         input.setAttribute('aria-expanded', String(choices().length > 0));
+        if (kindsBox.hidden) input.removeAttribute('aria-describedby');
+        else input.setAttribute('aria-describedby', kindsBox.id);
         modal();
       };
       if (empty) {
+        ready();
+        drawKinds();
         show([]);
         say('');
         return;
       }
       ready();
-      const { found, rows: lined, notes } = tex8webSearch.search(context, value) ?? { found: [], rows: [], notes: {} };
-      const rows = [];
-      let options = 0, group;
+      // (the list shown before it is measured: hidden, it has no width)
+      body.hidden = results.hidden = false;
+      readFont();
+      const { room, uses: usesRoom } = rooms(), { dots } = rowFont, lead = textWidth('nnn');
+      // (matches of a paragraph share a row when they fit it with "…" on
+      // both sides and three characters before, the least lead-in that
+      // tex8webSearch.excerptOf tries but none. A formula counts its whole
+      // width, up to the row's: reading its atoms for every pair of
+      // matches costs more than the rows drawn.)
+      const { parts, partOf } = index;
+      context.fits = (s, e) => {
+        let w = 2 * dots + lead;
+        for (let p = s, q; p < e && w <= room; p = q) {
+          const part = parts[partOf[p]];
+          for (q = p; q < e && partOf[q] === partOf[p];) q++;
+          if (!part) continue;
+          if (part.tex) w += textWidth(texOf(part, p, q));
+          else if (part.chars) w += Math.min(widthIn(part.node), room);
+          else w += textWidth(pieceOf(part, p, q));
+        }
+        return w <= room;
+      };
+      const result = tex8webSearch.search(context, value) ?? { found: [], rows: [], notes: {}, terms: [] };
+      const { rows: lined, notes, kind, terms } = result;
+      const rows = [], spoken = [];
+      options = 0;
+      group = undefined;
       targets = [];
-      // (hidden from screen readers, which hear the count in the status)
-      const note = message => {
+      // (hidden from screen readers, which hear them in the status)
+      const note = (content, className) => {
         const li = document.createElement('li');
         li.className = 'tex8web-search-note';
+        if (className) li.classList.add(className);
         li.setAttribute('aria-hidden', 'true');
-        li.textContent = message;
-        rows.push(li);
-      };
-      const option = (content, href, land, kind) => {
-        const li = document.createElement('li');
-        li.id = `tex8web-search-result-${options++}`;
-        li.setAttribute('role', 'option');
-        li.setAttribute('aria-selected', 'false');
-        // (a line before each kind of result, and the text's matches
-        // marked, which the page checks read)
-        li.classList.toggle('tex8web-search-split', group !== undefined && kind !== group);
-        li.classList.toggle('tex8web-search-text', kind === 'text');
-        group = kind;
-        const a = document.createElement('a');
-        a.href = href ?? '#';
-        if (land) a.dataset.target = targets.push(land) - 1;
-        a.append(...content);
-        li.append(a);
+        li.append(content);
         rows.push(li);
       };
       // (what the results are for, when not what was typed)
-      if (notes.missing) note(filled('noSuch', { name: notes.missing.kind, n: notes.missing.number }));
-      if (notes.corrected ?? notes.shownFor) note(filled('showingFor', { text: notes.corrected ?? notes.shownFor }));
-      else if (notes.anyCase) note(labels.caseIgnored);
-      for (const item of found) {
-        option(item.where ? [item.show(), ' ', where(item.where)] : [item.show()], item.href, item.block && {
+      if (notes.missing) {
+        spoken.push(filled('noSuch', { name: notes.missing.kind, n: notes.missing.number }));
+        note(spoken.at(-1));
+      }
+      const shownFor = notes.corrected ?? notes.shownFor;
+      if (shownFor) {
+        note(nodes('showingFor', { text: Object.assign(document.createElement('span'), { className: 'tex8web-search-shown', textContent: shownFor }) }));
+        spoken.push(filled('showingFor', { text: shownFor }));
+      } else if (notes.anyCase) {
+        note(labels.caseIgnored);
+        spoken.push(labels.caseIgnored);
+      }
+      // A definition whose term has a row has none of its own, and a
+      // statement shown by its first words none when its text has a row
+      const defined = new Set(result.found.filter(item => tex8webSearch.kindOfItem(item) === 'term' && item.where?.box).map(item => item.where));
+      const placed = new Set(lined.map(hit => index.parts[index.partOf[hit.s]]?.place));
+      const found = result.found.filter(item => !(item.box && item.group === 0 && defined.has(item))
+        && !(item.box && !item.name && !termsOf(item).length && placed.has(item)));
+      // ("thm 2" marks no 2: it was found by its number)
+      const marking = terms.length && !(kind && terms.length === 1 && /^\(?\d[\d.]*\)?$/.test(terms[0].text));
+      for (const item of found.slice(0, 60)) {
+        const used = tex8webSearch.kindOfItem(item) === 'term' ? item : termsOf(item)[0];
+        const uses = used ? usesOf(used) : 0;
+        const lines = item.box && said(item, uses ? usesRoom : room);
+        let line, below;
+        if (lines) {
+          line = lines[0];
+          below = under(lines[1], false);
+          if (marking && !line.first) markLabel(line, terms, null);
+        } else {
+          line = document.createElement('span');
+          line.className = 'tex8web-search-name';
+          line.append(item.show());
+          if (marking) markLabel(line, terms, item);
+          if (item.where) below = under(item.where.show());
+        }
+        option(rows, { line, below, href: item.href, kind: item.group, uses, statement: !!lines, land: item.block && {
           href: item.href, block: item.block, range: () => {
             const range = document.createRange(), region = item.region, rest = item.rest ?? region;
             range.selectNodeContents(region);
@@ -2786,25 +3453,48 @@
             if (rest.nodeType === Node.TEXT_NODE) range.setEnd(rest, rest.data.trimEnd().length);
             return range;
           },
-        }, item.group);
+        } });
       }
-      // (a row of one match shows it whole, with the words between its
-      // terms; a row of several shows its first. Each marks every word
-      // or symbol matched, and lands on the first.)
-      for (const { s: from, e: to, parts, count: n } of lined.slice(0, 100)) {
-        const [a, b] = n === 1 ? [from, to] : parts[0], [s, e] = parts[0];
-        const { place, block } = index.parts[index.partOf[a]], line = document.createElement('span');
-        line.append(excerpt(a, b, parts));
-        option(place ? [line, ' ', where(place)] : [line], place?.href, { href: place?.href, block, range: () => rangeOf(s, e) }, 'text');
+      if (found.length > 60) note(filled('moreMatches', { n: (found.length - 60).toLocaleString('en') }));
+      // "proof:" alone lists the proofs, by their first words and what they
+      // prove; a match on a proof's head shows its first words
+      let listed = 0;
+      const row = (at, line, s, e) => {
+        const part = index.parts[index.partOf[at]], place = placeOf(at);
+        option(rows, { line, below: place && under(place.show()), href: place?.href, kind: 'text',
+          land: { href: place?.href, block: part.block, range: () => rangeOf(s, e) } });
+      };
+      if (kind === 'proof' && !terms.length) {
+        // (as counted for the kinds: a box titled Proof is not a proof)
+        for (const box of main.querySelectorAll('.newtheorem, .proof')) {
+          if (listed === 100) break;
+          if (kindOfBox(box) !== 'proof' || box.parentElement.closest('.proof')) continue;
+          const at = firstOf(box);
+          if (at < 0) continue;
+          row(at, firstWords(box, room), at, at + 1);
+          listed++;
+        }
       }
+      // (a proof whose text has a row has no row for its head)
+      const heads = lined.slice(0, 100).map(hit => {
+        const el = elementOf(index.parts[index.partOf[hit.s]]);
+        return index.boxes[index.boxOf[hit.s]] === 'proof' && el.closest('.head') ? proofBox(el) : null;
+      });
+      const texts = new Set(lined.slice(0, 100).map((hit, k) => !heads[k] && index.boxes[index.boxOf[hit.s]] === 'proof'
+        && proofBox(elementOf(index.parts[index.partOf[hit.s]]))));
+      lined.slice(0, 100).forEach((hit, number) => {
+        const [s, e] = hit.parts[0], head = heads[number];
+        if (head && texts.has(head)) return;
+        row(hit.s, (head && firstWords(head, room)) || rowOf(hit, room, number), s, e);
+      });
       const matches = lined.reduce((sum, row) => sum + row.count, 0);
       const left = matches - lined.slice(0, 100).reduce((sum, row) => sum + row.count, 0);
       if (left > 0) note(filled('moreMatches', { n: left.toLocaleString('en') }));
-      const total = found.length + matches;
+      const total = found.length + matches + listed;
       if (!total) note(labels.noMatches);
       show(rows);
       body.scrollTop = 0;
-      say(total ? count(total, 'result', 'results') : labels.noMatches);
+      if (!quiet) say([...spoken, total ? count(total, 'result', 'results') : labels.noMatches].join(' '));
     }
     input.addEventListener('input', () => {
       CSS.highlights?.delete('tex8web-found');
@@ -2945,7 +3635,7 @@
         if (picked && picked.length <= 64 && !picked.includes('\n') && !pop.contains(selection.anchorNode)) {
           input.value = picked;
           render();
-        }
+        } else if (!input.value.replaceAll('\\', '').trim()) render();
         input.autofocus = !input.value || fine.matches;
         // (without the field's focus, the search's own: a screen reader is
         // then inside it, and no keyboard comes up)
@@ -2980,13 +3670,18 @@
     // A tap on the field without the keyboard up focuses it without
     // scrolling: Safari on iPhone scrolled the page under the search to
     // reveal the field, which is at the window's top, and scrolled it back
-    // as the keyboard left, over a followed result's scroll. The caret
-    // goes to the text's end.
+    // as the keyboard left, over a followed result's scroll. The first tap
+    // after the search opened selects the kept query, as the focus does
+    // above; a later tap puts the caret at the text's end.
+    let tapped = false;
+    pop.addEventListener('toggle', () => { tapped = false; });
     input.addEventListener('touchend', event => {
       if (document.activeElement === input || event.touches.length) return;
       event.preventDefault();
       input.focus({ preventScroll: true });
-      input.setSelectionRange(input.value.length, input.value.length);
+      if (tapped) input.setSelectionRange(input.value.length, input.value.length);
+      else input.select();
+      tapped = true;
     });
     toc?.addEventListener('beforetoggle', event => {
       if (event.newState === 'open' && pop.matches(':popover-open')) pop.hidePopover();
@@ -3034,7 +3729,7 @@
     // again when the field is emptied. With the query empty, the page shows
     // below the field and stays usable.
     function modal() {
-      if (full.matches && !body.hidden) pop.setAttribute('aria-modal', 'true');
+      if (full.matches && !results.hidden) pop.setAttribute('aria-modal', 'true');
       else pop.removeAttribute('aria-modal');
     }
     full.addEventListener('change', modal);
@@ -3050,7 +3745,17 @@
     // and the wheel over it moves the page beside the sidebar. A sidebar as
     // tall as the window has square corners (css/tex8web.css). The math
     // that scrolls sideways in the results is measured here too (edges()).
+    // A change of the list's width lays the rows out again first, with the
+    // highlighted row and the list's scroll kept.
     const sized = new ResizeObserver(() => {
+      const width = results.clientWidth;
+      if (width && width !== roomFor && !results.hidden) {
+        const keep = chosen?.id, how = lit, top = body.scrollTop;
+        render(true);
+        body.scrollTop = top;
+        const row = keep && document.getElementById(keep);
+        if (row) choose(row, how);
+      }
       const scrolls = body.scrollHeight > body.clientHeight + 1, full = pop.offsetHeight >= innerHeight - 1;
       pop.classList.toggle('tex8web-search-scrolls', scrolls);
       pop.classList.toggle('tex8web-full', full);

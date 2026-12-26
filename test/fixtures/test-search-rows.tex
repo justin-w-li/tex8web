@@ -1,0 +1,101 @@
+% The search's rows: statements on two lines (a definition by its marked
+% term, with an abbreviation after it that counts as a use, one by its
+% emphasized term, a named theorem, and a theorem by its first words);
+% proofs placed by what they prove (an unnamed proof after a lemma, a
+% named proof after a remark, a named proof that proves no named
+% statement, a proof with its own heading, and a proof that opens with a
+% list); a footnote; a statement restated in an appendix; a table cell; a
+% matrix; an aligned display with numbered lines; a display fraction in a
+% sentence; a long display line with matches far apart; and words of one
+% paragraph close together and far apart.
+\documentclass{article}
+\usepackage{amsmath,amsthm}
+\usepackage{hyperref}
+\newcommand{\term}[1]{\textbf{#1}}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\theoremstyle{plain}
+\newtheorem{theorem}[definition]{Theorem}
+\newtheorem{lemma}[definition]{Lemma}
+\newtheorem*{pf}{Proof}
+\newtheorem{restated}{Theorem}
+\renewcommand{\therestated}{1.3}
+\theoremstyle{remark}
+\newtheorem{remark}[definition]{Remark}
+\begin{document}
+\section{Quadratic forms}
+\begin{definition}
+A symmetric matrix $A$ is \term{positive semi-definite} (PSD) when
+$x^\top A x \ge 0$ for every vector $x$.
+\end{definition}
+\begin{definition}
+A square matrix $Q$ is \emph{orthogonal} when $Q^\top Q = I$.
+\end{definition}
+\begin{theorem}[Spectral bound]
+Every eigenvalue of a PSD matrix is at least zero.
+\end{theorem}
+\begin{remark}
+The bound holds for every PSD matrix, and a PSD matrix with a zero
+eigenvalue is singular.
+\end{remark}
+\begin{pf}[Spectral bound]
+Take an eigenvector $v$ of the eigenvalue $\lambda$; then
+$\lambda \lVert v \rVert^2 = v^\top A v \ge 0$.
+\end{pf}
+\begin{theorem}
+Let $A$ be a symmetric matrix of size $n$. Then the eigenvectors of $A$
+can be chosen orthonormal.
+\end{theorem}
+\begin{lemma}
+The trace of a matrix is the sum of its eigenvalues.
+\end{lemma}
+\begin{proof}
+Both sides are coefficients of the characteristic polynomial.\footnote{The
+characteristic polynomial of a matrix is $\det(tI - A)$.}
+\end{proof}
+\begin{pf}[Uniqueness of decomposition]
+Two decompositions with the same eigenvalues differ by an orthogonal
+matrix.
+\end{pf}
+\begin{proof}[Proof of the trace identity]
+Expand the determinant along its first row.
+\end{proof}
+\begin{proof}
+\begin{enumerate}
+\item The determinant is the product of the eigenvalues.
+\item The trace is their sum.
+\end{enumerate}
+\end{proof}
+\section{Examples}
+The matrix
+\[
+M = \begin{pmatrix} 1 & -1 & -1 & -1 \\ -1 & 1 & -1 & -1 \\ -1 & -1 & 1 & -1 \end{pmatrix}
+\]
+has three rows. The least squares estimate minimizes
+\begin{align}
+S(\beta) &= \lVert y - X\beta \rVert^2 \\
+&= y^\top y - 2 \beta^\top X^\top y + \beta^\top X^\top X \beta .
+\end{align}
+A model's score is
+$\mathrm{AICc} := \mathrm{AIC} + \dfrac{2d(d+1)}{n-d-1}$ for $d$
+parameters. The kernel is
+\[
+k(x, y) = \exp\left(-\frac{\lVert x - y \rVert^2}{2 \ell^2}\right) + \sigma_0^2 \, \delta(x, y) + \sum_{i=1}^{m} w_i \, \phi_i(x) \, \phi_i(y) + c_0 + c_1 \langle x, y \rangle + c_2 \langle x, y \rangle^2 + c_3 \tanh(x \cdot y) .
+\]
+The words ridge and lasso are close here. A ridge estimate shrinks every
+coefficient toward zero by the same factor, and its variance is smaller
+than that of the least squares estimate, while the bias it adds grows
+with the penalty; many other estimates exist, and the one that sets some
+coefficients exactly to zero is the lasso.
+
+\begin{tabular}{ll}
+Estimate & Penalty \\
+ridge & squared norm \\
+lasso & absolute values
+\end{tabular}
+\appendix
+\section{Restated results}
+\begin{restated}[Spectral bound]
+Every eigenvalue of a PSD matrix is at least zero.
+\end{restated}
+\end{document}

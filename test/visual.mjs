@@ -4518,7 +4518,8 @@ const forcedToc = `(async () => {
   const colors = (a, entry = true) => {
     if (!a) return null;
     const style = getComputedStyle(a);
-    const odd = [...a.querySelectorAll('*')].filter(el => getComputedStyle(el).color !== style.color).length;
+    // (a search's marks keep the system's mark colors)
+    const odd = [...a.querySelectorAll('*')].filter(el => !el.closest('mark, .tex8web-search-hit') && getComputedStyle(el).color !== style.color).length;
     return style.color + ' on ' + (entry ? getComputedStyle(a.parentElement, '::after') : style).backgroundColor
       + (odd ? ', ' + odd + ' parts in other colors' : '');
   };

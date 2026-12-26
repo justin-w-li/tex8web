@@ -1713,6 +1713,124 @@ async function searchKeys(chrome, file) {
   });
 }
 
+// The search's rows on test-search-rows, at 1400 and 390px: no row with
+// a mark past its edge or wider than its line; a row of a matrix shows
+// its row's cells, a row of an aligned display its own line, and a long
+// display a piece of its line; statements on two lines, named by their
+// first line, with their head in the description, also for a statement
+// restated in an appendix; "N uses" with an abbreviation; the places of
+// proofs and footnotes; the corrected query in the text's color; the
+// status; no name with a digit after a word and a period, as a
+// footnote's mark made; and the empty search's kinds, which a click puts
+// in the field and one Backspace takes out
+async function searchRows(chrome, file) {
+  const problems = [];
+  const rows = (page, query) => page.evaluate(`(async () => {
+    const pop = document.getElementById('tex8web-search'), input = pop.querySelector('.tex8web-search-field');
+    if (!pop.matches(':popover-open')) pop.showPopover();
+    input.value = ${JSON.stringify(query)};
+    input.dispatchEvent(new Event('input'));
+    await new Promise(go => setTimeout(go, 100));
+    const text = el => el ? el.textContent.replace(/\\s+/g, ' ').trim() : '';
+    const names = ids => (ids ?? '').split(' ').map(id => text(document.getElementById(id))).join(' | ');
+    return [...pop.querySelectorAll('.tex8web-search-results > li')].map(li => {
+      li.style.contentVisibility = 'visible';
+      const line = li.querySelector('.tex8web-search-line'), box = line?.getBoundingClientRect();
+      const name = li.cloneNode(true);
+      name.querySelectorAll('[aria-hidden="true"], .tex8web-search-where').forEach(el => el.remove());
+      return { note: li.matches('.tex8web-search-note'), text: text(li), line: text(line), place: text(li.querySelector('a > .tex8web-search-where')),
+        name: li.hasAttribute('aria-labelledby') ? names(li.getAttribute('aria-labelledby')) : text(name),
+        described: names(li.getAttribute('aria-describedby')), shown: text(li.querySelector('.tex8web-search-shown')),
+        display: !!line?.querySelector('.tex8web-search-display'), cells: !!line?.querySelector('mjx-mtr'),
+        past: !!line && ([...line.querySelectorAll('mark, .tex8web-search-hit')].some(m => m.getBoundingClientRect().right > box.right + 1)
+          || line.scrollWidth > line.clientWidth + 1) };
+    });
+  })()`);
+  const url = pathToFileURL(file).href;
+  for (const width of [1400, 390]) {
+    await chrome.withPage(url, { width, height: 900 }, async page => {
+      const say = message => problems.push(`${width}px: ${message}`);
+      for (const query of ['matrix', 'psd', 'proof:', '-1 1', 'beta^T X', 'S(β)', 'tanh', 'sigma_0', 'aicc', 'lasso', 'zero', 'kernel', 'spectral']) {
+        const past = (await rows(page, query)).filter(row => row.past);
+        if (past.length) say(`"${query}": rows with a mark past their edge: ${past.map(row => row.text).join(' | ')}`);
+      }
+      const matrix = (await rows(page, '-1 1')).filter(row => !row.note);
+      if (matrix.length !== 1 || matrix[0].cells || matrix[0].line !== '−11−1−1') say(`"-1 1": ${JSON.stringify(matrix)}, not the cells of the matrix's second row`);
+      const aligned = (await rows(page, 'beta^T X')).filter(row => !row.note);
+      if (aligned.length !== 1 || !aligned[0].line.startsWith('=') || aligned[0].line.includes('S(')) say(`"beta^T X": ${JSON.stringify(aligned)}, not the alignment's second line`);
+      const long = (await rows(page, 'tanh')).filter(row => !row.note);
+      if (long.length !== 1 || !long[0].display || !long[0].line.startsWith('…')) say(`"tanh": ${JSON.stringify(long)}, not a piece of the display's line`);
+      const theorems = await rows(page, 'thm:');
+      const unnamed = theorems.find(row => row.name.startsWith('Let'));
+      if (!unnamed || !unnamed.described.startsWith('Theorem 1.5')) say(`"thm:": no statement shown by its first words, described by its head: ${JSON.stringify(theorems)}`);
+      const restated = (await rows(page, 'spectral')).filter(row => row.name === 'Spectral bound').map(row => row.described);
+      if (restated.join() !== 'Theorem 1.3 in 1 Quadratic forms,Theorem 1.3 in A Restated results') say(`"spectral": the restated statement's rows were described as ${restated.join(', ')}`);
+      const term = await rows(page, 'positive');
+      if (term.length !== 1 || term[0].name !== 'positive semi-definite' || term[0].described !== '4 uses') say(`"positive": ${JSON.stringify(term)}, not the term with 4 uses`);
+      const places = (await rows(page, 'proof:')).map(row => row.place);
+      const expected = ['Proof of Theorem 1.3 (Spectral bound)', 'Proof of Lemma 1.6', 'Proof (Uniqueness of decomposition)', 'Proof of the trace identity', 'Proof in 1 Quadratic forms'];
+      if (places.join() !== expected.map(place => `in ${place}`).join()) say(`"proof:" placed the proofs ${places.join(', ')}`);
+      const note = (await rows(page, 'characteristic'))[0];
+      if (note?.place !== 'in Footnote 1' || !note.line.startsWith('The characteristic')) say(`"characteristic": ${JSON.stringify(note)}, not the footnote's text in Footnote 1`);
+      const corrected = (await rows(page, 'matirx'))[0];
+      if (!corrected?.note || corrected.shown !== 'matrix') say(`"matirx": ${JSON.stringify(corrected)} first, not the note with the corrected query`);
+      for (const query of ['matrix', 'polynomial', 'proof:']) {
+        const bare = (await rows(page, query)).filter(row => /\p{L}[.,]\d/u.test(row.name));
+        if (bare.length) say(`"${query}": names with a digit after a word: ${bare.map(row => row.name).join(' | ')}`);
+      }
+      await rows(page, 'positive');
+      const status = await until(() => page.evaluate(`document.querySelector('.tex8web-search-status').textContent`), text => text === '1 result', 2000);
+      if (status !== '1 result') say(`"positive": the status read "${status}", not "1 result"`);
+      // (the empty search)
+      await rows(page, '');
+      const kinds = await page.evaluate(`(() => {
+        const box = document.getElementById('tex8web-search-kinds'), input = document.querySelector('.tex8web-search-field');
+        return { shown: box.checkVisibility(), described: input.getAttribute('aria-describedby'), body: !document.querySelector('.tex8web-search-body').hidden,
+          chips: [...box.children].map(el => el.matches('.tex8web-search-break') ? '|' : el.textContent) };
+      })()`);
+      const chips = 'Section 3,Term 2,|,Definition 2,Equation 2,Lemma 1,Proof 5,Remark 1,Theorem 3';
+      if (!kinds.shown || kinds.described !== 'tex8web-search-kinds' || kinds.chips.join() !== chips) say(`the empty search: ${JSON.stringify(kinds)}, not the kinds ${chips}`);
+      const added = await page.evaluate(`(async () => {
+        const input = document.querySelector('.tex8web-search-field');
+        [...document.querySelectorAll('.tex8web-search-kind')].find(chip => chip.textContent.startsWith('Lemma')).click();
+        const value = input.value, focused = document.activeElement === input;
+        const rows = document.querySelectorAll('.tex8web-search-results [role="option"]').length;
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }));
+        return { value, focused, rows, after: input.value };
+      })()`);
+      if (added.value !== 'lemma: ' || !added.focused || added.rows !== 1 || added.after !== '') say(`a click on Lemma: ${JSON.stringify(added)}, not "lemma: " with one row, which Backspace took out`);
+    });
+  }
+  // (on a touch screen, a kept query reopens without the keyboard, and the
+  // first tap on the field selects it, so that typing replaces it; a
+  // second tap puts the caret at its end)
+  await chrome.withPage(url, { width: 390, height: 844, touch: true }, async page => {
+    const field = () => page.evaluate(`(() => {
+      const input = document.querySelector('.tex8web-search-field'), box = input.getBoundingClientRect();
+      return { focused: document.activeElement === input, selected: [input.selectionStart, input.selectionEnd], at: [box.left + 20, box.top + box.height / 2] };
+    })()`);
+    await page.evaluate(`(() => {
+      const pop = document.getElementById('tex8web-search');
+      pop.showPopover();
+      pop.querySelector('.tex8web-search-field').value = 'matrix';
+      pop.hidePopover();
+      pop.showPopover();
+    })()`);
+    await page.evaluate('Promise.all(document.getAnimations().map(animation => animation.finished))');
+    const reopened = await field();
+    await page.tap(...reopened.at);
+    const first = await until(field, state => state.focused) ?? await field();
+    await page.evaluate('document.activeElement.blur()');
+    await until(field, state => !state.focused);
+    await page.tap(...reopened.at);
+    const second = await until(field, state => state.focused) ?? await field();
+    if (reopened.focused || !first.focused || first.selected.join() !== '0,6' || second.selected.join() !== '6,6') {
+      problems.push(`390px touch: the kept query reopened ${JSON.stringify(reopened)}, then the first tap left ${JSON.stringify(first)} and the second ${JSON.stringify(second)}`);
+    }
+  });
+  return problems;
+}
+
 // The search open at 1400px, and a preview card opened by the mouse
 // beside it: Escape in the search's field closes the card, and keeps the
 // search open with its query, as it does with the focus on the page;
@@ -1837,7 +1955,7 @@ async function searching(chrome, file) {
     for (const [query, atoms] of [['x_i^2', '2ix'], ['x_i', '2ix,iixx'], ['xi', 'iixx'], ['1/2', '12'], ['(1/2)n', '12n'], ['a_{ij}', 'aij'],
       ['\\sigma^2', '2σ'], ['sigma^2', '2σ'], ['Sigma^2', ''], ['\\lambda^*', 'λ∗'], ['\\max', 'amx'], ['c^2', '2c'], ['\\in a', ''], ['g\\in G', 'Gg∈'],
       ['\\begin{pmatrix} b \\\\ 0 \\end{pmatrix}', '()0b']]) {
-      const found = (await rows(page, query)).filter(row => row.text).map(row => [...row.marked.normalize('NFKC')].sort().join(''));
+      const found = (await rows(page, query)).filter(row => row.text).map(row => [...row.marked.replace(/\s+/g, '').normalize('NFKC')].sort().join(''));
       if (found.join() !== atoms) problems.push(`"${query}" found ${found.join(', ') || 'nothing'} marked in the text, not ${atoms || 'nothing'}`);
     }
     // (what a query is looked for in, a formula typed in TeX, a typo, and
@@ -1845,7 +1963,7 @@ async function searching(chrome, file) {
     for (const [query, words] of [['$\\sigma$', 'σσ,σ'], ['\\frac{1}{2} n', '12n'], ['covariance matrix', 'covariancematrix'],
       ['eigenvlaues', 'eigenvalues'], ['\\widehat{\\theta}', 'ˆθ'], ['\\hat\\theta', 'ˆθ'], ['X^T X', 'XX⊤'], ['X^\\top X', 'XX⊤'],
       ['P(A|B)', '()ABP∣'], ['P(A \\mid B)', '()ABP∣']]) {
-      const found = (await rows(page, query)).filter(row => row.text).map(row => [...row.marked.normalize('NFKC')].sort().join(''));
+      const found = (await rows(page, query)).filter(row => row.text).map(row => [...row.marked.replace(/\s+/g, '').normalize('NFKC')].sort().join(''));
       const expected = words.split(',').map(word => [...word].sort().join('')).join();
       if (found.join() !== expected) problems.push(`"${query}" found ${found.join(', ') || 'nothing'} marked in the text, not ${expected}`);
     }
@@ -1908,23 +2026,23 @@ async function searching(chrome, file) {
     }
 
     const variance = await rows(page, 'variance');
-    if (!variance[0]?.land || !/^variance Definition 1\.1/.test(variance[0].words)) {
+    if (!variance[0]?.land || !/^variance in Definition 1\.1/.test(variance[0].words)) {
       problems.push(`"variance": "${variance[0]?.words}" first, not the word in Definition 1.1`);
     }
     const places = variance.filter(row => !row.text && row.hash.startsWith('#dx'));
     if (places.length !== 2) problems.push(`"variance": ${places.length} places from the index, not 2`);
     const group = await rows(page, 'group');
-    if (!group[0]?.land || !/^group Definition 2\.2/.test(group[0].words)) problems.push(`"group": "${group[0]?.words}" first, not the word in Definition 2.2`);
+    if (!group[0]?.land || !/^group in Definition 2\.2/.test(group[0].words)) problems.push(`"group": "${group[0]?.words}" first, not the word in Definition 2.2`);
     const italic = (await rows(page, 'inverse')).filter(row => !row.text);
     if (italic.length) problems.push(`"inverse": the italic text of Definition 2.2 a term: ${italic.map(row => row.words).join(', ')}`);
     const measure = await rows(page, 'outer measure');
-    if (!measure[0]?.land || !/^Lebesgue outer measure Definition 2\.3/.test(measure[0].words)) {
+    if (!measure[0]?.land || !/^Lebesgue outer measure in Definition 2\.3/.test(measure[0].words)) {
       problems.push(`"outer measure": "${measure[0]?.words}" first, not the term of Definition 2.3`);
     }
     const normed = await rows(page, 'vector space');
-    if (!/^normed vector-space Definition 3\.1/.test(normed[0]?.words)) problems.push(`"vector space": "${normed[0]?.words}" first, not the term of Definition 3.1`);
+    if (!/^normed vector-space in Definition 3\.1/.test(normed[0]?.words)) problems.push(`"vector space": "${normed[0]?.words}" first, not the term of Definition 3.1`);
     const ellipse = (await rows(page, 'ellipse')).filter(row => !row.text);
-    if (!/^ ?ellipse Definition 3\.1/.test(ellipse[0]?.words)) problems.push(`"ellipse": "${ellipse[0]?.words}" first, not the term of its paragraph alone`);
+    if (!/^ ?ellipse in Definition 3\.1/.test(ellipse[0]?.words)) problems.push(`"ellipse": "${ellipse[0]?.words}" first, not the term of its paragraph alone`);
     const around = (await rows(page, 'is')).filter(row => !row.text);
     if (around.length) problems.push(`"is": the words around Definition 2.3's math terms: ${around.map(row => row.words).join(', ')}`);
     const unlisted = (await rows(page, 'notation')).filter(row => row.text);
@@ -4207,12 +4325,13 @@ async function clipping(chrome, file) {
     else if (!(await page.evaluate(state)).clipped) problems.push(`${name}'s link back clicked: the note opened`);
     // (the cut note's mark pointed at, then clicked, once the link's smooth
     // scroll and the scroll to the mark are over, as a scroll closes a card
-    // or a tint)
+    // or a tint. The search's rows, kept from the search above, link to
+    // the note too.)
     let settled;
     await until(async () => settled === (settled = await page.evaluate('scrollY')));
     const [mx, my, markHash] = await page.evaluate(`(async () => {
       const note = document.querySelectorAll('.tex8web-sidenote')[${i}];
-      const mark = [...document.querySelectorAll('a[href^="#"]:not(aside a)')].find(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))?.closest('aside') === note);
+      const mark = [...document.querySelectorAll('a[href^="#"]:not(aside a, #tex8web-search a)')].find(a => document.getElementById(decodeURIComponent(a.hash.slice(1)))?.closest('aside') === note);
       mark.scrollIntoView({ block: 'center', behavior: 'instant' });
       await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
       const r = mark.getBoundingClientRect();
@@ -4680,7 +4799,7 @@ async function searchLazy(chrome, [doc]) {
   if (bold.length !== 1 || fraction.length < 1) problems.push(`"\\mathbf{Y}" found ${bold.length} rows, and "\\frac{1}{n}" ${fraction.length}`);
   if (word.length !== sigma.length || !theta.length) problems.push(`"sigma" found ${word.length} rows, and "theta" ${theta.length}`);
   if (!number.some(row => /^Equation \(1\)/.test(row))) problems.push(`"(1)" did not find the equation: ${number.join(' | ')}`);
-  if (!bound[0]?.startsWith('Theorem 2.1 (Bound on') || !norm.some(row => row.startsWith('Theorem 2.1'))) {
+  if (!/^Bound on .* Theorem 2\.1 #/.test(bound[0]) || !norm.some(row => /^Bound on .* Theorem 2\.1 #/.test(row))) {
     problems.push(`"bound" found ${bound[0]} first, and "\\|x\\|" ${norm.join(' | ')}: not Theorem 2.1`);
   }
   const second = await chrome.withPage(url, { width: 1400, height: 900 }, async page => {
@@ -6599,6 +6718,7 @@ const checks = {
   searchForms: [['test-search'], each(searchForms)],
   searchMotion: [['test-search'], each(searchMotion)],
   searchCard: [['test-previewcards'], each(searchCard)],
+  searchRows: [['test-search-rows'], each(searchRows)],
   brackets: [['test'], each(bracketing)],
   wayBack: [['test-jumps'], each(wayingBack)],
   jumpStop: [['test-jumps'], each(jumpStopping)],
