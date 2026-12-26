@@ -134,11 +134,11 @@ const tex8webSearch = (() => {
   // \widehat and \hat, as a stretchy accent is written as a superscript
   // ^{mark}, and the accent is the mark on its base, before the base's own
   // scripts (\hat{\beta_1}); and X^\top and X^T, as ⊤ or ⊺ in a superscript
-  // is t, the letter's case in the line.
-  const joinLine = s => s
+  // is t, or T in a line that keeps the case of its letters (lineExact).
+  const joinLine = (s, t = 't') => s
     .replace(/(\P{M}\p{M}*)((?:[_^](?:\{[^{}]*\}|[^{]))*)\^\{([\u0302\u0303])\}/gu, '$1$3$2')
     .replace(/\^\{([\u0302\u0303])\}/g, '$1')
-    .replace(/\^(?:\{[^{}]*\}|[^{])/g, m => m.replace(/[⊤⊺]/g, 't'));
+    .replace(/\^(?:\{[^{}]*\}|[^{])/g, m => m.replace(/[⊤⊺]/g, t));
   // a formula's line folded as the text is, without spaces, but with the
   // case of a character outside ASCII, as symbol() keeps it, so that σ
   // and Σ differ; ∗ and primes as typed, * and '
@@ -331,16 +331,18 @@ const tex8webSearch = (() => {
   // The fonts, as the math letters of each, as MathJax draws them: b bold
   // (\boldsymbol, which makes every letter bold), B bold (\mathbf, which
   // leaves lower case Greek), k double-struck, f fraktur, n sans serif, m
-  // monospace. Upright, italic, and script letters stay plain: MathJax
-  // draws script letters as plain ones in a font of their own.
+  // monospace, and s script, which MathJax draws as plain letters in a
+  // font of their own, and mathText reads as script letters for the
+  // fonts only. Upright and italic letters stay plain.
   const STYLES = {};
   for (const [style, list] of Object.entries({ b: 'boldsymbol bm', B: 'mathbf bf', k: 'mathbb', f: 'mathfrak',
-    n: 'mathsf sf', m: 'mathtt tt' })) for (const name of list.split(' ')) STYLES[name] = style;
+    n: 'mathsf sf', m: 'mathtt tt', s: 'mathcal mathscr cal' })) for (const name of list.split(' ')) STYLES[name] = style;
   // (the letters that Unicode has outside the block of math letters)
   const HOLES = {
     k: { C: 'ℂ', H: 'ℍ', N: 'ℕ', P: 'ℙ', Q: 'ℚ', R: 'ℝ', Z: 'ℤ' },
-    f: { C: 'ℭ', H: 'ℌ', I: 'ℑ', R: 'ℜ', Z: 'ℨ' } };
-  const LATIN = { b: 0x1D400, k: 0x1D538, f: 0x1D504, n: 0x1D5A0, m: 0x1D670 };
+    f: { C: 'ℭ', H: 'ℌ', I: 'ℑ', R: 'ℜ', Z: 'ℨ' },
+    s: { B: 'ℬ', E: 'ℰ', F: 'ℱ', H: 'ℋ', I: 'ℐ', L: 'ℒ', M: 'ℳ', R: 'ℛ', e: 'ℯ', g: 'ℊ', o: 'ℴ' } };
+  const LATIN = { b: 0x1D400, k: 0x1D538, f: 0x1D504, n: 0x1D5A0, m: 0x1D670, s: 0x1D49C };
   const DIGITS = { b: 0x1D7CE, k: 0x1D7D8, n: 0x1D7E2, m: 0x1D7F6 };
   const GREEK = { '\u03F5': 0x1D6DC, '\u03D1': 0x1D6DD, '\u03F0': 0x1D6DE, '\u03D5': 0x1D6DF, '\u03F1': 0x1D6E0, '\u03D6': 0x1D6E1 };
   const styled = (text, font) => text.replace(/[A-Za-z0-9\u0391-\u03A9\u03B1-\u03C9\u03D1\u03D5\u03D6\u03F0\u03F1\u03F5]/g, c => {
@@ -718,6 +720,776 @@ const tex8webSearch = (() => {
     }
   };
 
+
+  // The query as typed: composed, without invisible characters, with <=,
+  // >=, !=, and -> as their signs, and a raised or lowered character as a
+  // script, so that x² finds x^2 and not x_2
+  const RAISED = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ', RAISED_AS = '0123456789+-=()ni';
+  const LOWERED = '₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₒₓₕₖₗₘₙₚₛₜᵢⱼ', LOWERED_AS = '0123456789+-=()aeoxhklmnpstij';
+  const shifted = (text, from, to, sign) => text.replace(new RegExp(`[${from}]+`, 'gu'), run => {
+    const inner = [...run].map(c => to[from.indexOf(c)]).join('');
+    return inner.length > 1 ? `${sign}{${inner}}` : sign + inner;
+  });
+  const typedQuery = value => {
+    const text = value.normalize('NFC').replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '')
+      .replace(/<=/g, '≤').replace(/>=/g, '≥').replace(/!=/g, '≠').replace(/->/g, '→');
+    return shifted(shifted(text, RAISED, RAISED_AS, '^'), LOWERED, LOWERED_AS, '_');
+  };
+  // a query without its font commands, as \mathbb{E}[X] is E[X]
+  const FONT_COMMANDS = 'boldsymbol|bm|mathbf|textbf|bf|mathcal|mathscr|cal|mathbb|mathfrak|mathsf|textsf|sf|mathtt|texttt|tt';
+  const withoutFonts = value => value
+    .replace(new RegExp(`\\\\(?:${FONT_COMMANDS})(?![a-zA-Z])\\s*\\{([^{}]*)\\}`, 'g'), '$1')
+    .replace(new RegExp(`\\\\(?:${FONT_COMMANDS})(?![a-zA-Z])\\s*(\\\\[a-zA-Z]+|[^\\s\\\\])`, 'g'), '$1')
+    .replace(new RegExp(`\\\\(?:${FONT_COMMANDS})(?![a-zA-Z])\\s*`, 'g'), '');
+
+  // A formula typed between $ and $, $$ and $$, \( and \), or \[ and \]:
+  // the closing one may be still untyped. Dollar signs pair as in Pandoc:
+  // the opening one has no space after it, the closing one no space
+  // before it and no digit after it, and \$ is a dollar sign. An opening
+  // one without its closing one runs to the end, or to the next space
+  // when another dollar sign follows ("$x and $y" is x, and, and y).
+  const PIECE = /(?<!\\)\$\$[^$]+(?:\$\$|$)|(?<![\\$])\$(?![\s$])(?:[^$]*?[^\s\\$]\$(?!\d)|[^$]+$|[^\s$]+)|\\\((?:(?!\\\)).)+(?:\\\)|$)|\\\[(?:(?!\\\]).)+(?:\\\]|$)/gs;
+  const pieces = value => value.match(PIECE) ?? [];
+  // What a query is looked for in. Formulas only: one formula piece, or a
+  // command, ^, or _ (backslashes alone are looked for as written). Words
+  // and formulas: another symbol than a sentence's marks. A symbol query
+  // whose pieces are single letters or digits, as y-x or f(x), is a
+  // formula only, as its words would match single letters anywhere; a
+  // number in parentheses is an equation's.
+  const mathy = value => {
+    if (/^[\s\\]*$/.test(value)) return false;
+    const found = pieces(value);
+    if (found.length) return found.length === 1 && !value.replace(PIECE, ' ').trim();
+    return /\\[^\s\\]|[\^_]/.test(value);
+  };
+  const symbolic = value => !pieces(value).length && /[^\p{L}\p{N}\s".,:;?!]/u.test(value);
+  const loose = value => symbolic(value) && !/^\(\d[\d.]*\)?$/.test(value) && value.split(/[^\p{L}\p{N}]+/u).every(piece => [...piece].length < 2);
+
+  // English endings, s, es, and 's, which a word is matched without:
+  // spaces finds space. A match is at a word's start, so space then also
+  // finds spaces.
+  const ending = word => {
+    if (word.length < 4 || !/^\p{L}+('s)?$/u.test(word)) return word;
+    if (word.endsWith("'s")) return word.slice(0, -2);
+    if (word.endsWith('ies') && word.length > 6) return word.slice(0, -3);
+    if (/(ss|x|z|ch|sh)es$/.test(word)) return word.slice(0, -2);
+    if (word.endsWith('s') && !/(ss|is|us|os|as)$/.test(word)) return word.slice(0, -1);
+    return word;
+  };
+
+  // The kinds of results: section, equation, term, and the first word of
+  // each theorem's or box's head, as the page names it, with proofs,
+  // which are not results but whose text a kind finds
+  const kindOfItem = item => item.group === 1 ? 'section' : item.group === 3 ? 'equation'
+    : item.box ? /\p{L}+/u.exec(item.key)?.[0] ?? '' : 'term';
+  const kinds = (items, proofs = 0) => {
+    const counts = new Map();
+    for (const item of items) counts.set(kindOfItem(item), (counts.get(kindOfItem(item)) ?? 0) + 1);
+    if (proofs) counts.set('proof', proofs);
+    return counts;
+  };
+  const subsequence = (a, b) => {
+    let j = 0;
+    for (const c of b) if (c === a[j]) j++;
+    return j === a.length;
+  };
+  // the kind a typed word names: its name, the start of its name, or its
+  // letters in order from the first (thm, defn), the most frequent first
+  const kindNamed = (typed, counts) => {
+    const all = [...counts].sort((a, b) => b[1] - a[1]).map(([kind]) => kind);
+    return all.find(kind => kind === typed) ?? all.find(kind => kind.startsWith(typed))
+      ?? all.find(kind => typed.length > 1 && kind[0] === typed[0] && subsequence(typed, kind));
+  };
+
+  // A query's terms: phrases in quotes, words, and formulas. A term's text
+  // is folded and without its ending, typed is folded, raw is as typed. A
+  // word after a hyphen between letters is joined: it follows the word
+  // before with only a dash or a space between. The last word is open,
+  // still being typed, unless a space or a quote follows it. A kind typed
+  // first ("def:"), or a kind's name before a number ("thm 4.2"), is the
+  // kind the results are of.
+  const parse = (value, counts) => {
+    let rest = value.trim(), kind = null, guessed = false;
+    const prefix = /^(\p{L}{1,14}):\s*/u.exec(rest);
+    if (prefix && (kind = kindNamed(prefix[1].toLowerCase(), counts) ?? null)) rest = rest.slice(prefix[0].length);
+    const named = /^(\p{L}{2,14})\.?\s+(\(?\d[\d.]*\)?)$/u.exec(rest);
+    if (!kind && named) {
+      const k = kindNamed(named[1].toLowerCase(), counts);
+      if (k && k !== 'term') {
+        kind = k;
+        rest = named[2];
+        guessed = true;
+      }
+    }
+    // (a query that is a formula is one formula term, as typed, so that a
+    // formula without dollar signs keeps the words' case rule; an opening
+    // \( or \[ alone is a formula not yet typed)
+    let bare = null;
+    if (!pieces(rest).length && mathy(rest) && !/^\s*\\[(\[]\s*$/.test(rest)) {
+      bare = rest.trim();
+      rest = '';
+    }
+    const typedRest = bare ? `$${bare}$` : rest;
+    const formulas = bare ? [bare] : [];
+    rest = rest.replace(PIECE, piece => {
+      formulas.push(piece);
+      return ' ';
+    });
+    const phrases = [];
+    rest = rest.replace(/"([^"]*)"?/g, (_, phrase) => {
+      if (phrase.trim()) phrases.push(phrase.trim());
+      return ' ';
+    });
+    const tokens = rest.split(/\s+/).filter(Boolean)
+      .flatMap(token => token.replace(/(\p{L})[-\u2010\u2011\u2013\u2014](?=\p{L})/gu, '$1 ').split(' ').map((w, k) => ({ w, joined: k > 0 })))
+      // (beside a formula, a sentence's marks are not words: "what is $x$?")
+      .filter(({ w }) => !formulas.length || /[^?!.,;:]/.test(w));
+    const terms = [...phrases.map(p => ({ text: folded(p), typed: folded(p), phrase: true, raw: p })),
+      ...tokens.map(({ w, joined }, k) => ({ text: ending(folded(w)), typed: folded(w), phrase: false, raw: w, joined: joined && k > 0 }))];
+    for (const term of terms) {
+      term.words = term.text.split(' ').length;
+      // (a Greek letter's name, for the labels: sigma finds σ-algebra)
+      const letter = !term.phrase && symbolOf(term.raw);
+      if (letter) term.letter = folded(letter);
+    }
+    // (not after a quote, or in quotes not closed yet)
+    if (tokens.length && !/["\s]$/.test(value) && !((value.match(/"/g)?.length ?? 0) % 2)
+      && !(formulas.length && value.trimEnd().endsWith(formulas.at(-1)))) {
+      terms.at(-1).open = true;
+    }
+    for (const f of formulas) terms.push({ text: f, typed: f, phrase: true, formula: f, raw: '', words: 1 });
+    return { kind, terms, guessed, typedRest };
+  };
+
+  // The index the page makes (tex8web-page.js, build): T, the page's
+  // text, folded, with a line break between blocks; starts, where a word
+  // starts in T; flags, for each of T's characters; lineOf, the line of
+  // a display or the formula each formula's character is on, or -1, with
+  // lines[id].inline for a formula in the text; region, the listed
+  // heading, head, or term it is in, or 0, with regions[id] its items;
+  // boxOf, the theorem, box, or proof it is in, or 0, with boxes[id] its
+  // kind; and formulas, each with from and to in T. read(f) is f's line
+  // as mathText writes it, readFonts(f) the same with script letters,
+  // owner(f, line) the range of T each place in the line is drawn by,
+  // and inside(f, line) the places inside a token's word.
+  const MATH = 1, UPPER = 2, LOWER = 4, ITALIC = 8, SIGN = 16, DISPLAY = 32;
+  // the case of T's character at i is the case of c
+  const sameCase = (index, i, c) => c !== c.toLowerCase() ? (index.flags[i] & UPPER) > 0 : c !== c.toUpperCase() ? (index.flags[i] & UPPER) === 0 : true;
+  const listed = (index, s, e) => !index.region[s] || index.region[s] !== index.region[e - 1];
+  // the words of T: their starts, the blocks' ends, and the words with
+  // their counts, for typos
+  const prepare = index => {
+    if (index.words) return index.words;
+    const { T, n, starts } = index, at = [], breaks = [];
+    for (let i = 0; i < n; i++) {
+      const c = T.charCodeAt(i);
+      if (c === 10) breaks.push(i);
+      else if (starts[i] && letter(c)) at.push(i);
+    }
+    return index.words = { wordAt: Int32Array.from(at), breaks: Int32Array.from(breaks), vocab: null };
+  };
+  const vocabulary = index => {
+    const words = prepare(index);
+    if (words.vocab) return words.vocab;
+    const { T, starts } = index, vocab = new Map();
+    for (const i of words.wordAt) {
+      let j = i + 1;
+      while (j < T.length && letter(T.charCodeAt(j)) && !starts[j]) j++;
+      const word = T.slice(i, j);
+      if (/^\p{L}{3,}$/u.test(word)) vocab.set(word, (vocab.get(word) ?? 0) + 1);
+    }
+    return words.vocab = vocab;
+  };
+  // the last place of a sorted array at or before x
+  const below = (array, x) => {
+    let lo = 0, hi = array.length - 1, found = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (array[mid] <= x) {
+        found = mid;
+        lo = mid + 1;
+      } else hi = mid - 1;
+    }
+    return found;
+  };
+
+  // a term in T at word starts, and a number only where the text's number
+  // ends (3.2 is not in 3.21), or, still being typed, only before a dot
+  const occurrences = (index, text, start = true, open = false) => {
+    const { T, starts } = index, found = [];
+    const last = text.charCodeAt(text.length - 1);
+    for (let i = T.indexOf(text); i >= 0; i = T.indexOf(text, i + 1)) {
+      const e = i + text.length;
+      if (start && !starts[i]) continue;
+      if (digit(last) && (digit(T.charCodeAt(e)) || (((T[e] === '.' && !open) || T[e] === ',') && digit(T.charCodeAt(e + 1))))) continue;
+      found.push([i, e]);
+    }
+    return found;
+  };
+  // a term in a label, at a word's start, and a number as a whole
+  const inLabel = (key, text, open = false) => {
+    const last = text.charCodeAt(text.length - 1);
+    for (let i = key.indexOf(text); i >= 0; i = key.indexOf(text, i + 1)) {
+      const e = i + text.length;
+      if (i && letter(key.charCodeAt(i - 1)) && !(digit(key.charCodeAt(i)) && !digit(key.charCodeAt(i - 1)))) continue;
+      if (i && digit(key.charCodeAt(i)) && (digit(key.charCodeAt(i - 1)) || key[i - 1] === '.')) continue;
+      if (digit(last) && (digit(key.charCodeAt(e)) || (key[e] === '.' && !open && digit(key.charCodeAt(e + 1))))) continue;
+      return true;
+    }
+    return false;
+  };
+  // a word in a label, where a word starts, and a number where a number
+  // ends, for the words of a formula query
+  const has = (s, word, starts) => {
+    for (let i = s.indexOf(word); i >= 0; i = s.indexOf(word, i + 1)) {
+      if (!starts || (begins(s.charCodeAt(i), s.charCodeAt(i - 1), s.charCodeAt(i - 2), true)
+        && !(digit(word.charCodeAt(word.length - 1)) && digit(s.charCodeAt(i + word.length))))) return true;
+    }
+    return false;
+  };
+  // One typed letter does not match the kind word of a statement or an
+  // equation: p finds "Proposition 8.1 (Poisson)" by Poisson only
+  const kindEnd = item => (item.box || item.group === 3) && /^\p{L}/u.test(item.key) ? item.key.indexOf(' ') + 1 : 0;
+  const nameKey = (item, text) => text.length === 1 ? item.key.slice(kindEnd(item)) : item.key;
+
+  // whether a match keeps the case of each letter typed where it lies in
+  // a formula, until a letter that matched folded
+  const keepsCase = (index, raw, s, e) => {
+    const { T, flags } = index, typed = [...raw.replace(/\s+/g, '')];
+    for (let i = s, k = 0; i < e && k < typed.length; i++) {
+      if (T[i] === ' ') continue;
+      if (T[i] !== folded(typed[k])) return true;
+      if ((flags[i] & MATH) && (flags[i] & (UPPER | LOWER)) && (typed[k] !== typed[k].toLowerCase()) !== ((flags[i] & UPPER) > 0)) return false;
+      k++;
+    }
+    return true;
+  };
+  // a corrected word as the page spells it, with its accents, in lower
+  // case
+  const spelled = (index, word) => {
+    const [at] = occurrences(index, word);
+    return at ? index.spell(at[0], at[1]).toLowerCase() : word;
+  };
+
+  // One letter wrong, missing, added, or two swapped: Damerau distance 1
+  const near = (a, b) => {
+    if (a === b) return true;
+    const la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > 1) return false;
+    let i = 0;
+    while (i < la && i < lb && a[i] === b[i]) i++;
+    if (la === lb) {
+      if (a.slice(i + 1) === b.slice(i + 1)) return true;
+      return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);
+    }
+    return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+  };
+  // the page's word or word start nearest a typed word of four letters or
+  // more: the same first letter, one edit away, the most often used
+  const corrected = (index, typed) => {
+    if (!/^\p{L}{4,}$/u.test(typed)) return null;
+    const scores = new Map();
+    for (const [word, n] of vocabulary(index)) {
+      if (word[0] !== typed[0]) continue;
+      for (const length of [typed.length - 1, typed.length, typed.length + 1]) {
+        if (word.length < length) continue;
+        const start = word.slice(0, length);
+        if (near(typed, start)) scores.set(start, (scores.get(start) ?? 0) + n + (length === word.length ? 0.5 : 0));
+      }
+    }
+    let best = null;
+    for (const [start, n] of scores) if (!best || n > best[1]) best = [start, n];
+    return best?.[0] ?? null;
+  };
+
+  // A formula's line with the case of Latin letters kept, a character for
+  // each of lineFolded's (Greek keeps its case in both)
+  const lineExact = s => {
+    let out = '';
+    for (const c of s) {
+      const f = c < '\x80' ? c.toLowerCase() : typed[c] ?? fold(c);
+      if (!f.trim()) continue;
+      if (f >= '\x80') {
+        out += symbol(c);
+        continue;
+      }
+      const d = c.normalize('NFKD');
+      out += d !== d.toLowerCase() ? f.toUpperCase() : f;
+    }
+    return joinLine(out, 'T');
+  };
+  // The font of each letter and digit of lineFolded's line: b bold, s
+  // script, k double-struck, f fraktur, n sans serif, m monospace, and .
+  // for the rest. Other characters are kept, so joinLine changes the two
+  // lines alike.
+  const LETTERLIKE = { 'ℂ': 'k', 'ℍ': 'k', 'ℕ': 'k', 'ℙ': 'k', 'ℚ': 'k', 'ℝ': 'k', 'ℤ': 'k', 'ℬ': 's', 'ℰ': 's', 'ℱ': 's', 'ℋ': 's',
+    'ℐ': 's', 'ℒ': 's', 'ℳ': 's', 'ℛ': 's', 'ℯ': 's', 'ℊ': 's', 'ℴ': 's', 'ℭ': 'f', 'ℌ': 'f', 'ℑ': 'f', 'ℜ': 'f', 'ℨ': 'f' };
+  const FONT_RANGES = [[0x1D400, 0x1D433, 'b'], [0x1D468, 0x1D49B, 'b'], [0x1D49C, 0x1D503, 's'], [0x1D504, 0x1D537, 'f'],
+    [0x1D538, 0x1D56B, 'k'], [0x1D56C, 0x1D59F, 'f'], [0x1D5A0, 0x1D66F, 'n'], [0x1D670, 0x1D6A3, 'm'], [0x1D6A8, 0x1D6E1, 'b'],
+    [0x1D71C, 0x1D755, 'b'], [0x1D756, 0x1D7CB, 'n'], [0x1D7CE, 0x1D7D7, 'b'], [0x1D7D8, 0x1D7E1, 'k'], [0x1D7E2, 0x1D7F5, 'n'],
+    [0x1D7F6, 0x1D7FF, 'm']];
+  const fontClass = c => {
+    const k = c.codePointAt(0);
+    return k < 0x2100 ? '.' : LETTERLIKE[c] ?? FONT_RANGES.find(r => k >= r[0] && k <= r[1])?.[2] ?? '.';
+  };
+  const lineFonts = s => {
+    let out = '';
+    for (const c of s) {
+      const f = c < '\x80' ? c.toLowerCase() : typed[c] ?? fold(c);
+      if (!f.trim()) continue;
+      const g = f < '\x80' ? f : symbol(c);
+      out += /[\p{L}\p{N}]/u.test(g) ? fontClass(c).repeat(g.length) : g;
+    }
+    return joinLine(out);
+  };
+  // which { and } of a line are the braces of a script, ^{ or _{ and its
+  // closing brace
+  const scriptBraces = line => {
+    const mask = new Uint8Array(line.length), open = [];
+    for (let k = 0; k < line.length; k++) {
+      if (line[k] === '{') open.push(mask[k] = +(line[k - 1] === '^' || line[k - 1] === '_'));
+      else if (line[k] === '}') mask[k] = open.pop() ?? 0;
+    }
+    return mask;
+  };
+  // a formula's lines, made on first use
+  const lineOf = (index, f) => f.line ??= lineFolded(index.read(f));
+  const exactOf = (index, f) => f.exact ??= lineExact(index.read(f));
+  const fontsOf = (index, f) => f.fonts ??= lineFonts(index.readFonts(f));
+  const bracesOf = (index, f) => f.braces ??= scriptBraces(lineOf(index, f));
+  // the line without its scripts' ^, _, and braces, each character with
+  // its place in the line, so that X* finds X^*
+  const plainOf = (index, f) => {
+    if (f.plain) return f.plain;
+    const line = lineOf(index, f), braces = bracesOf(index, f), map = [];
+    let text = '';
+    for (let k = 0; k < line.length; k++) {
+      if (!(line[k] === '^' || line[k] === '_' || braces[k])) {
+        text += line[k];
+        map.push(k);
+      }
+    }
+    return f.plain = { text, map };
+  };
+
+  // A query searched in the formulas, as a formula: by its words' folded
+  // text in T and the labels, and as its line, matched in each formula's
+  // line (texLine reads a typed formula). Without a mode the query is
+  // typed bare; formula is the inside of $…$, matched with its case,
+  // and literal the whole $…$ with its dollar signs, drawn in a formula
+  // as \$x\$. A typed font must match; when nothing does, the fonts are
+  // ignored (shownFor). A capital typed, or a mode, matches case; when
+  // nothing does, case is ignored (anyCase). Each search runs at words'
+  // starts, else, if nothing matches, inside words.
+  const formulaSearch = (ctx, value, mode = null) => {
+    const key = `${mode}\n${value}`;
+    if (ctx.cache.has(key)) return ctx.cache.get(key);
+    const result = searchFormula(ctx, value, mode);
+    ctx.cache.set(key, result);
+    return result;
+  };
+  const searchFormula = (ctx, value, mode) => {
+    const { index, items } = ctx, none = { found: [], hits: [], inside: false, shownFor: null, anyCase: false };
+    if (!mode && /^\s*\\[(\[]\s*$/.test(value)) return none;
+    if (!mode && /\\\$/.test(value)) return formulaSearch(ctx, value.trim(), 'literal');
+    const w = !mode && /^\s*(?:(\$\$?)([^$]+)(\$\$?)?|(\\\()((?:(?!\\\)).)+)(\\\))?|(\\\[)((?:(?!\\\]).)+)(\\\])?)\s*$/s.exec(value);
+    const inner = w ? w[2] ?? w[5] ?? w[8] : null;
+    if (inner?.trim()) {
+      const a = formulaSearch(ctx, inner, 'formula');
+      const b = w[1] && w[3] ? formulaSearch(ctx, value.trim(), 'literal') : null;
+      // (drawn dollar signs match their letters' case, never ignored)
+      if (!b || b.anyCase) return a;
+      const wide = b.hits;
+      const hits = [...a.hits.filter(([s, e]) => !wide.some(([ws, we]) => ws <= s && e <= we)), ...wide].sort((x, y) => x[0] - y[0]);
+      return { found: [...new Set([...a.found, ...b.found])], hits, inside: a.inside && b.inside, shownFor: a.shownFor, anyCase: a.anyCase && !wide.length };
+    }
+    const words = (mode === 'literal' ? [value] : value.trim().split(/\s+/)).filter(word => word.replaceAll('\\', ''));
+    const keys = words.map(word => folded(word.replaceAll('\\', ''))), q = keys.join(' ');
+    const symbols = words.map(symbolOf), command = words.some(word => word.includes('\\'));
+    let math = mode === 'literal' ? value.replace(/\\\$/g, '$')
+      : words.map(word => word.replace(/\\?[a-z]+/gi, name => symbolOf(name) ?? name.replace('\\', ''))).join('').replaceAll('\\', '');
+    // (TeX is read over the whole query, with a Greek letter's name as the
+    // letter: sigma^2 is \sigma^2. A brace between dollar signs groups)
+    if (mode !== 'literal' && (value.includes('\\') || /[\^_/'*]/.test(lineFolded(math)) || (mode === 'formula' && /[{}]/.test(value)))) {
+      math = texLine(value.replace(/(?<![\\\p{L}])\p{L}+/gu, name => symbolOf(name) ? `\\${name}` : name)) ?? math;
+    }
+    const flat = lineFolded(math);
+    if (!flat && (mode || command)) return none;
+    const fonts = lineFonts(math);
+    let useFonts = /[bskfnm]/.test(fonts);
+    // (the T of a transpose is no capital)
+    let exact = mode || /\p{Lu}/u.test(math.normalize('NFKC').replace(/\^\{?[T⊤⊺]\}?/g, '')) ? lineExact(math) : null;
+    const { T, region, regions } = index;
+    const run = start => {
+      const found = items.filter(item => keys.every((key, i) => (!mode && !words[i].includes('\\') && has(item.key, key, start))
+        || item.symbols.has(symbols[i])));
+      // (one letter or digit is looked for in the text, as a variable;
+      // one symbol, or a command of one, is searched here)
+      if (!mode && q.length < 2 && q < '\x80' && !(flat && (q || command) && !/^[\p{L}\p{N}]$/u.test(flat))) return [found, []];
+      const hits = [];
+      for (let i = command || mode ? -1 : T.indexOf(q); i >= 0; i = T.indexOf(q, i + 1)) {
+        const e = i + q.length;
+        if (start && (!index.starts[i] || (digit(q.charCodeAt(q.length - 1)) && digit(T.charCodeAt(e))))) continue;
+        if (listed(index, i, e)) hits.push([i, e]);
+      }
+      if (words.length === 1 && symbols[0] && mode !== 'literal') {
+        const c = symbols[0], f = c.toLowerCase();
+        for (let i = T.indexOf(f); i >= 0; i = T.indexOf(f, i + 1)) {
+          if (sameCase(index, i, c) && listed(index, i, i + f.length)) hits.push([i, i + f.length]);
+        }
+      }
+      if (command || mode || /[\^_/'*]/.test(flat)) {
+        const end = flat.charCodeAt(flat.length - 1);
+        // (each character a hit covers, so that a formula's match is
+        // tested in its own length, not against every hit)
+        const covered = new Uint8Array(index.n + 1);
+        for (const [a, b] of hits) covered.fill(1, a, b);
+        for (const f of index.formulas) {
+          const line = lineOf(index, f), matches = [];
+          for (let i = line.indexOf(flat); i >= 0; i = line.indexOf(flat, i + 1)) matches.push(Array.from({ length: flat.length }, (_, k) => i + k));
+          // (a query with no ^ or _ finds its characters at any height)
+          if (!/[\^_]/.test(flat) && /[\^_]/.test(line)) {
+            const { text, map } = plainOf(index, f);
+            for (let i = text.indexOf(flat); i >= 0; i = text.indexOf(flat, i + 1)) {
+              const at = map.slice(i, i + flat.length);
+              if (at.at(-1) - at[0] + 1 !== flat.length) matches.push(Object.assign(at, { next: text.charCodeAt(i + flat.length) }));
+            }
+          }
+          for (const at of matches) {
+            const i = at[0], next = at.next ?? line.charCodeAt(at.at(-1) + 1);
+            // (a brace typed alone is a drawn brace, not a script's)
+            if ((flat === '{' || flat === '}') && bracesOf(index, f)[i]) continue;
+            if (useFonts && !at.every((p, k) => !'bskfnm'.includes(fonts[k]) || fontsOf(index, f)[p] === fonts[k])) continue;
+            if (exact) {
+              const drawn = exactOf(index, f);
+              if (drawn.length === line.length && at.map(p => drawn[p]).join('') !== exact) continue;
+            }
+            if (start && (!begins(line.charCodeAt(i), line.charCodeAt(i - 1), line.charCodeAt(i - 2), (f.inside ??= index.inside(f, line))[i] === 1)
+              || (digit(end) && digit(next)))) continue;
+            const owner = f.owner ??= index.owner(f, line);
+            // (the signs ^ _ { } of a match mark nothing of their own)
+            let own = at.filter(p => !'^_{}'.includes(line[p]));
+            if (!own.length) own = [i, at.at(-1)];
+            const s = Math.min(...own.map(p => owner[p][0])), e = Math.max(...own.map(p => owner[p][1]));
+            if (!listed(index, s, e)) {
+              for (const item of regions[region[s]] ?? []) if (!found.includes(item)) found.push(item);
+            } else if (!covered.subarray(s, e).includes(1)) {
+              hits.push([s, e]);
+              covered.fill(1, s, e);
+            }
+          }
+        }
+      }
+      hits.sort((a, b) => a[0] - b[0]);
+      return [found, hits];
+    };
+    const both = () => {
+      let [found, hits] = run(true), inside = false;
+      if (!found.length && !hits.length) {
+        [found, hits] = run(false);
+        inside = found.length + hits.length > 0;
+      }
+      return { found, hits, inside };
+    };
+    let result = both(), shownFor = null, anyCase = false;
+    if (useFonts && !result.found.length && !result.hits.length) {
+      useFonts = false;
+      result = both();
+      if (result.found.length || result.hits.length) shownFor = withoutFonts(value);
+    }
+    if (exact && !result.found.length && !result.hits.length) {
+      exact = null;
+      result = both();
+      anyCase = result.found.length + result.hits.length > 0;
+    }
+    result.found.sort((a, b) => a.group - b.group || b.whole.has(q) - a.whole.has(q) || a.order - b.order);
+    return { ...result, shownFor, anyCase };
+  };
+
+  // The matches of every term in one block. One term: each of its
+  // matches. Several: in each block that has them all, the smallest
+  // window of words with one of each, ranked by its tier (0 the exact
+  // phrase, 1 any other) and then its cost: the words between, and 3
+  // more out of order. A window is at most MAX_SPAN words.
+  const MAX_SPAN = 50;
+  const textHits = (ctx, terms, start, anyCase = false) => {
+    const { index } = ctx, { T, flags } = index;
+    // One letter alone is a variable: not before another letter (a digit
+    // may follow, as σ² is σ2), unless both are italic math letters, as XA
+    const italic = i => (flags[i] & ITALIC) > 0;
+    const alone = (term, e) => {
+      if (term.text.length > 1 || !/[\p{L}\p{N}]/u.test(term.text)) return true;
+      // (a sign read as a letter, as the T of a transpose)
+      if (flags[e - 1] & SIGN) return false;
+      const next = T.charCodeAt(e);
+      return !letter(next) || digit(next) || italic(e - 1);
+    };
+    // A last term of one letter after another term is being typed, and
+    // also starts the word right after the term before ("kl p" finds "KL
+    // projection")
+    const last = terms.length - 1;
+    const typing = last > 0 && terms[last].open && terms[last].text.length === 1 && /[\p{L}\p{N}]/u.test(terms[last].text);
+    // A query with a capital matches the case of each letter it finds in a
+    // formula; prose ignores case
+    const cased = !anyCase && terms.some(term => /\p{Lu}/u.test(term.raw ?? ''));
+    const caseOk = (term, s, e) => {
+      const raw = [...term.raw ?? ''];
+      for (let k = 0; k < raw.length && s + k < e; k++) {
+        const i = s + k;
+        // (a folded or dotted match: the rest is not compared)
+        if (T[i] !== folded(raw[k])) break;
+        if ((flags[i] & MATH) && (flags[i] & (UPPER | LOWER)) && (raw[k] !== raw[k].toLowerCase()) !== ((flags[i] & UPPER) > 0)) return false;
+      }
+      return true;
+    };
+    const find = term => {
+      if (term.formula) {
+        const result = formulaSearch(ctx, term.formula);
+        if (result.shownFor) ctx.said.shownFor = result.shownFor;
+        if (result.anyCase && result.hits.length) ctx.said.anyCase = true;
+        return result.hits.slice();
+      }
+      const found = occurrences(index, term.text, start, term.open);
+      // (a short word of letters, with dots between: iid finds i.i.d.)
+      if (!term.phrase && /^\p{L}{2,4}$/u.test(term.text)) found.push(...occurrences(index, [...term.text].join('.'), start));
+      // (a Greek letter's name, in its case, and with digits after it, as
+      // sigma2 finds σ²)
+      const named = !term.phrase && /^(\p{L}+?)(\p{N}*)$/u.exec(term.raw ?? '');
+      const symbolic = named && symbolOf(term.raw) ? [symbolOf(term.raw), ''] : named?.[2] && symbolOf(named[1]) ? [symbolOf(named[1]), named[2]] : null;
+      if (symbolic) {
+        const [c, digits] = symbolic;
+        for (const [s, e] of occurrences(index, folded(c) + digits, false)) if (sameCase(index, s, c)) found.push([s, e]);
+      }
+      // (and a variable of one letter right after another letter, as p in
+      // d_p or y in xy, when italic)
+      if (start && /^\p{L}$/u.test(term.text)) {
+        const at = new Set(found.map(([s]) => s));
+        for (const [s, e] of occurrences(index, term.text, false)) if (!at.has(s) && italic(s)) found.push([s, e]);
+      }
+      found.sort((a, b) => a[0] - b[0]);
+      return cased ? found.filter(([s, e]) => caseOk(term, s, e)) : found;
+    };
+    const lists = terms.map((term, k) => find(term).filter(([s, e]) => listed(index, s, e) && ((typing && k === last) || alone(term, e))));
+    if (typing) {
+      const ends = new Set(lists[last - 1].map(([, e]) => e));
+      lists[last] = lists[last].filter(([s, e]) => {
+        if (alone(terms[last], e)) return true;
+        let j = s;
+        while (j > 0 && T[j - 1] === ' ') j--;
+        return j < s && ends.has(j);
+      });
+    }
+    if (lists.some(list => !list.length)) return [];
+    if (terms.length === 1) return lists[0].map(([s, e]) => ({ s, e, parts: [[s, e]], tier: 0, span: 0 }));
+    const { wordAt, breaks } = prepare(index);
+    const joint = /^[\s\-\u2010-\u2015\u2212]+$/;
+    const byBlock = lists.map(list => {
+      const map = new Map();
+      for (const [s, e] of list) {
+        const b = below(breaks, s);
+        if (!map.has(b)) map.set(b, []);
+        map.get(b).push({ s, e, o: below(wordAt, s) });
+      }
+      return map;
+    });
+    const rarest = byBlock.reduce((a, b) => b.size < a.size ? b : a);
+    const hits = [];
+    for (const block of rarest.keys()) {
+      if (!byBlock.every(map => map.has(block))) continue;
+      const events = [];
+      byBlock.forEach((map, k) => map.get(block).forEach(o => events.push({ ...o, k })));
+      events.sort((a, b) => a.o - b.o || a.k - b.k);
+      const need = terms.length, have = new Array(need).fill(0);
+      let covered = 0, best = null;
+      for (let lo = 0, hi = 0; hi < events.length; hi++) {
+        if (!have[events[hi].k]++) covered++;
+        while (covered === need) {
+          // (each term's last match in the window)
+          const pick = new Array(need);
+          for (let j = lo; j <= hi; j++) pick[events[j].k] = events[j];
+          const span = events[hi].o - events[lo].o - (need - 1);
+          const ordered = pick.every((ev, k) => !k || ev.o > pick[k - 1].o);
+          const exact = ordered && pick.every((ev, k) => !k || ev.o === pick[k - 1].o + terms[k - 1].words);
+          const joinedOk = pick.every((ev, k) => !terms[k].joined || (ev.o === pick[k - 1].o + 1 && joint.test(T.slice(pick[k - 1].e, ev.s))));
+          if (joinedOk && span <= MAX_SPAN) {
+            const tier = exact ? 0 : 1, cost = span + (ordered ? 0 : 3);
+            if (!best || tier < best.tier || (tier === best.tier && cost < best.cost)) best = { pick, tier, cost };
+          }
+          if (!--have[events[lo].k]) covered--;
+          lo++;
+        }
+      }
+      if (!best) continue;
+      const parts = best.pick.map(ev => [ev.s, ev.e]).sort((a, b) => a[0] - b[0]);
+      hits.push({ s: parts[0][0], e: parts.at(-1)[1], parts, tier: best.tier, span: best.cost });
+    }
+    return hits;
+  };
+
+  // Hits on one line of a display, or in one formula, share a row. Then a
+  // hit joins an earlier row of its paragraph when both fit in chars
+  // characters; a display's rows stay apart, as does a formula's row that
+  // is not in the text.
+  const byLine = (index, hits) => {
+    const out = [], at = new Map();
+    for (const hit of hits) {
+      const id = index.lineOf[hit.s], same = id >= 0 && at.get(id);
+      if (!same) {
+        const copy = { ...hit, parts: [...hit.parts], count: 1 };
+        if (id >= 0) at.set(id, copy);
+        out.push(copy);
+        continue;
+      }
+      same.parts.push(...hit.parts);
+      same.s = Math.min(same.s, hit.s);
+      same.e = Math.max(same.e, hit.e);
+      same.line = true;
+      same.inline = index.lines[id].inline;
+      same.count++;
+    }
+    for (const hit of out) if (hit.line) hit.parts.sort((x, y) => x[0] - y[0]);
+    return out;
+  };
+  const together = (index, list, chars) => {
+    const out = [], open = new Map();
+    for (const hit of list) {
+      const para = index.T.lastIndexOf('\n', hit.s);
+      const free = !(index.flags[hit.s] & DISPLAY) && (!hit.line || hit.inline);
+      const group = free && open.get(para)?.find(g => Math.max(g.e, hit.e) - Math.min(g.s, hit.s) <= chars);
+      if (group) {
+        group.parts.push(...hit.parts);
+        group.parts.sort((a, b) => a[0] - b[0]);
+        group.s = Math.min(group.s, hit.s);
+        group.e = Math.max(group.e, hit.e);
+        group.count += hit.count;
+        continue;
+      }
+      const copy = { ...hit, parts: [...hit.parts] };
+      out.push(copy);
+      if (free) open.set(para, [...open.get(para) ?? [], copy]);
+    }
+    return out;
+  };
+
+  // The search: search({ index, items, proofs, chars }, value) returns the
+  // results that are not text (found: the items, as the page lists
+  // them, each with key, group, order, name, whole, symbols, and box, and
+  // a term with within, the kind of the theorem it is in), the rows of
+  // text (rows: hits grouped, as { s, e, parts, count } in T), inside
+  // when only matches inside words were found, and notes for the reader:
+  // corrected, the query with a typo corrected; anyCase, when a capital
+  // found nothing and case was ignored; shownFor, the query without the
+  // font it types, which found nothing; and missing, { kind, number },
+  // when "thm 4.2" finds no theorem 4.2.
+  const search = (ctx, raw) => {
+    const value = typedQuery(raw);
+    if (!value.replaceAll('\\', '').trim()) return null;
+    const { index, items } = ctx;
+    ctx.cache = new Map();
+    ctx.said = { shownFor: null, anyCase: false };
+    let { kind, terms, guessed, typedRest } = parse(value, kinds(items, ctx.proofs));
+    const notes = { corrected: null, anyCase: false, shownFor: null, missing: null };
+    if (guessed && !items.some(item => kindOfItem(item) === kind && terms.every(term => inLabel(item.key, term.text, term.open)))) {
+      notes.missing = { kind, number: terms.map(term => term.text).join(' ') };
+      kind = null;
+    }
+    // (a term counts as the kind of the theorem it is in)
+    const ofKind = item => kindOfItem(item) === kind || (kindOfItem(item) === 'term' && item.within === kind);
+    const escaped = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const matchItems = list => items.filter(item => (!kind || ofKind(item))
+      && list.every(term => (term.formula && formulaSearch(ctx, term.formula).found.includes(item))
+        || inLabel(nameKey(item, term.text), term.text, term.open)
+        || (term.typed !== term.text && inLabel(nameKey(item, term.typed), term.typed, term.open))
+        || (term.letter && inLabel(nameKey(item, term.letter), term.letter)))
+      && list.every((term, k) => !term.joined || !list[k - 1] || new RegExp(`(?:${[list[k - 1].typed, list[k - 1].letter].filter(Boolean).map(escaped).join('|')})[\\s\\-\u2010-\u2015\u2212]+(?:${[term.text, term.letter].filter(Boolean).map(escaped).join('|')})`, 'u').test(item.key)));
+    const q = terms.map(term => term.text).join(' ');
+    // (the whole label or name first, then the item with a number typed,
+    // then a label that starts with the query)
+    const rank = item => {
+      if (item.whole.has(q) || item.whole.has(folded(value.trim()))) return 0;
+      if (/^\(?\d[\d.]*\)?$/.test(q) && (item.name === q.replace(/[()]/g, '') || inLabel(item.key, q))) return item.group ? 0 : 1;
+      return nameKey(item, q).startsWith(q) ? 1 : 2;
+    };
+    const formulaText = typedRest.trim();
+    const onlyFormula = !!formulaText && loose(formulaText);
+    let found = onlyFormula ? [] : terms.length ? matchItems(terms) : items.filter(item => ofKind(item));
+    let hits = [], inside = false;
+    const textKinds = kind && !['section', 'equation', 'term'].includes(kind);
+    // ("thm 2" looks up theorems by number, without the 2s of the text)
+    const byNumber = guessed && kind && terms.length === 1 && /^\(?\d[\d.]*\)?$/.test(terms[0].text);
+    const wantText = (!kind || textKinds) && terms.length > 0 && !byNumber;
+    const capital = terms.some(term => /\p{Lu}/u.test(term.raw ?? ''));
+    if (wantText && !onlyFormula) {
+      hits = textHits(ctx, terms, true);
+      if (!hits.length && capital) {
+        hits = textHits(ctx, terms, true, true);
+        notes.anyCase = hits.length > 0;
+      }
+    }
+    // A query with a symbol is also searched as a formula, as written and
+    // as TeX, the first held to the typed capitals. A formula's match
+    // replaces the words' match of its block, so its one mark covers the
+    // symbols between the words ("y-x0" marks the minus).
+    if (wantText && formulaText && symbolic(formulaText)) {
+      const upper = /\p{Lu}/u.test(formulaText);
+      const plain = formulaSearch(ctx, formulaText).hits, tex = formulaSearch(ctx, `$${formulaText}$`);
+      let spans = [...plain.filter(([s, e]) => !upper || keepsCase(index, formulaText, s, e)), ...tex.anyCase && upper ? [] : tex.hits];
+      const strict = spans.length > 0;
+      if (!strict && !hits.length && upper) {
+        spans = [...plain, ...tex.hits];
+        if (spans.length) notes.anyCase = true;
+      }
+      const blockOf = i => below(prepare(index).breaks, i);
+      const done = [];
+      for (const [s, e] of spans.sort((a, b) => a[0] - b[0] || b[1] - a[1])) {
+        if (done.some(([ds, de]) => ds < e && s < de)) continue;
+        done.push([s, e]);
+        hits = hits.filter(hit => hit.formula || blockOf(hit.s) !== blockOf(s));
+        hits.push({ s, e, parts: [[s, e]], tier: 0, span: 0, formula: true });
+      }
+      if (strict) notes.anyCase = false;
+    }
+    // nothing found: inside words, then a typo corrected
+    if (terms.length && !found.length && !hits.length && !onlyFormula) {
+      if (wantText) {
+        hits = textHits(ctx, terms, false);
+        inside = hits.length > 0;
+      }
+      if (!hits.length) {
+        const corrections = [];
+        const fixed = terms.map(term => {
+          if (term.phrase || term.formula || occurrences(index, term.text).length) return term;
+          const better = corrected(index, term.typed);
+          if (!better || better === term.typed) return term;
+          corrections.push([term.typed, better]);
+          return { ...term, text: better, typed: better };
+        });
+        if (corrections.length) {
+          found = matchItems(fixed);
+          if (wantText) hits = textHits(ctx, fixed, true);
+          // (the query as typed, each corrected word as the page spells
+          // it, and not when only case or accents change)
+          const query = value.trim().replace(/[\p{L}\p{N}'’]+/gu, word => {
+            const better = corrections.find(([typed]) => typed === folded(word))?.[1];
+            return better ? spelled(index, better) : word;
+          });
+          if ((found.length || hits.length) && folded(query) !== folded(value.trim())) notes.corrected = query;
+        }
+      }
+    }
+    if (textKinds) hits = hits.filter(hit => index.boxes[index.boxOf[hit.s]] === kind);
+    found.sort((a, b) => a.group - b.group || rank(a) - rank(b) || a.order - b.order);
+    // statements before proofs, then nearer words, then the page's order
+    const proof = hit => kind !== 'proof' && index.boxes[index.boxOf[hit.s]] === 'proof';
+    hits.sort((a, b) => a.tier - b.tier || proof(a) - proof(b) || Math.min(a.span, 12) - Math.min(b.span, 12) || a.s - b.s);
+    if (!notes.corrected) {
+      if (ctx.said.shownFor && hits.length) notes.shownFor = ctx.said.shownFor;
+      else if (ctx.said.anyCase && hits.length) notes.anyCase = true;
+    }
+    return { found, rows: together(index, byLine(index, hits), ctx.chars ?? 70), inside, notes };
+  };
+
   return { fold, folded, symbol, symbolOf, digit, begins, lineFolded, joinLine,
-    kindOf, atom, part, scripts, withScripts, accented, root, write, line, texLine };
+    kindOf, atom, part, scripts, withScripts, accented, root, write, line, texLine,
+    typedQuery, parse, kinds, kindOfItem, ending, lineExact, lineFonts, search, MATH, UPPER, LOWER, ITALIC, SIGN, DISPLAY };
 })();

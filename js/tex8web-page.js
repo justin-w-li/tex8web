@@ -1661,16 +1661,7 @@
       speaking = setTimeout(() => { status.textContent = message; }, 500);
     };
     // (the folding, tex8web-search.js)
-    const { fold, folded, symbol, symbolOf, digit, begins, lineFolded } = tex8webSearch;
-    // a typed word in a label, where a word starts, and a number where a
-    // number ends (3.2 is not in 3.21)
-    const has = (s, word, starts) => {
-      for (let i = s.indexOf(word); i >= 0; i = s.indexOf(word, i + 1)) {
-        if (!starts || (begins(s.charCodeAt(i), s.charCodeAt(i - 1), s.charCodeAt(i - 2), true)
-          && !(digit(word.charCodeAt(word.length - 1)) && digit(s.charCodeAt(i + word.length))))) return true;
-      }
-      return false;
-    };
+    const { fold, folded, symbol, begins, lineFolded, MATH, UPPER, LOWER, ITALIC, SIGN, DISPLAY } = tex8webSearch;
 
     // numbered theorems and boxes, found by their # links (page.lua)
     const theorems = '.newtheorem, .tcolorbox';
@@ -1810,6 +1801,9 @@
         else if (item.box) theorem = item;
         else if (theorem?.box.contains(item.el)) item.where = theorem;
         else item.where = heading;
+        // (a term counts as the kind of the theorem it is in)
+        const box = !item.group && !item.box && (item.el.nodeType === Node.ELEMENT_NODE ? item.el : item.el.parentElement).closest('.newtheorem, .tcolorbox, .proof');
+        if (box) item.within = kindOfBox(box);
         if (item.group || item.box) return true;
         const once = `${item.key}\n${item.where?.label}`;
         return !seen.has(once) && seen.add(once);
@@ -1845,6 +1839,18 @@
       return chars;
     };
     let items, index;
+    // the kind of a theorem, box, or proof: its head's first word
+    const kindOfBox = box => folded(/\p{L}+/u.exec(box.querySelector(':scope > p > .head, :scope > .head, .head, .tcolorbox-title')?.textContent ?? '')?.[0] ?? '');
+    // a character's case, as the search's flags (tex8web-search.js)
+    const casesOf = new Map();
+    const caseOf = c => {
+      let flag = casesOf.get(c);
+      if (flag === undefined) {
+        const d = c.normalize('NFKD');
+        casesOf.set(c, flag = d !== d.toLowerCase() ? UPPER : d !== d.toUpperCase() ? LOWER : 0);
+      }
+      return flag;
+    };
     function build() {
       const headings = new Map(), boxes = new Map();
       for (const item of items) {
@@ -1859,24 +1865,30 @@
         const region = item.region ?? (item.group === 1 || item.box ? item.el : null);
         if (region) regions.set(region, [...regions.get(region) ?? [], item]);
       }
+      const regionIds = new Map(), regionItems = [[]];
+      for (const [el, list] of regions) regionIds.set(el, regionItems.push(list) - 1);
+      // the theorems, boxes, and proofs, by their kinds
+      const kindIds = new Map(), kinds = [null];
+      for (const el of main.querySelectorAll('.newtheorem, .tcolorbox, .proof')) kindIds.set(el, kinds.push(kindOfBox(el)) - 1);
       const breaks = new Set(main.querySelectorAll('.head, .tcolorbox-title'));
-      // the parts, in order, with the block, place, and region around each,
-      // tracked on the way down
+      // the parts, in order, with the block, place, region, and theorem
+      // around each, tracked on the way down
       const parts = [], stack = [];
-      let block = main, heading = null, box = null, region = null;
+      let block = main, heading = null, box = null, region = null, kind = 0;
       for (let node = main.firstChild; node;) {
         if (node.nodeType === Node.TEXT_NODE) {
-          if (node.length) parts.push({ node, block, place: box ?? heading, region: region ?? (regions.has(node) ? node : null) });
+          if (node.length) parts.push({ node, block, place: box ?? heading, region: region ?? (regions.has(node) ? node : null), kind });
         } else if (node.nodeType === Node.ELEMENT_NODE) {
           heading = headings.get(node) ?? heading;
           const name = node.localName;
           if (name === 'mjx-container') {
-            parts.push({ node, block: node.hasAttribute('display') ? node : block, place: box ?? heading, region, chars: characters(node) });
+            parts.push({ node, block: node.hasAttribute('display') ? node : block, place: box ?? heading, region, kind, chars: characters(node) });
           } else if (node.firstChild && !skipped.has(name) && !node.hidden && !node.classList.contains('tex8web-permalink')) {
-            stack.push(block, box, region);
+            stack.push(block, box, region, kind);
             if (blockTags.has(name) || breaks.has(node)) block = node;
             box = boxes.get(node) ?? box;
             if (!region && regions.has(node)) region = node;
+            kind = kindIds.get(node) ?? kind;
             node = node.firstChild;
             continue;
           }
@@ -1884,6 +1896,7 @@
         while (node !== main && !node.nextSibling) {
           node = node.parentNode;
           if (node !== main) {
+            kind = stack.pop();
             region = stack.pop();
             box = stack.pop();
             block = stack.pop();
@@ -1892,13 +1905,13 @@
         node = node === main ? null : node.nextSibling;
       }
       let size = 1 << 16, n = 0, codes = new Uint16Array(size), partOf = new Int32Array(size), offOf = new Int32Array(size);
-      let starts = new Uint8Array(size), last = null;
-      // a character of T, and the run it is in: its formula's token, or
-      // null in the text
-      const push = (code, part, offset, run) => {
+      let starts = new Uint8Array(size), flags = new Uint8Array(size), lineOf = new Int32Array(size), last = null;
+      // a character of T, the run it is in (its formula's token, or null in
+      // the text), its flags, and its line in a formula, or -1
+      const push = (code, part, offset, run, flag, line) => {
         if (n === size) {
           size *= 2;
-          [codes, partOf, offOf, starts] = [codes, partOf, offOf, starts].map(old => {
+          [codes, partOf, offOf, starts, flags, lineOf] = [codes, partOf, offOf, starts, flags, lineOf].map(old => {
             const grown = new old.constructor(size);
             grown.set(old);
             return grown;
@@ -1908,10 +1921,32 @@
         codes[n] = code;
         partOf[n] = part;
         offOf[n] = offset;
+        flags[n] = flag;
+        lineOf[n] = line;
         last = run;
         n++;
       };
       const space = code => code === 32 || code === 160 || (code >= 0x2000 && code <= 0x200a);
+      // A formula's line: the innermost row of a table that holds all of
+      // the formula but its numbers, so that each line of an aligned
+      // display has its own, or else the formula
+      const lines = [], lineIds = new Map(), whole = new Map();
+      const glyphs = el => [...el.querySelectorAll('mjx-c')].filter(c => !c.closest('mjx-labels')).length;
+      const lineFor = (el, math) => {
+        let key = math;
+        for (let row = el.closest('mjx-mtr, mjx-mlabeledtr'); row && math.contains(row); row = row.parentElement.closest('mjx-mtr, mjx-mlabeledtr')) {
+          const table = row.closest('mjx-mtable');
+          if (!whole.has(table)) whole.set(table, glyphs(table) === glyphs(math));
+          if (whole.get(table)) {
+            key = row;
+            break;
+          }
+        }
+        let id = lineIds.get(key);
+        if (id === undefined) lineIds.set(key, id = lines.push({ inline: !math.hasAttribute('display') }) - 1);
+        return id;
+      };
+      const formulas = [];
       block = null;
       parts.forEach((part, p) => {
         if (part.block !== block) {
@@ -1919,46 +1954,84 @@
           if (n && codes[n - 1] === 32) {
             codes[n - 1] = 10;
             partOf[n - 1] = -1;
-          } else if (n && codes[n - 1] !== 10) push(10, -1, 0, null);
+          } else if (n && codes[n - 1] !== 10) push(10, -1, 0, null, 0, -1);
         }
         if (part.chars) {
           part.from = n;
-          part.chars.forEach(({ char, token, text }, k) => {
+          const math = part.node, display = math.hasAttribute('display') ? DISPLAY : 0;
+          // (the cells of a matrix are words apart: 1 0 is not 10)
+          const cells = math.querySelector('mjx-mtd') ? part.chars.map(c => c.el.closest('mjx-mtd')) : null;
+          part.chars.forEach(({ char, token, text, el }, k) => {
+            let flag = MATH | display;
+            if (cells && k && cells[k] !== cells[k - 1] && codes[n - 1] !== 32) {
+              push(32, p, k, null, flag, lineFor(el, math));
+              last = null;
+            }
+            // (a transpose's ⊤ after a letter, a digit, or a closing
+            // bracket is a T, as X^T finds X^⊤ and XT finds it too)
+            if ((char === '⊤' || char === '⊺') && k && /[\p{L}\p{N})\]′]/u.test(part.chars[k - 1].char.normalize('NFKC'))) {
+              char = 'T';
+              flag |= SIGN;
+            }
             const code = char.codePointAt(0);
             // a space only in a formula's text, as \text{for all}; not an
             // invisible operator, as the function application after sin. A
             // space still ends a word, as lim in \liminf.
             if (space(code)) {
-              if (text && codes[n - 1] !== 32) push(32, p, k, null);
+              if (text && codes[n - 1] !== 32) push(32, p, k, null, flag, lineFor(el, math));
               last = null;
             } else if (!((code >= 0x2061 && code <= 0x2064) || (code >= 0x200b && code <= 0x200d))) {
-              const f = code < 128 ? char.toLowerCase() : fold(char);
-              for (let j = 0; j < f.length; j++) push(f.charCodeAt(j), p, k, token);
+              // (a math letter is italic by its code point, as a prerendered
+              // formula has no mjx-mi, or in an mjx-mi of one character)
+              const mi = el.parentElement.localName === 'mjx-mi' && el.parentElement.children.length === 1;
+              if ((code >= 0x1D400 && code <= 0x1D7FF) || code === 0x210E || mi) flag |= ITALIC;
+              flag |= caseOf(char.normalize('NFKC'));
+              const f = code < 128 ? char.toLowerCase() : fold(char), line = lineFor(el, math);
+              for (let j = 0; j < f.length; j++) push(f.charCodeAt(j), p, k, token, flag, line);
             }
           });
           part.to = n;
+          formulas.push({ from: part.from, to: n, part });
           return;
         }
         const s = part.node.data;
         for (let i = 0; i < s.length; i++) {
           const code = s.charCodeAt(i);
           if (space(code) || code === 10 || code === 9 || code === 13 || code === 0x202f) {
-            if (n && codes[n - 1] !== 32 && codes[n - 1] !== 10) push(32, p, i, null);
-          } else if (code < 128) push(code >= 65 && code <= 90 ? code + 32 : code, p, i, null);
-          else {
-            const f = fold(String.fromCodePoint(s.codePointAt(i)));
-            for (let j = 0; j < f.length; j++) push(f.charCodeAt(j), p, i, null);
+            if (n && codes[n - 1] !== 32 && codes[n - 1] !== 10) push(32, p, i, null, 0, -1);
+          } else if (code < 128) {
+            push(code >= 65 && code <= 90 ? code + 32 : code, p, i, null, code >= 65 && code <= 90 ? UPPER : code >= 97 && code <= 122 ? LOWER : 0, -1);
+          } else {
+            const c = String.fromCodePoint(s.codePointAt(i)), f = fold(c), flag = caseOf(c);
+            for (let j = 0; j < f.length; j++) push(f.charCodeAt(j), p, i, null, flag, -1);
             if (code >= 0xd800 && code < 0xdc00) i++;
           }
         }
       });
       let T = '';
       for (let i = 0; i < n; i += 8192) T += String.fromCharCode(...codes.subarray(i, Math.min(n, i + 8192)));
-      return { T, n, parts, partOf, offOf, starts, regions };
+      // each character's region and theorem, by its part
+      const regionOf = new Int32Array(n), boxOf = new Int32Array(n);
+      for (let i = 0; i < n; i++) {
+        const part = parts[partOf[i]];
+        if (!part) continue;
+        regionOf[i] = regionIds.get(part.region) ?? 0;
+        boxOf[i] = part.kind;
+      }
+      return { T, n, parts, partOf, offOf, starts, flags, lineOf, lines, region: regionOf, regions: regionItems, boxOf, boxes: kinds, formulas,
+        read: f => mathText(f.part.node), readFonts: f => mathText(f.part.node, false, true), owner: owners, inside: joined,
+        spell: (s, e) => text(rangeOf(s, e).cloneContents()) };
     }
+    // the search's page (tex8web-search.js), with the number of proofs,
+    // whose text a kind finds, and the characters of a row
+    let context;
     const ready = () => {
       items ??= collect();
       index ??= build();
+      if (context?.index !== index) {
+        const proofs = [...main.querySelectorAll('.newtheorem, .proof')].filter(box => kindOfBox(box) === 'proof' && !box.parentElement.closest('.proof')).length;
+        context = { index, items, proofs, chars: 70 };
+      }
     };
     // The index is made once the pointer reaches the button, at a touch on
     // it, or half a second after the field's focus, which leaves the
@@ -1983,11 +2056,6 @@
         if (!results.hidden) render();
       });
     });
-    // the source character of T's character at i
-    const source = i => {
-      const part = index.parts[index.partOf[i]];
-      return part.chars ? part.chars[index.offOf[i]].char : String.fromCodePoint(part.node.data.codePointAt(index.offOf[i]));
-    };
     // the atom a formula's element is in: a child of the formula's row, of
     // a table's cell, or of a style's row, as \displaystyle makes in each
     // cell of an alignment
@@ -1995,17 +2063,18 @@
       while (el.parentElement !== math && !/^mjx-(math|mtd|mstyle)$/.test(el.parentElement.localName)) el = el.parentElement;
       return el;
     };
-    // The formulas in one line, as a copy holds them (mathText), made on
-    // the first search that uses them: each formula's line, folded (by
-    // lineFolded). (mathText reads the nodes of childNodes.)
+    // (mathText reads the nodes of childNodes)
     const oneLine = nodes => lineFolded(mathText({ childNodes: nodes }));
-    const lines = () => index.lines ??= index.parts.filter(part => part.chars).map(part => ({ part, line: oneLine(part.node.childNodes) }));
-    // the atom of each of a formula's line's characters, as a range of T,
-    // made on its first match. The atoms' own lines are found in order in
-    // the formula's line, where another character that only the whole adds
-    // goes with the atom before it. When one is not found, as an accent's,
-    // each character's atom is the whole formula.
-    const owners = ({ part, line }) => {
+    // The range of T each place of a formula's line is drawn by, made on
+    // its first match. The atoms' own lines are found in order in the
+    // formula's line, where another character that only the whole adds
+    // goes with the atom before it. An atom drawn out of the line's order,
+    // as a cell of an aligned display, is looked for from the line's start
+    // in places no atom has yet. Each atom's parts then take their own
+    // places, down to the glyph, so that a match in a fraction, a root, or
+    // a script marks only what it matched. When no atom is found, each
+    // place is drawn by the whole formula.
+    const owners = ({ part }, line) => {
       const atoms = [];
       for (let i = part.from; i < part.to; i++) {
         const atom = atomOf(part.chars[index.offOf[i]].el, part.node);
@@ -2013,25 +2082,64 @@
         else atoms.push([atom, i, i + 1]);
       }
       const owner = new Array(line.length).fill(null);
+      if (!atoms.length) return owner.fill([part.from, part.to]);
+      const free = (c, from) => {
+        let i = line.indexOf(c, from);
+        while (i >= 0 && owner[i]) i = line.indexOf(c, i + 1);
+        return i;
+      };
       let at = 0;
-      const placed = atoms.every(atom => [...oneLine([atom[0]])].every(c => {
-        const i = line.indexOf(c, at);
-        if (i < 0) return false;
-        at = i + c.length;
-        owner.fill(atom, i, at);
-        return true;
-      }));
-      if (!placed || !atoms.length) return owner.fill([null, part.from, part.to]);
+      for (const atom of atoms) {
+        for (const c of oneLine([atom[0]])) {
+          let i = free(c, at);
+          if (i < 0) i = free(c, 0);
+          // (a character found nowhere free is left to its neighbors)
+          if (i < 0) continue;
+          atom[3] ??= i;
+          at = i + c.length;
+          atom[4] = at;
+          owner.fill(atom, i, at);
+        }
+      }
       // (an opening bracket that only the whole adds goes with the atom
       // after it)
       for (let i = line.length - 1; i >= 0; i--) if (!owner[i] && '([{'.includes(line[i])) owner[i] = owner[i + 1];
       for (let i = 0; i < line.length; i++) owner[i] ??= owner[i - 1] ?? atoms[0];
-      return owner;
+      const glyphs = (from, to) => lineFolded(part.chars.slice(index.offOf[from], index.offOf[to - 1] + 1).map(c => c.char).join(''));
+      const refine = (node, a, b, from, to) => {
+        if (to - from <= 1) return;
+        const kids = [];
+        for (const kid of node.children) {
+          let s = -1, e = -1;
+          for (let i = from; i < to; i++) {
+            if (!kid.contains(part.chars[index.offOf[i]].el)) continue;
+            if (s < 0) s = i;
+            e = i + 1;
+          }
+          if (s >= 0) kids.push([kid, s, e]);
+        }
+        if (kids.length === 1) return refine(kids[0][0], a, b, kids[0][1], kids[0][2]);
+        const taken = new Uint8Array(b - a);
+        for (const kid of kids) {
+          for (const t of new Set([oneLine([kid[0]]), glyphs(kid[1], kid[2])])) {
+            if (!t) continue;
+            let i = line.indexOf(t, a);
+            while (i >= 0 && i + t.length <= b && taken.subarray(i - a, i - a + t.length).some(Boolean)) i = line.indexOf(t, i + 1);
+            if (i < 0 || i + t.length > b) continue;
+            taken.fill(1, i - a, i - a + t.length);
+            owner.fill(kid, i, i + t.length);
+            refine(kid[0], i, i + t.length, kid[1], kid[2]);
+            break;
+          }
+        }
+      };
+      for (const atom of atoms) if (atom[4] > atom[3]) refine(atom[0], atom[3], atom[4], atom[1], atom[2]);
+      return owner.map(([, s, e]) => [s, e]);
     };
     // the places in a formula's line inside a word of a token, as the a and
     // x of max, made on its first match at a word's start. A word may be
     // found inside another token too, as max in m, a, and x.
-    const joined = ({ part, line }) => {
+    const joined = ({ part }, line) => {
       const inside = new Uint8Array(line.length), words = new Set();
       let token = null, text = '';
       for (const c of [...part.chars, {}]) {
@@ -2046,69 +2154,6 @@
       for (const word of words) for (let i = line.indexOf(word); i >= 0; i = line.indexOf(word, i + 1)) inside.fill(1, i + 1, i + word.length);
       return inside;
     };
-    // The labels with every typed word, and the matches of what is typed in
-    // the text, from two characters or one symbol, as [start, end] in T: at
-    // a word's start, else, if neither has any, inside words. A typed word
-    // also finds the symbol it names (symbolOf), and alone, that symbol in
-    // the text.
-    function match(value) {
-      const words = value.trim().split(/\s+/).filter(word => word.replaceAll('\\', ''));
-      const keys = words.map(word => folded(word.replaceAll('\\', ''))), q = keys.join(' ');
-      const symbols = words.map(symbolOf), command = words.some(word => word.includes('\\'));
-      // (a symbol's TeX command, or a letter's TeX name, read as the symbol)
-      const flat = lineFolded(words.map(word => word.replace(/\\?[a-z]+/gi, name => symbolOf(name) ?? name.replace('\\', ''))).join('').replaceAll('\\', ''));
-      const { T, parts, partOf, starts, regions } = index;
-      const listed = (s, e) => {
-        const region = parts[partOf[s]].region;
-        return !region || region !== parts[partOf[e - 1]].region;
-      };
-      const run = start => {
-        // (a TeX command, as \in, finds its symbol, not the word)
-        const found = items.filter(item => keys.every((key, i) => (!words[i].includes('\\') && has(item.key, key, start))
-          || item.symbols.has(symbols[i])));
-        if (q.length < 2 && q < '\x80') return [found, null];
-        // (and is found in the formulas only)
-        const hits = [];
-        for (let i = command ? -1 : T.indexOf(q); i >= 0; i = T.indexOf(q, i + 1)) {
-          const e = i + q.length;
-          if (start && (!starts[i] || (digit(q.charCodeAt(q.length - 1)) && digit(T.charCodeAt(e))))) continue;
-          if (listed(i, e)) hits.push([i, e]);
-        }
-        if (words.length === 1 && symbols[0]) {
-          const c = symbols[0], f = c.toLowerCase();
-          for (let i = T.indexOf(f); i >= 0; i = T.indexOf(f, i + 1)) {
-            if (symbol(source(i)) === c && listed(i, i + f.length)) hits.push([i, i + f.length]);
-          }
-        }
-        // math typed in one line, as x^2, a_{ij}, 1/2, f', \sum_i, or \max,
-        // matched without spaces in each formula's line, with the atoms it
-        // is in marked. A letter after a letter starts a word only in
-        // another token (x_i is not in \max_i). A match in a listed
-        // heading, theorem's head, or term finds that.
-        if (command || /[\^_/'*]/.test(flat)) {
-          const end = flat.charCodeAt(flat.length - 1);
-          for (const formula of lines()) {
-            const { line } = formula;
-            for (let i = line.indexOf(flat); i >= 0; i = line.indexOf(flat, i + 1)) {
-              const after = i + flat.length;
-              if (start && (!begins(line.charCodeAt(i), line.charCodeAt(i - 1), line.charCodeAt(i - 2), (formula.inside ??= joined(formula))[i] === 1)
-                || (digit(end) && digit(line.charCodeAt(after))))) continue;
-              const owner = formula.owner ??= owners(formula), s = owner[i][1], e = owner[after - 1][2];
-              if (!listed(s, e)) {
-                for (const item of regions.get(parts[partOf[s]].region)) if (!found.includes(item)) found.push(item);
-              } else if (!hits.some(([a, b]) => a < e && s < b)) hits.push([s, e]);
-            }
-          }
-        }
-        hits.sort((a, b) => a[0] - b[0]);
-        return [found, hits];
-      };
-      let [found, hits] = run(true);
-      if (!found.length && !hits?.length) [found, hits] = run(false);
-      found.sort((a, b) => a.group - b.group || b.whole.has(q) - a.whole.has(q) || a.order - b.order);
-      return { found, hits };
-    }
-
     // A match's line: the words around it in its block, cut at a word, with
     // the match marked. A formula is shown as typeset: whole when it is in
     // the text and short, else the atoms of its row (atomOf) around the
@@ -2249,7 +2294,7 @@
         return;
       }
       ready();
-      const { found, hits } = match(value);
+      const { found, rows: lined } = tex8webSearch.search(context, value) ?? { found: [], rows: [] };
       const rows = [];
       let options = 0, group;
       targets = [];
@@ -2292,19 +2337,22 @@
           },
         }, item.group);
       }
-      for (const [s, e] of hits?.slice(0, 100) ?? []) {
-        const { place, block } = index.parts[index.partOf[s]], line = document.createElement('span');
-        line.append(excerpt(s, e));
-        option(place ? [line, ' ', where(place)] : [line], place?.href, { href: place?.href, block, range: () => rangeOf(s, e) }, 'text');
+      // (a row of one match shows it whole, with the words between its
+      // terms; a row of several shows and lands on its first)
+      for (const { s: from, e: to, parts: [[s, e]], count: n } of lined.slice(0, 100)) {
+        const [a, b] = n === 1 ? [from, to] : [s, e];
+        const { place, block } = index.parts[index.partOf[a]], line = document.createElement('span');
+        line.append(excerpt(a, b));
+        option(place ? [line, ' ', where(place)] : [line], place?.href, { href: place?.href, block, range: () => rangeOf(a, b) }, 'text');
       }
-      if (hits?.length > 100) note(filled('moreMatches', { n: (hits.length - 100).toLocaleString('en') }));
-      // (a one-letter query looks for no text: without hits, no "No
-      // matches" until it is longer)
-      const total = found.length + (hits?.length ?? 0);
-      if (!total && hits) note(labels.noMatches);
+      const matches = lined.reduce((sum, row) => sum + row.count, 0);
+      const left = matches - lined.slice(0, 100).reduce((sum, row) => sum + row.count, 0);
+      if (left > 0) note(filled('moreMatches', { n: left.toLocaleString('en') }));
+      const total = found.length + matches;
+      if (!total) note(labels.noMatches);
       show(rows);
       body.scrollTop = 0;
-      say(total ? count(total, 'result', 'results') : hits ? labels.noMatches : '');
+      say(total ? count(total, 'result', 'results') : labels.noMatches);
     }
     input.addEventListener('input', () => {
       CSS.highlights?.delete('tex8web-found');
@@ -3009,10 +3057,18 @@
     const SKIP = /^mjx-(assistive-mml|mphantom|labels|break)$/;
 
     // the character that an mjx-c, or a symbol drawn in pieces, stands
-    // for, named in its class: MathJax draws … as ". . .", and ‖ as ∥
+    // for, named in its class: MathJax draws … as ". . .", and ‖ as ∥.
+    // For the search's fonts, a capital in a calligraphic font (a class
+    // that ends in -C or -CB, as the page's math fonts name it) is the
+    // script letter.
+    const SCRIPT = { B: 'ℬ', E: 'ℰ', F: 'ℱ', H: 'ℋ', I: 'ℐ', L: 'ℒ', M: 'ℳ', R: 'ℛ' };
+    let script = false;
     const char = el => {
       const code = el.className.match(/\bmjx-c([0-9A-F]+)\b/i)?.[1];
-      return code ? String.fromCodePoint(parseInt(code, 16)) : el.textContent;
+      if (!code) return el.textContent;
+      const c = String.fromCodePoint(parseInt(code, 16));
+      return script && /^[A-Z]$/.test(c) && /(?:^|\s)[A-Z]+-CB?(?:\s|$)/.test(el.className)
+        ? SCRIPT[c] ?? String.fromCodePoint(0x1D49C + c.charCodeAt(0) - 65) : c;
     };
     const chars = node => node.nodeType === Node.TEXT_NODE ? node.data
       : node.nodeType !== Node.ELEMENT_NODE || SKIP.test(node.localName) ? ''
@@ -3151,7 +3207,14 @@
       return seq(kids, lines);
     }
 
-    return (math, lines = false) => line(seq([...math.childNodes], lines));
+    return (math, lines = false, fonts = false) => {
+      script = fonts;
+      try {
+        return line(seq([...math.childNodes], lines));
+      } finally {
+        script = false;
+      }
+    };
   })();
 
   // A copy of a selection with math holds each formula in one line

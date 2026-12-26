@@ -89,7 +89,7 @@ const spellings = [
   ["f''", 'f″'],
   ['\\frac{x^3}{3}\\Big|_0^1', '(x^3/3)|_0^1'],
   ['\\left| x^2 \\right|', '|x^2|'],
-  ['\\mathcal{NP}', 'NP'],
+  ['\\mathcal{NP}', '𝒩𝒫'],
   ['\\mathrm{Hf_2}', 'Hf_2'],
   ['\\text{caf\\\'e}', 'cafe\u0301'],
   ['\\genfrac{}{}{1pt}{}{a}{b}', 'a/b'],
@@ -317,4 +317,236 @@ test("the reader's lines of the fixtures' formulas", async () => {
   }
   assert.ok(checked > 900, `only ${checked} formulas checked`);
   assert.deepEqual(wrong, [], `${wrong.length} of ${checked} formulas differ:\n${wrong.join('\n')}`);
+});
+
+// The query as typed, its words' endings, and its terms
+test('the query as typed', () => {
+  for (const [typed, expected] of [
+    ['x<=y', 'x≤y'], ['a>=b', 'a≥b'], ['a!=b', 'a≠b'], ['f: X->Y', 'f: X→Y'], ['x²', 'x^2'], ['X₂', 'X_2'],
+    ['xᵢⱼ', 'x_{ij}'], ['a\u200Bb\u00ADc', 'abc'], ['e\u0301', 'é'],
+  ]) assert.equal(S.typedQuery(typed), expected, typed);
+  for (const [word, expected] of [
+    ['spaces', 'space'], ['boxes', 'box'], ["theorem's", 'theorem'], ['analysis', 'analysis'], ['classes', 'class'],
+    ['matrices', 'matrice'], ['probabilities', 'probabilit'], ['bus', 'bus'], ['is', 'is'],
+  ]) assert.equal(S.ending(word), expected, word);
+});
+
+const counts = new Map([['theorem', 5], ['definition', 3], ['lemma', 2], ['term', 4], ['section', 6]]);
+test('the parse of a query', () => {
+  const words = value => Array.from(S.parse(value, counts).terms, t => (t.formula ? `$${t.formula}$` : t.text) + (t.joined ? '+' : '') + (t.open ? '…' : ''));
+  for (const [value, expected] of [
+    ['dominated convergence', ['dominated', 'convergence…']],
+    ['dominated convergence ', ['dominated', 'convergence']],
+    ['"monotone class" spaces', ['monotone class', 'space…']],
+    ['i-th', ['i', 'th+…']],
+    ['what is $x$?', ['what', 'is…', '$$x$$']],
+    ['$x$ $y$', ['$$x$$', '$$y$$']],
+    ['X^T X', ['$X^T X$']],
+    ['y-x', ['y', 'x+…']],
+    ['\\$x\\$', ['$\\$x\\$$']],
+    ['$x and $y', ['and', '$$x$', '$$y$']],
+  ]) assert.deepEqual(words(value), expected, value);
+  assert.equal(S.parse('def: independ', counts).kind, 'definition');
+  assert.equal(S.parse('defn: x', counts).kind, 'definition');
+  assert.equal(S.parse('thm: x', counts).kind, 'theorem');
+  assert.equal(S.parse('lem: x', counts).kind, 'lemma');
+  assert.equal(S.parse('zz: x', counts).kind, null);
+  assert.deepEqual([S.parse('thm 4.2', counts).kind, S.parse('thm 4.2', counts).guessed], ['theorem', true]);
+  // (a Greek letter's name, for the labels)
+  assert.equal(S.parse('sigma algebra', counts).terms[0].letter, 'σ');
+});
+
+// A page for the search: blocks, each a list of text and formulas, a
+// formula as { tex, display } or a display's lines as { lines }, with the
+// kind of the box each block is in. A formula's characters are its line
+// without ^, _, braces, and spaces, its letters italic, and each place of
+// its line is drawn by the character at or after it.
+const pageOf = (blocks, labels = []) => {
+  const codes = [], flags = [], lineOf = [], boxOf = [], source = [], starts = [];
+  const formulas = [], lines = [], boxes = [null];
+  let run = null;
+  const push = (c, flag, line, box, token) => {
+    const f = c === ' ' ? ' ' : c < '\x80' ? c.toLowerCase() : S.fold(c);
+    for (const g of f) {
+      const n = codes.length, code = g.charCodeAt(0);
+      starts.push(S.begins(code, n ? codes[n - 1] : 10, n > 1 ? codes[n - 2] : 10, token === run) ? 1 : 0);
+      run = token;
+      codes.push(code);
+      const d = c.normalize('NFKD');
+      flags.push(flag | (d !== d.toLowerCase() ? S.UPPER : d !== d.toUpperCase() ? S.LOWER : 0));
+      lineOf.push(line);
+      boxOf.push(box);
+      source.push(c);
+    }
+  };
+  for (const block of blocks) {
+    const box = block.box ? boxes.push(block.box) - 1 : 0;
+    if (codes.length) push('\n', 0, -1, 0, null);
+    for (const piece of block.text ?? block) {
+      if (typeof piece === 'string') {
+        for (const c of piece.replace(/\s+/g, ' ')) push(c, 0, -1, box, null);
+        continue;
+      }
+      const rows = piece.lines ?? [piece.tex], from = codes.length, f = { from, rows: rows.map(S.texLine) };
+      rows.forEach((tex, r) => {
+        const line = lines.push({ inline: !(piece.display || piece.lines) }) - 1;
+        for (const c of [...f.rows[r].replace(/[\^_{} ]/g, '')]) {
+          push(c, S.MATH | (piece.display || piece.lines ? S.DISPLAY : 0) | (/\p{L}/u.test(c) ? S.ITALIC : 0)
+            | (/[\p{L}\p{N}]/u.test(c.normalize('NFKC')) ? 0 : 0), line, box, {});
+        }
+      });
+      f.to = codes.length;
+      formulas.push(f);
+    }
+  }
+  const T = String.fromCharCode(...codes);
+  const read = f => f.rows.join('; ');
+  const index = {
+    T, n: T.length, starts: Uint8Array.from(starts), flags: Uint8Array.from(flags), lineOf: Int32Array.from(lineOf),
+    lines, region: new Int32Array(T.length), regions: [[]], boxOf: Int32Array.from(boxOf), boxes, formulas,
+    read, readFonts: read, spell: (s, e) => source.slice(s, e).join(''),
+    // (each place of the line is drawn by the next character that is not
+    // a sign of a script, ^ _ { }, or a space)
+    owner: (f, line) => {
+      const owner = [];
+      let k = f.from;
+      for (let p = 0; p < line.length; p++) {
+        owner.push([Math.min(k, f.to - 1), Math.min(k, f.to - 1) + 1]);
+        if (!'^_{}; '.includes(line[p])) k++;
+      }
+      return owner;
+    },
+    inside: (f, line) => new Uint8Array(line.length),
+  };
+  const items = labels.map(({ label, group = 2, box = group === 0 || group === 2, name, within }, order) => ({
+    label, group, box, name, within, order, key: S.folded(label),
+    whole: new Set([S.folded(label), S.folded(name ?? label)]), symbols: new Set([...label].filter(c => c >= '\x80').map(S.symbol)),
+  }));
+  const proofs = boxes.filter(kind => kind === 'proof').length;
+  return value => {
+    const result = S.search({ index, items, proofs }, value);
+    if (!result) return null;
+    // (in this file's arrays and objects, not the vm context's)
+    const text = (s, e) => source.slice(s, e).join('');
+    return JSON.parse(JSON.stringify({ ...result, found: result.found.map(item => item.label),
+      rows: result.rows.map(row => row.parts.map(([s, e]) => text(s, e)).join(' | ')), at: result.rows.map(row => row.s) }));
+  };
+};
+
+test('words at word starts, in one block, ranked by their window', () => {
+  const search = pageOf([
+    ['The convergence theorem is dominated by its proof.'],
+    ['Dominated convergence holds here.'],
+    ['Convergence, which is dominated, and so on.'],
+    { box: 'proof', text: ['A dominated convergence in a proof.'] },
+    ['A space and two spaces.'],
+    ['The i-th entry. Then i. Thus th.'],
+  ]);
+  // (the exact phrase, a statement's first; then fewer words between)
+  assert.deepEqual(search('dominated convergence').rows, ['Dominated | convergence', 'dominated | convergence', 'convergence | dominated', 'Convergence | dominated']);
+  // (two words between in order cost less than a swap, 3)
+  assert.deepEqual(search('convergence dominated').rows.slice(0, 2), ['convergence | dominated', 'Convergence | dominated']);
+  assert.deepEqual(search('spaces').rows, ['space | space']);
+  // (as written, with its hyphen, which replaces the words' match)
+  assert.deepEqual(search('i-th').rows, ['i-th']);
+  assert.deepEqual(search('i th').rows, ['i | th']);
+  assert.deepEqual(search('ominated').rows.length, 4);
+  assert.equal(search('ominated').inside, true);
+});
+
+test('a window is held to one block and to 50 words', () => {
+  const filler = Array.from({ length: 60 }, (_, k) => `w${k}`).join(' ');
+  const search = pageOf([[`alpha ${filler} omega`], ['alpha'], ['omega']]);
+  assert.deepEqual(search('alpha omega').rows, []);
+});
+
+test('typos corrected when nothing matches', () => {
+  const search = pageOf([
+    ['A quaternion is a number. Quaternions multiply. The quaternion group.'],
+    ['Eigenvalues and an eigenvalue. A résumé of it.'],
+    ['Quarter and quartile.'],
+  ]);
+  assert.equal(search('quaternoin').notes.corrected, 'quaternion');
+  assert.deepEqual(search('quaternoin').rows[0], 'quaternion | Quaternion | quaternion');
+  assert.equal(search('eigenvlaue').notes.corrected, 'eigenvalue');
+  assert.equal(search('reusme').notes.corrected, 'résumé');
+  // (not in the first letter, not under four letters, not when found)
+  assert.equal(search('wuaternion').notes.corrected, null);
+  assert.equal(search('qrt').notes.corrected, null);
+  assert.equal(search('quaternion').notes.corrected, null);
+});
+
+const labels = [
+  { label: 'Theorem 2.1 (Dominated convergence)', name: 'Dominated convergence' },
+  { label: 'Theorem 2.3' },
+  { label: 'Theorem 25' },
+  { label: 'Lemma 4.2' },
+  { label: 'Proposition 8.1 (Poisson properties)', name: 'Poisson properties' },
+  { label: 'Proposition 8.2' },
+  { label: 'Definition 1.1 (Independence)', group: 0, name: 'Independence' },
+  { label: 'Definition 1.2', group: 0 },
+  { label: 'independent', group: 0, box: false, within: 'definition' },
+  { label: '1 Probability spaces', group: 1, box: false },
+  { label: 'KL projection', group: 0, box: false },
+  { label: 'σ-algebra', group: 0, box: false },
+];
+test('labels, kinds, and numbers', () => {
+  const search = pageOf([['Some text about kl divergence and the KL projection.'], ['An i.i.d. sample.']], labels);
+  assert.deepEqual(search('dominated convergence').found, ['Theorem 2.1 (Dominated convergence)']);
+  assert.deepEqual(search('thm 2').found, ['Theorem 2.1 (Dominated convergence)', 'Theorem 2.3']);
+  assert.deepEqual(search('thm 2').rows, []);
+  assert.deepEqual(search('thm 4.2').notes.missing, { kind: 'theorem', number: '4.2' });
+  assert.deepEqual(search('thm 4.2').found, ['Lemma 4.2']);
+  assert.deepEqual(search('def:').found, ['Definition 1.1 (Independence)', 'Definition 1.2', 'independent']);
+  assert.deepEqual(search('def: independ').found, ['independent', 'Definition 1.1 (Independence)']);
+  assert.equal(search('convergence dominated').found[0], 'Theorem 2.1 (Dominated convergence)');
+  // (one letter is not the kind word; two letters are)
+  assert.deepEqual(search('p').found, ['KL projection', '1 Probability spaces', 'Proposition 8.1 (Poisson properties)']);
+  assert.ok(search('pr').found.includes('Proposition 8.2'));
+  assert.deepEqual(search('sigma algebra').found, ['σ-algebra']);
+  assert.deepEqual(search('kl p').rows, ['KL | p']);
+  assert.deepEqual(search('kl p').found, ['KL projection']);
+  assert.deepEqual(search('iid').rows, ['i.i.d']);
+});
+
+test('letter case, one letter, and formulas', () => {
+  // (each formula in a block of its own, so that each match has a row)
+  const search = pageOf([
+    'AX', 'Ax', 'ax', 'x_1', 'X_1', 'y-x_0', 'x \\le y', 'x^2', 'x_2', '\\sigma^2', '\\frac12', 'X^*', '\\mathbb{R}^n', 'R',
+    '\\mathcal{L}', 'L', 'E[X]',
+  ].map(tex => ['Let ', { tex }, '.']).concat([['Then x alone, but not xylophone.']]));
+  assert.deepEqual(search('AX').rows, ['AX']);
+  assert.deepEqual(search('Ax').rows, ['Ax']);
+  assert.deepEqual(search('ax').rows, ['AX', 'Ax', 'ax']);
+  assert.deepEqual(search('X_1').rows, ['X1']);
+  assert.deepEqual(search('x_1').rows, ['x1', 'X1']);
+  assert.deepEqual(search('$x_1$').rows, ['x1']);
+  assert.ok(search('x').rows.includes('x'));
+  assert.ok(!search('x').rows.some(row => row.startsWith('xy')));
+  assert.deepEqual(search('y-x0').rows, ['y-x0']);
+  assert.deepEqual(search('x<=y').rows, ['x≤y']);
+  assert.deepEqual(search('x²').rows, ['x2']);
+  assert.deepEqual(search('sigma2').rows, ['σ2']);
+  assert.deepEqual(search('\\frac12').rows, ['1/2']);
+  assert.deepEqual(search('X*').rows, ['X*']);
+  assert.deepEqual(search('\\mathbb{R}').rows, ['ℝ']);
+  assert.ok(search('R^n').rows.includes('ℝn'));
+  assert.deepEqual(search('\\mathcal{L}').rows, ['ℒ']);
+  assert.deepEqual(search('L').rows, ['ℒ', 'L']);
+  // (a capital that finds nothing, and a font that finds nothing)
+  assert.equal(search('Y').notes.anyCase, true);
+  assert.deepEqual(search('Y').rows, ['y', 'y']);
+  const means = search('\\mathbb{E}[X]');
+  assert.equal(means.notes.shownFor, 'E[X]');
+  assert.deepEqual(means.rows, ['E[X]']);
+});
+
+test('rows: a line of a display, and a paragraph', () => {
+  const search = pageOf([
+    [{ lines: ['a = b + c', 'c = b + d'] }],
+    ['The word here, and the word there.'],
+    [`The word, then ${'far '.repeat(30)}and the word.`],
+  ]);
+  assert.deepEqual(search('b').rows, ['b', 'b']);
+  assert.deepEqual(search('word').rows, ['word | word', 'word', 'word']);
 });

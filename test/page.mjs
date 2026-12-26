@@ -1661,7 +1661,7 @@ async function searchKeys(chrome, file) {
     if (!(await until(state, s => s.open && s.field))) problems.push('the button did not open the search at its field');
     await page.evaluate(`(() => {
       const input = document.querySelector('.tex8web-search-field');
-      input.value = 'sigma';
+      input.value = 'variance';
       input.dispatchEvent(new Event('input'));
     })()`);
     // (the second row's middle once the opening has played, then a point
@@ -1682,7 +1682,7 @@ async function searchKeys(chrome, file) {
     await page.press('Escape', 27);
     const closed = await until(state, s => !s.open);
     if (!closed?.button) problems.push('Escape did not close the search with the focus on its button');
-    if (closed && closed.value !== 'sigma') problems.push(`Escape left "${closed.value}" in the field, not the query`);
+    if (closed && closed.value !== 'variance') problems.push(`Escape left "${closed.value}" in the field, not the query`);
     await page.evaluate(`(() => {
       const text = [...document.querySelectorAll('main p')].map(p => p.firstChild).find(n => n?.nodeType === 3 && /\\w{4}/.test(n.data));
       const at = text.data.search(/\\w{4}/), range = document.createRange();
@@ -1813,7 +1813,8 @@ async function searching(chrome, file) {
     if (number.length !== 1 || number[0].marked !== '3.2' || !number[0].words.includes('and 3.2 in a third')) {
       problems.push(`"3.2" found ${number.map(row => `"${row.words}"`).join(', ') || 'nothing'} in the text, not the 3.2 alone`);
     }
-    for (const [query, letter, count] of [['sigma', 'σ', 3], ['Sigma', 'Σ', 1]]) {
+    // (the two σ of one paragraph share a row)
+    for (const [query, letter, count] of [['sigma', 'σ', 2], ['Sigma', 'Σ', 1]]) {
       const found = (await rows(page, query)).filter(row => row.text);
       const marked = found.map(row => row.marked.normalize('NFKD'));
       if (marked.join() !== Array(count).fill(letter).join()) problems.push(`"${query}" found ${marked.join(', ') || 'nothing'} in the text, not ${count} ${letter}`);
@@ -1826,11 +1827,21 @@ async function searching(chrome, file) {
     const minus = (await rows(page, 'n-1')).filter(row => row.text);
     if (minus.length !== 1) problems.push(`"n-1" found ${minus.length} matches in the text, not the formula n − 1`);
     // (the marks' letters plain and sorted: a script's comes before its
-    // base's in the page)
-    for (const [query, atoms] of [['x_i^2', '2ix'], ['x_i', '2ix,ix,2aix'], ['xi', 'ix,ix'], ['1/2', '12'], ['(1/2)n', '12n'], ['a_{ij}', 'aij'],
-      ['\\sigma^2', '2σ'], ['sigma^2', '2σ'], ['Sigma^2', ''], ['\\lambda^*', 'λ∗'], ['\\max', 'aimx'], ['c^2', '2c'], ['\\in a', ''], ['g\\in G', 'Gg∈']]) {
+    // base's in the page. A row of several matches marks its first, and
+    // the matches of one paragraph share a row)
+    for (const [query, atoms] of [['x_i^2', '2ix'], ['x_i', '2ix,ix'], ['xi', 'ix'], ['1/2', '12'], ['(1/2)n', '12n'], ['a_{ij}', 'aij'],
+      ['\\sigma^2', '2σ'], ['sigma^2', '2σ'], ['Sigma^2', ''], ['\\lambda^*', 'λ∗'], ['\\max', 'amx'], ['c^2', '2c'], ['\\in a', ''], ['g\\in G', 'Gg∈']]) {
       const found = (await rows(page, query)).filter(row => row.text).map(row => [...row.marked.normalize('NFKC')].sort().join(''));
       if (found.join() !== atoms) problems.push(`"${query}" found ${found.join(', ') || 'nothing'} marked in the text, not ${atoms || 'nothing'}`);
+    }
+    // (what a query is looked for in, a formula typed in TeX, a typo, and
+    // spellings that find each other)
+    for (const [query, words] of [['$\\sigma$', 'σ,σ'], ['\\frac{1}{2} n', '12n'], ['covariance matrix', 'covariance matrix'],
+      ['eigenvlaues', 'eigenvalues'], ['\\widehat{\\theta}', 'ˆθ'], ['\\hat\\theta', 'ˆθ'], ['X^T X', 'XX⊤'], ['X^\\top X', 'XX⊤'],
+      ['P(A|B)', '()ABP∣'], ['P(A \\mid B)', '()ABP∣']]) {
+      const found = (await rows(page, query)).filter(row => row.text).map(row => [...row.marked.normalize('NFKC')].sort().join(''));
+      const expected = words.split(',').map(word => [...word].sort().join('')).join();
+      if (found.join() !== expected) problems.push(`"${query}" found ${found.join(', ') || 'nothing'} marked in the text, not ${expected}`);
     }
     const norms = await rows(page, 'L^p');
     if (norms.length !== 1 || norms[0].text || !norms[0].words.normalize('NFKC').includes('The Lp norms')) {
