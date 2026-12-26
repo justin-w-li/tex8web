@@ -23,6 +23,9 @@
   "searchResults": "Results",
   "moreMatches": "{n} more",
   "noMatches": "No matches",
+  "showingFor": "Showing results for {text}.",
+  "caseIgnored": "Showing results with letter case ignored.",
+  "noSuch": "No {name} {n}.",
   "result": "{n} result",
   "results": "{n} results"
 }

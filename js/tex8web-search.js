@@ -810,7 +810,8 @@ const tex8webSearch = (() => {
   // kind the results are of.
   const parse = (value, counts) => {
     let rest = value.trim(), kind = null, guessed = false;
-    const prefix = /^(\p{L}{1,14}):\s*/u.exec(rest);
+    // (two letters or more: T: V -> W is a map)
+    const prefix = /^(\p{L}{2,14}):\s*/u.exec(rest);
     if (prefix && (kind = kindNamed(prefix[1].toLowerCase(), counts) ?? null)) rest = rest.slice(prefix[0].length);
     const named = /^(\p{L}{2,14})\.?\s+(\(?\d[\d.]*\)?)$/u.exec(rest);
     if (!kind && named) {
@@ -846,6 +847,10 @@ const tex8webSearch = (() => {
       .filter(({ w }) => !formulas.length || /[^?!.,;:]/.test(w));
     const terms = [...phrases.map(p => ({ text: folded(p), typed: folded(p), phrase: true, raw: p })),
       ...tokens.map(({ w, joined }, k) => ({ text: ending(folded(w)), typed: folded(w), phrase: false, raw: w, joined: joined && k > 0 }))];
+    for (const term of terms) {
+      const end = term.typed.slice(term.text.length);
+      if (end) term.ends = end === 'ies' ? ['y', end] : [end];
+    }
     for (const term of terms) {
       term.words = term.text.split(' ').length;
       // (a Greek letter's name, for the labels: sigma finds σ-algebra)
@@ -913,24 +918,29 @@ const tex8webSearch = (() => {
     return found;
   };
 
+  // A word without its ending is found where the word ends, or goes on
+  // with the ending (ends): lens finds lens and len, not length
+  const stemEnds = (s, e, ends) => !letter(s.charCodeAt(e)) || ends.some(end => s.startsWith(end, e));
   // a term in T at word starts, and a number only where the text's number
   // ends (3.2 is not in 3.21), or, still being typed, only before a dot
-  const occurrences = (index, text, start = true, open = false) => {
+  const occurrences = (index, text, start = true, open = false, ends = null) => {
     const { T, starts } = index, found = [];
     const last = text.charCodeAt(text.length - 1);
     for (let i = T.indexOf(text); i >= 0; i = T.indexOf(text, i + 1)) {
       const e = i + text.length;
       if (start && !starts[i]) continue;
       if (digit(last) && (digit(T.charCodeAt(e)) || (((T[e] === '.' && !open) || T[e] === ',') && digit(T.charCodeAt(e + 1))))) continue;
+      if (ends && !stemEnds(T, e, ends)) continue;
       found.push([i, e]);
     }
     return found;
   };
   // a term in a label, at a word's start, and a number as a whole
-  const inLabel = (key, text, open = false) => {
+  const inLabel = (key, text, open = false, ends = null) => {
     const last = text.charCodeAt(text.length - 1);
     for (let i = key.indexOf(text); i >= 0; i = key.indexOf(text, i + 1)) {
       const e = i + text.length;
+      if (ends && !stemEnds(key, e, ends)) continue;
       if (i && letter(key.charCodeAt(i - 1)) && !(digit(key.charCodeAt(i)) && !digit(key.charCodeAt(i - 1)))) continue;
       if (i && digit(key.charCodeAt(i)) && (digit(key.charCodeAt(i - 1)) || key[i - 1] === '.')) continue;
       if (digit(last) && (digit(key.charCodeAt(e)) || (key[e] === '.' && !open && digit(key.charCodeAt(e + 1))))) continue;
@@ -1212,18 +1222,29 @@ const tex8webSearch = (() => {
   // phrase, 1 any other) and then its cost: the words between, and 3
   // more out of order. A window is at most MAX_SPAN words.
   const MAX_SPAN = 50;
+  // One letter alone is a variable: not before another letter (a digit
+  // may follow, as σ² is σ2), unless it is an italic math letter, as the X
+  // of XA; not a sign read as a letter, as the T of a transpose
+  const aloneAt = (index, i) => {
+    const { T, flags } = index, next = T.charCodeAt(i + 1);
+    return !(flags[i] & SIGN) && (!letter(next) || digit(next) || (flags[i] & ITALIC) > 0);
+  };
+  // the places of one letter alone, at a word's start or as an italic math
+  // letter after another, as p in d_p, made once for each letter
+  const loneOf = (index, c) => {
+    const cache = index.lone ??= new Map();
+    if (cache.has(c)) return cache.get(c);
+    const { T, starts, flags } = index, found = [];
+    for (let i = T.indexOf(c); i >= 0; i = T.indexOf(c, i + 1)) {
+      if ((starts[i] || (flags[i] & ITALIC)) && aloneAt(index, i)) found.push([i, i + 1]);
+    }
+    cache.set(c, found);
+    return found;
+  };
   const textHits = (ctx, terms, start, anyCase = false) => {
     const { index } = ctx, { T, flags } = index;
-    // One letter alone is a variable: not before another letter (a digit
-    // may follow, as σ² is σ2), unless both are italic math letters, as XA
-    const italic = i => (flags[i] & ITALIC) > 0;
-    const alone = (term, e) => {
-      if (term.text.length > 1 || !/[\p{L}\p{N}]/u.test(term.text)) return true;
-      // (a sign read as a letter, as the T of a transpose)
-      if (flags[e - 1] & SIGN) return false;
-      const next = T.charCodeAt(e);
-      return !letter(next) || digit(next) || italic(e - 1);
-    };
+    // (a digit typed alone, as a letter is)
+    const alone = (term, e) => term.text.length > 1 || !/[\p{L}\p{N}]/u.test(term.text) || aloneAt(index, e - 1);
     // A last term of one letter after another term is being typed, and
     // also starts the word right after the term before ("kl p" finds "KL
     // projection")
@@ -1249,7 +1270,11 @@ const tex8webSearch = (() => {
         if (result.anyCase && result.hits.length) ctx.said.anyCase = true;
         return result.hits.slice();
       }
-      const found = occurrences(index, term.text, start, term.open);
+      if (/^\p{L}$/u.test(term.text)) {
+        const lone = loneOf(index, term.text);
+        return cased ? lone.filter(([s, e]) => caseOk(term, s, e)) : lone;
+      }
+      const found = occurrences(index, term.text, start, term.open, term.ends);
       // (a short word of letters, with dots between: iid finds i.i.d.)
       if (!term.phrase && /^\p{L}{2,4}$/u.test(term.text)) found.push(...occurrences(index, [...term.text].join('.'), start));
       // (a Greek letter's name, in its case, and with digits after it, as
@@ -1260,24 +1285,19 @@ const tex8webSearch = (() => {
         const [c, digits] = symbolic;
         for (const [s, e] of occurrences(index, folded(c) + digits, false)) if (sameCase(index, s, c)) found.push([s, e]);
       }
-      // (and a variable of one letter right after another letter, as p in
-      // d_p or y in xy, when italic)
-      if (start && /^\p{L}$/u.test(term.text)) {
-        const at = new Set(found.map(([s]) => s));
-        for (const [s, e] of occurrences(index, term.text, false)) if (!at.has(s) && italic(s)) found.push([s, e]);
-      }
       found.sort((a, b) => a[0] - b[0]);
       return cased ? found.filter(([s, e]) => caseOk(term, s, e)) : found;
     };
     const lists = terms.map((term, k) => find(term).filter(([s, e]) => listed(index, s, e) && ((typing && k === last) || alone(term, e))));
     if (typing) {
-      const ends = new Set(lists[last - 1].map(([, e]) => e));
-      lists[last] = lists[last].filter(([s, e]) => {
-        if (alone(terms[last], e)) return true;
-        let j = s;
-        while (j > 0 && T[j - 1] === ' ') j--;
-        return j < s && ends.has(j);
-      });
+      const term = terms[last], length = term.text.length, after = [];
+      for (const [, e] of lists[last - 1]) {
+        let j = e;
+        while (T[j] === ' ') j++;
+        if (j > e && index.starts[j] && T.startsWith(term.text, j) && listed(index, j, j + length) && (!cased || caseOk(term, j, j + length))) after.push([j, j + length]);
+      }
+      const at = new Set(after.map(([s]) => s));
+      lists[last] = [...lists[last].filter(([s, e]) => !at.has(s) && alone(term, e)), ...after].sort((a, b) => a[0] - b[0]);
     }
     if (lists.some(list => !list.length)) return [];
     if (terms.length === 1) return lists[0].map(([s, e]) => ({ s, e, parts: [[s, e]], tier: 0, span: 0 }));
@@ -1329,15 +1349,16 @@ const tex8webSearch = (() => {
   // Hits on one line of a display, or in one formula, share a row. Then a
   // hit joins an earlier row of its paragraph when both fit in chars
   // characters; a display's rows stay apart, as does a formula's row that
-  // is not in the text.
+  // is not in the text. (Both change the hits, which each search makes
+  // anew.)
   const byLine = (index, hits) => {
     const out = [], at = new Map();
     for (const hit of hits) {
       const id = index.lineOf[hit.s], same = id >= 0 && at.get(id);
       if (!same) {
-        const copy = { ...hit, parts: [...hit.parts], count: 1 };
-        if (id >= 0) at.set(id, copy);
-        out.push(copy);
+        hit.count = 1;
+        if (id >= 0) at.set(id, hit);
+        out.push(hit);
         continue;
       }
       same.parts.push(...hit.parts);
@@ -1351,9 +1372,9 @@ const tex8webSearch = (() => {
     return out;
   };
   const together = (index, list, chars) => {
-    const out = [], open = new Map();
+    const out = [], open = new Map(), { breaks } = prepare(index);
     for (const hit of list) {
-      const para = index.T.lastIndexOf('\n', hit.s);
+      const para = below(breaks, hit.s);
       const free = !(index.flags[hit.s] & DISPLAY) && (!hit.line || hit.inline);
       const group = free && open.get(para)?.find(g => Math.max(g.e, hit.e) - Math.min(g.s, hit.s) <= chars);
       if (group) {
@@ -1364,9 +1385,8 @@ const tex8webSearch = (() => {
         group.count += hit.count;
         continue;
       }
-      const copy = { ...hit, parts: [...hit.parts] };
-      out.push(copy);
-      if (free) open.set(para, [...open.get(para) ?? [], copy]);
+      out.push(hit);
+      if (free) open.has(para) ? open.get(para).push(hit) : open.set(para, [hit]);
     }
     return out;
   };
@@ -1384,24 +1404,36 @@ const tex8webSearch = (() => {
   const search = (ctx, raw) => {
     const value = typedQuery(raw);
     if (!value.replaceAll('\\', '').trim()) return null;
+    const { items } = ctx, parsed = parse(value, kinds(items, ctx.proofs));
+    const { kind, terms } = parsed;
+    if (!parsed.guessed || items.some(item => kindOfItem(item) === kind && terms.every(term => inLabel(item.key, term.text, term.open)))) {
+      return searchParsed(ctx, value, parsed);
+    }
+    // A kind guessed before a number that no result of the kind has: the
+    // query as typed, as words ("exp 2"), or else the number alone, which
+    // the notes say ("thm 4.2" with no theorem 4.2 finds 4.2)
+    const typed = searchParsed(ctx, value, parse(value, new Map()), { typos: false });
+    if (typed.found.length || typed.rows.length) return typed;
+    return searchParsed(ctx, value, { ...parsed, kind: null }, { missing: { kind, number: terms.map(term => term.text).join(' ') } });
+  };
+  const searchParsed = (ctx, value, { kind, terms, guessed, typedRest }, { missing = null, typos = true } = {}) => {
     const { index, items } = ctx;
     ctx.cache = new Map();
     ctx.said = { shownFor: null, anyCase: false };
-    let { kind, terms, guessed, typedRest } = parse(value, kinds(items, ctx.proofs));
-    const notes = { corrected: null, anyCase: false, shownFor: null, missing: null };
-    if (guessed && !items.some(item => kindOfItem(item) === kind && terms.every(term => inLabel(item.key, term.text, term.open)))) {
-      notes.missing = { kind, number: terms.map(term => term.text).join(' ') };
-      kind = null;
-    }
+    const notes = { corrected: null, anyCase: false, shownFor: null, missing };
     // (a term counts as the kind of the theorem it is in)
     const ofKind = item => kindOfItem(item) === kind || (kindOfItem(item) === 'term' && item.within === kind);
     const escaped = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const matchItems = list => items.filter(item => (!kind || ofKind(item))
-      && list.every(term => (term.formula && formulaSearch(ctx, term.formula).found.includes(item))
-        || inLabel(nameKey(item, term.text), term.text, term.open)
-        || (term.typed !== term.text && inLabel(nameKey(item, term.typed), term.typed, term.open))
-        || (term.letter && inLabel(nameKey(item, term.letter), term.letter)))
-      && list.every((term, k) => !term.joined || !list[k - 1] || new RegExp(`(?:${[list[k - 1].typed, list[k - 1].letter].filter(Boolean).map(escaped).join('|')})[\\s\\-\u2010-\u2015\u2212]+(?:${[term.text, term.letter].filter(Boolean).map(escaped).join('|')})`, 'u').test(item.key)));
+    const matchItems = list => {
+      // (a joined word follows the word before with a dash or a space)
+      const joins = list.map((term, k) => term.joined && k > 0 && new RegExp(`(?:${[list[k - 1].typed, list[k - 1].letter].filter(Boolean).map(escaped).join('|')})[\\s\\-\u2010-\u2015\u2212]+(?:${[term.text, term.letter].filter(Boolean).map(escaped).join('|')})`, 'u'));
+      return items.filter(item => (!kind || ofKind(item))
+        && list.every(term => (term.formula && formulaSearch(ctx, term.formula).found.includes(item))
+          || inLabel(nameKey(item, term.text), term.text, term.open, term.ends)
+          || (term.typed !== term.text && inLabel(nameKey(item, term.typed), term.typed, term.open))
+          || (term.letter && inLabel(nameKey(item, term.letter), term.letter)))
+        && joins.every(join => !join || join.test(item.key)));
+    };
     const q = terms.map(term => term.text).join(' ');
     // (the whole label or name first, then the item with a number typed,
     // then a label that starts with the query)
@@ -1439,14 +1471,17 @@ const tex8webSearch = (() => {
         spans = [...plain, ...tex.hits];
         if (spans.length) notes.anyCase = true;
       }
-      const blockOf = i => below(prepare(index).breaks, i);
-      const done = [];
+      const { breaks } = prepare(index), blocks = new Set(), merged = [];
+      let end = -1;
+      // (sorted by start, a span overlaps one kept only if it starts
+      // before the last end kept)
       for (const [s, e] of spans.sort((a, b) => a[0] - b[0] || b[1] - a[1])) {
-        if (done.some(([ds, de]) => ds < e && s < de)) continue;
-        done.push([s, e]);
-        hits = hits.filter(hit => hit.formula || blockOf(hit.s) !== blockOf(s));
-        hits.push({ s, e, parts: [[s, e]], tier: 0, span: 0, formula: true });
+        if (s < end) continue;
+        end = e;
+        blocks.add(below(breaks, s));
+        merged.push({ s, e, parts: [[s, e]], tier: 0, span: 0 });
       }
+      if (merged.length) hits = [...hits.filter(hit => !blocks.has(below(breaks, hit.s))), ...merged];
       if (strict) notes.anyCase = false;
     }
     // nothing found: inside words, then a typo corrected
@@ -1455,14 +1490,14 @@ const tex8webSearch = (() => {
         hits = textHits(ctx, terms, false);
         inside = hits.length > 0;
       }
-      if (!hits.length) {
+      if (!hits.length && typos) {
         const corrections = [];
         const fixed = terms.map(term => {
-          if (term.phrase || term.formula || occurrences(index, term.text).length) return term;
+          if (term.phrase || term.formula || occurrences(index, term.text, true, false, term.ends).length) return term;
           const better = corrected(index, term.typed);
           if (!better || better === term.typed) return term;
           corrections.push([term.typed, better]);
-          return { ...term, text: better, typed: better };
+          return { ...term, text: better, typed: better, ends: null };
         });
         if (corrections.length) {
           found = matchItems(fixed);
@@ -1480,8 +1515,10 @@ const tex8webSearch = (() => {
     if (textKinds) hits = hits.filter(hit => index.boxes[index.boxOf[hit.s]] === kind);
     found.sort((a, b) => a.group - b.group || rank(a) - rank(b) || a.order - b.order);
     // statements before proofs, then nearer words, then the page's order
-    const proof = hit => kind !== 'proof' && index.boxes[index.boxOf[hit.s]] === 'proof';
-    hits.sort((a, b) => a.tier - b.tier || proof(a) - proof(b) || Math.min(a.span, 12) - Math.min(b.span, 12) || a.s - b.s);
+    // (as one number, as the rank of a long list is sorted on each key)
+    const rankOf = hit => ((hit.tier * 2 + (kind !== 'proof' && index.boxes[index.boxOf[hit.s]] === 'proof')) * 13 + Math.min(hit.span, 12)) * index.n + hit.s;
+    for (const hit of hits) hit.rank = rankOf(hit);
+    hits.sort((a, b) => a.rank - b.rank);
     if (!notes.corrected) {
       if (ctx.said.shownFor && hits.length) notes.shownFor = ctx.said.shownFor;
       else if (ctx.said.anyCase && hits.length) notes.anyCase = true;
@@ -1490,6 +1527,6 @@ const tex8webSearch = (() => {
   };
 
   return { fold, folded, symbol, symbolOf, digit, begins, lineFolded, joinLine,
-    kindOf, atom, part, scripts, withScripts, accented, root, write, line, texLine,
+    kindOf, atom, part, scripts, withScripts, accented, root, write, line, styled, texLine,
     typedQuery, parse, kinds, kindOfItem, ending, lineExact, lineFonts, search, MATH, UPPER, LOWER, ITALIC, SIGN, DISPLAY };
 })();

@@ -1814,41 +1814,48 @@ async function searching(chrome, file) {
       problems.push(`"3.2" found ${number.map(row => `"${row.words}"`).join(', ') || 'nothing'} in the text, not the 3.2 alone`);
     }
     // (the two σ of one paragraph share a row)
-    for (const [query, letter, count] of [['sigma', 'σ', 2], ['Sigma', 'Σ', 1]]) {
+    for (const [query, expected] of [['sigma', 'σσ,σ'], ['Sigma', 'Σ']]) {
       const found = (await rows(page, query)).filter(row => row.text);
       const marked = found.map(row => row.marked.normalize('NFKD'));
-      if (marked.join() !== Array(count).fill(letter).join()) problems.push(`"${query}" found ${marked.join(', ') || 'nothing'} in the text, not ${count} ${letter}`);
+      if (marked.join() !== expected) problems.push(`"${query}" found ${marked.join(', ') || 'nothing'} marked in the text, not ${expected}`);
     }
     const command = (await rows(page, '\\in')).filter(row => row.text).map(row => row.marked);
     const word = (await rows(page, 'in')).filter(row => row.text).map(row => row.marked.toLowerCase());
-    if (command.join() !== '∈' || !word.length || word.some(marked => marked !== 'in')) {
+    if (command.join() !== '∈' || !word.length || word.some(marked => !/^(in)+$/.test(marked))) {
       problems.push(`"\\in" found ${command.join(', ') || 'nothing'}, and "in" ${word.join(', ') || 'nothing'}, in the text: not ∈, and words alone`);
     }
     const minus = (await rows(page, 'n-1')).filter(row => row.text);
     if (minus.length !== 1) problems.push(`"n-1" found ${minus.length} matches in the text, not the formula n − 1`);
     // (the marks' letters plain and sorted: a script's comes before its
-    // base's in the page. A row of several matches marks its first, and
-    // the matches of one paragraph share a row)
-    for (const [query, atoms] of [['x_i^2', '2ix'], ['x_i', '2ix,ix'], ['xi', 'ix'], ['1/2', '12'], ['(1/2)n', '12n'], ['a_{ij}', 'aij'],
+    // base's in the page. The matches of one paragraph share a row, which
+    // marks each: x_i beside \max_i and in a fraction, without the
+    // fraction's other parts)
+    for (const [query, atoms] of [['x_i^2', '2ix'], ['x_i', '2ix,iixx'], ['xi', 'iixx'], ['1/2', '12'], ['(1/2)n', '12n'], ['a_{ij}', 'aij'],
       ['\\sigma^2', '2σ'], ['sigma^2', '2σ'], ['Sigma^2', ''], ['\\lambda^*', 'λ∗'], ['\\max', 'amx'], ['c^2', '2c'], ['\\in a', ''], ['g\\in G', 'Gg∈']]) {
       const found = (await rows(page, query)).filter(row => row.text).map(row => [...row.marked.normalize('NFKC')].sort().join(''));
       if (found.join() !== atoms) problems.push(`"${query}" found ${found.join(', ') || 'nothing'} marked in the text, not ${atoms || 'nothing'}`);
     }
     // (what a query is looked for in, a formula typed in TeX, a typo, and
     // spellings that find each other)
-    for (const [query, words] of [['$\\sigma$', 'σ,σ'], ['\\frac{1}{2} n', '12n'], ['covariance matrix', 'covariance matrix'],
+    for (const [query, words] of [['$\\sigma$', 'σσ,σ'], ['\\frac{1}{2} n', '12n'], ['covariance matrix', 'covariancematrix'],
       ['eigenvlaues', 'eigenvalues'], ['\\widehat{\\theta}', 'ˆθ'], ['\\hat\\theta', 'ˆθ'], ['X^T X', 'XX⊤'], ['X^\\top X', 'XX⊤'],
       ['P(A|B)', '()ABP∣'], ['P(A \\mid B)', '()ABP∣']]) {
       const found = (await rows(page, query)).filter(row => row.text).map(row => [...row.marked.normalize('NFKC')].sort().join(''));
       const expected = words.split(',').map(word => [...word].sort().join('')).join();
       if (found.join() !== expected) problems.push(`"${query}" found ${found.join(', ') || 'nothing'} marked in the text, not ${expected}`);
     }
+    // (a corrected word is named over the results)
+    await rows(page, 'eigenvlaues');
+    const notes = await page.evaluate(`[...document.querySelectorAll('.tex8web-search-results .tex8web-search-note')].map(li => li.textContent)`);
+    const corrected = labels.showingFor.replace('{text}', 'eigenvalues');
+    if (notes[0] !== corrected) problems.push(`"eigenvlaues" showed ${notes.map(note => `"${note}"`).join(', ') || 'no note'}, not "${corrected}"`);
     const norms = await rows(page, 'L^p');
     if (norms.length !== 1 || norms[0].text || !norms[0].words.normalize('NFKC').includes('The Lp norms')) {
       problems.push(`"L^p" found ${norms.map(row => `"${row.words}"`).join(', ') || 'nothing'}, not the heading of section 3 alone`);
     }
 
-    const phrase = (await rows(page, 'split phrase')).filter(row => row.text);
+    // (in quotes, a phrase, marked whole across its emphasis)
+    const phrase = (await rows(page, '"split phrase"')).filter(row => row.text);
     if (phrase.length !== 1 || phrase[0].marked !== 'split phrase') {
       problems.push(`"split phrase" found ${phrase.map(row => `"${row.marked}"`).join(', ') || 'nothing'} in the text, not the phrase across its emphasis`);
     } else {
@@ -1867,9 +1874,9 @@ async function searching(chrome, file) {
       await page.mouse('wheel', 700, 450, { deltaY: -100 });
       if (!await until(() => page.evaluate(`scrollY < ${y}`))) problems.push('"split phrase" followed: the wheel did not scroll the page');
       else if (!await page.evaluate(marked)) problems.push('"split phrase" no longer marked after the reader scrolled');
-      await rows(page, 'split phras');
+      await rows(page, '"split phras');
       if (await page.evaluate(marked)) problems.push('"split phrase" still marked after the field changed');
-      await rows(page, 'split phrase');
+      await rows(page, '"split phrase"');
       await page.evaluate(`document.querySelector('.tex8web-search-text a').click()`);
       if (!await until(() => page.evaluate(marked))) problems.push('"split phrase" not marked when followed again, before Escape');
       else {
@@ -1877,7 +1884,7 @@ async function searching(chrome, file) {
         await page.press('Escape', 27);
         const kept = await page.evaluate(`[document.getElementById('tex8web-search').matches(':popover-open'),
           document.querySelector('.tex8web-search-field').value, ${marked}]`);
-        if (kept.join() !== 'false,split phrase,true') {
+        if (kept.join() !== 'false,"split phrase",true') {
           problems.push(`Escape: the search ${kept[0] ? 'open' : 'closed'}, "${kept[1]}" in its field, the phrase ${kept[2] ? '' : 'not '}marked`);
         }
       }

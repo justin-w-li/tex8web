@@ -391,8 +391,7 @@ const pageOf = (blocks, labels = []) => {
       rows.forEach((tex, r) => {
         const line = lines.push({ inline: !(piece.display || piece.lines) }) - 1;
         for (const c of [...f.rows[r].replace(/[\^_{} ]/g, '')]) {
-          push(c, S.MATH | (piece.display || piece.lines ? S.DISPLAY : 0) | (/\p{L}/u.test(c) ? S.ITALIC : 0)
-            | (/[\p{L}\p{N}]/u.test(c.normalize('NFKC')) ? 0 : 0), line, box, {});
+          push(c, S.MATH | (piece.display || piece.lines ? S.DISPLAY : 0) | (/\p{L}/u.test(c) ? S.ITALIC : 0), line, box, {});
         }
       });
       f.to = codes.length;
@@ -450,8 +449,17 @@ test('words at word starts, in one block, ranked by their window', () => {
   // (as written, with its hyphen, which replaces the words' match)
   assert.deepEqual(search('i-th').rows, ['i-th']);
   assert.deepEqual(search('i th').rows, ['i | th']);
-  assert.deepEqual(search('ominated').rows.length, 4);
+  assert.equal(search('ominated').rows.length, 4);
   assert.equal(search('ominated').inside, true);
+});
+
+test('a word without its ending ends there or goes on with it', () => {
+  const search = pageOf([['The lens and two lenses. Its length.'], ['Sums of sums, in summary.'], ['Properties and a property; proper.']]);
+  assert.deepEqual(search('lens').rows, ['len | len']);
+  assert.deepEqual(search('sums').rows, ['Sum | sum']);
+  assert.deepEqual(search('properties').rows, ['Propert | propert']);
+  // (one letter is looked for alone also when nothing starts with it)
+  assert.deepEqual(search('e').rows, []);
 });
 
 test('a window is held to one block and to 50 words', () => {
@@ -507,6 +515,20 @@ test('labels, kinds, and numbers', () => {
   assert.deepEqual(search('kl p').rows, ['KL | p']);
   assert.deepEqual(search('kl p').found, ['KL projection']);
   assert.deepEqual(search('iid').rows, ['i.i.d']);
+  // (a kind typed first has two letters or more: T: V → W is a map)
+  const counts = S.kinds(labels.map(({ label, group = 2, box = group === 0 || group === 2 }) => ({ key: S.folded(label), group, box })));
+  assert.equal(S.parse('T: V -> W', counts).kind, null);
+  assert.equal(S.parse('d: X', counts).kind, null);
+  assert.equal(S.parse('def: X', counts).kind, 'definition');
+});
+
+test('a kind guessed before a number no result has', () => {
+  const search = pageOf([['We have exp 2 here.'], ['And 2 there.']], [{ label: 'Example 1.1' }, { label: 'Lemma 4.2' }]);
+  // (the query as typed first, then the number alone, which a note names)
+  assert.deepEqual(search('exp 2').rows, ['exp | 2']);
+  assert.equal(search('exp 2').notes.missing, null);
+  assert.deepEqual(search('ex 4.2').notes.missing, { kind: 'example', number: '4.2' });
+  assert.deepEqual(search('ex 4.2').found, ['Lemma 4.2']);
 });
 
 test('letter case, one letter, and formulas', () => {

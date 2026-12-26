@@ -1840,7 +1840,7 @@
     };
     let items, index;
     // the kind of a theorem, box, or proof: its head's first word
-    const kindOfBox = box => folded(/\p{L}+/u.exec(box.querySelector(':scope > p > .head, :scope > .head, .head, .tcolorbox-title')?.textContent ?? '')?.[0] ?? '');
+    const kindOfBox = box => folded(/\p{L}+/u.exec(box.querySelector('.head, .tcolorbox-title')?.textContent ?? '')?.[0] ?? '');
     // a character's case, as the search's flags (tex8web-search.js)
     const casesOf = new Map();
     const caseOf = c => {
@@ -2029,8 +2029,7 @@
       items ??= collect();
       index ??= build();
       if (context?.index !== index) {
-        const proofs = [...main.querySelectorAll('.newtheorem, .proof')].filter(box => kindOfBox(box) === 'proof' && !box.parentElement.closest('.proof')).length;
-        context = { index, items, proofs, chars: 70 };
+        context = { index, items, proofs: index.boxes.filter(kind => kind === 'proof').length, chars: 70 };
       }
     };
     // The index is made once the pointer reaches the button, at a touch on
@@ -2158,7 +2157,7 @@
     // the match marked. A formula is shown as typeset: whole when it is in
     // the text and short, else the atoms of its row (atomOf) around the
     // match, or nearest it.
-    const excerpt = (s, e) => {
+    const excerpt = (s, e, marks = [[s, e]]) => {
       const { T, n, parts, partOf, offOf } = index;
       let a = s, b = e;
       while (a > 0 && T[a - 1] !== '\n' && s - a < 30) a--;
@@ -2176,16 +2175,20 @@
           const data = part.node.data;
           const piece = (x, y) => data.slice(offOf[x], offOf[y - 1] + (data.codePointAt(offOf[y - 1]) > 0xffff ? 2 : 1))
             .replace(/\s+/g, ' ');
-          for (const [x, y, hit] of [[p, Math.min(q, s)], [Math.max(p, s), Math.min(q, e), true], [Math.max(p, e), q]]) {
-            if (y <= x) continue;
-            const mark = hit && document.createElement('mark');
-            mark?.append(piece(x, y));
-            line.append(mark || piece(x, y));
+          let at = p;
+          for (const [x, y] of marks) {
+            if (y <= at || x >= q) continue;
+            if (x > at) line.append(piece(at, x));
+            const mark = document.createElement('mark');
+            mark.append(piece(Math.max(x, at), Math.min(y, q)));
+            line.append(mark);
+            at = Math.min(y, q);
           }
+          if (at < q) line.append(piece(at, q));
           continue;
         }
         const math = part.node, hit = [];
-        for (let k = Math.max(p, s); k < Math.min(q, e); k++) hit.push(part.chars[offOf[k]].el);
+        for (const [x, y] of marks) for (let k = Math.max(p, x); k < Math.min(q, y); k++) hit.push(part.chars[offOf[k]].el);
         // (marked in the formula for its copy only)
         hit.forEach(el => el.classList.add('tex8web-search-hit'));
         if (!math.hasAttribute('display') && part.chars.length <= 24) {
@@ -2294,7 +2297,7 @@
         return;
       }
       ready();
-      const { found, rows: lined } = tex8webSearch.search(context, value) ?? { found: [], rows: [] };
+      const { found, rows: lined, notes } = tex8webSearch.search(context, value) ?? { found: [], rows: [], notes: {} };
       const rows = [];
       let options = 0, group;
       targets = [];
@@ -2313,7 +2316,7 @@
         li.setAttribute('aria-selected', 'false');
         // (a line before each kind of result, and the text's matches
         // marked, which the page checks read)
-        li.classList.toggle('tex8web-search-split', rows.length > 0 && kind !== group);
+        li.classList.toggle('tex8web-search-split', group !== undefined && kind !== group);
         li.classList.toggle('tex8web-search-text', kind === 'text');
         group = kind;
         const a = document.createElement('a');
@@ -2323,6 +2326,10 @@
         li.append(a);
         rows.push(li);
       };
+      // (what the results are for, when not what was typed)
+      if (notes.missing) note(filled('noSuch', { name: notes.missing.kind, n: notes.missing.number }));
+      if (notes.corrected ?? notes.shownFor) note(filled('showingFor', { text: notes.corrected ?? notes.shownFor }));
+      else if (notes.anyCase) note(labels.caseIgnored);
       for (const item of found) {
         option(item.where ? [item.show(), ' ', where(item.where)] : [item.show()], item.href, item.block && {
           href: item.href, block: item.block, range: () => {
@@ -2338,12 +2345,13 @@
         }, item.group);
       }
       // (a row of one match shows it whole, with the words between its
-      // terms; a row of several shows and lands on its first)
-      for (const { s: from, e: to, parts: [[s, e]], count: n } of lined.slice(0, 100)) {
-        const [a, b] = n === 1 ? [from, to] : [s, e];
+      // terms; a row of several shows its first. Each marks every word
+      // or symbol matched, and lands on the first.)
+      for (const { s: from, e: to, parts, count: n } of lined.slice(0, 100)) {
+        const [a, b] = n === 1 ? [from, to] : parts[0], [s, e] = parts[0];
         const { place, block } = index.parts[index.partOf[a]], line = document.createElement('span');
-        line.append(excerpt(a, b));
-        option(place ? [line, ' ', where(place)] : [line], place?.href, { href: place?.href, block, range: () => rangeOf(a, b) }, 'text');
+        line.append(excerpt(a, b, parts));
+        option(place ? [line, ' ', where(place)] : [line], place?.href, { href: place?.href, block, range: () => rangeOf(s, e) }, 'text');
       }
       const matches = lined.reduce((sum, row) => sum + row.count, 0);
       const left = matches - lined.slice(0, 100).reduce((sum, row) => sum + row.count, 0);
@@ -3043,7 +3051,7 @@
   // superscript first.
   const mathText = (() => {
     // (the atoms' text, tex8web-search.js)
-    const { kindOf, atom, part, scripts, withScripts, accented, root, write, line } = tex8webSearch;
+    const { kindOf, atom, part, scripts, withScripts, accented, root, write, line, styled } = tex8webSearch;
     // invisible times, separator, and plus. Function application becomes
     // a space before what it applies to, as exp x
     const INVISIBLE = /[⁢-⁤]/g, APPLY = '⁡';
@@ -3061,14 +3069,13 @@
     // For the search's fonts, a capital in a calligraphic font (a class
     // that ends in -C or -CB, as the page's math fonts name it) is the
     // script letter.
-    const SCRIPT = { B: 'ℬ', E: 'ℰ', F: 'ℱ', H: 'ℋ', I: 'ℐ', L: 'ℒ', M: 'ℳ', R: 'ℛ' };
     let script = false;
     const char = el => {
       const code = el.className.match(/\bmjx-c([0-9A-F]+)\b/i)?.[1];
       if (!code) return el.textContent;
       const c = String.fromCodePoint(parseInt(code, 16));
       return script && /^[A-Z]$/.test(c) && /(?:^|\s)[A-Z]+-CB?(?:\s|$)/.test(el.className)
-        ? SCRIPT[c] ?? String.fromCodePoint(0x1D49C + c.charCodeAt(0) - 65) : c;
+        ? styled(c, 's') : c;
     };
     const chars = node => node.nodeType === Node.TEXT_NODE ? node.data
       : node.nodeType !== Node.ELEMENT_NODE || SKIP.test(node.localName) ? ''
