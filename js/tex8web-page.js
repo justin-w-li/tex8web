@@ -2465,12 +2465,24 @@
     // pinch, the search stays at the layout viewport's top, with the bar
     // and the controls: a fast swipe that bounced at the page's top left
     // Safari's visual viewport off the top, and the search part way down.
+    // With the keyboard up, the visual viewport's top is at most the
+    // keyboard's height down: during a fast swipe Safari on iPhone 27
+    // reported tops up to three times as far, and the search followed them
+    // off the screen.
     let frame = 0;
     const visible = () => {
       frame = 0;
       const { offsetTop, height, scale } = visualViewport, keyboard = Math.max(0, root.clientHeight - height * scale);
-      pop.style.setProperty('--tex8web-visible-top', `${keyboard > 100 && scale < 1.01 ? offsetTop : 0}px`);
+      const top = keyboard > 100 && scale < 1.01 ? Math.min(Math.max(offsetTop, 0), keyboard) : 0;
+      pop.style.setProperty('--tex8web-visible-top', `${top}px`);
       pop.style.setProperty('--tex8web-keyboard', `${keyboard}px`);
+    };
+    // A finger that moves the page under the search puts the keyboard
+    // away, as a phone's own search fields do: with the keyboard up, Safari
+    // on iPhone moved the window's fixed parts, the bar and the search,
+    // down the screen while the page scrolled.
+    const dismiss = event => {
+      if (document.activeElement === input && !pop.contains(event.target)) input.blur();
     };
     const viewed = () => { frame ||= requestAnimationFrame(visible); };
     // Opening, the search closes the drawer, and a short selection on the
@@ -2482,6 +2494,7 @@
       const listen = open ? 'addEventListener' : 'removeEventListener';
       visualViewport[listen]('resize', viewed);
       visualViewport[listen]('scroll', viewed);
+      document[listen]('touchmove', dismiss, { passive: true });
       if (open) {
         visible();
         followed = false;

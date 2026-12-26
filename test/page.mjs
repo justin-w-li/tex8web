@@ -1394,8 +1394,8 @@ async function untabled(chrome, file) {
 // and after the search closes; and on a phone, the open drawer making the
 // bar and the text inert, which a resize to wide undoes and a resize back
 // does again; on a phone, the page still under the open drawer, and
-// scrolling under an empty search; and the search kept at the top under
-// a pinch zoom
+// scrolling under an empty search, which puts the keyboard away; and the
+// search kept at the top under a pinch zoom
 async function searchForms(chrome, file) {
   const url = pathToFileURL(file).href, problems = [];
   const rem = 16;
@@ -1499,19 +1499,23 @@ async function searchForms(chrome, file) {
     else if (Math.abs(top) > 0.5) problems.push(`zoomed in by a pinch with the visual viewport ${Math.round(shift)}px down, the search's top at ${Math.round(top)}px, not 0`);
   });
   // On a phone, the search open with no results: a swipe below the field's
-  // row scrolls the page, and a tap there reaches the page, and both leave
-  // the search open
+  // row scrolls the page and puts the keyboard away, and a tap there
+  // reaches the page, and both leave the search open
   await chrome.withPage(url, { width: 390, height: 844 }, async page => {
     const pop = `document.getElementById('tex8web-search')`;
     const from = await page.evaluate(`(() => {
       const top = Math.round((document.documentElement.scrollHeight - innerHeight) / 2);
       scrollTo({ top, behavior: 'instant' });
       ${pop}.showPopover();
+      document.querySelector('.tex8web-search-field').focus();
       return top;
     })()`);
     await page.frame();
     await page.swipe(195, 600, -200);
     const [y, open] = await page.evaluate(`[scrollY, ${pop}.matches(':popover-open')]`);
+    if (await page.evaluate(`document.activeElement === document.querySelector('.tex8web-search-field')`)) {
+      problems.push('the empty search open on a phone: a swipe below it left the field focused, with the keyboard up');
+    }
     if (y < from + 100) problems.push(`the empty search open on a phone: a swipe below it moved the page from ${from}px to ${Math.round(y)}px`);
     if (!open) problems.push('the empty search open on a phone: a swipe below it closed it');
     await page.evaluate(`addEventListener('click', event => { window.tapped = event.target !== document.getElementById('tex8web-search'); }, { once: true, capture: true })`);
@@ -1908,6 +1912,12 @@ async function searching(chrome, file) {
     })()`);
     if (Math.abs(top - 40) > 0.5 || bottom < 844) problems.push(`390px: the search from ${top} to ${bottom}px, not from 40px to past the window's end`);
     if (!(last <= 200.5)) problems.push(`390px: the last result ends at ${last}px, under a keyboard from 200px`);
+    // (with the keyboard up, Safari reported a visual viewport further
+    // down than the keyboard's height during a fast swipe)
+    await page.evaluate(`Object.assign(visualViewport, { offsetTop: 900 }).dispatchEvent(new Event('scroll'))`);
+    await page.frame();
+    const far = await page.evaluate(`document.getElementById('tex8web-search').getBoundingClientRect().top`);
+    if (Math.abs(far - 684) > 0.5) problems.push(`390px, a keyboard 684px tall, the visual viewport 900px down: the search's top at ${far}px, not 684px`);
     // (Safari's visual viewport is left off the window's top by a fast
     // swipe that bounces at the page's top, with no keyboard up; the
     // search then stuck there, part way down the screen)
