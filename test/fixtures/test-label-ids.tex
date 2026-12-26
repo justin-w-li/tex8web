@@ -1,5 +1,5 @@
 % Addresses from \label, from a theorem's name, and from its section and
-% count. test/run.mjs builds this document a second time with a theorem
+% count, also in an included file. test/run.mjs builds this document a second time with a theorem
 % added first, and every address but the positional ones stays the same.
 \documentclass{article}
 \usepackage{amsmath,amsthm}
@@ -30,6 +30,7 @@ e&=f\label{eq:second}
 \begin{theorem}\label{a-b}A key with the same address.\end{theorem}
 \section{Generalized models}
 \begin{proposition}An unnamed proposition in another section.\end{proposition}
-See \cref{thm:schur}, \eqref{eq:mle}, \autoref{fig:one}, \ref{box:one},
+\include{test-label-ids/part}
+See \cref{thm:schur}, \ref{thm:included}, \eqref{eq:mle}, \autoref{fig:one}, \ref{box:one},
 \ref{eq:second}, \ref{a:b}, \ref{a-b}, and page~\pageref{thm:schur}.
 \end{document}

@@ -3887,7 +3887,7 @@ const colors = {
     // (an item's label in a color set in the item before it)
     `</div></li><li style='color:${dark('#FF0000')};'><span aria-hidden='true' class='tex8web-label'>`,
     `<span class='cmr-8'>In the text’s color.</span></p></aside>`,
-    `and <a href='https://example.com'>a link</a>, by <a href='#x1-1001r1'>${text('#008080', 'theorem')}`,
+    `and <a href='https://example.com'>a link</a>, by <a href='#thm'>${text('#008080', 'theorem')}`,
     `In the box’s colors, ${text('#FF0000', 'and red')}.</p>`,
     // (a block's inner color over its outer one; a color set at a box's
     // start, whose group tex4ht ends after the box; a theorem and minipages
@@ -5085,9 +5085,11 @@ const qed = {
 // cases section, nonumber, and control, are guards. In reserved, web-qed-2
 // is also the name tex8web gives the second \qedhere display's QED tag,
 // which gives the same error.
+// (the old id of a labelled equation's anchor, kept before it: addresses.lua)
+const oldId = "(?:<a class='tex8web-eq-anchor(?:-end)? tex8web-old-id' id='[^']+'><\\/a>)?";
 const dupFree = name => `(?:(?!After ${name}\\.)(?!<mjx-merror)(?!<mlabeledtr><mtd>(?:<mrow>)?<mtext>\\()[^])*`;
 const dupDrawn = (name, ...tags) => new RegExp(`Before ${name}\\.${tags.map(tag => `${dupFree(name)}<mlabeledtr><mtd>(?:<mrow>)?<mtext>\\((?:<\\/mtext><mtext>)?${tag}(?:<\\/mtext><mtext>)?\\)`).join('')}${dupFree(name)}After ${name}\\.`);
-const dupAnchors = (name, count) => `Before ${name}\\.(?:(?!After ${name}\\.)[^])*${`<a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'><\\/a>(?:(?!After ${name}\\.)(?!tex8web-eq-anchor)[^])*`.repeat(count)}After ${name}\\.`;
+const dupAnchors = (name, count) => `Before ${name}\\.(?:(?!After ${name}\\.)[^])*${`${oldId}<a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'><\\/a>(?:(?!After ${name}\\.)(?!tex8web-eq-anchor)[^])*`.repeat(count)}After ${name}\\.`;
 const dupSpace = "<span class='tex8web-nbsp'>[^<]*<\\/span>";
 const dupLink = (anchor, number) => `<a href='#\\${anchor}'>${number}<\\/a>`;
 const dupRefs = (name, count, refs) => new RegExp(`${dupAnchors(name, count)}(?:(?!Before )[^])*Refs ${name}: ${refs}\\.`);
@@ -5150,8 +5152,8 @@ const numbers = {
   // has a \label, and a \label in an eqnarray* gets the next number
   'test-eqnarray': [
     /Star <a href='#[^']+'>3<\/a> and <a href='#[^']+'>3<\/a>/,
-    /<a class='tex8web-eq-anchor' id='([^']+)'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]*See <a href='#\1'>1<\/a>, <a href='#\2'>2<\/a>, and <a href='#[^']+'>4<\/a>/,
-    /<a class='tex8web-eq-anchor' id='([^']+)'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]*Then <a href='#\1'>5<\/a> and <a href='#\2'>5<\/a>/,
+    /<a class='tex8web-eq-anchor tex8web-old-id' id='[^']+'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a><a class='tex8web-eq-anchor tex8web-old-id' id='[^']+'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]*See <a href='#\1'>1<\/a>, <a href='#\2'>2<\/a>, and <a href='#[^']+'>4<\/a>/,
+    /<a class='tex8web-eq-anchor tex8web-old-id' id='[^']+'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a><a class='tex8web-eq-anchor tex8web-old-id' id='[^']+'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]*Then <a href='#\1'>5<\/a> and <a href='#\2'>5<\/a>/,
     // (five numbered rows: none for the \nonumber rows or in eqnarray*)
     /^(?:(?!<mjx-mlabeledtr)[^])*(?:<mjx-mlabeledtr(?:(?!<mjx-mlabeledtr)[^])*){5}$/,
   ],
@@ -8435,9 +8437,13 @@ if (labelled) jobs.push(async () => {
     const page = join(out, 'index.html');
     pages.push(existsSync(page) ? readFileSync(page, 'utf8') : '');
   }
-  const linked = ['thm-schur', 'eq-mle', 'eq-second', 'box-one', 'a-b', 'a-b-2', 'a-caption'];
+  const linked = ['thm-schur', 'eq-mle', 'eq-second', 'box-one', 'a-b', 'a-b-2', 'a-caption', 'thm-included'];
+  // (a name of math alone counts as no name)
   const unlinked = ['definition-rank-nullity', 'linear-models-proposition-1', 'linear-models-proposition-2',
-    'eq-first', 'note-another-box', 'generalized-models-proposition-1'];
+    'eq-first', 'note-another-box', 'generalized-models-proposition-1', 'included-models-theorem-1'];
+  // the text after an id, without numbers, which the added theorem changes
+  const after = (html, id) => html.slice(html.indexOf(`id='${id}'`)).replace(/<mjx-container[^]*?<\/mjx-container>|<[^>]+>|\d/g, '')
+    .replace(/\s+/g, ' ').slice(0, 40);
   pages.forEach((html, i) => {
     const which = i ? ' with a theorem added' : '';
     for (const id of [...linked, ...unlinked]) {
@@ -8454,6 +8460,9 @@ if (labelled) jobs.push(async () => {
       problems.push(`${moved.length} positional ids before the new ones${which}`);
     }
   });
+  for (const id of [...linked, ...unlinked]) {
+    if (after(pages[0], id) !== after(pages[1], id)) problems.push(`${id} at ${JSON.stringify(after(pages[1], id))} with a theorem added`);
+  }
   if (!pages[1].includes("id='linear-models-theorem-1'")) problems.push('no id linear-models-theorem-1 for the added theorem');
   report(`${labelled.name} (a theorem added)`, problems);
 });

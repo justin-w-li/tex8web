@@ -4,8 +4,8 @@
 -- gets an id from the label's key. A theorem or box without a label gets
 -- one from its kind and name, or else from its section, its kind, and its
 -- count among the unnamed ones of that kind in the section. Headings, and
--- the figures and tables that a list of figures or tables names, keep the
--- ids that make4ht's sectionid gives them from their titles. Each old id
+-- figures and tables with a caption, keep the ids that make4ht's sectionid
+-- gives them from their titles. Each old id
 -- stays on an empty anchor before the new one, with the class
 -- tex8web-old-id, so that a link shared before still lands.
 local dom = require "tex8web.dom"
@@ -16,14 +16,21 @@ local M = {}
 local chardata
 
 -- text as an id: its letters and digits, the ASCII characters of keep, and
--- a hyphen for each run of other characters, in lower case if lower
+-- a hyphen for each run of other characters. If lower, the letters are in
+-- lower case and without accents, as in sectionid's ids.
 local function id_text(text, keep, lower)
   chardata = chardata or require "make4ht-char-def"
   local out = {}
   for _, code in utf8.codes(text) do
     local char, info = utf8.char(code), chardata[code] or {}
     if char:find("^[%w" .. keep .. "]$") or code > 127 and (info.category or ""):find("^[ln]") then
-      out[#out + 1] = lower and utf8.char(info.lccode or code) or char
+      if lower then
+        local lc = info.lccode or code
+        local base = (chardata[lc] or {}).shcode or lc
+        for _, c in ipairs(type(base) == "table" and base or {base}) do out[#out + 1] = utf8.char(c) end
+      else
+        out[#out + 1] = char
+      end
     else
       out[#out + 1] = " "
     end
@@ -32,7 +39,7 @@ local function id_text(text, keep, lower)
 end
 
 local function path(par, name)
-  return (par.builddir or "") ~= "" and par.builddir .. "/" .. name or name
+  return require("mkutils").file_in_builddir(name, par)
 end
 
 -- the first label of each anchor, from the .aux of the document and of
@@ -87,16 +94,38 @@ local function text(el)
 end
 
 -- a theorem's or box's head as its kind and name: "Theorem 1.2 (Schur's
--- lemma)." and a box's "Note 1: A box" have names, "Proposition 1.4." has
--- none
-local number = "%f[%w][%w.]*%d[%w.]*"
+-- lemma).", "1.2 Theorem (Schur's lemma)." under amsthm's \swapnumbers,
+-- and a box's "Note 1: A box" have names, "Proposition 1.4." has none. The
+-- number has a digit, or is a capital letter alone, as in "Theorem A".
 function M.kind_name(head)
   head = head:gsub("\194\160", " "):gsub("%s+", " "):gsub("^ ", ""):gsub("[ .]+$", "")
-  local before, note = head:match("^(.-) ?(%b())$")
-  if note then return (before:gsub(" ?" .. number .. "$", "")), note:sub(2, -2) end
-  local kind, rest = head:match("^(.-) ?" .. number .. "(.*)$")
-  if not kind then return head end
-  local name = rest:gsub("^[%s%p]+", "")
+  local words, number = {}, nil
+  for word in head:gmatch("%S+") do words[#words + 1] = word end
+  for i, word in ipairs(words) do
+    if word:find("^%(") then break end
+    local bare = word:gsub("[%p]+$", "")
+    if bare:find("^[%w.]*%d[%w.]*$") or i > 1 and bare:find("^%u$") then
+      number = i
+      break
+    end
+  end
+  -- (the kind's words, and the first word after the kind and number)
+  local first, last, after = 1, (number or 0) - 1, (number or 0) + 1
+  if number == 1 or not number then
+    first = number and 2 or 1
+    last = #words
+    for i = first, #words do
+      if words[i]:find("^%(") then
+        last = i - 1
+        break
+      end
+    end
+    after = last + 1
+  end
+  local kind = table.concat(words, " ", first, last)
+  local rest = table.concat(words, " ", after)
+  local name = rest:match("^(%b())$")
+  name = name and name:sub(2, -2) or rest:gsub("^[%s%p]+", "")
   return kind, name ~= "" and name or nil
 end
 
@@ -111,7 +140,8 @@ end
 
 function M.run(document, par)
   local by_id, used = {}, {}
-  for _, el in ipairs(document:query_selector("[id]")) do
+  local with_ids = document:query_selector("[id]")
+  for _, el in ipairs(with_ids) do
     by_id[el:get_attribute("id")] = el
     used[el:get_attribute("id")] = true
   end
@@ -128,8 +158,13 @@ function M.run(document, par)
     el:set_attribute("id", id)
     local class = ((el:get_attribute("class") or "") .. " tex8web-old-id"):gsub("^ ", "")
     local alias = el:create_element("a", {id = old, class = class})
-    -- (before the anchor, as the preview card of an equation's link reads
-    -- the display after it: tex8web-page.js)
+    -- (before an anchor, as the preview card of an equation's link reads
+    -- the display after it: tex8web-page.js; first in any other element,
+    -- so that the rules for an element after another still apply)
+    if el:get_element_name() ~= "a" then
+      el:add_child_node(alias, 1)
+      return
+    end
     local parent = el:get_parent()
     for i, child in ipairs(parent:get_children()) do
       if child == el then
@@ -142,7 +177,7 @@ function M.run(document, par)
   local skip = titled(par)
   local keys = labels(par)
   -- (labels first, in the order of the page, as the writer chose them)
-  for _, el in ipairs(document:query_selector("[id]")) do
+  for _, el in ipairs(with_ids) do
     local key = keys[el:get_attribute("id")]
     if key and not skip[el:get_attribute("id")] then rename(el:get_attribute("id"), id_text(key, "._")) end
   end
@@ -157,9 +192,9 @@ function M.run(document, par)
     elseif name == "a" and dom.has_class(el, "tex8web-permalink") and not dom.closest(el, is_heading) then
       local old = (el:get_attribute("href") or ""):match("^#(.+)")
       local kind, title = M.kind_name(text(el:get_parent()))
-      kind = slug(kind)
-      if title then
-        rename(old, kind ~= "" and kind .. "-" .. slug(title) or slug(title))
+      kind, title = slug(kind), slug(title or "")
+      if title ~= "" then
+        rename(old, kind ~= "" and kind .. "-" .. title or title)
       elseif old and not renamed[old] and kind ~= "" then
         counts[kind] = (counts[kind] or 0) + 1
         rename(old, (section and section .. "-" or "") .. kind .. "-" .. counts[kind])

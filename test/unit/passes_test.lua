@@ -1169,5 +1169,10 @@ matières </script>]] .. [[<script type="text/x-tex8web-colors">ink 0.78432,0,0.
     equal(pair("Theorem (Bound for 2 sets)."), {"Theorem", "Bound for 2 sets"})
     equal(pair("Lemma A.3 (Two (nested) notes)"), {"Lemma", "Two (nested) notes"})
     equal(pair("Summary"), {"Summary"})
+    equal(pair("Example 3: Normal (continued)"), {"Example", "Normal (continued)"})
+    equal(pair("1.2 Theorem (Schur's lemma)."), {"Theorem", "Schur's lemma"})
+    equal(pair("1.3 Main Theorem."), {"Main Theorem"})
+    equal(pair("Theorem A."), {"Theorem"})
+    equal(pair("Theorem (-)."), {"Theorem", "-"})
   end,
 }
