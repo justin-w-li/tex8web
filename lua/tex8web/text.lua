@@ -494,13 +494,21 @@ local function next_space(text, start)
   return i, j
 end
 
--- the children of el, with each no-break space as a space in a
--- <span class="tex8web-nbsp">, and each narrow no-break space in a text
--- node of its own. A line end alone after a no-break space, at the end of
--- its text, is dropped: tex4ht ends a long line of a table there, where
--- TeX has no space, and make4ht's joincharacters would move it into the
--- span, whose pre shows it as a line break. A line end before text, as
--- in "a~ b", stands for a space and is kept
+-- a ~: a space in a span that css/tex8web.css keeps from collapsing or
+-- breaking, of class tex8web-last too if text.last_words made it
+local function new_tie(el, last)
+  local nbsp = el:create_element("span", {class = last and "tex8web-nbsp tex8web-last" or "tex8web-nbsp"})
+  nbsp:add_child_node(nbsp:create_text_node(" "))
+  return nbsp
+end
+
+-- the children of el, with each no-break space as a ~ (new_tie), and
+-- each narrow no-break space in a text node of its own. A line end alone
+-- after a no-break space, at the end of its text, is dropped: tex4ht ends
+-- a long line of a table there, where TeX has no space, and make4ht's
+-- joincharacters would move it into the span, whose pre shows it as a
+-- line break. A line end before text, as in "a~ b", stands for a space
+-- and is kept
 local function mark_nbsp(el)
   local children = {}
   for _, child in ipairs(el:get_children()) do
@@ -516,9 +524,7 @@ local function mark_nbsp(el)
         if i and text:sub(i, j) == narrow then
           children[#children + 1] = el:create_text_node(narrow)
         elseif i then
-          local nbsp = el:create_element("span", {class = "tex8web-nbsp"})
-          nbsp:add_child_node(nbsp:create_text_node(" "))
-          children[#children + 1] = nbsp
+          children[#children + 1] = new_tie(el)
         end
         start = (j or 0) + 1
       until not i
@@ -539,7 +545,7 @@ local function is_verbatim(el)
 end
 
 local function is_nbsp(node)
-  return node:is_element() and node:get_attribute("class") == "tex8web-nbsp"
+  return node:is_element() and dom.has_class(node, "tex8web-nbsp")
 end
 
 -- (an \hspace's box, span.tex8web-hspace, which holds a space)
@@ -554,12 +560,17 @@ end
 -- the text of a span of tex4ht's fonts (<span class="cmti-10">) that holds
 -- only text, or nil. Other spans, as an \fbox or a term, are left out, as
 -- splitting one would give two boxes or two terms.
-local function span_text(node)
-  local classes = node:is_element() and node:get_element_name() == "span" and node:get_attribute("class")
-  if not (classes and classes:find("%S")) then return end
+local function font_span(node)
+  local classes = node and node:is_element() and node:get_element_name() == "span" and node:get_attribute("class")
+  if not (classes and classes:find("%S")) then return false end
   for class in classes:gmatch("%S+") do
-    if not dom.is_font_class(class) then return end
+    if not dom.is_font_class(class) then return false end
   end
+  return true
+end
+
+local function span_text(node)
+  if not font_span(node) then return end
   local children = node:get_children()
   return #children == 1 and children[1]:is_text() and children[1]:get_text() or nil
 end
@@ -2046,6 +2057,303 @@ function M.line_comments(document)
       if not dropped(node) then kept[#kept + 1] = node end
     end
     dom.set_children(el, kept)
+  end)
+end
+
+-- Each run of text keeps its last two words on one line, as TeX's ~
+-- before a paragraph's last word does. A run is a paragraph, a list item,
+-- a description, or a caption, or its part before or after a displayed
+-- formula or a line break. Words end at whitespace or a ~, and a formula
+-- is one word here (widen, js/tex8web.js, counts its pieces). Two words of
+-- text are joined by a ~ (a tex8web-nbsp span), and a last one with a
+-- hyphen, where a line may break, is kept whole. Two words with a
+-- formula go in a tex8web-nowrap span of class tex8web-last, as Safari
+-- breaks a line between a formula and a ~ (no_break_spaces). widen takes
+-- the span out where the two are wider than the room of a formula, or
+-- where it keeps the formula's last two pieces together instead. Left
+-- alone: a run of fewer than three words, so that a short item does not
+-- grow wider than its box; two words of text longer than 30 characters,
+-- that room at about Latin Modern's 0.49em for a lower-case letter, with
+-- a box's characters; a run with a picture or an \hspace, whose box a line
+-- must not start with, or with a box of \hrulefill, as wide as it is in
+-- TeX; a verbatim block; a heading, which the stylesheet balances; the
+-- table of contents; and a run in a table cell, a minipage, a \parbox, a
+-- subfigure, or multicols, whose column may be narrower than that room.
+local run_blocks = {p = true, div = true, li = true, dd = true, dt = true,
+  figcaption = true, caption = true, blockquote = true, aside = true}
+local longest_pair = 30
+
+local function in_box(el)
+  return dom.closest(el, function(up)
+    return up:get_element_name() == "td" or up:get_element_name() == "th"
+      or dom.has_class(up, "multicolumn") or dom.has_class(up, "minipage") or dom.has_class(up, "tex8web-minipages")
+      or dom.has_class(up, "tex8web-parbox") or dom.has_class(up, "tex8web-varwidth")
+      or dom.has_class(up, "tex8web-subfloat") or dom.has_class(up, "tex8web-multicols")
+  end) ~= nil
+end
+
+local function keeps_lines(el)
+  local name = el:get_element_name()
+  return name:match("^h%d$") or is_verbatim(el) or is_math(el) or dom.has_class(el, "tableofcontents")
+end
+
+-- the runs in nodes, each a list of its leaves in order: text nodes, ~s
+-- (tie), formulas (math), and other elements that hold no place to break,
+-- as a box or \verb text. A line break or a displayed formula inside an
+-- inline element, as in an \emph, ends a run too. A run with a picture or
+-- an \hspace is left out.
+local function runs_of(nodes)
+  local runs, leaves, ok = {}, {}, true
+  local function finish()
+    if ok and #leaves > 0 then runs[#runs + 1] = leaves end
+    leaves, ok = {}, true
+  end
+  local function walk(node)
+    if node:is_text() then
+      leaves[#leaves + 1] = {node = node}
+    elseif not node:is_element() or dom.has_class(node, "tex8web-qed") or dom.has_class(node, "marginnote") then
+      -- (tex4ht's stylesheet floats a \marginnote into the margin)
+      return
+    elseif is_nbsp(node) or dom.has_class(node, "tex8web-labelsep") then
+      -- (the space after a theorem's head, like a ~, is no space to tie)
+      leaves[#leaves + 1] = {node = node, tie = true}
+    elseif is_inline_math(node) then
+      leaves[#leaves + 1] = {node = node, math = true}
+      -- (the space text.sized_math_spaces moved into the formula)
+      local children = node:get_children()
+      if children[#children]:is_text() and children[#children]:get_text():find("^%s+$") then
+        leaves[#leaves + 1] = {node = node, space = true}
+      end
+    elseif ends_line(node) or dom.has_class(node, "tex8web-hfill-gap") then
+      finish()
+    elseif is_hspace(node) or dom.has_class(node, "tex8web-fillbox") or pictures[node:get_element_name()]
+        or #node:query_selector("img, svg, table") > 0 then
+      ok = false
+    elseif dom.has_class(node, "tex8web-nowrap") or dom.has_class(node, "tex8web-term")
+        or dom.has_class(node, "tex8web-intertext") or dom.has_class(node, "tex8web-nolinkurl")
+        or dom.has_class(node, "tex8web-hfill-line") or inline(node) and node:get_element_name() ~= "code" then
+      for _, child in ipairs(node:get_children()) do walk(child) end
+    elseif node:get_text():find("%S") then
+      leaves[#leaves + 1] = {node = node}
+    end
+  end
+  for _, node in ipairs(nodes) do walk(node) end
+  finish()
+  return runs
+end
+
+-- node replaced among its parent's children by the nodes in list
+local function replace(node, list)
+  local children = {}
+  for _, child in ipairs(node:get_parent():get_children()) do
+    if child == node then
+      for _, new in ipairs(list) do children[#children + 1] = new end
+    else
+      children[#children + 1] = child
+    end
+  end
+  dom.set_children(node:get_parent(), children)
+end
+
+-- the whitespace at the places in gap, each a leaf and a byte, the last
+-- first, made one ~ at the first
+local function tie(leaves, gap)
+  local bytes = {}
+  for _, at in ipairs(gap) do
+    bytes[at[1]] = bytes[at[1]] or {}
+    bytes[at[1]][at[2]] = true
+  end
+  local first = gap[#gap]
+  -- (a space alone between two spans of text in a font, as tex4ht writes
+  -- at a line end of the source in \small text, becomes a ~ in the font of
+  -- the text after it: at the paragraph's size, the tie's box would reach
+  -- below a footnote's. The ~ stays where the space was, outside the
+  -- spans, as a space that tex4ht wrote inside a span is tied there.)
+  local alone = leaves[first[1]].node
+  local after = alone:get_next_node()
+  if alone:get_text():find("^%s+$") and font_span(alone:get_prev_node()) and font_span(after) then
+    local nbsp = new_tie(after, true)
+    -- the font classes first, as the stylesheet's font rules match [class^="ptmr7t-"]
+    nbsp:set_attribute("class", after:get_attribute("class") .. " " .. nbsp:get_attribute("class"))
+    replace(alone, {nbsp})
+    bytes[first[1]], first = nil, {}
+  end
+  for k, drop in pairs(bytes) do
+    local node, kept, list = leaves[k].node, {}, {}
+    local text = node:get_text()
+    for i = 1, #text do
+      if k == first[1] and i == first[2] then
+        list[#list + 1] = node:create_text_node(table.concat(kept))
+        list[#list + 1], kept = new_tie(node:get_parent(), true), {}
+      elseif not drop[i] then
+        kept[#kept + 1] = text:sub(i, i)
+      end
+    end
+    if k == first[1] then
+      list[#list + 1] = node:create_text_node(table.concat(kept))
+      replace(node, list)
+    else
+      dom.set_node_text(node, table.concat(kept))
+    end
+  end
+end
+
+-- the child of ancestor that holds node, or node if it is one
+local function child_holding(ancestor, node)
+  while node:get_parent() ~= ancestor do node = node:get_parent() end
+  return node
+end
+
+local function holds(el, node)
+  repeat node = node:get_parent() until not node or node == el
+  return node == el
+end
+
+-- whether el holds a line end
+local function breaks_line(el)
+  local found = false
+  el:traverse_elements(function(node)
+    found = found or ends_line(node) or dom.has_class(node, "tex8web-hfill-gap")
+  end)
+  return found
+end
+
+-- the nodes from leaf s, from its byte i, to leaf f, to its byte j, put in
+-- a tex8web-nowrap span of class tex8web-last, in the nearest element that
+-- holds both. A text node, or a span of text in tex4ht's fonts, is split
+-- where the span starts or ends. Another element is put in whole if the
+-- span starts at its first leaf, or if it is a tex8web-nowrap span, and,
+-- at the end, if it holds no line end; if not, nothing is done. Returns
+-- the text split off before the span.
+local function keep_together(leaves, s, i, f, j)
+  local a, b = leaves[s].node, leaves[f].node
+  local parent = b:get_parent()
+  while not holds(parent, a) do parent = parent:get_parent() end
+  local from, to = child_holding(parent, a), child_holding(parent, b)
+  local function splits(child, node)
+    return child == node and node:is_text() or span_text(child) and child:get_children()[1] == node
+  end
+  local first, last, head, tail = from, to
+  if splits(to, b) then
+    local text = text_of(to)
+    last, tail = with_text(parent, to, text:sub(1, j)), j < #text and with_text(parent, to, text:sub(j + 1))
+    if from == to then first = last end
+  elseif breaks_line(to) then
+    return
+  end
+  if splits(from, a) then
+    local text = text_of(first)
+    head, first = i > 1 and with_text(parent, first, text:sub(1, i - 1)), with_text(parent, first, text:sub(i))
+    if from == to then last = first end
+  elseif not (dom.has_class(from, "tex8web-nowrap") or i == 1 and not holds(from, leaves[s - 1].node)) then
+    return
+  end
+  local span = parent:create_element("span", {class = "tex8web-nowrap tex8web-last"})
+  local children, inside = {}, false
+  for _, child in ipairs(parent:get_children()) do
+    if child == from then
+      if head then children[#children + 1] = head end
+      children[#children + 1] = span
+      span:add_child_node(first)
+      inside = from ~= to
+      if not inside and tail then children[#children + 1] = tail end
+    elseif child == to then
+      span:add_child_node(last)
+      if tail then children[#children + 1] = tail end
+      inside = false
+    elseif inside then
+      span:add_child_node(child)
+    else
+      children[#children + 1] = child
+    end
+  end
+  dom.set_children(parent, children)
+  return head
+end
+
+-- the run's last two words kept together, as above
+local function last_two(leaves)
+  -- (from the end: 0 after the last word, 1 in it, 2 between the two
+  -- words, 3 in the word before, 4 before it, 5 in a word before that)
+  local state, gap, math, box, hyphen, chars, trailing = 0, {}, false, false, false, 0, {}
+  local s, i, f, j, last_start
+  local function space(k, n)
+    if state == 1 then state = 2 elseif state == 3 then state = 4 end
+    if state == 2 and n then gap[#gap + 1] = {k, n} end
+  end
+  local function shown(k, n)
+    if state == 0 then
+      for _, node in ipairs(trailing) do node:remove_node() end
+    end
+    if state == 0 then state, f, j = 1, k, n elseif state == 2 then state = 3 elseif state == 4 then state = 5 end
+    if state == 1 then last_start = {k, n or 1} end
+    if state == 3 then s, i = k, n or 1 end
+  end
+  for k = #leaves, 1, -1 do
+    local leaf = leaves[k]
+    if leaf.tie then
+      if state ~= 0 and state < 3 then return end
+      -- (a ~ at the end of a run after a word, as after a theorem's head
+      -- before a list, shows nothing in TeX, which drops the space at a
+      -- line end; on the page, it would reach past the line's end. A ~
+      -- alone, as in an empty cell, keeps its line's height.)
+      if state == 0 and is_nbsp(leaf.node) then trailing[#trailing + 1] = leaf.node end
+      space(k)
+    elseif leaf.space then
+      space(k)
+    elseif leaf.node:is_text() then
+      local text = leaf.node:get_text()
+      for n = #text, 1, -1 do
+        if text:sub(n, n):find("%s") then
+          space(k, n)
+        else
+          shown(k, n)
+          if state == 5 then break end
+          -- (bytes that start a character)
+          if text:byte(n) < 0x80 or text:byte(n) >= 0xC0 then chars = chars + 1 end
+          hyphen = hyphen or state == 1 and text:sub(n, n) == "-"
+        end
+      end
+    else
+      shown(k)
+      math = math or state < 5 and leaf.math
+      box = box or state < 5 and leaf.node:get_element_name() ~= "code"
+      -- (a box or \verb text, as long as its characters)
+      if state < 5 and not leaf.math then chars = chars + (utf8.len(leaf.node:get_text()) or #leaf.node:get_text()) end
+    end
+    if state == 5 then break end
+  end
+  if state ~= 5 then return end
+  if math then
+    keep_together(leaves, s, i, f, j or 1)
+    return
+  end
+  if chars > longest_pair then return end
+  -- (a line may break before or after a box, an inline-block, also next to
+  -- a ~ with a word joiner, in Chrome 158)
+  if box then
+    keep_together(leaves, s, i, f, j or 1)
+    return
+  end
+  -- (a hyphen in the last word, outside a URL, whose text is the address,
+  -- may break: the word is kept whole. U+2011 would change the text that
+  -- is copied and found.)
+  if hyphen and not dom.closest(leaves[f].node:get_parent(), function(up)
+      return dom.has_class(up, "url") or dom.has_class(up, "path") or dom.has_class(up, "tex8web-nolinkurl")
+    end) then
+    local head = keep_together(leaves, last_start[1], last_start[2], f, j or 1)
+    if head then leaves[last_start[1]].node = head:is_text() and head or head:get_children()[1] end
+  end
+  tie(leaves, gap)
+end
+
+function M.last_words(document)
+  document:traverse_elements(function(el)
+    if not run_blocks[el:get_element_name()]
+        or dom.closest(el, keeps_lines) or in_box(el) then
+      return
+    end
+    for _, leaves in ipairs(runs_of(el:get_children())) do last_two(leaves) end
   end)
 end
 

@@ -1115,10 +1115,11 @@ function tex8web(config, tex, sizes) {
     });
   }
   // the tex8web-nowrap span of text.no_break_spaces around the math, or null
+  // (not one of text.last_words, which lastWords keeps only where it fits)
   function nowrapOf(math, adaptor) {
     const holder = adaptor.parent(math.start.node);
     const nowrap = holder && hasClass(adaptor, holder, 'mathjax-inline') && adaptor.parent(holder);
-    return nowrap && hasClass(adaptor, nowrap, 'tex8web-nowrap') ? nowrap : null;
+    return nowrap && hasClass(adaptor, nowrap, 'tex8web-nowrap') && !hasClass(adaptor, nowrap, 'tex8web-last') ? nowrap : null;
   }
   // the number of characters that text.no_break_spaces keeps on the line
   // before and after the math, each given 1em of the line's room
@@ -1145,6 +1146,100 @@ function tex8web(config, tex, sizes) {
       const room = hasClass(adaptor, node, 'tex8web-hspace-box') || hasClass(adaptor, node, 'tex8web-hspace-star') ? 12 : 6;
       return sum + (width > 0 ? Math.min(width, wideMath + 2.5 - room) : 0);
     }, 0);
+  }
+  // A run's last two words kept on one line (text.last_words), where one
+  // is this formula: a piece of a formula between two of its row's breaks
+  // is a word. In a run that ends in the formula, a formula that breaks
+  // keeps its last two pieces together, and the word before it is let go;
+  // a formula that does not is kept with the word before. A formula before
+  // the last word keeps its last piece with it. Where the two are wider
+  // than the room of wide math, nothing is kept. Text is counted at 0.5em
+  // a character, about Latin Modern's 0.49em for a lower-case letter. A
+  // formula before another in the span leaves its last piece's width for
+  // the last formula to count. A formula whose breaks are all inside an
+  // mstyle, as in \displaystyle, keeps its last break if it fits whole.
+  // MathJax's stylesheet lets a line break at an mjx-break even in a
+  // nowrap span, so the stylesheet keeps one marked tex8web-keep.
+  const lastWidths = new WeakMap();
+  function lastWords(math, adaptor, core, top, width, limit) {
+    // (math that ui/lazy typesets later may have a start node out of the
+    // page: its text is not known, as in nowrapOf)
+    const holder = adaptor.parent(math.start.node);
+    let span = holder;
+    while (span && adaptor.kind(span) !== 'body' && !hasClass(adaptor, span, 'tex8web-last')) span = adaptor.parent(span);
+    if (!span || adaptor.kind(span) === 'body') return;
+    // the text in the span, outside formulas, before and after this one,
+    // and whether another formula follows it
+    const text = [[], []];
+    let after = 0, following = false;
+    const walk = node => {
+      if (node === holder) after = 1;
+      else if (adaptor.kind(node) === '#text') text[after].push(adaptor.value(node));
+      else if (hasClass(adaptor, node, 'mathjax-inline')) following ||= after === 1;
+      else adaptor.childNodes(node).forEach(walk);
+    };
+    adaptor.childNodes(span).forEach(walk);
+    const [before, behind] = text.map(parts => parts.join(''));
+    const ems = chars => 0.5 * [...chars.trim().replace(/\s+/g, ' ')].length;
+    // the width of each part of the top row between its breaks
+    const nodes = adaptor.childNodes(core);
+    const pieces = nodes.filter(node => adaptor.kind(node) !== 'mjx-break');
+    const row = top.childNodes[0], wrappers = row && row.node.isInferred ? row.childNodes : [];
+    const parts = [0];
+    if (pieces.length < nodes.length) {
+      if (wrappers.length !== pieces.length) {
+        throw new Error(`tex8web: ${wrappers.length} widths for ${pieces.length} parts of ${math.math}`);
+      }
+      let i = 0;
+      for (const node of nodes) {
+        if (adaptor.kind(node) === 'mjx-break') parts.push(0);
+        else parts[parts.length - 1] += width(wrappers[i++]);
+      }
+    }
+    const own = parts.length > 1 ? parts.at(-1) : width(top);
+    if (following) {
+      // (by the formula's place, as a formula typeset again replaces its width)
+      if (!lastWidths.has(span)) lastWidths.set(span, new Map());
+      lastWidths.get(span).set(holder, own);
+      return;
+    }
+    // (text.last_words splits a span of tex4ht's font at the word it
+    // keeps. Let go, the halves are joined, text too, as make4ht's
+    // joincharacters joins them in a prerendered page: Chrome 158 draws
+    // text split over two nodes up to a pixel apart from the same text in
+    // one.)
+    // (a span of tex4ht's fonts: each class ends in - or has -<digit>, as
+    // dom.is_font_class)
+    const font = node => node && adaptor.kind(node) === 'span' && adaptor.allAttributes(node).length === 1
+      && (adaptor.getAttribute(node, 'class') || '').split(/\s+/).every(name => /-$|-\d/.test(name));
+    // (the node left in b's place)
+    const join = (a, b) => {
+      if (!font(a) || !font(b) || adaptor.getAttribute(a, 'class') !== adaptor.getAttribute(b, 'class')) return b;
+      const [last, first] = [adaptor.lastChild(a), adaptor.firstChild(b)];
+      for (const node of [...adaptor.childNodes(b)]) adaptor.append(a, node);
+      adaptor.remove(b);
+      if (last && first && adaptor.kind(last) === '#text' && adaptor.kind(first) === '#text') {
+        adaptor.replace(adaptor.text(adaptor.value(last) + adaptor.value(first)), last);
+        adaptor.remove(first);
+      }
+      return a;
+    };
+    const letGo = () => {
+      const nodes = [...adaptor.childNodes(span)], [before, after] = [adaptor.previous(span), adaptor.next(span)];
+      for (const node of nodes) adaptor.insert(node, span);
+      adaptor.remove(span);
+      const head = join(before, nodes[0]);
+      join(nodes.length > 1 ? nodes.at(-1) : head, after);
+    };
+    const breaks = adaptor.tags(core, 'mjx-break');
+    if (!/\s/.test(behind.trimEnd()) && breaks.length) {
+      letGo();
+      const [kept, fit] = parts.length > 1 ? [nodes.filter(node => adaptor.kind(node) === 'mjx-break').at(-1), parts.at(-2) + parts.at(-1)]
+        : [breaks.at(-1), width(top)];
+      if (fit + ems(behind) <= limit) adaptor.setAttribute(kept, 'tex8web-keep', 'true');
+    } else if (own + [...(lastWidths.get(span)?.values() ?? [])].reduce((a, b) => a + b, 0) + ems(before + behind) > limit) {
+      letGo();
+    }
   }
   function widen(math, doc) {
     // (math that ui/lazy typesets later, when in view, comes here then)
@@ -1185,6 +1280,7 @@ function tex8web(config, tex, sizes) {
           }
         }
       };
+      lastWords(math, adaptor, core, top, width, limit);
       if (!breaks(core) && !adaptor.getAttribute(core, 'breakable')) {
         // (less the room of an \hspace kept before or after it)
         if (width(top) <= room(math, adaptor, lead + space)) return;

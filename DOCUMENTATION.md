@@ -481,6 +481,8 @@ After `\hfill` in a paragraph, a heading, or a caption, the rest of the line is 
 
 `\break`, `\linebreak`, and `\linebreak[4]` end the line, as in the PDF. `\linebreak[n]` with n below 4 does not.
 
+The last two words of each paragraph, list item, and caption are kept on one line at every screen width, as a `~` before the last word keeps them in TeX. So are the last two words before and after a displayed formula or a `\\`. A formula counts as one word, and as one more for each place where TeX may break it, after a relation such as `=` or an operator such as `+`. A paragraph of fewer than three words is left as it is. So are a verbatim block, a paragraph with an `\hspace`, a fill such as `\hrulefill`, or a picture, and two words too wide to fit on a phone's line together. Text in a table cell, a minipage, a `\parbox`, a `varwidth`, a `multicols`, a subfigure, or a margin note is also left as it is. A hyphen in the last word does not start a new line.
+
 ### Tables
 
 Each cell has `\tabcolsep` at its sides, as in the PDF, unless `@{}` removes it.
@@ -616,7 +618,7 @@ These differences cannot be turned off.
 
 ### Screen width and page numbers
 
-- Lines break to fit the screen, so they end at other words than in the PDF. On a narrow screen, in Chrome and Safari, a paragraph seldom ends with one word alone on its last line. A heading or a table of contents entry that wraps has lines of about equal length.
+- Lines break to fit the screen, so they end at other words than in the PDF. A paragraph ends with two words or more on its last line, as described in [Line breaks](#line-breaks). A heading or a table of contents entry that wraps has lines of about equal length.
 - A picture is at its PDF size until the column is narrower than the picture, and then scaled down to the column width.
 - Minipages and subfigures, subfig's subfloats among them, that share a line in the PDF are side by side at their PDF widths, and wrap on a narrow screen.
 - Display math, tables, verbatim blocks, and listings wider than the column scroll sideways. With JavaScript on, these blocks fade out at an edge where more of the block is hidden.

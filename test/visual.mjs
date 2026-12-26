@@ -501,6 +501,8 @@ const ties = `(() => {
   const wrong = spans.flatMap(span => {
     const tie = span.cloneNode(true), space = document.createElement('tex8web-probe');
     space.textContent = ' ';
+    // (in the font of a ~ that takes a font's classes, text.last_words)
+    space.className = [...span.classList].filter(name => !name.startsWith('tex8web-')).join(' ');
     tie.style.display = 'inline-block';
     space.style.cssText = 'display: inline-block; white-space: pre';
     span.after(tie, space);
@@ -516,6 +518,159 @@ const ties = `(() => {
     ];
   });
   return { checked: spans.length, wrong };
+})()`;
+
+// Each run of text with three words or more has two words or more on its
+// last line, and the last line of a run that text.last_words changed is
+// not past its block. A formula's pieces between its breaks count as
+// words. Left out: runs in table cells, minipages, multicols, subfigures,
+// and margin notes; positioned or floated boxes; a run with an \\hspace,
+// a fill box, or a picture; and one whose last two words are wider than
+// 13.5em less the indent of the lists and quotes around it, end in a
+// formula marked tex8web-wide, or hold more than 30 characters of text
+// and boxes. The build leaves alone two words wider than 15em less that
+// indent, and counts a character of text as 0.5em, more than most are. A
+// run is counted as the build sees it: a paragraph, list item, or
+// caption, or its part before or after a displayed formula or a line
+// break. Failures: [the run's end, what is wrong]
+const lastWords = `(() => {
+  const SKIP = '.tex8web-toc, .tex8web-controls, pre, code, h1, h2, h3, h4, h5, h6, .tableofcontents, td, th, .multicolumn, .minipage, .tex8web-minipages, .tex8web-parbox, .tex8web-varwidth, .tex8web-subfloat, .tex8web-multicols, .marginnote';
+  const ATOM = 'mjx-container, img, svg';
+  const BREAK = 'mjx-container[display], br, div, table, ul, ol, dl, pre, figure, p, li, dd, dt, blockquote, aside, .tex8web-hfill-gap';
+  // (a positioned or floated box is not in the line it sits in)
+  const outside = e => { const cs = getComputedStyle(e); return /absolute|fixed/.test(cs.position) || cs.float !== 'none'; };
+  const blocks = [...document.querySelectorAll('main :is(p, li, dd, dt, figcaption, td, th, div, blockquote, aside)')]
+    .filter(b => !b.closest(SKIP) && !outside(b) && b.getClientRects().length);
+  // a block's runs: [nodes, exempt], the nodes text nodes and formulas whole
+  const runs = b => {
+    const out = [[[], false]];
+    const walk = n => {
+      for (const c of n.childNodes) {
+        if (c.nodeType === 3) out.at(-1)[0].push(c);
+        else if (c.nodeType !== 1 || c.matches('.tex8web-label, .tex8web-qed, .marginnote') || outside(c)) continue;
+        else if (c.matches('.tex8web-hspace, .tex8web-fillbox, img, svg')) out.at(-1)[1] = true;
+        else if (c.matches(BREAK)) out.push([[], false]);
+        else if (c.matches(ATOM)) out.at(-1)[0].push(c);
+        else if (c.matches('code') || c.closest('code')) out.at(-1)[0].push(c);
+        else walk(c);
+      }
+    };
+    walk(b);
+    return out.filter(([r]) => r.some(u => u.nodeType === 1 || /\\S/.test(u.data)));
+  };
+  const words = us => us.map(u => u.nodeType === 1 ? 'X' : u.data).join('').split(/[ \\t\\n\\r\\f]+/).filter(Boolean).length;
+  const range = document.createRange();
+  const lines = (us, lh) => {
+    const rects = [];
+    for (const u of us) {
+      if (u.nodeType === 1) rects.push(...u.getClientRects());
+      else { range.selectNodeContents(u); rects.push(...range.getClientRects()); }
+    }
+    const ls = [];
+    for (const q of rects.sort((x, y) => x.top - y.top)) {
+      if (q.width < 0.5) continue;
+      const c = (q.top + q.bottom) / 2;
+      const l = ls.find(l => Math.abs(l.c - c) < lh * 0.4);
+      if (l) l.right = Math.max(l.right, q.right);
+      else ls.push({ c, right: q.right });
+    }
+    return ls.sort((x, y) => x.c - y.c);
+  };
+  // words on a run's last line, counted from its end; 2 means two or more
+  const lastLineWords = us => {
+    let top = null, bottom = null, words = 0, inWord = false;
+    const same = q => q.bottom > top + 2 && q.top < bottom - 2;
+    const at = q => {
+      if (top === null) { top = q.top; bottom = q.bottom; return true; }
+      return same(q);
+    };
+    for (let k = us.length - 1; k >= 0; k--) {
+      const u = us[k];
+      if (u.nodeType === 1) {
+        // (a formula broken over lines has a box on each)
+        const q = [...u.getClientRects()].filter(q => q.width >= 0.5).at(-1);
+        if (!q) continue;
+        if (!at(q)) return words;
+        if (!inWord) { words++; inWord = true; }
+        for (const br of u.querySelectorAll('mjx-break')) {
+          const b = br.getBoundingClientRect();
+          if (b.height && same(b)) words++;
+        }
+        if (words > 1) return 2;
+        continue;
+      }
+      for (let i = u.data.length - 1; i >= 0; i--) {
+        const space = /\\s/.test(u.data[i]);
+        range.setStart(u, i); range.setEnd(u, i + 1);
+        const q = range.getClientRects()[0];
+        if (q && q.width >= 0.5 && !at(q)) return words;
+        if (space) inWord = false;
+        else if (!inWord) { words++; inWord = true; }
+        if (words > 1) return 2;
+      }
+    }
+    return 0;
+  };
+  // the width of the run's last two words, as one line, in px, and the
+  // number of their characters of text, or Infinity with a picture
+  const pairWidth = us => {
+    let w = 0, state = 0, chars = 0;
+    for (let k = us.length - 1; k >= 0 && state < 4; k--) {
+      const u = us[k];
+      if (u.nodeType === 1) {
+        if (u.localName !== 'mjx-container') chars += u.textContent.trim() ? [...u.textContent].length : Infinity;
+        // (a formula's pieces between its breaks are words)
+        const pieces = [[]];
+        for (const c of u.querySelector('mjx-math')?.children || [u]) {
+          if (c.localName === 'mjx-break') pieces.push([]);
+          else pieces.at(-1).push(c);
+        }
+        for (let p = pieces.length - 1; p >= 0 && state < 4; p--) {
+          if (state === 0 || state === 2) state++;
+          w += pieces[p].reduce((sum, c) => sum + c.getBoundingClientRect().width, 0);
+          if (p > 0 && (state === 1 || state === 3)) state++;
+        }
+        continue;
+      }
+      for (let i = u.data.length - 1; i >= 0 && state < 4; i--) {
+        const space = /[ \\t\\n\\r\\f]/.test(u.data[i]);
+        if (space ? state === 1 || state === 3 : state === 0 || state === 2) state++;
+        if (state === 4) break;
+        if (!space && state) { range.setStart(u, i); range.setEnd(u, i + 1); w += range.getBoundingClientRect().width; chars++; }
+      }
+    }
+    return [w, chars];
+  };
+  const em = parseFloat(getComputedStyle(document.body).fontSize);
+  // (the room is less the indent of the lists and quotes around the run)
+  const main = document.querySelector('main');
+  const left = main.getBoundingClientRect().left + parseFloat(getComputedStyle(main).paddingLeft);
+  let checked = 0;
+  const wrong = [];
+  for (const b of blocks) {
+    const cs = getComputedStyle(b);
+    const lh = parseFloat(cs.lineHeight) || 20;
+    const edge = b.getBoundingClientRect().right - parseFloat(cs.paddingRight);
+    for (const [us, exempt] of runs(b)) {
+      if (exempt || words(us) < 3) continue;
+      checked++;
+      const ls = lines(us, lh);
+      const text = us.map(u => u.nodeType === 3 ? u.data : '$').join('').replace(/\\s+/g, ' ').trim();
+      const name = text.slice(-40);
+      // (the last line of a run the build changed)
+      const marked = us.some(u => (u.nodeType === 1 ? u : u.parentElement).closest('.tex8web-last'));
+      if (marked && ls.length && ls.at(-1).right > edge + 1) wrong.push([name, \`past its block by \${(ls.at(-1).right - edge).toFixed(1)}px\`]);
+      if (ls.length < 2) continue;
+      if (lastLineWords(us) === 1) {
+        const [w, chars] = pairWidth(us);
+        const wide = us.at(-1).nodeType === 1 && us.at(-1).hasAttribute('tex8web-wide');
+        const indent = Math.max(0, b.getBoundingClientRect().left + parseFloat(cs.paddingLeft) - left);
+        // (more than 30 characters of text, as the build)
+        if (!wide && chars <= 30 && w <= 13.5 * em - indent) wrong.push([name, \`one word on its last line (the two \${(w / em).toFixed(1)}em)\`]);
+      }
+    }
+  }
+  return { checked, wrong };
 })()`;
 
 // The weight and style of each TS1 symbol's span, of a class such as
@@ -3832,7 +3987,7 @@ const leaderRow = text => `(() => {
   return [width / em, (glyphs[0].left - left) / em, (glyphs.at(-1).right - left) / em, lines, past];
 })()`;
 const leaderRows = {
-  'test-titlerule-row': [['Text before the row.', 10, 0.061, 9.940], ['Dots:', 22.762, 0.045, 22.718],
+  'test-titlerule-row': [['Text before the', 10, 0.061, 9.940], ['Dots:', 22.762, 0.045, 22.718],
     ['Plain:', 17.072, 0.361, 16.639], ['Centered:', 17.072, 0.398, 16.675], ['Expanded:', 17.072, 0.365, 16.706],
     ['Close:', 17.072, 0.212, 16.589], ['Tight:', 17.072], ['Short:', 8.536]],
 };
@@ -4153,20 +4308,15 @@ const decimals = { 'test-dcolumn': 19, 'test-dcolumn-hyperref': 1 };
 // is shrunk to the column. The baseline is found with a zero-size
 // inline-block right after the picture, on the picture's line. Checked
 // with JavaScript off, on a wide screen and on a phone. hangs has the
-// shares in the page's order. The page's lines break greedily while the
-// probe is in: with text-wrap-style: pretty, Chrome may break a line
-// before the probe, which has no width. Failures: [the picture, what is
-// wrong]
+// shares in the page's order. Failures: [the picture, what is wrong]
 const hung = `(shares => {
   const pictures = [...document.querySelectorAll('img[style*="vertical-align"]')];
   const wrong = pictures.flatMap((img, i) => {
     const probe = document.createElement('tex8web-probe');
     probe.style.cssText = 'display: inline-block; width: 0; height: 0';
-    document.body.style.textWrapStyle = 'auto';
     img.after(probe);
     const box = img.getBoundingClientRect(), below = box.bottom - probe.getBoundingClientRect().bottom;
     probe.remove();
-    document.body.style.textWrapStyle = '';
     const want = shares[i] * box.height;
     return Math.abs(below - want) > 0.5
       ? [[img.alt || img.getAttribute('src'), \`\${below.toFixed(1)}px of \${box.height.toFixed(1)}px below the baseline, not \${want.toFixed(1)}px\`]] : [];
@@ -5042,18 +5192,15 @@ const chemFormulas = ({ breaking = {}, scrolling = {}, short = {}, other = {}, f
       }
     } else if (!(start in breaking) && !(start in other) && lines.length === 1) {
       // a short formula: on the text's baseline, as found by a box of no
-      // height after it and one at the start of its math, with the lines
-      // broken greedily, as for hung
+      // height after it and one at the start of its math
       const probe = () => Object.assign(document.createElement('span'),
         { style: 'display: inline-block; width: 0; height: 0; margin: 0; padding: 0; border: 0' });
       const outside = probe(), inside = probe(), core = math.querySelector('mjx-math');
-      document.body.style.textWrapStyle = 'auto';
       math.after(outside);
       core.prepend(inside);
       const off = inside.getBoundingClientRect().bottom - outside.getBoundingClientRect().bottom;
       outside.remove();
       inside.remove();
-      document.body.style.textWrapStyle = '';
       if (Math.abs(off) > 0.5) problems.push(\`\${off.toFixed(2)}px below the text's baseline\`);
       // and not in a box that scrolls, which would clip what it draws past
       // its box, as \\smash and \\mathrlap do
@@ -6712,7 +6859,10 @@ const boxedListingScroll = `(() => {
   }
   for (const name of ['itemfirst', 'itemstart']) {
     const code = listed(name), label = code?.closest('li')?.querySelector('.tex8web-label');
-    const text = code && [...code.closest('p').childNodes].find(node => node.nodeType === 3 && /\\w/.test(node.data));
+    // (the text after the listing, in a span when it holds the last words)
+    const walker = code && document.createTreeWalker(code.closest('p'), NodeFilter.SHOW_TEXT);
+    let text = null;
+    while (walker?.nextNode()) if (!code.contains(walker.currentNode) && /\\w/.test(walker.currentNode.data)) { text = walker.currentNode; break; }
     if (!label || !text) { problems.push(\`no label or no text in the item of \${name}A();\`); continue; }
     const range = document.createRange(); range.selectNodeContents(text);
     const gap = label.getBoundingClientRect().bottom - range.getBoundingClientRect().bottom;
@@ -6936,7 +7086,7 @@ const built = async doc => (await Promise.all(builds.filter(b => b.doc === doc).
 // the subjects each check found over the run: a check with none has
 // tested nothing
 const ran = { spaced: 0, tablesSpaced: 0, blocksSpaced: 0, misaligned: 0, sidenotes: 0, filled: 0, algorithms: 0, labeled: 0, ties: 0,
-  symbolFaces: 0 };
+  symbolFaces: 0, lastWords: 0 };
 
 async function compare(chrome, doc, ok) {
   const dir = testDir(doc, 'visual');
@@ -7332,9 +7482,17 @@ async function compare(chrome, doc, ok) {
           const labels = await page.evaluate(labeled);
           ran.labeled += labels.checked;
           for (const [text, what] of labels.wrong) problems.push(`${html}: the item "${text}": ${what}`);
-          const tied = await page.evaluate(ties);
+          // (in a page of its own: after its probes in a line are removed,
+          // Chrome 158 can draw the line's text 1px off from a page not
+          // changed, which the screens below would show)
+          const tied = await chrome.withPage(pathToFileURL(file).href, { javascript: false, height: screen }, at => at.evaluate(ties));
           ran.ties += tied.checked;
           for (const [text, what] of tied.wrong) problems.push(`${html}: the tie in "${text}": ${what}`);
+          for (const width of [1400, 390]) {
+            const runs = await chrome.withPage(pathToFileURL(file).href, { javascript: false, width, height: screen }, at => at.evaluate(lastWords));
+            ran.lastWords += runs.checked;
+            for (const [text, what] of runs.wrong) problems.push(`${html} at ${width}px: the run ending "${text}": ${what}`);
+          }
           const symbols = await page.evaluate(symbolFaces);
           ran.symbolFaces += symbols.checked;
           for (const [font, got, want] of symbols.wrong) problems.push(`${html}: the TS1 symbol of .${font}: ${got}, not ${want}`);

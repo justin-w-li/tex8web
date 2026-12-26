@@ -3811,9 +3811,12 @@ async function phoneClipping(chrome, file) {
       }
       if (!n.clipped) continue;
       const shown = n.lines.filter(l => l.bottom <= n.end + 0.5).length, through = n.lines.filter(l => l.top < n.end - 0.5 && l.bottom > n.end + 0.5).length;
-      // (a plain note's lines are a pitch apart, so five fit)
+      // (a plain note's lines are a pitch apart, so five fit. The next
+      // line may be the last words of the last line shown, which the room
+      // for the ellipsis moves to a line of their own above a display.)
       const plain = !n.formula || n.formula === '5,6';
-      if (!shown || through || n.lines[shown].bottom <= n.pad + (phoneShown + 0.5) * n.pitch || (plain && shown !== phoneShown)) {
+      const moved = n.formula.split(',').map(Number).includes(shown + 2);
+      if (!shown || through || (!moved && n.lines[shown].bottom <= n.pad + (phoneShown + 0.5) * n.pitch) || (plain && shown !== phoneShown)) {
         problems.push(`${name}: ${shown} lines shown, ${through} cut through, and the next ending ${((n.lines[shown].bottom - n.pad) / n.pitch).toFixed(1)} pitches below its padding`);
       }
       if (n.edge !== 'none') problems.push(`${name}: an edge below, ${n.edge}`);

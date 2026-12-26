@@ -28,6 +28,101 @@ local function tmpfile(content)
 end
 
 return {
+  ["text.last_words: a run ends at a displayed formula inside an inline element, and goes into a term"] = function()
+    local d = parse("<ul><li><em>one two three<div class=\"mathjax-block\">\\[x\\]</div>four</em> five six</li></ul>"
+      .. "<p>is called an <span class=\"tex8web-term\"><span class=\"cmbx-10\">oblique projection</span></span>.</p>")
+    text.last_words(d)
+    equal(body(d), "<ul><li><em>one two<span class='tex8web-nbsp tex8web-last'> </span>three<div class='mathjax-block'>\\[x\\]</div>four</em>"
+      .. " five<span class='tex8web-nbsp tex8web-last'> </span>six</li></ul>"
+      .. "<p>is called an <span class='tex8web-term'><span class='cmbx-10'>oblique<span class='tex8web-nbsp tex8web-last'> </span>projection</span></span>.</p>")
+  end,
+
+  ["text.last_words: two words of text joined by a ~, a last word with a hyphen kept whole, not in a URL"] = function()
+    local d = parse("<p>It is non-expansive.\n</p><p>A <span class=\"cmti-10\">third word</span> here</p>"
+      .. "<p>see <span class=\"url\">a-b.org</span></p><p>at the <span class=\"cmtt-10\">--no-verify</span> flag</p>")
+    text.last_words(d)
+    equal(body(d), "<p>It is<span class='tex8web-nbsp tex8web-last'> </span><span class='tex8web-nowrap tex8web-last'>non-expansive.</span>\n</p>"
+      .. "<p>A <span class='cmti-10'>third word</span><span class='tex8web-nbsp tex8web-last'> </span>here</p>"
+      .. "<p>see <span class='url'>a-b.org</span></p>"
+      .. "<p>at the <span class='cmtt-10'>--no-verify</span><span class='tex8web-nbsp tex8web-last'> </span>flag</p>")
+  end,
+
+  ["text.last_words: a ~ at the end of a run dropped, but not a ~ alone"] = function()
+    local d = parse("<p><span class=\"head\">Theorem 1 (A name).  </span><span class=\"tex8web-nbsp\"> </span>\n</p>"
+      .. "<p><span class=\"tex8web-nbsp\"> </span></p>")
+    text.last_words(d)
+    equal(body(d), "<p><span class='head'>Theorem 1 (A<span class='tex8web-nbsp tex8web-last'> </span>name).  </span>\n</p>"
+      .. "<p><span class='tex8web-nbsp'> </span></p>")
+  end,
+
+  ["text.last_words: a ~ for a space alone between spans in a font, in the font after it"] = function()
+    local d = parse("<p><span class=\"cmbx-8\">The note ends</span>\n<span class=\"cmr-8\">here.</span></p>"
+      .. "<p><span class=\"cmbx-10\">The note ends</span> here.</p>")
+    text.last_words(d)
+    equal(body(d), "<p><span class='cmbx-8'>The note ends</span><span class='cmr-8 tex8web-nbsp tex8web-last'> </span><span class='cmr-8'>here.</span></p>"
+      .. "<p><span class='cmbx-10'>The note ends</span><span class='tex8web-nbsp tex8web-last'> </span>here.</p>")
+  end,
+
+  ["text.last_words: two words after leading space, a space in a sized formula, a whole element with a line break"] = function()
+    local d = parse("<li>\n  two words</li>"
+      .. "<p>for all <span class=\"mathjax-inline\" style=\"--tex8web-math-size: 0.9\">\\(x\\) </span>here</p>"
+      .. "<p>one two <em><span class=\"mathjax-inline\">\\(y\\)</span><br />b</em></p>")
+    text.last_words(d)
+    equal(body(d), "<li>\n  two words</li>"
+      .. "<p>for <span class='tex8web-nowrap tex8web-last'>all <span class='mathjax-inline' style='--tex8web-math-size: 0.9'>\\(x\\) </span>here</span></p>"
+      .. "<p>one two <em><span class='mathjax-inline'>\\(y\\)</span><br />b</em></p>")
+  end,
+
+  ["text.last_words: a formula and its neighbor in a span, which nests the span of no_break_spaces"] = function()
+    local math = "<span class=\"mathjax-inline\">\\(x\\)</span>"
+    local d = parse("<p>a set of " .. math .. ".</p><p>so " .. math .. " is closed</p><p>and the set " .. math .. "</p>")
+    text.no_break_spaces(d)
+    text.last_words(d)
+    local out = "<span class='mathjax-inline'>\\(x\\)</span>"
+    equal(body(d), "<p>a set <span class='tex8web-nowrap tex8web-last'>of <span class='tex8web-nowrap'>" .. out .. ".</span></span></p>"
+      .. "<p>so " .. out .. " is<span class='tex8web-nbsp tex8web-last'> </span>closed</p>"
+      .. "<p>and the <span class='tex8web-nowrap tex8web-last'>set " .. out .. "</span></p>")
+  end,
+
+  ["text.last_words: a formula as the word before the last"] = function()
+    local d = parse("<p>so that <span class=\"mathjax-inline\">\\(x\\)</span> holds.</p>")
+    text.last_words(d)
+    equal(body(d), "<p>so that <span class='tex8web-nowrap tex8web-last'><span class='mathjax-inline'>\\(x\\)</span> holds.</span></p>")
+  end,
+
+  ["text.last_words: left alone after a ~, in two words, with an \\hspace or a fill box, in a heading, a cell, or a box"] = function()
+    local hspace = "<span class='tex8web-hspace' style='--tex8web-hspace: 3'> <span></span></span>"
+    local page = "<p>by Lemma<span class='tex8web-nbsp'> </span>3.</p><li>Two words</li>"
+      .. "<p>a b" .. hspace .. "c d</p><h2>A long heading here</h2>"
+      .. "<p>one two <span class='tex8web-fillbox'>three</span></p>"
+      .. "<table><tr><td><p>one two three</p></td></tr></table>"
+      .. "<div class='minipage'><p>one two three</p></div>"
+      .. "<div class='tex8web-multicols'><p>one two three</p></div>"
+    local d = parse(page)
+    text.last_words(d)
+    equal(body(d), page)
+  end,
+
+  ["text.last_words: a box and its neighbor in a span, \\verb text and its neighbor tied"] = function()
+    local d = parse("<p>one two <span class='fbox'>box</span> three.</p><p>one two <code>verb</code> three.</p>")
+    text.last_words(d)
+    equal(body(d), "<p>one two <span class='tex8web-nowrap tex8web-last'><span class='fbox'>box</span> three.</span></p>"
+      .. "<p>one two <code>verb</code><span class='tex8web-nbsp tex8web-last'> </span>three.</p>")
+  end,
+
+  ["text.last_words: a margin note left out of its paragraph's run"] = function()
+    local d = parse("<p>one two three<span class='marginnote'>a note here</span></p>")
+    text.last_words(d)
+    equal(body(d), "<p>one two<span class='tex8web-nbsp tex8web-last'> </span>three<span class='marginnote'>a note here</span></p>")
+  end,
+
+  ["text.last_words: runs split at a displayed formula and a line break"] = function()
+    local d = parse("<ul><li>one two three<div class=\"mathjax-block\">\\[x\\]</div>four five six<br/>seven eight nine</li></ul>")
+    text.last_words(d)
+    equal(body(d), "<ul><li>one two<span class='tex8web-nbsp tex8web-last'> </span>three<div class='mathjax-block'>\\[x\\]</div>"
+      .. "four five<span class='tex8web-nbsp tex8web-last'> </span>six<br />seven eight<span class='tex8web-nbsp tex8web-last'> </span>nine</li></ul>")
+  end,
+
   ["source.spaces: no space after a control word before a non-letter"] = function()
     local d = parse([[<span class="mathjax-inline">\(\abs [\big ]{x} \alpha b\)</span>]])
     source.spaces(d)

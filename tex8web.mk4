@@ -861,6 +861,9 @@ end)
 --   removed
 -- - make4ht's fixinlines: before page.controls puts the text in <main>, as
 --   fixinlines looks only at the top level of the body
+-- - text.last_words: after text.no_break_spaces, whose ~s it reads, and
+--   after fixinlines, which puts text loose in the body, as after a table
+--   of contents or a footnote that text.sidenotes moves, in a paragraph
 -- - page.equation_anchors: after fixinlines, which puts a loose anchor in
 --   a paragraph
 -- - text.abstract_titles: after text.hfill, which drops the break mark
@@ -901,6 +904,7 @@ local passes = {
   text.minipages,
   text.sidenotes,
   fixinlines,
+  text.last_words,
   page.controls,
   page.toc_targets,
   page.equation_anchors,

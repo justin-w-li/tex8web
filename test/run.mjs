@@ -4468,6 +4468,30 @@ const thin = {
 // is written as a space (tex8web-nbsp).
 const math = "<mjx-container(?:(?!</mjx-container>)[^])*</mjx-container>";
 const tie = "<span class='tex8web-nbsp'> </span>";
+// Each run's last two words on one line (text.last_words, and lastWords
+// in tex8web.js): by a ~ between words of text, a hyphen in the last word
+// that does not break, a span around a formula and its neighbor, and a
+// formula's last break kept; and left alone. These are matched against
+// the page as built, the other tables against it without the markup of
+// text.last_words (withoutLastWords).
+const lastTie = "<span class='tex8web-nbsp tex8web-last'> </span>";
+const lastWords = {
+  'test-lastwords': [new RegExp(`of this${lastTie}paragraph\\.\\s*</p>`),
+    new RegExp(`claim on <span class='tex8web-nowrap tex8web-last'>${math} holds\\.</span>`),
+    new RegExp(`each point <span class='tex8web-nowrap tex8web-last'>of <span class='tex8web-nowrap'>${math}\\.</span></span>`),
+    new RegExp(`and <span class='tex8web-nowrap'><mjx-container aria-label='x sub 2 is a member of C sub 2'(?:(?!</mjx-container>)[^])*<mjx-break size='4' tex8web-keep='true'>`),
+    new RegExp(`the map is${lastTie}<span class='tex8web-nowrap tex8web-last'>non-expansive\\.</span>`),
+    /box: a <span class='tex8web-nowrap tex8web-last'><span class='fbox'[^>]*>framed<\/span> word\.<\/span>/,
+    new RegExp(`in the word\\s+<span class='tex8web-nowrap'><mjx-container(?:(?!</mjx-container>)[^])*<mjx-break [^>]*tex8web-keep='true'>`),
+    new RegExp(`share a line:\\s+${math} <span class='tex8web-nowrap'>${math}\\.</span>`),
+    /<p class='noindent'>Two words\s*<\/p>/,
+    new RegExp(`two words of${lastTie}text\\s*<span class='mathjax-block'>`),
+    new RegExp(`the same${lastTie}way\\.`),
+    new RegExp(`written out in${lastTie}words</span>`),
+    new RegExp(`as in Lemma${tie}3\\.\\s*</p>`),
+    /keeps its breaks as they were\.\s*<\/p>/,
+    new RegExp(`left alone: <mjx-container[^>]*tex8web-wide(?:(?!</mjx-container>)[^])*</mjx-container>\\s+holds\\.`)],
+};
 const ties = {
   'test-nowrap': [new RegExp(`value of<span class='tex8web-nowrap'>${tie}${math},</span> keeps`),
     new RegExp(`p\\.<span class='tex8web-nowrap'>\u202F${math}\\.</span> A`),
@@ -6499,9 +6523,36 @@ const glossaries = {
   ],
 };
 
-// Each table, with how a failure reads, and whether its patterns are also
-// matched against the stylesheet
+// The page without the markup of text.last_words, which the patterns of
+// other features leave out: its spans' tags, its ~s as spaces, the spans
+// of one font on both sides of a ~ in that font joined, as make4ht's
+// joincharacters joins them around a space, and a span of a font that the
+// pass split at its span's start or end joined again.
+function withoutLastWords(html) {
+  html = html.replace(/(<span class='([^']*)'>[^<]*)<\/span><span class='\2 tex8web-nbsp tex8web-last'> <\/span><span class='\2'>/g, '$1 ')
+    .replace(/<span class='[^']*tex8web-nbsp tex8web-last'> <\/span>/g, ' ');
+  const open = "<span class='tex8web-nowrap tex8web-last'>", tag = /<(\/?)span\b[^>]*>/g;
+  for (let at; (at = html.indexOf(open)) >= 0;) {
+    tag.lastIndex = at;
+    let depth = 0, end;
+    while ((end = tag.exec(html)) && (depth += end[1] ? -1 : 1));
+    let before = html.slice(0, at), inside = html.slice(at + open.length, end.index), after = html.slice(end.index + end[0].length);
+    const head = /<span class='([^']*)'>[^<]*<\/span>$/.exec(before)?.[1];
+    const joined = head && inside.startsWith(`<span class='${head}'>`);
+    if (joined) [before, inside] = [before.slice(0, -7), inside.slice(`<span class='${head}'>`.length)];
+    const tail = joined && /^[^<]*<\/span>$/.test(inside) ? head : /<span class='([^']*)'>[^<]*<\/span>$/.exec(inside)?.[1];
+    if (tail && after.startsWith(`<span class='${tail}'>`)) [inside, after] = [inside.slice(0, -7), after.slice(`<span class='${tail}'>`.length)];
+    html = before + inside + after;
+  }
+  return html;
+}
+const readPage = page => existsSync(page) ? withoutLastWords(readFileSync(page, 'utf8')) : '';
+
+// Each table, with how a failure reads, whether its patterns are also
+// matched against the stylesheet, and whether against the page as built
+// (asBuilt) rather than without the markup of text.last_words
 const patterns = [
+  [lastWords, 'at the last words', false, true],
   [typeset, 'in the typeset math'], [speech, 'in the speech'], [pictures, 'among the pictures'],
   [titles, "as the page's title"], [dates, 'as the date'], [minipages, 'among the minipages'], [index, 'in the index'],
   [contents, 'in the page'], [fonts, "in the text's own font"], [colors, 'among the colors', true], [qed, 'around the QED boxes'],
@@ -6994,7 +7045,8 @@ function check(doc, result, out, aux) {
   // (without the empty anchors that keep the old ids of renamed targets,
   // which test-label-ids checks, so that the patterns read the anchors that
   // tex4ht wrote)
-  const html = (existsSync(page) ? readFileSync(page, 'utf8') : '').replace(/<a class='(?:[^']* )?tex8web-old-id' id='[^']+'><\/a>/g, '');
+  const built = (existsSync(page) ? readFileSync(page, 'utf8') : '').replace(/<a class='(?:[^']* )?tex8web-old-id' id='[^']+'><\/a>/g, '');
+  const html = withoutLastWords(built);
   if (hypcap[doc.name]) problems.push(...hypcapProblems(html, hypcap[doc.name]));
   if (capfoot[doc.name]) problems.push(...capfootProblems(html, capfoot[doc.name]));
   if (appendixRefs[doc.name]) problems.push(...appendixRefProblems(html, appendixRefs[doc.name]));
@@ -7368,10 +7420,11 @@ function check(doc, result, out, aux) {
     if (bare) problems.push(`${file}: ${bare} captions without their skips`);
   }
   // (tex4ht's indentation, which the patterns do not pin; U+202F is kept)
-  const flat = html.replace(/[^\S\u202F]+/g, ' ');
-  for (const [table, what, withStyles] of patterns) {
+  const flat = html.replace(/[^\S\u202F]+/g, ' '), builtFlat = built.replace(/[^\S\u202F]+/g, ' ');
+  for (const [table, what, withStyles, asBuilt] of patterns) {
     for (const pattern of table[doc.name] ?? []) {
-      if (!pattern.test(withStyles ? flat + styles : flat)) problems.push(`no ${pattern.source} ${what}`);
+      const text = asBuilt ? builtFlat : flat;
+      if (!pattern.test(withStyles ? text + styles : text)) problems.push(`no ${pattern.source} ${what}`);
     }
   }
   problems.push(...ligatureProblems(doc.name, flat));
@@ -8125,7 +8178,7 @@ if (siteDocs.length === siteNames.length) jobs.push(async () => {
     const result = await run(tex8web, ['--site', dir, '-d', out], { slot: true });
     if (result.code !== 0) { problems.push(`tex8web --site on ${basename(dir)} exited with ${result.code}: ${result.log.trim()}`); continue; }
     if (existsSync(join(out, '.git'))) problems.push(`${basename(dir)}'s .git was copied into the site`);
-    const html = readFileSync(join(out, 'index.html'), 'utf8');
+    const html = readPage(join(out, 'index.html'));
     const hrefs = [...html.matchAll(/<a href='([^']+)'>([^<]+)<\/a>/g)];
     // (a page without a title is listed by its folder's path)
     const titles = listed.map(folder => decode(readFileSync(join(dir, folder, 'index.html'), 'utf8').match(/<title>([^<]*)<\/title>/)[1].trim() || folder));
@@ -8145,7 +8198,7 @@ if (!only.length) jobs.push(async () => {
   const doc = docs.find(d => d.name === 'test-generic');
   const out = join(testDir(doc), 'fallback'), aux = join(testDir(doc), 'fallbackaux');
   const result = await build(doc, out, aux, { TEX8WEB_NO_PRERENDER: '1' });
-  const html = existsSync(join(out, 'index.html')) ? readFileSync(join(out, 'index.html'), 'utf8') : '';
+  const html = readPage(join(out, 'index.html'));
   const problems = [];
   if (result.code !== 0) problems.push(`make4ht exited with ${result.code}`);
   // (data-mathjax: the MathJax version that tex8web.js pins the font
@@ -8166,7 +8219,7 @@ if (failing) jobs.push(async () => {
   const out = join(testDir(failing), 'failing'), aux = join(testDir(failing), 'failingaux');
   const result = await build(failing, out, aux, { NODE_OPTIONS: '--no-such-option' });
   const page = join(out, 'index.html');
-  const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+  const html = readPage(page);
   const problems = [];
   if (result.code !== 0) problems.push(`make4ht exited with ${result.code}`);
   if (!result.log.includes('prerender.mjs failed')) problems.push('no warning that prerendering failed');
@@ -8189,7 +8242,7 @@ if (ordered) jobs.push(async () => {
   if (result.code !== 0) problems.push(`make4ht exited with ${result.code}`);
   const usual = '"[tex]/bbm", "[tex]/bboldx"';
   const page = join(out, 'index.html');
-  const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+  const html = readPage(page);
   if (!html.includes(usual)) problems.push(`no ${usual} in the page's config`);
   const fonts = [];
   for (const [order, load] of [['usual', usual], ['swapped', '"[tex]/bboldx", "[tex]/bbm"']]) {
@@ -8225,7 +8278,7 @@ if (sortFails) jobs.push(async () => {
       { cwd: dir, slot: true, env: { ...process.env, ...sortFails.env } });
     const log = result.log ?? '';
     const page = join(dir, 'build/html/test-sortfail/index.html');
-    const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+    const html = readPage(page);
     if (!html) problems.push(`no page from the ${which} build`);
     for (const warning of ['the index failed', 'the glossaries failed']) {
       if (!log.includes(warning)) problems.push(`no warning that ${warning.slice(4)} in the ${which} build`);
@@ -8257,7 +8310,7 @@ if (shippedErr) jobs.push(async () => {
     const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(shippedErr), '-a', 'info', 'test-shippederr.tex'],
       { cwd: dir, slot: true, env: { ...process.env, ...shippedErr.env } });
     const page = join(dir, 'build/html/test-shippederr/index.html');
-    const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+    const html = readPage(page);
     if (!html) problems.push(`no page from the ${which} build`);
     if (!(result.log ?? '').includes('Undefined control sequence')) problems.push(`no error for \\undefinedcs in the ${which} build's log`);
     if (!/<div class='index-item'>Shipped apple, 1 <\/div>/.test(html)) problems.push(`no shipped index entry on the ${which} build's page`);
@@ -8392,7 +8445,7 @@ for (const { fixture, first, shipped, second, here, kept, draft, error, fatal, p
       if (log.includes('Undefined control sequence')) problems.push('the second build\'s log has "Undefined control sequence"');
     }
     const page = join(dir, 'build/html/doc/index.html');
-    const flat = existsSync(page) ? readFileSync(page, 'utf8').replace(/[^\S\u202F]+/g, ' ') : '';
+    const flat = readPage(page).replace(/[^\S\u202F]+/g, ' ');
     if (fatal) {
       if (flat) problems.push('a page, after a fatal error');
     } else if (!flat) problems.push('no page');
@@ -8413,7 +8466,7 @@ if (escaping) jobs.push(async () => {
     const result = await build({ ...escaping, cfg }, out, aux, { TEX8WEB_NO_PRERENDER: '1' });
     if (result.code !== 0) problems.push(`make4ht exited with ${result.code}${kind && " with tex4ht's escaping"}`);
     const page = join(out, 'index.html');
-    pages.push(existsSync(page) ? readFileSync(page, 'utf8') : '');
+    pages.push(readPage(page));
   }
   // (a \par as two newlines, also where no space follows it, and at the end)
   for (const wanted of ['&amp;', '&lt;', '&gt;', 'mbox{a\n\n b}', ' \\\n\n, ', '2 \\\n\n\\end{smallmatrix}']) {
@@ -8477,7 +8530,7 @@ if (generated) jobs.push(async () => {
   const problems = [];
   if (result.code !== 0) problems.push(`make4ht exited with ${result.code}`);
   const page = join(out, 'index.html');
-  const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+  const html = readPage(page);
   if (!noToc.test(html)) problems.push('the page has a table of contents');
   if (!/<h3 class='sectionHead' id='discussion'>/.test(html)) problems.push('no heading Discussion in the page');
   report(`${generated.name} (--no-contents)`, problems);
@@ -8502,11 +8555,11 @@ if (pdfpic) jobs.push(async () => {
     problems.push(`make4ht exited with ${result.code}`, ...(result.log ?? '').split('\n').filter(line => /\[(ERROR|FATAL)\]/.test(line)));
   }
   const page = join(out, 'index.html');
-  const src = (existsSync(page) ? readFileSync(page, 'utf8') : '').match(/<img alt='absolute' [^>]*src='([^']*)'/)?.[1];
+  const src = (readPage(page)).match(/<img alt='absolute' [^>]*src='([^']*)'/)?.[1];
   if (!src) problems.push('no absolute picture');
   else if (src.startsWith('/') || src.includes(root) || /(^|\/)\.\.(\/|$)/.test(src) || !existsSync(join(out, src))) problems.push(`the absolute picture is ${src}`);
   else if (!readFileSync(join(out, src)).equals(readFileSync(picture))) problems.push(`${src} is not a copy of the absolute picture`);
-  const pdf = (existsSync(page) ? readFileSync(page, 'utf8') : '').match(/<img alt='absolute pdf' [^>]*src='([^']*)'/)?.[1];
+  const pdf = (readPage(page)).match(/<img alt='absolute pdf' [^>]*src='([^']*)'/)?.[1];
   const converted = !pdf || pdf.includes(root) ? null : inPage(out, pdf);
   if (!converted || !existsSync(converted) || !(Math.abs(pngAspect(readFileSync(converted)) / 3 - 1) < 0.03)) {
     problems.push(`the absolute PDF picture is ${pdf}, not a PNG of it inside the page's folder`);
@@ -8606,7 +8659,7 @@ for (const { doc: fixture, key, label, wanted, setup } of absBuilds) jobs.push(a
     problems.push(`make4ht exited with ${result.code}`, ...(result.log ?? '').split('\n').filter(line => /\[(ERROR|FATAL)\]|^! /.test(line)));
   }
   const file = join(out, 'index.html');
-  const flat = existsSync(file) ? readFileSync(file, 'utf8').replace(/[^\S\u202F]+/g, ' ') : '';
+  const flat = readPage(file).replace(/[^\S\u202F]+/g, ' ');
   if (!flat) problems.push('no page');
   else {
     for (const [text, extra] of wanted) {
@@ -8790,7 +8843,7 @@ for (const { doc: fixture, key, label, shows, hides, unread, read, log, setup } 
     problems.push(`make4ht exited with ${result.code}`, ...(result.log ?? '').split('\n').filter(line => /\[(ERROR|FATAL)\]|^! /.test(line)).slice(0, 3));
   }
   const file = join(out, 'index.html');
-  const flat = existsSync(file) ? readFileSync(file, 'utf8').replace(/[^\S ]+/g, ' ') : '';
+  const flat = readPage(file).replace(/[^\S ]+/g, ' ');
   if (!flat) problems.push('no page');
   else {
     for (const text of shows) if (typeof text === 'string' ? !flat.includes(text) : !text.test(flat)) problems.push(`no ${text} in the page`);
@@ -8814,7 +8867,7 @@ for (const { doc: fixture, key, label, shows, hides, unread, read, log, setup } 
     problems.push(`make4ht exited with ${result.code}`, ...(result.log ?? '').split('\n').filter(line => /\[(ERROR|FATAL)\]|^! /.test(line)).slice(0, 3));
   }
   const file = join(out, 'index.html');
-  const flat = existsSync(file) ? readFileSync(file, 'utf8').replace(/[^\S ]+/g, ' ') : '';
+  const flat = readPage(file).replace(/[^\S ]+/g, ' ');
   if (!flat) problems.push('no page');
   else {
     for (const text of shows) if (typeof text === 'string' ? !flat.includes(text) : !text.test(flat)) problems.push(`no ${text} in the page`);
@@ -8934,7 +8987,7 @@ for (const { key, label, shows, unread, read, setup } of ownpkgBuilds) jobs.push
     problems.push(`make4ht exited with ${result.code}`, ...(result.log ?? '').split('\n').filter(line => /\[(ERROR|FATAL)\]|^! /.test(line)).slice(0, 3));
   }
   const file = join(out, 'index.html');
-  const flat = existsSync(file) ? readFileSync(file, 'utf8').replace(/[^\S ]+/g, ' ') : '';
+  const flat = readPage(file).replace(/[^\S ]+/g, ' ');
   if (!flat) problems.push('no page');
   else {
     for (const text of shows) if (!text.test(flat)) problems.push(`no ${text} in the page`);
@@ -8991,7 +9044,7 @@ if (hint) jobs.push(async () => {
   if (texText.includes(pdfpagesHintWarning)) problems.push('a pdfpages warning about the lastpage hint in the TeX log, with shell escape');
   if (!existsSync(page)) problems.push('no page');
   else {
-    const flat = readFileSync(page, 'utf8').replace(/[^\S ]+/g, ' ');
+    const flat = readPage(page).replace(/[^\S ]+/g, ' ');
     const part = flat.match(/Run missing\.([^]*?)Run /)?.[1];
     if (part === undefined) problems.push('no run missing');
     else if (/<img /.test(part)) problems.push(`run missing: ${part.match(/<img /g).length} pictures, not none`);
@@ -9021,7 +9074,7 @@ if (noist) jobs.push(async () => {
   const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(noist), '-B', relative(noist.dir, aux),
     '-d', relative(noist.dir, out), '-a', 'info', noist.tex], { cwd: noist.dir, slot: true, env: { ...process.env, ...noist.env } });
   const page = join(out, 'index.html');
-  const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+  const html = readPage(page);
   const problems = [];
   if (result.code !== 0) problems.push(`make4ht exited with ${result.code}`);
   if (!html.includes('Sorted with our own style.')) problems.push('the glossary is not sorted with the style file next to the document');
@@ -9045,7 +9098,7 @@ if (oldhtf) jobs.push(async () => {
   const result = await run(join(root, 'bin/tex8web'), ['--no-pdf', ...configArgs(oldhtf), '-B', relative(oldhtf.dir, aux),
     '-d', relative(oldhtf.dir, out), '-a', 'info', oldhtf.tex], { cwd: oldhtf.dir, slot: true, env: { ...process.env, ...oldhtf.env } });
   const page = join(out, 'index.html');
-  const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+  const html = readPage(page);
   const problems = [];
   if (result.code !== 0) problems.push(`make4ht exited with ${result.code}`);
   problems.push(...ligatureProblems(oldhtf.name, html.replace(/[^\S\u202F]+/g, ' ')));
@@ -9177,7 +9230,7 @@ if (staleBcf) for (const [first, second, folder = 'build/tex4ht/doc', draft] of 
     if (/runs again without/.test(log)) problems.push('the first LaTeX run was made again');
   }
   const page = join(dir, 'build/html/doc/index.html');
-  const flat = existsSync(page) ? readFileSync(page, 'utf8').replace(/[^\S\u202F]+/g, ' ') : '';
+  const flat = readPage(page).replace(/[^\S\u202F]+/g, ' ');
   if (!flat) problems.push('no page');
   else for (const pattern of staleBcfPages[second]) if (!pattern.test(flat)) problems.push(`the page does not match ${pattern}`);
   report(`${staleBcf.name} (${label})`, problems);
@@ -9207,7 +9260,7 @@ if (staleBcf) for (const name of ['natbib-inclstyle', 'natbib-inclbib']) jobs.pu
   writeFileSync(join(dir, 'second.log'), result.log ?? '');
   if (result.code !== 0) problems.push(`the second build exited with ${result.code}`);
   const page = join(dir, 'build/html/doc/index.html');
-  const flat = existsSync(page) ? readFileSync(page, 'utf8').replace(/[^\S\u202F]+/g, ' ') : '';
+  const flat = readPage(page).replace(/[^\S\u202F]+/g, ' ');
   if (!flat) problems.push('no page');
   for (const pattern of [/As <span class='cite'><a href='#Xable'>Able<\/a><\/span><span class='tex8web-nbsp'> <\/span>\[<span class='cite'><a href='#Xable'>2005<\/a><\/span>\] says\./,
     /Ann Able\. <span class='cmti-10'>A Book Kept in the Build Folder<\/span>\. A Publisher, 2005\./]) {
@@ -9266,7 +9319,7 @@ for (const { doc, name } of staleDraftCases) jobs.push(async () => {
       'No multilingual package']) if (log.includes(error)) problems.push(`the log of the build ${what} has ${JSON.stringify(error)}`);
     const page = join(dir, 'build/html', name, 'index.html');
     if (!existsSync(page)) problems.push(`no page from the build ${what}`);
-    return { dir, html: existsSync(page) ? readFileSync(page, 'utf8') : '' };
+    return { dir, html: readPage(page) };
   };
   const [beside, alone] = await Promise.all([build('beside'), build('alone')]);
   if (!/Text of the first (?:section|chapter)\./.test(beside.html)) problems.push("the page does not have the first section's text");
@@ -9300,7 +9353,7 @@ if (staleTocDraft) jobs.push(async () => {
     writeFileSync(join(dir, `${options.length ? 'draft' : 'full'}.log`), result.log ?? '');
     if (result.code !== 0) problems.push(`the ${what} exited with ${result.code}`);
     const page = join(dir, 'build/html/doc/index.html');
-    const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+    const html = readPage(page);
     if (!/List of Examples<\/h2>[^]*Text of the first chapter\./.test(html)) problems.push(`the page of the ${what} does not have the list and the chapter`);
     if (/Old example/.test(html)) problems.push(`the page of the ${what} has an old entry`);
     pages.push(html);
@@ -9368,7 +9421,7 @@ if (writerCommands) jobs.push(async () => {
     writeFileSync(join(top, `${variant}.log`), result.log ?? '');
     const page = join(dir, 'build/html/doc/index.html');
     const css = join(dir, 'build/html/doc/doc.css');
-    return { ...result, dir, html: existsSync(page) ? readFileSync(page, 'utf8') : '', css: existsSync(css) ? readFileSync(css, 'utf8') : '' };
+    return { ...result, dir, html: readPage(page), css: existsSync(css) ? readFileSync(css, 'utf8') : '' };
   };
   const full = '\\Preamble{xhtml,mathjax}\n\\begin{document}\n\\input{tex8web-core.tex}\n\\EndPreamble\n';
   mkdirSync(join(top, 'shared'), { recursive: true });
@@ -9605,7 +9658,7 @@ if (pathspace) {
       problems.push(`tex8web exited with ${result.code}`, ...result.log.split('\n').filter(line => /\[(ERROR|FATAL)\]|^! |^tex8web: /.test(line)).slice(0, 4));
     }
     if (copy && !result.log.includes(`Using build file\t${join(copy, 'tex8web.mk4')}`)) problems.push("the copy's build file is not used");
-    const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+    const html = readPage(page);
     const flat = html.replace(/[^\S ]+/g, ' ');
     if (!html) problems.push('no page');
     else {
@@ -9656,7 +9709,7 @@ if (pathspace) {
     pair.forEach(([name, , term, other], i) => {
       writeFileSync(join(top, `${name}.log`), results[i].log);
       if (results[i].code !== 0) problems.push(`${name}.tex: tex8web exited with ${results[i].code}`);
-      const page = join(top, `html/${name}/index.html`), html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+      const page = join(top, `html/${name}/index.html`), html = readPage(page);
       if (!html.includes(`id='${term}'`) || html.includes(`id='${other}'`)) problems.push(`html/${name}/index.html does not have ${term} alone as a term`);
     });
     report(`${pathspace.name} (two documents in a folder with a space, each with its config)`, problems);
@@ -9677,7 +9730,7 @@ if (pathspace) {
     pair.forEach(([name, , term, other], i) => {
       writeFileSync(join(top, `${name}.log`), results[i].log);
       if (results[i].code !== 0) problems.push(`-B build/${name}: tex8web exited with ${results[i].code}`);
-      const page = join(top, `html/${name}/index.html`), html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+      const page = join(top, `html/${name}/index.html`), html = readPage(page);
       if (!html.includes(`id='${term}'`) || html.includes(`id='${other}'`)) problems.push(`html/${name}/index.html does not have ${term} alone as a term`);
     });
     for (const [name] of pair) {
@@ -9892,7 +9945,7 @@ if (builddirspace) {
   const kept = (aux, tex, included = true) => [`${tex}.aux`, `${tex}.log`, `${tex}.dvi`, `${tex}.bbl`, ...included ? [`${name}/part.aux`] : []]
     .filter(file => !existsSync(join(aux, file))).map(file => `the build folder has no ${file}`);
   const pageProblems = (page, tex, included) => {
-    const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+    const html = readPage(page);
     if (!html) return ['no page'];
     const flat = html.replace(/\s+/g, ' ');
     return [...builddirspacePage(tex, included).filter(pattern => !pattern.test(flat)).map(pattern => `the page does not match ${pattern}`),

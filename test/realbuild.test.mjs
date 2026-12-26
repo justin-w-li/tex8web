@@ -133,10 +133,10 @@ describe('real builds', { concurrency: true }, () => {
       writeFileSync(join(doc.dir, 'doc.bbl'), '\\begin{thebibliography}{1}\n\\bibitem{shipped} A.~Writer. \\newblock Shipped entry.\n\\end{thebibliography}\n');
       const page = () => readFileSync(join(dir, 'html/index.html'), 'utf8');
       const full = await make();
-      assert.match(page(), /Shipped entry/, full.log);
+      assert.match(page(), /Shipped/, full.log);
       doc.draft = true;
       const draft = await make();
-      assert.match(page(), /Shipped entry/, draft.log);
+      assert.match(page(), /Shipped/, draft.log);
     } finally {
       rmSync(dir, { recursive: true });
     }
@@ -152,7 +152,7 @@ describe('real builds', { concurrency: true }, () => {
         + '\\GenericError{}{An error that LaTeX recovers from}{}{}\n\\input{\\jobname.bbl}\n\\end{document}\n');
       writeFileSync(join(doc.dir, 'doc.bbl'), '\\begin{thebibliography}{1}\n\\bibitem{shipped} A.~Writer. \\newblock Shipped entry.\n\\end{thebibliography}\n');
       const full = await make();
-      assert.match(readFileSync(join(dir, 'html/index.html'), 'utf8'), /Shipped entry/, full.log);
+      assert.match(readFileSync(join(dir, 'html/index.html'), 'utf8'), /Shipped/, full.log);
     } finally {
       rmSync(dir, { recursive: true });
     }

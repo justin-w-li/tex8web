@@ -313,8 +313,11 @@ span.framebox-r:has(.tex8web-boxed-listing) {
    text in another font). Labels set no line height, as in TeX. */
 .tex8web-listing-number, .tex8web-listing-label { font-family: var(--tex8web-roman); line-height: 0; }
 /* a ~, written as a space by text.lua: pre keeps the space from
-   collapsing and the line from breaking after it (CONTRIBUTING.md) */
+   collapsing and the line from breaking after it, and a word joiner
+   keeps it from breaking before it (CONTRIBUTING.md). The joiner is not
+   copied or found. */
 .tex8web-nbsp { white-space: pre; }
+.tex8web-nbsp::before { content: "\2060"; }
 .tex8web-nowrap { white-space: nowrap; }
 /* an \hspace in text (tex8web-text.tex): an empty span with its width, in
    ems of the body text, as a margin, which may be negative, kept on the
@@ -388,23 +391,11 @@ p + p { margin-top: var(--tex8web-parskip, 1em); }
 @media (--tex8web-wide) {
     .tex8web-like-pdf body { text-align: justify; hyphens: auto; } }
 .tex8web-toc, .tex8web-sidenote, .tex8web-controls { text-align: start; hyphens: manual; }
-/* no word alone on the last line of a paragraph or of a heading that
-   wraps, as in the PDF, whose breaks were chosen for its width. Only in
-   a column narrower than the text (--tex8web-phone, assets.lua). A
-   column as wide as the text is the PDF's, and its lines break the same
-   way in either layout. There Safari 26 breaks lines short where a
-   white-space: nowrap span holds an inline around an inline-block, as a
-   formula kept with its comma, and more paragraphs end in a word alone.
-   Nor in a paragraph with an \hspace, where Chrome 158 may break a line
-   before the \hspace's span, and the next line then starts with its
-   width. Nor in a listing, whose layout with pretty never ends in Chrome
-   158 at some widths. Firefox ignores pretty */
+/* a heading that wraps is balanced, so that no word is alone on its last
+   line. A run of text keeps its last two words together with a ~ or a
+   nowrap span (text.last_words), and with the last break of a formula
+   that ends it kept (below). Firefox ignores balance */
 h1, h2, h3, h4, h5, h6 { text-wrap-style: balance; }
-@media (--tex8web-phone) {
-    body { text-wrap-style: pretty; }
-    .tex8web-toc, .tex8web-controls, table, pre, p:has(.tex8web-hspace), li:has(.tex8web-hspace),
-    dd:has(.tex8web-hspace) {
-        text-wrap-style: auto; } }
 h1.titleHead { font-size: var(--tex8web-title-size); font-weight: normal; }
 /* (a \thanks is an upright footnote in the PDF; html4.4ht sets it in italic) */
 div.thanks { font-style: normal; }
@@ -1276,6 +1267,10 @@ td div.tex8web-minipages, td div.minipage { white-space: normal; }
 td[style*="white-space:normal"], div.multicolumn[style*="white-space:normal"], .tex8web-parbox,
     .tex8web-varwidth, div.tex8web-minipages, div.minipage { --tex8web-math-wrap: normal; }
 td mjx-container[jax="CHTML"] mjx-break { white-space: var(--tex8web-math-wrap, normal); }
+/* the last break of a formula that ends a run of text, which widen
+   (tex8web.js) keeps, so that the formula's last piece is not alone on
+   the run's last line */
+mjx-container[jax="CHTML"] mjx-break[tex8web-keep] { white-space: nowrap; }
 /* a p, m, or b cell, or its \multicolumn (tex8web-text.tex): its share
    of the column, also in a table wider than the column, which would
    shrink it. A tabulary's L, C, R, or J cell has the width that
@@ -1445,10 +1440,10 @@ table[style*="--tex8web-table-share"] { max-width: calc(var(--tex8web-column) * 
 /* algorithmicx lines (tex8web-text.tex), each indented by its block's
    depth, and lines without text hidden. A label wider than its column,
    for example Require:, pushes the text over, as in a LaTeX list */
-.algorithmic > * { grid-template-columns:
+.algorithmic.tex8web-list > * { grid-template-columns:
     minmax(calc(var(--tex8web-list-indent) - var(--tex8web-list-labelsep)), max-content)
     minmax(0, 1fr); }
-.algorithmic > * > :last-child { display: flow-root;
+.algorithmic.tex8web-list > * > :last-child { display: flow-root;
     padding-inline-start: var(--tex8web-alg-indent); }
 .algorithmic > .tex8web-alg-notext { display: none; }
 /* algorithm2e (tex8web-text.tex): lines \algomargin in from the caption's

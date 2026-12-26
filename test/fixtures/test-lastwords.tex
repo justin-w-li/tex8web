@@ -1,0 +1,56 @@
+\documentclass{article}
+\usepackage{amsmath,amssymb}
+\begin{document}
+Two words of text at the end of a paragraph are kept on one line, as in
+the last two words of this paragraph.
+
+A formula before the last word is kept with it, so that the claim on
+$x$ holds.
+
+A last word that is a formula is kept with the word before, as for each
+point of $\mathbb{R}^n$.
+
+A formula that may break ends this paragraph, so its last piece stays
+with the piece before it: there is a point with $a^\top x_1 < a^\top x_2$
+for all $x_1 \in C_1$ and $x_2 \in C_2$.
+
+A hyphen in the last word must not break, so the map is non-expansive.
+
+A box is kept with the word after it, as a line may break next to a
+box: a \fbox{framed} word.
+
+A formula whose breaks are all inside a style keeps its last break, as
+in the word $\displaystyle a + b = c$.
+
+Two formulas as the last two words are measured together, and these
+two are too wide to share a line:
+$a_1 a_2 a_3 a_4 a_5 a_6 a_7 a_8 a_9$ $b_1 b_2 b_3 b_4 b_5 b_6 b_7 b_8 b_9$.
+
+\begin{itemize}
+\item Two words
+\item A third word here
+\end{itemize}
+
+The part of this paragraph before a displayed formula ends in two words
+of text
+\[ x + y = z, \]
+and the part after it ends the same way.
+
+The text of an intertext between two lines of an alignment keeps its
+last two words together too:
+\begin{align*}
+  a &= b
+  \intertext{which is the line between two of the lines of the
+  alignment, written out in words}
+  c &= d.
+\end{align*}
+
+A no-break space already joins the last two words, as in Lemma~3.
+
+\noindent\hspace{2em}A paragraph with an \verb|\hspace| keeps its breaks
+as they were.
+
+A formula too wide to share a line with a word is left alone:
+$a_1 a_2 a_3 a_4 a_5 a_6 a_7 a_8 a_9 a_{10} a_{11} a_{12} a_{13} a_{14}$
+holds.
+\end{document}

@@ -839,7 +839,12 @@
         return;
       }
       const [shown, next] = [lines[k - 1], lines[k]];
-      const between = shown.bottom <= next.top ? (shown.bottom + next.top) / 2 : (shown.mid + next.mid) / 2;
+      // (no lower than half a line's leading below the last line shown:
+      // the float for the ellipsis may move that line's last words to a
+      // line of their own, above a display that follows)
+      const between = shown.bottom <= next.top
+        ? Math.min((shown.bottom + next.top) / 2, shown.bottom + Math.max(0, n.line - (shown.bottom - shown.top)) / 2)
+        : (shown.mid + next.mid) / 2;
       n.cap = Math.max(shown.bottom, Math.min(n.cap, between)) + n.edge;
       n.mid = shown.mid;
     };
