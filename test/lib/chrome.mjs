@@ -135,8 +135,10 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
     ...netLog ? [`--log-net-log=${netLog}`] : [],
     // (no downloads into the temp folder, which Chrome leaves there: the
     // packages of the default apps, which each new profile downloads, and
-    // the components)
-    '--disable-default-apps', '--disable-component-update',
+    // the components. The manifest of the on-device AI models, a component
+    // that --disable-component-update leaves on, is stopped by a component
+    // source with no address, in Chromium 156 on Linux)
+    '--disable-default-apps', '--disable-component-update', '--component-updater=url-source=data:',
     '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'],
     { stdio: ['ignore', 'ignore', openSync(`${profile}.log`, 'w')], detached: true });
   // Chrome has a separate process group, so it outlives this process when
