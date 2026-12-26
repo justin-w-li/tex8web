@@ -1394,8 +1394,7 @@ async function untabled(chrome, file) {
 // and after the search closes; and on a phone, the open drawer making the
 // bar and the text inert, which a resize to wide undoes and a resize back
 // does again; on a phone, the page still under the open drawer, and
-// scrolling under an empty search, which puts the keyboard away; and the
-// search kept at the top under a pinch zoom
+// scrolling under an empty search, which puts the keyboard away
 async function searchForms(chrome, file) {
   const url = pathToFileURL(file).href, problems = [];
   const rem = 16;
@@ -1484,20 +1483,6 @@ async function searchForms(chrome, file) {
       return getComputedStyle(toc).outlineColor;
     })()`);
     if (!/^rgba\(.*, 0\)$|transparent/.test(dim)) problems.push(`the drawer closing on a phone: its dim ${dim}, not gone at once`);
-  });
-  // At 1400px, a pinch that zooms the page in leaves the open search at
-  // the top of the layout viewport, with the controls
-  await chrome.withPage(url, { width: 1400, height: 900 }, async page => {
-    await page.evaluate(`document.getElementById('tex8web-search').showPopover()`);
-    await page.frame();
-    await page.pinch(700, 800, 2);
-    const [scale, shift, top] = await until(() => page.evaluate(`(async () => {
-      await new Promise(requestAnimationFrame);
-      await new Promise(requestAnimationFrame);
-      return [visualViewport.scale, visualViewport.offsetTop, document.getElementById('tex8web-search').getBoundingClientRect().top];
-    })()`), ([s, o]) => s > 1.5 && o > 50, 3000) ?? [];
-    if (!(scale > 1.5)) problems.push('a pinch at 1400px did not zoom the page');
-    else if (Math.abs(top) > 0.5) problems.push(`zoomed in by a pinch with the visual viewport ${Math.round(shift)}px down, the search's top at ${Math.round(top)}px, not 0`);
   });
   // On a phone, the search open with no results: a swipe below the field's
   // row scrolls the page and puts the keyboard away, and a tap there
@@ -1954,6 +1939,14 @@ async function searching(chrome, file) {
     await page.frame();
     const far = await page.evaluate(`document.getElementById('tex8web-search').getBoundingClientRect().top`);
     if (Math.abs(far - 684) > 0.5) problems.push(`390px, a keyboard 684px tall, the visual viewport 900px down: the search's top at ${far}px, not 684px`);
+    // (a page zoomed in by a pinch, the visual viewport 400px down: the
+    // search stays at the top with the controls. Headless Chrome on Linux
+    // does not zoom for Input.synthesizePinchGesture.)
+    await page.evaluate(`Object.assign(visualViewport, { offsetTop: 400, height: innerHeight / 2, scale: 2 }).dispatchEvent(new Event('resize'))`);
+    await page.frame();
+    const zoomed = await page.evaluate(`document.getElementById('tex8web-search').getBoundingClientRect().top`);
+    if (Math.abs(zoomed) > 0.5) problems.push(`390px, zoomed in by a pinch, the visual viewport 400px down: the search's top at ${zoomed}px, not 0`);
+    await page.evaluate(`Object.assign(visualViewport, { scale: 1 })`);
     // (Safari's visual viewport is left off the window's top by a fast
     // swipe that bounces at the page's top, with no keyboard up; the
     // search then stuck there, part way down the screen)

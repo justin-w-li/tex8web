@@ -291,15 +291,18 @@ export async function launch({ fontSize, offline, netLog, touch } = {}) {
         await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       },
       // a finger's swipe from x, y by dy pixels (negative: up, which moves
-      // the page on), at 1200px a second
+      // the page on), in 10 moves 16 ms apart, about 1200px a second
+      // (Input.synthesizeScrollGesture and synthesizePinchGesture do
+      // nothing in headless Chromium on Linux)
       async swipe(x, y, dy) {
         if (!touch) await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
         touch = true;
-        await page.send('Input.synthesizeScrollGesture', { x, y, yDistance: dy, speed: 1200, gestureSourceType: 'touch' });
-      },
-      // a pinch that zooms the page by scale about x, y
-      async pinch(x, y, scale) {
-        await page.send('Input.synthesizePinchGesture', { x, y, scaleFactor: scale, gestureSourceType: 'touch' });
+        await page.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (let i = 1; i <= 10; i++) {
+          await page.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + dy * i / 10 }] });
+          await new Promise(resolve => setTimeout(resolve, 16));
+        }
+        await page.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       },
       // a new window size, as when a phone is turned
       async resize(w, h) {
