@@ -1660,118 +1660,8 @@
       clearTimeout(speaking);
       speaking = setTimeout(() => { status.textContent = message; }, 500);
     };
-    // Letters and digits in NFKD, without marks, in lower case, which also
-    // undoes MathJax's letter styles (𝑥 is x, 𝜎 is σ, ϵ is ε); other
-    // symbols only in lower case, so that ≠ stays ≠. ℓ stays, curly
-    // quotes are straight, and math's minus sign is a hyphen.
-    const folds = new Map();
-    const fold = c => {
-      let f = folds.get(c);
-      if (f === undefined) {
-        f = c === '‘' || c === '’' ? "'" : c === '“' || c === '”' ? '"' : c === '−' ? '-'
-          : c !== 'ℓ' && /[\p{L}\p{N}\u{1D400}-\u{1D7FF}]/u.test(c) ? c.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
-          : c.toLowerCase();
-        folds.set(c, f);
-      }
-      return f;
-    };
-    const folded = s => {
-      let out = '';
-      for (const c of s) out += c < '\x80' ? c.toLowerCase() : fold(c);
-      return out.replace(/\s+/g, ' ').trim();
-    };
-    // a symbol, folded, in its case, which TeX names keep: σ is sigma, and
-    // Σ, 𝚺, and 𝛴 are Sigma
-    const cases = new Map();
-    const symbol = c => {
-      let s = cases.get(c);
-      if (s === undefined) {
-        const d = c.normalize('NFKD');
-        cases.set(c, s = d === d.toLowerCase() ? fold(c) : fold(c).toUpperCase());
-      }
-      return s;
-    };
-    // TeX's names of symbols, as pairs of a name and its character, from
-    // MathJax's tables (test/unit/texnames.test.mjs). Not those of a
-    // character that folds to ASCII, as \AA (Å), which would find every a.
-    const texNames = [
-      'AA Å And & Arrowvert ‖ Bbbk k Box ◻ Bumpeq ≎ Cap ⋒ Cup ⋓ Delta Δ Diamond ◊ Doteq ≑ Downarrow ⇓',
-      'Finv Ⅎ Game ⅁ Gamma Γ Im ℑ Join ⋈ Lambda Λ Leftarrow ⇐ Leftrightarrow ⇔ Lleftarrow ⇚ Longleftarrow ⟸',
-      'Longleftrightarrow ⟺ Longrightarrow ⟹ Lsh ↰ Omega Ω Phi Φ Pi Π Psi Ψ Re ℜ Rightarrow ⇒ Rrightarrow ⇛',
-      'Rsh ↱ Sigma Σ Subset ⋐ Supset ⋑ Theta Θ Uparrow ⇑ Updownarrow ⇕ Upsilon Υ Vdash ⊩ Vert ‖ Vvdash ⊪',
-      'Xi Ξ aleph ℵ alpha α amalg ⨿ angle ∠ approx ≈ approxeq ≊ arrowvert ⏐ ast ∗ asymp ≍ backepsilon ∍',
-      'backprime ‵ backsim ∽ backsimeq ⋍ backslash \\ barwedge ⊼ because ∵ beta β beth ℶ between ≬ bigcap ⋂',
-      'bigcirc ◯ bigcup ⋃ bigodot ⨀ bigoplus ⨁ bigotimes ⨂ bigsqcup ⨆ bigstar ★ bigtriangledown ▽',
-      'bigtriangleup △ biguplus ⨄ bigvee ⋁ bigwedge ⋀ blacklozenge ⧫ blacksquare ◼ blacktriangle ▴',
-      'blacktriangledown ▾ blacktriangleleft ◂ blacktriangleright ▸ bot ⊥ bowtie ⋈ boxdot ⊡ boxminus ⊟',
-      'boxplus ⊞ boxtimes ⊠ bracevert ⎪ bullet ∙ bumpeq ≏ cap ∩ cdot ⋅ cdotp ⋅ cdots ⋯ celsius ℃',
-      'centerdot ⋅ checkmark ✓ chi χ circ ∘ circeq ≗ circlearrowleft ↺ circlearrowright ↻ circledR ®',
-      'circledS Ⓢ circledast ⊛ circledcirc ⊚ circleddash ⊝ clubsuit ♣ colon : complement ∁ cong ≅ coprod ∐',
-      'cup ∪ curlyeqprec ⋞ curlyeqsucc ⋟ curlyvee ⋎ curlywedge ⋏ curvearrowleft ↶ curvearrowright ↷',
-      'dagger † daleth ℸ dashleftarrow ⇠ dashrightarrow ⇢ dashv ⊣ ddagger ‡ ddots ⋱ degree ° delta δ',
-      'diagdown ╲ diagup ╱ diamond ⋄ diamondsuit ♢ digamma ϝ div ÷ divideontimes ⋇ doteq ≐ doteqdot ≑',
-      'dotplus ∔ dotsb ⋯ dotsc … dotsi ⋯ dotsm ⋯ dotso … doublebarwedge ⩞ doublecap ⋒ doublecup ⋓',
-      'downarrow ↓ downdownarrows ⇊ downharpoonleft ⇃ downharpoonright ⇂ ell ℓ emptyset ∅ epsilon ϵ',
-      'eqcirc ≖ eqsim ≂ eqslantgtr ⪖ eqslantless ⪕ equiv ≡ eta η eth ð exists ∃ fallingdotseq ≒ flat ♭',
-      'forall ∀ frown ⌢ gamma γ ge ≥ geq ≥ geqq ≧ geqslant ⩾ gets ← gg ≫ ggg ⋙ gggtr ⋙ gimel ℷ gnapprox ⪊',
-      'gneq ⪈ gneqq ≩ gnsim ⋧ gt ⟩ gtrapprox ⪆ gtrdot ⋗ gtreqless ⋛ gtreqqless ⪌ gtrless ≷ gtrsim ≳',
-      'gvertneqq ≩ hbar ℏ heartsuit ♡ hookleftarrow ↩ hookrightarrow ↪ hslash ℏ iddots ⋰ iiiint ⨌ iiint ∭',
-      'iint ∬ imath ı in ∈ infty ∞ int ∫ intercal ⊺ intop ∫ iota ι jmath ȷ kappa κ lVert ‖ lambda λ land ∧',
-      'langle ⟨ lbrace { lbrack [ lceil ⌈ ldotp . ldots … le ≤ leadsto ⇝ leftarrow ← leftarrowtail ↢',
-      'leftharpoondown ↽ leftharpoonup ↼ leftleftarrows ⇇ leftrightarrow ↔ leftrightarrows ⇆',
-      'leftrightharpoons ⇋ leftrightsquigarrow ↭ leftthreetimes ⋋ leq ≤ leqq ≦ leqslant ⩽ lessapprox ⪅',
-      'lessdot ⋖ lesseqgtr ⋚ lesseqqgtr ⪋ lessgtr ≶ lesssim ≲ lfloor ⌊ lgroup ⟮ lhd ⊲ ll ≪ llcorner ⌞ lll ⋘',
-      'llless ⋘ lmoustache ⎰ lnapprox ⪉ lneq ⪇ lneqq ≨ lnot ¬ lnsim ⋦ longleftarrow ⟵ longleftrightarrow ⟷',
-      'longmapsto ⟼ longrightarrow ⟶ looparrowleft ↫ looparrowright ↬ lor ∨ lozenge ◊ lparen ( lrcorner ⌟',
-      'lt ⟨ ltimes ⋉ lvert | lvertneqq ≨ maltese ✠ mapsto ↦ measuredangle ∡ mho ℧ micro µ mid ∣ models ⊧',
-      'mp ∓ mu μ multimap ⊸ nLeftarrow ⇍ nLeftrightarrow ⇎ nRightarrow ⇏ nVDash ⊯ nVdash ⊮ nabla ∇',
-      'natural ♮ ncong ≇ ne ≠ nearrow ↗ neg ¬ neq ≠ nexists ∄ ngeq ≱ ngeqq ≱ ngeqslant ⪈ ngtr ≯ ni ∋',
-      'nleftarrow ↚ nleftrightarrow ↮ nleq ≰ nleqq ≰ nleqslant ⪇ nless ≮ nmid ∤ notChar ⧸ notin ∉',
-      'nparallel ∦ nprec ⊀ npreceq ⋠ nrightarrow ↛ nshortmid ∤ nshortparallel ∦ nsim ≁ nsubseteq ⊈',
-      'nsubseteqq ⊈ nsucc ⊁ nsucceq ⋡ nsupseteq ⊉ nsupseteqq ⊉ ntriangleleft ⋪ ntrianglelefteq ⋬',
-      'ntriangleright ⋫ ntrianglerighteq ⋭ nu ν nvDash ⊭ nvdash ⊬ nwarrow ↖ odot ⊙ ohm Ω oiiint ∰ oiint ∯',
-      'oint ∮ ointop ∮ omega ω omicron ο ominus ⊖ oplus ⊕ oslash ⊘ otimes ⊗ owns ∋ parallel ∥ partial ∂',
-      'perp ⟂ perthousand ‰ phi ϕ pi π pitchfork ⋔ pm ± prec ≺ precapprox ⪷ preccurlyeq ≼ preceq ⪯',
-      'precnapprox ⪹ precneqq ⪵ precnsim ⋨ precsim ≾ prime ′ prod ∏ propto ∝ psi ψ rVert ‖ rangle ⟩',
-      'rbrace } rbrack ] rceil ⌉ restriction ↾ rfloor ⌋ rgroup ⟯ rhd ⊳ rho ρ rightarrow → rightarrowtail ↣',
-      'rightharpoondown ⇁ rightharpoonup ⇀ rightleftarrows ⇄ rightleftharpoons ⇌ rightrightarrows ⇉',
-      'rightsquigarrow ⇝ rightthreetimes ⋌ risingdotseq ≓ rmoustache ⎱ rparen ) rtimes ⋊ rvert | searrow ↘',
-      'setminus ∖ sharp ♯ shortmid ∣ shortparallel ∥ sigma σ sim ∼ simeq ≃ smallfrown ⌢ smallint ∫',
-      'smallsetminus ∖ smallsmile ⌣ smile ⌣ spadesuit ♠ sphericalangle ∢ sqcap ⊓ sqcup ⊔ sqsubset ⊏',
-      'sqsubseteq ⊑ sqsupset ⊐ sqsupseteq ⊒ square ◻ star ⋆ subset ⊂ subseteq ⊆ subseteqq ⫅ subsetneq ⊊',
-      'subsetneqq ⫋ succ ≻ succapprox ⪸ succcurlyeq ≽ succeq ⪰ succnapprox ⪺ succneqq ⪶ succnsim ⋩',
-      'succsim ≿ sum ∑ supset ⊃ supseteq ⊇ supseteqq ⫆ supsetneq ⊋ supsetneqq ⫌ surd √ swarrow ↙ tau τ',
-      'therefore ∴ theta θ thickapprox ≈ thicksim ∼ times × to → top ⊤ triangle △ triangledown ▽',
-      'triangleleft ◃ trianglelefteq ⊴ triangleq ≜ triangleright ▹ trianglerighteq ⊵ twoheadleftarrow ↞',
-      'twoheadrightarrow ↠ ulcorner ⌜ unlhd ⊴ unrhd ⊵ uparrow ↑ updownarrow ↕ upharpoonleft ↿',
-      'upharpoonright ↾ uplus ⊎ upsilon υ upuparrows ⇈ urcorner ⌝ vDash ⊨ varDelta Δ varGamma Γ varLambda Λ',
-      'varOmega Ω varPhi Φ varPi Π varPsi Ψ varSigma Σ varTheta Θ varUpsilon Υ varXi Ξ varepsilon ε',
-      'varkappa ϰ varnothing ∅ varphi φ varpi ϖ varpropto ∝ varrho ϱ varsigma ς varsubsetneq ⊊',
-      'varsubsetneqq ⫋ varsupsetneq ⊋ varsupsetneqq ⫌ vartheta ϑ vartriangle △ vartriangleleft ⊲',
-      'vartriangleright ⊳ vdash ⊢ vdots ⋮ vee ∨ veebar ⊻ vert | wedge ∧ wp ℘ wr ≀ xi ξ yen ¥ zeta ζ',
-    ].join(' ').split(' ');
-    const named = [];
-    for (let i = 0; i < texNames.length; i += 2) {
-      const c = symbol(texNames[i + 1]);
-      if (/[^\x00-\x7f]/.test(fold(c))) named.push([texNames[i], c, /\p{L}/u.test(c)]);
-    }
-    // the symbol a typed word names: after a backslash, the symbol of that
-    // name; without one, the letter of that name, so that in, the, and
-    // times find words only
-    const symbolOf = word => {
-      const command = word.startsWith('\\'), name = word.replace(/^\\/, '');
-      return named.find(([tex, , letter]) => tex === name && (command || letter))?.[1];
-    };
-    // Where a word starts: at a letter or digit not right after one in the
-    // same run (a text, or a formula's token, as Var), where a digit after
-    // a digit, or after a point or comma after a digit, never starts one
-    // (3.2 is not in 13.2), and at any other character
-    const letters = new Map();
-    const letter = code => code < 128 ? (code >= 48 && code <= 57) || (code >= 97 && code <= 122) || (code >= 65 && code <= 90)
-      : letters.get(code) ?? letters.set(code, /[\p{L}\p{N}]/u.test(String.fromCharCode(code))).get(code);
-    const digit = code => code >= 48 && code <= 57;
-    const begins = (code, prev, before, same) => !letter(code)
-      || !((digit(code) && (digit(prev) || ((prev === 46 || prev === 44) && digit(before)))) || (same && letter(prev)));
+    // (the folding, tex8web-search.js)
+    const { fold, folded, symbol, symbolOf, digit, begins, lineFolded } = tex8webSearch;
     // a typed word in a label, where a word starts, and a number where a
     // number ends (3.2 is not in 3.21)
     const has = (s, word, starts) => {
@@ -2109,18 +1999,6 @@
     // the first search that uses them: each formula's line, folded (by
     // lineFolded). (mathText reads the nodes of childNodes.)
     const oneLine = nodes => lineFolded(mathText({ childNodes: nodes }));
-    // a line folded as T is, without spaces, but with the case of a
-    // character outside ASCII, as symbol() keeps it, so that σ and Σ
-    // differ; ∗ and primes as typed, * and '
-    const typed = { '∗': '*', '′': "'", '″': "''", '‴': "'''", '⁗': "''''" };
-    const lineFolded = s => {
-      let out = '';
-      for (const c of s) {
-        const f = c < '\x80' ? c.toLowerCase() : typed[c] ?? fold(c);
-        if (f.trim()) out += f < '\x80' ? f : symbol(c);
-      }
-      return out;
-    };
     const lines = () => index.lines ??= index.parts.filter(part => part.chars).map(part => ({ part, line: oneLine(part.node.childNodes) }));
     // the atom of each of a formula's line's characters, as a range of T,
     // made on its first match. The atoms' own lines are found in order in
@@ -3116,28 +2994,19 @@
   // a superscript. An mjx-script that holds an mjx-spacer holds both, the
   // superscript first.
   const mathText = (() => {
-    const BIG = new Set('∑∏∐∫∬∭∮⋃⋂⋁⋀⨁⨂⨀⨄⨆');
-    const OPEN = new Set('([{⟨⌊⌈⟦'), CLOSE = new Set(')]}⟩⌋⌉⟧'), FENCE = new Set('|‖∥');
-    const POSTFIX = new Set('!′″‴⁗%'), PRIMES = /^[′″‴⁗]+$/;
-    // symbols that are not operators
-    const ORDINARY = new Set('∂∇∞∅ℓℏ…⋯⋮⋱°');
+    // (the atoms' text, tex8web-search.js)
+    const { kindOf, atom, part, scripts, withScripts, accented, root, write, line } = tex8webSearch;
     // invisible times, separator, and plus. Function application becomes
     // a space before what it applies to, as exp x
     const INVISIBLE = /[⁢-⁤]/g, APPLY = '⁡';
-    // the combining mark of an accent above or below. Over a group of
-    // characters, a line is put on each, where the lines join; another
-    // accent follows the group in parentheses
+    // the combining mark of an accent above or below (accented)
     const ABOVE = { 'ˆ': '̂', '^': '̂', 'ˇ': '̌', '˘': '̆', '˜': '̃', '~': '̃', '¯': '̄',
       'ˉ': '̄', '‾': '̅', '―': '̅', '˙': '̇', '¨': '̈', '´': '́', 'ˊ': '́', '`': '̀',
       'ˋ': '̀', '˚': '̊', '→': '⃗', '⃗': '⃗' };
     const BELOW = { '_': '̲', '‾': '̲', '―': '̲', '¯': '̱', 'ˍ': '̱' };
-    const LINES = { '̄': '̅', '̅': '̅', '̱': '̲', '̲': '̲' };
     // braces above or below, kept as characters after the group
     const BRACES = new Set('⏞⏟⎴⎵⏜⏝⏠⏡');
     const SKIP = /^mjx-(assistive-mml|mphantom|labels|break)$/;
-    // math italic letters as plain ones (U+1D434 to U+1D467, ℎ, the dotless
-    // ı and ȷ, and U+1D6E2 to U+1D71B)
-    const plain = s => s.replace(/[\u{1D434}-\u{1D467}ℎ\u{1D6A4}\u{1D6A5}\u{1D6E2}-\u{1D71B}]/gu, c => c.normalize('NFKC'));
 
     // the character that an mjx-c, or a symbol drawn in pieces, stands
     // for, named in its class: MathJax draws … as ". . .", and ‖ as ∥
@@ -3174,100 +3043,11 @@
       return true;
     };
 
-    // The text is made of atoms, { t: text, k: kind, post: the scripts
-    // after it }. Kinds: n number, i letter or name, o operator, b large
-    // operator, L and R open and close, F a fence that may be either, p
-    // postfix, f fraction, g a group read as one part, s space or text, a
-    // function application, nl a new line, and ^ scripts for the atom
-    // before.
-    const kindOf = text => {
-      if (/^\p{Nd}+(?:[.,]\p{Nd}+)?$/u.test(text)) return 'n';
-      if (!text.trim()) return 's';
-      if ([...text].length > 1) return /\p{L}/u.test(text) ? 'i' : 'o';
-      if (BIG.has(text)) return 'b';
-      if (OPEN.has(text)) return 'L';
-      if (CLOSE.has(text)) return 'R';
-      if (FENCE.has(text)) return 'F';
-      if (POSTFIX.has(text)) return 'p';
-      return ORDINARY.has(text.normalize('NFKC')) || /[\p{L}\p{N}]/u.test(text) ? 'i' : 'o';
-    };
-    const atom = (t, k = kindOf(t), post = '') => ({ t, k, post });
     const token = text => {
       const t = text.replace(INVISIBLE, '');
       return t === APPLY ? [atom('', 'a')] : t ? [atom(t)] : [];
     };
 
-    // the parts atoms are read as: a number, a name with its scripts, a
-    // group in brackets, a function applied to a group, as f(x), or a part
-    // with a postfix, as n!. Each letter of a bold or other math letter
-    // token counts, as 𝐀𝐁 is two parts, while log is one, and so is arg max
-    const ALPHANUMERIC = /[\u{1D400}-\u{1D7FF}]/u;
-    const named = x => x?.k === 'i' && [...x.t].length > 1 && !ALPHANUMERIC.test(x.t);
-    const units = atoms => {
-      const a = atoms.filter(x => x.k !== 'nl' && x.k !== 'a' && (x.t || x.post));
-      const u = [];
-      for (let i = 0; i < a.length; i++) {
-        const x = a[i];
-        let end = -1;
-        if (x.k === 'L') {
-          for (let j = i, depth = 0; j < a.length; j++) {
-            if (a[j].k === 'L') depth++;
-            else if (a[j].k === 'R' && --depth === 0) {
-              end = j;
-              break;
-            }
-          }
-        } else if (x.k === 'F') end = a.findIndex((y, j) => j > i && y.k === 'F' && y.t === x.t);
-        if (end > i) {
-          // (a name with a script other than a prime, as σ^2, is not applied.
-          // A letter before a group of several parts, as n(n+1), may be a
-          // product)
-          const f = u.at(-1);
-          if (x.k === 'L' && f?.k === 'i' && !f.applied && (!f.post || PRIMES.test(f.post))) f.applied = units(a.slice(i + 1, end)).length > 1 ? 'several' : true;
-          else u.push({ k: 'g' });
-          i = end;
-        } else if ((x.k === 'n' && u.at(-1)?.k === 'n') || (x.k === 'p' && u.length) || (named(u.at(-1)) && !u.at(-1).post && named(x))) continue;
-        else if (x.k === 'i' && ALPHANUMERIC.test(x.t)) u.push(...x.t.match(/\P{M}\p{M}*/gu).map(t => ({ ...x, t })));
-        else u.push({ ...x });
-      }
-      return u;
-    };
-    // a part of a fraction or a root without parentheses: one part, or d
-    // or ∂ and what it applies to, as dx, and not a fraction alone. Text
-    // of several words is several parts. A letter before a group in
-    // brackets may be a product. It is one part in a numerator, where both readings are
-    // equal, and in a denominator when the group is one part, as 1/f(x).
-    // It is not under a root, as √n(x−μ) is read as a product
-    const single = (atoms, place) => {
-      const u = units(atoms), [x] = u;
-      const whole = !(x?.k === 's' && /\s/.test(x.t.trim()))
-        && (!x?.applied || named(x) || place === 'numerator' || (place === 'denominator' && x.applied !== 'several'));
-      return ((u.length === 1 && whole) || (u.length === 2 && /^[d𝑑∂𝜕]$/u.test(x.t))) && !(atoms.length === 1 && atoms[0].k === 'f');
-    };
-    const part = (atoms, place) => single(atoms, place) ? write(atoms) : `(${write(atoms)})`;
-
-    const script = (atoms, role) => {
-      const s = atoms ? write(atoms) : '';
-      if (!s || (role === 'sup' && PRIMES.test(s))) return s;
-      return (role === 'sup' ? '^' : '_') + ([...s.replace(/\p{M}/gu, '')].length === 1 ? s : `{${s}}`);
-    };
-    const scripts = ({ sub, sup }) => script(sub, 'sub') + script(sup, 'sup');
-    // the atoms of a base with its scripts: after its last atom, or after
-    // the base in parentheses when it reads as several parts, as (ab)^2. A
-    // bar without its pair, as the closing bar of |x|^2 or the bar of an
-    // evaluation, takes the scripts after the rest, as (x^3/3+x)|_0^1
-    const withScripts = (base, parts) => {
-      const post = scripts(parts), last = base.at(-1);
-      if (last?.k === 'F' && base.filter(x => x.t === last.t).length % 2) {
-        const rest = base.slice(0, -1);
-        return [...units(rest).length > 1 ? [atom(`(${write(rest)})`, 'g')] : rest, { ...last, post: last.post + post }];
-      }
-      const n = units(base).length;
-      if (n > 1) return [atom(`(${write(base)})`, 'g', post)];
-      if (n) base.at(-1).post += post;
-      else base.push(atom('', 'i', post));
-      return base;
-    };
     // the scripts { sup, sub } in an mjx-script, by its role: both, apart
     // at its mjx-spacer, or one
     // (a script of one character is an mjx-c, raised by itself)
@@ -3339,13 +3119,7 @@
         const under = own(inner, 'mjx-row > mjx-under'), over = own(node, 'mjx-over');
         let atoms = seq([base], false);
         const above = over && ABOVE[chars(over).trim()], below = under && BELOW[chars(under).trim()];
-        if (above || below) {
-          // (on a letter with scripts, as \hat{x_i}, the mark is on the letter)
-          const t = write(atoms), marks = (above ?? '') + (below ?? ''), [x] = atoms;
-          atoms = [atoms.length === 1 && [...x.t.replace(/\p{M}/gu, '')].length === 1 ? { ...x, t: x.t + marks }
-            : [...marks].every(m => LINES[m]) ? atom(t.replace(/\P{M}\p{M}*/gu, c => c + [...marks].map(m => LINES[m]).join('')), 'g')
-            : atom(`(${t})${marks}`, 'g')];
-        }
+        if (above || below) atoms = [accented(atoms, (above ?? '') + (below ?? ''))];
         const brace = el => el && BRACES.has(chars(el).trim()) && chars(el).trim();
         if (brace(under) || brace(over)) atoms = [atom(write(atoms) + (brace(over) || brace(under)), 'g')];
         const parts = { sub: !below && !brace(under) && under ? seq([under], false) : null,
@@ -3366,10 +3140,8 @@
       if (tag === 'mjx-msqrt' || tag === 'mjx-mroot') {
         const box = own(node, 'mjx-sqrt > mjx-box');
         if (!box) return seq(kids, lines);
-        const index = own(node, 'mjx-root'), i = index ? seq([index], false) : [];
-        const sign = { 3: '∛', 4: '∜' }[write(i)] ?? `${script(i, 'sup')}√`;
-        const inside = seq([box], false), bare = single(inside);
-        return [{ ...atom(sign + (bare ? write(inside) : `(${write(inside)})`), 'g'), root: true, bare }];
+        const index = own(node, 'mjx-root');
+        return [root(index ? seq([index], false) : [], seq([box], false))];
       }
       if (tag === 'mjx-mmultiscripts') {
         const before = own(node, 'mjx-prescripts'), after = own(node, 'mjx-scripts');
@@ -3379,34 +3151,7 @@
       return seq(kids, lines);
     }
 
-    // the text of atoms: a fraction in parentheses where it is a factor,
-    // as (1/2)x and (1/2)|x|, is beside / or ÷, or has a script. So is a
-    // root with a script, or before a factor, as (√2)x, unless its part is
-    // in parentheses, as √(x+1)y. A space around a name, as y log x and det
-    // A, after a function's name before what it applies to, as exp x, and
-    // after scripts before a letter or a number, as σ^2 I and ∑_{i=1}^n x_i
-    function write(atoms) {
-      let s = '';
-      // (a bar opens when an even number of its kind come before it)
-      const opens = j => atoms[j]?.k === 'F' && atoms.slice(0, j).filter(x => x.t === atoms[j].t).length % 2 === 0;
-      atoms.forEach((a, i) => {
-        const before = atoms[i - 1]?.k, after = atoms[i + 1]?.k;
-        let t = a.t;
-        const factor = /^[ingLfb]$/.test(after) || opens(i + 1);
-        if (a.k === 'f' && (a.post || factor || /^[ingRfpa]$/.test(before) || (before === 'F' && !opens(i - 1))
-          || /^[/÷]$/.test(atoms[i - 1]?.t) || /^[/÷]$/.test(atoms[i + 1]?.t))) t = `(${t})`;
-        if (a.root && (a.post || (factor && a.bare))) t = `(${t})`;
-        if (a.k === 'a') t = /^[ingbf]$/.test(after) ? ' ' : '';
-        if (named(a) && /^[ingRfp]$/.test(before)) s += ' ';
-        s += t + a.post;
-        if ((/[_^]/.test(a.post) || (named(a) && !a.post)) && /^[ingbf]$/.test(after)) s += ' ';
-      });
-      return s;
-    }
-
-    // (a space at most between parts, and none at a line's ends. Text in
-    // math has no-break spaces)
-    return (math, lines = false) => plain(write(seq([...math.childNodes], lines))).replace(/[ \u00A0]+/g, ' ').replace(/^ | $/gm, '');
+    return (math, lines = false) => line(seq([...math.childNodes], lines));
   })();
 
   // A copy of a selection with math holds each formula in one line

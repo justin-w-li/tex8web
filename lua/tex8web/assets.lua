@@ -314,15 +314,19 @@ function M.without_comments(css)
   return table.concat(kept)
 end
 
--- writes tex8web's script source to path without its comments, and lists
--- path among the page's files. Only lines that start with // are removed,
--- as tex8web's scripts have no other comments. Such a line inside a
--- template literal would be removed too. TEX8WEB_LABELS becomes the
--- object in labels.json, beside the source.
-function M.add_script(source, path)
-  local code = ("\n" .. assert(files.read(source))):gsub("\n[ \t]*//[^\n]*", "")
-  code = code:gsub("TEX8WEB_LABELS", function()
-    return (assert(files.read(source:gsub("[^/]+$", "labels.json"))):gsub("%s+$", ""))
+-- writes tex8web's script sources, a list, in order to path without their
+-- comments, and lists path among the page's files, so that the page loads
+-- and parses one file. Only lines that start with // are removed, as
+-- tex8web's scripts have no other comments. Such a line inside a template
+-- literal would be removed too. TEX8WEB_LABELS becomes the object in
+-- labels.json, beside the sources.
+function M.add_script(sources, path)
+  local code = {}
+  for _, source in ipairs(sources) do
+    code[#code + 1] = (("\n" .. assert(files.read(source))):gsub("\n[ \t]*//[^\n]*", ""))
+  end
+  code = table.concat(code):gsub("TEX8WEB_LABELS", function()
+    return (assert(files.read(sources[1]:gsub("[^/]+$", "labels.json"))):gsub("%s+$", ""))
   end)
   local f = assert(io.open(path, "w"))
   f:write(license, code)

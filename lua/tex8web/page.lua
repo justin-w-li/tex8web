@@ -790,7 +790,8 @@ end
 --   handled only after tex8web-page.js has laid out the page, and each
 --   one's arrival restyles the whole page again.
 -- - tex8web-page.js: the controls, the table of contents, the search,
---   previews, the picture viewer, and the fade at an edge
+--   previews, the picture viewer, and the fade at an edge, after
+--   tex8web-search.js, the search's part that needs no page
 -- - for MathJax in the browser: MathJax, and tex8web.js, which configures
 --   it from tex8web-config and from whether the page has a table of
 --   contents (data-contents). These scripts and tex8web-config are marked
@@ -802,9 +803,10 @@ function M.scripts(document, context)
     el:add_child_node(el:create_text_node(""))
     head:add_child_node(el)
   end
-  for _, name in ipairs({"tex8web-head.js", "tex8web-page.js"}) do
-    assets.add_script(context.root .. "/js/" .. name, context.dir .. "/" .. name)
-  end
+  local js = context.root .. "/js/"
+  assets.add_script({js .. "tex8web-head.js"}, context.dir .. "/tex8web-head.js")
+  -- (the search's part without the page first, which the page script reads)
+  assets.add_script({js .. "tex8web-search.js", js .. "tex8web-page.js"}, context.dir .. "/tex8web-page.js")
   local inline = head:create_element("script", {id = "tex8web-fonts"})
   -- (in a CDATA section behind comment marks: the serializer would escape
   -- the <, >, and & of the code, and make4ht's later XML parse needs them

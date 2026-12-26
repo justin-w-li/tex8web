@@ -1,18 +1,18 @@
-// Unit test for the TeX names of symbols in js/tex8web-page.js, by which
+// Unit test for the TeX names of symbols in js/tex8web-search.js, by which
 // the search field finds them (σ by sigma), run by npm test:
 //   node --test test/unit/texnames.test.mjs
 // The list is made again from MathJax's TeX input in node_modules: each
 // macro or delimiter of its base, ams, mathtools, and gensymb packages
 // that makes one character, with a name of two letters or more. When
 // MathJax's tables change, the test fails and prints the list to paste
-// into tex8web-page.js.
+// into tex8web-search.js.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
-const source = readFileSync(new URL('../../js/tex8web-page.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../../js/tex8web-search.js', import.meta.url), 'utf8');
 
 test("the search field's TeX names are MathJax's", async () => {
   const packages = ['ams', 'mathtools', 'gensymb'];
@@ -47,7 +47,7 @@ test("the search field's TeX names are MathJax's", async () => {
     else lines.push(pair);
   }
   const quote = line => `'${line.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
-  const expected = `const texNames = [\n${lines.map(line => `      ${quote(line)},\n`).join('')}    ].join(' ').split(' ');`;
-  const found = source.match(/const texNames = \[\n(?: {6}'.*',\n)* {4}\]\.join\(' '\)\.split\(' '\);/)?.[0];
-  assert.equal(found, expected, `paste this in js/tex8web-page.js:\n    ${expected}`);
+  const expected = `const texNames = [\n${lines.map(line => `    ${quote(line)},\n`).join('')}  ].join(' ').split(' ');`;
+  const found = source.match(/const texNames = \[\n(?: {4}'.*',\n)* {2}\]\.join\(' '\)\.split\(' '\);/)?.[0];
+  assert.equal(found, expected, `paste this in js/tex8web-search.js:\n  ${expected}`);
 });
