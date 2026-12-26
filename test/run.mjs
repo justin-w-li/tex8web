@@ -2320,9 +2320,9 @@ const contents = {
   // (\eqref and \ref of rows with \displaybreak read their numbers and
   // link to their rows' anchors; a text tabular's cell with \hidewidth on
   // both sides holds its word)
-  'test-displaybreak': [/tex8web-old-id' id='x1-\d+r3'><\/a><a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'[^]*See \(<a href='#\1'>3<\/a>\) and <a href='#\1'>3<\/a>/,
-    /tex8web-old-id' id='x1-\d+r12'><\/a><a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'[^]*tex8web-old-id' id='x1-\d+r14'><\/a><a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'[^]*Rows \(<a href='#\1'>12<\/a>\) and \(<a href='#\2'>14<\/a>/,
-    /tex8web-old-id' id='x1-\d+r18'><\/a><a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'[^]*Row \(<a href='#\1'>18<\/a>/,
+  'test-displaybreak': [/id='(eq-two)'[^]*See \(<a href='#\1'>3<\/a>\) and <a href='#\1'>3<\/a>/,
+    /id='(eq-arr)'[^]*id='(eq-thm)'[^]*Rows \(<a href='#\1'>12<\/a>\) and \(<a href='#\2'>14<\/a>/,
+    /id='(eq-n)'[^]*Row \(<a href='#\1'>18<\/a>/,
     /<td [^>]*>wide\s*<\/td><\/tr><tr [^>]*><td [^>]*>\s*s<\/td>/],
   'test-builddirspace': builddirspacePage('test-builddirspace'),
   'test-sectpart': sectpartParts, 'test-sectpart-hyperref': sectpartParts, 'test-sectpart-ulem': sectpartParts,
@@ -4977,30 +4977,30 @@ const permalinks = {
     /A word <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-content'>boxed<\/span><\/span> in its line, <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-title'>T\s*<\/span><span class='tcolorbox-content'>titled<\/span><\/span> one too, and <\/p><div class='tcolorbox [^']*' id='[^']+'>\s*<div class='tcolorbox-content'>alone/,
     /<p[^>]*>And <span class='tcolorbox tcbox' id='[^']+'>\s*<span class='tcolorbox-content'>one<\/span><\/span> in a box\./,
     // (and on a boxed title)
-    /<div class='tcolorbox tcolorbox tex8web-tcb-boxed-center' id='[^']+'><a class='tex8web-old-id' id='[^']+'><\/a><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>/,
+    /<div class='tcolorbox tcolorbox tex8web-tcb-boxed-center' id='[^']+'><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>/,
   ],
   'test-tcolorbox-breakable': [
-    /<div class='tcolorbox theorem' id='[^']+'><a class='tex8web-old-id' id='[^']+'><\/a><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>/,
+    /<div class='tcolorbox theorem' id='[^']+'><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>/,
     /<div class='tcolorbox proof' id='[^']+'>\s*<div class='tcolorbox-title'>\s*<p/,
   ],
   'test-complex': [
-    /<div class='tcolorbox definition' id='[^']+'><a class='tex8web-old-id' id='[^']+'><\/a><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*<span[^>]*>Definition<span class='tex8web-nbsp'>.<\/span>1\.2[^]*Note that <a href='#\1'><span style='color:[^']*;'>Definition/,
+    /<div class='tcolorbox definition' id='[^']+'><a id='([^']+)'><\/a>\s*<div class='tcolorbox-title'><a [^>]*class='tex8web-permalink' href='#\1'>#<\/a>\s*<p[^>]*>\s*<span[^>]*>Definition<span class='tex8web-nbsp'>.<\/span>1\.2[^]*Note that <a href='#\1'><span style='color:[^']*;'>Definition/,
   ],
   'test-ntheorem': [
-    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1\.1<\/span>[^]*<a href='#\1'>1\.1</,
-    /<span class='head'><a [^>]*class='tex8web-permalink'[^>]*>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='[^']+'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1\.2/,
+    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1\.1<\/span>[^]*<a href='#\1'>1\.1</,
+    /<span class='head'><a [^>]*class='tex8web-permalink'[^>]*>#<\/a><a id='[^']+'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1\.2/,
     /<span class='head'>\s*<span class='cmbx-10'>Remark</,
   ],
   // (LaTeX's \newtheorem: one with a note, one sharing a counter, one
   // numbered within sections; and with hyperref, which adds a second anchor)
   'test-newtheorem': [
-    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1<\/span>[^]*<a href='#\1'>1</,
-    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>2<span class='tex8web-nbsp'>.<\/span>\(A note\)<\/span>[^]*<a href='#\1'>2</,
-    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Lemma<span class='tex8web-nbsp'>.<\/span>3<\/span>[^]*<a href='#\1'>3</,
-    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Remark<span class='tex8web-nbsp'>.<\/span>1\.1<\/span>[^]*<a href='#\1'>1\.1</,
+    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1<\/span>[^]*<a href='#\1'>1</,
+    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>2<span class='tex8web-nbsp'>.<\/span>\(A note\)<\/span>[^]*<a href='#\1'>2</,
+    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Lemma<span class='tex8web-nbsp'>.<\/span>3<\/span>[^]*<a href='#\1'>3</,
+    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a id='\1'><\/a>\s*<span class='cmbx-10'>Remark<span class='tex8web-nbsp'>.<\/span>1\.1<\/span>[^]*<a href='#\1'>1\.1</,
   ],
   'test-newtheorem-hyperref': [
-    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a class='tex8web-old-id' id='[^']+'><\/a><a id='\1'><\/a>\s*<a id='theorem\.1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1<\/span>[^]*<a href='#\1'>1</,
+    /<span class='head'><a [^>]*class='tex8web-permalink' href='#([^']+)'>#<\/a><a id='\1'><\/a>\s*<a id='theorem\.1'><\/a>\s*<span class='cmbx-10'>Theorem<span class='tex8web-nbsp'>.<\/span>1<\/span>[^]*<a href='#\1'>1</,
   ],
 };
 
@@ -5085,11 +5085,9 @@ const qed = {
 // cases section, nonumber, and control, are guards. In reserved, web-qed-2
 // is also the name tex8web gives the second \qedhere display's QED tag,
 // which gives the same error.
-// (the old id of a labelled equation's anchor, kept before it: addresses.lua)
-const oldId = "(?:<a class='tex8web-eq-anchor(?:-end)? tex8web-old-id' id='[^']+'><\\/a>)?";
 const dupFree = name => `(?:(?!After ${name}\\.)(?!<mjx-merror)(?!<mlabeledtr><mtd>(?:<mrow>)?<mtext>\\()[^])*`;
 const dupDrawn = (name, ...tags) => new RegExp(`Before ${name}\\.${tags.map(tag => `${dupFree(name)}<mlabeledtr><mtd>(?:<mrow>)?<mtext>\\((?:<\\/mtext><mtext>)?${tag}(?:<\\/mtext><mtext>)?\\)`).join('')}${dupFree(name)}After ${name}\\.`);
-const dupAnchors = (name, count) => `Before ${name}\\.(?:(?!After ${name}\\.)[^])*${`${oldId}<a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'><\\/a>(?:(?!After ${name}\\.)(?!tex8web-eq-anchor)[^])*`.repeat(count)}After ${name}\\.`;
+const dupAnchors = (name, count) => `Before ${name}\\.(?:(?!After ${name}\\.)[^])*${`<a class='tex8web-eq-anchor(?:-end)?' id='([^']+)'><\\/a>(?:(?!After ${name}\\.)(?!tex8web-eq-anchor)[^])*`.repeat(count)}After ${name}\\.`;
 const dupSpace = "<span class='tex8web-nbsp'>[^<]*<\\/span>";
 const dupLink = (anchor, number) => `<a href='#\\${anchor}'>${number}<\\/a>`;
 const dupRefs = (name, count, refs) => new RegExp(`${dupAnchors(name, count)}(?:(?!Before )[^])*Refs ${name}: ${refs}\\.`);
@@ -5152,8 +5150,8 @@ const numbers = {
   // has a \label, and a \label in an eqnarray* gets the next number
   'test-eqnarray': [
     /Star <a href='#[^']+'>3<\/a> and <a href='#[^']+'>3<\/a>/,
-    /<a class='tex8web-eq-anchor tex8web-old-id' id='[^']+'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a><a class='tex8web-eq-anchor tex8web-old-id' id='[^']+'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]*See <a href='#\1'>1<\/a>, <a href='#\2'>2<\/a>, and <a href='#[^']+'>4<\/a>/,
-    /<a class='tex8web-eq-anchor tex8web-old-id' id='[^']+'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a><a class='tex8web-eq-anchor tex8web-old-id' id='[^']+'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]*Then <a href='#\1'>5<\/a> and <a href='#\2'>5<\/a>/,
+    /<a class='tex8web-eq-anchor' id='([^']+)'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]*See <a href='#\1'>1<\/a>, <a href='#\2'>2<\/a>, and <a href='#[^']+'>4<\/a>/,
+    /<a class='tex8web-eq-anchor' id='([^']+)'><\/a><a class='tex8web-eq-anchor' id='([^']+)'><\/a>[^]*Then <a href='#\1'>5<\/a> and <a href='#\2'>5<\/a>/,
     // (five numbered rows: none for the \nonumber rows or in eqnarray*)
     /^(?:(?!<mjx-mlabeledtr)[^])*(?:<mjx-mlabeledtr(?:(?!<mjx-mlabeledtr)[^])*){5}$/,
   ],
@@ -6993,7 +6991,10 @@ function check(doc, result, out, aux) {
   // packages need, for example paralist)
   if (styles && !/^li p:last-child/m.test(styles)) problems.push("no html4.4ht's rules for <li>");
   const page = join(out, 'index.html');
-  const html = existsSync(page) ? readFileSync(page, 'utf8') : '';
+  // (without the empty anchors that keep the old ids of renamed targets,
+  // which test-label-ids checks, so that the patterns read the anchors that
+  // tex4ht wrote)
+  const html = (existsSync(page) ? readFileSync(page, 'utf8') : '').replace(/<a class='(?:[^']* )?tex8web-old-id' id='[^']+'><\/a>/g, '');
   if (hypcap[doc.name]) problems.push(...hypcapProblems(html, hypcap[doc.name]));
   if (capfoot[doc.name]) problems.push(...capfootProblems(html, capfoot[doc.name]));
   if (appendixRefs[doc.name]) problems.push(...appendixRefProblems(html, appendixRefs[doc.name]));
