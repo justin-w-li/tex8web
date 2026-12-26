@@ -371,8 +371,9 @@ end
 -- \hbox to <dimen>{<text>}, \makebox[<length>][<pos>]{<text>},
 -- mathtools' \mathmakebox with a length, and \hspace, \hskip, and \kern
 -- of a length. A box's text goes to the side of its stronger glue, and to
--- the left with none, as in TeX. A box with glue inside its text is left
--- as it is.
+-- the left with none, as in TeX. A box with glue inside its text, \hfil
+-- or a length that stretches without end (lengths.fill), is left as it
+-- is.
 local commands = {hbox = true, makebox = true, mathmakebox = true, hspace = true, hskip = true, kern = true}
 local sized
 local function box(text, i, name, lengths)
@@ -389,6 +390,9 @@ local function box(text, i, name, lengths)
     left, content = fill(content)
     right, content = fill(content, true)
     if content:find("\\hfil") or content:find("\\hss%f[^%a@]") then return end
+    for inner in content:gmatch("\\([%a@]+)") do
+      if lengths.fill[inner] then return end
+    end
     local align = left > right and "r" or left == right and left > 0 and "c" or "l"
     return "\\webhbox" .. width(m, x, b) .. "{" .. align .. "}{" .. sized(content, lengths) .. "}", g + 1
   elseif name == "makebox" or name == "mathmakebox" then
@@ -432,7 +436,9 @@ local function literal(text, lengths, absolute)
   for _ = 1, 10 do
     local _, p = expanded:find("^[-+%s]*%d*[.,]?%d*%s*")
     local inner, q = length_name(expanded, p + 1, lengths)
-    if not (inner and lengths.macros[inner]) or expanded:find("%S", q + 1) then break end
+    -- (a name not defined at its first formula has an empty body, and
+    -- may be a register later)
+    if not (inner and lengths.macros[inner]) or lengths.registers[inner] or expanded:find("%S", q + 1) then break end
     expanded = expanded:sub(1, p) .. lengths.macros[inner]
   end
   local sign, value, unit = expanded:match("^([-+%s]*)(%d*[.,]?%d*)%s*(%a%a)%s*$")
@@ -587,7 +593,7 @@ function M.define(document, context)
   -- formula that uses the definition.
   local lengths, fixed = context.lengths, nil
   if lengths then
-    fixed = {units = lengths.units, registers = {}, macros = {}}
+    fixed = {units = lengths.units, fill = lengths.fill, registers = {}, macros = {}}
     for _, kind in ipairs({"registers", "macros"}) do
       for name, value in pairs(lengths[kind]) do
         if not lengths.vary[name] then fixed[kind][name] = value end
@@ -601,7 +607,7 @@ function M.define(document, context)
     el:set_attribute("data-tex8web-lengths", nil)
     el:set_attribute("data-tex8web-macros", nil)
     if (data or macros) and lengths then
-      own = {units = lengths.units, registers = setmetatable({}, {__index = lengths.registers}),
+      own = {units = lengths.units, fill = lengths.fill, registers = setmetatable({}, {__index = lengths.registers}),
         macros = setmetatable({}, {__index = lengths.macros})}
       for name, value in (data or ""):gmatch("\\(%S+)%s+([-%d.]+);") do own.registers[name] = tonumber(value) end
       for name, body in (macros or ""):gmatch("\\([%a@]+)=([^;]*);") do own.macros[name] = body end
@@ -670,7 +676,7 @@ function M.define(document, context)
       end
     end
     for name, list in pairs(values) do
-      local at = {units = lengths.units, registers = setmetatable({}, {__index = fixed.registers}),
+      local at = {units = lengths.units, fill = lengths.fill, registers = setmetatable({}, {__index = fixed.registers}),
         macros = setmetatable({}, {__index = fixed.macros})}
       for vary, value in pairs(list) do
         if value then at[lengths.registers[vary] and "registers" or "macros"][vary] = value end

@@ -5,8 +5,10 @@
 % a \makebox of \parindent, a \framebox of a length the document sets,
 % and a \rule of \parindent. Then a macro of \parindent, \parindent in a
 % list, where it is 0pt, a register made in the text after the config
-% names it, a macro empty at first and then set to a register, and in a
-% display, \hspace of a negative \arraycolsep.
+% names it, also in a \rule, a macro empty at first and then set to a
+% register, a name \let to \parindent in a group, and in a display,
+% \hspace of a negative \arraycolsep and of glue that stretches without
+% end, at its natural width.
 \documentclass{article}
 \makeatletter
 \def\lap#1{\hbox to\z@{\hss#1}}
@@ -17,6 +19,9 @@
 \newcommand{\gapc}{\hspace{\mylen}}
 \newcommand{\gapr}{}
 \newcommand{\skr}{\hspace{\gapr}}
+\newcommand{\rl}{\rule{\mylen}{1pt}}
+\newlength{\gl}
+\setlength{\gl}{1em plus 1fill}
 \newlength{\lc}
 \setlength{\lc}{2.5em}
 \begin{document}
@@ -30,7 +35,9 @@ A macro of the indent, $[\hspace{\ind}]$.
 \item The indent in a list, $[\makebox[\parindent]{}]$.
 \end{itemize}
 \newlength{\mylen}\setlength{\mylen}{2em}A length made in the text,
-$[\gapc]$. \renewcommand{\gapr}{\lc}A macro set to a register,
-$[\skr]$. A display:
+$[\gapc]$, and in a rule, $[\rl]$. \renewcommand{\gapr}{\lc}A macro
+set to a register, $[\skr]$. A name let in a group,
+{\let\gap\parindent$[\hspace{\gap}]$}. Displays:
 \[ [\hspace{-\arraycolsep}x] \]
+\[ [\hspace{\gl}x] \]
 \end{document}

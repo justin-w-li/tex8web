@@ -1074,8 +1074,9 @@ const speech = {
   // length's name, with no error and no name in red, and in brackets
   // the blank alone, counted exactly. A box of a length set again in the
   // text is left as it is in the four formulas that use it through a
-  // macro, where the config's lengths are empty, and the box that spreads
-  // its text is not set at a side or centered.)
+  // macro, where the config's lengths are empty, and neither the box that
+  // spreads its text nor the one with glue that stretches without end in
+  // its text is set at a side or centered.)
   'test-hbox-to': [/^(?![^]*aria-label='[^']*(?:\bt o\b|backslash)[^']*')/,
     /^(?![^]*mathcolor='light-dark\(red)/, /^(?![^]*<merror)/,
     /^(?:(?:(?!aria-label='open bracket close bracket')[^])*aria-label='open bracket close bracket'){39}(?:(?!aria-label='open bracket close bracket')[^])*$/],

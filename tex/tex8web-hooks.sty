@@ -771,6 +771,9 @@
 \ExplSyntaxOn
 \prop_new:N \g__web_lengths_prop
 \prop_new:N \g__web_lengths_vary_prop
+\prop_new:N \g__web_lengths_fill_prop
+\cs_generate_variant:Nn \prop_gput_if_not_in:Nnn { Nee }
+\cs_generate_variant:Nn \prop_gput:Nnn { Nen }
 \tl_new:N \l__web_lengths_data_tl
 \dim_new:N \g__web_ex_dim
 \dim_new:N \g__web_em_dim
@@ -780,11 +783,13 @@
 % error, so TeX's parameters are known by their meanings, from TeX: The
 % Program, sections 224 and 247, without the muglue ones.
 % \__web_lengths_name:n {<name>}: the length kept with its value at this
-% formula. The lines \linewidth, \textwidth, \columnwidth, and \hsize
-% are left out: the page's lines differ from the PDF's, as a quote's
-% indent or one column for two, and tex8web.js gives these the page's
-% value. So is glue that stretches or shrinks without end, as \fill: a
-% box with it inside its text is left as it is)
+% formula, unless it was kept before. The lines \linewidth, \textwidth,
+% \columnwidth, and \hsize are left out: the page's lines differ from
+% the PDF's, as a quote's indent or one column for two, and tex8web.js
+% gives these the page's value. Glue that stretches or shrinks without
+% end, as \fill, is kept at its natural width and marked in
+% \g__web_lengths_fill_prop: a box with it inside its text is left as it
+% is, as one with \hfil (macros.lua))
 \cs_new:Npn \__web_lengths_param:n #1 { \c_backslash_str #1 \c_space_tl }
 \str_const:Ne \c__web_lengths_params_str
     {
@@ -823,20 +828,26 @@
     \__web_lengths_kind:n {#1}
     \bool_if:NT \l__web_lengths_bool {
         \str_if_in:NVF \c__web_lengths_lines_str \l__web_lengths_meaning_str {
-            \skip_if_finite:nT { \use:c {#1} }
-                { \prop_gput:Nee \g__web_lengths_prop { \c_backslash_str #1 } { \the \dimexpr \use:c {#1} \relax } }
+            \prop_gput_if_not_in:Nee \g__web_lengths_prop { \c_backslash_str #1 } { \the \dimexpr \use:c {#1} \relax }
+            \skip_if_finite:nF { \use:c {#1} }
+                { \prop_gput:Nen \g__web_lengths_fill_prop { \c_backslash_str #1 } {} }
         }
     }
 }
 \cs_new_protected:Npn \web@lengthscheck {
     \tl_clear:N \l__web_lengths_data_tl
+    % (a name that is no length here, as one \let in an environment,
+    % is left out)
     \prop_map_inline:Nn \g__web_lengths_prop {
-        \dim_compare:nNnF { \cs:w \use_none:n ##1 \cs_end: } = {##2}
-            {
-                \tl_put_right:Ne \l__web_lengths_data_tl
-                    { ##1 ~ \web@over{ \cs:w \use_none:n ##1 \cs_end: }\web@bodysize ; }
-                \prop_gput:Nnn \g__web_lengths_vary_prop {##1} {}
-            }
+        \exp_args:Ne \__web_lengths_kind:n { \use_none:n ##1 }
+        \bool_if:NT \l__web_lengths_bool {
+            \dim_compare:nNnF { \cs:w \use_none:n ##1 \cs_end: } = {##2}
+                {
+                    \tl_put_right:Ne \l__web_lengths_data_tl
+                        { ##1 ~ \web@over{ \cs:w \use_none:n ##1 \cs_end: }\web@bodysize ; }
+                    \prop_gput:Nnn \g__web_lengths_vary_prop {##1} {}
+                }
+        }
     }
     \tl_clear:N \l__web_lengthmacros_data_tl
     \prop_map_inline:Nn \g__web_lengthmacros_prop {
@@ -862,11 +873,8 @@
                             }
                         % (the lengths a new body names, as a register that
                         % an option is set to in the text)
-                        \bool_if:NT \l__web_lengthmacro_bool {
-                            \group_begin:
-                            \exp_args:NV \__web_lengthmacros:n \l__web_lengthmacro_tl
-                            \group_end:
-                        }
+                        \bool_if:NT \l__web_lengthmacro_bool
+                            { \exp_args:NV \__web_lengthmacros:n \l__web_lengthmacro_tl }
                     }
                 \tl_if_empty:cF { g__web_lengthmacro_data_ ##1 _tl }
                     {
@@ -911,8 +919,8 @@
 % body in \l__web_lengthmacro_tl, and \l__web_lengthmacro_empty_bool:
 % whether it is a macro with no parameters and an empty body. A body
 % with a name is one when the name is a length (\__web_lengths_kind:n)
-% or such a macro, to ten levels, and one without a name has a digit: \def\a{\relax}
-% or \def\b{em} is none)
+% or such a macro, to ten levels, and one without a name has a digit:
+% \def\a{\relax} or \def\b{em} is none)
 \regex_const:Nn \c__web_lengthmacro_name_regex { \\([A-Za-z@]+) }
 \regex_const:Nn \c__web_lengthmacro_digit_regex { [0-9] }
 \seq_new:N \l__web_lengthmacro_seq
