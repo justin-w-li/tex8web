@@ -2298,8 +2298,12 @@ aside.footnotetext p { line-height: calc(var(--tex8web-footnote-leading, 1) * 1l
 /* a preview of a link's target on the page (tex8web-page.js, which sets
    its width and place, and drops the space below its last line), in the
    page's text size, without the target's space above. !important because
-   tex4ht puts that space in style attributes */
+   tex4ht puts that space in style attributes. A card that scrolls keeps
+   the wheel at its end, as the page's scroll under it would close it; a
+   card that fits lets the wheel scroll the page (in Chrome, contain on a
+   box that does not scroll keeps the wheel too) */
 .tex8web-preview { inset: auto; margin: 0; max-height: 50vh; overflow: auto; }
+.tex8web-preview.tex8web-preview-scrolls { overscroll-behavior: contain; }
 .tex8web-preview > :first-child { margin-top: 0 !important; }
 /* (a card's frame) */
 .tex8web-preview { padding: 0.5rem 0.75rem; color: var(--tex8web-text);

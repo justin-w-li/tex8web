@@ -2671,6 +2671,9 @@
     card.popover = 'manual';
     card.setAttribute('role', 'tooltip');
     document.body.append(card);
+    // whether the card scrolls (css/tex8web.css): its box changes size
+    // when its content goes over or under its greatest height
+    new ResizeObserver(() => card.classList.toggle('tex8web-preview-scrolls', card.scrollHeight > card.clientHeight + 1)).observe(card);
     // shown: the link whose card, or tinted footnote, is shown. tapped:
     // the page's scroll when a tap showed the card
     let shown, tinted, tapped = null, timer;

@@ -652,6 +652,43 @@ async function cardHanging(chrome, file) {
   });
 }
 
+// The wheel over a card that fits scrolls the page; a card that scrolls,
+// turned by the wheel to its end and then once more, keeps the page where
+// it is and stays open: the turn past its end does not scroll the page
+// under it, which would close it
+async function cardScrolling(chrome, file) {
+  return chrome.withPage(pathToFileURL(file).href, { width: 1400, height: 900 }, async page => {
+    const problems = [];
+    // (a card that fits: the wheel over it scrolls the page, which closes it)
+    await pointAt(page, 'theorem');
+    if (!await until(() => page.evaluate(cardOpen))) return ['the theorem\'s reference pointed at: no card'];
+    const fits = await page.evaluate(`(c => { const b = c.getBoundingClientRect(); return [(b.left + b.right) / 2, (b.top + b.bottom) / 2, c.scrollHeight <= c.clientHeight]; })(document.getElementById('tex8web-preview'))`);
+    if (!fits[2]) problems.push('the theorem\'s card scrolls');
+    await page.mouse('moved', fits[0], fits[1], { button: 'none', buttons: 0 });
+    await page.mouse('wheel', fits[0], fits[1], { deltaY: 100 });
+    if (!await until(() => page.evaluate('scrollY > 0'), Boolean, 1000)) problems.push('the wheel over a card that fits: the page not moved');
+    await page.evaluate(`scrollTo({ top: 0, behavior: 'instant' })`);
+    await pointAt(page, 'theorem');
+    if (!await until(() => page.evaluate(cardOpen))) return [...problems, 'the theorem\'s reference pointed at again: no card'];
+    // (the card made short, so that it scrolls whatever its content)
+    const at = await page.evaluate(`(() => {
+      const card = document.getElementById('tex8web-preview');
+      card.style.maxHeight = '3em';
+      const box = card.getBoundingClientRect();
+      return [(box.left + box.right) / 2, (box.top + box.bottom) / 2, scrollY, card.scrollHeight - card.clientHeight];
+    })()`);
+    if (at[3] < 1) return ['the card made 3em tall does not scroll'];
+    await page.mouse('moved', at[0], at[1], { button: 'none', buttons: 0 });
+    for (let i = 0; i < 6; i++) await page.mouse('wheel', at[0], at[1], { deltaY: 200 });
+    await page.frame();
+    const [y2, open, end] = await page.evaluate(`[scrollY, ${cardOpen}, (c => c.scrollTop >= c.scrollHeight - c.clientHeight - 1)(document.getElementById('tex8web-preview'))]`);
+    if (!end) problems.push('the card turned by the wheel: not at its end');
+    if (Math.abs(y2 - at[2]) > 0.5) problems.push(`the wheel past the card's end moved the page from ${at[2]}px to ${y2}px`);
+    if (!open) problems.push('the wheel past the card\'s end closed it');
+    return problems;
+  });
+}
+
 // A card opens on focus only after Tab: Tab from a click before the
 // equation's reference opens its card, Enter on a footnote's link back to
 // its mark moves the focus to the mark with no card, and a click or a tap
@@ -5824,6 +5861,7 @@ const checks = {
   cases: [['test'], each(casing)],
   hang: [Object.keys(hangs), each(hang)],
   cardPlace: [['test-previewcards'], each(cardPlacing)],
+  cardScroll: [['test-previewcards'], each(cardScrolling)],
   cardPass: [['test-previewcards'], each(cardPassing)],
   cardNote: [['test-previewcards'], each(cardNoting)],
   cardPart: [['test-sidenote-hover'], each(cardParting)],
