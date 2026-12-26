@@ -1293,8 +1293,9 @@ async function linkCopying(chrome, file) {
 }
 
 // The search: a named theorem found by its head (or a numbered box by its
-// title), first among the results, and Enter going to it; then, with "t"
-// typed, which many entries start with, ArrowDown three times from no
+// title), first among the results, and Enter going to it; then, with "th"
+// typed, which many entries start with (one letter does not match a kind
+// word), ArrowDown three times from no
 // highlighted row and ArrowUp once choosing the second, which Enter goes
 // to; and test.tex's ε-ball found by
 // \epsilon, with its ε typeset
@@ -1329,11 +1330,11 @@ async function filtering(chrome, file, doc) {
       const input = document.querySelector('.tex8web-search-field');
       document.getElementById('tex8web-search').showPopover();
       input.focus();
-      input.value = 't';
+      input.value = 'th';
       input.dispatchEvent(new Event('input'));
       return document.querySelectorAll('.tex8web-search-results a')[1]?.hash;
     })()`);
-    if (!second) problems.push('search: fewer than two entries with a word that starts with t');
+    if (!second) problems.push('search: fewer than two entries with a word that starts with th');
     else {
       for (const [key, code] of [['ArrowDown', 40], ['ArrowDown', 40], ['ArrowDown', 40], ['ArrowUp', 38], ['Enter', 13]]) await page.press(key, code);
       if (!await until(hash, h => h === second)) problems.push(`search: arrows and Enter went to ${await hash()}, not ${second}`);
